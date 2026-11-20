@@ -1,0 +1,44 @@
+{
+  "brand": "Cherry Git",
+  "tagline": "Pick the commits that matter",
+  "brief": "A Git client for developers, named after cherry-pick. It should feel friendly, precise and crafted, and stand apart from the orange branch-graph look of the category.",
+  "adjectives": [
+    "friendly",
+    "precise",
+    "crafted",
+    "playful"
+  ],
+  "criteria": "Success: unmistakably not another branch-graph logo, recognisable at 16 px, works in one colour, tells the cherry-pick story without explaining Git.",
+  "industry": "software",
+  "nav": [
+    "Download",
+    "Docs",
+    "Changelog"
+  ],
+  "brand_color": "#D0213D",
+  "tile_color": "#1F1A1C",
+  "greyscale": false,
+  "final": true,
+  "designer": "Claude",
+  "concepts": [
+    {
+      "name": "Branch Head",
+      "symbol": "final/cherry-git-symbol.svg",
+      "lockup": "final/cherry-git-horizontal.svg",
+      "stacked": "final/cherry-git-stacked.svg",
+      "avatar": "final/cherry-git-app-icon.svg",
+      "symbol_on_tile": "final/cherry-git-symbol-reversed.svg",
+      "stacked_on_tile": "final/cherry-git-stacked-reversed.svg",
+      "symbol_on_dark": "final/cherry-git-symbol-reversed.svg",
+      "lockup_on_dark": "final/cherry-git-horizontal-on-dark.svg",
+      "stacked_on_dark": "final/cherry-git-stacked-reversed.svg",
+      "idea": "A git-branch icon whose branch bends down into a cherry stem, so the picked commit is the cherry.",
+      "rationale": [
+        "Developers read 'git branch' at once; everyone else reads 'cherry'",
+        "One idea, few parts: two commits, one branch, one fruit, one leaf",
+        "Same rounded monoline as the wordmark; the i-dot is a tiny cherry"
+      ]
+    }
+  ],
+  "recommendation": "Final direction: Branch Head, in Cherry red and warm Ink, with a heavier small-size cut for favicons and app icons."
+}

@@ -1,0 +1,32 @@
+import { Palette } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+
+// Loading state of the home screen, driven from Rust.
+export enum LoadState { loading, ready, failed }
+
+// Home screen: shows the greeting, or a loading / error message.
+export component HomeScreen inherits Rectangle {
+    // Current load state.
+    in property <LoadState> state: LoadState.loading;
+    // Greeting text; only shown when `state` is `ready`.
+    in property <string> greeting;
+
+    background: Palette.background;
+
+    VerticalLayout {
+        alignment: center;
+        padding: Theme.spacing-large;
+
+        greeting-label := Text {
+            horizontal-alignment: center;
+            wrap: word-wrap;
+            color: Palette.foreground;
+            font-size: root.state == LoadState.ready ? Theme.font-size-title : Theme.font-size-body;
+            text: root.state == LoadState.ready ? root.greeting
+                : root.state == LoadState.failed ? @tr("Could not load the greeting.")
+                : @tr("Loading…");
+            accessible-role: text;
+            accessible-label: self.text;
+        }
+    }
+}

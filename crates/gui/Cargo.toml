@@ -1,0 +1,29 @@
+[package]
+name = "cherry-git-gui"
+description = "Slint UI, presenters, and view models. Depends on application/domain only."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+build = "build.rs"
+
+[dependencies]
+cherry-git-application.workspace = true
+cherry-git-domain.workspace = true
+slint.workspace = true
+thiserror.workspace = true
+tracing.workspace = true
+
+[build-dependencies]
+slint-build.workspace = true
+
+# Mirrors [workspace.lints] except `unsafe_code`: Slint-generated code
+# (`slint::include_modules!`) contains `#[allow(unsafe_code)]`, which is a
+# hard error under `forbid`. `deny` still rejects any hand-written unsafe.
+# Keep in sync with the workspace lint table.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

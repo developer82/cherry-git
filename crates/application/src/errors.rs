@@ -1,0 +1,16 @@
+//! Application-level errors.
+
+use cherry_git_domain::DomainError;
+use thiserror::Error;
+
+/// Failures that can occur while running a use case or query.
+#[derive(Debug, Error)]
+pub enum ApplicationError {
+    /// A port implementation failed (I/O, network, ...).
+    #[error("greeting source is unavailable")]
+    GreetingSourceUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// Data from a port violated a domain invariant.
+    #[error("invalid domain data")]
+    InvalidData(#[from] DomainError),
+}

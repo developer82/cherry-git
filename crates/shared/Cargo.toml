@@ -1,0 +1,11 @@
+[package]
+name = "cherry-git-shared"
+description = "Small, genuinely cross-cutting types and constants."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[lints]
+workspace = true

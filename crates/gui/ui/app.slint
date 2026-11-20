@@ -1,0 +1,22 @@
+import { HomeScreen, LoadState } from "screens/home_screen.slint";
+import { Theme } from "themes/theme.slint";
+
+export { LoadState }
+
+// Top-level application window. Holds no logic; Rust presenters set its state.
+export component MainWindow inherits Window {
+    in property <LoadState> state: LoadState.loading;
+    in property <string> greeting;
+
+    title: @tr("Cherry Git");
+    icon: @image-url("../../../assets/icons/app-icon.svg");
+    min-width: Theme.window-min-width;
+    min-height: Theme.window-min-height;
+    preferred-width: Theme.window-preferred-width;
+    preferred-height: Theme.window-preferred-height;
+
+    HomeScreen {
+        state: root.state;
+        greeting: root.greeting;
+    }
+}

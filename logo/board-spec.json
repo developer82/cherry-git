@@ -1,0 +1,35 @@
+{
+  "brand": "Cherry Git",
+  "tagline": "Pick the commits that matter",
+  "brief": "A Git client for developers, named after cherry-pick. It should feel friendly, precise and crafted, and stand apart from the orange branch-graph look of the category.",
+  "adjectives": ["friendly", "precise", "crafted", "playful"],
+  "criteria": "Success: unmistakably not another branch-graph logo, recognisable at 16 px, works in one colour, tells the cherry-pick story without explaining Git.",
+  "industry": "software",
+  "nav": ["Download", "Docs", "Changelog"],
+  "brand_color": "#D0213D",
+  "tile_color": "#1F1A1C",
+  "greyscale": false,
+  "final": true,
+  "designer": "Claude",
+  "concepts": [
+    {
+      "name": "The Copy",
+      "symbol": "final/cherry-git-symbol.svg",
+      "lockup": "final/cherry-git-horizontal.svg",
+      "stacked": "final/cherry-git-stacked.svg",
+      "avatar": "final/cherry-git-app-icon.svg",
+      "symbol_on_tile": "final/cherry-git-symbol-reversed.svg",
+      "stacked_on_tile": "final/cherry-git-stacked-reversed.svg",
+      "symbol_on_dark": "final/cherry-git-symbol-reversed.svg",
+      "lockup_on_dark": "final/cherry-git-horizontal-on-dark.svg",
+      "stacked_on_dark": "final/cherry-git-stacked-reversed.svg",
+      "idea": "Two cherries on one stem: the original as an outline, the picked copy in solid cherry red.",
+      "rationale": [
+        "Tells the cherry-pick story (a commit copied onto another branch) without drawing a branch graph",
+        "Outline vs. solid survives one colour, so the idea works in black, white and embroidery",
+        "Rounded monoline wordmark shares the stems' stroke and caps; the i-dot is a tiny cherry"
+      ]
+    }
+  ],
+  "recommendation": "Final direction: The Copy, in Cherry red and warm Ink, with a heavier small-size cut for favicons and app icons."
+}

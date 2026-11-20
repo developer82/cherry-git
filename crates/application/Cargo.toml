@@ -1,0 +1,15 @@
+[package]
+name = "cherry-git-application"
+description = "Use cases, queries, and ports (traits implemented by infrastructure)."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+cherry-git-domain.workspace = true
+thiserror.workspace = true
+
+[lints]
+workspace = true
