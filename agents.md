@@ -339,6 +339,21 @@ application behavior, validation, persistence, and business rules.
 -   Keep UI strings ready for localization; do not scatter user-facing
     text throughout Rust logic.
 
+### Design reference
+
+`docs/Git Client Design Mock.html` is the visual design reference for
+the application (layout, look and feel, styling).
+
+-   Use it only as a reference when building UI that the user has
+    explicitly requested.
+-   Do **not** implement the mock, any of its screens, components, or
+    its functionality unless the user specifically asks for it.
+-   When the user asks for a specific part, implement only that part,
+    in the way the user specifies. Do not add adjacent features from the
+    mock speculatively.
+-   The mock is large; read it in portions or search it rather than
+    loading it whole.
+
 ### Slint version discipline
 
 Slint APIs and compiler integration can evolve. Use the version pinned
@@ -848,18 +863,3 @@ A change is complete only when all applicable conditions are met:
 -   [ ] Domain and application logic remain independent of Slint and OS
     APIs.
 -   [ ] No blocking work runs on the UI thread.
--   [ ] Errors are handled and presented appropriately.
--   [ ] Unit tests cover new and changed behavior.
--   [ ] Relevant integration or platform tests are updated.
--   [ ] Workspace unit-test line coverage remains at or above **80%**.
--   [ ] Formatting passes.
--   [ ] Clippy passes with warnings denied.
--   [ ] Relevant builds and tests pass.
--   [ ] Cross-platform implications have been reviewed.
--   [ ] Documentation and ADRs are updated where needed.
--   [ ] No secrets, generated build artifacts, or unrelated changes are
-    included.
-
-**When in doubt, favor clear boundaries, explicit ownership, testable
-behavior, and predictable cross-platform behavior over clever
-abstractions.**

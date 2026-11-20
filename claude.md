@@ -339,6 +339,21 @@ application behavior, validation, persistence, and business rules.
 -   Keep UI strings ready for localization; do not scatter user-facing
     text throughout Rust logic.
 
+### Design reference
+
+`docs/Git Client Design Mock.html` is the visual design reference for
+the application (layout, look and feel, styling).
+
+-   Use it only as a reference when building UI that the user has
+    explicitly requested.
+-   Do **not** implement the mock, any of its screens, components, or
+    its functionality unless the user specifically asks for it.
+-   When the user asks for a specific part, implement only that part,
+    in the way the user specifies. Do not add adjacent features from the
+    mock speculatively.
+-   The mock is large; read it in portions or search it rather than
+    loading it whole.
+
 ### Slint version discipline
 
 Slint APIs and compiler integration can evolve. Use the version pinned
