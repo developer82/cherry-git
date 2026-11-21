@@ -1122,17 +1122,47 @@ mod tests {
         assert!(find(&window, tag).is_none());
 
         click_at(&window, center_of(&window, "Tags (2)"));
-        assert!(find(&window, tag).is_some(), "Tags expanded");
         assert_eq!(
             find(&window, "Tags (2)").and_then(|header| header.accessible_expanded()),
             Some(true)
         );
+        advance(&window, 1000);
+        assert!(find(&window, tag).is_some(), "Tags expanded");
 
         click_at(&window, center_of(&window, "Tags (2)"));
+        advance(&window, 60);
+        // Items slide closed before they are removed.
+        assert!(find(&window, tag).is_some(), "Tags collapsing");
+        advance(&window, 1000);
         assert!(find(&window, tag).is_none(), "Tags collapsed");
 
         click_at(&window, center_of(&window, "Branches (4)"));
+        advance(&window, 1000);
         assert!(find(&window, "feature/agent-panel, ↑3 ↓1").is_none());
+    }
+
+    #[test]
+    fn expanding_a_section_slides_its_items_open() {
+        let window = shown_window(FRAMELESS);
+        let tag = "v2.4.0, 2026-11-14";
+        let (_, header_top, _, header_height) = bounds(&window, "Tags (2)");
+        let stashes_top = |window: &MainWindow| bounds(window, "Stashes (2)").1;
+        let collapsed = stashes_top(&window);
+
+        click_at(&window, center_of(&window, "Tags (2)"));
+        advance(&window, 60);
+        let midway = stashes_top(&window);
+        advance(&window, 1000);
+        let expanded = stashes_top(&window);
+
+        assert!(
+            collapsed < midway && midway < expanded,
+            "{collapsed} {midway} {expanded}"
+        );
+        // Two rows of 28px, each after a 1px gap.
+        assert!((expanded - collapsed - 58.0).abs() < 0.5);
+        let (_, tag_top, _, _) = bounds(&window, tag);
+        assert!(tag_top >= header_top + header_height);
     }
 
     // ── Welcome screen and repository menu ──────────────────────────────

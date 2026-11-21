@@ -149,7 +149,8 @@ Every border between panes in the body can be dragged to resize them:
   details: `↑ahead ↓behind` for branches with an upstream, the date for tags,
   `{n}` for stashes, the recorded commit for submodules, and the branch for
   worktrees. Click a section header (or use its accessibility default
-  action) to collapse or expand it. Branches start expanded and the others
+  action) to collapse or expand it: the items slide open or closed and the
+  chevron turns (180 ms). Branches start expanded and the others
   collapsed; the choice is kept while the app runs, including when another
   repository is opened, but is not saved between launches. Pull requests
   need a hosting service and are not listed yet.

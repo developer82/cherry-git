@@ -70,8 +70,8 @@ export component SidebarItemRow inherits Rectangle {
         : root.item.tint == SidebarTint.amber ? Theme.amber : Theme.fg3;
 
     // Fixed height as constraints (also honored by flexbox rows).
-    min-height: 28px;
-    max-height: 28px;
+    min-height: Theme.sidebar-row-height;
+    max-height: Theme.sidebar-row-height;
     border-radius: Theme.radius-medium;
     background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
     accessible-role: list-item;
@@ -138,8 +138,9 @@ export component SidebarSectionView inherits VerticalLayout {
         : root.section.kind == SidebarSectionKind.stashes ? @tr("Stashes")
         : root.section.kind == SidebarSectionKind.submodules ? @tr("Submodules")
         : @tr("Worktrees");
-
-    spacing: 1px;
+    // Height of the expanded items: rows of fixed height, each after a 1px gap
+    // (the first gap separates them from the header).
+    private property <length> items-height: root.section.items.length * (Theme.sidebar-row-height + 1px);
 
     header := Rectangle {
         height: 24px;
@@ -158,11 +159,14 @@ export component SidebarSectionView inherits VerticalLayout {
                 cross-axis-self-alignment: center;
                 width: 16px;
                 height: 16px;
-                source: root.section.expanded
-                    ? @image-url("../../resources/icons/expand_more.svg")
-                    : @image-url("../../resources/icons/chevron_right.svg");
-                // A collapsed chevron points in the reading direction.
-                transform-rotation: root.section.expanded ? 0deg : Locale.icon-rotation;
+                source: @image-url("../../resources/icons/chevron_right.svg");
+                // Collapsed, the chevron points in the reading direction;
+                // expanded, it turns to point down.
+                transform-rotation: root.section.expanded ? 90deg : Locale.icon-rotation;
+                animate transform-rotation {
+                    duration: Theme.disclosure-duration;
+                    easing: ease-in-out;
+                }
                 colorize: header-touch.has-hover ? Theme.fg : Theme.fg3;
                 accessible-role: none;
             }
@@ -193,10 +197,24 @@ export component SidebarSectionView inherits VerticalLayout {
         }
     }
 
-    if root.section.expanded: VerticalLayout {
-        spacing: 1px;
-        for item in root.section.items: SidebarItemRow {
-            item: item;
+    // Items slide open and closed. They stay until the collapse finishes and
+    // are then removed (so collapsed items are not in the accessibility tree).
+    items-clip := Rectangle {
+        clip: true;
+        height: root.section.expanded ? root.items-height : 0px;
+        animate height {
+            duration: Theme.disclosure-duration;
+            easing: ease-in-out;
+        }
+
+        if root.section.expanded || items-clip.height > 0px: VerticalLayout {
+            y: 0px;
+            height: root.items-height;
+            padding-top: 1px;
+            spacing: 1px;
+            for item in root.section.items: SidebarItemRow {
+                item: item;
+            }
         }
     }
 }

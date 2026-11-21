@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use slint::{ModelRc, SharedString, VecModel};
+use slint::{Model, ModelRc, SharedString, VecModel};
 
 use crate::state::repository::RepositoryViews;
 use crate::ui::{
@@ -29,7 +29,11 @@ use crate::view_models::{
 /// commit details, terminal header). Must be called on the Slint event loop
 /// thread.
 pub(crate) fn apply_repository_views(window: &MainWindow, views: &RepositoryViews) {
-    window.set_sidebar(sidebar_data(&views.sidebar));
+    let mut sidebar = sidebar_data(&views.sidebar);
+    // Keep the shown section views (update their rows in place) so an
+    // expand/collapse animates instead of the views being rebuilt.
+    sidebar.sections = update_in_place(window.get_sidebar().sections, sidebar.sections);
+    window.set_sidebar(sidebar);
     window.set_commits(commit_rows(&views.history));
     window.set_commit_detail(commit_detail_data(&views.commit_detail));
     window.set_terminal(terminal_data(&views.terminal));
@@ -46,6 +50,22 @@ fn model<T: Clone + 'static, U>(items: &[U], convert: impl Fn(&U) -> T) -> Model
     ModelRc::from(Rc::new(VecModel::from(
         items.iter().map(convert).collect::<Vec<_>>(),
     )))
+}
+
+/// `current` with the rows of `next` when `current` is a [`VecModel`] with
+/// the same number of rows (existing row views are kept and updated);
+/// otherwise `next`.
+fn update_in_place<T: Clone + 'static>(current: ModelRc<T>, next: ModelRc<T>) -> ModelRc<T> {
+    let Some(rows) = current.as_any().downcast_ref::<VecModel<T>>() else {
+        return next;
+    };
+    if rows.row_count() != next.row_count() {
+        return next;
+    }
+    for (index, row) in next.iter().enumerate() {
+        rows.set_row_data(index, row);
+    }
+    current
 }
 
 /// Converts a count or index to Slint's `int`, saturating at `i32::MAX`.
@@ -789,5 +809,20 @@ mod tests {
             });
             assert_eq!(section_kind_from_slint(data.kind), kind);
         }
+    }
+
+    #[test]
+    fn update_in_place_keeps_a_model_with_the_same_row_count() {
+        let rows = |values: &[i32]| ModelRc::from(Rc::new(VecModel::from(values.to_vec())));
+        let current = rows(&[1, 2]);
+        let kept = update_in_place(current.clone(), rows(&[3, 4]));
+        assert_eq!(kept, current);
+        assert_eq!(kept.iter().collect::<Vec<_>>(), [3, 4]);
+
+        let next = rows(&[5]);
+        assert_eq!(update_in_place(current, next.clone()), next);
+
+        let next = rows(&[6]);
+        assert_eq!(update_in_place(ModelRc::default(), next.clone()), next);
     }
 }

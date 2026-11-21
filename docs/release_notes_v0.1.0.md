@@ -56,7 +56,7 @@
   "Open repository…" with the native folder chooser, and "Clone…" (coming
   later).
 - Click a sidebar section header (Branches, Remotes, Tags, …) to collapse
-  or expand it.
+  or expand it, with a short slide animation.
 - Click a commit in the history to see its details; click a changed file to
   see its diff. Uncommitted changes (including untracked files) are shown as
   the first row.

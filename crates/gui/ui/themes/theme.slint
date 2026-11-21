@@ -135,6 +135,10 @@ export global Theme {
     out property <string> font-family-mono: "monospace";
 
     out property <length> title-bar-height: 38px;
+    // Height of one sidebar item row.
+    out property <length> sidebar-row-height: 28px;
+    // Sidebar section expand/collapse (items slide, chevron turns).
+    out property <duration> disclosure-duration: 180ms;
     // Dialog present/dismiss animation (modeled on iOS alerts): the card
     // starts at `dialog-present-scale` and settles to full size.
     out property <duration> dialog-present-duration: 320ms;
