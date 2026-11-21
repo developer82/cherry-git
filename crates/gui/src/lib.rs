@@ -6,6 +6,7 @@
 mod app;
 mod bindings;
 pub mod presenters;
+mod settings_writer;
 pub mod view_models;
 
 pub use app::{ActivationListener, ActivationSource, GuiError, run};

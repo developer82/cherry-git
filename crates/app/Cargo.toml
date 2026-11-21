@@ -13,12 +13,16 @@ path = "src/main.rs"
 
 [dependencies]
 cherry-git-application.workspace = true
+cherry-git-domain.workspace = true
 cherry-git-infrastructure.workspace = true
 cherry-git-gui.workspace = true
 cherry-git-shared.workspace = true
 slint.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
+
+[dev-dependencies]
+tempfile.workspace = true
 
 [lints]
 workspace = true

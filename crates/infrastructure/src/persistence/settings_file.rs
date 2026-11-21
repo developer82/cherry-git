@@ -1,0 +1,285 @@
+//! User settings stored as a versioned TOML file.
+//!
+//! Schema (version 1):
+//!
+//! ```toml
+//! version = 1
+//! theme = "dark"   # "system" | "dark" | "light"
+//! ```
+//!
+//! Missing keys take their defaults and unknown theme values fall back to
+//! `"system"`, so hand-edited or newer files still load.
+
+use std::fs;
+use std::io::{self, Write};
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use cherry_git_application::{SettingsStore, SettingsStoreError};
+use cherry_git_domain::{ThemePreference, UserSettings};
+use serde::{Deserialize, Serialize};
+
+/// Schema version written by this build.
+const SCHEMA_VERSION: u32 = 1;
+
+/// On-disk representation of [`UserSettings`].
+#[derive(Debug, Serialize, Deserialize)]
+struct SettingsFile {
+    #[serde(default = "current_version")]
+    version: u32,
+    #[serde(default)]
+    theme: ThemeEntry,
+}
+
+fn current_version() -> u32 {
+    SCHEMA_VERSION
+}
+
+/// On-disk theme value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum ThemeEntry {
+    Dark,
+    Light,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(other)]
+    System,
+}
+
+impl From<&UserSettings> for SettingsFile {
+    fn from(settings: &UserSettings) -> Self {
+        let theme = match settings.theme {
+            ThemePreference::System => ThemeEntry::System,
+            ThemePreference::Dark => ThemeEntry::Dark,
+            ThemePreference::Light => ThemeEntry::Light,
+        };
+        Self {
+            version: SCHEMA_VERSION,
+            theme,
+        }
+    }
+}
+
+impl From<SettingsFile> for UserSettings {
+    fn from(file: SettingsFile) -> Self {
+        let theme = match file.theme {
+            ThemeEntry::System => ThemePreference::System,
+            ThemeEntry::Dark => ThemePreference::Dark,
+            ThemeEntry::Light => ThemePreference::Light,
+        };
+        Self { theme }
+    }
+}
+
+/// Stores settings in a TOML file, replacing it atomically on save.
+#[derive(Debug, Clone)]
+pub struct TomlSettingsStore {
+    path: PathBuf,
+}
+
+impl TomlSettingsStore {
+    /// Creates a store backed by the file at `path`. The file and its parent
+    /// directories are created on the first save.
+    #[must_use]
+    pub fn new(path: impl Into<PathBuf>) -> Self {
+        Self { path: path.into() }
+    }
+
+    /// Path of the settings file.
+    #[must_use]
+    pub fn path(&self) -> &Path {
+        &self.path
+    }
+
+    /// Temporary file written before being renamed over the settings file.
+    fn temp_path(&self) -> PathBuf {
+        let mut name = self.path.file_name().unwrap_or_default().to_owned();
+        name.push(".tmp");
+        self.path.with_file_name(name)
+    }
+}
+
+impl SettingsStore for TomlSettingsStore {
+    fn load(&self) -> Result<Option<UserSettings>, SettingsStoreError> {
+        let text = match fs::read_to_string(&self.path) {
+            Ok(text) => text,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(Box::new(error)),
+        };
+        let file: SettingsFile = toml::from_str(&text)?;
+        Ok(Some(file.into()))
+    }
+
+    fn save(&self, settings: &UserSettings) -> Result<(), SettingsStoreError> {
+        let text = toml::to_string(&SettingsFile::from(settings))?;
+        if let Some(parent) = self.path.parent() {
+            fs::create_dir_all(parent)?;
+        }
+        let temp_path = self.temp_path();
+        let written = write_synced(&temp_path, text.as_bytes())
+            .and_then(|()| fs::rename(&temp_path, &self.path));
+        if written.is_err() {
+            // Best effort: do not leave a stray temporary file behind.
+            let _ = fs::remove_file(&temp_path);
+        }
+        Ok(written?)
+    }
+}
+
+/// Writes `bytes` to a new file at `path` and flushes it to disk.
+fn write_synced(path: &Path, bytes: &[u8]) -> io::Result<()> {
+    let mut file = fs::File::create(path)?;
+    file.write_all(bytes)?;
+    file.sync_all()
+}
+
+/// Keeps settings in memory for the current session only.
+///
+/// Fallback for systems without a per-user configuration directory.
+#[derive(Debug, Default)]
+pub struct InMemorySettingsStore {
+    settings: Mutex<Option<UserSettings>>,
+}
+
+impl SettingsStore for InMemorySettingsStore {
+    fn load(&self) -> Result<Option<UserSettings>, SettingsStoreError> {
+        Ok(*self.settings.lock().map_err(|_| "settings lock poisoned")?)
+    }
+
+    fn save(&self, settings: &UserSettings) -> Result<(), SettingsStoreError> {
+        *self.settings.lock().map_err(|_| "settings lock poisoned")? = Some(*settings);
+        Ok(())
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::Arc;
+
+    use cherry_git_application::{LoadSettings, SaveSettings};
+    use tempfile::TempDir;
+
+    use super::*;
+
+    fn store_in(dir: &TempDir) -> TomlSettingsStore {
+        TomlSettingsStore::new(dir.path().join("cherry-git").join("settings.toml"))
+    }
+
+    fn settings(theme: ThemePreference) -> UserSettings {
+        UserSettings::default().with_theme(theme)
+    }
+
+    fn load_text(text: &str) -> Result<Option<UserSettings>, SettingsStoreError> {
+        let dir = TempDir::new().unwrap();
+        let store = TomlSettingsStore::new(dir.path().join("settings.toml"));
+        fs::write(store.path(), text).unwrap();
+        store.load()
+    }
+
+    #[test]
+    fn missing_file_loads_as_nothing_saved() {
+        let dir = TempDir::new().unwrap();
+        assert_eq!(store_in(&dir).load().unwrap(), None);
+    }
+
+    #[test]
+    fn every_theme_round_trips_and_creates_parent_dirs() {
+        for theme in [
+            ThemePreference::System,
+            ThemePreference::Dark,
+            ThemePreference::Light,
+        ] {
+            let dir = TempDir::new().unwrap();
+            let store = store_in(&dir);
+            store.save(&settings(theme)).unwrap();
+            assert_eq!(store.load().unwrap(), Some(settings(theme)));
+        }
+    }
+
+    #[test]
+    fn writes_versioned_human_readable_file() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store.save(&settings(ThemePreference::Dark)).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("version = 1"), "{text}");
+        assert!(text.contains("theme = \"dark\""), "{text}");
+    }
+
+    #[test]
+    fn save_replaces_previous_settings_without_leaving_temp_file() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store.save(&settings(ThemePreference::Dark)).unwrap();
+        store.save(&settings(ThemePreference::Light)).unwrap();
+        assert_eq!(
+            store.load().unwrap(),
+            Some(settings(ThemePreference::Light))
+        );
+        assert!(!store.temp_path().exists());
+    }
+
+    #[test]
+    fn malformed_file_is_an_error() {
+        assert!(load_text("theme = [unclosed").is_err());
+    }
+
+    #[test]
+    fn unknown_theme_falls_back_to_system() {
+        assert_eq!(
+            load_text("version = 1\ntheme = \"sepia\"\n").unwrap(),
+            Some(settings(ThemePreference::System))
+        );
+    }
+
+    #[test]
+    fn missing_keys_take_defaults() {
+        assert_eq!(load_text("").unwrap(), Some(UserSettings::default()));
+        assert_eq!(
+            load_text("theme = \"light\"\n").unwrap(),
+            Some(settings(ThemePreference::Light))
+        );
+    }
+
+    #[test]
+    fn unreadable_path_is_an_error() {
+        // A directory at the file's path cannot be read as text.
+        let dir = TempDir::new().unwrap();
+        assert!(TomlSettingsStore::new(dir.path()).load().is_err());
+    }
+
+    #[test]
+    fn failed_save_reports_error_and_cleans_up() {
+        // The target path is an existing non-empty directory, so the rename fails.
+        let dir = TempDir::new().unwrap();
+        let target = dir.path().join("settings.toml");
+        fs::create_dir_all(target.join("occupied")).unwrap();
+        let store = TomlSettingsStore::new(&target);
+        assert!(store.save(&settings(ThemePreference::Dark)).is_err());
+        assert!(!store.temp_path().exists());
+    }
+
+    #[test]
+    fn in_memory_store_keeps_last_saved_settings() {
+        let store = InMemorySettingsStore::default();
+        assert_eq!(store.load().unwrap(), None);
+        store.save(&settings(ThemePreference::Light)).unwrap();
+        assert_eq!(
+            store.load().unwrap(),
+            Some(settings(ThemePreference::Light))
+        );
+    }
+
+    #[test]
+    fn integrates_with_settings_use_cases() {
+        let dir = TempDir::new().unwrap();
+        let store: Arc<dyn SettingsStore> = Arc::new(store_in(&dir));
+        let load = LoadSettings::new(Arc::clone(&store));
+        assert_eq!(load.execute().unwrap(), UserSettings::default());
+        SaveSettings::new(store)
+            .execute(&settings(ThemePreference::Dark))
+            .unwrap();
+        assert_eq!(load.execute().unwrap(), settings(ThemePreference::Dark));
+    }
+}

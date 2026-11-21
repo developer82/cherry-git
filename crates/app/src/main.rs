@@ -10,12 +10,17 @@ use cherry_git::{bootstrap, lifecycle};
 fn main() -> ExitCode {
     bootstrap::init_logging();
     let services = bootstrap::build_services();
+    // A tiny synchronous read: the saved theme must apply before the first
+    // frame to avoid flashing the wrong color scheme.
+    let settings = bootstrap::initial_settings(&services.load_settings);
     let frame = match bootstrap::install_window_backend() {
         Ok(frame) => frame,
         Err(error) => return lifecycle::exit_code(Err(error)),
     };
     lifecycle::exit_code(cherry_git_gui::run(
         services.get_greeting,
+        settings,
+        services.save_settings,
         frame,
         bootstrap::window_activation_source(),
     ))

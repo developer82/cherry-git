@@ -32,6 +32,11 @@ cargo run -p cherry-git
 
 Log level: `CHERRY_GIT_LOG=debug cargo run -p cherry-git` (default `info`, logs to stderr).
 
+User settings live in `settings.toml` in the per-user config directory
+(macOS `~/Library/Application Support/cherry-git/`, Linux
+`~/.config/cherry-git/`, Windows `%APPDATA%\cherry-git\`). Delete the file to
+reset to defaults. See `docs/decisions/0003-user-settings-persistence.md`.
+
 ## Checks
 
 ```bash

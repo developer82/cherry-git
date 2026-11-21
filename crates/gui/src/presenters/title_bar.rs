@@ -2,6 +2,8 @@
 //!
 //! Repository loading does not exist yet, so the repository name is mocked.
 
+use cherry_git_domain::ThemePreference;
+
 use crate::view_models::{LayoutMode, ThemeMode, TitleBarViewModel};
 
 /// Placeholder repository name shown until real repositories can be opened.
@@ -20,6 +22,26 @@ pub fn mock_title_bar(theme: ThemeMode) -> TitleBarViewModel {
 /// Switches the title bar to the opposite theme.
 pub fn toggle_theme(view_model: &mut TitleBarViewModel) {
     view_model.theme = view_model.theme.toggled();
+}
+
+/// Theme to show at startup: the saved choice, or the OS scheme when the
+/// user has not chosen one.
+#[must_use]
+pub fn initial_theme(preference: ThemePreference, os_dark: bool) -> ThemeMode {
+    match preference {
+        ThemePreference::System => ThemeMode::from_dark(os_dark),
+        ThemePreference::Dark => ThemeMode::Dark,
+        ThemePreference::Light => ThemeMode::Light,
+    }
+}
+
+/// Preference to save after the user picks `theme` explicitly.
+#[must_use]
+pub fn theme_preference(theme: ThemeMode) -> ThemePreference {
+    match theme {
+        ThemeMode::Dark => ThemePreference::Dark,
+        ThemeMode::Light => ThemePreference::Light,
+    }
 }
 
 /// Selects an inspector layout.
@@ -55,6 +77,30 @@ mod tests {
         assert_eq!(view_model.layout, LayoutMode::Floating);
         assert_eq!(view_model.theme, ThemeMode::Dark);
         assert_eq!(view_model.repo_name, MOCK_REPO_NAME);
+    }
+
+    #[test]
+    fn initial_theme_follows_os_only_without_saved_choice() {
+        for os_dark in [true, false] {
+            assert_eq!(
+                initial_theme(ThemePreference::System, os_dark),
+                ThemeMode::from_dark(os_dark)
+            );
+            assert_eq!(
+                initial_theme(ThemePreference::Dark, os_dark),
+                ThemeMode::Dark
+            );
+            assert_eq!(
+                initial_theme(ThemePreference::Light, os_dark),
+                ThemeMode::Light
+            );
+        }
+    }
+
+    #[test]
+    fn chosen_theme_maps_to_explicit_preference() {
+        assert_eq!(theme_preference(ThemeMode::Dark), ThemePreference::Dark);
+        assert_eq!(theme_preference(ThemeMode::Light), ThemePreference::Light);
     }
 
     #[test]

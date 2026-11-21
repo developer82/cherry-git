@@ -1,11 +1,14 @@
 //! Service construction and logging initialization.
 
+use std::path::PathBuf;
 use std::sync::Arc;
 
-use cherry_git_application::GetGreeting;
+use cherry_git_application::{GetGreeting, LoadSettings, SaveSettings, SettingsStore};
+use cherry_git_domain::UserSettings;
 use cherry_git_gui::{ActivationSource, WindowFrame};
-use cherry_git_infrastructure::StaticGreetingSource;
+use cherry_git_infrastructure::filesystem::settings_file_path;
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
+use cherry_git_infrastructure::{InMemorySettingsStore, StaticGreetingSource, TomlSettingsStore};
 use tracing_subscriber::EnvFilter;
 
 /// Environment variable controlling the log filter (e.g. `debug`, `cherry_git=trace`).
@@ -21,15 +24,51 @@ const DEFAULT_GREETING: &str = "Hello World!";
 pub struct Services {
     /// Query for the home-screen greeting.
     pub get_greeting: GetGreeting,
+    /// Query for the user's saved settings.
+    pub load_settings: LoadSettings,
+    /// Command saving the user's settings.
+    pub save_settings: SaveSettings,
 }
 
 /// Constructs concrete adapters and application services.
 #[must_use]
 pub fn build_services() -> Services {
     let greeting_source = Arc::new(StaticGreetingSource::new(DEFAULT_GREETING));
+    let settings_store = settings_store(settings_file_path());
     Services {
         get_greeting: GetGreeting::new(greeting_source),
+        load_settings: LoadSettings::new(Arc::clone(&settings_store)),
+        save_settings: SaveSettings::new(settings_store),
     }
+}
+
+/// Settings stored in the file at `path`, or kept in memory for this
+/// session when the OS provides no configuration directory.
+#[must_use]
+pub fn settings_store(path: Option<PathBuf>) -> Arc<dyn SettingsStore> {
+    match path {
+        Some(path) => {
+            tracing::debug!(path = %path.display(), "settings file");
+            Arc::new(TomlSettingsStore::new(path))
+        }
+        None => {
+            tracing::warn!("no configuration directory; settings will not persist");
+            Arc::new(InMemorySettingsStore::default())
+        }
+    }
+}
+
+/// Loads the user's saved settings, falling back to defaults (and logging a
+/// warning) if they cannot be read, so a bad settings file never blocks startup.
+#[must_use]
+pub fn initial_settings(load_settings: &LoadSettings) -> UserSettings {
+    load_settings.execute().unwrap_or_else(|error| {
+        tracing::warn!(
+            error = &error as &dyn std::error::Error,
+            "using default settings"
+        );
+        UserSettings::default()
+    })
 }
 
 /// Maps what the OS supports for window frames to the GUI frame mode.
@@ -83,6 +122,8 @@ pub fn init_logging() {
 
 #[cfg(test)]
 mod tests {
+    use cherry_git_domain::ThemePreference;
+
     use super::*;
 
     #[test]
@@ -90,6 +131,37 @@ mod tests {
         let services = build_services();
         let greeting = services.get_greeting.execute().unwrap();
         assert_eq!(greeting.as_str(), "Hello World!");
+    }
+
+    #[test]
+    fn settings_persist_to_file_between_store_instances() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("settings.toml");
+        let saved = UserSettings::default().with_theme(ThemePreference::Dark);
+        SaveSettings::new(settings_store(Some(path.clone())))
+            .execute(&saved)
+            .unwrap();
+        let reloaded = LoadSettings::new(settings_store(Some(path)));
+        assert_eq!(initial_settings(&reloaded), saved);
+    }
+
+    #[test]
+    fn settings_without_config_dir_last_for_the_session() {
+        let store = settings_store(None);
+        let saved = UserSettings::default().with_theme(ThemePreference::Light);
+        SaveSettings::new(Arc::clone(&store))
+            .execute(&saved)
+            .unwrap();
+        assert_eq!(initial_settings(&LoadSettings::new(store)), saved);
+    }
+
+    #[test]
+    fn unreadable_settings_fall_back_to_defaults() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("settings.toml");
+        std::fs::write(&path, "theme = [broken").unwrap();
+        let load = LoadSettings::new(settings_store(Some(path)));
+        assert_eq!(initial_settings(&load), UserSettings::default());
     }
 
     #[test]

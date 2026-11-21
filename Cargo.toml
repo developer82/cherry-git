@@ -32,6 +32,11 @@ slint-build = "~1.19"
 # Headless Slint backend for GUI tests; must match the `slint` version exactly.
 i-slint-backend-testing = "=1.19.0"
 thiserror = "2"
+# Settings persistence (infrastructure only).
+serde = { version = "1", features = ["derive"] }
+toml = "1"
+dirs = "6"
+tempfile = "3"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 

@@ -3,22 +3,28 @@
 //! Thread ownership: `MainWindow` and all Slint models live on the thread
 //! that calls [`run`] (the UI thread), as does the title bar state.
 //! Application queries run on a worker thread; results return via
-//! `slint::invoke_from_event_loop`.
+//! `slint::invoke_from_event_loop`. User settings are saved on the
+//! `settings-writer` thread (see [`SettingsWriter`]); the current settings
+//! value is owned by the UI-thread title bar callbacks.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::thread;
 
-use cherry_git_application::GetGreeting;
+use cherry_git_application::{GetGreeting, SaveSettings};
+use cherry_git_domain::UserSettings;
 use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
     apply_home, apply_title_bar, apply_window_frame, layout_from_slint, perform_window_action,
 };
-use crate::presenters::{mock_title_bar, present_greeting, select_layout, toggle_theme};
+use crate::presenters::{
+    initial_theme, mock_title_bar, present_greeting, select_layout, theme_preference, toggle_theme,
+};
+use crate::settings_writer::SettingsWriter;
 use crate::ui::{MainWindow, Theme};
-use crate::view_models::{HomeViewModel, ThemeMode, WindowAction, WindowFrame};
+use crate::view_models::{HomeViewModel, WindowAction, WindowFrame};
 
 /// Failures starting or running the UI.
 #[derive(Debug, Error)]
@@ -42,18 +48,24 @@ pub type ActivationSource = Box<dyn FnOnce(&slint::Window, ActivationListener)>;
 /// Creates the main window, loads data in the background, and runs the
 /// event loop until the window is closed.
 ///
+/// `settings` are the user's saved settings, applied before the window is
+/// shown; changes are saved in the background with `save_settings`.
+///
 /// # Errors
 ///
 /// Returns [`GuiError`] if the window cannot be created or the event loop fails.
 pub fn run(
     get_greeting: GetGreeting,
+    settings: UserSettings,
+    save_settings: SaveSettings,
     frame: WindowFrame,
     activation: ActivationSource,
 ) -> Result<(), GuiError> {
+    let settings_writer = Rc::new(SettingsWriter::spawn(save_settings).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     apply_home(&window, &HomeViewModel::Loading);
-    wire_title_bar(&window);
+    wire_title_bar(&window, settings, Rc::clone(&settings_writer));
     wire_activation(&window, activation);
 
     let weak_window = window.as_weak();
@@ -75,28 +87,47 @@ pub fn run(
 
     let result = window.run();
 
+    // Write any settings still queued before the process exits.
+    settings_writer.finish();
     if worker.join().is_err() {
         tracing::error!("greeting loader thread panicked");
     }
     result.map_err(GuiError::from)
 }
 
-/// Seeds the title bar (mock data, OS color scheme) and connects its callbacks.
+/// Seeds the title bar (mock data, saved theme or OS color scheme) and
+/// connects its callbacks. Theme changes are saved through `settings_writer`.
 ///
 /// The state lives in an `Rc<RefCell<_>>` owned by the UI-thread callbacks;
 /// closures hold only weak window handles, so no reference cycle is created.
-fn wire_title_bar(window: &MainWindow) {
-    let initial_theme = ThemeMode::from_dark(window.global::<Theme>().get_dark());
-    let state = Rc::new(RefCell::new(mock_title_bar(initial_theme)));
+fn wire_title_bar(
+    window: &MainWindow,
+    settings: UserSettings,
+    settings_writer: Rc<SettingsWriter>,
+) {
+    let os_dark = window.global::<Theme>().get_dark();
+    let theme = initial_theme(settings.theme, os_dark);
+    if settings.theme.is_explicit() {
+        // Pin the saved scheme so it no longer follows OS scheme changes.
+        window.invoke_set_color_scheme(theme.is_dark());
+    }
+    let state = Rc::new(RefCell::new(mock_title_bar(theme)));
     apply_title_bar(window, &state.borrow());
 
     let weak = window.as_weak();
     let theme_state = Rc::clone(&state);
+    let settings = Cell::new(settings);
     window.on_toggle_theme_requested(move || {
         if let Some(window) = weak.upgrade() {
             let mut view_model = theme_state.borrow_mut();
             toggle_theme(&mut view_model);
             apply_title_bar(&window, &view_model);
+            settings.set(
+                settings
+                    .get()
+                    .with_theme(theme_preference(view_model.theme)),
+            );
+            settings_writer.save(settings.get());
         }
     });
 
@@ -141,16 +172,59 @@ fn window_action_handler(window: &MainWindow, action: WindowAction) -> impl Fn()
 
 #[cfg(test)]
 mod tests {
+    use cherry_git_domain::ThemePreference;
+
     use super::*;
     use crate::presenters::title_bar::MOCK_REPO_NAME;
+    use crate::settings_writer::tests::recording_writer;
     use crate::ui::LayoutMode as SlintLayoutMode;
 
-    /// Creates a window on the headless testing backend (one per test thread).
-    fn test_window() -> MainWindow {
+    /// Creates a window on the headless testing backend (one per test thread)
+    /// with title bar wired to `settings`; returns the settings writer too.
+    fn window_with_settings(settings: UserSettings) -> (MainWindow, Rc<SettingsWriter>) {
         i_slint_backend_testing::init_no_event_loop();
         let window = MainWindow::new().unwrap();
-        wire_title_bar(&window);
-        window
+        let (writer, _) = recording_writer();
+        let writer = Rc::new(writer);
+        wire_title_bar(&window, settings, Rc::clone(&writer));
+        (window, writer)
+    }
+
+    /// Creates a window with default settings (theme follows the OS).
+    fn test_window() -> MainWindow {
+        window_with_settings(UserSettings::default()).0
+    }
+
+    #[test]
+    fn saved_dark_theme_is_applied_at_startup() {
+        let (window, _) =
+            window_with_settings(UserSettings::default().with_theme(ThemePreference::Dark));
+        assert!(window.global::<Theme>().get_dark());
+    }
+
+    #[test]
+    fn saved_light_theme_is_applied_at_startup() {
+        let (window, _) =
+            window_with_settings(UserSettings::default().with_theme(ThemePreference::Light));
+        assert!(!window.global::<Theme>().get_dark());
+    }
+
+    #[test]
+    fn toggling_theme_saves_explicit_choice() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, store) = recording_writer();
+        let writer = Rc::new(writer);
+        let start = UserSettings::default().with_theme(ThemePreference::Light);
+        wire_title_bar(&window, start, Rc::clone(&writer));
+
+        window.invoke_toggle_theme_requested();
+        writer.finish();
+
+        assert_eq!(
+            store.saved.lock().unwrap().last(),
+            Some(&start.with_theme(ThemePreference::Dark))
+        );
     }
 
     #[test]

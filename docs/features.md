@@ -32,8 +32,8 @@ The 38px bar at the top of the window contains, from left to right:
   the layouts themselves are not implemented yet.
 - **Theme toggle** — switches between dark and light themes with a short
   (250 ms) color cross-fade (sun icon in dark mode, moon icon in light mode).
-  The app starts in the OS color scheme; the choice is not saved between
-  sessions.
+  The choice is saved and restored the next time the app opens. Until the
+  theme is toggled for the first time, the app follows the OS color scheme.
 
 Drag empty space in the bar to move the window. Double-click empty space to
 maximize or restore it. On macOS, double-clicking the top part of the bar
@@ -43,3 +43,38 @@ other Mac apps.
 ## Home screen
 
 Shows a greeting loaded in the background, with loading and error states.
+
+## Saved settings
+
+Preferences are remembered between sessions. Currently saved:
+
+- **Theme** — `system` (follow the OS; the default), `dark`, or `light`.
+  Toggling the theme saves an explicit `dark`/`light` choice, which then
+  stays fixed even if the OS color scheme changes.
+
+Settings are saved in the background as soon as they change, so the app never
+pauses while writing. They are stored in a small, human-readable file:
+
+| OS      | Location                                                  |
+| ------- | --------------------------------------------------------- |
+| macOS   | `~/Library/Application Support/cherry-git/settings.toml`  |
+| Linux   | `$XDG_CONFIG_HOME/cherry-git/settings.toml` (usually `~/.config/...`) |
+| Windows | `%APPDATA%\cherry-git\settings.toml`                      |
+
+```toml
+version = 1
+theme = "dark"
+```
+
+Behavior and limitations:
+
+- Missing file → defaults. Delete the file to reset all settings.
+- Damaged or unreadable file → the app starts with defaults (a warning is
+  logged) and replaces the file the next time a setting changes.
+- Unknown values (for example a theme name from a newer version) fall back
+  to their default.
+- If a setting cannot be saved (for example, the disk is full or read-only),
+  a warning is logged; the app keeps working with the new setting for the
+  current session. No message is shown in the UI yet.
+- On a system with no per-user configuration directory, settings last only
+  for the current session.

@@ -4,7 +4,10 @@
 
 - Custom title bar with window controls (close, minimize, maximize), menu
   labels, window title, inspector layout switcher, and dark/light theme toggle.
-- Dark and light color themes; the app follows the OS color scheme at startup.
+- Dark and light color themes; the app follows the OS color scheme until you
+  pick a theme.
+- Your theme choice is remembered between sessions (saved in a per-user
+  settings file).
 - Rounded window corners (native on macOS and Windows 11; drawn by the app on
   Linux).
 - Animated maximize on macOS (double-click the title bar or use the green

@@ -4,4 +4,4 @@ pub mod home;
 pub mod title_bar;
 
 pub use home::present_greeting;
-pub use title_bar::{mock_title_bar, select_layout, toggle_theme};
+pub use title_bar::{initial_theme, mock_title_bar, select_layout, theme_preference, toggle_theme};

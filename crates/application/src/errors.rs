@@ -10,6 +10,14 @@ pub enum ApplicationError {
     #[error("greeting source is unavailable")]
     GreetingSourceUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
 
+    /// Saved user settings exist but could not be read.
+    #[error("saved settings could not be loaded")]
+    SettingsUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// User settings could not be saved.
+    #[error("settings could not be saved")]
+    SettingsNotSaved(#[source] Box<dyn std::error::Error + Send + Sync>),
+
     /// Data from a port violated a domain invariant.
     #[error("invalid domain data")]
     InvalidData(#[from] DomainError),
