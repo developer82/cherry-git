@@ -1,0 +1,150 @@
+import { Theme } from "../themes/theme.slint";
+import { TrafficLights } from "traffic_lights.slint";
+import { MenuLabel } from "menu_label.slint";
+import { IconButton } from "icon_button.slint";
+import { SegmentedControl, SegmentItem } from "segmented_control.slint";
+
+// Inspector layouts selectable from the title bar. Presentation state only.
+export enum LayoutMode { tabs, stacked, floating }
+
+// Custom window chrome for the frameless main window: window controls, menu
+// labels, the window title, the layout switcher, and the theme toggle.
+// Dragging empty space moves the window; double-clicking it toggles maximize.
+export component TitleBar inherits Rectangle {
+    // Name of the open repository, shown after the application name.
+    in property <string> repo-name;
+    // Currently selected inspector layout.
+    in property <LayoutMode> layout-mode: LayoutMode.tabs;
+    // Whether the dark theme is active (selects the toggle icon).
+    in property <bool> dark;
+    // Top strip of the bar where the OS already handles double-clicks
+    // (native title bar under ours). Double-clicks there are left to the OS
+    // so maximize is not toggled twice.
+    in property <length> os-double-click-height: 0px;
+
+    callback close();
+    callback minimize();
+    callback toggle-maximize();
+    callback toggle-theme();
+    callback select-layout(layout: LayoutMode);
+
+    private property <[LayoutMode]> segment-modes: [LayoutMode.tabs, LayoutMode.stacked, LayoutMode.floating];
+
+    height: Theme.title-bar-height;
+    background: Theme.bg0;
+
+    WindowMoveArea {
+        // Double-click on empty space toggles maximize; plain drags move the window.
+        TouchArea {
+            double-clicked => {
+                if self.pressed-y >= root.os-double-click-height {
+                    root.toggle-maximize();
+                }
+            }
+        }
+
+        HorizontalLayout {
+            padding-left: 14px;
+            padding-right: 12px;
+            spacing: 14px;
+
+            TrafficLights {
+                width: 52px;
+                close => { root.close(); }
+                minimize => { root.minimize(); }
+                toggle-maximize => { root.toggle-maximize(); }
+            }
+
+            VerticalLayout {
+                alignment: center;
+
+                HorizontalLayout {
+                    padding-left: 6px;
+                    spacing: 2px;
+
+                    MenuLabel { text: @tr("File"); }
+                    MenuLabel { text: @tr("Edit"); }
+                    MenuLabel { text: @tr("View"); }
+                    MenuLabel { text: @tr("Repository"); }
+                    MenuLabel { text: @tr("Branch"); }
+                    MenuLabel { text: @tr("Help"); }
+                }
+            }
+
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                alignment: center;
+                spacing: 6px;
+
+                Text {
+                    text: @tr("Cherry Git");
+                    font-size: Theme.font-size-small;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    vertical-alignment: center;
+                }
+
+                Text {
+                    text: "—";
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg4;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+
+                Text {
+                    text: root.repo-name;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                }
+            }
+
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: end;
+
+                Text {
+                    text: @tr("Layout");
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    SegmentedControl {
+                        label: @tr("Inspector layout");
+                        items: [
+                            { key: "A", label: @tr("Tabs"), description: @tr("Inspector with Commit / Agent tabs") },
+                            { key: "B", label: @tr("Stacked"), description: @tr("Commit details above, agent below") },
+                            { key: "C", label: @tr("Floating"), description: @tr("Agent floats over the history") },
+                        ];
+                        selected-index: root.layout-mode == LayoutMode.tabs ? 0
+                            : root.layout-mode == LayoutMode.stacked ? 1 : 2;
+                        selected(index) => { root.select-layout(root.segment-modes[index]); }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+
+                    IconButton {
+                        icon: root.dark ? @image-url("../resources/icons/light_mode.svg")
+                            : @image-url("../resources/icons/dark_mode.svg");
+                        label: @tr("Toggle theme");
+                        clicked => { root.toggle-theme(); }
+                    }
+                }
+            }
+        }
+    }
+
+    // Bottom border.
+    Rectangle {
+        y: parent.height - self.height;
+        height: 1px;
+        background: Theme.line;
+    }
+}

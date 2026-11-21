@@ -25,8 +25,12 @@ cherry-git-gui = { path = "crates/gui" }
 cherry-git-shared = { path = "crates/shared" }
 
 # External crates
-slint = "1.19"
-slint-build = "1.19"
+# `~` (patch-only updates): the `unstable-winit-030` API used by
+# infrastructure may change in Slint minor releases.
+slint = "~1.19"
+slint-build = "~1.19"
+# Headless Slint backend for GUI tests; must match the `slint` version exactly.
+i-slint-backend-testing = "=1.19.0"
 thiserror = "2"
 tracing = "0.1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }

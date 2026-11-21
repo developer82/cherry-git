@@ -1,19 +1,24 @@
 //! Window lifecycle and background-work coordination.
 //!
 //! Thread ownership: `MainWindow` and all Slint models live on the thread
-//! that calls [`run`] (the UI thread). Application queries run on a worker
-//! thread; results return via `slint::invoke_from_event_loop`.
+//! that calls [`run`] (the UI thread), as does the title bar state.
+//! Application queries run on a worker thread; results return via
+//! `slint::invoke_from_event_loop`.
 
+use std::cell::RefCell;
+use std::rc::Rc;
 use std::thread;
 
 use cherry_git_application::GetGreeting;
 use slint::ComponentHandle;
 use thiserror::Error;
 
-use crate::bindings::apply_home;
-use crate::presenters::present_greeting;
-use crate::ui::MainWindow;
-use crate::view_models::HomeViewModel;
+use crate::bindings::{
+    apply_home, apply_title_bar, apply_window_frame, layout_from_slint, perform_window_action,
+};
+use crate::presenters::{mock_title_bar, present_greeting, select_layout, toggle_theme};
+use crate::ui::{MainWindow, Theme};
+use crate::view_models::{HomeViewModel, ThemeMode, WindowAction, WindowFrame};
 
 /// Failures starting or running the UI.
 #[derive(Debug, Error)]
@@ -32,9 +37,11 @@ pub enum GuiError {
 /// # Errors
 ///
 /// Returns [`GuiError`] if the window cannot be created or the event loop fails.
-pub fn run(get_greeting: GetGreeting) -> Result<(), GuiError> {
+pub fn run(get_greeting: GetGreeting, frame: WindowFrame) -> Result<(), GuiError> {
     let window = MainWindow::new()?;
+    apply_window_frame(&window, frame);
     apply_home(&window, &HomeViewModel::Loading);
+    wire_title_bar(&window);
 
     let weak_window = window.as_weak();
     let worker = thread::Builder::new()
@@ -59,4 +66,233 @@ pub fn run(get_greeting: GetGreeting) -> Result<(), GuiError> {
         tracing::error!("greeting loader thread panicked");
     }
     result.map_err(GuiError::from)
+}
+
+/// Seeds the title bar (mock data, OS color scheme) and connects its callbacks.
+///
+/// The state lives in an `Rc<RefCell<_>>` owned by the UI-thread callbacks;
+/// closures hold only weak window handles, so no reference cycle is created.
+fn wire_title_bar(window: &MainWindow) {
+    let initial_theme = ThemeMode::from_dark(window.global::<Theme>().get_dark());
+    let state = Rc::new(RefCell::new(mock_title_bar(initial_theme)));
+    apply_title_bar(window, &state.borrow());
+
+    let weak = window.as_weak();
+    let theme_state = Rc::clone(&state);
+    window.on_toggle_theme_requested(move || {
+        if let Some(window) = weak.upgrade() {
+            let mut view_model = theme_state.borrow_mut();
+            toggle_theme(&mut view_model);
+            apply_title_bar(&window, &view_model);
+        }
+    });
+
+    let weak = window.as_weak();
+    window.on_layout_selected(move |layout| {
+        if let Some(window) = weak.upgrade() {
+            let mut view_model = state.borrow_mut();
+            select_layout(&mut view_model, layout_from_slint(layout));
+            apply_title_bar(&window, &view_model);
+        }
+    });
+
+    window.on_close_requested(window_action_handler(window, WindowAction::Close));
+    window.on_minimize_requested(window_action_handler(window, WindowAction::Minimize));
+    window
+        .on_toggle_maximize_requested(window_action_handler(window, WindowAction::ToggleMaximize));
+}
+
+/// Builds a callback that performs `action` on the window, if it still exists.
+fn window_action_handler(window: &MainWindow, action: WindowAction) -> impl Fn() + 'static {
+    let weak = window.as_weak();
+    move || {
+        if let Some(window) = weak.upgrade() {
+            perform_window_action(&window, action);
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presenters::title_bar::MOCK_REPO_NAME;
+    use crate::ui::LayoutMode as SlintLayoutMode;
+
+    /// Creates a window on the headless testing backend (one per test thread).
+    fn test_window() -> MainWindow {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        wire_title_bar(&window);
+        window
+    }
+
+    #[test]
+    fn title_bar_starts_with_mock_repo_and_tabs_layout() {
+        let window = test_window();
+        assert_eq!(window.get_repo_name(), MOCK_REPO_NAME);
+        assert_eq!(window.get_layout_mode(), SlintLayoutMode::Tabs);
+    }
+
+    #[test]
+    fn toggle_theme_flips_scheme_for_whole_window() {
+        let window = test_window();
+        let initial = window.global::<Theme>().get_dark();
+        window.invoke_toggle_theme_requested();
+        assert_eq!(window.global::<Theme>().get_dark(), !initial);
+        window.invoke_toggle_theme_requested();
+        assert_eq!(window.global::<Theme>().get_dark(), initial);
+    }
+
+    /// Advances Slint's mock clock and runs pending animations and
+    /// `changed` handlers.
+    fn advance(window: &MainWindow, millis: u64) {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(millis));
+        slint::platform::update_timers_and_animations();
+        window.window().request_redraw();
+    }
+
+    #[test]
+    fn theme_toggle_cross_fades_colors() {
+        let window = test_window();
+        window.show().unwrap();
+        let theme = window.global::<Theme>();
+        let start = theme.get_dark_amount();
+        let target = 1.0 - start;
+
+        window.invoke_toggle_theme_requested();
+        advance(&window, 125);
+        let midway = theme.get_dark_amount();
+        assert!(
+            midway > 0.0 && midway < 1.0,
+            "expected a partial blend mid-transition, got {midway}"
+        );
+
+        advance(&window, 300);
+        assert!((theme.get_dark_amount() - target).abs() < f32::EPSILON);
+    }
+
+    /// Shows a window at its preferred size, with the given frame mode.
+    fn shown_window(frame: WindowFrame) -> MainWindow {
+        let window = test_window();
+        apply_window_frame(&window, frame);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        window
+    }
+
+    /// Center of the first element with the given accessible label.
+    fn center_of(window: &MainWindow, label: &str) -> slint::LogicalPosition {
+        let element =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+                .next()
+                .unwrap_or_else(|| panic!("no element labelled {label:?}"));
+        let position = element.absolute_position();
+        let size = element.size();
+        slint::LogicalPosition::new(
+            position.x + size.width / 2.0,
+            position.y + size.height / 2.0,
+        )
+    }
+
+    fn click_at(window: &MainWindow, position: slint::LogicalPosition) {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Left,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Left,
+        });
+    }
+
+    fn double_click_at(window: &MainWindow, position: slint::LogicalPosition) {
+        click_at(window, position);
+        click_at(window, position);
+    }
+
+    /// A point on empty title-bar space (just right of the last menu label).
+    fn empty_bar_point(window: &MainWindow, y: f32) -> slint::LogicalPosition {
+        let help = center_of(window, "Help");
+        slint::LogicalPosition::new(help.x + 40.0, y)
+    }
+
+    const FRAMELESS: WindowFrame = WindowFrame::Frameless {
+        round_corners: false,
+    };
+
+    #[test]
+    fn theme_button_toggles_on_first_click() {
+        // Regression: a focus-on-click FocusScope swallowed the first press.
+        let window = shown_window(FRAMELESS);
+        let theme = window.global::<Theme>();
+        let initial = theme.get_dark();
+        click_at(&window, center_of(&window, "Toggle theme"));
+        assert_eq!(theme.get_dark(), !initial);
+    }
+
+    #[test]
+    fn double_click_on_bar_toggles_maximize() {
+        let window = shown_window(FRAMELESS);
+        let point = empty_bar_point(&window, 19.0);
+        double_click_at(&window, point);
+        assert!(window.window().is_maximized());
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+        double_click_at(&window, point);
+        assert!(!window.window().is_maximized());
+    }
+
+    #[test]
+    fn double_click_in_native_strip_is_left_to_the_os() {
+        // Regression: on macOS both AppKit and the app toggled maximize,
+        // so a maximized window restored and then maximized again.
+        let window = shown_window(WindowFrame::NativeOverlay {
+            native_title_bar_height: 28.0,
+        });
+        double_click_at(&window, empty_bar_point(&window, 10.0));
+        assert!(!window.window().is_maximized());
+
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+        double_click_at(&window, empty_bar_point(&window, 33.0));
+        assert!(window.window().is_maximized());
+    }
+
+    #[test]
+    fn selecting_layout_updates_title_bar() {
+        let window = test_window();
+        window.invoke_layout_selected(SlintLayoutMode::Floating);
+        assert_eq!(window.get_layout_mode(), SlintLayoutMode::Floating);
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        assert_eq!(window.get_layout_mode(), SlintLayoutMode::Stacked);
+    }
+
+    #[test]
+    fn maximize_control_toggles_maximized_state() {
+        let window = test_window();
+        window.show().unwrap();
+        window.invoke_toggle_maximize_requested();
+        assert!(window.window().is_maximized());
+        window.invoke_toggle_maximize_requested();
+        assert!(!window.window().is_maximized());
+    }
+
+    #[test]
+    fn minimize_control_minimizes_window() {
+        let window = test_window();
+        window.show().unwrap();
+        window.invoke_minimize_requested();
+        assert!(window.window().is_minimized());
+    }
+
+    #[test]
+    fn close_control_hides_window() {
+        let window = test_window();
+        window.show().unwrap();
+        window.invoke_close_requested();
+        assert!(!window.window().is_visible());
+    }
 }

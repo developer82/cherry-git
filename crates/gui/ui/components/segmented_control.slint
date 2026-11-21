@@ -1,0 +1,98 @@
+import { Theme } from "../themes/theme.slint";
+
+// One option of a `SegmentedControl`.
+export struct SegmentItem {
+    // Short key shown in a monospace style before the label (e.g. "A").
+    key: string,
+    // Visible label.
+    label: string,
+    // Longer description, used as the accessible description.
+    description: string,
+}
+
+// Row of mutually exclusive options. Left/Right arrow keys move the selection.
+export component SegmentedControl inherits Rectangle {
+    in property <[SegmentItem]> items;
+    // Index of the selected item.
+    in property <int> selected-index;
+    // Accessible name of the whole control.
+    in property <string> label;
+
+    // Emitted when the user picks an item.
+    callback selected(index: int);
+
+    border-radius: Theme.radius-large;
+    background: Theme.hover;
+    border-width: focus.has-focus ? 1px : 0px;
+    border-color: Theme.fg4;
+
+    accessible-role: tab-list;
+    accessible-label: root.label;
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.LeftArrow && root.selected-index > 0 {
+                root.selected(root.selected-index - 1);
+                return accept;
+            }
+            if event.text == Key.RightArrow && root.selected-index < root.items.length - 1 {
+                root.selected(root.selected-index + 1);
+                return accept;
+            }
+            reject
+        }
+
+        HorizontalLayout {
+            padding: 2px;
+            spacing: 2px;
+
+            for item[index] in root.items: Rectangle {
+                property <bool> is-selected: index == root.selected-index;
+
+                height: 22px;
+                border-radius: Theme.radius-small;
+                background: self.is-selected ? Theme.raise : transparent;
+                drop-shadow-blur: self.is-selected ? 2px : 0px;
+                drop-shadow-offset-y: 1px;
+                drop-shadow-color: #00000033;
+
+                accessible-role: tab;
+                accessible-label: item.label;
+                accessible-description: item.description;
+                accessible-item-selected: self.is-selected;
+                accessible-item-selectable: true;
+                accessible-action-default => { root.selected(index); }
+
+                HorizontalLayout {
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    spacing: 5px;
+
+                    Text {
+                        text: item.key;
+                        font-size: 11.5px;
+                        font-weight: 500;
+                        font-family: "monospace";
+                        color: is-selected ? Theme.fg : Theme.fg3;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        text: item.label;
+                        font-size: 11.5px;
+                        color: is-selected ? Theme.fg : Theme.fg3;
+                        vertical-alignment: center;
+                    }
+                }
+
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        focus.focus();
+                        root.selected(index);
+                    }
+                }
+            }
+        }
+    }
+}

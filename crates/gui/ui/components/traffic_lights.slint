@@ -1,0 +1,115 @@
+import { Theme } from "../themes/theme.slint";
+
+// Kind of glyph drawn inside a window control.
+enum WindowControlGlyph { close, minimize, maximize }
+
+// One round window-control button. Shows its glyph while the group is
+// hovered, drawn as vector paths centered in a 12×12 box (macOS style).
+component WindowControl inherits Rectangle {
+    // Fill color of the circle.
+    in property <color> fill;
+    // Color of the glyph strokes/fills.
+    in property <color> glyph-color;
+    in property <WindowControlGlyph> glyph;
+    // Whether the surrounding group is hovered.
+    in property <bool> show-glyph;
+    // Accessible name of the action.
+    in property <string> label;
+
+    callback clicked();
+
+    width: 12px;
+    height: 12px;
+    border-radius: self.width / 2;
+    background: touch.pressed ? self.fill.darker(20%) : self.fill;
+    border-width: 0.5px;
+    border-color: self.fill.darker(15%);
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    // Close: two crossing strokes.
+    if root.show-glyph && root.glyph == WindowControlGlyph.close: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        commands: "M 3.75 3.75 L 8.25 8.25 M 8.25 3.75 L 3.75 8.25";
+        stroke: root.glyph-color;
+        stroke-width: 1.1px;
+        stroke-line-cap: round;
+    }
+
+    // Minimize: one horizontal stroke.
+    if root.show-glyph && root.glyph == WindowControlGlyph.minimize: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        commands: "M 3.25 6 L 8.75 6";
+        stroke: root.glyph-color;
+        stroke-width: 1.2px;
+        stroke-line-cap: round;
+    }
+
+    // Maximize: two opposing triangles along the diagonal.
+    if root.show-glyph && root.glyph == WindowControlGlyph.maximize: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 12;
+        viewbox-height: 12;
+        commands: "M 3.6 3.6 L 7 3.6 L 3.6 7 Z M 8.4 8.4 L 5 8.4 L 8.4 5 Z";
+        fill: root.glyph-color;
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// Close / minimize / maximize controls for the window.
+export component TrafficLights inherits Rectangle {
+    callback close();
+    callback minimize();
+    callback toggle-maximize();
+
+    group-hover := TouchArea {
+        // Center the 12px controls vertically within the bar.
+        VerticalLayout {
+            alignment: center;
+
+            HorizontalLayout {
+                spacing: 8px;
+                alignment: start;
+
+                WindowControl {
+                    fill: Theme.window-close;
+                    glyph-color: Theme.window-close-glyph;
+                    glyph: WindowControlGlyph.close;
+                    show-glyph: group-hover.has-hover;
+                    label: @tr("Close window");
+                    clicked => { root.close(); }
+                }
+
+                WindowControl {
+                    fill: Theme.window-minimize;
+                    glyph-color: Theme.window-minimize-glyph;
+                    glyph: WindowControlGlyph.minimize;
+                    show-glyph: group-hover.has-hover;
+                    label: @tr("Minimize window");
+                    clicked => { root.minimize(); }
+                }
+
+                WindowControl {
+                    fill: Theme.window-maximize;
+                    glyph-color: Theme.window-maximize-glyph;
+                    glyph: WindowControlGlyph.maximize;
+                    show-glyph: group-hover.has-hover;
+                    label: @tr("Maximize window");
+                    clicked => { root.toggle-maximize(); }
+                }
+            }
+        }
+    }
+}

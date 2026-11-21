@@ -3,7 +3,9 @@
 use std::sync::Arc;
 
 use cherry_git_application::GetGreeting;
+use cherry_git_gui::WindowFrame;
 use cherry_git_infrastructure::StaticGreetingSource;
+use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use tracing_subscriber::EnvFilter;
 
 /// Environment variable controlling the log filter (e.g. `debug`, `cherry_git=trace`).
@@ -28,6 +30,29 @@ pub fn build_services() -> Services {
     Services {
         get_greeting: GetGreeting::new(greeting_source),
     }
+}
+
+/// Maps what the OS supports for window frames to the GUI frame mode.
+#[must_use]
+pub fn window_frame(support: WindowFrameSupport) -> WindowFrame {
+    match support {
+        WindowFrameSupport::NativeOverlay { title_bar_height } => WindowFrame::NativeOverlay {
+            native_title_bar_height: title_bar_height,
+        },
+        WindowFrameSupport::Frameless { app_rounds_corners } => WindowFrame::Frameless {
+            round_corners: app_rounds_corners,
+        },
+    }
+}
+
+/// Selects the windowing backend with OS-specific window adjustments and
+/// returns the frame mode for the GUI. Call once, before creating windows.
+///
+/// # Errors
+///
+/// Returns [`slint::PlatformError`] if the windowing backend cannot start.
+pub fn install_window_backend() -> Result<WindowFrame, slint::PlatformError> {
+    platform::install_window_backend().map(window_frame)
 }
 
 /// Builds the log filter from an optional directive string, falling back to
@@ -59,6 +84,30 @@ mod tests {
         let services = build_services();
         let greeting = services.get_greeting.execute().unwrap();
         assert_eq!(greeting.as_str(), "Hello World!");
+    }
+
+    #[test]
+    fn native_overlay_support_maps_to_native_overlay_frame() {
+        assert_eq!(
+            window_frame(WindowFrameSupport::NativeOverlay {
+                title_bar_height: 28.0
+            }),
+            WindowFrame::NativeOverlay {
+                native_title_bar_height: 28.0
+            }
+        );
+    }
+
+    #[test]
+    fn frameless_support_maps_corner_rounding() {
+        for app_rounds_corners in [true, false] {
+            assert_eq!(
+                window_frame(WindowFrameSupport::Frameless { app_rounds_corners }),
+                WindowFrame::Frameless {
+                    round_corners: app_rounds_corners
+                }
+            );
+        }
     }
 
     #[test]

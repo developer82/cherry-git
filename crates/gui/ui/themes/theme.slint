@@ -1,14 +1,65 @@
-// Design tokens: spacing, typography, sizing.
-// Colors come from the std-widgets `Palette`, which follows the OS light/dark scheme.
+// Design tokens: colors, spacing, typography, sizing.
+//
+// Colors come from the design reference (`docs/Git Client Design Mock.html`,
+// converted from oklch to sRGB hex). They follow `Palette.color-scheme`, which
+// tracks the OS light/dark scheme until the user toggles the theme.
+import { Palette } from "std-widgets.slint";
 
 export global Theme {
+    // Whether the dark color set is active (target of any running transition).
+    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    // How dark the colors currently are: 0 = light set, 1 = dark set.
+    // `MainWindow` animates this between 0 and 1 when `dark` changes (globals
+    // cannot hold animations themselves).
+    in-out property <float> dark-amount: dark ? 1 : 0;
+    // Duration of the light/dark cross-fade.
+    out property <duration> theme-transition-duration: 250ms;
+
+    // Blends a token's dark and light values by `dark-amount`.
+    pure function themed(dark-value: color, light-value: color) -> color {
+        dark-value.mix(light-value, dark-amount)
+    }
+
+    // Surfaces.
+    out property <color> bg0: themed(#090a0d, #edeef0);
+    out property <color> bg: themed(#0d0e11, #fdfdfe);
+    out property <color> raise: themed(#18191d, #ffffff);
+    out property <color> hover: themed(#1c1e22, #e4e6ea);
+    out property <color> line: themed(#202226, #dddee1);
+
+    // Foreground, from strongest to weakest.
+    out property <color> fg: themed(#eaebee, #14161b);
+    out property <color> fg2: themed(#bbbec3, #3a3d44);
+    out property <color> fg3: themed(#888c94, #60636a);
+    out property <color> fg4: themed(#5b5e63, #8f9299);
+
+    // Window controls (same in both schemes).
+    out property <color> window-close: #ef6661;
+    out property <color> window-minimize: #f0bb3b;
+    out property <color> window-maximize: #5ac576;
+    // Glyphs shown on hover, matching macOS's dark-tinted symbols.
+    out property <color> window-close-glyph: #7e0508;
+    out property <color> window-minimize-glyph: #985712;
+    out property <color> window-maximize-glyph: #0b650d;
+
+    out property <length> spacing-small: 6px;
     out property <length> spacing-medium: 12px;
     out property <length> spacing-large: 24px;
+    out property <length> font-size-caption: 11px;
+    out property <length> font-size-small: 12px;
     out property <length> font-size-body: 14px;
     out property <length> font-size-title: 32px;
 
-    out property <length> window-min-width: 320px;
-    out property <length> window-min-height: 240px;
-    out property <length> window-preferred-width: 640px;
-    out property <length> window-preferred-height: 400px;
+    out property <length> radius-small: 5px;
+    out property <length> radius-medium: 6px;
+    out property <length> radius-large: 7px;
+    // Window corner radius when the app rounds corners itself.
+    out property <length> radius-window: 10px;
+
+    out property <length> title-bar-height: 38px;
+
+    out property <length> window-min-width: 900px;
+    out property <length> window-min-height: 420px;
+    out property <length> window-preferred-width: 1240px;
+    out property <length> window-preferred-height: 760px;
 }

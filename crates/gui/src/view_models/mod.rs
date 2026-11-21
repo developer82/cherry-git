@@ -1,5 +1,9 @@
 //! UI-friendly models, free of Slint and domain types.
 
 pub mod home;
+pub mod title_bar;
+pub mod window_frame;
 
 pub use home::HomeViewModel;
+pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
+pub use window_frame::WindowFrame;

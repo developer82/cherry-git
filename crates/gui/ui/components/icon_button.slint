@@ -1,0 +1,45 @@
+import { Theme } from "../themes/theme.slint";
+
+// Small square-ish button showing a single monochrome icon.
+export component IconButton inherits Rectangle {
+    // Icon image; colorized with the theme's secondary foreground.
+    in property <image> icon;
+    // Accessible name (also the tooltip-like description of the action).
+    in property <string> label;
+
+    callback clicked();
+
+    width: 28px;
+    height: 26px;
+    border-radius: Theme.radius-medium;
+    background: touch.has-hover || focus.has-focus ? Theme.hover : transparent;
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    Image {
+        source: root.icon;
+        width: 18px;
+        height: 18px;
+        colorize: Theme.fg2;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only: a focus-on-click scope would swallow the first
+        // press, so the first click would never reach `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}

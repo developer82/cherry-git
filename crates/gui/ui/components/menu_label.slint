@@ -1,0 +1,29 @@
+import { Theme } from "../themes/theme.slint";
+
+// Hover-styled menu label. Menus are not wired yet; the label has no action.
+export component MenuLabel inherits Rectangle {
+    // Menu title.
+    in property <string> text;
+
+    border-radius: Theme.radius-small;
+    background: touch.has-hover ? Theme.hover : transparent;
+
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        padding-top: 4px;
+        padding-bottom: 4px;
+
+        Text {
+            text: root.text;
+            font-size: Theme.font-size-small;
+            color: touch.has-hover ? Theme.fg : Theme.fg3;
+            vertical-alignment: center;
+        }
+    }
+
+    touch := TouchArea { }
+}

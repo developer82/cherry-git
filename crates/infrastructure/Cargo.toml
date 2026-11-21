@@ -9,6 +9,8 @@ publish.workspace = true
 
 [dependencies]
 cherry-git-application.workspace = true
+# Window-backend integration (winit window attributes per OS).
+slint = { workspace = true, features = ["unstable-winit-030"] }
 
 [lints]
 workspace = true

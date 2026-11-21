@@ -25,6 +25,7 @@ thread, and ≥80% line coverage.
   hard error under `forbid`.
 - Colors come from Slint's `Palette` (follows OS light/dark scheme); spacing,
   typography and window sizes live in `ui/themes/theme.slint`.
+  *(Colors superseded by ADR 0002: design-reference color tokens in `Theme`.)*
 - User-facing strings in `.slint` files use `@tr(...)` for future localization.
 - MSRV is Rust 1.95 (required by Slint 1.19); toolchain pinned to 1.96.0.
 

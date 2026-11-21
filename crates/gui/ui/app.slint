@@ -1,22 +1,87 @@
+import { Palette } from "std-widgets.slint";
 import { HomeScreen, LoadState } from "screens/home_screen.slint";
+import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Theme } from "themes/theme.slint";
 
-export { LoadState }
+export { LoadState, LayoutMode, Theme }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
+//
+// `TitleBar` provides the window chrome. Rust picks the frame mode per OS
+// before the window is shown (see `native-frame` and `round-corners`).
 export component MainWindow inherits Window {
     in property <LoadState> state: LoadState.loading;
     in property <string> greeting;
 
+    // Title bar state.
+    in property <string> repo-name;
+    in property <LayoutMode> layout-mode: LayoutMode.tabs;
+
+    // Whether the OS provides a native frame whose transparent title bar
+    // the app's title bar overlays (macOS). Otherwise the window is frameless.
+    in property <bool> native-frame;
+    // Whether the app must clip rounded window corners itself (frameless
+    // windows on systems that do not round them).
+    in property <bool> round-corners;
+    // Height of the native title-bar strip under the app's title bar, where
+    // the OS handles double-clicks itself (0 when there is none).
+    in property <length> native-title-bar-height;
+
+    // Animated progress of the light/dark cross-fade, pushed into `Theme`.
+    property <float> dark-progress: Theme.dark ? 1 : 0;
+    animate dark-progress {
+        duration: Theme.theme-transition-duration;
+        easing: ease-in-out;
+    }
+    changed dark-progress => {
+        Theme.dark-amount = self.dark-progress;
+    }
+
+    // Title bar intents, handled in Rust.
+    callback close-requested();
+    callback minimize-requested();
+    callback toggle-maximize-requested();
+    callback toggle-theme-requested();
+    callback layout-selected(layout: LayoutMode);
+
+    // Switches the color scheme of the whole window (theme tokens and std
+    // widgets). Until first called, the scheme follows the OS.
+    public function set-color-scheme(dark: bool) {
+        Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+    }
+
     title: @tr("Cherry Git");
     icon: @image-url("../../../assets/icons/app-icon.svg");
+    no-frame: !root.native-frame;
+    // Transparent when corners are clipped by `surface`, so they show through.
+    background: root.round-corners ? transparent : Theme.bg;
     min-width: Theme.window-min-width;
     min-height: Theme.window-min-height;
     preferred-width: Theme.window-preferred-width;
     preferred-height: Theme.window-preferred-height;
 
-    HomeScreen {
-        state: root.state;
-        greeting: root.greeting;
+    surface := Rectangle {
+        background: Theme.bg;
+        border-radius: root.round-corners && !root.maximized && !root.full-screen ? Theme.radius-window : 0;
+        clip: root.round-corners;
+
+        VerticalLayout {
+        TitleBar {
+            repo-name: root.repo-name;
+            layout-mode: root.layout-mode;
+            dark: Theme.dark;
+            os-double-click-height: root.native-title-bar-height;
+            close => { root.close-requested(); }
+            minimize => { root.minimize-requested(); }
+            toggle-maximize => { root.toggle-maximize-requested(); }
+            toggle-theme => { root.toggle-theme-requested(); }
+            select-layout(layout) => { root.layout-selected(layout); }
+        }
+
+        HomeScreen {
+            state: root.state;
+            greeting: root.greeting;
+        }
+        }
     }
 }

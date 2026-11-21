@@ -1,7 +1,13 @@
 //! Compiles the Slint UI into Rust code at build time.
 
 fn main() {
-    if let Err(error) = slint_build::compile("ui/app.slint") {
+    // Element debug info lets GUI tests locate elements (e.g. by accessible
+    // label) through the Slint testing backend. Only debug-profile builds
+    // (dev, tests, coverage) carry it; release builds stay lean.
+    let debug_build = std::env::var("PROFILE").is_ok_and(|profile| profile == "debug");
+    let config = slint_build::CompilerConfiguration::new().with_debug_info(debug_build);
+
+    if let Err(error) = slint_build::compile_with_config("ui/app.slint", config) {
         // Build scripts report failure by panicking; surface the compiler error.
         panic!("failed to compile Slint UI: {error}");
     }

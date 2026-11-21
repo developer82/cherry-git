@@ -1,0 +1,12 @@
+# Cherry Git 0.1.0 — release notes
+
+## Features
+
+- Custom title bar with window controls (close, minimize, maximize), menu
+  labels, window title, inspector layout switcher, and dark/light theme toggle.
+- Dark and light color themes; the app follows the OS color scheme at startup.
+- Rounded window corners (native on macOS and Windows 11; drawn by the app on
+  Linux).
+- Animated maximize on macOS (double-click the title bar or use the green
+  button).
+- Animated cross-fade when switching between dark and light themes.

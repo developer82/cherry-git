@@ -691,6 +691,7 @@ dependencies = [
  "cherry-git-gui",
  "cherry-git-infrastructure",
  "cherry-git-shared",
+ "slint",
  "tracing",
  "tracing-subscriber",
 ]
@@ -716,6 +717,7 @@ version = "0.1.0"
 dependencies = [
  "cherry-git-application",
  "cherry-git-domain",
+ "i-slint-backend-testing",
  "slint",
  "slint-build",
  "thiserror 2.0.21",
@@ -727,6 +729,7 @@ name = "cherry-git-infrastructure"
 version = "0.1.0"
 dependencies = [
  "cherry-git-application",
+ "slint",
 ]
 
 [[package]]
@@ -4035,6 +4038,7 @@ dependencies = [
  "const-field-offset",
  "i-slint-backend-linuxkms",
  "i-slint-backend-selector",
+ "i-slint-backend-winit",
  "i-slint-common",
  "i-slint-core",
  "i-slint-core-macros",

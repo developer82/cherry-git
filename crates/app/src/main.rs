@@ -10,5 +10,9 @@ use cherry_git::{bootstrap, lifecycle};
 fn main() -> ExitCode {
     bootstrap::init_logging();
     let services = bootstrap::build_services();
-    lifecycle::exit_code(cherry_git_gui::run(services.get_greeting))
+    let frame = match bootstrap::install_window_backend() {
+        Ok(frame) => frame,
+        Err(error) => return lifecycle::exit_code(Err(error)),
+    };
+    lifecycle::exit_code(cherry_git_gui::run(services.get_greeting, frame))
 }
