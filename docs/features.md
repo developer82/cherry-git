@@ -17,9 +17,11 @@ rounded corners, can be resized from any edge, and has a minimum size of
 The 38px bar at the top of the window contains, from left to right:
 
 - **Window controls** — close (red), minimize (yellow), and maximize/restore
-  (green), vertically centered in the bar. Hovering the group shows
-  macOS-style symbols (×, −, and two diagonal arrows). Closing the window
-  quits the app.
+  (green), vertically centered in the bar, with a glassy look (gradient,
+  highlight, thin rim). Hovering the group fades in macOS-style symbols (×, −,
+  and two diagonal arrows). While the window is not focused the controls are
+  gray; hovering them fades their colors back in. Closing the window quits
+  the app.
 - **Menus** — File, Edit, View, Repository, Branch, Help. Currently labels
   that highlight on hover; they do not open menus yet.
 - **Window title** — "Cherry Git — *repository name*". The repository name is

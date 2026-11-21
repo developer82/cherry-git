@@ -38,6 +38,11 @@ reference.
 - This uses Slint's `unstable-winit-030` feature (enabled only by
   `infrastructure`). Because that API may change in Slint minor releases,
   `slint`/`slint-build` are constrained to `~1.19`.
+- Window controls gray out while the window is inactive, like macOS.
+  Slint does not expose window activation publicly, so
+  `infrastructure::platform::observe_window_activation` reads winit
+  `Focused` events; `app` passes it to `gui::run` as an `ActivationSource`
+  closure, keeping `gui` independent of `infrastructure`.
 - Light/dark switches cross-fade: color tokens blend dark and light values by
   `Theme.dark-amount`, which `MainWindow` animates (250 ms, ease-in-out) and
   pushes into the global through a `changed` handler, because Slint globals
@@ -80,6 +85,7 @@ reference.
 - Slint element debug info is emitted for debug-profile builds
   (`crates/gui/build.rs`) so GUI tests can find elements by accessible label;
   release builds omit it.
-- `infrastructure::platform::install_window_backend` needs a real display and
-  is not unit-tested (like `app/src/main.rs`); the per-OS attribute hooks are.
+- `infrastructure::platform::install_window_backend` and
+  `observe_window_activation` need a real display and winit window and are
+  not unit-tested (like `app/src/main.rs`); the per-OS attribute hooks are.
 - The bar's menus are labels only until menus are implemented.

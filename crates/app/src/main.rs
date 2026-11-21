@@ -14,5 +14,9 @@ fn main() -> ExitCode {
         Ok(frame) => frame,
         Err(error) => return lifecycle::exit_code(Err(error)),
     };
-    lifecycle::exit_code(cherry_git_gui::run(services.get_greeting, frame))
+    lifecycle::exit_code(cherry_git_gui::run(
+        services.get_greeting,
+        frame,
+        bootstrap::window_activation_source(),
+    ))
 }

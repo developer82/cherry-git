@@ -3,36 +3,71 @@ import { Theme } from "../themes/theme.slint";
 // Kind of glyph drawn inside a window control.
 enum WindowControlGlyph { close, minimize, maximize }
 
-// One round window-control button. Shows its glyph while the group is
-// hovered, drawn as vector paths centered in a 12×12 box (macOS style).
+// One round, glass-styled window-control button (macOS style): a vertical
+// gradient fill, a thin darker rim, a soft top highlight, and a faint drop
+// shadow. Gray while the window is inactive; color and glyph fade in on hover.
 component WindowControl inherits Rectangle {
-    // Fill color of the circle.
+    // Base color of the circle when colored.
     in property <color> fill;
     // Color of the glyph strokes/fills.
     in property <color> glyph-color;
     in property <WindowControlGlyph> glyph;
-    // Whether the surrounding group is hovered.
+    // Whether the circle shows its color (window active, or group hovered).
+    in property <bool> colored: true;
+    // Whether the glyph is shown (group hovered).
     in property <bool> show-glyph;
     // Accessible name of the action.
     in property <string> label;
 
     callback clicked();
 
+    // 0 = inactive gray, 1 = full color. Animated for the fade.
+    property <float> color-amount: root.colored ? 1 : 0;
+    animate color-amount {
+        duration: Theme.window-control-fade-duration;
+        easing: ease-in-out;
+    }
+
+    property <float> glyph-opacity: root.show-glyph ? 1 : 0;
+    animate glyph-opacity {
+        duration: Theme.window-control-fade-duration;
+        easing: ease-in-out;
+    }
+
+    property <color> base: root.fill.mix(Theme.window-control-inactive, root.color-amount);
+    property <color> pressed-base: touch.pressed ? self.base.darker(18%) : self.base;
+
     width: 12px;
     height: 12px;
     border-radius: self.width / 2;
-    background: touch.pressed ? self.fill.darker(20%) : self.fill;
+    background: @linear-gradient(180deg, root.pressed-base.brighter(12%) 0%, root.pressed-base 55%, root.pressed-base.darker(6%) 100%);
     border-width: 0.5px;
-    border-color: self.fill.darker(15%);
+    border-color: root.pressed-base.darker(28%).with-alpha(0.75);
+    drop-shadow-offset-y: 0.5px;
+    drop-shadow-blur: 1px;
+    drop-shadow-color: #00000026;
 
     accessible-role: button;
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
 
+    // Specular highlight across the upper half ("glass").
+    Rectangle {
+        x: 2px;
+        y: 0.75px;
+        width: parent.width - 4px;
+        height: parent.height * 0.48;
+        border-radius: self.height / 2;
+        background: @linear-gradient(180deg, #ffffff8c 0%, #ffffff00 100%);
+        opacity: 0.45 + 0.55 * root.color-amount;
+    }
+
     // Close: two crossing strokes.
-    if root.show-glyph && root.glyph == WindowControlGlyph.close: Path {
+    Path {
         width: 100%;
         height: 100%;
+        visible: root.glyph == WindowControlGlyph.close;
+        opacity: root.glyph-opacity;
         viewbox-width: 12;
         viewbox-height: 12;
         commands: "M 3.75 3.75 L 8.25 8.25 M 8.25 3.75 L 3.75 8.25";
@@ -42,9 +77,11 @@ component WindowControl inherits Rectangle {
     }
 
     // Minimize: one horizontal stroke.
-    if root.show-glyph && root.glyph == WindowControlGlyph.minimize: Path {
+    Path {
         width: 100%;
         height: 100%;
+        visible: root.glyph == WindowControlGlyph.minimize;
+        opacity: root.glyph-opacity;
         viewbox-width: 12;
         viewbox-height: 12;
         commands: "M 3.25 6 L 8.75 6";
@@ -54,9 +91,11 @@ component WindowControl inherits Rectangle {
     }
 
     // Maximize: two opposing triangles along the diagonal.
-    if root.show-glyph && root.glyph == WindowControlGlyph.maximize: Path {
+    Path {
         width: 100%;
         height: 100%;
+        visible: root.glyph == WindowControlGlyph.maximize;
+        opacity: root.glyph-opacity;
         viewbox-width: 12;
         viewbox-height: 12;
         commands: "M 3.6 3.6 L 7 3.6 L 3.6 7 Z M 8.4 8.4 L 5 8.4 L 8.4 5 Z";
@@ -70,9 +109,15 @@ component WindowControl inherits Rectangle {
 
 // Close / minimize / maximize controls for the window.
 export component TrafficLights inherits Rectangle {
+    // Whether the window is active. Inactive windows show gray controls
+    // until the group is hovered.
+    in property <bool> window-active: true;
+
     callback close();
     callback minimize();
     callback toggle-maximize();
+
+    property <bool> colored: root.window-active || group-hover.has-hover;
 
     group-hover := TouchArea {
         // Center the 12px controls vertically within the bar.
@@ -87,6 +132,7 @@ export component TrafficLights inherits Rectangle {
                     fill: Theme.window-close;
                     glyph-color: Theme.window-close-glyph;
                     glyph: WindowControlGlyph.close;
+                    colored: root.colored;
                     show-glyph: group-hover.has-hover;
                     label: @tr("Close window");
                     clicked => { root.close(); }
@@ -96,6 +142,7 @@ export component TrafficLights inherits Rectangle {
                     fill: Theme.window-minimize;
                     glyph-color: Theme.window-minimize-glyph;
                     glyph: WindowControlGlyph.minimize;
+                    colored: root.colored;
                     show-glyph: group-hover.has-hover;
                     label: @tr("Minimize window");
                     clicked => { root.minimize(); }
@@ -105,6 +152,7 @@ export component TrafficLights inherits Rectangle {
                     fill: Theme.window-maximize;
                     glyph-color: Theme.window-maximize-glyph;
                     glyph: WindowControlGlyph.maximize;
+                    colored: root.colored;
                     show-glyph: group-hover.has-hover;
                     label: @tr("Maximize window");
                     clicked => { root.toggle-maximize(); }

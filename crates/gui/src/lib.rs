@@ -8,7 +8,7 @@ mod bindings;
 pub mod presenters;
 pub mod view_models;
 
-pub use app::{GuiError, run};
+pub use app::{ActivationListener, ActivationSource, GuiError, run};
 pub use view_models::WindowFrame;
 
 // Generated Slint code. Kept private; exposed only through `bindings`.

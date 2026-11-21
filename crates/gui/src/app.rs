@@ -31,17 +31,30 @@ pub enum GuiError {
     Worker(#[source] std::io::Error),
 }
 
+/// Receives window activation changes: `true` when the window becomes the
+/// active (focused) window, `false` when it stops being active.
+pub type ActivationListener = Box<dyn Fn(bool)>;
+
+/// Connects a platform source of window activation events to a window.
+/// Called once, on the UI thread, right after the window is created.
+pub type ActivationSource = Box<dyn FnOnce(&slint::Window, ActivationListener)>;
+
 /// Creates the main window, loads data in the background, and runs the
 /// event loop until the window is closed.
 ///
 /// # Errors
 ///
 /// Returns [`GuiError`] if the window cannot be created or the event loop fails.
-pub fn run(get_greeting: GetGreeting, frame: WindowFrame) -> Result<(), GuiError> {
+pub fn run(
+    get_greeting: GetGreeting,
+    frame: WindowFrame,
+    activation: ActivationSource,
+) -> Result<(), GuiError> {
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     apply_home(&window, &HomeViewModel::Loading);
     wire_title_bar(&window);
+    wire_activation(&window, activation);
 
     let weak_window = window.as_weak();
     let worker = thread::Builder::new()
@@ -102,6 +115,20 @@ fn wire_title_bar(window: &MainWindow) {
         .on_toggle_maximize_requested(window_action_handler(window, WindowAction::ToggleMaximize));
 }
 
+/// Mirrors OS window activation into the UI (inactive windows show grayed
+/// window controls).
+fn wire_activation(window: &MainWindow, activation: ActivationSource) {
+    let weak = window.as_weak();
+    activation(
+        window.window(),
+        Box::new(move |active| {
+            if let Some(window) = weak.upgrade() {
+                window.set_window_active(active);
+            }
+        }),
+    );
+}
+
 /// Builds a callback that performs `action` on the window, if it still exists.
 fn window_action_handler(window: &MainWindow, action: WindowAction) -> impl Fn() + 'static {
     let weak = window.as_weak();
@@ -124,6 +151,28 @@ mod tests {
         let window = MainWindow::new().unwrap();
         wire_title_bar(&window);
         window
+    }
+
+    #[test]
+    fn activation_events_update_window_active_state() {
+        let window = test_window();
+        assert!(window.get_window_active(), "windows start active");
+
+        let listener = std::rc::Rc::new(RefCell::new(None::<ActivationListener>));
+        let slot = Rc::clone(&listener);
+        wire_activation(
+            &window,
+            Box::new(move |_, on_change| *slot.borrow_mut() = Some(on_change)),
+        );
+        let listener = listener.borrow();
+        let notify = listener
+            .as_ref()
+            .expect("activation source received a listener");
+
+        notify(false);
+        assert!(!window.get_window_active());
+        notify(true);
+        assert!(window.get_window_active());
     }
 
     #[test]

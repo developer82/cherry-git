@@ -3,7 +3,7 @@
 use std::sync::Arc;
 
 use cherry_git_application::GetGreeting;
-use cherry_git_gui::WindowFrame;
+use cherry_git_gui::{ActivationSource, WindowFrame};
 use cherry_git_infrastructure::StaticGreetingSource;
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use tracing_subscriber::EnvFilter;
@@ -53,6 +53,12 @@ pub fn window_frame(support: WindowFrameSupport) -> WindowFrame {
 /// Returns [`slint::PlatformError`] if the windowing backend cannot start.
 pub fn install_window_backend() -> Result<WindowFrame, slint::PlatformError> {
     platform::install_window_backend().map(window_frame)
+}
+
+/// Window activation events from the windowing backend, for the GUI.
+#[must_use]
+pub fn window_activation_source() -> ActivationSource {
+    Box::new(platform::observe_window_activation)
 }
 
 /// Builds the log filter from an optional directive string, falling back to

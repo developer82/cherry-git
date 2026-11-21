@@ -53,3 +53,17 @@ pub fn install_window_backend() -> Result<WindowFrameSupport, slint::PlatformErr
         .select()?;
     Ok(os::FRAME_SUPPORT)
 }
+
+/// Calls `listener` with `true`/`false` whenever `window` gains or loses
+/// OS focus (becomes the active window or not). Events are delivered on the
+/// UI thread. Does nothing if the window is not backed by winit.
+pub fn observe_window_activation(window: &slint::Window, listener: impl Fn(bool) + 'static) {
+    use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
+
+    window.on_winit_window_event(move |_, event| {
+        if let WindowEvent::Focused(active) = event {
+            listener(*active);
+        }
+        EventResult::Propagate
+    });
+}

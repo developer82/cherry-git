@@ -21,6 +21,8 @@ export component TitleBar inherits Rectangle {
     // (native title bar under ours). Double-clicks there are left to the OS
     // so maximize is not toggled twice.
     in property <length> os-double-click-height: 0px;
+    // Whether the window is active; inactive windows gray the window controls.
+    in property <bool> window-active: true;
 
     callback close();
     callback minimize();
@@ -50,6 +52,7 @@ export component TitleBar inherits Rectangle {
 
             TrafficLights {
                 width: 52px;
+                window-active: root.window-active;
                 close => { root.close(); }
                 minimize => { root.minimize(); }
                 toggle-maximize => { root.toggle-maximize(); }

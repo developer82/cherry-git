@@ -10,3 +10,5 @@
 - Animated maximize on macOS (double-click the title bar or use the green
   button).
 - Animated cross-fade when switching between dark and light themes.
+- Glass-style window controls that gray out when the window is not focused
+  and fade back to color on hover.

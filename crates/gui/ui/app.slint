@@ -26,6 +26,9 @@ export component MainWindow inherits Window {
     // Height of the native title-bar strip under the app's title bar, where
     // the OS handles double-clicks itself (0 when there is none).
     in property <length> native-title-bar-height;
+    // Whether this is the OS's active (focused) window. Inactive windows show
+    // grayed window controls, like native macOS windows.
+    in property <bool> window-active: true;
 
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
@@ -71,6 +74,7 @@ export component MainWindow inherits Window {
             layout-mode: root.layout-mode;
             dark: Theme.dark;
             os-double-click-height: root.native-title-bar-height;
+            window-active: root.window-active;
             close => { root.close-requested(); }
             minimize => { root.minimize-requested(); }
             toggle-maximize => { root.toggle-maximize-requested(); }

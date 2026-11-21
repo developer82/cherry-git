@@ -37,6 +37,10 @@ export global Theme {
     out property <color> window-close: #ef6661;
     out property <color> window-minimize: #f0bb3b;
     out property <color> window-maximize: #5ac576;
+    // Fill of all window controls while the window is inactive.
+    out property <color> window-control-inactive: themed(#55565b, #d4d5d8);
+    // Cross-fade between inactive gray and color, and for glyphs.
+    out property <duration> window-control-fade-duration: 150ms;
     // Glyphs shown on hover, matching macOS's dark-tinted symbols.
     out property <color> window-close-glyph: #7e0508;
     out property <color> window-minimize-glyph: #985712;
