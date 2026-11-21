@@ -6,6 +6,9 @@ export component IconButton inherits Rectangle {
     in property <image> icon;
     // Accessible name (also the tooltip-like description of the action).
     in property <string> label;
+    // Icon size and color.
+    in property <length> icon-size: 18px;
+    in property <color> icon-color: Theme.fg2;
 
     callback clicked();
 
@@ -20,9 +23,10 @@ export component IconButton inherits Rectangle {
 
     Image {
         source: root.icon;
-        width: 18px;
-        height: 18px;
-        colorize: Theme.fg2;
+        width: root.icon-size;
+        height: root.icon-size;
+        colorize: root.icon-color;
+        accessible-role: none;
     }
 
     touch := TouchArea {

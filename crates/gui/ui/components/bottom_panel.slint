@@ -1,0 +1,209 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { TerminalData, TerminalLineKind } from "../models.slint";
+import { IconButton } from "icon_button.slint";
+
+// Tab in the bottom panel's tab strip.
+component PanelTab inherits Rectangle {
+    in property <string> label;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> active;
+
+    height: 24px;
+    border-radius: Theme.radius-small;
+    background: root.active ? Theme.hover : transparent;
+    accessible-role: tab;
+    accessible-label: root.label;
+    accessible-item-selected: root.active;
+
+    HorizontalLayout {
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+
+        if root.has-icon: Image {
+            y: (parent.height - self.height) / 2;
+            width: 15px;
+            height: 15px;
+            source: root.icon;
+            colorize: Theme.fg;
+            accessible-role: none;
+        }
+        Text {
+            text: root.label;
+            font-size: Theme.font-size-small;
+            color: root.active ? Theme.fg : Theme.fg3;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}
+
+// Shell prompt: "<repo> <branch> ›".
+component Prompt inherits HorizontalLayout {
+    in property <string> repo-name;
+    in property <string> branch;
+
+    spacing: 0px;
+
+    Text {
+        text: root.repo-name + " ";
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-terminal;
+        height: 19px;
+        vertical-alignment: center;
+        color: Theme.acc;
+    }
+    Text {
+        text: root.branch;
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-terminal;
+        height: 19px;
+        vertical-alignment: center;
+        color: Theme.green;
+    }
+    Text {
+        text: " ›";
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-terminal;
+        height: 19px;
+        vertical-alignment: center;
+        color: Theme.acc;
+    }
+}
+
+// Bottom panel under the main content: terminal session tabs and the
+// terminal scrollback with a prompt. Display only for now.
+export component BottomPanel inherits Rectangle {
+    in property <TerminalData> terminal;
+
+    // User asked to close the panel.
+    callback close();
+
+    background: Theme.bg0;
+    accessible-role: groupbox;
+    accessible-label: @tr("Terminal panel");
+
+    VerticalLayout {
+        // Top border.
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+
+        // Tab strip.
+        Rectangle {
+            height: 32px;
+
+            HorizontalLayout {
+                padding-left: 8px;
+                padding-right: 8px;
+                spacing: 2px;
+                alignment: start;
+
+                PanelTab {
+                    y: (parent.height - self.height) / 2;
+                    label: root.terminal.shell + " — " + root.terminal.repo-name;
+                    icon: @image-url("../resources/icons/terminal.svg");
+                    has-icon: true;
+                    active: true;
+                }
+                PanelTab {
+                    y: (parent.height - self.height) / 2;
+                    label: @tr("Git output");
+                }
+                IconButton {
+                    y: (parent.height - self.height) / 2;
+                    width: 26px;
+                    height: 24px;
+                    icon: @image-url("../resources/icons/add.svg");
+                    label: @tr("New terminal");
+                    icon-size: 16px;
+                    icon-color: Theme.fg3;
+                }
+                Rectangle {
+                    horizontal-stretch: 1;
+                }
+                IconButton {
+                    y: (parent.height - self.height) / 2;
+                    width: 24px;
+                    height: 24px;
+                    icon: @image-url("../resources/icons/block.svg");
+                    label: @tr("Clear terminal");
+                    icon-size: 16px;
+                    icon-color: Theme.fg3;
+                }
+                IconButton {
+                    y: (parent.height - self.height) / 2;
+                    width: 24px;
+                    height: 24px;
+                    icon: @image-url("../resources/icons/close.svg");
+                    label: @tr("Close terminal");
+                    icon-size: 17px;
+                    icon-color: Theme.fg3;
+                    clicked => { root.close(); }
+                }
+            }
+
+            Rectangle {
+                y: parent.height - self.height;
+                height: 1px;
+                background: Theme.line;
+            }
+        }
+
+        scroll := ScrollView {
+            vertical-stretch: 1;
+            content-height: lines.preferred-height;
+
+            lines := VerticalLayout {
+                width: scroll.visible-width;
+                padding-top: 8px;
+                padding-bottom: 8px;
+                padding-left: 14px;
+                padding-right: 14px;
+
+                for line in root.terminal.lines: HorizontalLayout {
+                    spacing: 8px;
+
+                    if line.kind == TerminalLineKind.command: Prompt {
+                        repo-name: root.terminal.repo-name;
+                        branch: root.terminal.branch;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        height: 19px;
+                        text: line.text;
+                        font-family: Theme.font-family-mono;
+                        font-size: Theme.font-size-terminal;
+                        vertical-alignment: center;
+                        color: line.kind == TerminalLineKind.success ? Theme.green
+                            : line.kind == TerminalLineKind.error ? Theme.red
+                            : line.kind == TerminalLineKind.command ? Theme.fg : Theme.fg2;
+                    }
+                }
+
+                // Prompt for the next command.
+                HorizontalLayout {
+                    spacing: 8px;
+
+                    Prompt {
+                        repo-name: root.terminal.repo-name;
+                        branch: root.terminal.branch;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        height: 19px;
+                        text: @tr("type a git command — try “git status”");
+                        font-family: Theme.font-family-mono;
+                        font-size: Theme.font-size-terminal;
+                        vertical-alignment: center;
+                        color: Theme.fg4;
+                        overflow: elide;
+                    }
+                }
+            }
+        }
+    }
+}

@@ -1,0 +1,366 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { CommitDetailData, FileChangeData, FileStatus, DiffLineData, DiffLineKind } from "../../models.slint";
+import { Avatar } from "../avatar.slint";
+import { PillButton, PillVariant } from "../pill_button.slint";
+import { IconButton } from "../icon_button.slint";
+
+// Mono text used in file and diff rows.
+component MonoText inherits Text {
+    font-family: Theme.font-family-mono;
+    vertical-alignment: center;
+}
+
+// Changed file: status letter, directory and name, added/deleted counts.
+component FileRow inherits Rectangle {
+    in property <FileChangeData> file;
+
+    private property <string> status-letter: root.file.status == FileStatus.added ? "A"
+        : root.file.status == FileStatus.deleted ? "D" : "M";
+    private property <string> status-name: root.file.status == FileStatus.added ? @tr("added")
+        : root.file.status == FileStatus.deleted ? @tr("deleted") : @tr("modified");
+
+    height: 28px;
+    border-radius: Theme.radius-small;
+    background: root.file.selected || touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.file.dir + root.file.name + ", " + root.status-name
+        + ", +" + root.file.additions + " −" + root.file.deletions;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.file.selected;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 8px;
+
+        MonoText {
+            width: 14px;
+            text: root.status-letter;
+            font-size: Theme.font-size-caption;
+            font-weight: 500;
+            color: root.file.status == FileStatus.added ? Theme.green
+                : root.file.status == FileStatus.deleted ? Theme.red : Theme.amber;
+            accessible-role: none;
+        }
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+
+            Text {
+                text: root.file.dir;
+                font-size: Theme.font-size-input;
+                color: Theme.fg3;
+                vertical-alignment: center;
+                overflow: elide;
+                min-width: 0px;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.file.name;
+                font-size: Theme.font-size-input;
+                color: Theme.fg;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        MonoText {
+            text: "+" + root.file.additions;
+            font-size: Theme.font-size-caption;
+            color: Theme.green;
+            accessible-role: none;
+        }
+        MonoText {
+            text: "−" + root.file.deletions;
+            font-size: Theme.font-size-caption;
+            color: Theme.red;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea { }
+}
+
+// Unified diff: old/new line numbers, sign, and text, tinted by line kind.
+// Scrolls both ways; long lines are not wrapped.
+component DiffView inherits Rectangle {
+    in property <[DiffLineData]> lines;
+
+    background: Theme.bg;
+    accessible-role: list;
+    accessible-label: @tr("Diff");
+
+    scroll := ScrollView {
+        content-height: column.preferred-height;
+        content-width: max(scroll.visible-width, column.preferred-width);
+
+        column := VerticalLayout {
+            width: scroll.content-width;
+            padding-top: 4px;
+            padding-bottom: 4px;
+
+            for line in root.lines: diff-row := Rectangle {
+                height: 19px;
+                background: line.kind == DiffLineKind.hunk ? Theme.hunk-bg
+                    : line.kind == DiffLineKind.added ? Theme.add-bg
+                    : line.kind == DiffLineKind.deleted ? Theme.del-bg : transparent;
+                accessible-role: list-item;
+                accessible-label: (line.kind == DiffLineKind.added ? @tr("Added: ")
+                    : line.kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + line.text;
+
+                property <color> fg: line.kind == DiffLineKind.hunk ? Theme.fg3
+                    : line.kind == DiffLineKind.added ? Theme.add-fg
+                    : line.kind == DiffLineKind.deleted ? Theme.del-fg : Theme.fg2;
+
+                HorizontalLayout {
+                    MonoText {
+                        width: 34px;
+                        text: line.old-line;
+                        font-size: Theme.font-size-code;
+                        color: Theme.fg4;
+                        horizontal-alignment: right;
+                        accessible-role: none;
+                    }
+                    Rectangle { width: 6px; }
+                    MonoText {
+                        width: 28px;
+                        text: line.new-line;
+                        font-size: Theme.font-size-code;
+                        color: Theme.fg4;
+                        horizontal-alignment: right;
+                        accessible-role: none;
+                    }
+                    Rectangle { width: 6px; }
+                    MonoText {
+                        width: 16px;
+                        text: line.kind == DiffLineKind.added ? "+" : line.kind == DiffLineKind.deleted ? "−" : "";
+                        font-size: Theme.font-size-code;
+                        color: diff-row.fg;
+                        accessible-role: none;
+                    }
+                    MonoText {
+                        horizontal-stretch: 1;
+                        text: line.text;
+                        font-size: Theme.font-size-code;
+                        color: diff-row.fg;
+                        wrap: no-wrap;
+                        accessible-role: none;
+                    }
+                    Rectangle { width: 12px; }
+                }
+            }
+        }
+    }
+}
+
+// Commit details in the inspector: summary and actions, changed files, and
+// the diff of the selected file. Display only for now.
+export component CommitDetails inherits Rectangle {
+    in property <CommitDetailData> detail;
+
+    // Short inspectors (stacked layout, small windows) cut off the bottom.
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: @tr("Commit details");
+
+    VerticalLayout {
+        // Summary.
+        VerticalLayout {
+            padding-top: 14px;
+            padding-bottom: 12px;
+            padding-left: 16px;
+            padding-right: 16px;
+            spacing: 10px;
+
+            Text {
+                text: root.detail.title;
+                font-size: Theme.font-size-detail-title;
+                font-weight: 600;
+                color: Theme.fg;
+                wrap: word-wrap;
+            }
+            HorizontalLayout {
+                spacing: 8px;
+
+                Avatar {
+                    y: (parent.height - self.height) / 2;
+                    size: 20px;
+                    initials: root.detail.initials;
+                    color-index: root.detail.avatar;
+                }
+                Text {
+                    text: root.detail.author;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg2;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: "·";
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: root.detail.date;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                }
+                Text {
+                    text: "·";
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                }
+                MonoText {
+                    horizontal-stretch: 1;
+                    text: root.detail.merge ? root.detail.sha + " · " + @tr("merge") : root.detail.sha;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg2;
+                    overflow: elide;
+                }
+            }
+            HorizontalLayout {
+                spacing: 6px;
+                alignment: start;
+
+                PillButton {
+                    label: @tr("Explain");
+                    icon: @image-url("../../resources/icons/auto_awesome.svg");
+                    has-icon: true;
+                    variant: PillVariant.soft;
+                }
+                PillButton {
+                    label: @tr("Review");
+                    icon: @image-url("../../resources/icons/rate_review.svg");
+                    has-icon: true;
+                    variant: PillVariant.soft;
+                }
+                PillButton {
+                    label: @tr("Cherry-pick");
+                }
+                PillButton {
+                    label: @tr("Revert");
+                }
+                Rectangle {
+                    width: 26px;
+                    height: 26px;
+                    border-radius: Theme.radius-medium;
+                    border-width: 1px;
+                    border-color: Theme.line2;
+
+                    IconButton {
+                        width: 100%;
+                        height: 100%;
+                        icon: @image-url("../../resources/icons/more_horiz.svg");
+                        label: @tr("More actions");
+                        icon-size: 16px;
+                        icon-color: Theme.fg;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+
+        // Changed files.
+        VerticalLayout {
+            padding: 6px;
+            spacing: 0px;
+            accessible-role: list;
+            accessible-label: @tr("Changed files");
+
+            HorizontalLayout {
+                padding-top: 4px;
+                padding-bottom: 6px;
+                padding-left: 8px;
+                padding-right: 8px;
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("{n} file changed" | "{n} files changed" % root.detail.files.length).to-uppercase();
+                    font-size: Theme.font-size-caption;
+                    letter-spacing: 0.66px;
+                    color: Theme.fg3;
+                }
+                MonoText {
+                    text: "+" + root.detail.additions + " −" + root.detail.deletions;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                }
+            }
+            // Scrolls when there are many files, so the diff keeps room.
+            files-scroll := ScrollView {
+                vertical-stretch: 0;
+                min-height: 28px;
+                preferred-height: min(file-rows.preferred-height, 130px);
+                max-height: self.preferred-height;
+                content-height: file-rows.preferred-height;
+
+                file-rows := VerticalLayout {
+                    width: files-scroll.visible-width;
+
+                    for file in root.detail.files: FileRow {
+                        file: file;
+                    }
+                }
+            }
+        }
+
+        Rectangle {
+            height: 1px;
+            background: Theme.line;
+        }
+
+        // Diff header.
+        Rectangle {
+            height: 32px;
+
+            HorizontalLayout {
+                padding-left: 12px;
+                padding-right: 12px;
+                spacing: 8px;
+
+                Image {
+                    y: (parent.height - self.height) / 2;
+                    width: 15px;
+                    height: 15px;
+                    source: @image-url("../../resources/icons/description.svg");
+                    colorize: Theme.fg3;
+                    accessible-role: none;
+                }
+                MonoText {
+                    horizontal-stretch: 1;
+                    text: root.detail.diff-path;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg2;
+                    overflow: elide;
+                }
+                Text {
+                    text: @tr("Unified");
+                    font-size: Theme.font-size-status;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                }
+            }
+
+            Rectangle {
+                y: parent.height - self.height;
+                height: 1px;
+                background: Theme.line;
+            }
+        }
+
+        DiffView {
+            vertical-stretch: 1;
+            // Gives way first when the inspector is short (stacked layout).
+            min-height: 0px;
+            lines: root.detail.diff;
+        }
+    }
+}

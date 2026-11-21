@@ -1,0 +1,127 @@
+import { Theme } from "../themes/theme.slint";
+import { SidebarData, CommitRowData, CommitDetailData, TerminalData, AgentData } from "../models.slint";
+import { LayoutMode } from "../components/title_bar.slint";
+import { Sidebar } from "../components/sidebar/sidebar.slint";
+import { BottomPanel } from "../components/bottom_panel.slint";
+import { Inspector } from "../components/inspector/inspector.slint";
+import { AgentPanel } from "../components/inspector/agent_panel.slint";
+import { HistoryView } from "history_view.slint";
+
+// Main content column: the current view (only the commit history exists
+// today) with the optional bottom panel (terminal) underneath.
+component MainContent inherits Rectangle {
+    in property <[CommitRowData]> commits;
+    in property <TerminalData> terminal;
+    in property <bool> terminal-open;
+
+    callback close-bottom-panel();
+
+    background: Theme.bg;
+
+    VerticalLayout {
+        HistoryView {
+            vertical-stretch: 1;
+            min-height: 140px;
+            rows: root.commits;
+        }
+
+        if root.terminal-open: BottomPanel {
+            height: Theme.bottom-panel-height;
+            terminal: root.terminal;
+            close => { root.close-bottom-panel(); }
+        }
+    }
+}
+
+// Body of the main window between the toolbar and the status bar:
+// sidebar | main content (+ bottom panel) | inspector.
+//
+// Below `Theme.body-compact-width` the sidebar narrows, and the inspector
+// shrinks with the window down to `Theme.inspector-width-min`, so the body
+// fits the minimum window width.
+export component MainScreen inherits Rectangle {
+    in property <LayoutMode> layout-mode;
+    in property <bool> terminal-open;
+    in property <bool> agent-open;
+    in property <SidebarData> sidebar;
+    in property <[CommitRowData]> commits;
+    in property <CommitDetailData> commit-detail;
+    in property <TerminalData> terminal;
+    in property <AgentData> agent;
+
+    callback toggle-terminal();
+    callback toggle-agent();
+
+    private property <length> sidebar-width: root.width < Theme.body-compact-width
+        ? Theme.sidebar-width-compact : Theme.sidebar-width;
+    private property <length> inspector-width: clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width);
+    private property <length> bottom-panel-space: root.terminal-open ? Theme.bottom-panel-height : 0px;
+
+    background: Theme.bg;
+
+    // Positioned explicitly so the screen's size does not come from its
+    // content: the pane widths depend on the screen width.
+    HorizontalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+
+        Sidebar {
+            width: root.sidebar-width;
+            data: root.sidebar;
+        }
+
+        content := MainContent {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            commits: root.commits;
+            terminal: root.terminal;
+            terminal-open: root.terminal-open;
+            close-bottom-panel => { root.toggle-terminal(); }
+        }
+
+        Inspector {
+            width: root.inspector-width;
+            layout-mode: root.layout-mode;
+            agent-open: root.agent-open;
+            detail: root.commit-detail;
+            agent: root.agent;
+            toggle-agent => { root.toggle-agent(); }
+        }
+    }
+
+    // Floating layout: the agent is a card over the history, above the
+    // bottom panel when it is open.
+    if root.layout-mode == LayoutMode.floating && root.agent-open: Rectangle {
+        private property <length> margin: Theme.floating-agent-margin;
+
+        width: min(Theme.floating-agent-width, content.width - 2 * self.margin);
+        height: min(Theme.floating-agent-max-height,
+            content.height - root.bottom-panel-space - 2 * self.margin);
+        x: content.x + content.width - self.width - self.margin;
+        y: content.y + content.height - root.bottom-panel-space - self.margin - self.height;
+        border-radius: 12px;
+        background: Theme.bg1;
+        drop-shadow-offset-y: 18px;
+        drop-shadow-blur: 48px;
+        drop-shadow-color: Theme.shadow;
+
+        Rectangle {
+            border-radius: parent.border-radius;
+            clip: true;
+
+            AgentPanel {
+                agent: root.agent;
+                close => { root.toggle-agent(); }
+            }
+        }
+
+        // Border above the clipped content.
+        Rectangle {
+            border-radius: parent.border-radius;
+            border-width: 1px;
+            border-color: Theme.line2;
+        }
+    }
+}

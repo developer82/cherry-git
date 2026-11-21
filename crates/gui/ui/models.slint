@@ -1,0 +1,167 @@
+// Data passed from Rust to the main window body (sidebar, history, inspector,
+// terminal, agent). Plain presentation data, filled in by Rust bindings.
+//
+// User-facing labels (section titles, column headers, button text) are not
+// part of this data: components pick them from enum values with @tr.
+
+// ── Sidebar ──────────────────────────────────────────────────────────────
+
+export enum WorkspaceKind { changes, history }
+
+export enum SidebarSectionKind { branches, remotes, pull-requests, tags, stashes, submodules, worktrees }
+
+export enum SidebarItemKind { head, branch, remote, pull-request, tag, stash, submodule, worktree }
+
+// Icon color of a sidebar item. `lane` uses the item's `lane` index.
+export enum SidebarTint { lane, muted, green, amber }
+
+export struct WorkspaceItemData {
+    kind: WorkspaceKind,
+    // Count shown at the right; empty hides it.
+    count: string,
+    selected: bool,
+}
+
+export struct SidebarItemData {
+    kind: SidebarItemKind,
+    tint: SidebarTint,
+    // Lane color index, used when `tint` is `lane`.
+    lane: int,
+    label: string,
+    // Short secondary text at the right; may be empty.
+    meta: string,
+    selected: bool,
+}
+
+export struct SidebarSectionData {
+    kind: SidebarSectionKind,
+    expanded: bool,
+    items: [SidebarItemData],
+}
+
+export struct SidebarData {
+    repo-name: string,
+    repo-path: string,
+    repo-initials: string,
+    workspace: [WorkspaceItemData],
+    sections: [SidebarSectionData],
+    synced-minutes-ago: int,
+}
+
+// ── History ──────────────────────────────────────────────────────────────
+
+export enum RefKind { head, branch, remote, tag }
+
+export struct RefBadgeData {
+    name: string,
+    kind: RefKind,
+    // Lane color index (branch and head badges).
+    lane: int,
+}
+
+export enum GraphNodeStyle { filled, hollow }
+
+// One line in a graph cell: path commands in pixel coordinates of the cell.
+export struct GraphStrokeData {
+    commands: string,
+    lane: int,
+}
+
+export struct CommitRowData {
+    // Uncommitted changes row instead of a commit.
+    working-tree: bool,
+    // Changed files (working-tree row only).
+    changed-files: int,
+    // Abbreviated id; empty for the working tree.
+    sha: string,
+    message: string,
+    refs: [RefBadgeData],
+    author: string,
+    initials: string,
+    // Avatar color index.
+    avatar: int,
+    date: string,
+    selected: bool,
+    strokes: [GraphStrokeData],
+    // Node center, in pixels from the graph cell's left edge.
+    node-x: float,
+    node-lane: int,
+    node-style: GraphNodeStyle,
+}
+
+// ── Commit details ───────────────────────────────────────────────────────
+
+export enum FileStatus { modified, added, deleted }
+
+export struct FileChangeData {
+    status: FileStatus,
+    // Directory with trailing separator; may be empty.
+    dir: string,
+    name: string,
+    additions: int,
+    deletions: int,
+    selected: bool,
+}
+
+export enum DiffLineKind { hunk, context, added, deleted }
+
+export struct DiffLineData {
+    kind: DiffLineKind,
+    // Line numbers; empty when the line does not exist on that side.
+    old-line: string,
+    new-line: string,
+    text: string,
+}
+
+export struct CommitDetailData {
+    title: string,
+    author: string,
+    initials: string,
+    avatar: int,
+    date: string,
+    sha: string,
+    merge: bool,
+    files: [FileChangeData],
+    additions: int,
+    deletions: int,
+    diff-path: string,
+    diff: [DiffLineData],
+}
+
+// ── Terminal ─────────────────────────────────────────────────────────────
+
+export enum TerminalLineKind { command, output, success, error }
+
+export struct TerminalLineData {
+    kind: TerminalLineKind,
+    text: string,
+}
+
+export struct TerminalData {
+    // Shell name for the session tab, e.g. "zsh".
+    shell: string,
+    repo-name: string,
+    branch: string,
+    lines: [TerminalLineData],
+}
+
+// ── Agent ────────────────────────────────────────────────────────────────
+
+export enum ChatRole { user, agent }
+
+export struct ChatMessageData {
+    role: ChatRole,
+    text: string,
+    // Proposed git commands; empty when there are none.
+    commands: [string],
+    // Note under the commands; may be empty.
+    note: string,
+    // Whether the commands were already run.
+    ran: bool,
+}
+
+export struct AgentData {
+    messages: [ChatMessageData],
+    // Context chip text, e.g. "5d02e7a · main".
+    context: string,
+}

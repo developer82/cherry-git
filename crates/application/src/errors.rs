@@ -6,10 +6,6 @@ use thiserror::Error;
 /// Failures that can occur while running a use case or query.
 #[derive(Debug, Error)]
 pub enum ApplicationError {
-    /// A port implementation failed (I/O, network, ...).
-    #[error("greeting source is unavailable")]
-    GreetingSourceUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
-
     /// Saved user settings exist but could not be read.
     #[error("saved settings could not be loaded")]
     SettingsUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),

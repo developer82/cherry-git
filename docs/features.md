@@ -28,8 +28,8 @@ The 38px bar at the top of the window contains, from left to right:
   currently a placeholder (`orbit-api`).
 - **Layout switcher** — choose the inspector layout: **A Tabs**,
   **B Stacked**, or **C Floating**. Click an option, or focus the control and
-  use the Left/Right arrow keys. The choice is remembered for the session only;
-  the layouts themselves are not implemented yet.
+  use the Left/Right arrow keys. The choice is remembered for the session only.
+  See [Inspector](#inspector) for what each layout does.
 - **Theme toggle** — switches between dark and light themes with a short
   (250 ms) color cross-fade (sun icon in dark mode, moon icon in light mode).
   The choice is saved and restored the next time the app opens. Until the
@@ -56,8 +56,9 @@ The 50px bar under the title bar holds repository actions. The actions are
   it does not filter anything yet. The shortcut hint shows ⌘K on macOS and
   Ctrl+K elsewhere; the shortcut itself is not wired yet.
 - **Terminal** and **Agent** toggles — outlined buttons that switch between
-  on (accent colored) and off. Both start on. The panels themselves do not
-  exist yet, so only the button state changes (session only).
+  on (accent colored) and off, and show or hide the
+  [terminal panel](#bottom-panel-terminal) and the [agent](#inspector). Both
+  start on. The state lasts for the session only.
 
 All buttons can be reached with Tab and pressed with Space or Enter. When the
 window is narrower than 1180px, buttons show icons only (their names remain
@@ -82,9 +83,89 @@ Repositories cannot be opened yet, so all values are placeholders.
 
 Each item has a screen-reader label (e.g. "1 ahead, 0 behind").
 
-## Home screen
+## Main window body
 
-Shows a greeting loaded in the background, with loading and error states.
+Between the toolbar and the status bar, the window has three parts, from
+left to right: the **sidebar**, the **main content** (with an optional
+**bottom panel**), and the **inspector**.
+
+Repositories cannot be opened yet: every part shows placeholder content
+from a sample repository (`orbit-api`), and its buttons, rows, and input
+areas are not functional yet. Only the Terminal / Agent toggles, the
+inspector tabs, the close buttons of the terminal and the agent, and the
+layout switcher work.
+
+Pane widths adapt to the window: the sidebar is 244px wide (208px when the
+window is narrower than 1180px), and the inspector takes 35% of the window
+width, between 320px and 430px. The history gets the rest. This keeps the
+window usable down to its 900px minimum width.
+
+### Sidebar
+
+- **Repository card** — initials tile, repository name, and path.
+- **Workspace** — **Changes** (with the number of changed files) and
+  **History** (the active view).
+- **Sections** — Branches, Remotes, Pull requests, Tags, Stashes,
+  Submodules, and Worktrees, each with an item count. Expanded sections list
+  their items with an icon for the kind of object (check mark for the
+  checked-out branch, branch, cloud, pull request, tag, …) and short details
+  such as `↑3 ↓1`, `merged`, or `#231`. Branches and Pull requests start
+  expanded; sections cannot be collapsed or expanded yet.
+- **Footer** — sync status ("Synced 2 min ago") and a settings button.
+
+The section list scrolls when it does not fit.
+
+### History view
+
+A table of commits, newest first, with columns **Graph**, **Description**,
+**Author**, **Date**, and **Commit** (abbreviated SHA).
+
+- **Commit graph** — each branch line has its own color; lines curve where
+  branches split and merge. Ordinary commits are solid dots; merge commits
+  and the uncommitted changes are rings. The uncommitted changes row has a
+  dashed line to its parent.
+- **First row** — "Uncommitted changes · N files", in italics.
+- **Reference badges** — branches, the checked-out branch (check mark),
+  remote branches (cloud), and tags (tag icon, amber) next to the message.
+- **Author** — colored avatar with initials, then the name.
+- The selected commit (currently always the `main` merge commit) is
+  highlighted with an accent background and a bar on its left edge.
+- In narrow windows the Author column is hidden first, then the Date column.
+
+### Bottom panel (terminal)
+
+Shown under the history while the Terminal toggle is on (220px high). It has
+tabs for the shell session ("zsh — orbit-api") and "Git output", plus new,
+clear, and close buttons; close turns the Terminal toggle off. Below the tabs
+are sample commands and output (successful lines in green) and a prompt.
+Typing commands is not supported yet.
+
+### Inspector
+
+The right-hand column shows the selected commit and the agent:
+
+- **Commit details** — the commit message, author, date, and SHA (marked
+  "merge" for merge commits); Explain, Review, Cherry-pick, Revert, and more
+  buttons; the list of changed files, each with a status letter (A added,
+  M modified, D deleted), path, and line counts, with totals; and the
+  unified diff of the first file (added lines green, deleted lines red, with
+  old and new line numbers). The file list scrolls when there are many
+  files; the diff scrolls in both directions.
+- **Agent** — a chat about the repository: the conversation (your messages
+  on the right; the agent's answers with proposed git commands, a note, and
+  a "Run in terminal" button), quick prompts (Explain this commit, Review
+  changes, …), and a message box showing what is "in context". The close
+  button turns the Agent toggle off.
+
+How the two are arranged depends on the layout chosen in the title bar:
+
+- **A Tabs** — Commit and Agent tabs. The Agent tab is shown while the Agent
+  toggle is on; clicking a tab switches the toggle.
+- **B Stacked** — commit details on top, and the agent below (about half of
+  the column) while the Agent toggle is on.
+- **C Floating** — the column shows only commit details; the agent is a
+  floating card (380px wide, up to 540px high) over the bottom-right corner
+  of the history, above the terminal when it is open.
 
 ## Saved settings
 

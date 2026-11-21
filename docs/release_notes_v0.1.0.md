@@ -22,3 +22,12 @@
 - Status bar at the bottom of the window showing the branch, ahead/behind
   counts, changed and staged files, keyboard hints, and agent status
   (placeholder data for now).
+- Main window layout with three parts: a sidebar (repository, Changes /
+  History, branches, remotes, pull requests, tags, stashes, submodules,
+  worktrees), the commit history with a colored commit graph and a terminal
+  panel underneath, and an inspector with commit details (changed files and
+  diff) and the agent chat (placeholder content for now).
+- Three inspector layouts: Tabs, Stacked, and Floating (agent as a floating
+  card over the history).
+- The Terminal and Agent toggles show and hide their panels.
+- Panes adapt to narrow windows down to the 900px minimum width.

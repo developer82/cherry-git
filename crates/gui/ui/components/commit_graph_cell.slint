@@ -1,0 +1,46 @@
+import { Theme } from "../themes/theme.slint";
+import { GraphStrokeData, GraphNodeStyle } from "../models.slint";
+
+// Graph column of one history row: lane lines (paths built in Rust, in
+// pixel coordinates of the cell) and the commit's node.
+export component CommitGraphCell inherits Rectangle {
+    in property <[GraphStrokeData]> strokes;
+    in property <float> node-x;
+    in property <int> node-lane;
+    in property <GraphNodeStyle> node-style;
+    in property <bool> selected;
+
+    private property <color> node-color: Theme.lanes[Math.mod(root.node-lane, Theme.lanes.length)];
+    // Filled nodes grow slightly when their row is selected.
+    private property <length> radius: root.node-style == GraphNodeStyle.filled && root.selected ? 5.5px : 4.5px;
+
+    accessible-role: none;
+
+    for stroke in root.strokes: Path {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        // Path coordinates are pixels of the cell. `preserve` draws them as
+        // is: the default fit shrinks the path by the stroke width, which
+        // would end each lane 1px short of the row edges and leave gaps
+        // between rows.
+        fit: preserve;
+        commands: stroke.commands;
+        stroke: Theme.lanes[Math.mod(stroke.lane, Theme.lanes.length)];
+        stroke-width: 2px;
+        stroke-line-cap: butt;
+        clip: false;
+    }
+
+    Rectangle {
+        x: root.node-x * 1px - root.radius;
+        y: root.height / 2 - root.radius;
+        width: 2 * root.radius;
+        height: 2 * root.radius;
+        border-radius: root.radius;
+        background: root.node-style == GraphNodeStyle.filled ? root.node-color : Theme.bg;
+        border-width: root.node-style == GraphNodeStyle.filled ? 0px : 2px;
+        border-color: root.node-color;
+    }
+}

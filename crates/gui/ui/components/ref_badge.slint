@@ -1,0 +1,43 @@
+import { Theme } from "../themes/theme.slint";
+import { RefBadgeData, RefKind } from "../models.slint";
+
+// Reference badge next to a commit message: icon plus name. The icon tells
+// the kind (check = checked out, branch, cloud = remote, tag), not only color.
+export component RefBadge inherits Rectangle {
+    in property <RefBadgeData> badge;
+
+    private property <color> lane-color: Theme.lanes[Math.mod(root.badge.lane, Theme.lanes.length)];
+    private property <color> tone: root.badge.kind == RefKind.tag ? Theme.amber
+        : root.badge.kind == RefKind.remote ? Theme.fg3 : root.lane-color;
+
+    height: 19px;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.badge.kind == RefKind.remote ? Theme.line2 : root.tone.with-alpha(0.38);
+    background: root.badge.kind == RefKind.remote ? transparent : root.tone.with-alpha(0.15);
+    accessible-role: none;
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        spacing: 3px;
+
+        Image {
+            y: (parent.height - self.height) / 2;
+            width: 13px;
+            height: 13px;
+            source: root.badge.kind == RefKind.head ? @image-url("../resources/icons/check.svg")
+                : root.badge.kind == RefKind.remote ? @image-url("../resources/icons/cloud.svg")
+                : root.badge.kind == RefKind.tag ? @image-url("../resources/icons/sell.svg")
+                : @image-url("../resources/icons/call_split.svg");
+            colorize: root.tone;
+        }
+        Text {
+            text: root.badge.name;
+            font-size: Theme.font-size-caption;
+            font-weight: 500;
+            color: root.tone;
+            vertical-alignment: center;
+        }
+    }
+}

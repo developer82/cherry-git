@@ -1,0 +1,186 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { CommitRowData } from "../models.slint";
+import { CommitGraphCell } from "../components/commit_graph_cell.slint";
+import { RefBadge } from "../components/ref_badge.slint";
+import { Avatar } from "../components/avatar.slint";
+
+// Uppercase column header label.
+component ColumnHeader inherits Text {
+    font-size: Theme.font-size-caption;
+    font-weight: 500;
+    letter-spacing: 0.66px;
+    color: Theme.fg3;
+    vertical-alignment: center;
+    overflow: elide;
+}
+
+// One commit (or the uncommitted changes) in the history table.
+component CommitRowView inherits Rectangle {
+    in property <CommitRowData> commit;
+    in property <bool> show-author;
+    in property <bool> show-date;
+
+    private property <string> message: root.commit.working-tree
+        ? @tr("Uncommitted changes · {n} file" | "Uncommitted changes · {n} files" % root.commit.changed-files)
+        : root.commit.message;
+
+    height: Theme.commit-row-height;
+    background: root.commit.selected ? Theme.acc-soft : touch.has-hover ? Theme.rowh : transparent;
+    accessible-role: list-item;
+    accessible-label: root.commit.working-tree ? root.message : @tr("Commit {}: {}", root.commit.sha, root.commit.message);
+    accessible-item-selectable: true;
+    accessible-item-selected: root.commit.selected;
+
+    // Selection edge.
+    if root.commit.selected: Rectangle {
+        x: 0px;
+        width: 2px;
+        background: Theme.acc;
+    }
+
+    HorizontalLayout {
+        padding-left: Theme.spacing-medium;
+        padding-right: Theme.spacing-medium;
+
+        CommitGraphCell {
+            width: Theme.history-graph-width;
+            strokes: root.commit.strokes;
+            node-x: root.commit.node-x;
+            node-lane: root.commit.node-lane;
+            node-style: root.commit.node-style;
+            selected: root.commit.selected;
+        }
+
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            padding-right: 8px;
+            spacing: 6px;
+
+            for badge in root.commit.refs: RefBadge {
+                y: (parent.height - self.height) / 2;
+                badge: badge;
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.message;
+                font-size: Theme.font-size-control;
+                font-italic: root.commit.working-tree;
+                color: root.commit.working-tree ? Theme.fg3 : Theme.fg;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+
+        if root.show-author: HorizontalLayout {
+            width: Theme.history-author-width;
+            spacing: 8px;
+
+            Avatar {
+                y: (parent.height - self.height) / 2;
+                initials: root.commit.initials;
+                color-index: root.commit.avatar;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.commit.author;
+                font-size: Theme.font-size-control;
+                color: Theme.fg2;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+
+        if root.show-date: Text {
+            width: Theme.history-date-width;
+            text: root.commit.date;
+            font-size: Theme.font-size-control;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+
+        Text {
+            width: Theme.history-sha-width;
+            text: root.commit.working-tree ? "—" : root.commit.sha;
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea { }
+}
+
+// Commit history table: column headers and a virtualized list of rows with
+// the commit graph. Author and Date columns are hidden when narrow.
+export component HistoryView inherits Rectangle {
+    in property <[CommitRowData]> rows;
+
+    private property <bool> show-author: root.width >= Theme.history-author-min-content-width;
+    private property <bool> show-date: root.width >= Theme.history-date-min-content-width;
+
+    accessible-role: list;
+    accessible-label: @tr("Commit history");
+
+    // Positioned explicitly so the view's size does not come from its
+    // content: the visible columns depend on the width.
+    VerticalLayout {
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+
+        Rectangle {
+            height: Theme.history-header-height;
+
+            HorizontalLayout {
+                padding-left: Theme.spacing-medium;
+                padding-right: Theme.spacing-medium;
+
+                ColumnHeader {
+                    width: Theme.history-graph-width;
+                    text: @tr("Graph").to-uppercase();
+                }
+                ColumnHeader {
+                    horizontal-stretch: 1;
+                    text: @tr("Description").to-uppercase();
+                }
+                if root.show-author: ColumnHeader {
+                    width: Theme.history-author-width;
+                    text: @tr("Author").to-uppercase();
+                }
+                if root.show-date: ColumnHeader {
+                    width: Theme.history-date-width;
+                    text: @tr("Date").to-uppercase();
+                }
+                ColumnHeader {
+                    width: Theme.history-sha-width;
+                    text: @tr("Commit").to-uppercase();
+                }
+            }
+
+            Rectangle {
+                y: parent.height - self.height;
+                height: 1px;
+                background: Theme.line;
+            }
+        }
+
+        ListView {
+            vertical-stretch: 1;
+            for row in root.rows: CommitRowView {
+                commit: row;
+                show-author: root.show-author;
+                show-date: root.show-date;
+            }
+        }
+    }
+}

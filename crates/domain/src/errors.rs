@@ -5,7 +5,8 @@ use thiserror::Error;
 /// Violations of domain invariants.
 #[derive(Debug, Clone, PartialEq, Eq, Error)]
 pub enum DomainError {
-    /// A greeting must contain visible text.
-    #[error("greeting text must not be empty")]
-    EmptyGreeting,
+    /// A commit appeared more than once in a history passed to the commit
+    /// graph layout.
+    #[error("commit {0} appears more than once in the history")]
+    DuplicateCommit(String),
 }

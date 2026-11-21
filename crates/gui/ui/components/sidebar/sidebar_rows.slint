@@ -1,0 +1,182 @@
+import { Theme } from "../../themes/theme.slint";
+import {
+    WorkspaceItemData, WorkspaceKind, SidebarItemData, SidebarItemKind, SidebarTint,
+    SidebarSectionData, SidebarSectionKind,
+} from "../../models.slint";
+
+// Workspace entry (Changes / History): icon, label, optional count.
+export component WorkspaceRow inherits Rectangle {
+    in property <WorkspaceItemData> item;
+
+    private property <string> label: root.item.kind == WorkspaceKind.changes ? @tr("Changes") : @tr("History");
+
+    height: 30px;
+    border-radius: Theme.radius-medium;
+    background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.item.count == "" ? root.label : root.label + " (" + root.item.count + ")";
+    accessible-item-selectable: true;
+    accessible-item-selected: root.item.selected;
+
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
+        spacing: 9px;
+
+        Image {
+            y: (parent.height - self.height) / 2;
+            width: 18px;
+            height: 18px;
+            source: root.item.kind == WorkspaceKind.changes
+                ? @image-url("../../resources/icons/edit_note.svg")
+                : @image-url("../../resources/icons/history.svg");
+            colorize: Theme.fg3;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.label;
+            font-size: Theme.font-size-control;
+            color: root.item.selected ? Theme.fg : Theme.fg2;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        Text {
+            text: root.item.count;
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea { }
+}
+
+// One object in a sidebar section: tinted icon, label (elided), meta text.
+export component SidebarItemRow inherits Rectangle {
+    in property <SidebarItemData> item;
+
+    private property <color> tint: root.item.tint == SidebarTint.lane
+        ? Theme.lanes[Math.mod(root.item.lane, Theme.lanes.length)]
+        : root.item.tint == SidebarTint.green ? Theme.green
+        : root.item.tint == SidebarTint.amber ? Theme.amber : Theme.fg3;
+
+    height: 28px;
+    border-radius: Theme.radius-medium;
+    background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.item.meta == "" ? root.item.label : root.item.label + ", " + root.item.meta;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.item.selected;
+
+    HorizontalLayout {
+        padding-left: 24px;
+        padding-right: 8px;
+        spacing: 9px;
+
+        Image {
+            y: (parent.height - self.height) / 2;
+            width: 15px;
+            height: 15px;
+            source: root.item.kind == SidebarItemKind.head ? @image-url("../../resources/icons/check.svg")
+                : root.item.kind == SidebarItemKind.branch ? @image-url("../../resources/icons/call_split.svg")
+                : root.item.kind == SidebarItemKind.remote ? @image-url("../../resources/icons/cloud.svg")
+                : root.item.kind == SidebarItemKind.pull-request ? @image-url("../../resources/icons/merge_type.svg")
+                : root.item.kind == SidebarItemKind.tag ? @image-url("../../resources/icons/sell.svg")
+                : root.item.kind == SidebarItemKind.stash ? @image-url("../../resources/icons/inventory_2.svg")
+                : root.item.kind == SidebarItemKind.submodule ? @image-url("../../resources/icons/deployed_code.svg")
+                : @image-url("../../resources/icons/account_tree.svg");
+            colorize: root.tint;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.item.label;
+            font-size: Theme.font-size-control;
+            color: root.item.selected ? Theme.fg : Theme.fg2;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Text {
+            text: root.item.meta;
+            font-family: Theme.font-family-mono;
+            font-size: 10.5px;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea { }
+}
+
+// Section header (chevron, uppercase title, count) and, when expanded, its items.
+export component SidebarSectionView inherits VerticalLayout {
+    in property <SidebarSectionData> section;
+
+    private property <string> title: root.section.kind == SidebarSectionKind.branches ? @tr("Branches")
+        : root.section.kind == SidebarSectionKind.remotes ? @tr("Remotes")
+        : root.section.kind == SidebarSectionKind.pull-requests ? @tr("Pull requests")
+        : root.section.kind == SidebarSectionKind.tags ? @tr("Tags")
+        : root.section.kind == SidebarSectionKind.stashes ? @tr("Stashes")
+        : root.section.kind == SidebarSectionKind.submodules ? @tr("Submodules")
+        : @tr("Worktrees");
+
+    spacing: 1px;
+
+    header := Rectangle {
+        height: 24px;
+        accessible-role: list-item;
+        accessible-label: root.title + " (" + root.section.items.length + ")";
+        accessible-expandable: true;
+        accessible-expanded: root.section.expanded;
+
+        HorizontalLayout {
+            padding-left: 6px;
+            padding-right: 6px;
+            spacing: 4px;
+
+            Image {
+                y: (parent.height - self.height) / 2;
+                width: 16px;
+                height: 16px;
+                source: root.section.expanded
+                    ? @image-url("../../resources/icons/expand_more.svg")
+                    : @image-url("../../resources/icons/chevron_right.svg");
+                colorize: header-touch.has-hover ? Theme.fg : Theme.fg3;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.title.to-uppercase();
+                font-size: Theme.font-size-caption;
+                font-weight: 500;
+                letter-spacing: 0.77px;
+                color: header-touch.has-hover ? Theme.fg : Theme.fg3;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+            Text {
+                text: root.section.items.length;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-caption;
+                color: header-touch.has-hover ? Theme.fg : Theme.fg3;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+
+        header-touch := TouchArea { }
+    }
+
+    if root.section.expanded: VerticalLayout {
+        spacing: 1px;
+        for item in root.section.items: SidebarItemRow {
+            item: item;
+        }
+    }
+}

@@ -1,20 +1,31 @@
 import { Palette } from "std-widgets.slint";
-import { HomeScreen, LoadState } from "screens/home_screen.slint";
+import { MainScreen } from "screens/main_screen.slint";
 import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
 import { Theme } from "themes/theme.slint";
+import {
+    SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
+    SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
+    GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
+    DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
+    ChatRole,
+} from "models.slint";
 
-export { LoadState, LayoutMode, Theme, ToolbarAction }
+export { LayoutMode, Theme, ToolbarAction }
+export {
+    SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
+    SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
+    GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
+    DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
+    ChatRole,
+}
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
 //
 // `TitleBar` provides the window chrome. Rust picks the frame mode per OS
 // before the window is shown (see `native-frame` and `round-corners`).
 export component MainWindow inherits Window {
-    in property <LoadState> state: LoadState.loading;
-    in property <string> greeting;
-
     // Title bar state.
     in property <string> repo-name;
     in property <LayoutMode> layout-mode: LayoutMode.tabs;
@@ -46,6 +57,13 @@ export component MainWindow inherits Window {
     in property <int> status-changed-files;
     in property <int> status-staged-files;
     in property <bool> agent-ready;
+
+    // Main window body content.
+    in property <SidebarData> sidebar;
+    in property <[CommitRowData]> commits;
+    in property <CommitDetailData> commit-detail;
+    in property <TerminalData> terminal;
+    in property <AgentData> agent;
 
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
@@ -114,9 +132,18 @@ export component MainWindow inherits Window {
             toggle-agent => { root.toggle-agent-requested(); }
         }
 
-        HomeScreen {
-            state: root.state;
-            greeting: root.greeting;
+        MainScreen {
+            vertical-stretch: 1;
+            layout-mode: root.layout-mode;
+            terminal-open: root.terminal-open;
+            agent-open: root.agent-open;
+            sidebar: root.sidebar;
+            commits: root.commits;
+            commit-detail: root.commit-detail;
+            terminal: root.terminal;
+            agent: root.agent;
+            toggle-terminal => { root.toggle-terminal-requested(); }
+            toggle-agent => { root.toggle-agent-requested(); }
         }
 
         StatusBar {

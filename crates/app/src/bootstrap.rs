@@ -3,12 +3,12 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cherry_git_application::{GetGreeting, LoadSettings, SaveSettings, SettingsStore};
+use cherry_git_application::{LoadSettings, SaveSettings, SettingsStore};
 use cherry_git_domain::UserSettings;
 use cherry_git_gui::{ActivationSource, WindowFrame};
 use cherry_git_infrastructure::filesystem::settings_file_path;
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
-use cherry_git_infrastructure::{InMemorySettingsStore, StaticGreetingSource, TomlSettingsStore};
+use cherry_git_infrastructure::{InMemorySettingsStore, TomlSettingsStore};
 use tracing_subscriber::EnvFilter;
 
 /// Environment variable controlling the log filter (e.g. `debug`, `cherry_git=trace`).
@@ -17,13 +17,8 @@ pub const LOG_ENV_VAR: &str = "CHERRY_GIT_LOG";
 /// Log filter used when [`LOG_ENV_VAR`] is unset or invalid.
 pub const DEFAULT_LOG_FILTER: &str = "info";
 
-/// Greeting shown on the home screen.
-const DEFAULT_GREETING: &str = "Hello World!";
-
 /// Application services shared with the GUI.
 pub struct Services {
-    /// Query for the home-screen greeting.
-    pub get_greeting: GetGreeting,
     /// Query for the user's saved settings.
     pub load_settings: LoadSettings,
     /// Command saving the user's settings.
@@ -33,10 +28,8 @@ pub struct Services {
 /// Constructs concrete adapters and application services.
 #[must_use]
 pub fn build_services() -> Services {
-    let greeting_source = Arc::new(StaticGreetingSource::new(DEFAULT_GREETING));
     let settings_store = settings_store(settings_file_path());
     Services {
-        get_greeting: GetGreeting::new(greeting_source),
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
         save_settings: SaveSettings::new(settings_store),
     }
@@ -125,13 +118,6 @@ mod tests {
     use cherry_git_domain::ThemePreference;
 
     use super::*;
-
-    #[test]
-    fn services_provide_hello_world_greeting() {
-        let services = build_services();
-        let greeting = services.get_greeting.execute().unwrap();
-        assert_eq!(greeting.as_str(), "Hello World!");
-    }
 
     #[test]
     fn settings_persist_to_file_between_store_instances() {

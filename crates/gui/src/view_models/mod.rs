@@ -1,13 +1,27 @@
 //! UI-friendly models, free of Slint and domain types.
 
-pub mod home;
+pub mod agent;
+pub mod commit_detail;
+pub mod history;
+pub mod sidebar;
 pub mod status_bar;
+pub mod terminal;
 pub mod title_bar;
 pub mod toolbar;
 pub mod window_frame;
 
-pub use home::HomeViewModel;
+pub use agent::{AgentViewModel, ChatMessage, ChatRole};
+pub use commit_detail::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
+pub use history::{
+    CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
+    RefKind,
+};
+pub use sidebar::{
+    SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind, SidebarTint,
+    SidebarViewModel, WorkspaceItem, WorkspaceKind,
+};
 pub use status_bar::StatusBarViewModel;
+pub use terminal::{TerminalLine, TerminalLineKind, TerminalViewModel};
 pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
 pub use toolbar::{ToolbarAction, ToolbarViewModel};
 pub use window_frame::WindowFrame;

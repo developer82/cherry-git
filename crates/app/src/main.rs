@@ -18,7 +18,6 @@ fn main() -> ExitCode {
         Err(error) => return lifecycle::exit_code(Err(error)),
     };
     lifecycle::exit_code(cherry_git_gui::run(
-        services.get_greeting,
         settings,
         services.save_settings,
         frame,

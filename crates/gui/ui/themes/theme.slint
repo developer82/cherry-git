@@ -43,8 +43,44 @@ export global Theme {
     out property <color> fg3: themed(#888c94, #60636a);
     out property <color> fg4: themed(#5b5e63, #8f9299);
 
-    // Positive status (e.g. the agent is ready).
+    // Sidebar background.
+    out property <color> side: themed(#101214, #f4f5f7);
+    // Recessed surfaces (code blocks, inputs, terminal-like areas).
+    out property <color> inset: themed(#0a0b0e, #f6f7f8);
+    // Hovered list row.
+    out property <color> rowh: themed(#16171a, #f2f3f5);
+    // Text on solid accent fills.
+    out property <color> on-acc: themed(#090d16, #fcfcfc);
+
+    // Positive status (e.g. the agent is ready, added lines).
     out property <color> green: themed(#65c98c, #007f43);
+    // Negative status (deleted files and lines, errors).
+    out property <color> red: themed(#f07f77, #c53637);
+    // Warnings, notes, modified files, and tags.
+    out property <color> amber: themed(#ebb25f, #b17000);
+
+    // Diff rows: added / deleted line fills and text, hunk header fill.
+    out property <color> add-bg: themed(#65c98c1c, #47b77721);
+    out property <color> add-fg: themed(#a7e1ba, #004c24);
+    out property <color> del-bg: themed(#e978711c, #ea6a641f);
+    out property <color> del-fg: themed(#fbb7b0, #892122);
+    out property <color> hunk-bg: themed(#6aa7f414, #2474cf12);
+
+    // Commit graph lane colors, cycled by lane index.
+    out property <[color]> lanes: [
+        themed(#70adfb, #337bd0),
+        themed(#65c98c, #1c985a),
+        themed(#d28ce1, #a355b4),
+        themed(#ebb25f, #be7c1c),
+        themed(#f07f77, #cb4644),
+        themed(#46c6cd, #00959c),
+    ];
+    // Avatar circle fills, by avatar index (same in both schemes), and the
+    // text on them.
+    out property <[color]> avatars: [#97c1f7, #95d6ab, #deb2e9, #f4c98e, #8dd2d6];
+    out property <color> avatar-ink: #14161b;
+    // Shadow under floating surfaces (menus, the floating agent card).
+    out property <color> shadow: themed(#00000080, #3a3f4c2e);
 
     // Window controls (same in both schemes).
     out property <color> window-close: #ef6661;
@@ -92,6 +128,36 @@ export global Theme {
     out property <length> toolbar-control-height: 32px;
     // Below this toolbar width, toolbar buttons show icons only.
     out property <length> toolbar-compact-width: 1180px;
+
+    // Main window body: sidebar | main content | inspector.
+    out property <length> sidebar-width: 244px;
+    // Sidebar width when the window is narrower than `body-compact-width`.
+    out property <length> sidebar-width-compact: 208px;
+    out property <length> inspector-width: 430px;
+    out property <length> inspector-width-min: 320px;
+    // Below this window width the sidebar and inspector use narrower widths.
+    out property <length> body-compact-width: 1180px;
+    out property <length> bottom-panel-height: 220px;
+    // History table: row and header heights, fixed column widths, and the
+    // content widths below which the Author and Date columns are hidden.
+    out property <length> commit-row-height: 32px;
+    out property <length> history-header-height: 30px;
+    out property <length> history-graph-width: 84px;
+    out property <length> history-author-width: 136px;
+    out property <length> history-date-width: 92px;
+    out property <length> history-sha-width: 70px;
+    out property <length> history-author-min-content-width: 560px;
+    out property <length> history-date-min-content-width: 460px;
+    // Floating agent card (layout C).
+    out property <length> floating-agent-width: 380px;
+    out property <length> floating-agent-max-height: 540px;
+    out property <length> floating-agent-margin: 16px;
+    // Height of pane headers (tabs, agent header, terminal tabs).
+    out property <length> pane-header-height: 38px;
+    out property <length> font-size-detail-title: 14.5px;
+    out property <length> font-size-code: 11.5px;
+    out property <length> font-size-terminal: 12.5px;
+    out property <length> radius-card: 8px;
 
     out property <length> window-min-width: 900px;
     out property <length> window-min-height: 420px;

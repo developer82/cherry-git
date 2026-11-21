@@ -1,0 +1,85 @@
+//! View model for the inspector's commit details: summary, changed files,
+//! and the diff of the selected file.
+
+/// How a file changed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileStatus {
+    /// Modified.
+    Modified,
+    /// Added.
+    Added,
+    /// Deleted.
+    Deleted,
+}
+
+/// A changed file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct FileChange {
+    /// How the file changed.
+    pub status: FileStatus,
+    /// Directory part of the path, with trailing separator (may be empty).
+    pub dir: String,
+    /// File name.
+    pub name: String,
+    /// Added lines.
+    pub additions: u32,
+    /// Deleted lines.
+    pub deletions: u32,
+    /// Whether the file's diff is the one shown.
+    pub selected: bool,
+}
+
+/// Kind of a diff line.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum DiffLineKind {
+    /// Hunk header (`@@ … @@`).
+    Hunk,
+    /// Unchanged context line.
+    Context,
+    /// Added line.
+    Added,
+    /// Deleted line.
+    Deleted,
+}
+
+/// One line of a unified diff.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct DiffLine {
+    /// Line kind.
+    pub kind: DiffLineKind,
+    /// Line number in the old file, if the line exists there.
+    pub old_line: Option<u32>,
+    /// Line number in the new file, if the line exists there.
+    pub new_line: Option<u32>,
+    /// Line text, without the `+`/`-` marker.
+    pub text: String,
+}
+
+/// What the commit details pane should display.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommitDetailViewModel {
+    /// Commit subject.
+    pub title: String,
+    /// Author name.
+    pub author: String,
+    /// Author initials for the avatar.
+    pub initials: String,
+    /// Avatar color index.
+    pub avatar: usize,
+    /// Relative or short date.
+    pub date: String,
+    /// Abbreviated commit id.
+    pub sha: String,
+    /// Whether the commit is a merge.
+    pub is_merge: bool,
+    /// Changed files.
+    pub files: Vec<FileChange>,
+    /// Sum of added lines over all files.
+    pub additions: u32,
+    /// Sum of deleted lines over all files.
+    pub deletions: u32,
+    /// Path of the file whose diff is shown.
+    pub diff_path: String,
+    /// Diff of that file.
+    pub diff: Vec<DiffLine>,
+}

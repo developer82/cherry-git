@@ -7,9 +7,12 @@ All other icons in this folder are
 (Rounded style, 24px, weight 400, unfilled) by Google, used unmodified under
 the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0):
 
-`add`, `alt_route`, `arrow_downward`, `arrow_upward`, `auto_awesome`,
-`call_split`, `inventory_2`, `merge`, `search`, `sync`, `terminal`,
-`unarchive`, `unfold_more`.
+`account_tree`, `add`, `alt_route`, `arrow_downward`, `arrow_upward`,
+`auto_awesome`, `block`, `call_split`, `check`, `chevron_right`, `close`,
+`cloud`, `commit`, `deployed_code`, `description`, `edit_note`,
+`edit_square`, `expand_more`, `history`, `info`, `inventory_2`, `list_alt`, `merge`,
+`merge_type`, `more_horiz`, `play_arrow`, `rate_review`, `search`, `sell`,
+`settings`, `sync`, `terminal`, `unarchive`, `unfold_more`.
 
 Add new Material Symbols from
 `symbols/web/<name>/materialsymbolsrounded/<name>_24px.svg` in that

@@ -1,0 +1,665 @@
+//! Main window body (sidebar, history, inspector, terminal, agent) view
+//! models → Slint data.
+
+use std::rc::Rc;
+
+use slint::{ModelRc, SharedString, VecModel};
+
+use crate::ui::{
+    AgentData, ChatMessageData, ChatRole as SlintChatRole, CommitDetailData, CommitRowData,
+    DiffLineData, DiffLineKind as SlintDiffLineKind, FileChangeData, FileStatus as SlintFileStatus,
+    GraphNodeStyle as SlintGraphNodeStyle, GraphStrokeData, MainWindow, RefBadgeData,
+    RefKind as SlintRefKind, SidebarData, SidebarItemData, SidebarItemKind as SlintSidebarItemKind,
+    SidebarSectionData, SidebarSectionKind as SlintSidebarSectionKind,
+    SidebarTint as SlintSidebarTint, TerminalData, TerminalLineData,
+    TerminalLineKind as SlintTerminalLineKind, WorkspaceItemData,
+    WorkspaceKind as SlintWorkspaceKind,
+};
+use crate::view_models::{
+    AgentViewModel, ChatMessage, ChatRole, CommitDetailViewModel, CommitRow, CommitRowKind,
+    DiffLine, DiffLineKind, FileChange, FileStatus, GraphNodeStyle, HistoryViewModel, RefBadge,
+    RefKind, SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind, SidebarTint,
+    SidebarViewModel, TerminalLine, TerminalLineKind, TerminalViewModel, WorkspaceItem,
+    WorkspaceKind,
+};
+
+/// Everything the main window body displays.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct MainAreaViewModels {
+    pub sidebar: SidebarViewModel,
+    pub history: HistoryViewModel,
+    pub commit_detail: CommitDetailViewModel,
+    pub terminal: TerminalViewModel,
+    pub agent: AgentViewModel,
+}
+
+/// Applies the main window body content. Must be called on the Slint event
+/// loop thread.
+pub(crate) fn apply_main_area(window: &MainWindow, view_models: &MainAreaViewModels) {
+    window.set_sidebar(sidebar_data(&view_models.sidebar));
+    window.set_commits(commit_rows(&view_models.history));
+    window.set_commit_detail(commit_detail_data(&view_models.commit_detail));
+    window.set_terminal(terminal_data(&view_models.terminal));
+    window.set_agent(agent_data(&view_models.agent));
+}
+
+/// Converts a list into a Slint model.
+fn model<T: Clone + 'static, U>(items: &[U], convert: impl Fn(&U) -> T) -> ModelRc<T> {
+    ModelRc::from(Rc::new(VecModel::from(
+        items.iter().map(convert).collect::<Vec<_>>(),
+    )))
+}
+
+/// Converts a count or index to Slint's `int`, saturating at `i32::MAX`.
+fn slint_int(value: impl TryInto<i32>) -> i32 {
+    value.try_into().unwrap_or(i32::MAX)
+}
+
+/// Text for an optional number; empty when absent.
+fn optional_number(value: Option<u32>) -> SharedString {
+    value
+        .map(|value| value.to_string())
+        .unwrap_or_default()
+        .into()
+}
+
+pub(crate) fn sidebar_data(view_model: &SidebarViewModel) -> SidebarData {
+    SidebarData {
+        repo_name: view_model.repo_name.as_str().into(),
+        repo_path: view_model.repo_path.as_str().into(),
+        repo_initials: view_model.repo_initials.as_str().into(),
+        workspace: model(&view_model.workspace, workspace_item),
+        sections: model(&view_model.sections, sidebar_section),
+        synced_minutes_ago: slint_int(view_model.synced_minutes_ago),
+    }
+}
+
+fn workspace_item(item: &WorkspaceItem) -> WorkspaceItemData {
+    WorkspaceItemData {
+        kind: match item.kind {
+            WorkspaceKind::Changes => SlintWorkspaceKind::Changes,
+            WorkspaceKind::History => SlintWorkspaceKind::History,
+        },
+        count: optional_number(item.count),
+        selected: item.selected,
+    }
+}
+
+fn sidebar_section(section: &SidebarSection) -> SidebarSectionData {
+    SidebarSectionData {
+        kind: match section.kind {
+            SidebarSectionKind::Branches => SlintSidebarSectionKind::Branches,
+            SidebarSectionKind::Remotes => SlintSidebarSectionKind::Remotes,
+            SidebarSectionKind::PullRequests => SlintSidebarSectionKind::PullRequests,
+            SidebarSectionKind::Tags => SlintSidebarSectionKind::Tags,
+            SidebarSectionKind::Stashes => SlintSidebarSectionKind::Stashes,
+            SidebarSectionKind::Submodules => SlintSidebarSectionKind::Submodules,
+            SidebarSectionKind::Worktrees => SlintSidebarSectionKind::Worktrees,
+        },
+        expanded: section.expanded,
+        items: model(&section.items, sidebar_item),
+    }
+}
+
+fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
+    let (tint, lane) = match item.tint {
+        SidebarTint::Lane(lane) => (SlintSidebarTint::Lane, slint_int(lane)),
+        SidebarTint::Muted => (SlintSidebarTint::Muted, 0),
+        SidebarTint::Green => (SlintSidebarTint::Green, 0),
+        SidebarTint::Amber => (SlintSidebarTint::Amber, 0),
+    };
+    SidebarItemData {
+        kind: match item.kind {
+            SidebarItemKind::Head => SlintSidebarItemKind::Head,
+            SidebarItemKind::Branch => SlintSidebarItemKind::Branch,
+            SidebarItemKind::Remote => SlintSidebarItemKind::Remote,
+            SidebarItemKind::PullRequest => SlintSidebarItemKind::PullRequest,
+            SidebarItemKind::Tag => SlintSidebarItemKind::Tag,
+            SidebarItemKind::Stash => SlintSidebarItemKind::Stash,
+            SidebarItemKind::Submodule => SlintSidebarItemKind::Submodule,
+            SidebarItemKind::Worktree => SlintSidebarItemKind::Worktree,
+        },
+        tint,
+        lane,
+        label: item.label.as_str().into(),
+        meta: item.meta.as_str().into(),
+        selected: item.selected,
+    }
+}
+
+pub(crate) fn commit_rows(view_model: &HistoryViewModel) -> ModelRc<CommitRowData> {
+    model(&view_model.rows, commit_row)
+}
+
+fn commit_row(row: &CommitRow) -> CommitRowData {
+    let (working_tree, changed_files) = match row.kind {
+        CommitRowKind::Commit => (false, 0),
+        CommitRowKind::WorkingTree { changed_files } => (true, slint_int(changed_files)),
+    };
+    CommitRowData {
+        working_tree,
+        changed_files,
+        sha: row.sha.as_str().into(),
+        message: row.message.as_str().into(),
+        refs: model(&row.refs, ref_badge),
+        author: row.author.as_str().into(),
+        initials: row.initials.as_str().into(),
+        avatar: slint_int(row.avatar),
+        date: row.date.as_str().into(),
+        selected: row.selected,
+        strokes: model(&row.graph.strokes, |stroke| GraphStrokeData {
+            commands: stroke.commands.as_str().into(),
+            lane: slint_int(stroke.lane),
+        }),
+        node_x: row.graph.node_x,
+        node_lane: slint_int(row.graph.node_lane),
+        node_style: match row.graph.node_style {
+            GraphNodeStyle::Filled => SlintGraphNodeStyle::Filled,
+            GraphNodeStyle::Hollow => SlintGraphNodeStyle::Hollow,
+        },
+    }
+}
+
+fn ref_badge(badge: &RefBadge) -> RefBadgeData {
+    RefBadgeData {
+        name: badge.name.as_str().into(),
+        kind: match badge.kind {
+            RefKind::Head => SlintRefKind::Head,
+            RefKind::Branch => SlintRefKind::Branch,
+            RefKind::Remote => SlintRefKind::Remote,
+            RefKind::Tag => SlintRefKind::Tag,
+        },
+        lane: slint_int(badge.lane),
+    }
+}
+
+pub(crate) fn commit_detail_data(view_model: &CommitDetailViewModel) -> CommitDetailData {
+    CommitDetailData {
+        title: view_model.title.as_str().into(),
+        author: view_model.author.as_str().into(),
+        initials: view_model.initials.as_str().into(),
+        avatar: slint_int(view_model.avatar),
+        date: view_model.date.as_str().into(),
+        sha: view_model.sha.as_str().into(),
+        merge: view_model.is_merge,
+        files: model(&view_model.files, file_change),
+        additions: slint_int(view_model.additions),
+        deletions: slint_int(view_model.deletions),
+        diff_path: view_model.diff_path.as_str().into(),
+        diff: model(&view_model.diff, diff_line),
+    }
+}
+
+fn file_change(file: &FileChange) -> FileChangeData {
+    FileChangeData {
+        status: match file.status {
+            FileStatus::Modified => SlintFileStatus::Modified,
+            FileStatus::Added => SlintFileStatus::Added,
+            FileStatus::Deleted => SlintFileStatus::Deleted,
+        },
+        dir: file.dir.as_str().into(),
+        name: file.name.as_str().into(),
+        additions: slint_int(file.additions),
+        deletions: slint_int(file.deletions),
+        selected: file.selected,
+    }
+}
+
+fn diff_line(line: &DiffLine) -> DiffLineData {
+    DiffLineData {
+        kind: match line.kind {
+            DiffLineKind::Hunk => SlintDiffLineKind::Hunk,
+            DiffLineKind::Context => SlintDiffLineKind::Context,
+            DiffLineKind::Added => SlintDiffLineKind::Added,
+            DiffLineKind::Deleted => SlintDiffLineKind::Deleted,
+        },
+        old_line: optional_number(line.old_line),
+        new_line: optional_number(line.new_line),
+        text: line.text.as_str().into(),
+    }
+}
+
+pub(crate) fn terminal_data(view_model: &TerminalViewModel) -> TerminalData {
+    TerminalData {
+        shell: view_model.shell.as_str().into(),
+        repo_name: view_model.repo_name.as_str().into(),
+        branch: view_model.branch.as_str().into(),
+        lines: model(&view_model.lines, terminal_line),
+    }
+}
+
+fn terminal_line(line: &TerminalLine) -> TerminalLineData {
+    TerminalLineData {
+        kind: match line.kind {
+            TerminalLineKind::Command => SlintTerminalLineKind::Command,
+            TerminalLineKind::Output => SlintTerminalLineKind::Output,
+            TerminalLineKind::Success => SlintTerminalLineKind::Success,
+            TerminalLineKind::Error => SlintTerminalLineKind::Error,
+        },
+        text: line.text.as_str().into(),
+    }
+}
+
+pub(crate) fn agent_data(view_model: &AgentViewModel) -> AgentData {
+    AgentData {
+        messages: model(&view_model.messages, chat_message),
+        context: view_model.context.as_str().into(),
+    }
+}
+
+fn chat_message(message: &ChatMessage) -> ChatMessageData {
+    ChatMessageData {
+        role: match message.role {
+            ChatRole::User => SlintChatRole::User,
+            ChatRole::Agent => SlintChatRole::Agent,
+        },
+        text: message.text.as_str().into(),
+        commands: model(&message.commands, |command| {
+            SharedString::from(command.as_str())
+        }),
+        note: message.note.as_str().into(),
+        ran: message.ran,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use slint::Model;
+
+    use super::*;
+    use crate::view_models::{GraphCell, GraphStroke};
+
+    fn items<T: Clone + 'static>(model: &ModelRc<T>) -> Vec<T> {
+        model.iter().collect()
+    }
+
+    #[test]
+    fn sidebar_maps_kinds_counts_and_tints() {
+        let view_model = SidebarViewModel {
+            repo_name: "repo".to_owned(),
+            repo_path: "~/repo".to_owned(),
+            repo_initials: "R".to_owned(),
+            workspace: vec![
+                WorkspaceItem {
+                    kind: WorkspaceKind::Changes,
+                    count: Some(4),
+                    selected: false,
+                },
+                WorkspaceItem {
+                    kind: WorkspaceKind::History,
+                    count: None,
+                    selected: true,
+                },
+            ],
+            sections: vec![SidebarSection {
+                kind: SidebarSectionKind::PullRequests,
+                expanded: true,
+                items: vec![
+                    SidebarItem {
+                        kind: SidebarItemKind::PullRequest,
+                        tint: SidebarTint::Lane(3),
+                        label: "PR".to_owned(),
+                        meta: "#1".to_owned(),
+                        selected: false,
+                    },
+                    SidebarItem {
+                        kind: SidebarItemKind::Tag,
+                        tint: SidebarTint::Amber,
+                        label: "v1".to_owned(),
+                        meta: String::new(),
+                        selected: true,
+                    },
+                ],
+            }],
+            synced_minutes_ago: 7,
+        };
+        let data = sidebar_data(&view_model);
+        assert_eq!(data.repo_name, "repo");
+        assert_eq!(data.repo_path, "~/repo");
+        assert_eq!(data.repo_initials, "R");
+        assert_eq!(data.synced_minutes_ago, 7);
+
+        let workspace = items(&data.workspace);
+        assert_eq!(workspace[0].kind, SlintWorkspaceKind::Changes);
+        assert_eq!(workspace[0].count, "4");
+        assert_eq!(workspace[1].kind, SlintWorkspaceKind::History);
+        assert_eq!(workspace[1].count, "");
+        assert!(workspace[1].selected);
+
+        let sections = items(&data.sections);
+        assert_eq!(sections[0].kind, SlintSidebarSectionKind::PullRequests);
+        assert!(sections[0].expanded);
+        let section_items = items(&sections[0].items);
+        assert_eq!(section_items[0].kind, SlintSidebarItemKind::PullRequest);
+        assert_eq!(section_items[0].tint, SlintSidebarTint::Lane);
+        assert_eq!(section_items[0].lane, 3);
+        assert_eq!(section_items[0].meta, "#1");
+        assert_eq!(section_items[1].tint, SlintSidebarTint::Amber);
+        assert!(section_items[1].selected);
+    }
+
+    #[test]
+    fn every_sidebar_kind_maps() {
+        use SidebarItemKind as K;
+        use SidebarSectionKind as S;
+        let item = |kind| SidebarItem {
+            kind,
+            tint: SidebarTint::Muted,
+            label: String::new(),
+            meta: String::new(),
+            selected: false,
+        };
+        let kinds = [
+            (K::Head, SlintSidebarItemKind::Head),
+            (K::Branch, SlintSidebarItemKind::Branch),
+            (K::Remote, SlintSidebarItemKind::Remote),
+            (K::PullRequest, SlintSidebarItemKind::PullRequest),
+            (K::Tag, SlintSidebarItemKind::Tag),
+            (K::Stash, SlintSidebarItemKind::Stash),
+            (K::Submodule, SlintSidebarItemKind::Submodule),
+            (K::Worktree, SlintSidebarItemKind::Worktree),
+        ];
+        for (kind, expected) in kinds {
+            assert_eq!(sidebar_item(&item(kind)).kind, expected);
+        }
+        assert_eq!(
+            sidebar_item(&SidebarItem {
+                tint: SidebarTint::Green,
+                ..item(K::Head)
+            })
+            .tint,
+            SlintSidebarTint::Green
+        );
+        assert_eq!(sidebar_item(&item(K::Head)).tint, SlintSidebarTint::Muted);
+
+        let sections = [
+            (S::Branches, SlintSidebarSectionKind::Branches),
+            (S::Remotes, SlintSidebarSectionKind::Remotes),
+            (S::PullRequests, SlintSidebarSectionKind::PullRequests),
+            (S::Tags, SlintSidebarSectionKind::Tags),
+            (S::Stashes, SlintSidebarSectionKind::Stashes),
+            (S::Submodules, SlintSidebarSectionKind::Submodules),
+            (S::Worktrees, SlintSidebarSectionKind::Worktrees),
+        ];
+        for (kind, expected) in sections {
+            let section = SidebarSection {
+                kind,
+                expanded: false,
+                items: Vec::new(),
+            };
+            assert_eq!(sidebar_section(&section).kind, expected);
+        }
+    }
+
+    fn commit_row_view_model(kind: CommitRowKind, style: GraphNodeStyle) -> CommitRow {
+        CommitRow {
+            kind,
+            sha: "abc1234".to_owned(),
+            message: "Fix it".to_owned(),
+            refs: vec![
+                RefBadge {
+                    name: "main".to_owned(),
+                    kind: RefKind::Head,
+                    lane: 1,
+                },
+                RefBadge {
+                    name: "origin/main".to_owned(),
+                    kind: RefKind::Remote,
+                    lane: 1,
+                },
+                RefBadge {
+                    name: "dev".to_owned(),
+                    kind: RefKind::Branch,
+                    lane: 1,
+                },
+                RefBadge {
+                    name: "v1".to_owned(),
+                    kind: RefKind::Tag,
+                    lane: 1,
+                },
+            ],
+            author: "Ann Lee".to_owned(),
+            initials: "AL".to_owned(),
+            avatar: 2,
+            date: "Today".to_owned(),
+            graph: GraphCell {
+                strokes: vec![GraphStroke {
+                    commands: "M12 0 L12 16".to_owned(),
+                    lane: 1,
+                }],
+                node_x: 26.0,
+                node_lane: 1,
+                node_style: style,
+            },
+            selected: true,
+        }
+    }
+
+    #[test]
+    fn commit_rows_map_graph_refs_and_kind() {
+        let history = HistoryViewModel {
+            rows: vec![
+                commit_row_view_model(
+                    CommitRowKind::WorkingTree { changed_files: 3 },
+                    GraphNodeStyle::Hollow,
+                ),
+                commit_row_view_model(CommitRowKind::Commit, GraphNodeStyle::Filled),
+            ],
+        };
+        let rows = items(&commit_rows(&history));
+        assert!(rows[0].working_tree);
+        assert_eq!(rows[0].changed_files, 3);
+        assert_eq!(rows[0].node_style, SlintGraphNodeStyle::Hollow);
+        assert!(!rows[1].working_tree);
+        assert_eq!(rows[1].changed_files, 0);
+        assert_eq!(rows[1].node_style, SlintGraphNodeStyle::Filled);
+
+        let row = &rows[1];
+        assert_eq!(row.sha, "abc1234");
+        assert_eq!(row.message, "Fix it");
+        assert_eq!(row.author, "Ann Lee");
+        assert_eq!(row.initials, "AL");
+        assert_eq!(row.avatar, 2);
+        assert_eq!(row.date, "Today");
+        assert!(row.selected);
+        assert!((row.node_x - 26.0).abs() < f32::EPSILON);
+        assert_eq!(row.node_lane, 1);
+        let strokes = items(&row.strokes);
+        assert_eq!(strokes[0].commands, "M12 0 L12 16");
+        assert_eq!(strokes[0].lane, 1);
+        let refs: Vec<_> = items(&row.refs).iter().map(|badge| badge.kind).collect();
+        assert_eq!(
+            refs,
+            [
+                SlintRefKind::Head,
+                SlintRefKind::Remote,
+                SlintRefKind::Branch,
+                SlintRefKind::Tag
+            ]
+        );
+    }
+
+    #[test]
+    fn commit_detail_maps_files_and_diff() {
+        let detail = CommitDetailViewModel {
+            title: "Title".to_owned(),
+            author: "Ann Lee".to_owned(),
+            initials: "AL".to_owned(),
+            avatar: 1,
+            date: "Today".to_owned(),
+            sha: "abc1234".to_owned(),
+            is_merge: true,
+            files: vec![
+                FileChange {
+                    status: FileStatus::Added,
+                    dir: "src/".to_owned(),
+                    name: "a.rs".to_owned(),
+                    additions: 5,
+                    deletions: 0,
+                    selected: true,
+                },
+                FileChange {
+                    status: FileStatus::Modified,
+                    dir: String::new(),
+                    name: "b.rs".to_owned(),
+                    additions: 1,
+                    deletions: 1,
+                    selected: false,
+                },
+                FileChange {
+                    status: FileStatus::Deleted,
+                    dir: String::new(),
+                    name: "c.rs".to_owned(),
+                    additions: 0,
+                    deletions: 9,
+                    selected: false,
+                },
+            ],
+            additions: 6,
+            deletions: 10,
+            diff_path: "src/a.rs".to_owned(),
+            diff: vec![
+                DiffLine {
+                    kind: DiffLineKind::Hunk,
+                    old_line: None,
+                    new_line: None,
+                    text: "@@".to_owned(),
+                },
+                DiffLine {
+                    kind: DiffLineKind::Context,
+                    old_line: Some(1),
+                    new_line: Some(1),
+                    text: "a".to_owned(),
+                },
+                DiffLine {
+                    kind: DiffLineKind::Added,
+                    old_line: None,
+                    new_line: Some(2),
+                    text: "b".to_owned(),
+                },
+                DiffLine {
+                    kind: DiffLineKind::Deleted,
+                    old_line: Some(2),
+                    new_line: None,
+                    text: "c".to_owned(),
+                },
+            ],
+        };
+        let data = commit_detail_data(&detail);
+        assert_eq!(data.title, "Title");
+        assert_eq!(data.author, "Ann Lee");
+        assert_eq!(data.initials, "AL");
+        assert_eq!(data.avatar, 1);
+        assert_eq!(data.date, "Today");
+        assert_eq!(data.sha, "abc1234");
+        assert!(data.merge);
+        assert_eq!(data.additions, 6);
+        assert_eq!(data.deletions, 10);
+        assert_eq!(data.diff_path, "src/a.rs");
+
+        let files = items(&data.files);
+        let statuses: Vec<_> = files.iter().map(|file| file.status).collect();
+        assert_eq!(
+            statuses,
+            [
+                SlintFileStatus::Added,
+                SlintFileStatus::Modified,
+                SlintFileStatus::Deleted
+            ]
+        );
+        assert_eq!(files[0].dir, "src/");
+        assert_eq!(files[0].name, "a.rs");
+        assert_eq!(files[0].additions, 5);
+        assert!(files[0].selected);
+
+        let diff = items(&data.diff);
+        let kinds: Vec<_> = diff.iter().map(|line| line.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                SlintDiffLineKind::Hunk,
+                SlintDiffLineKind::Context,
+                SlintDiffLineKind::Added,
+                SlintDiffLineKind::Deleted
+            ]
+        );
+        assert_eq!(diff[0].old_line, "");
+        assert_eq!(diff[1].old_line, "1");
+        assert_eq!(diff[2].new_line, "2");
+        assert_eq!(diff[3].text, "c");
+    }
+
+    #[test]
+    fn terminal_maps_line_kinds() {
+        let terminal = TerminalViewModel {
+            shell: "zsh".to_owned(),
+            repo_name: "repo".to_owned(),
+            branch: "main".to_owned(),
+            lines: [
+                TerminalLineKind::Command,
+                TerminalLineKind::Output,
+                TerminalLineKind::Success,
+                TerminalLineKind::Error,
+            ]
+            .into_iter()
+            .map(|kind| TerminalLine {
+                kind,
+                text: "x".to_owned(),
+            })
+            .collect(),
+        };
+        let data = terminal_data(&terminal);
+        assert_eq!(data.shell, "zsh");
+        assert_eq!(data.repo_name, "repo");
+        assert_eq!(data.branch, "main");
+        let kinds: Vec<_> = items(&data.lines).iter().map(|line| line.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                SlintTerminalLineKind::Command,
+                SlintTerminalLineKind::Output,
+                SlintTerminalLineKind::Success,
+                SlintTerminalLineKind::Error
+            ]
+        );
+    }
+
+    #[test]
+    fn agent_maps_messages_and_commands() {
+        let agent = AgentViewModel {
+            messages: vec![
+                ChatMessage {
+                    role: ChatRole::User,
+                    text: "hi".to_owned(),
+                    commands: Vec::new(),
+                    note: String::new(),
+                    ran: false,
+                },
+                ChatMessage {
+                    role: ChatRole::Agent,
+                    text: "run this".to_owned(),
+                    commands: vec!["git status".to_owned()],
+                    note: "safe".to_owned(),
+                    ran: true,
+                },
+            ],
+            context: "abc · main".to_owned(),
+        };
+        let data = agent_data(&agent);
+        assert_eq!(data.context, "abc · main");
+        let messages = items(&data.messages);
+        assert_eq!(messages[0].role, SlintChatRole::User);
+        assert_eq!(messages[0].commands.row_count(), 0);
+        assert_eq!(messages[1].role, SlintChatRole::Agent);
+        assert_eq!(items(&messages[1].commands), ["git status"]);
+        assert_eq!(messages[1].note, "safe");
+        assert!(messages[1].ran);
+    }
+
+    #[test]
+    fn oversized_values_saturate() {
+        assert_eq!(slint_int(u32::MAX), i32::MAX);
+        assert_eq!(slint_int(usize::MAX), i32::MAX);
+        assert_eq!(slint_int(5_u32), 5);
+    }
+}

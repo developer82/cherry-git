@@ -1,0 +1,24 @@
+import { Theme } from "../themes/theme.slint";
+
+// Round avatar with the author's initials on a pastel color.
+export component Avatar inherits Rectangle {
+    in property <string> initials;
+    // Index into `Theme.avatars` (wraps around).
+    in property <int> color-index;
+    in property <length> size: 18px;
+
+    width: root.size;
+    height: root.size;
+    border-radius: root.size / 2;
+    background: Theme.avatars[Math.mod(root.color-index, Theme.avatars.length)];
+    accessible-role: none;
+
+    Text {
+        text: root.initials;
+        font-size: root.size * 0.5;
+        font-weight: 600;
+        color: Theme.avatar-ink;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

@@ -1,32 +1,33 @@
 //! Window lifecycle and background-work coordination.
 //!
 //! Thread ownership: `MainWindow` and all Slint models live on the thread
-//! that calls [`run`] (the UI thread), as does the title bar state.
-//! Application queries run on a worker thread; results return via
-//! `slint::invoke_from_event_loop`. User settings are saved on the
-//! `settings-writer` thread (see [`SettingsWriter`]); the current settings
-//! value is owned by the UI-thread title bar callbacks.
+//! that calls [`run`] (the UI thread), as does the title bar state. Slow
+//! application work (e.g. future repository queries) must run on a worker
+//! thread and return results via `slint::invoke_from_event_loop`. User
+//! settings are saved on the `settings-writer` thread (see
+//! [`SettingsWriter`]); the current settings value is owned by the
+//! UI-thread title bar callbacks.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
-use std::thread;
 
-use cherry_git_application::{GetGreeting, SaveSettings};
+use cherry_git_application::SaveSettings;
 use cherry_git_domain::UserSettings;
 use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
-    apply_home, apply_status_bar, apply_title_bar, apply_toolbar, apply_window_frame,
-    layout_from_slint, perform_window_action, toolbar_action_from_slint,
+    MainAreaViewModels, apply_main_area, apply_status_bar, apply_title_bar, apply_toolbar,
+    apply_window_frame, layout_from_slint, perform_window_action, toolbar_action_from_slint,
 };
 use crate::presenters::{
-    handle_mock_action, initial_theme, mock_status_bar, mock_title_bar, mock_toolbar,
-    present_greeting, select_layout, theme_preference, toggle_agent, toggle_terminal, toggle_theme,
+    handle_mock_action, initial_theme, mock_agent, mock_commit_detail, mock_history, mock_sidebar,
+    mock_status_bar, mock_terminal, mock_title_bar, mock_toolbar, select_layout, theme_preference,
+    toggle_agent, toggle_terminal, toggle_theme,
 };
 use crate::settings_writer::SettingsWriter;
 use crate::ui::{MainWindow, Theme};
-use crate::view_models::{HomeViewModel, WindowAction, WindowFrame};
+use crate::view_models::{WindowAction, WindowFrame};
 
 /// Failures starting or running the UI.
 #[derive(Debug, Error)]
@@ -47,8 +48,8 @@ pub type ActivationListener = Box<dyn Fn(bool)>;
 /// Called once, on the UI thread, right after the window is created.
 pub type ActivationSource = Box<dyn FnOnce(&slint::Window, ActivationListener)>;
 
-/// Creates the main window, loads data in the background, and runs the
-/// event loop until the window is closed.
+/// Creates the main window and runs the event loop until the window is
+/// closed.
 ///
 /// `settings` are the user's saved settings, applied before the window is
 /// shown; changes are saved in the background with `save_settings`.
@@ -57,7 +58,6 @@ pub type ActivationSource = Box<dyn FnOnce(&slint::Window, ActivationListener)>;
 ///
 /// Returns [`GuiError`] if the window cannot be created or the event loop fails.
 pub fn run(
-    get_greeting: GetGreeting,
     settings: UserSettings,
     save_settings: SaveSettings,
     frame: WindowFrame,
@@ -66,37 +66,29 @@ pub fn run(
     let settings_writer = Rc::new(SettingsWriter::spawn(save_settings).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
-    apply_home(&window, &HomeViewModel::Loading);
     wire_title_bar(&window, settings, Rc::clone(&settings_writer));
     wire_toolbar(&window);
     apply_status_bar(&window, &mock_status_bar());
+    apply_main_area(&window, &mock_main_area());
     wire_activation(&window, activation);
-
-    let weak_window = window.as_weak();
-    let worker = thread::Builder::new()
-        .name("greeting-loader".to_owned())
-        .spawn(move || {
-            let view_model = present_greeting(get_greeting.execute());
-            let dispatched = slint::invoke_from_event_loop(move || {
-                if let Some(window) = weak_window.upgrade() {
-                    apply_home(&window, &view_model);
-                }
-            });
-            if let Err(error) = dispatched {
-                // The event loop has already quit (e.g. window closed early).
-                tracing::warn!(%error, "could not deliver greeting to UI");
-            }
-        })
-        .map_err(GuiError::Worker)?;
 
     let result = window.run();
 
     // Write any settings still queued before the process exits.
     settings_writer.finish();
-    if worker.join().is_err() {
-        tracing::error!("greeting loader thread panicked");
-    }
     result.map_err(GuiError::from)
+}
+
+/// Placeholder content of the main window body. Repositories cannot be
+/// opened yet, so every pane shows mock data.
+fn mock_main_area() -> MainAreaViewModels {
+    MainAreaViewModels {
+        sidebar: mock_sidebar(),
+        history: mock_history(),
+        commit_detail: mock_commit_detail(),
+        terminal: mock_terminal(),
+        agent: mock_agent(),
+    }
 }
 
 /// Seeds the title bar (mock data, saved theme or OS color scheme) and
@@ -227,6 +219,7 @@ mod tests {
         wire_title_bar(&window, settings, Rc::clone(&writer));
         wire_toolbar(&window);
         apply_status_bar(&window, &mock_status_bar());
+        apply_main_area(&window, &mock_main_area());
         (window, writer)
     }
 
@@ -661,5 +654,221 @@ mod tests {
             );
             assert!(height <= 23.0, "{label:?} is {height}px tall");
         }
+    }
+
+    // ── Main window body ────────────────────────────────────────────────
+
+    /// First element with the given accessible label, if any.
+    fn find(window: &MainWindow, label: &str) -> Option<i_slint_backend_testing::ElementHandle> {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label).next()
+    }
+
+    /// Left, top, width, and height of the first element with `label`.
+    fn bounds(window: &MainWindow, label: &str) -> (f32, f32, f32, f32) {
+        let element =
+            find(window, label).unwrap_or_else(|| panic!("no element labelled {label:?}"));
+        let position = element.absolute_position();
+        let size = element.size();
+        (position.x, position.y, size.width, size.height)
+    }
+
+    fn resize(window: &MainWindow, width: f32) {
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(width, 760.0));
+    }
+
+    /// Body spans from under the toolbar (38 + 50) to above the status bar.
+    const BODY_TOP: f32 = 88.0;
+    const BODY_BOTTOM: f32 = 760.0 - 26.0;
+
+    #[test]
+    fn body_shows_sidebar_history_and_inspector_side_by_side() {
+        let window = shown_window(FRAMELESS);
+        let (sidebar_x, sidebar_y, sidebar_width, sidebar_height) = bounds(&window, "Sidebar");
+        assert_eq!((sidebar_x, sidebar_y), (0.0, BODY_TOP));
+        assert_eq!(sidebar_width, 244.0);
+        assert_eq!(sidebar_y + sidebar_height, BODY_BOTTOM);
+
+        let (inspector_x, _, inspector_width, _) = bounds(&window, "Inspector");
+        assert_eq!(inspector_width, 430.0);
+        assert_eq!(inspector_x + inspector_width, 1240.0);
+
+        let (history_x, history_y, history_width, _) = bounds(&window, "Commit history");
+        assert_eq!(history_x, 244.0);
+        assert_eq!(history_y, BODY_TOP);
+        assert_eq!(history_x + history_width, inspector_x);
+    }
+
+    #[test]
+    fn narrow_window_shrinks_side_panes_and_hides_columns() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "AUTHOR").is_some(), "author column when wide");
+        assert!(find(&window, "DATE").is_some(), "date column when wide");
+
+        resize(&window, 900.0);
+        assert_eq!(bounds(&window, "Sidebar").2, 208.0);
+        let (inspector_x, _, inspector_width, _) = bounds(&window, "Inspector");
+        assert_eq!(inspector_width, 320.0);
+        assert_eq!(inspector_x + inspector_width, 900.0);
+        let history_width = bounds(&window, "Commit history").2;
+        assert_eq!(history_width, 900.0 - 208.0 - 320.0);
+        assert!(find(&window, "AUTHOR").is_none(), "author column hidden");
+        assert!(find(&window, "DATE").is_none(), "date column hidden");
+    }
+
+    #[test]
+    fn history_lists_mock_commits_with_selection() {
+        let window = shown_window(FRAMELESS);
+        let selected = find(
+            &window,
+            "Commit 5d02e7a: Merge branch 'fix/rebase-conflict'",
+        )
+        .expect("selected merge commit row");
+        assert_eq!(selected.accessible_item_selected(), Some(true));
+        let other = find(
+            &window,
+            "Commit a1f3c92: Stream agent responses into side panel",
+        )
+        .expect("another commit row");
+        assert_eq!(other.accessible_item_selected(), Some(false));
+        assert!(find(&window, "Uncommitted changes · 3 files").is_some());
+    }
+
+    #[test]
+    fn terminal_toggle_shows_and_hides_bottom_panel() {
+        let window = shown_window(FRAMELESS);
+        let (_, terminal_y, _, terminal_height) = bounds(&window, "Terminal panel");
+        assert_eq!(terminal_height, 220.0);
+        assert_eq!(terminal_y + terminal_height, BODY_BOTTOM);
+        let open_history_height = bounds(&window, "Commit history").3;
+
+        window.invoke_toggle_terminal_requested();
+        assert!(find(&window, "Terminal panel").is_none());
+        let closed_history_height = bounds(&window, "Commit history").3;
+        assert_eq!(closed_history_height, open_history_height + 220.0);
+    }
+
+    #[test]
+    fn terminal_close_button_toggles_terminal() {
+        let window = shown_window(FRAMELESS);
+        click_at(&window, center_of(&window, "Close terminal"));
+        assert!(!window.get_terminal_open());
+    }
+
+    #[test]
+    fn tabs_layout_shows_agent_or_commit_details() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Agent panel").is_some(), "agent starts open");
+        assert!(find(&window, "Commit details").is_none());
+
+        window.invoke_toggle_agent_requested();
+        assert!(find(&window, "Agent panel").is_none());
+        assert!(find(&window, "Commit details").is_some());
+    }
+
+    #[test]
+    fn tabs_switch_between_commit_and_agent() {
+        let window = shown_window(FRAMELESS);
+        click_at(&window, center_of(&window, "Commit"));
+        assert!(!window.get_agent_open());
+        // Clicking the already active tab changes nothing.
+        click_at(&window, center_of(&window, "Commit"));
+        assert!(!window.get_agent_open());
+
+        let agent_tab =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Agent")
+                .find(|element| {
+                    element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Tab)
+                })
+                .expect("agent tab");
+        let position = agent_tab.absolute_position();
+        let size = agent_tab.size();
+        click_at(
+            &window,
+            slint::LogicalPosition::new(
+                position.x + size.width / 2.0,
+                position.y + size.height / 2.0,
+            ),
+        );
+        assert!(window.get_agent_open());
+    }
+
+    #[test]
+    fn stacked_layout_shows_agent_below_commit_details() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        let (_, detail_y, _, detail_height) = bounds(&window, "Commit details");
+        let (agent_x, agent_y, _, agent_height) = bounds(&window, "Agent panel");
+        assert!(agent_y >= detail_y + detail_height, "agent below details");
+        assert!(agent_x >= 1240.0 - 430.0, "agent inside the inspector");
+        assert!(
+            (agent_y + agent_height - BODY_BOTTOM).abs() <= 0.5,
+            "agent {agent_y}+{agent_height} detail {detail_y}+{detail_height}"
+        );
+
+        window.invoke_toggle_agent_requested();
+        assert!(find(&window, "Agent panel").is_none());
+        assert!(find(&window, "Commit details").is_some());
+    }
+
+    #[test]
+    fn floating_layout_floats_agent_over_history() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_layout_selected(SlintLayoutMode::Floating);
+        assert!(
+            find(&window, "Commit details").is_some(),
+            "inspector keeps details"
+        );
+
+        let (history_x, _, history_width, _) = bounds(&window, "Commit history");
+        let (agent_x, agent_y, agent_width, agent_height) = bounds(&window, "Agent panel");
+        assert_eq!(agent_width, 380.0);
+        assert!(agent_x >= history_x);
+        assert!((agent_x + agent_width - (history_x + history_width - 16.0)).abs() <= 0.5);
+        let terminal_top = bounds(&window, "Terminal panel").1;
+        assert!((agent_y + agent_height - (terminal_top - 16.0)).abs() <= 0.5);
+
+        // Without the terminal, the card drops to the bottom of the body.
+        window.invoke_toggle_terminal_requested();
+        let (_, agent_y, _, agent_height) = bounds(&window, "Agent panel");
+        assert!((agent_y + agent_height - (BODY_BOTTOM - 16.0)).abs() <= 0.5);
+
+        window.invoke_toggle_agent_requested();
+        assert!(find(&window, "Agent panel").is_none());
+    }
+
+    #[test]
+    fn floating_agent_fits_narrow_history() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_layout_selected(SlintLayoutMode::Floating);
+        resize(&window, 900.0);
+        let (history_x, _, history_width, _) = bounds(&window, "Commit history");
+        let (agent_x, _, agent_width, _) = bounds(&window, "Agent panel");
+        assert!(
+            agent_x >= history_x + 16.0 - 0.5,
+            "card starts inside the history"
+        );
+        assert!(agent_width <= history_width - 32.0 + 0.5);
+    }
+
+    #[test]
+    fn agent_close_button_toggles_agent() {
+        let window = shown_window(FRAMELESS);
+        click_at(&window, center_of(&window, "Close agent"));
+        assert!(!window.get_agent_open());
+    }
+
+    #[test]
+    fn sidebar_lists_repository_objects() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Repository: orbit-api").is_some());
+        let main = find(&window, "main, ↑1").expect("checked-out branch");
+        assert_eq!(main.accessible_item_selected(), Some(true));
+        assert!(find(&window, "Branches (4)").is_some());
+        assert!(find(&window, "Agent panel streaming, #231").is_some());
+        // Collapsed sections list no items.
+        assert!(find(&window, "Tags (2)").is_some());
+        assert!(find(&window, "v2.4.0, Nov 14").is_none());
     }
 }

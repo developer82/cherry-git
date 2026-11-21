@@ -5,9 +5,10 @@
 
 pub mod entities;
 pub mod errors;
+pub mod services;
 pub mod value_objects;
 
 pub use entities::user_settings::UserSettings;
 pub use errors::DomainError;
-pub use value_objects::greeting::Greeting;
+pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
 pub use value_objects::theme_preference::ThemePreference;

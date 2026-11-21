@@ -1,0 +1,102 @@
+//! View model for the commit history table and its graph column.
+
+/// Kind of reference shown as a badge next to a commit message.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RefKind {
+    /// The checked-out branch.
+    Head,
+    /// A local branch.
+    Branch,
+    /// A remote-tracking branch.
+    Remote,
+    /// A tag.
+    Tag,
+}
+
+/// A reference badge.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RefBadge {
+    /// Reference name, e.g. `main` or `v2.4.0`.
+    pub name: String,
+    /// What kind of reference it is.
+    pub kind: RefKind,
+    /// Lane color index (used by branch badges).
+    pub lane: usize,
+}
+
+/// How a commit's node is drawn in the graph.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum GraphNodeStyle {
+    /// Solid dot (ordinary commit).
+    Filled,
+    /// Ring (merge commit or uncommitted changes).
+    Hollow,
+}
+
+/// One line drawn in a row's graph cell, as SVG-style path commands in
+/// pixel coordinates of the cell.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct GraphStroke {
+    /// Path commands, e.g. `M12 0 L12 16`.
+    pub commands: String,
+    /// Lane color index.
+    pub lane: usize,
+}
+
+/// Drawing of a row's graph cell.
+#[derive(Debug, Clone, PartialEq)]
+pub struct GraphCell {
+    /// Lines through the row.
+    pub strokes: Vec<GraphStroke>,
+    /// Horizontal center of the node, in pixels from the cell's left edge.
+    pub node_x: f32,
+    /// Lane color index of the node.
+    pub node_lane: usize,
+    /// Node shape.
+    pub node_style: GraphNodeStyle,
+}
+
+/// What a history row represents.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitRowKind {
+    /// A commit.
+    Commit,
+    /// The uncommitted changes in the working tree, with the number of
+    /// changed files.
+    WorkingTree {
+        /// Number of changed files.
+        changed_files: u32,
+    },
+}
+
+/// One row of the history table.
+#[derive(Debug, Clone, PartialEq)]
+pub struct CommitRow {
+    /// Commit or working tree.
+    pub kind: CommitRowKind,
+    /// Abbreviated commit id; empty for the working tree.
+    pub sha: String,
+    /// Commit subject; empty for the working tree.
+    pub message: String,
+    /// Reference badges.
+    pub refs: Vec<RefBadge>,
+    /// Author name.
+    pub author: String,
+    /// Author initials for the avatar.
+    pub initials: String,
+    /// Avatar color index.
+    pub avatar: usize,
+    /// Relative or short date.
+    pub date: String,
+    /// Graph drawing.
+    pub graph: GraphCell,
+    /// Whether the row is selected.
+    pub selected: bool,
+}
+
+/// What the history table should display.
+#[derive(Debug, Clone, PartialEq, Default)]
+pub struct HistoryViewModel {
+    /// Rows, newest first.
+    pub rows: Vec<CommitRow>,
+}

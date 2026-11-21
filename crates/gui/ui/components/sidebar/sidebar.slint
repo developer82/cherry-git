@@ -1,0 +1,171 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { SidebarData } from "../../models.slint";
+import { IconButton } from "../icon_button.slint";
+import { WorkspaceRow, SidebarSectionView } from "sidebar_rows.slint";
+
+// Repository card at the top of the sidebar: initials tile, name, path.
+component RepoCard inherits Rectangle {
+    in property <string> name;
+    in property <string> path;
+    in property <string> initials;
+
+    height: 44px;
+    border-radius: Theme.radius-card;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.raise;
+    accessible-role: button;
+    accessible-label: @tr("Repository: {}", root.name);
+
+    HorizontalLayout {
+        padding-left: 9px;
+        padding-right: 9px;
+        spacing: 10px;
+
+        Rectangle {
+            y: (parent.height - self.height) / 2;
+            width: 28px;
+            height: 28px;
+            border-radius: Theme.radius-large;
+            background: Theme.acc-soft;
+
+            Text {
+                text: root.initials;
+                font-size: Theme.font-size-caption;
+                font-weight: 600;
+                color: Theme.acc-text;
+                accessible-role: none;
+            }
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+
+            Text {
+                text: root.name;
+                font-size: Theme.font-size-control;
+                font-weight: 500;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+            Text {
+                text: root.path;
+                font-family: Theme.font-family-mono;
+                font-size: 10.5px;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        Image {
+            y: (parent.height - self.height) / 2;
+            width: 17px;
+            height: 17px;
+            source: @image-url("../../resources/icons/unfold_more.svg");
+            colorize: Theme.fg3;
+            accessible-role: none;
+        }
+    }
+}
+
+// Left sidebar: repository card, workspace views, repository object
+// sections (scrollable), and the sync status footer.
+export component Sidebar inherits Rectangle {
+    in property <SidebarData> data;
+
+    background: Theme.side;
+    accessible-role: groupbox;
+    accessible-label: @tr("Sidebar");
+
+    VerticalLayout {
+        // Right border is drawn on top; keep content clear of it.
+        padding-right: 1px;
+
+        VerticalLayout {
+            padding-top: 10px;
+            padding-left: 8px;
+            padding-right: 8px;
+            padding-bottom: 4px;
+
+            RepoCard {
+                name: root.data.repo-name;
+                path: root.data.repo-path;
+                initials: root.data.repo-initials;
+            }
+        }
+
+        scroll := ScrollView {
+            vertical-stretch: 1;
+            content-height: list.preferred-height;
+
+            list := VerticalLayout {
+                width: scroll.visible-width;
+                padding-top: 8px;
+                padding-left: 8px;
+                padding-right: 8px;
+                padding-bottom: 10px;
+                spacing: 12px;
+
+                VerticalLayout {
+                    spacing: 1px;
+                    for item in root.data.workspace: WorkspaceRow {
+                        item: item;
+                    }
+                }
+
+                for section in root.data.sections: SidebarSectionView {
+                    section: section;
+                }
+            }
+        }
+
+        // Footer: sync status and settings.
+        Rectangle {
+            height: 40px;
+
+            Rectangle {
+                y: 0px;
+                height: 1px;
+                background: Theme.line;
+            }
+
+            HorizontalLayout {
+                padding-left: 14px;
+                padding-right: 10px;
+                spacing: 8px;
+
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: Theme.green;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Synced {n} min ago" | "Synced {n} min ago" % root.data.synced-minutes-ago);
+                    font-size: Theme.font-size-status;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                    overflow: elide;
+                }
+                IconButton {
+                    y: (parent.height - self.height) / 2;
+                    width: 26px;
+                    icon: @image-url("../../resources/icons/settings.svg");
+                    label: @tr("Settings");
+                    icon-color: Theme.fg3;
+                }
+            }
+        }
+    }
+
+    // Right border.
+    Rectangle {
+        x: parent.width - self.width;
+        width: 1px;
+        background: Theme.line;
+    }
+}

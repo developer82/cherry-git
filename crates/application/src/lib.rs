@@ -11,7 +11,5 @@ pub mod queries;
 
 pub use commands::save_settings::SaveSettings;
 pub use errors::ApplicationError;
-pub use ports::greeting_source::GreetingSource;
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
-pub use queries::get_greeting::GetGreeting;
 pub use queries::load_settings::LoadSettings;
