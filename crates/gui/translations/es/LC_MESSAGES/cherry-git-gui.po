@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-21 13:54+0000\n"
+"POT-Creation-Date: 2026-11-21 14:54+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:127
+#: ui/app.slint:134
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -723,52 +723,52 @@ msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "Commit {}: {}"
 
-#: ui/screens/history_view.slint:199
+#: ui/screens/history_view.slint:216
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "Historial de commits"
 
-#: ui/screens/history_view.slint:218
+#: ui/screens/history_view.slint:235
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Gráfico"
 
-#: ui/screens/history_view.slint:222
+#: ui/screens/history_view.slint:239
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Descripción"
 
-#: ui/screens/history_view.slint:226
+#: ui/screens/history_view.slint:243
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Autor"
 
-#: ui/screens/history_view.slint:230
+#: ui/screens/history_view.slint:247
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Fecha"
 
-#: ui/screens/history_view.slint:234
+#: ui/screens/history_view.slint:251
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Commit"
 
-#: ui/screens/history_view.slint:265
+#: ui/screens/history_view.slint:282
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "Cambiar tamaño de la columna Gráfico"
 
-#: ui/screens/history_view.slint:276
+#: ui/screens/history_view.slint:293
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "Cambiar tamaño de la columna Autor"
 
-#: ui/screens/history_view.slint:287
+#: ui/screens/history_view.slint:304
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "Cambiar tamaño de la columna Fecha"
 
-#: ui/screens/history_view.slint:298
+#: ui/screens/history_view.slint:315
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "Cambiar tamaño de la columna Commit"
@@ -778,27 +778,67 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Cambiar tamaño del panel de terminal"
 
-#: ui/screens/main_screen.slint:173
+#: ui/screens/main_screen.slint:177
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Cambiar tamaño de la barra lateral"
 
-#: ui/screens/main_screen.slint:189
+#: ui/screens/main_screen.slint:193
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Cambiar tamaño del inspector"
 
-#: ui/screens/welcome_view.slint:10
+#: ui/screens/welcome_view.slint:15
+msgctxt "WelcomeView"
+msgid "Good Morning, {}!"
+msgstr "¡Buenos días, {}!"
+
+#: ui/screens/welcome_view.slint:15
+msgctxt "WelcomeView"
+msgid "Good Morning!"
+msgstr "¡Buenos días!"
+
+#: ui/screens/welcome_view.slint:17
+msgctxt "WelcomeView"
+msgid "Good Afternoon, {}!"
+msgstr "¡Buenas tardes, {}!"
+
+#: ui/screens/welcome_view.slint:17
+msgctxt "WelcomeView"
+msgid "Good Afternoon!"
+msgstr "¡Buenas tardes!"
+
+#: ui/screens/welcome_view.slint:19
+msgctxt "WelcomeView"
+msgid "Good Evening, {}!"
+msgstr "¡Buenas noches, {}!"
+
+#: ui/screens/welcome_view.slint:19
+msgctxt "WelcomeView"
+msgid "Good Evening!"
+msgstr "¡Buenas noches!"
+
+#: ui/screens/welcome_view.slint:20
+msgctxt "WelcomeView"
+msgid "Good Night, {}!"
+msgstr "¡Buenas noches, {}!"
+
+#: ui/screens/welcome_view.slint:20
+msgctxt "WelcomeView"
+msgid "Good Night!"
+msgstr "¡Buenas noches!"
+
+#: ui/screens/welcome_view.slint:24
 msgctxt "WelcomeView"
 msgid "Welcome"
 msgstr "Bienvenida"
 
-#: ui/screens/welcome_view.slint:13
+#: ui/screens/welcome_view.slint:36
+msgctxt "WelcomeView"
+msgid "Cherry Git"
+msgstr "Cherry Git"
+
+#: ui/screens/welcome_view.slint:57
 msgctxt "WelcomeView"
 msgid "Opening repository…"
 msgstr "Abriendo repositorio…"
-
-#: ui/screens/welcome_view.slint:13
-msgctxt "WelcomeView"
-msgid "Welcome!"
-msgstr "¡Te damos la bienvenida!"

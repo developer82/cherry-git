@@ -222,6 +222,43 @@ impl GitCli {
     }
 }
 
+impl GitCli {
+    /// The user's name from their git configuration (`user.name` in the
+    /// global or system config), or `None` when it is not set. Blocks while
+    /// git runs.
+    ///
+    /// Git runs in the system temporary directory, so the configuration of
+    /// whatever repository the app was started in does not apply.
+    ///
+    /// # Errors
+    ///
+    /// [`GitError::GitNotFound`] if git is not installed, or another
+    /// [`GitError`] if git cannot read its configuration.
+    pub fn configured_user_name(&self) -> Result<Option<String>, GitError> {
+        self.user_name_in(&std::env::temp_dir())
+    }
+
+    /// The `user.name` git uses in `dir` (including that repository's own
+    /// configuration, if `dir` is in one), or `None` when it is not set.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::configured_user_name`].
+    pub fn user_name_in(&self, dir: &Path) -> Result<Option<String>, GitError> {
+        let args = ["config", "--get", "user.name"];
+        let output = self.runner.run_raw(dir, args)?;
+        match output.code {
+            Some(0) => Ok(parse::parse_config_value(&output.text())),
+            // Exit code 1: the key is not set.
+            Some(1) => Ok(None),
+            _ => Err(GitError::CommandFailed {
+                command: runner::subcommand(&args),
+                message: output.stderr,
+            }),
+        }
+    }
+}
+
 impl GitRepository for GitCli {
     fn resolve_root(&self, path: &Path) -> Result<PathBuf, GitError> {
         if !path.is_dir() {

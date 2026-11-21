@@ -1,20 +1,67 @@
 import { Theme } from "../themes/theme.slint";
+import { GreetingData, GreetingPeriod } from "../models.slint";
 
 // Shown in place of the history and inspector when no repository is open.
-// While a repository is being opened, says so instead.
+// Greets the user for the time of day; while a repository is being opened,
+// says so instead.
 export component WelcomeView inherits Rectangle {
     in property <bool> loading;
+    in property <GreetingData> greeting;
+    // Opacity of the greeting (animated by the window).
+    in property <float> greeting-opacity: 1;
+
+    private property <bool> named: root.greeting.user-name != "";
+    private property <string> greeting-text: root.greeting.period == GreetingPeriod.morning
+        ? (root.named ? @tr("Good Morning, {}!", root.greeting.user-name) : @tr("Good Morning!"))
+        : root.greeting.period == GreetingPeriod.afternoon
+        ? (root.named ? @tr("Good Afternoon, {}!", root.greeting.user-name) : @tr("Good Afternoon!"))
+        : root.greeting.period == GreetingPeriod.evening
+        ? (root.named ? @tr("Good Evening, {}!", root.greeting.user-name) : @tr("Good Evening!"))
+        : (root.named ? @tr("Good Night, {}!", root.greeting.user-name) : @tr("Good Night!"));
 
     background: Theme.bg;
     accessible-role: groupbox;
     accessible-label: @tr("Welcome");
 
-    Text {
-        text: root.loading ? @tr("Opening repository…") : @tr("Welcome!");
-        font-size: root.loading ? Theme.font-size-control : 28px;
-        font-weight: root.loading ? 400 : 600;
-        color: root.loading ? Theme.fg3 : Theme.fg;
-        horizontal-alignment: center;
-        vertical-alignment: center;
+    VerticalLayout {
+        alignment: center;
+        spacing: Theme.spacing-large;
+        padding: Theme.spacing-large;
+
+        // The horizontal logo for the light or dark color set. Both are
+        // stacked and cross-faded with the theme transition. The artwork
+        // reads left to right in every language, so it is never mirrored.
+        Rectangle {
+            accessible-role: image;
+            accessible-label: @tr("Cherry Git");
+            min-height: Theme.welcome-logo-width * 256 / 891.9;
+            max-height: self.min-height;
+
+            Image {
+                width: Theme.welcome-logo-width;
+                height: parent.height;
+                source: @image-url("../../../../assets/logo/cherry-git-horizontal.svg");
+                image-fit: contain;
+                opacity: 1 - Theme.dark-amount;
+            }
+            Image {
+                width: Theme.welcome-logo-width;
+                height: parent.height;
+                source: @image-url("../../../../assets/logo/cherry-git-horizontal-on-dark.svg");
+                image-fit: contain;
+                opacity: Theme.dark-amount;
+            }
+        }
+
+        Text {
+            text: root.loading ? @tr("Opening repository…") : root.greeting-text;
+            font-size: root.loading ? Theme.font-size-control : 28px;
+            font-weight: root.loading ? 400 : 600;
+            color: root.loading ? Theme.fg3 : Theme.fg;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            opacity: root.loading ? 1 : root.greeting-opacity;
+        }
     }
 }

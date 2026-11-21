@@ -11,7 +11,7 @@ import {
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
-    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit,
+    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
 } from "models.slint";
 
 export { LanguageChoice, LayoutMode, Locale, StartupChoice, Theme, ThemeChoice, ToolbarAction }
@@ -20,7 +20,7 @@ export {
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
-    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit,
+    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -69,6 +69,13 @@ export component MainWindow inherits Window {
     in property <CommitDetailData> commit-detail;
     in property <TerminalData> terminal;
     in property <AgentData> agent;
+    // Welcome screen greeting. It fades in once the name lookup finishes
+    // (`greeting.ready`), so it does not visibly change when the name
+    // arrives. Animated here, not in the Welcome screen, so the value
+    // survives the screen being recreated.
+    in property <GreetingData> greeting;
+    out property <float> greeting-opacity: root.greeting.ready ? 1 : 0;
+    animate greeting-opacity { duration: Theme.greeting-fade-duration; easing: ease-in-out; }
 
     // Settings dialog state.
     in property <bool> settings-open;
@@ -174,6 +181,8 @@ export component MainWindow inherits Window {
             commit-detail: root.commit-detail;
             terminal: root.terminal;
             agent: root.agent;
+            greeting: root.greeting;
+            greeting-opacity: root.greeting-opacity;
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
             open-settings => { root.settings-requested(); }

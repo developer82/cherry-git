@@ -41,6 +41,12 @@ tracing = "0.1"
 # Native folder chooser (infrastructure only). Default features: on Linux it
 # uses the XDG desktop portal, so no GTK development files are needed to build.
 rfd = "0.16"
+# Local time of day for the Welcome greeting (infrastructure only); already
+# in the dependency graph through Slint.
+chrono = { version = "0.4", default-features = false, features = ["clock"] }
+# The OS account's full and login names (infrastructure only); wraps the
+# per-OS system calls, which would otherwise need `unsafe` here.
+whoami = { version = "2.1", default-features = false, features = ["std"] }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]

@@ -5,16 +5,19 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    GitRepository, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, LoadRecentRepositories,
-    LoadSettings, OpenRepository, RecentRepositoriesStore, SaveSettings, SettingsStore,
+    CurrentDayPeriod, GitRepository, LoadChangeDetails, LoadFileDiff, LoadRecentBranches,
+    LoadRecentRepositories, LoadSettings, LoadUserDisplayName, OpenRepository,
+    RecentRepositoriesStore, SaveSettings, SettingsStore,
 };
 use cherry_git_domain::{RecentRepositories, UserSettings};
-use cherry_git_gui::{ActivationSource, GuiServices, RepositoryServices, WindowFrame};
+use cherry_git_gui::{
+    ActivationSource, GreetingServices, GuiServices, RepositoryServices, WindowFrame,
+};
 use cherry_git_infrastructure::filesystem::{recent_repositories_file_path, settings_file_path};
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
     GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore, RfdFolderPicker,
-    TomlRecentRepositoriesStore, TomlSettingsStore,
+    SystemLocalClock, SystemUserIdentity, TomlRecentRepositoriesStore, TomlSettingsStore,
 };
 use tracing_subscriber::EnvFilter;
 
@@ -34,6 +37,8 @@ pub struct Services {
     pub load_recent_repositories: LoadRecentRepositories,
     /// Repository use cases.
     pub repositories: RepositoryServices,
+    /// Welcome screen greeting queries.
+    pub greeting: GreetingServices,
 }
 
 impl Services {
@@ -45,6 +50,7 @@ impl Services {
             save_settings: self.save_settings,
             repositories: self.repositories,
             folder_picker: Rc::new(RfdFolderPicker),
+            greeting: self.greeting,
         }
     }
 }
@@ -60,6 +66,17 @@ pub fn build_services() -> Services {
         save_settings: SaveSettings::new(settings_store),
         load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
         repositories: repository_services(git, recent_store),
+        greeting: greeting_services(GitCli::new()),
+    }
+}
+
+/// Greeting queries reading the user's name with `git` and the OS, and the
+/// local time from the system clock.
+#[must_use]
+pub fn greeting_services(git: GitCli) -> GreetingServices {
+    GreetingServices {
+        user_display_name: LoadUserDisplayName::new(Arc::new(SystemUserIdentity::new(git))),
+        day_period: CurrentDayPeriod::new(Arc::new(SystemLocalClock)),
     }
 }
 
@@ -265,6 +282,16 @@ mod tests {
         let opened = services.open_repository.execute(&root).unwrap();
         assert_eq!(std::fs::canonicalize(opened.snapshot.root).unwrap(), root);
         assert_eq!(recent.load().unwrap().len(), 1);
+    }
+
+    #[test]
+    fn greeting_services_fall_back_to_the_os_name_without_git() {
+        let greeting = greeting_services(GitCli::with_program("cherry-git-no-such-git-binary"));
+        // Every supported OS reports at least a login name.
+        let name = greeting.user_display_name.execute();
+        assert!(name.is_some_and(|name| !name.is_empty()));
+        // The period comes from the real clock; any value is valid.
+        let _ = greeting.day_period.execute();
     }
 
     #[test]

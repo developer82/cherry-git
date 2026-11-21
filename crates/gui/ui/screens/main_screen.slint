@@ -1,6 +1,6 @@
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
-import { SidebarData, SidebarSectionKind, CommitRowData, CommitDetailData, TerminalData, AgentData } from "../models.slint";
+import { SidebarData, SidebarSectionKind, CommitRowData, CommitDetailData, TerminalData, AgentData, GreetingData } from "../models.slint";
 import { LayoutMode } from "../components/title_bar.slint";
 import { Sidebar } from "../components/sidebar/sidebar.slint";
 import { BottomPanel } from "../components/bottom_panel.slint";
@@ -78,6 +78,8 @@ export component MainScreen inherits Rectangle {
     in property <CommitDetailData> commit-detail;
     in property <TerminalData> terminal;
     in property <AgentData> agent;
+    in property <GreetingData> greeting;
+    in property <float> greeting-opacity: 1;
 
     callback toggle-terminal();
     callback toggle-agent();
@@ -141,6 +143,8 @@ export component MainScreen inherits Rectangle {
         width: max(0px, root.width - root.sidebar-width);
         height: root.height;
         loading: root.sidebar.loading;
+        greeting: root.greeting;
+        greeting-opacity: root.greeting-opacity;
     }
 
     content := MainContent {

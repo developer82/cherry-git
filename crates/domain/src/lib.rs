@@ -21,6 +21,7 @@ pub use entities::repository::{
 pub use entities::user_settings::UserSettings;
 pub use errors::DomainError;
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
+pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::startup_view::StartupView;
 pub use value_objects::theme_preference::ThemePreference;

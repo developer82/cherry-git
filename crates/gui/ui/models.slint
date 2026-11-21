@@ -56,6 +56,18 @@ export enum RepositoryError { none, git-not-found, missing-directory, not-a-repo
 // Unit of the time since the last fetch; `none` when it never happened.
 export enum SyncAgeUnit { none, minutes, hours, days }
 
+// Part of the day the Welcome screen greets the user for.
+export enum GreetingPeriod { morning, afternoon, evening, night }
+
+// Welcome screen greeting ("Good Morning, Ada!").
+export struct GreetingData {
+    period: GreetingPeriod,
+    // Name to greet; empty for a greeting without a name.
+    user-name: string,
+    // Whether the name lookup has finished; the greeting shows then.
+    ready: bool,
+}
+
 export struct SidebarData {
     // Whether a repository is open (otherwise the Welcome screen shows).
     has-repository: bool,

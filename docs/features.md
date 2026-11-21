@@ -275,10 +275,39 @@ in the list.
 
 ### Welcome screen
 
-When no repository is open (always on the very first start), a centered
-"Welcome!" replaces the history, the terminal panel, and the inspector. The
+When no repository is open (always on the very first start), the Cherry Git
+logo with a greeting below it, centered, replaces the history, the terminal panel, and the inspector. The
 title bar, toolbar (with repository actions disabled), sidebar, and status
 bar stay, so you can open a repository from the repository menu.
+
+The logo matches the color theme (the dark-theme version on dark), and
+cross-fades with the rest of the window when the theme changes.
+
+The greeting depends on the local time of day and greets you by your first
+name, for example "Good Morning, Ada!":
+
+| Local time    | Greeting       |
+|---------------|----------------|
+| 05:00–11:59   | Good Morning   |
+| 12:00–16:59   | Good Afternoon |
+| 17:00–20:59   | Good Evening   |
+| 21:00–04:59   | Good Night     |
+
+The name is the first one found of:
+
+1. `user.name` from your Git configuration (global or system; the
+   configuration of any particular repository is not used).
+2. The full name of your operating-system account.
+3. Your operating-system login name.
+
+Only the first word of that name is used ("Ada" for "Ada Lovelace"); a name
+without spaces is used whole. If none is available, the greeting has no name
+("Good Morning!"). The name
+is looked up in the background when the app starts; the greeting fades in
+once the lookup finishes, so it never changes in front of you. The time of
+day is checked again whenever the window becomes active, so a window left
+open overnight greets you correctly. Greetings are translated into every
+supported language.
 
 ### On startup
 

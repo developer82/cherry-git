@@ -417,3 +417,20 @@ fn upstream_worktree_and_submodule_are_listed() {
     assert_eq!(snapshot.worktrees.len(), 1);
     assert_eq!(snapshot.worktrees[0].branch.as_deref(), Some("hotfix"));
 }
+
+#[test]
+fn user_name_comes_from_the_git_configuration() {
+    let dir = TempDir::new().unwrap();
+    init(dir.path());
+    git(dir.path(), &["config", "user.name", "Ada Lovelace"]);
+    let name = GitCli::new().user_name_in(dir.path()).unwrap();
+    assert_eq!(name.as_deref(), Some("Ada Lovelace"));
+}
+
+#[test]
+fn user_name_lookup_reports_a_missing_git() {
+    let error = GitCli::with_program("cherry-git-no-such-git-binary")
+        .configured_user_name()
+        .unwrap_err();
+    assert!(matches!(error, GitError::GitNotFound));
+}

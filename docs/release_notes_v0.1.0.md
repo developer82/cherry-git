@@ -66,5 +66,10 @@
 - Welcome screen when no repository is open, and a new "On startup" setting
   to start with the Welcome screen (default) or reopen the latest
   repository.
+- Cherry Git logo on the Welcome screen, matching the light or dark theme.
+- Personalized Welcome greeting: "Good Morning/Afternoon/Evening/Night,
+  NAME!" by local time of day, using the first name from your Git `user.name`,
+  otherwise from your operating-system full name or login name (no name if
+  none is available).
 - Clear error notes when a repository cannot be opened (Git missing, folder
   not found, not a Git repository).

@@ -24,6 +24,7 @@ use crate::bindings::{
     section_kind_from_slint, startup_choice_from_slint, theme_choice_from_slint,
     toolbar_action_from_slint,
 };
+use crate::greeting::{GreetingServices, wire_greeting};
 use crate::presenters::{
     close_settings, handle_action, initial_theme, initial_title_bar, initial_toolbar,
     language_choice, language_for_choice, mock_agent, open_settings, preference_for_choice,
@@ -68,6 +69,8 @@ pub struct GuiServices {
     pub repositories: RepositoryServices,
     /// Shows the OS folder chooser (used on the UI thread).
     pub folder_picker: Rc<dyn FolderPicker>,
+    /// Welcome screen greeting queries.
+    pub greeting: GreetingServices,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -96,12 +99,14 @@ pub fn run(
     let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
     let toolbar = wire_toolbar(&window);
     apply_agent(&window, &mock_agent());
+    let spawn = event_loop_spawner();
+    let refresh_greeting = wire_greeting(&window, services.greeting, &worker, &spawn);
     let controller = RepositoryController::new(ControllerParts {
         window: window.as_weak(),
         services: services.repositories,
         worker: Rc::clone(&worker),
         folder_picker: services.folder_picker,
-        spawn: event_loop_spawner(),
+        spawn,
         clock: Rc::new(SystemTime::now),
         state: RepositoryState::new(recent),
         toolbar,
@@ -109,7 +114,7 @@ pub fn run(
     });
     wire_repository(&window, &controller);
     controller.start(settings.startup == StartupView::LatestRepository);
-    wire_activation(&window, activation);
+    wire_activation(&window, activation, refresh_greeting);
 
     let result = window.run();
 
@@ -379,13 +384,20 @@ fn wire_toolbar(window: &MainWindow) -> Rc<RefCell<ToolbarViewModel>> {
 
 /// Mirrors OS window activation into the UI (inactive windows show grayed
 /// window controls).
-fn wire_activation(window: &MainWindow, activation: ActivationSource) {
+fn wire_activation(
+    window: &MainWindow,
+    activation: ActivationSource,
+    on_activated: impl Fn() + 'static,
+) {
     let weak = window.as_weak();
     activation(
         window.window(),
         Box::new(move |active| {
             if let Some(window) = weak.upgrade() {
                 window.set_window_active(active);
+            }
+            if active {
+                on_activated();
             }
         }),
     );
@@ -406,6 +418,7 @@ mod tests {
     use cherry_git_domain::ThemePreference;
 
     use super::*;
+    use crate::greeting::tests::{FakeClock, greeting_services};
     use crate::presenters::fixtures::{
         FIXTURE_BRANCH, FIXTURE_CHANGED_FILES, FIXTURE_REPO_NAME, FIXTURE_SELECTED_ROW,
         FIXTURE_STAGED_FILES, fixture_snapshot,
@@ -414,6 +427,8 @@ mod tests {
         FakePicker, FixtureGit, immediate_spawner, services,
     };
     use crate::settings_writer::tests::recording_writer;
+    use std::sync::Arc;
+    use std::sync::atomic::AtomicU8;
 
     const MOCK_REPO_NAME: &str = FIXTURE_REPO_NAME;
     const MOCK_BRANCH_NAME: &str = FIXTURE_BRANCH;
@@ -507,9 +522,12 @@ mod tests {
 
         let listener = std::rc::Rc::new(RefCell::new(None::<ActivationListener>));
         let slot = Rc::clone(&listener);
+        let activations = Rc::new(Cell::new(0));
+        let count = Rc::clone(&activations);
         wire_activation(
             &window,
             Box::new(move |_, on_change| *slot.borrow_mut() = Some(on_change)),
+            move || count.set(count.get() + 1),
         );
         let listener = listener.borrow();
         let notify = listener
@@ -518,8 +536,10 @@ mod tests {
 
         notify(false);
         assert!(!window.get_window_active());
+        assert_eq!(activations.get(), 0, "deactivation does not refresh");
         notify(true);
         assert!(window.get_window_active());
+        assert_eq!(activations.get(), 1, "activation refreshes the greeting");
     }
 
     #[test]
@@ -1194,6 +1214,12 @@ mod tests {
         });
         wire_repository(&window, &controller);
         controller.start(false);
+        let _refresh = wire_greeting(
+            &window,
+            greeting_services(Some("Ada"), Arc::new(FakeClock(AtomicU8::new(9)))),
+            &RepositoryWorker::inline(),
+            &immediate_spawner(),
+        );
         apply_window_frame(&window, FRAMELESS);
         window.show().unwrap();
         window
@@ -1215,7 +1241,7 @@ mod tests {
     fn welcome_screen_replaces_history_and_inspector() {
         let (window, _, _) = welcome_window(RecentRepositories::default(), None);
         assert!(find(&window, "Welcome").is_some());
-        assert!(has_label(&window, "Welcome!"));
+        assert!(has_label(&window, "Good Morning, Ada!"));
         assert!(find(&window, "Inspector").is_none());
         assert!(find(&window, "Terminal panel").is_none());
         assert!(find(&window, "No repository").is_some());
@@ -1224,6 +1250,71 @@ mod tests {
         let (welcome_x, _, welcome_width, _) = bounds(&window, "Welcome");
         assert_eq!(welcome_x, 244.0);
         assert_eq!(welcome_x + welcome_width, 1240.0);
+    }
+
+    #[test]
+    fn welcome_screen_shows_the_logo_above_the_greeting() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        let logo =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Cherry Git")
+                .find(|element| {
+                    element.accessible_role()
+                        == Some(i_slint_backend_testing::AccessibleRole::Image)
+                })
+                .expect("welcome logo");
+        let logo_position = logo.absolute_position();
+        let logo_size = logo.size();
+        let (_, greeting_top, _, _) = bounds(&window, "Good Morning, Ada!");
+        assert!(logo_size.height > 0.0);
+        assert!(logo_position.y + logo_size.height <= greeting_top);
+        // Centered horizontally in the Welcome screen.
+        let (welcome_x, _, welcome_width, _) = bounds(&window, "Welcome");
+        let logo_center = logo_position.x + logo_size.width / 2.0;
+        assert!((logo_center - (welcome_x + welcome_width / 2.0)).abs() < 1.0);
+    }
+
+    #[test]
+    fn greeting_fades_in_once_the_name_is_known() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        // Back to the state before the lookup finished.
+        window.set_greeting(crate::ui::GreetingData {
+            ready: false,
+            ..window.get_greeting()
+        });
+        advance(&window, 1000);
+        assert!(window.get_greeting_opacity().abs() < f32::EPSILON);
+
+        crate::bindings::apply_greeting_name(&window, Some("Ada"));
+        advance(&window, 150);
+        let midway = window.get_greeting_opacity();
+        assert!(midway > 0.0 && midway < 1.0, "midway opacity {midway}");
+        advance(&window, 300);
+        assert!((window.get_greeting_opacity() - 1.0).abs() < f32::EPSILON);
+        assert!(has_label(&window, "Good Morning, Ada!"));
+    }
+
+    #[test]
+    fn greeting_follows_the_period_and_omits_a_missing_name() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        crate::bindings::apply_greeting_name(&window, None);
+        let cases = [
+            (cherry_git_domain::DayPeriod::Morning, "Good Morning!"),
+            (cherry_git_domain::DayPeriod::Afternoon, "Good Afternoon!"),
+            (cherry_git_domain::DayPeriod::Evening, "Good Evening!"),
+            (cherry_git_domain::DayPeriod::Night, "Good Night!"),
+        ];
+        for (period, text) in cases {
+            crate::bindings::apply_greeting_period(&window, period);
+            assert!(has_label(&window, text), "{period:?}: {text}");
+        }
+    }
+
+    #[test]
+    fn greeting_is_translated() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        apply_language(&window, Language::Hebrew);
+        assert!(has_label(&window, "בוקר טוב, Ada!"));
+        assert!(!has_label(&window, "Good Morning, Ada!"));
     }
 
     #[test]

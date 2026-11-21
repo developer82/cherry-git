@@ -488,9 +488,31 @@ fn hunk_starts(header: &str) -> (u32, u32) {
     (old_start, new_start)
 }
 
+/// A value printed by `git config --get`: the text without its trailing
+/// line break; `None` when empty.
+pub(crate) fn parse_config_value(output: &str) -> Option<String> {
+    let value = output.trim_end_matches(['\n', '\r']);
+    (!value.is_empty()).then(|| value.to_owned())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn config_values_lose_their_line_break() {
+        assert_eq!(
+            parse_config_value("Ada Lovelace\n").as_deref(),
+            Some("Ada Lovelace")
+        );
+        assert_eq!(parse_config_value("Ada\r\n").as_deref(), Some("Ada"));
+    }
+
+    #[test]
+    fn empty_config_values_are_missing() {
+        assert_eq!(parse_config_value(""), None);
+        assert_eq!(parse_config_value("\n"), None);
+    }
 
     // ── status ──
 
