@@ -135,6 +135,11 @@ export global Theme {
     out property <string> font-family-mono: "monospace";
 
     out property <length> title-bar-height: 38px;
+    // Dialog present/dismiss animation (modeled on iOS alerts): the card
+    // starts at `dialog-present-scale` and settles to full size.
+    out property <duration> dialog-present-duration: 320ms;
+    out property <duration> dialog-dismiss-duration: 200ms;
+    out property <float> dialog-present-scale: 1.2;
     // Preferred width of the settings dialog card.
     out property <length> settings-dialog-width: 480px;
     out property <length> toolbar-height: 50px;

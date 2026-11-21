@@ -175,6 +175,11 @@ Click the gear button at the bottom of the sidebar to open the settings
 dialog. It appears as a card centered over the window, with everything below
 the title bar dimmed behind it (the window controls stay usable).
 
+Opening and closing are animated like iOS alerts: on opening, the dimming
+fades in while the card fades in and settles from slightly enlarged (120%) to
+its full size (320 ms); on closing, both fade out quickly (200 ms) without
+scaling. Reopening while it fades out brings it straight back.
+
 - **Appearance → Theme** — **System**, **Light**, or **Dark**. Click an
   option, or focus the control and use the Left/Right arrow keys. The theme
   changes immediately (with the usual cross-fade) and is saved.

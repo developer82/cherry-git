@@ -33,4 +33,6 @@
 - Panes adapt to narrow windows down to the 900px minimum width.
 - Settings dialog, opened from the gear button in the sidebar: choose the
   System, Light, or Dark theme (System follows the OS appearance again).
-  Close it with ×, Escape, or a click outside.
+  Close it with ×, Escape, or a click outside. It opens and closes with an
+  iOS-style animation (dimmed background fades; the card fades in and
+  settles from slightly enlarged).

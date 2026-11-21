@@ -175,7 +175,8 @@ export component MainWindow inherits Window {
 
         // Modal settings overlay. Leaves the title bar uncovered so the window
         // controls stay usable.
-        if root.settings-open: SettingsDialog {
+        SettingsDialog {
+            open: root.settings-open;
             x: 0px;
             y: Theme.title-bar-height;
             width: parent.width;

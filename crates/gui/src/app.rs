@@ -990,9 +990,14 @@ mod tests {
         store.saved.lock().unwrap().last().copied()
     }
 
+    /// Longer than any dialog present/dismiss animation.
+    const DIALOG_ANIMATION_MS: u64 = 400;
+
+    /// Opens the settings from the gear and lets the present animation finish.
     fn open_dialog(window: &MainWindow) {
         click_at(window, center_of(window, "Settings"));
         assert!(window.get_settings_open(), "gear opens the settings");
+        advance(window, DIALOG_ANIMATION_MS);
     }
 
     #[test]
@@ -1027,7 +1032,40 @@ mod tests {
         open_dialog(&window);
         click_at(&window, center_of(&window, "Close settings"));
         assert!(!window.get_settings_open());
+        advance(&window, DIALOG_ANIMATION_MS);
         assert!(find(&window, "Settings dialog").is_none());
+    }
+
+    #[test]
+    fn settings_dialog_appears_at_once_and_stays_while_fading_out() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        window.invoke_settings_requested();
+        assert!(
+            find(&window, "Settings dialog").is_some(),
+            "present animation starts immediately"
+        );
+        advance(&window, DIALOG_ANIMATION_MS);
+
+        window.invoke_settings_close_requested();
+        advance(&window, 50);
+        assert!(
+            find(&window, "Settings dialog").is_some(),
+            "dialog stays while fading out"
+        );
+        advance(&window, DIALOG_ANIMATION_MS);
+        assert!(find(&window, "Settings dialog").is_none());
+    }
+
+    #[test]
+    fn reopening_during_dismissal_presents_dialog_again() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        window.invoke_settings_close_requested();
+        advance(&window, 50);
+        window.invoke_settings_requested();
+        advance(&window, DIALOG_ANIMATION_MS);
+        assert!(window.get_settings_open());
+        assert!(find(&window, "Settings dialog").is_some());
     }
 
     #[test]
