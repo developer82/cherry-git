@@ -17,12 +17,12 @@ use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
-    apply_home, apply_title_bar, apply_toolbar, apply_window_frame, layout_from_slint,
-    perform_window_action, toolbar_action_from_slint,
+    apply_home, apply_status_bar, apply_title_bar, apply_toolbar, apply_window_frame,
+    layout_from_slint, perform_window_action, toolbar_action_from_slint,
 };
 use crate::presenters::{
-    handle_mock_action, initial_theme, mock_title_bar, mock_toolbar, present_greeting,
-    select_layout, theme_preference, toggle_agent, toggle_terminal, toggle_theme,
+    handle_mock_action, initial_theme, mock_status_bar, mock_title_bar, mock_toolbar,
+    present_greeting, select_layout, theme_preference, toggle_agent, toggle_terminal, toggle_theme,
 };
 use crate::settings_writer::SettingsWriter;
 use crate::ui::{MainWindow, Theme};
@@ -69,6 +69,7 @@ pub fn run(
     apply_home(&window, &HomeViewModel::Loading);
     wire_title_bar(&window, settings, Rc::clone(&settings_writer));
     wire_toolbar(&window);
+    apply_status_bar(&window, &mock_status_bar());
     wire_activation(&window, activation);
 
     let weak_window = window.as_weak();
@@ -210,6 +211,7 @@ mod tests {
     use cherry_git_domain::ThemePreference;
 
     use super::*;
+    use crate::presenters::status_bar::{MOCK_CHANGED_FILES, MOCK_STAGED_FILES};
     use crate::presenters::title_bar::MOCK_REPO_NAME;
     use crate::presenters::toolbar::{MOCK_BRANCH_NAME, MOCK_UNPUSHED_COMMITS};
     use crate::settings_writer::tests::recording_writer;
@@ -224,6 +226,7 @@ mod tests {
         let writer = Rc::new(writer);
         wire_title_bar(&window, settings, Rc::clone(&writer));
         wire_toolbar(&window);
+        apply_status_bar(&window, &mock_status_bar());
         (window, writer)
     }
 
@@ -551,5 +554,112 @@ mod tests {
             assert!(height <= 37.0, "{label:?} is {height}px tall");
         }
         assert_eq!(vertical_box(&window, "Fetch").1, 32.0);
+    }
+
+    #[test]
+    fn status_bar_starts_with_mock_repository_state() {
+        let window = test_window();
+        assert_eq!(window.get_status_branch_name(), MOCK_BRANCH_NAME);
+        assert_eq!(
+            window.get_status_ahead(),
+            i32::try_from(MOCK_UNPUSHED_COMMITS).unwrap()
+        );
+        assert_eq!(window.get_status_behind(), 0);
+        assert_eq!(
+            window.get_status_changed_files(),
+            i32::try_from(MOCK_CHANGED_FILES).unwrap()
+        );
+        assert_eq!(
+            window.get_status_staged_files(),
+            i32::try_from(MOCK_STAGED_FILES).unwrap()
+        );
+        assert!(window.get_agent_ready());
+    }
+
+    #[test]
+    fn status_bar_is_pinned_to_window_bottom() {
+        let window = shown_window(FRAMELESS);
+        let element =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Status bar")
+                .next()
+                .expect("status bar");
+        assert_eq!(element.size().height, 26.0);
+        assert_eq!(element.absolute_position().y + element.size().height, 760.0);
+    }
+
+    #[test]
+    fn status_bar_items_have_accessible_labels() {
+        let window = shown_window(FRAMELESS);
+        for label in [
+            "Branch: main",
+            "1 ahead, 0 behind",
+            "3 changes · 2 staged",
+            "Agent ready",
+        ] {
+            assert!(
+                i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, label)
+                    .next()
+                    .is_some(),
+                "no element labelled {label:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn status_bar_fits_minimum_window_width() {
+        let window = shown_window(FRAMELESS);
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(900.0, 760.0));
+        let agent = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "Agent ready",
+        )
+        .next()
+        .expect("agent status");
+        let right = agent.absolute_position().x + agent.size().width;
+        assert!(right <= 900.0 - 12.0 + 0.5, "agent status ends at {right}");
+    }
+
+    #[test]
+    fn status_bar_right_items_are_flush_right() {
+        // Regression: the agent status was left-aligned inside a stretched box.
+        let window = shown_window(FRAMELESS);
+        let agent = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "Agent ready",
+        )
+        .next()
+        .expect("agent status");
+        let right = agent.absolute_position().x + agent.size().width;
+        assert!(
+            (right - (1240.0 - 12.0)).abs() <= 0.5,
+            "agent status ends at {right}"
+        );
+        assert!(
+            agent.size().width < 120.0,
+            "agent status is {}px wide",
+            agent.size().width
+        );
+    }
+
+    #[test]
+    fn status_bar_content_keeps_bottom_margin() {
+        // Bar spans 734..760: 1px top border, 2px bottom margin.
+        let window = shown_window(FRAMELESS);
+        for label in ["Branch: main", "Agent ready"] {
+            // "Branch: main" also labels the toolbar chip; take the last match.
+            let element =
+                i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, label)
+                    .last()
+                    .unwrap_or_else(|| panic!("no element labelled {label:?}"));
+            let height = element.size().height;
+            let center = element.absolute_position().y + height / 2.0;
+            assert!(
+                (center - 746.5).abs() <= 0.5,
+                "{label:?} centered at {center}, expected 746.5"
+            );
+            assert!(height <= 23.0, "{label:?} is {height}px tall");
+        }
     }
 }

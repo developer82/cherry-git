@@ -19,3 +19,6 @@
   Branch / Merge / Rebase, Stash / Pop, a commit filter field, and Terminal /
   Agent toggles (actions are placeholders for now). Buttons collapse to icons
   in narrow windows.
+- Status bar at the bottom of the window showing the branch, ahead/behind
+  counts, changed and staged files, keyboard hints, and agent status
+  (placeholder data for now).

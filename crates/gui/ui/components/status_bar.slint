@@ -1,0 +1,134 @@
+import { Theme } from "../themes/theme.slint";
+
+// Bottom status bar: checked-out branch, ahead/behind counts, working-tree
+// changes, keyboard hints, and the agent's availability.
+export component StatusBar inherits Rectangle {
+    // Checked-out branch name.
+    in property <string> branch-name;
+    // Commits ahead of / behind the upstream branch.
+    in property <int> ahead;
+    in property <int> behind;
+    // Files with uncommitted changes, and how many of them are staged.
+    in property <int> changed-files;
+    in property <int> staged-files;
+    // Whether the agent can take requests. Shown as text, not color alone.
+    in property <bool> agent-ready;
+
+    height: Theme.status-bar-height;
+    background: Theme.bg0;
+    clip: true;
+
+    accessible-role: groupbox;
+    accessible-label: @tr("Status bar");
+
+    private property <string> changes-text: @tr("{n} change" | "{n} changes" % root.changed-files)
+        + " · " + @tr("{} staged", root.staged-files);
+    private property <string> hint-text: Platform.os == OperatingSystemType.macos
+        ? @tr("⌘J terminal · ⌘I agent · ↑↓ navigate")
+        : @tr("Ctrl+J terminal · Ctrl+I agent · ↑↓ navigate");
+    private property <string> agent-text: root.agent-ready ? @tr("Agent ready") : @tr("Agent unavailable");
+
+    // Top border.
+    Rectangle {
+        y: 0px;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    HorizontalLayout {
+        // Content is centered in the area below the 1px top border, with a
+        // 2px margin above the window's bottom edge.
+        padding-top: 1px;
+        padding-bottom: 2px;
+        padding-left: Theme.spacing-medium;
+        padding-right: Theme.spacing-medium;
+        spacing: 16px;
+
+        Rectangle {
+            horizontal-stretch: 0;
+            accessible-role: text;
+            accessible-label: @tr("Branch: {}", root.branch-name);
+
+            HorizontalLayout {
+                alignment: start;
+                spacing: 5px;
+
+                Image {
+                    y: (parent.height - self.height) / 2;
+                    source: @image-url("../resources/icons/call_split.svg");
+                    width: 14px;
+                    height: 14px;
+                    colorize: Theme.fg3;
+                    accessible-role: none;
+                }
+                Text {
+                    max-width: 200px;
+                    text: root.branch-name;
+                    font-size: Theme.font-size-status;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+            }
+        }
+
+        Text {
+            text: "↑" + root.ahead + " ↓" + root.behind;
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-status;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            accessible-label: @tr("{} ahead, {} behind", root.ahead, root.behind);
+        }
+
+        Text {
+            text: root.changes-text;
+            font-size: Theme.font-size-status;
+            color: Theme.fg3;
+            vertical-alignment: center;
+        }
+
+        // Flexible space; the only stretching item, so the right-hand items
+        // stay flush right. The hint elides first when the window is narrow.
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+
+        Text {
+            text: root.hint-text;
+            font-size: Theme.font-size-status;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            horizontal-alignment: right;
+            overflow: elide;
+            min-width: 0px;
+            horizontal-stretch: 0;
+        }
+
+        Rectangle {
+            horizontal-stretch: 0;
+            accessible-role: text;
+            accessible-label: root.agent-text;
+
+            HorizontalLayout {
+                spacing: 5px;
+
+                Rectangle {
+                    y: (parent.height - self.height) / 2;
+                    width: 6px;
+                    height: 6px;
+                    border-radius: 3px;
+                    background: root.agent-ready ? Theme.green : Theme.fg4;
+                }
+                Text {
+                    text: root.agent-text;
+                    font-size: Theme.font-size-status;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+}

@@ -63,6 +63,25 @@ All buttons can be reached with Tab and pressed with Space or Enter. When the
 window is narrower than 1180px, buttons show icons only (their names remain
 available to screen readers).
 
+### Status bar
+
+The 26px bar at the bottom of the window summarizes the repository state.
+Repositories cannot be opened yet, so all values are placeholders.
+
+- **Branch** — the checked-out branch (currently `main`, matching the
+  toolbar).
+- **Ahead / behind** — commits ahead of and behind the upstream branch, shown
+  as `↑1 ↓0`.
+- **Changes** — number of changed files and how many are staged, e.g.
+  "3 changes · 2 staged".
+- **Keyboard hints** — "⌘J terminal · ⌘I agent · ↑↓ navigate" on macOS, with
+  Ctrl instead of ⌘ elsewhere. The shortcuts themselves are not wired yet. In
+  narrow windows the hint is shortened with an ellipsis.
+- **Agent status** — a dot plus "Agent ready" (green dot) or
+  "Agent unavailable" (gray dot); the text always states the status.
+
+Each item has a screen-reader label (e.g. "1 ahead, 0 behind").
+
 ## Home screen
 
 Shows a greeting loaded in the background, with loading and error states.

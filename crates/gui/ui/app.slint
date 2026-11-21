@@ -2,6 +2,7 @@ import { Palette } from "std-widgets.slint";
 import { HomeScreen, LoadState } from "screens/home_screen.slint";
 import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
+import { StatusBar } from "components/status_bar.slint";
 import { Theme } from "themes/theme.slint";
 
 export { LoadState, LayoutMode, Theme, ToolbarAction }
@@ -37,6 +38,14 @@ export component MainWindow inherits Window {
     in property <string> push-badge;
     in property <bool> terminal-open;
     in property <bool> agent-open;
+
+    // Status bar state.
+    in property <string> status-branch-name;
+    in property <int> status-ahead;
+    in property <int> status-behind;
+    in property <int> status-changed-files;
+    in property <int> status-staged-files;
+    in property <bool> agent-ready;
 
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
@@ -108,6 +117,15 @@ export component MainWindow inherits Window {
         HomeScreen {
             state: root.state;
             greeting: root.greeting;
+        }
+
+        StatusBar {
+            branch-name: root.status-branch-name;
+            ahead: root.status-ahead;
+            behind: root.status-behind;
+            changed-files: root.status-changed-files;
+            staged-files: root.status-staged-files;
+            agent-ready: root.agent-ready;
         }
         }
     }
