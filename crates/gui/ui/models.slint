@@ -39,13 +39,39 @@ export struct SidebarSectionData {
     items: [SidebarItemData],
 }
 
+// A repository in the repository menu's recent list.
+export struct RecentRepositoryData {
+    name: string,
+    // Location, as shown to the user.
+    path: string,
+    // Checked-out branch; empty when unknown or detached.
+    branch: string,
+    // Whether this is the open repository.
+    current: bool,
+}
+
+// Why the last attempt to open a repository failed.
+export enum RepositoryError { none, git-not-found, missing-directory, not-a-repository, failed }
+
+// Unit of the time since the last fetch; `none` when it never happened.
+export enum SyncAgeUnit { none, minutes, hours, days }
+
 export struct SidebarData {
+    // Whether a repository is open (otherwise the Welcome screen shows).
+    has-repository: bool,
+    // Whether a repository is being opened.
+    loading: bool,
     repo-name: string,
     repo-path: string,
     repo-initials: string,
+    recent: [RecentRepositoryData],
+    error: RepositoryError,
+    // Folder the error refers to; may be empty.
+    error-path: string,
     workspace: [WorkspaceItemData],
     sections: [SidebarSectionData],
-    synced-minutes-ago: int,
+    sync-unit: SyncAgeUnit,
+    sync-amount: int,
 }
 
 // ── History ──────────────────────────────────────────────────────────────
@@ -114,6 +140,8 @@ export struct DiffLineData {
 }
 
 export struct CommitDetailData {
+    // Uncommitted changes instead of a commit (no title, author, or id).
+    working-tree: bool,
     title: string,
     author: string,
     initials: string,

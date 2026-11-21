@@ -8,6 +8,7 @@ import { Inspector } from "../components/inspector/inspector.slint";
 import { AgentPanel } from "../components/inspector/agent_panel.slint";
 import { Splitter } from "../components/splitter.slint";
 import { HistoryView } from "history_view.slint";
+import { WelcomeView } from "welcome_view.slint";
 
 // Main content column: the current view (only the commit history exists
 // today) with the optional bottom panel (terminal) underneath. The bottom
@@ -20,6 +21,7 @@ component MainContent inherits Rectangle {
     out property <length> bottom-panel-space: root.terminal-open ? root.bottom-panel-height : 0px;
 
     callback close-bottom-panel();
+    callback commit-selected(index: int);
 
     // Height the user dragged the bottom panel to, kept within limits that
     // leave the history at least `Theme.history-min-height`.
@@ -36,6 +38,7 @@ component MainContent inherits Rectangle {
             vertical-stretch: 1;
             min-height: Theme.history-min-height;
             rows: root.commits;
+            commit-selected(index) => { root.commit-selected(index); }
         }
 
         if root.terminal-open: BottomPanel {
@@ -79,6 +82,16 @@ export component MainScreen inherits Rectangle {
     callback toggle-terminal();
     callback toggle-agent();
     callback open-settings();
+    // Repository menu intents.
+    callback recent-repository-selected(index: int);
+    callback open-repository();
+    // History row and changed-file selection.
+    callback commit-selected(index: int);
+    callback file-selected(index: int);
+
+    // Without a repository the Welcome screen replaces the history and the
+    // inspector; the sidebar stays.
+    private property <bool> welcome: !root.sidebar.has-repository;
 
     // Side pane widths. Until the user drags a splitter, the widths follow
     // the window width (see above); afterwards they keep the dragged width.
@@ -98,7 +111,7 @@ export component MainScreen inherits Rectangle {
         Theme.sidebar-width-min, root.sidebar-width-max);
     private property <length> inspector-width-max: max(Theme.inspector-width-min,
         min(Theme.inspector-width-max, root.width - root.sidebar-width - Theme.history-min-width));
-    private property <length> inspector-width: clamp(
+    private property <length> inspector-width: root.welcome ? 0px : clamp(
         root.inspector-resized ? root.inspector-user-width
             : clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width),
         Theme.inspector-width-min, root.inspector-width-max);
@@ -116,20 +129,32 @@ export component MainScreen inherits Rectangle {
         height: root.height;
         data: root.sidebar;
         open-settings => { root.open-settings(); }
+        recent-repository-selected(index) => { root.recent-repository-selected(index); }
+        open-repository => { root.open-repository(); }
+    }
+
+    if root.welcome: WelcomeView {
+        x: Locale.rtl ? 0px : root.sidebar-width;
+        y: 0px;
+        width: max(0px, root.width - root.sidebar-width);
+        height: root.height;
+        loading: root.sidebar.loading;
     }
 
     content := MainContent {
+        visible: !root.welcome;
         x: Locale.rtl ? root.inspector-width : root.sidebar-width;
         y: 0px;
         width: max(0px, root.width - root.sidebar-width - root.inspector-width);
         height: root.height;
         commits: root.commits;
         terminal: root.terminal;
-        terminal-open: root.terminal-open;
+        terminal-open: root.terminal-open && !root.welcome;
         close-bottom-panel => { root.toggle-terminal(); }
+        commit-selected(index) => { root.commit-selected(index); }
     }
 
-    Inspector {
+    if !root.welcome: Inspector {
         x: Locale.rtl ? 0px : root.width - self.width;
         y: 0px;
         width: root.inspector-width;
@@ -139,6 +164,7 @@ export component MainScreen inherits Rectangle {
         detail: root.commit-detail;
         agent: root.agent;
         toggle-agent => { root.toggle-agent(); }
+        file-selected(index) => { root.file-selected(index); }
     }
 
     Splitter {
@@ -157,7 +183,7 @@ export component MainScreen inherits Rectangle {
         reset => { root.sidebar-resized = false; }
     }
 
-    Splitter {
+    if !root.welcome: Splitter {
         label: @tr("Resize inspector");
         x: Locale.rtl ? root.inspector-width - self.width / 2 : root.width - root.inspector-width - self.width / 2;
         width: Theme.splitter-hit-size;
@@ -175,7 +201,7 @@ export component MainScreen inherits Rectangle {
 
     // Floating layout: the agent is a card over the history, above the
     // bottom panel when it is open.
-    if root.layout-mode == LayoutMode.floating && root.agent-open: Rectangle {
+    if root.layout-mode == LayoutMode.floating && root.agent-open && !root.welcome: Rectangle {
         private property <length> margin: Theme.floating-agent-margin;
 
         width: min(Theme.floating-agent-width, content.width - 2 * self.margin);

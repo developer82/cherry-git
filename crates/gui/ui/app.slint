@@ -3,7 +3,7 @@ import { MainScreen } from "screens/main_screen.slint";
 import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
-import { SettingsDialog, ThemeChoice, LanguageChoice } from "dialogs/settings_dialog.slint";
+import { SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice } from "dialogs/settings_dialog.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import {
@@ -11,16 +11,16 @@ import {
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
-    ChatRole,
+    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit,
 } from "models.slint";
 
-export { LanguageChoice, LayoutMode, Locale, Theme, ThemeChoice, ToolbarAction }
+export { LanguageChoice, LayoutMode, Locale, StartupChoice, Theme, ThemeChoice, ToolbarAction }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
-    ChatRole,
+    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -44,6 +44,9 @@ export component MainWindow inherits Window {
     // Whether this is the OS's active (focused) window. Inactive windows show
     // grayed window controls, like native macOS windows.
     in property <bool> window-active: true;
+
+    // Whether a repository is open (repository actions are enabled).
+    in property <bool> repository-open;
 
     // Toolbar state.
     in property <string> branch-name;
@@ -71,6 +74,7 @@ export component MainWindow inherits Window {
     in property <bool> settings-open;
     in property <ThemeChoice> theme-choice: ThemeChoice.system;
     in property <LanguageChoice> language-choice: LanguageChoice.english-us;
+    in property <StartupChoice> startup-choice: StartupChoice.welcome-screen;
 
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
@@ -99,6 +103,13 @@ export component MainWindow inherits Window {
     callback settings-close-requested();
     callback theme-choice-selected(choice: ThemeChoice);
     callback language-choice-selected(choice: LanguageChoice);
+    callback startup-choice-selected(choice: StartupChoice);
+
+    // Repository intents, handled in Rust.
+    callback open-repository-requested();
+    callback recent-repository-selected(index: int);
+    callback commit-selected(index: int);
+    callback file-selected(index: int);
 
     // Switches the color scheme of the whole window (theme tokens and std
     // widgets). Until first called, the scheme follows the OS.
@@ -146,6 +157,7 @@ export component MainWindow inherits Window {
             push-badge: root.push-badge;
             terminal-open: root.terminal-open;
             agent-open: root.agent-open;
+            repository-open: root.repository-open;
             action(action) => { root.toolbar-action-requested(action); }
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
@@ -164,6 +176,10 @@ export component MainWindow inherits Window {
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
             open-settings => { root.settings-requested(); }
+            open-repository => { root.open-repository-requested(); }
+            recent-repository-selected(index) => { root.recent-repository-selected(index); }
+            commit-selected(index) => { root.commit-selected(index); }
+            file-selected(index) => { root.file-selected(index); }
         }
 
         StatusBar {
@@ -173,6 +189,7 @@ export component MainWindow inherits Window {
             changed-files: root.status-changed-files;
             staged-files: root.status-staged-files;
             agent-ready: root.agent-ready;
+            repository-open: root.repository-open;
         }
         }
 
@@ -188,6 +205,8 @@ export component MainWindow inherits Window {
             theme-selected(choice) => { root.theme-choice-selected(choice); }
             language-choice: root.language-choice;
             language-selected(choice) => { root.language-choice-selected(choice); }
+            startup-choice: root.startup-choice;
+            startup-selected(choice) => { root.startup-choice-selected(choice); }
             close => { root.settings-close-requested(); }
         }
     }

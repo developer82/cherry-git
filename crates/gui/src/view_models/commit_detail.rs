@@ -56,8 +56,10 @@ pub struct DiffLine {
 }
 
 /// What the commit details pane should display.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct CommitDetailViewModel {
+    /// Whether these are the uncommitted changes rather than a commit.
+    pub working_tree: bool,
     /// Commit subject.
     pub title: String,
     /// Author name.

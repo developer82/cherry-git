@@ -47,3 +47,19 @@
 - Full right-to-left layout for Hebrew: panes, toolbars, rows, and texts are
   mirrored, while window controls, code, diffs, terminal output, and file
   paths keep their usual left-to-right order.
+- Works with real Git repositories through the Git client installed on the
+  computer. The sidebar, commit history and graph, commit details with
+  changed files and diffs, toolbar, status bar, and window title show the
+  open repository.
+- Repository menu on the sidebar's repository card: a list of recent
+  repositories (most recently used first, with their branch),
+  "Open repository…" with the native folder chooser, and "Clone…" (coming
+  later).
+- Click a commit in the history to see its details; click a changed file to
+  see its diff. Uncommitted changes (including untracked files) are shown as
+  the first row.
+- Welcome screen when no repository is open, and a new "On startup" setting
+  to start with the Welcome screen (default) or reopen the latest
+  repository.
+- Clear error notes when a repository cannot be opened (Git missing, folder
+  not found, not a Git repository).

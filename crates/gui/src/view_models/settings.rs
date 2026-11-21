@@ -30,6 +30,16 @@ pub enum LanguageChoice {
     Hebrew,
 }
 
+/// Startup choice offered in the settings dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum StartupChoice {
+    /// Show the Welcome screen.
+    #[default]
+    WelcomeScreen,
+    /// Reopen the most recently used repository.
+    LatestRepository,
+}
+
 /// What the settings dialog should display. Presentation state only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SettingsViewModel {
@@ -39,4 +49,6 @@ pub struct SettingsViewModel {
     pub theme: ThemeChoice,
     /// Selected interface language.
     pub language: LanguageChoice,
+    /// Selected startup view.
+    pub startup: StartupChoice,
 }

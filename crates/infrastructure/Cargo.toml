@@ -12,8 +12,10 @@ cherry-git-application.workspace = true
 cherry-git-domain.workspace = true
 cherry-git-shared.workspace = true
 dirs.workspace = true
+rfd.workspace = true
 serde.workspace = true
 toml.workspace = true
+tracing.workspace = true
 # Window-backend integration (winit window attributes per OS).
 slint = { workspace = true, features = ["unstable-winit-030"] }
 

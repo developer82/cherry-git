@@ -13,13 +13,15 @@ fn main() -> ExitCode {
     // A tiny synchronous read: the saved theme must apply before the first
     // frame to avoid flashing the wrong color scheme.
     let settings = bootstrap::initial_settings(&services.load_settings);
+    let recent = bootstrap::initial_recent_repositories(&services.load_recent_repositories);
     let frame = match bootstrap::install_window_backend() {
         Ok(frame) => frame,
         Err(error) => return lifecycle::exit_code(Err(error)),
     };
     lifecycle::exit_code(cherry_git_gui::run(
         settings,
-        services.save_settings,
+        recent,
+        services.into_gui_services(),
         frame,
         bootstrap::window_activation_source(),
     ))

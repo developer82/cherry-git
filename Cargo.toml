@@ -38,6 +38,9 @@ toml = "1"
 dirs = "6"
 tempfile = "3"
 tracing = "0.1"
+# Native folder chooser (infrastructure only). Default features: on Linux it
+# uses the XDG desktop portal, so no GTK development files are needed to build.
+rfd = "0.16"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]

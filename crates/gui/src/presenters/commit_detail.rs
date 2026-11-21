@@ -1,75 +1,77 @@
-//! Commit details presenter.
-//!
-//! Repositories cannot be opened yet, so [`mock_commit_detail`] describes
-//! the placeholder commit selected in the history.
+//! Commit details presenter: the summary, changed files, and diff of the
+//! commit (or uncommitted changes) selected in the history.
 
-use super::history::{HistoryEntry, avatar_index, initials};
-use super::mock_data::{MOCK_COMMIT_FILES, MOCK_DIFF, MOCK_HISTORY, MOCK_SELECTED_ROW};
+use cherry_git_domain::{self as domain, ChangeDetails, ChangeKind, ChangeTarget};
+
+use super::history::{avatar_index, initials};
 use crate::view_models::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
 
-/// Builds the details of the placeholder commit selected at startup.
+/// Builds the details pane for `details`, with the file at `selected_file`
+/// highlighted and `diff` shown as its diff.
 #[must_use]
-pub fn mock_commit_detail() -> CommitDetailViewModel {
-    present_commit_detail(
-        &MOCK_HISTORY[MOCK_SELECTED_ROW],
-        &MOCK_COMMIT_FILES,
-        0,
-        &MOCK_DIFF,
-    )
-}
-
-/// Builds commit details from a history entry, its changed files
-/// (status, path, added, deleted), the index of the file whose diff is
-/// shown, and that diff (kind, old line, new line, text).
-#[must_use]
-pub fn present_commit_detail(
-    entry: &HistoryEntry<'_>,
-    files: &[(FileStatus, &str, u32, u32)],
-    selected_file: usize,
-    diff: &[(DiffLineKind, Option<u32>, Option<u32>, &str)],
+pub fn present_change_details(
+    details: &ChangeDetails,
+    selected_file: Option<usize>,
+    diff: &[domain::DiffLine],
 ) -> CommitDetailViewModel {
-    let files: Vec<FileChange> = files
+    let files: Vec<FileChange> = details
+        .files
         .iter()
         .enumerate()
-        .map(|(index, &(status, path, additions, deletions))| {
-            let (dir, name) = split_path(path);
+        .map(|(index, file)| {
+            let (dir, name) = split_path(&file.path);
             FileChange {
-                status,
+                status: file_status(file.kind),
                 dir: dir.to_owned(),
                 name: name.to_owned(),
-                additions,
-                deletions,
-                selected: index == selected_file,
+                additions: file.additions,
+                deletions: file.deletions,
+                selected: selected_file == Some(index),
             }
         })
         .collect();
-    let diff_path = files
-        .iter()
-        .find(|file| file.selected)
-        .map(|file| format!("{}{}", file.dir, file.name))
+    let diff_path = selected_file
+        .and_then(|index| details.files.get(index))
+        .map(|file| file.path.clone())
         .unwrap_or_default();
 
     CommitDetailViewModel {
-        title: entry.message.to_owned(),
-        author: entry.author.to_owned(),
-        initials: initials(entry.author),
-        avatar: avatar_index(entry.author),
-        date: entry.date.to_owned(),
-        sha: entry.id.to_owned(),
-        is_merge: entry.parents.len() > 1,
-        additions: files.iter().map(|file| file.additions).sum(),
-        deletions: files.iter().map(|file| file.deletions).sum(),
+        working_tree: details.target == ChangeTarget::WorkingTree,
+        title: details.subject.clone(),
+        author: details.author.clone(),
+        initials: initials(&details.author),
+        avatar: avatar_index(&details.author),
+        date: details.date.clone(),
+        sha: details.short_id.clone(),
+        is_merge: details.is_merge(),
+        additions: details.additions(),
+        deletions: details.deletions(),
         files,
         diff_path,
-        diff: diff
-            .iter()
-            .map(|&(kind, old_line, new_line, text)| DiffLine {
-                kind,
-                old_line,
-                new_line,
-                text: text.to_owned(),
-            })
-            .collect(),
+        diff: diff.iter().map(diff_line).collect(),
+    }
+}
+
+/// How a change is shown: renames show as modifications of the new path.
+fn file_status(kind: ChangeKind) -> FileStatus {
+    match kind {
+        ChangeKind::Added => FileStatus::Added,
+        ChangeKind::Deleted => FileStatus::Deleted,
+        ChangeKind::Modified | ChangeKind::Renamed => FileStatus::Modified,
+    }
+}
+
+fn diff_line(line: &domain::DiffLine) -> DiffLine {
+    DiffLine {
+        kind: match line.kind {
+            domain::DiffLineKind::Hunk => DiffLineKind::Hunk,
+            domain::DiffLineKind::Context => DiffLineKind::Context,
+            domain::DiffLineKind::Added => DiffLineKind::Added,
+            domain::DiffLineKind::Deleted => DiffLineKind::Deleted,
+        },
+        old_line: line.old_line,
+        new_line: line.new_line,
+        text: line.text.clone(),
     }
 }
 
@@ -86,6 +88,7 @@ pub fn split_path(path: &str) -> (&str, &str) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::presenters::fixtures::{FIXTURE_DIFF, fixture_details, fixture_diff};
 
     #[test]
     fn split_path_keeps_trailing_separator_on_dir() {
@@ -95,8 +98,9 @@ mod tests {
     }
 
     #[test]
-    fn mock_detail_describes_selected_merge_commit() {
-        let detail = mock_commit_detail();
+    fn detail_describes_selected_merge_commit() {
+        let detail = present_change_details(&fixture_details(), Some(0), &fixture_diff());
+        assert!(!detail.working_tree);
         assert_eq!(detail.title, "Merge branch 'fix/rebase-conflict'");
         assert_eq!(detail.author, "Jonas Weber");
         assert_eq!(detail.initials, "JW");
@@ -107,7 +111,7 @@ mod tests {
 
     #[test]
     fn totals_sum_all_files() {
-        let detail = mock_commit_detail();
+        let detail = present_change_details(&fixture_details(), Some(0), &[]);
         assert_eq!(detail.files.len(), 4);
         assert_eq!(detail.additions, 29);
         assert_eq!(detail.deletions, 129);
@@ -115,21 +119,39 @@ mod tests {
 
     #[test]
     fn diff_path_is_the_selected_file() {
-        let detail = mock_commit_detail();
+        let detail = present_change_details(&fixture_details(), Some(0), &fixture_diff());
         assert!(detail.files[0].selected);
         assert!(detail.files.iter().skip(1).all(|file| !file.selected));
+        assert_eq!(detail.files[0].status, FileStatus::Deleted);
+        assert_eq!(detail.files[0].dir, "src/legacy/");
         assert_eq!(detail.diff_path, "src/legacy/oldLog.tsx");
-        assert_eq!(detail.diff.len(), MOCK_DIFF.len());
+        assert_eq!(detail.diff.len(), FIXTURE_DIFF.len());
         assert_eq!(detail.diff[0].kind, DiffLineKind::Hunk);
+        assert_eq!(detail.diff[3].kind, DiffLineKind::Deleted);
         assert_eq!(detail.diff[3].old_line, Some(40));
         assert_eq!(detail.diff[3].new_line, None);
+        assert_eq!(detail.diff[5].kind, DiffLineKind::Added);
+        assert_eq!(detail.diff[1].kind, DiffLineKind::Context);
     }
 
     #[test]
     fn no_diff_path_without_selected_file() {
-        let detail = present_commit_detail(&MOCK_HISTORY[1], &MOCK_COMMIT_FILES, 99, &[]);
+        let detail = present_change_details(&fixture_details(), None, &[]);
         assert_eq!(detail.diff_path, "");
-        assert!(!detail.is_merge);
-        assert!(detail.diff.is_empty());
+        assert!(detail.files.iter().all(|file| !file.selected));
+        let detail = present_change_details(&fixture_details(), Some(99), &[]);
+        assert_eq!(detail.diff_path, "");
+    }
+
+    #[test]
+    fn working_tree_and_renames() {
+        let mut details = fixture_details();
+        details.target = ChangeTarget::WorkingTree;
+        details.files[1].kind = ChangeKind::Renamed;
+        details.files[2].kind = ChangeKind::Added;
+        let detail = present_change_details(&details, None, &[]);
+        assert!(detail.working_tree);
+        assert_eq!(detail.files[1].status, FileStatus::Modified);
+        assert_eq!(detail.files[2].status, FileStatus::Added);
     }
 }

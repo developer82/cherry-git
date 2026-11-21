@@ -17,10 +17,11 @@ pub use history::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
     RefKind,
 };
-pub use settings::{LanguageChoice, SettingsViewModel, ThemeChoice};
+pub use settings::{LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice};
 pub use sidebar::{
-    SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind, SidebarTint,
-    SidebarViewModel, WorkspaceItem, WorkspaceKind,
+    RecentRepositoryItem, RepositoryErrorKind, RepositoryErrorView, SidebarItem, SidebarItemKind,
+    SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem,
+    WorkspaceKind,
 };
 pub use status_bar::StatusBarViewModel;
 pub use terminal::{TerminalLine, TerminalLineKind, TerminalViewModel};

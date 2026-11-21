@@ -7,6 +7,10 @@ use cherry_git_shared::constants::APP_ID;
 /// File name of the user settings file inside the configuration directory.
 pub const SETTINGS_FILE_NAME: &str = "settings.toml";
 
+/// File name of the recent repositories list inside the configuration
+/// directory.
+pub const RECENT_REPOSITORIES_FILE_NAME: &str = "recent_repositories.toml";
+
 /// Path of the user settings file, or `None` if the OS reports no
 /// configuration directory (for example, no home directory is set).
 ///
@@ -18,9 +22,21 @@ pub fn settings_file_path() -> Option<PathBuf> {
     dirs::config_dir().map(|config| settings_file_in(&config))
 }
 
+/// Path of the recent repositories file (next to the settings file), or
+/// `None` if the OS reports no configuration directory.
+#[must_use]
+pub fn recent_repositories_file_path() -> Option<PathBuf> {
+    dirs::config_dir().map(|config| app_file_in(&config, RECENT_REPOSITORIES_FILE_NAME))
+}
+
 /// Settings file location within a given configuration directory.
 fn settings_file_in(config_dir: &Path) -> PathBuf {
-    config_dir.join(APP_ID).join(SETTINGS_FILE_NAME)
+    app_file_in(config_dir, SETTINGS_FILE_NAME)
+}
+
+/// Location of the app's file `name` within a configuration directory.
+fn app_file_in(config_dir: &Path, name: &str) -> PathBuf {
+    config_dir.join(APP_ID).join(name)
 }
 
 #[cfg(test)]
@@ -34,6 +50,16 @@ mod tests {
             settings_file_in(config),
             config.join("cherry-git").join("settings.toml")
         );
+    }
+
+    #[test]
+    fn recent_repositories_file_sits_next_to_settings() {
+        if let (Some(recent), Some(settings)) =
+            (recent_repositories_file_path(), settings_file_path())
+        {
+            assert_eq!(recent.parent(), settings.parent());
+            assert!(recent.ends_with(RECENT_REPOSITORIES_FILE_NAME));
+        }
     }
 
     #[test]

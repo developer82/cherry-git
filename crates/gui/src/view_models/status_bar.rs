@@ -1,8 +1,10 @@
 //! View model for the bottom status bar.
 
 /// What the status bar should display.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct StatusBarViewModel {
+    /// Whether a repository is open (its state is hidden otherwise).
+    pub repository_open: bool,
     /// Checked-out branch name.
     pub branch_name: String,
     /// Local commits not on the upstream branch.

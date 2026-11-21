@@ -67,3 +67,17 @@ pub fn observe_window_activation(window: &slint::Window, listener: impl Fn(bool)
         EventResult::Propagate
     });
 }
+
+/// Adjusts a command for running a background tool such as git (for
+/// example, so no console window appears on Windows).
+pub fn configure_background_command(command: &mut std::process::Command) {
+    os::configure_background_command(command);
+}
+
+/// Converts a path printed by a command (without the trailing newline) to a
+/// [`std::path::PathBuf`]; `None` if the bytes are not a valid path on this
+/// OS.
+#[must_use]
+pub fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
+    os::path_from_output(bytes)
+}

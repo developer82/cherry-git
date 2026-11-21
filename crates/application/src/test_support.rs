@@ -1,0 +1,167 @@
+//! Hand-written fakes for application ports, shared by unit tests.
+
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
+use std::sync::Mutex;
+
+use cherry_git_domain::{
+    ChangeDetails, ChangeTarget, DiffLine, Head, RecentRepositories, RepositorySnapshot,
+    WorkingTreeStatus,
+};
+
+use crate::ports::git_repository::{GitError, GitRepository};
+use crate::ports::recent_repositories_store::{
+    RecentRepositoriesStore, RecentRepositoriesStoreError,
+};
+
+/// A minimal snapshot of the repository at `root` on branch `main`.
+pub(crate) fn snapshot(root: &Path) -> RepositorySnapshot {
+    RepositorySnapshot {
+        root: root.to_owned(),
+        head: Head::Branch("main".into()),
+        head_commit: None,
+        upstream: None,
+        local_branches: vec![],
+        remote_branches: vec![],
+        tags: vec![],
+        stashes: vec![],
+        submodules: vec![],
+        worktrees: vec![],
+        commits: vec![],
+        working_tree: WorkingTreeStatus::default(),
+        last_fetch: None,
+    }
+}
+
+/// Fake git: knows a fixed set of repositories (directory → root).
+#[derive(Default)]
+pub(crate) struct FakeGit {
+    /// Directory → repository root.
+    pub roots: HashMap<PathBuf, PathBuf>,
+    /// Repository root → checked-out branch (`None` = detached).
+    pub branches: HashMap<PathBuf, Option<String>>,
+    /// History limits passed to `snapshot`.
+    pub snapshot_limits: Mutex<Vec<usize>>,
+    /// When set, every call fails as if git were missing.
+    pub missing: bool,
+}
+
+impl FakeGit {
+    /// A fake knowing one repository rooted at `root`, also reachable from
+    /// `root/sub`.
+    pub(crate) fn with_repository(root: &str) -> Self {
+        let root = PathBuf::from(root);
+        let mut git = Self::default();
+        git.roots.insert(root.clone(), root.clone());
+        git.roots.insert(root.join("sub"), root.clone());
+        git.branches.insert(root, Some("main".into()));
+        git
+    }
+
+    fn check(&self) -> Result<(), GitError> {
+        if self.missing {
+            Err(GitError::GitNotFound)
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl GitRepository for FakeGit {
+    fn resolve_root(&self, path: &Path) -> Result<PathBuf, GitError> {
+        self.check()?;
+        self.roots
+            .get(path)
+            .cloned()
+            .ok_or_else(|| GitError::NotARepository(path.to_owned()))
+    }
+
+    fn snapshot(&self, root: &Path, max_commits: usize) -> Result<RepositorySnapshot, GitError> {
+        self.check()?;
+        self.snapshot_limits.lock().unwrap().push(max_commits);
+        Ok(snapshot(root))
+    }
+
+    fn current_branch(&self, root: &Path) -> Result<Option<String>, GitError> {
+        self.check()?;
+        self.branches
+            .get(root)
+            .cloned()
+            .ok_or_else(|| GitError::NotARepository(root.to_owned()))
+    }
+
+    fn change_details(
+        &self,
+        _root: &Path,
+        target: &ChangeTarget,
+    ) -> Result<ChangeDetails, GitError> {
+        self.check()?;
+        Ok(ChangeDetails {
+            target: target.clone(),
+            short_id: String::new(),
+            subject: "subject".into(),
+            author: String::new(),
+            date: String::new(),
+            parent_count: 1,
+            files: vec![],
+        })
+    }
+
+    fn file_diff(
+        &self,
+        _root: &Path,
+        _target: &ChangeTarget,
+        path: &str,
+    ) -> Result<Vec<DiffLine>, GitError> {
+        self.check()?;
+        Ok(vec![DiffLine {
+            kind: cherry_git_domain::DiffLineKind::Hunk,
+            old_line: None,
+            new_line: None,
+            text: path.to_owned(),
+        }])
+    }
+}
+
+/// Fake recent-repositories store recording saves; loads and saves can be
+/// made to fail.
+#[derive(Default)]
+pub(crate) struct FakeRecentStore {
+    pub saved: Mutex<Option<RecentRepositories>>,
+    pub fail_load: bool,
+    pub fail_save: bool,
+}
+
+impl FakeRecentStore {
+    /// A store whose saved list is `paths`.
+    pub(crate) fn with(paths: &[&str]) -> Self {
+        Self {
+            saved: Mutex::new(Some(RecentRepositories::from_paths(
+                paths.iter().map(PathBuf::from),
+            ))),
+            ..Self::default()
+        }
+    }
+
+    /// The saved list, if any.
+    pub(crate) fn saved(&self) -> Option<RecentRepositories> {
+        self.saved.lock().unwrap().clone()
+    }
+}
+
+impl RecentRepositoriesStore for FakeRecentStore {
+    fn load(&self) -> Result<RecentRepositories, RecentRepositoriesStoreError> {
+        if self.fail_load {
+            return Err("unreadable".into());
+        }
+        Ok(self.saved().unwrap_or_default())
+    }
+
+    fn save(&self, recent: &RecentRepositories) -> Result<(), RecentRepositoriesStoreError> {
+        if self.fail_save {
+            return Err("disk full".into());
+        }
+        *self.saved.lock().unwrap() = Some(recent.clone());
+        Ok(())
+    }
+}

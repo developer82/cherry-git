@@ -1,9 +1,25 @@
 //! Settings dialog view model ⇄ Slint properties.
 
 use crate::ui::{
-    LanguageChoice as SlintLanguageChoice, MainWindow, ThemeChoice as SlintThemeChoice,
+    LanguageChoice as SlintLanguageChoice, MainWindow, StartupChoice as SlintStartupChoice,
+    ThemeChoice as SlintThemeChoice,
 };
-use crate::view_models::{LanguageChoice, SettingsViewModel, ThemeChoice};
+use crate::view_models::{LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice};
+
+fn startup_choice_to_slint(choice: StartupChoice) -> SlintStartupChoice {
+    match choice {
+        StartupChoice::WelcomeScreen => SlintStartupChoice::WelcomeScreen,
+        StartupChoice::LatestRepository => SlintStartupChoice::LatestRepository,
+    }
+}
+
+/// Converts a startup view picked in the UI into the view-model type.
+pub(crate) fn startup_choice_from_slint(choice: SlintStartupChoice) -> StartupChoice {
+    match choice {
+        SlintStartupChoice::WelcomeScreen => StartupChoice::WelcomeScreen,
+        SlintStartupChoice::LatestRepository => StartupChoice::LatestRepository,
+    }
+}
 
 fn theme_choice_to_slint(choice: ThemeChoice) -> SlintThemeChoice {
     match choice {
@@ -50,6 +66,7 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_settings_open(view_model.open);
     window.set_theme_choice(theme_choice_to_slint(view_model.theme));
     window.set_language_choice(language_choice_to_slint(view_model.language));
+    window.set_startup_choice(startup_choice_to_slint(view_model.startup));
 }
 
 #[cfg(test)]
@@ -61,6 +78,19 @@ mod tests {
         for choice in [ThemeChoice::System, ThemeChoice::Light, ThemeChoice::Dark] {
             assert_eq!(
                 theme_choice_from_slint(theme_choice_to_slint(choice)),
+                choice
+            );
+        }
+    }
+
+    #[test]
+    fn startup_choice_round_trips_through_slint() {
+        for choice in [
+            StartupChoice::WelcomeScreen,
+            StartupChoice::LatestRepository,
+        ] {
+            assert_eq!(
+                startup_choice_from_slint(startup_choice_to_slint(choice)),
                 choice
             );
         }

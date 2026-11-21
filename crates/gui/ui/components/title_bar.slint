@@ -101,7 +101,8 @@ export component TitleBar inherits Rectangle {
                         vertical-alignment: center;
                     }
 
-                    Text {
+                    // Without an open repository the title is just the app name.
+                    if root.repo-name != "": Text {
                         horizontal-alignment: Locale.text-start;
                         text: "—";
                         font-size: Theme.font-size-small;

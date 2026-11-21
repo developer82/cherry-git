@@ -6,10 +6,14 @@
 mod app;
 mod bindings;
 pub mod presenters;
+mod repository_controller;
+mod repository_worker;
 mod settings_writer;
+mod state;
 pub mod view_models;
 
-pub use app::{ActivationListener, ActivationSource, GuiError, run};
+pub use app::{ActivationListener, ActivationSource, GuiError, GuiServices, run};
+pub use repository_controller::RepositoryServices;
 pub use view_models::WindowFrame;
 
 // Generated Slint code. Kept private; exposed only through `bindings`.

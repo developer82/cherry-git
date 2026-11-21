@@ -24,8 +24,8 @@ The 38px bar at the top of the window contains, from left to right:
   the app.
 - **Menus** — File, Edit, View, Repository, Branch, Help. Currently labels
   that highlight on hover; they do not open menus yet.
-- **Window title** — "Cherry Git — *repository name*". The repository name is
-  currently a placeholder (`orbit-api`).
+- **Window title** — "Cherry Git — *repository name*" while a repository is
+  open, otherwise just "Cherry Git".
 - **Layout switcher** — choose the inspector layout: **A Tabs**,
   **B Stacked**, or **C Floating**. Click an option, or focus the control and
   use the Left/Right arrow keys. The choice is remembered for the session only.
@@ -44,13 +44,15 @@ other Mac apps.
 ### Toolbar
 
 The 50px bar under the title bar holds repository actions. The actions are
-**not implemented yet**: clicking them only writes a log entry.
+**not implemented yet**: clicking them only writes a log entry. Without an
+open repository the branch selector and the repository actions are disabled
+(dimmed, and reported as unavailable to screen readers).
 
-- **Branch selector** — shows the checked-out branch (currently the
-  placeholder `main`).
+- **Branch selector** — shows the checked-out branch of the open repository
+  (the abbreviated commit id when `HEAD` is detached).
 - **Fetch**, **Pull**, **Push** — Push shows a badge with the number of
-  unpushed commits (currently the placeholder `1`); the badge is hidden when
-  there is nothing to push.
+  commits the checked-out branch is ahead of its upstream; the badge is
+  hidden when there is nothing to push or no upstream.
 - **Branch** (create), **Merge**, **Rebase**.
 - **Stash**, **Pop**.
 - **Filter field** — "Filter commits, authors, SHAs". You can type in it, but
@@ -67,15 +69,14 @@ available to screen readers).
 
 ### Status bar
 
-The 26px bar at the bottom of the window summarizes the repository state.
-Repositories cannot be opened yet, so all values are placeholders.
+The 26px bar at the bottom of the window summarizes the state of the open
+repository. Without one, only the keyboard hints and agent status are shown.
 
-- **Branch** — the checked-out branch (currently `main`, matching the
-  toolbar).
+- **Branch** — the checked-out branch (matching the toolbar).
 - **Ahead / behind** — commits ahead of and behind the upstream branch, shown
   as `↑1 ↓0`.
-- **Changes** — number of changed files and how many are staged, e.g.
-  "3 changes · 2 staged".
+- **Changes** — number of changed files (including untracked files) and how
+  many are staged, e.g. "3 changes · 2 staged".
 - **Keyboard hints** — "⌘J terminal · ⌘I agent · ↑↓ navigate" on macOS, with
   Ctrl instead of ⌘ elsewhere. The shortcuts themselves are not wired yet. In
   narrow windows the hint is shortened with an ellipsis.
@@ -90,11 +91,11 @@ Between the toolbar and the status bar, the window has three parts, from
 left to right: the **sidebar**, the **main content** (with an optional
 **bottom panel**), and the **inspector**.
 
-Repositories cannot be opened yet: every part shows placeholder content
-from a sample repository (`orbit-api`), and its buttons, rows, and input
-areas are not functional yet. Only the Terminal / Agent toggles, the
-inspector tabs, the close buttons of the terminal and the agent, the
-layout switcher, and the pane splitters work.
+The sidebar, the history, and the commit details show the open
+[repository](#repositories). Without one, the [Welcome screen](#welcome-screen)
+replaces the main content and the inspector. The terminal scrollback and the
+agent chat are still placeholders, and most buttons in them are not
+functional yet.
 
 Pane widths adapt to the window: the sidebar is 244px wide (208px when the
 window is narrower than 1180px), and the inspector takes 35% of the window
@@ -131,17 +132,27 @@ Every border between panes in the body can be dragged to resize them:
 
 ### Sidebar
 
-- **Repository card** — initials tile, repository name, and path.
-- **Workspace** — **Changes** (with the number of changed files) and
-  **History** (the active view).
-- **Sections** — Branches, Remotes, Pull requests, Tags, Stashes,
-  Submodules, and Worktrees, each with an item count. Expanded sections list
-  their items with an icon for the kind of object (check mark for the
-  checked-out branch, branch, cloud, pull request, tag, …) and short details
-  such as `↑3 ↓1`, `merged`, or `#231`. Branches and Pull requests start
-  expanded; sections cannot be collapsed or expanded yet.
-- **Footer** — sync status ("Synced 2 min ago") and a settings (gear)
-  button that opens [Settings](#settings).
+- **Repository card** — initials tile, repository name, and path. Click it
+  (or focus it and press Space or Enter) to open the
+  [repository menu](#repository-menu). Without a repository it reads
+  "No repository · Open a repository to start"; while a repository is being
+  opened its path line reads "Opening…".
+- **Error note** — when a repository cannot be opened, a note under the card
+  says why (Git not found, folder not found, not a Git repository, or another
+  failure) with the folder path.
+- **Workspace** — **Changes** (with the number of changed files, hidden
+  when there are none) and **History** (the active view).
+- **Sections** — Branches, Remotes, Tags, Stashes, Submodules, and
+  Worktrees, each with an item count; sections with no items are not shown.
+  Expanded sections list their items with an icon for the kind of object
+  (check mark for the checked-out branch, branch, cloud, tag, …) and short
+  details: `↑ahead ↓behind` for branches with an upstream, the date for tags,
+  `{n}` for stashes, the recorded commit for submodules, and the branch for
+  worktrees. Branches start expanded; sections cannot be collapsed or
+  expanded yet. Pull requests need a hosting service and are not listed yet.
+- **Footer** — time since the repository last fetched ("Synced 5 min ago",
+  "Synced 3 hours ago", "Synced 2 days ago", or "Never synced"; based on
+  `FETCH_HEAD`) and a settings (gear) button that opens [Settings](#settings).
 
 The section list scrolls when it does not fit.
 
@@ -154,34 +165,47 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   branches split and merge. Ordinary commits are solid dots; merge commits
   and the uncommitted changes are rings. The uncommitted changes row has a
   dashed line to its parent.
-- **First row** — "Uncommitted changes · N files", in italics.
+- **First row** — "Uncommitted changes · N files", in italics, when the
+  working tree has changes.
 - **Reference badges** — branches, the checked-out branch (check mark),
   remote branches (cloud), and tags (tag icon, amber) next to the message.
 - **Author** — colored avatar with initials, then the name.
-- The selected commit (currently always the `main` merge commit) is
-  highlighted with an accent background and a bar on its left edge.
+- **Date** — the author date in local time (`YYYY-MM-DD HH:MM`).
+- Click a row to select it and show it in the [inspector](#inspector). When
+  a repository opens, the uncommitted changes are selected (or the
+  checked-out commit when there are none). The selection is highlighted with
+  an accent background and a bar on its left edge.
+- The history lists all local branches, remote branches, and tags, newest
+  first (topological order), up to 2,000 commits.
 - In narrow windows the Author column is hidden first, then the Date column.
 
 ### Bottom panel (terminal)
 
 Shown under the history while the Terminal toggle is on (220px high by
 default; [resizable](#resizable-panes)). It has
-tabs for the shell session ("zsh — orbit-api") and "Git output", plus new,
+tabs for the shell session ("zsh — *repository name*") and "Git output", plus new,
 clear, and close buttons; close turns the Terminal toggle off. Below the tabs
-are sample commands and output (successful lines in green) and a prompt.
-Typing commands is not supported yet.
+are sample commands and output (successful lines in green) and a prompt
+with the repository name and branch. The scrollback is a placeholder, and
+typing commands is not supported yet.
 
 ### Inspector
 
 The right-hand column shows the selected commit and the agent:
 
-- **Commit details** — the commit message, author, date, and SHA (marked
-  "merge" for merge commits); Explain, Review, Cherry-pick, Revert, and more
-  buttons; the list of changed files, each with a status letter (A added,
-  M modified, D deleted), path, and line counts, with totals; and the
-  unified diff of the first file (added lines green, deleted lines red, with
-  old and new line numbers). The file list scrolls when there are many
-  files; the diff scrolls in both directions.
+- **Commit details** — for the row selected in the history: the commit
+  message, author, date, and SHA (marked "merge" for merge commits), or
+  "Uncommitted changes" for the working tree; Explain, Review, Cherry-pick,
+  Revert, and more buttons (not functional yet); the list of changed files,
+  each with a status letter (A added, M modified or renamed, D deleted),
+  path, and line counts, with totals; and the unified diff of the selected
+  file (added lines green, deleted lines red, with old and new line numbers).
+  The first file is selected; click another file to show its diff. Commits
+  are compared with their first parent (so a merge shows what it brought
+  in); the uncommitted changes are compared with `HEAD` and include
+  untracked files. Binary files show no diff, and diffs longer than 5,000
+  lines are cut off. The file list scrolls when there are many files; the
+  diff scrolls in both directions.
 - **Agent** — a chat about the repository: the conversation (your messages
   on the right; the agent's answers with proposed git commands, a note, and
   a "Run in terminal" button), quick prompts (Explain this commit, Review
@@ -198,6 +222,54 @@ How the two are arranged depends on the layout chosen in the title bar:
 - **C Floating** — the column shows only commit details; the agent is a
   floating card (380px wide, up to 540px high) over the bottom-right corner
   of the history, above the terminal when it is open.
+
+## Repositories
+
+Cherry Git works with the Git client installed on the computer: it runs the
+`git` command for everything it reads, so Git must be installed and on the
+`PATH` (on macOS, the Xcode Command Line Tools `git` works). Reading never
+takes Git's index lock, never asks for credentials, and runs in the
+background, so the window stays responsive.
+
+### Repository menu
+
+Click the repository card at the top of the sidebar to open the menu:
+
+- **Recent repositories** — the repositories you opened, most recently used
+  first (up to 10), each with its checked-out branch. The open repository has
+  a check mark. Click one to open it; it moves to the top of the list.
+- **Open repository…** — shows the operating system's folder chooser
+  (starting next to the open repository). Pick the repository folder or any
+  folder inside it; the repository opens and is added to the top of the
+  recent list. Cancelling does nothing.
+- **Clone…** — shown but disabled; cloning is not available yet.
+
+Opening a repository replaces what the sidebar, history, inspector, toolbar,
+status bar, and window title show. If it fails, the current view stays and
+an [error note](#sidebar) explains why.
+
+The recent list is saved next to the settings file, in
+`recent_repositories.toml`. A missing or damaged list starts empty (a
+warning is logged). Repositories whose path is not valid UTF-8 are not saved
+in the list.
+
+### Welcome screen
+
+When no repository is open (always on the very first start), a centered
+"Welcome!" replaces the history, the terminal panel, and the inspector. The
+title bar, toolbar (with repository actions disabled), sidebar, and status
+bar stay, so you can open a repository from the repository menu.
+
+### On startup
+
+[Settings](#settings) → **Startup → On startup** chooses what Cherry Git
+shows when it starts:
+
+- **Welcome screen** (the default) — the Welcome screen.
+- **Latest repository** — reopens the most recently used repository. If
+  there is none, the Welcome screen shows; if it cannot be opened (for
+  example, its folder was moved or deleted), the Welcome screen shows with an
+  error note, and the repository stays in the recent list.
 
 ## Settings
 
@@ -223,6 +295,9 @@ scaling. Reopening while it fades out brings it straight back.
   opens the list). Each language is named in itself, so you can find your way
   back whatever language is active. The change applies immediately, without a
   restart, and is saved. See [Languages](#languages).
+- **Startup → On startup** — **Welcome screen** (the default) or **Latest
+  repository**. Saved immediately; used the next time Cherry Git starts. See
+  [On startup](#on-startup).
 
 Close the dialog with the close (×) button, the Escape key, or a click on the
 dimmed area outside the card. Changes are applied as you make them, so there
@@ -271,8 +346,8 @@ Not mirrored, on purpose:
   system puts them.
 - Code and machine text stay left to right: the diff, terminal output and
   prompt, proposed git commands, and file paths.
-- Repository content (commit messages, branch names, author names, dates in
-  the placeholder data) is shown as is; it is not translated.
+- Repository content (commit messages, branch names, author names, paths)
+  is shown as is; it is not translated.
 
 Limitations:
 
@@ -281,8 +356,8 @@ Limitations:
   fonts covering these scripts (for example Noto Sans Hebrew, Noto Sans CJK
   SC, Noto Sans Devanagari) if text shows as boxes.
 - Chinese is offered in Simplified characters only.
-- Dates and numbers are not yet localized (the history currently shows
-  placeholder data).
+- Dates and numbers are not yet localized (commit dates use
+  `YYYY-MM-DD HH:MM`).
 
 ## Saved settings
 
@@ -294,6 +369,8 @@ Preferences are remembered between sessions. Currently saved:
   [Settings](#settings) to follow the OS again.
 - **Language** — `en-US` (English, United States; the default), `es`
   (Spanish), `zh-CN` (Chinese, Simplified), `hi` (Hindi), `ru` (Russian), or `he` (Hebrew).
+- **Startup** — `welcome` (the Welcome screen; the default) or
+  `latest-repository`.
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:
@@ -308,6 +385,7 @@ pauses while writing. They are stored in a small, human-readable file:
 version = 1
 theme = "dark"
 language = "he"
+startup = "latest-repository"
 ```
 
 Behavior and limitations:
@@ -317,7 +395,7 @@ Behavior and limitations:
   logged) and replaces the file the next time a setting changes.
 - Unknown values (for example a theme name or language from a newer version)
   fall back to their default. Files saved before the language setting existed
-  load as English (US).
+  load as English (US); files without `startup` start on the Welcome screen.
 - If a setting cannot be saved (for example, the disk is full or read-only),
   a warning is logged; the app keeps working with the new setting for the
   current session. No message is shown in the UI yet.

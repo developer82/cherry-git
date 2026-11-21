@@ -85,6 +85,14 @@ export enum LanguageChoice {
     hebrew,
 }
 
+// What to show when the application starts, as picked in the settings.
+export enum StartupChoice {
+    // The Welcome screen, with no repository open.
+    welcome-screen,
+    // The most recently used repository.
+    latest-repository,
+}
+
 // Modal settings surface: dims the area it covers and centers a card on it.
 // Holds no logic; Rust applies and saves the chosen settings.
 //
@@ -104,15 +112,22 @@ export component SettingsDialog inherits Rectangle {
     // Currently active language choice.
     in property <LanguageChoice> language-choice;
 
+    // Currently active startup choice.
+    in property <StartupChoice> startup-choice;
+
     // Emitted when the user picks a theme.
     callback theme-selected(choice: ThemeChoice);
     // Emitted when the user picks a language.
     callback language-selected(choice: LanguageChoice);
+    // Emitted when the user picks what to show at startup.
+    callback startup-selected(choice: StartupChoice);
     // Emitted when the user asks to close the dialog.
     callback close();
 
     // Theme choices in segment order.
     private property <[ThemeChoice]> theme-choices: [ThemeChoice.system, ThemeChoice.light, ThemeChoice.dark];
+    // Startup choices in segment order.
+    private property <[StartupChoice]> startup-choices: [StartupChoice.welcome-screen, StartupChoice.latest-repository];
     // Language choices in list order.
     private property <[LanguageChoice]> language-choices: [
         LanguageChoice.english-us, LanguageChoice.spanish, LanguageChoice.chinese-simplified,
@@ -233,6 +248,25 @@ export component SettingsDialog inherits Rectangle {
                                 selected-index: root.theme-choice == ThemeChoice.system ? 0
                                     : root.theme-choice == ThemeChoice.light ? 1 : 2;
                                 selected(index) => { root.theme-selected(root.theme-choices[index]); }
+                            }
+                        }
+                    }
+
+                    SettingsSection {
+                        title: @tr("STARTUP");
+
+                        SettingRow {
+                            title: @tr("On startup");
+                            caption: @tr("What Cherry Git shows when it opens.");
+
+                            SegmentedControl {
+                                label: @tr("On startup");
+                                items: [
+                                    { label: @tr("Welcome screen"), description: @tr("Start with the Welcome screen") },
+                                    { label: @tr("Latest repository"), description: @tr("Reopen the most recently used repository") },
+                                ];
+                                selected-index: root.startup-choice == StartupChoice.welcome-screen ? 0 : 1;
+                                selected(index) => { root.startup-selected(root.startup-choices[index]); }
                             }
                         }
                     }

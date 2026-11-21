@@ -1,0 +1,800 @@
+//! Parsers for the machine-readable output of the git commands used by
+//! [`super::GitCli`]. Pure functions over bytes or text, so every format is
+//! unit-tested without running git.
+
+use std::collections::HashMap;
+use std::path::PathBuf;
+
+use cherry_git_domain::{
+    AheadBehind, ChangeKind, Commit, DiffLine, DiffLineKind, FileChange, Head, LocalBranch,
+    RemoteBranch, Stash, Tag, UpstreamState, WorkingTreeStatus, Worktree,
+};
+
+/// Field separator used in `--format` strings (`%x1f` / `%1f`).
+pub(crate) const FIELD_SEPARATOR: char = '\u{1f}';
+
+/// Most diff lines kept for one file; longer diffs are cut off.
+pub(crate) const MAX_DIFF_LINES: usize = 5000;
+
+/// A parse failure: what was wrong with the output.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct ParseError(pub String);
+
+impl ParseError {
+    fn new(detail: impl Into<String>) -> Self {
+        Self(detail.into())
+    }
+}
+
+/// Splits `-z` output into its NUL-terminated records (no empty trailer).
+fn nul_records(output: &str) -> impl Iterator<Item = &str> {
+    output.split('\0').filter(|record| !record.is_empty())
+}
+
+// ── status ───────────────────────────────────────────────────────────────
+
+/// Result of `git status --porcelain=v2 --branch -z`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Status {
+    pub head: Head,
+    pub head_commit: Option<String>,
+    pub upstream: Option<AheadBehind>,
+    pub working_tree: WorkingTreeStatus,
+}
+
+/// Parses `git status --porcelain=v2 --branch -z` output.
+pub(crate) fn parse_status(output: &str) -> Result<Status, ParseError> {
+    let mut oid = None;
+    let mut branch = None;
+    let mut upstream = None;
+    let mut has_upstream = false;
+    let mut working_tree = WorkingTreeStatus::default();
+
+    let mut records = nul_records(output);
+    while let Some(record) = records.next() {
+        if let Some(header) = record.strip_prefix("# ") {
+            let (key, value) = header.split_once(' ').unwrap_or((header, ""));
+            match key {
+                "branch.oid" => oid = Some(value.to_owned()),
+                "branch.head" => branch = Some(value.to_owned()),
+                "branch.upstream" => has_upstream = true,
+                "branch.ab" => upstream = Some(parse_ahead_behind(value)?),
+                _ => {}
+            }
+            continue;
+        }
+        let (kind, rest) = record.split_once(' ').unwrap_or((record, ""));
+        match kind {
+            "1" | "2" => {
+                working_tree.changed += 1;
+                if !rest.starts_with('.') {
+                    working_tree.staged += 1;
+                }
+                if kind == "2" {
+                    // Renames are followed by a record with the original path.
+                    records.next();
+                }
+            }
+            "u" | "?" => working_tree.changed += 1,
+            _ => {}
+        }
+    }
+
+    let branch = branch.ok_or_else(|| ParseError::new("missing branch.head"))?;
+    let oid = oid.ok_or_else(|| ParseError::new("missing branch.oid"))?;
+    let head_commit = (oid != "(initial)").then_some(oid);
+    let head = match (branch.as_str(), &head_commit) {
+        ("(detached)", Some(commit)) => Head::Detached(commit.clone()),
+        ("(detached)", None) => return Err(ParseError::new("detached HEAD without a commit")),
+        (_, None) => Head::Unborn(branch),
+        (_, Some(_)) => Head::Branch(branch),
+    };
+    // `branch.ab` is missing when the upstream is gone.
+    let upstream = if has_upstream { upstream } else { None };
+    Ok(Status {
+        head,
+        head_commit,
+        upstream,
+        working_tree,
+    })
+}
+
+/// Parses `+A -B`.
+fn parse_ahead_behind(value: &str) -> Result<AheadBehind, ParseError> {
+    let mut parts = value.split_whitespace();
+    let ahead = parts
+        .next()
+        .and_then(|part| part.strip_prefix('+'))
+        .and_then(|count| count.parse().ok());
+    let behind = parts
+        .next()
+        .and_then(|part| part.strip_prefix('-'))
+        .and_then(|count| count.parse().ok());
+    match (ahead, behind) {
+        (Some(ahead), Some(behind)) => Ok(AheadBehind { ahead, behind }),
+        _ => Err(ParseError::new(format!("bad branch.ab value {value:?}"))),
+    }
+}
+
+// ── refs ─────────────────────────────────────────────────────────────────
+
+/// `--format` for [`parse_refs`]: refname, objectname, peeled objectname,
+/// upstream, upstream tracking state, creator date.
+pub(crate) const REFS_FORMAT: &str = "%(refname)%1f%(objectname)%1f%(*objectname)%1f%(upstream)%1f%(upstream:track)%1f%(creatordate:short)";
+
+/// Branches and tags from `git for-each-ref`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct Refs {
+    pub local: Vec<LocalBranch>,
+    pub remote: Vec<RemoteBranch>,
+    pub tags: Vec<Tag>,
+}
+
+/// Parses `git for-each-ref --format=REFS_FORMAT refs/heads refs/remotes
+/// refs/tags`. Remote `HEAD` aliases are skipped; tags are sorted newest
+/// first.
+pub(crate) fn parse_refs(output: &str) -> Result<Refs, ParseError> {
+    let mut refs = Refs::default();
+    for line in output.lines().filter(|line| !line.is_empty()) {
+        let fields: Vec<&str> = line.split(FIELD_SEPARATOR).collect();
+        let [refname, object, peeled, upstream, track, date] = fields[..] else {
+            return Err(ParseError::new(format!("bad ref line {line:?}")));
+        };
+        if let Some(name) = refname.strip_prefix("refs/heads/") {
+            refs.local.push(LocalBranch {
+                name: name.to_owned(),
+                tip: object.to_owned(),
+                upstream: upstream_state(upstream, track),
+            });
+        } else if let Some(name) = refname.strip_prefix("refs/remotes/") {
+            if !name.ends_with("/HEAD") {
+                refs.remote.push(RemoteBranch {
+                    name: name.to_owned(),
+                    tip: object.to_owned(),
+                });
+            }
+        } else if let Some(name) = refname.strip_prefix("refs/tags/") {
+            let target = if peeled.is_empty() { object } else { peeled };
+            refs.tags.push(Tag {
+                name: name.to_owned(),
+                target: target.to_owned(),
+                date: date.to_owned(),
+            });
+        }
+    }
+    refs.tags
+        .sort_by(|a, b| b.date.cmp(&a.date).then_with(|| a.name.cmp(&b.name)));
+    Ok(refs)
+}
+
+/// Upstream state from `%(upstream)` and `%(upstream:track)` (e.g.
+/// `[ahead 1, behind 2]`, `[gone]`, or empty when in sync).
+fn upstream_state(upstream: &str, track: &str) -> UpstreamState {
+    if upstream.is_empty() {
+        return UpstreamState::None;
+    }
+    let track = track.trim_start_matches('[').trim_end_matches(']');
+    if track == "gone" {
+        return UpstreamState::Gone;
+    }
+    let mut counts = AheadBehind::default();
+    for part in track.split(", ") {
+        if let Some((word, count)) = part.split_once(' ') {
+            let count = count.parse().unwrap_or(0);
+            match word {
+                "ahead" => counts.ahead = count,
+                "behind" => counts.behind = count,
+                _ => {}
+            }
+        }
+    }
+    UpstreamState::Tracking(counts)
+}
+
+// ── log ──────────────────────────────────────────────────────────────────
+
+/// `--format` for [`parse_log`] (with `-z`): full id, short id, parents,
+/// author, author date, subject.
+pub(crate) const LOG_FORMAT: &str = "--format=%H%x1f%h%x1f%P%x1f%an%x1f%ad%x1f%s";
+
+/// `--date` option producing the `YYYY-MM-DD HH:MM` local dates.
+pub(crate) const LOG_DATE: &str = "--date=format-local:%Y-%m-%d %H:%M";
+
+/// Parses `git log -z LOG_FORMAT` output.
+pub(crate) fn parse_log(output: &str) -> Result<Vec<Commit>, ParseError> {
+    nul_records(output)
+        .map(|record| {
+            // Records after the first start with the newline git puts
+            // between entries in some versions.
+            let record = record.trim_start_matches('\n');
+            let fields: Vec<&str> = record.splitn(6, FIELD_SEPARATOR).collect();
+            let [id, short_id, parents, author, date, subject] = fields[..] else {
+                return Err(ParseError::new(format!("bad log record {record:?}")));
+            };
+            Ok(Commit {
+                id: id.to_owned(),
+                short_id: short_id.to_owned(),
+                parents: parents.split_whitespace().map(str::to_owned).collect(),
+                author: author.to_owned(),
+                date: date.to_owned(),
+                subject: subject.trim_end_matches('\n').to_owned(),
+            })
+        })
+        .collect()
+}
+
+// ── stash, submodules, worktrees ─────────────────────────────────────────
+
+/// Parses `git stash list -z --format=%s`: one message per entry, newest
+/// first.
+pub(crate) fn parse_stashes(output: &str) -> Vec<Stash> {
+    nul_records(output)
+        .zip(0..)
+        .map(|(message, index)| Stash {
+            index,
+            message: message.trim_matches('\n').to_owned(),
+        })
+        .collect()
+}
+
+/// Parses `git config -z --get-regexp ^submodule\..*\.path$` output into
+/// submodule paths (records are `key\nvalue`).
+pub(crate) fn parse_submodule_paths(output: &str) -> Vec<String> {
+    nul_records(output)
+        .filter_map(|record| record.split_once('\n').map(|(_, path)| path.to_owned()))
+        .collect()
+}
+
+/// Parses `git ls-files --stage -z` output, keeping gitlinks (mode 160000)
+/// as `(path, commit)`.
+pub(crate) fn parse_gitlinks(output: &str) -> HashMap<String, String> {
+    nul_records(output)
+        .filter_map(|record| {
+            let (info, path) = record.split_once('\t')?;
+            let mut parts = info.split(' ');
+            let mode = parts.next()?;
+            let object = parts.next()?;
+            (mode == "160000").then(|| (path.to_owned(), object.to_owned()))
+        })
+        .collect()
+}
+
+/// Parses `git worktree list --porcelain`, skipping the first (main)
+/// worktree and bare entries.
+pub(crate) fn parse_worktrees(output: &str) -> Vec<Worktree> {
+    let mut worktrees = Vec::new();
+    for block in output.split("\n\n").skip(1) {
+        let mut path = None;
+        let mut branch = None;
+        let mut bare = false;
+        for line in block.lines() {
+            if let Some(value) = line.strip_prefix("worktree ") {
+                path = Some(PathBuf::from(value));
+            } else if let Some(value) = line.strip_prefix("branch ") {
+                branch = Some(
+                    value
+                        .strip_prefix("refs/heads/")
+                        .unwrap_or(value)
+                        .to_owned(),
+                );
+            } else if line == "bare" {
+                bare = true;
+            }
+        }
+        if let (Some(path), false) = (path, bare) {
+            worktrees.push(Worktree { path, branch });
+        }
+    }
+    worktrees
+}
+
+// ── changed files ────────────────────────────────────────────────────────
+
+/// Parses `git diff --name-status -z` (also `diff-tree`) output into
+/// changed files with zero line counts, in git's order.
+pub(crate) fn parse_name_status(output: &str) -> Result<Vec<FileChange>, ParseError> {
+    let mut files = Vec::new();
+    let mut records = nul_records(output);
+    while let Some(status) = records.next() {
+        let letter = status
+            .chars()
+            .next()
+            .ok_or_else(|| ParseError::new("empty status"))?;
+        let mut path = || {
+            records
+                .next()
+                .map(str::to_owned)
+                .ok_or_else(|| ParseError::new(format!("missing path after {status:?}")))
+        };
+        let (kind, old_path, path) = match letter {
+            'A' => (ChangeKind::Added, None, path()?),
+            'D' => (ChangeKind::Deleted, None, path()?),
+            'R' => {
+                let old = path()?;
+                (ChangeKind::Renamed, Some(old), path()?)
+            }
+            'C' => {
+                // A copy: the new file is an addition.
+                let _source = path()?;
+                (ChangeKind::Added, None, path()?)
+            }
+            _ => (ChangeKind::Modified, None, path()?),
+        };
+        files.push(FileChange {
+            path,
+            old_path,
+            kind,
+            additions: 0,
+            deletions: 0,
+        });
+    }
+    Ok(files)
+}
+
+/// Parses `git diff --numstat -z` output into `path → (additions,
+/// deletions)`. Binary files count as zero lines. Renames are keyed by the
+/// new path.
+pub(crate) fn parse_numstat(output: &str) -> HashMap<String, (u32, u32)> {
+    let mut stats = HashMap::new();
+    let mut records = nul_records(output);
+    while let Some(record) = records.next() {
+        let mut fields = record.splitn(3, '\t');
+        let additions = fields.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+        let deletions = fields.next().and_then(|n| n.parse().ok()).unwrap_or(0);
+        let path = match fields.next() {
+            Some("") => {
+                // Rename: old and new path follow as separate records.
+                records.next();
+                records.next()
+            }
+            other => other,
+        };
+        if let Some(path) = path {
+            stats.insert(path.to_owned(), (additions, deletions));
+        }
+    }
+    stats
+}
+
+/// Fills line counts from `numstat` into `files`.
+pub(crate) fn apply_numstat(files: &mut [FileChange], stats: &HashMap<String, (u32, u32)>) {
+    for file in files {
+        if let Some(&(additions, deletions)) = stats.get(&file.path) {
+            file.additions = additions;
+            file.deletions = deletions;
+        }
+    }
+}
+
+// ── diff ─────────────────────────────────────────────────────────────────
+
+/// Parses unified diff output of a single file into lines, starting at the
+/// first hunk. Binary diffs give no lines. At most [`MAX_DIFF_LINES`] lines
+/// are kept.
+pub(crate) fn parse_unified_diff(output: &str) -> Vec<DiffLine> {
+    let mut lines = Vec::new();
+    let mut old_line = 0u32;
+    let mut new_line = 0u32;
+    let mut in_hunk = false;
+    for line in output.lines() {
+        if lines.len() == MAX_DIFF_LINES {
+            break;
+        }
+        if line.starts_with("@@") {
+            in_hunk = true;
+            let (old_start, new_start) = hunk_starts(line);
+            old_line = old_start;
+            new_line = new_start;
+            lines.push(diff_line(DiffLineKind::Hunk, None, None, line));
+            continue;
+        }
+        if line.starts_with("diff --git ") {
+            in_hunk = false;
+        }
+        if !in_hunk {
+            continue;
+        }
+        if let Some(text) = line.strip_prefix('+') {
+            lines.push(diff_line(DiffLineKind::Added, None, Some(new_line), text));
+            new_line += 1;
+        } else if let Some(text) = line.strip_prefix('-') {
+            lines.push(diff_line(DiffLineKind::Deleted, Some(old_line), None, text));
+            old_line += 1;
+        } else if let Some(text) = line.strip_prefix(' ').or((line.is_empty()).then_some("")) {
+            lines.push(diff_line(
+                DiffLineKind::Context,
+                Some(old_line),
+                Some(new_line),
+                text,
+            ));
+            old_line += 1;
+            new_line += 1;
+        }
+        // `\ No newline at end of file` and anything else is skipped.
+    }
+    lines
+}
+
+/// Diff lines showing `content` as an entirely new file (for untracked
+/// files, which git has no diff for). Binary content gives no lines.
+pub(crate) fn added_file_diff(content: &[u8]) -> Vec<DiffLine> {
+    if is_binary(content) {
+        return Vec::new();
+    }
+    let text = String::from_utf8_lossy(content);
+    let count = text.lines().count();
+    let mut lines = Vec::with_capacity(count.min(MAX_DIFF_LINES) + 1);
+    lines.push(diff_line(
+        DiffLineKind::Hunk,
+        None,
+        None,
+        &format!("@@ -0,0 +1,{count} @@"),
+    ));
+    lines.extend(
+        text.lines()
+            .zip(1..)
+            .take(MAX_DIFF_LINES - 1)
+            .map(|(line, number)| diff_line(DiffLineKind::Added, None, Some(number), line)),
+    );
+    lines
+}
+
+/// Number of lines in `content` (0 for binary content).
+pub(crate) fn line_count(content: &[u8]) -> u32 {
+    if is_binary(content) {
+        0
+    } else {
+        u32::try_from(String::from_utf8_lossy(content).lines().count()).unwrap_or(u32::MAX)
+    }
+}
+
+/// git's heuristic: a NUL byte in the first 8000 bytes means binary.
+fn is_binary(content: &[u8]) -> bool {
+    content.iter().take(8000).any(|&byte| byte == 0)
+}
+
+fn diff_line(
+    kind: DiffLineKind,
+    old_line: Option<u32>,
+    new_line: Option<u32>,
+    text: &str,
+) -> DiffLine {
+    DiffLine {
+        kind,
+        old_line,
+        new_line,
+        text: text.to_owned(),
+    }
+}
+
+/// Start line numbers from a hunk header `@@ -a,b +c,d @@`.
+fn hunk_starts(header: &str) -> (u32, u32) {
+    let mut old_start = 0;
+    let mut new_start = 0;
+    for part in header.split_whitespace() {
+        let start = |range: &str| {
+            range
+                .split(',')
+                .next()
+                .and_then(|number| number.parse().ok())
+                .unwrap_or(0)
+        };
+        if let Some(range) = part.strip_prefix('-') {
+            old_start = start(range);
+        } else if let Some(range) = part.strip_prefix('+') {
+            new_start = start(range);
+        }
+    }
+    (old_start, new_start)
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    // ── status ──
+
+    #[test]
+    fn status_reads_branch_upstream_and_counts() {
+        let output = "# branch.oid 1234\0# branch.head main\0# branch.upstream origin/main\0\
+                      # branch.ab +2 -1\0\
+                      1 M. N... 100644 100644 100644 a b src/a.rs\0\
+                      1 .M N... 100644 100644 100644 a b src/b.rs\0\
+                      2 R. N... 100644 100644 100644 a b R100 new.rs\0old.rs\0\
+                      u UU N... 1 2 3 4 a b c conflict.rs\0\
+                      ? untracked.txt\0! ignored.txt\0";
+        let status = parse_status(output).unwrap();
+        assert_eq!(status.head, Head::Branch("main".into()));
+        assert_eq!(status.head_commit.as_deref(), Some("1234"));
+        assert_eq!(
+            status.upstream,
+            Some(AheadBehind {
+                ahead: 2,
+                behind: 1
+            })
+        );
+        assert_eq!(
+            status.working_tree,
+            WorkingTreeStatus {
+                changed: 5,
+                staged: 2
+            }
+        );
+    }
+
+    #[test]
+    fn status_detects_detached_head() {
+        let status = parse_status("# branch.oid abcd\0# branch.head (detached)\0").unwrap();
+        assert_eq!(status.head, Head::Detached("abcd".into()));
+        assert_eq!(status.upstream, None);
+        assert!(status.working_tree.is_clean());
+    }
+
+    #[test]
+    fn status_detects_unborn_branch() {
+        let status = parse_status("# branch.oid (initial)\0# branch.head trunk\0").unwrap();
+        assert_eq!(status.head, Head::Unborn("trunk".into()));
+        assert_eq!(status.head_commit, None);
+    }
+
+    #[test]
+    fn status_without_ahead_behind_has_no_upstream_counts() {
+        let output = "# branch.oid 1\0# branch.head main\0# branch.upstream origin/main\0";
+        assert_eq!(parse_status(output).unwrap().upstream, None);
+    }
+
+    #[test]
+    fn status_rejects_incomplete_output() {
+        assert!(parse_status("").is_err());
+        assert!(parse_status("# branch.head main\0").is_err());
+        assert!(parse_status("# branch.oid (initial)\0# branch.head (detached)\0").is_err());
+        assert!(parse_status("# branch.oid 1\0# branch.head m\0# branch.ab x y\0").is_err());
+    }
+
+    // ── refs ──
+
+    fn ref_line(fields: [&str; 6]) -> String {
+        fields.join("\u{1f}")
+    }
+
+    #[test]
+    fn refs_split_into_local_remote_and_tags() {
+        let output = [
+            ref_line([
+                "refs/heads/main",
+                "c1",
+                "",
+                "refs/remotes/origin/main",
+                "[ahead 1, behind 2]",
+                "2026-01-01",
+            ]),
+            ref_line([
+                "refs/heads/old",
+                "c2",
+                "",
+                "refs/remotes/origin/old",
+                "[gone]",
+                "",
+            ]),
+            ref_line([
+                "refs/heads/synced",
+                "c3",
+                "",
+                "refs/remotes/origin/synced",
+                "",
+                "",
+            ]),
+            ref_line(["refs/heads/local", "c4", "", "", "", ""]),
+            ref_line(["refs/remotes/origin/HEAD", "c1", "", "", "", ""]),
+            ref_line(["refs/remotes/origin/main", "c1", "", "", "", ""]),
+            ref_line(["refs/tags/v1", "c5", "", "", "", "2025-01-01"]),
+            ref_line(["refs/tags/v2", "t6", "c6", "", "", "2026-02-02"]),
+            ref_line(["refs/notes/x", "c7", "", "", "", ""]),
+        ]
+        .join("\n");
+        let refs = parse_refs(&output).unwrap();
+        let upstreams: Vec<_> = refs.local.iter().map(|b| b.upstream).collect();
+        assert_eq!(
+            upstreams,
+            [
+                UpstreamState::Tracking(AheadBehind {
+                    ahead: 1,
+                    behind: 2
+                }),
+                UpstreamState::Gone,
+                UpstreamState::Tracking(AheadBehind::default()),
+                UpstreamState::None,
+            ]
+        );
+        assert_eq!(refs.local[0].tip, "c1");
+        assert_eq!(
+            refs.remote,
+            [RemoteBranch {
+                name: "origin/main".into(),
+                tip: "c1".into()
+            }]
+        );
+        let tags: Vec<_> = refs
+            .tags
+            .iter()
+            .map(|tag| (tag.name.as_str(), tag.target.as_str()))
+            .collect();
+        assert_eq!(tags, [("v2", "c6"), ("v1", "c5")]);
+    }
+
+    #[test]
+    fn refs_reject_malformed_lines() {
+        assert!(parse_refs("refs/heads/main").is_err());
+        assert_eq!(parse_refs("").unwrap(), Refs::default());
+    }
+
+    // ── log ──
+
+    #[test]
+    fn log_reads_commits_and_parents() {
+        let output = "aaaa\u{1f}aa\u{1f}bbbb cccc\u{1f}Ann Lee\u{1f}2026-11-21 10:00\u{1f}Merge x\0\
+                      \nbbbb\u{1f}bb\u{1f}\u{1f}Bo\u{1f}2026-11-20 09:00\u{1f}Root \u{1f} odd\n\0";
+        let commits = parse_log(output).unwrap();
+        assert_eq!(commits.len(), 2);
+        assert_eq!(commits[0].parents, ["bbbb", "cccc"]);
+        assert_eq!(commits[0].author, "Ann Lee");
+        assert_eq!(commits[0].date, "2026-11-21 10:00");
+        assert!(commits[1].parents.is_empty());
+        assert_eq!(commits[1].subject, "Root \u{1f} odd");
+    }
+
+    #[test]
+    fn log_rejects_short_records_and_accepts_empty_output() {
+        assert!(parse_log("aaaa\u{1f}aa\0").is_err());
+        assert_eq!(parse_log("").unwrap(), []);
+    }
+
+    // ── stash, submodules, worktrees ──
+
+    #[test]
+    fn stashes_are_numbered_newest_first() {
+        let stashes = parse_stashes("WIP on main: a\0On dev: b\0");
+        assert_eq!(
+            stashes,
+            [
+                Stash {
+                    index: 0,
+                    message: "WIP on main: a".into()
+                },
+                Stash {
+                    index: 1,
+                    message: "On dev: b".into()
+                }
+            ]
+        );
+    }
+
+    #[test]
+    fn submodule_paths_and_gitlinks() {
+        assert_eq!(
+            parse_submodule_paths("submodule.lib.path\nvendor/lib\0submodule.x.path\ndocs\0"),
+            ["vendor/lib", "docs"]
+        );
+        let links = parse_gitlinks("100644 aaa 0\tsrc/main.rs\x00160000 bbb 0\tvendor/lib\0");
+        assert_eq!(links.len(), 1);
+        assert_eq!(links["vendor/lib"], "bbb");
+    }
+
+    #[test]
+    fn worktrees_skip_main_and_bare_entries() {
+        let output = "worktree /repo\nHEAD 1\nbranch refs/heads/main\n\n\
+                      worktree /repo-hotfix\nHEAD 2\nbranch refs/heads/hotfix\n\n\
+                      worktree /repo-detached\nHEAD 3\ndetached\n\n\
+                      worktree /bare\nbare\n";
+        assert_eq!(
+            parse_worktrees(output),
+            [
+                Worktree {
+                    path: "/repo-hotfix".into(),
+                    branch: Some("hotfix".into())
+                },
+                Worktree {
+                    path: "/repo-detached".into(),
+                    branch: None
+                }
+            ]
+        );
+    }
+
+    // ── changed files ──
+
+    #[test]
+    fn name_status_and_numstat_combine() {
+        let mut files = parse_name_status(
+            "M\0src/a.rs\0A\0new.txt\0D\0gone.txt\0R087\0old.rs\0renamed.rs\0C100\0x\0copy\0T\0link\0",
+        )
+        .unwrap();
+        let stats = parse_numstat(
+            "3\t1\tsrc/a.rs\0-\t-\tnew.txt\0\
+             0\t4\tgone.txt\x002\t2\t\0old.rs\0renamed.rs\0",
+        );
+        apply_numstat(&mut files, &stats);
+        let summary: Vec<_> = files
+            .iter()
+            .map(|f| (f.path.as_str(), f.kind, f.additions, f.deletions))
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                ("src/a.rs", ChangeKind::Modified, 3, 1),
+                ("new.txt", ChangeKind::Added, 0, 0),
+                ("gone.txt", ChangeKind::Deleted, 0, 4),
+                ("renamed.rs", ChangeKind::Renamed, 2, 2),
+                ("copy", ChangeKind::Added, 0, 0),
+                ("link", ChangeKind::Modified, 0, 0),
+            ]
+        );
+        assert_eq!(files[3].old_path.as_deref(), Some("old.rs"));
+    }
+
+    #[test]
+    fn name_status_rejects_missing_paths() {
+        assert!(parse_name_status("M\0").is_err());
+        assert!(parse_name_status("R100\0old\0").is_err());
+        assert_eq!(parse_name_status("").unwrap(), []);
+    }
+
+    // ── diff ──
+
+    #[test]
+    fn unified_diff_numbers_lines() {
+        let output = "diff --git a/f b/f\nindex 1..2 100644\n--- a/f\n+++ b/f\n\
+                      @@ -10,3 +10,3 @@ fn x()\n ctx\n-old\n+new\n\n\\ No newline at end of file\n";
+        let lines = parse_unified_diff(output);
+        let summary: Vec<_> = lines
+            .iter()
+            .map(|l| (l.kind, l.old_line, l.new_line, l.text.as_str()))
+            .collect();
+        assert_eq!(
+            summary,
+            [
+                (DiffLineKind::Hunk, None, None, "@@ -10,3 +10,3 @@ fn x()"),
+                (DiffLineKind::Context, Some(10), Some(10), "ctx"),
+                (DiffLineKind::Deleted, Some(11), None, "old"),
+                (DiffLineKind::Added, None, Some(11), "new"),
+                (DiffLineKind::Context, Some(12), Some(12), ""),
+            ]
+        );
+    }
+
+    #[test]
+    fn binary_or_empty_diff_has_no_lines() {
+        assert!(
+            parse_unified_diff("diff --git a/x b/x\nBinary files a/x and b/x differ\n").is_empty()
+        );
+        assert!(parse_unified_diff("").is_empty());
+    }
+
+    #[test]
+    fn long_diffs_are_cut_off() {
+        let output = format!("@@ -1 +1 @@\n{}", "+x\n".repeat(MAX_DIFF_LINES * 2));
+        assert_eq!(parse_unified_diff(&output).len(), MAX_DIFF_LINES);
+    }
+
+    #[test]
+    fn hunk_header_without_counts() {
+        assert_eq!(hunk_starts("@@ -0,0 +1 @@"), (0, 1));
+        assert_eq!(hunk_starts("@@ junk @@"), (0, 0));
+    }
+
+    #[test]
+    fn untracked_file_shows_as_all_added() {
+        let lines = added_file_diff(b"one\ntwo\n");
+        assert_eq!(lines.len(), 3);
+        assert_eq!(lines[0].text, "@@ -0,0 +1,2 @@");
+        assert_eq!(lines[2].new_line, Some(2));
+        assert_eq!(lines[2].kind, DiffLineKind::Added);
+        assert_eq!(line_count(b"one\ntwo\n"), 2);
+    }
+
+    #[test]
+    fn binary_untracked_file_has_no_lines() {
+        assert!(added_file_diff(b"a\0b").is_empty());
+        assert_eq!(line_count(b"a\0b"), 0);
+    }
+}

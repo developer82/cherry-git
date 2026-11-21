@@ -1,0 +1,419 @@
+//! Integration tests for `GitCli` against real repositories created with the
+//! installed git in temporary directories.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use cherry_git_application::{GitError, GitRepository};
+use cherry_git_domain::{ChangeKind, ChangeTarget, DiffLineKind, Head, UpstreamState};
+use cherry_git_infrastructure::GitCli;
+use tempfile::TempDir;
+
+/// Runs git in `dir` with a fixed identity and no user/system config;
+/// returns trimmed standard output.
+fn git(dir: &Path, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(["-c", "protocol.file.allow=always"])
+        .args(args)
+        .env("GIT_CONFIG_GLOBAL", null_device())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_AUTHOR_NAME", "Ann Lee")
+        .env("GIT_AUTHOR_EMAIL", "ann@example.com")
+        .env("GIT_COMMITTER_NAME", "Ann Lee")
+        .env("GIT_COMMITTER_EMAIL", "ann@example.com")
+        .env("GIT_AUTHOR_DATE", "2026-01-02T03:04:05")
+        .env("GIT_COMMITTER_DATE", "2026-01-02T03:04:05")
+        .output()
+        .expect("git runs");
+    assert!(
+        output.status.success(),
+        "git {args:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+fn null_device() -> &'static str {
+    if cfg!(windows) { "NUL" } else { "/dev/null" }
+}
+
+fn write(dir: &Path, name: &str, content: &str) {
+    let path = dir.join(name);
+    fs::create_dir_all(path.parent().unwrap()).unwrap();
+    fs::write(path, content).unwrap();
+}
+
+fn commit_all(dir: &Path, message: &str) -> String {
+    git(dir, &["add", "-A"]);
+    git(dir, &["commit", "-q", "-m", message]);
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+fn init(dir: &Path) {
+    git(dir, &["init", "-q", "-b", "main"]);
+}
+
+/// Canonical form of a temporary directory (macOS `/var` is a symlink, and
+/// git reports the resolved path).
+fn canonical(dir: &TempDir) -> PathBuf {
+    fs::canonicalize(dir.path()).unwrap()
+}
+
+/// Repository history:
+///
+/// ```text
+/// *   merge (main)            Merge branch 'feature'
+/// |\
+/// | * feature (feature)       Add b
+/// * | second                  Change a
+/// |/
+/// * first (tag v1)            Add a
+/// ```
+///
+/// plus one stash, a staged new file `d.txt`, and an untracked `c.txt`.
+struct Fixture {
+    _dir: TempDir,
+    root: PathBuf,
+    first: String,
+    second: String,
+    feature: String,
+    merge: String,
+}
+
+fn fixture() -> Fixture {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    write(&root, "a.txt", "one\n");
+    let first = commit_all(&root, "Add a");
+    git(&root, &["tag", "-a", "v1", "-m", "Version 1"]);
+    git(&root, &["switch", "-q", "-c", "feature"]);
+    write(&root, "b.txt", "bee\n");
+    let feature = commit_all(&root, "Add b");
+    git(&root, &["switch", "-q", "main"]);
+    write(&root, "a.txt", "one\ntwo\n");
+    let second = commit_all(&root, "Change a");
+    git(
+        &root,
+        &[
+            "merge",
+            "-q",
+            "--no-ff",
+            "feature",
+            "-m",
+            "Merge branch 'feature'",
+        ],
+    );
+    let merge = git(&root, &["rev-parse", "HEAD"]);
+    write(&root, "a.txt", "stashed\n");
+    git(&root, &["stash", "push", "-q", "-m", "wip"]);
+    write(&root, "d.txt", "staged\n");
+    git(&root, &["add", "d.txt"]);
+    write(&root, "c.txt", "x\ny\nz\n");
+    Fixture {
+        _dir: dir,
+        root,
+        first,
+        second,
+        feature,
+        merge,
+    }
+}
+
+#[test]
+fn resolves_root_from_a_subfolder() {
+    let fixture = fixture();
+    fs::create_dir_all(fixture.root.join("sub")).unwrap();
+    let root = GitCli::new()
+        .resolve_root(&fixture.root.join("sub"))
+        .unwrap();
+    assert_eq!(fs::canonicalize(root).unwrap(), fixture.root);
+}
+
+#[test]
+fn folder_outside_a_repository_is_not_a_repository() {
+    let dir = TempDir::new().unwrap();
+    // Guard against a temporary directory inside some repository.
+    let error = GitCli::new().resolve_root(&canonical(&dir)).unwrap_err();
+    assert!(
+        matches!(error, GitError::NotARepository(_)),
+        "unexpected {error:?}"
+    );
+}
+
+#[test]
+fn snapshot_reads_head_refs_history_and_changes() {
+    let fixture = fixture();
+    let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
+
+    assert_eq!(snapshot.head, Head::Branch("main".into()));
+    assert_eq!(
+        snapshot.head_commit.as_deref(),
+        Some(fixture.merge.as_str())
+    );
+    assert_eq!(snapshot.upstream, None);
+
+    let branches: Vec<_> = snapshot
+        .local_branches
+        .iter()
+        .map(|branch| (branch.name.as_str(), branch.tip.as_str(), branch.upstream))
+        .collect();
+    assert_eq!(
+        branches,
+        [
+            ("feature", fixture.feature.as_str(), UpstreamState::None),
+            ("main", fixture.merge.as_str(), UpstreamState::None),
+        ]
+    );
+    assert!(snapshot.remote_branches.is_empty());
+    assert_eq!(snapshot.tags.len(), 1);
+    assert_eq!(snapshot.tags[0].name, "v1");
+    assert_eq!(
+        snapshot.tags[0].target, fixture.first,
+        "annotated tag is peeled"
+    );
+
+    let ids: Vec<_> = snapshot.commits.iter().map(|c| c.id.as_str()).collect();
+    assert_eq!(ids.len(), 4);
+    assert_eq!(ids[0], fixture.merge);
+    assert_eq!(ids[3], fixture.first);
+    assert!(ids.contains(&fixture.second.as_str()));
+    let merge = &snapshot.commits[0];
+    assert_eq!(
+        merge.parents,
+        [fixture.second.clone(), fixture.feature.clone()]
+    );
+    assert_eq!(merge.author, "Ann Lee");
+    assert_eq!(merge.subject, "Merge branch 'feature'");
+    assert_eq!(merge.date.len(), "2026-01-02 03:04".len());
+    assert!(fixture.merge.starts_with(&merge.short_id));
+
+    assert_eq!(snapshot.stashes.len(), 1);
+    assert!(snapshot.stashes[0].message.ends_with("wip"));
+    assert_eq!(snapshot.working_tree.changed, 2);
+    assert_eq!(snapshot.working_tree.staged, 1);
+    assert!(snapshot.worktrees.is_empty());
+    assert!(snapshot.submodules.is_empty());
+    assert_eq!(snapshot.last_fetch, None);
+}
+
+#[test]
+fn history_is_limited() {
+    let fixture = fixture();
+    let snapshot = GitCli::new().snapshot(&fixture.root, 2).unwrap();
+    assert_eq!(snapshot.commits.len(), 2);
+}
+
+#[test]
+fn merge_details_compare_with_first_parent() {
+    let fixture = fixture();
+    let details = GitCli::new()
+        .change_details(&fixture.root, &ChangeTarget::Commit(fixture.merge.clone()))
+        .unwrap();
+    assert!(details.is_merge());
+    assert_eq!(details.subject, "Merge branch 'feature'");
+    assert_eq!(details.author, "Ann Lee");
+    let files: Vec<_> = details
+        .files
+        .iter()
+        .map(|f| (f.path.as_str(), f.kind, f.additions, f.deletions))
+        .collect();
+    assert_eq!(files, [("b.txt", ChangeKind::Added, 1, 0)]);
+}
+
+#[test]
+fn root_commit_details_list_all_files() {
+    let fixture = fixture();
+    let target = ChangeTarget::Commit(fixture.first.clone());
+    let git = GitCli::new();
+    let details = git.change_details(&fixture.root, &target).unwrap();
+    assert_eq!(details.parent_count, 0);
+    assert_eq!(details.files.len(), 1);
+    assert_eq!(details.files[0].kind, ChangeKind::Added);
+    let diff = git.file_diff(&fixture.root, &target, "a.txt").unwrap();
+    assert_eq!(diff.last().unwrap().text, "one");
+    assert_eq!(diff.last().unwrap().kind, DiffLineKind::Added);
+}
+
+#[test]
+fn commit_file_diff_has_numbered_lines() {
+    let fixture = fixture();
+    let diff = GitCli::new()
+        .file_diff(
+            &fixture.root,
+            &ChangeTarget::Commit(fixture.second.clone()),
+            "a.txt",
+        )
+        .unwrap();
+    let summary: Vec<_> = diff
+        .iter()
+        .map(|line| (line.kind, line.old_line, line.new_line, line.text.as_str()))
+        .collect();
+    assert_eq!(
+        summary,
+        [
+            (DiffLineKind::Hunk, None, None, "@@ -1 +1,2 @@"),
+            (DiffLineKind::Context, Some(1), Some(1), "one"),
+            (DiffLineKind::Added, None, Some(2), "two"),
+        ]
+    );
+}
+
+#[test]
+fn working_tree_details_include_staged_and_untracked_files() {
+    let fixture = fixture();
+    let git = GitCli::new();
+    let details = git
+        .change_details(&fixture.root, &ChangeTarget::WorkingTree)
+        .unwrap();
+    let files: Vec<_> = details
+        .files
+        .iter()
+        .map(|f| (f.path.as_str(), f.kind, f.additions))
+        .collect();
+    assert_eq!(
+        files,
+        [
+            ("d.txt", ChangeKind::Added, 1),
+            ("c.txt", ChangeKind::Added, 3)
+        ]
+    );
+    let staged = git
+        .file_diff(&fixture.root, &ChangeTarget::WorkingTree, "d.txt")
+        .unwrap();
+    assert_eq!(staged.last().unwrap().text, "staged");
+    let untracked = git
+        .file_diff(&fixture.root, &ChangeTarget::WorkingTree, "c.txt")
+        .unwrap();
+    assert_eq!(untracked.len(), 4);
+    assert_eq!(untracked[3].new_line, Some(3));
+}
+
+#[test]
+fn renamed_file_diff_pairs_old_and_new_paths() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    write(&root, "old.txt", "a\nb\nc\nd\ne\n");
+    commit_all(&root, "Add");
+    git(&root, &["mv", "old.txt", "new.txt"]);
+    write(&root, "new.txt", "a\nb\nc\nd\nE\n");
+    let rename = commit_all(&root, "Rename");
+    let git_cli = GitCli::new();
+    let target = ChangeTarget::Commit(rename);
+    let details = git_cli.change_details(&root, &target).unwrap();
+    assert_eq!(details.files.len(), 1);
+    assert_eq!(details.files[0].kind, ChangeKind::Renamed);
+    assert_eq!(details.files[0].old_path.as_deref(), Some("old.txt"));
+    let diff = git_cli.file_diff(&root, &target, "new.txt").unwrap();
+    let changed: Vec<_> = diff
+        .iter()
+        .filter(|line| matches!(line.kind, DiffLineKind::Added | DiffLineKind::Deleted))
+        .map(|line| line.text.as_str())
+        .collect();
+    assert_eq!(changed, ["e", "E"]);
+}
+
+#[test]
+fn new_repository_is_unborn_without_history() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    write(&root, "staged.txt", "s\n");
+    git(&root, &["add", "staged.txt"]);
+    let git_cli = GitCli::new();
+    let snapshot = git_cli.snapshot(&root, 10).unwrap();
+    assert_eq!(snapshot.head, Head::Unborn("main".into()));
+    assert!(snapshot.commits.is_empty());
+    assert_eq!(snapshot.working_tree.staged, 1);
+    let details = git_cli
+        .change_details(&root, &ChangeTarget::WorkingTree)
+        .unwrap();
+    assert_eq!(details.files[0].path, "staged.txt");
+    let diff = git_cli
+        .file_diff(&root, &ChangeTarget::WorkingTree, "staged.txt")
+        .unwrap();
+    assert_eq!(diff.last().unwrap().text, "s");
+}
+
+#[test]
+fn current_branch_is_none_when_detached() {
+    let fixture = fixture();
+    let git_cli = GitCli::new();
+    assert_eq!(
+        git_cli.current_branch(&fixture.root).unwrap().as_deref(),
+        Some("main")
+    );
+    git(&fixture.root, &["switch", "-q", "--detach", &fixture.first]);
+    assert_eq!(git_cli.current_branch(&fixture.root).unwrap(), None);
+    let snapshot = git_cli.snapshot(&fixture.root, 10).unwrap();
+    assert_eq!(snapshot.head, Head::Detached(fixture.first.clone()));
+}
+
+#[test]
+fn current_branch_outside_a_repository_fails() {
+    let dir = TempDir::new().unwrap();
+    assert!(GitCli::new().current_branch(&canonical(&dir)).is_err());
+}
+
+#[test]
+fn upstream_worktree_and_submodule_are_listed() {
+    let upstream_dir = TempDir::new().unwrap();
+    let upstream = canonical(&upstream_dir);
+    init(&upstream);
+    write(&upstream, "u.txt", "u\n");
+    commit_all(&upstream, "Upstream");
+
+    let parent = TempDir::new().unwrap();
+    let clone = canonical(&parent).join("clone");
+    git(
+        &canonical(&parent),
+        &["clone", "-q", upstream.to_str().unwrap(), "clone"],
+    );
+    git(&clone, &["fetch", "-q"]);
+    write(&clone, "local.txt", "l\n");
+    commit_all(&clone, "Local");
+    git(
+        &clone,
+        &[
+            "submodule",
+            "add",
+            "-q",
+            upstream.to_str().unwrap(),
+            "vendor/up",
+        ],
+    );
+    commit_all(&clone, "Add submodule");
+    let worktree = canonical(&parent).join("hotfix");
+    git(
+        &clone,
+        &[
+            "worktree",
+            "add",
+            "-q",
+            "-b",
+            "hotfix",
+            worktree.to_str().unwrap(),
+        ],
+    );
+
+    let snapshot = GitCli::new().snapshot(&clone, 50).unwrap();
+    assert_eq!(snapshot.upstream.map(|ab| ab.ahead), Some(2));
+    assert_eq!(snapshot.remote_branches.len(), 1);
+    assert_eq!(snapshot.remote_branches[0].name, "origin/main");
+    assert!(snapshot.last_fetch.is_some(), "fetch writes FETCH_HEAD");
+    let main = snapshot
+        .local_branches
+        .iter()
+        .find(|branch| branch.name == "main")
+        .unwrap();
+    assert!(matches!(main.upstream, UpstreamState::Tracking(ab) if ab.ahead == 2));
+    assert_eq!(snapshot.submodules.len(), 1);
+    assert_eq!(snapshot.submodules[0].path, "vendor/up");
+    assert_eq!(snapshot.submodules[0].commit.len(), 40);
+    assert_eq!(snapshot.worktrees.len(), 1);
+    assert_eq!(snapshot.worktrees[0].branch.as_deref(), Some("hotfix"));
+}

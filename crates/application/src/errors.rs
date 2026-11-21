@@ -3,6 +3,8 @@
 use cherry_git_domain::DomainError;
 use thiserror::Error;
 
+use crate::ports::git_repository::GitError;
+
 /// Failures that can occur while running a use case or query.
 #[derive(Debug, Error)]
 pub enum ApplicationError {
@@ -14,7 +16,40 @@ pub enum ApplicationError {
     #[error("settings could not be saved")]
     SettingsNotSaved(#[source] Box<dyn std::error::Error + Send + Sync>),
 
+    /// The saved list of recent repositories could not be read.
+    #[error("recent repositories could not be loaded")]
+    RecentRepositoriesUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// A repository could not be read.
+    #[error("repository could not be read")]
+    Repository(#[from] GitError),
+
     /// Data from a port violated a domain invariant.
     #[error("invalid domain data")]
     InvalidData(#[from] DomainError),
+}
+
+impl ApplicationError {
+    /// The git failure behind this error, if it is one.
+    #[must_use]
+    pub fn git_error(&self) -> Option<&GitError> {
+        match self {
+            Self::Repository(error) => Some(error),
+            _ => None,
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    fn git_error_is_exposed_only_for_repository_failures() {
+        let error = ApplicationError::from(GitError::GitNotFound);
+        assert!(matches!(error.git_error(), Some(GitError::GitNotFound)));
+        assert_eq!(error.to_string(), "repository could not be read");
+        let other = ApplicationError::SettingsNotSaved("x".into());
+        assert!(other.git_error().is_none());
+    }
 }

@@ -20,6 +20,8 @@ export component ToolbarButton inherits Rectangle {
     in property <bool> toggle;
     // Toggle state; ignored unless `toggle` is set.
     in property <bool> active;
+    // Whether the control reacts to input; disabled controls are dimmed.
+    in property <bool> enabled: true;
 
     callback clicked();
 
@@ -38,11 +40,17 @@ export component ToolbarButton inherits Rectangle {
     border-color: root.on ? Theme.acc-line : Theme.line2;
     background: root.on ? Theme.acc-soft : root.highlighted ? Theme.hover : transparent;
 
+    opacity: root.enabled ? 1 : 0.4;
     accessible-role: button;
+    accessible-enabled: root.enabled;
     accessible-label: root.badge == "" ? root.label : root.label + " (" + root.badge + ")";
     accessible-checkable: root.toggle;
     accessible-checked: root.on;
-    accessible-action-default => { root.clicked(); }
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
 
     // Children are centered vertically at their preferred height.
     DirectionalRow {
@@ -92,11 +100,13 @@ export component ToolbarButton inherits Rectangle {
     }
 
     touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
 
     focus := FocusScope {
+        enabled: root.enabled;
         // Keyboard focus only: a focus-on-click scope would swallow the first
         // press, so the first click would never reach `touch`.
         focus-on-click: false;

@@ -1,136 +1,245 @@
-//! Sidebar presenter.
-//!
-//! Repositories cannot be opened yet, so [`mock_sidebar`] shows the
-//! placeholder repository's branches, remotes, and other objects.
+//! Sidebar presenter: the repository card and menu, workspace entries, and
+//! the repository's branches, remotes, tags, stashes, submodules, and
+//! worktrees.
 
-use super::mock_data::MOCK_REPO_PATH;
-use super::status_bar::MOCK_CHANGED_FILES;
-use super::title_bar::MOCK_REPO_NAME;
-use super::toolbar::MOCK_BRANCH_NAME;
-use crate::view_models::{
-    SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind, SidebarTint,
-    SidebarViewModel, WorkspaceItem, WorkspaceKind,
+use std::path::Path;
+use std::time::{Duration, SystemTime};
+
+use cherry_git_domain::{
+    RecentRepositories, RepositorySnapshot, UpstreamState, repository_display_name,
 };
 
-/// Placeholder minutes since the last sync.
-pub const MOCK_SYNCED_MINUTES_AGO: u32 = 2;
+use crate::view_models::{
+    RecentRepositoryItem, RepositoryErrorView, SidebarItem, SidebarItemKind, SidebarSection,
+    SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem, WorkspaceKind,
+};
 
-fn item(kind: SidebarItemKind, tint: SidebarTint, label: &str, meta: &str) -> SidebarItem {
+/// Length of abbreviated commit ids (submodules).
+const SHORT_ID_LENGTH: usize = 7;
+
+/// Everything the sidebar shows.
+#[derive(Debug, Clone, Copy)]
+pub struct SidebarInput<'a> {
+    /// The open repository, if any.
+    pub snapshot: Option<&'a RepositorySnapshot>,
+    /// Recent repositories, most recent first.
+    pub recent: &'a RecentRepositories,
+    /// Branch of each recent repository (same order; may be shorter).
+    pub recent_branches: &'a [Option<String>],
+    /// Folder being opened, if any.
+    pub opening: Option<&'a Path>,
+    /// Why the last open failed, if it did.
+    pub error: Option<&'a RepositoryErrorView>,
+    /// Current time, for the time since the last fetch.
+    pub now: SystemTime,
+}
+
+/// Builds the sidebar. Without a repository only the card and its menu have
+/// content; the workspace and sections are empty.
+#[must_use]
+pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
+    let shown_path = input
+        .opening
+        .or(input.snapshot.map(|snapshot| snapshot.root.as_path()));
+    let repo_name = shown_path.map(repository_display_name).unwrap_or_default();
+    let current_root = input.snapshot.map(|snapshot| snapshot.root.as_path());
+
+    let recent = input
+        .recent
+        .iter()
+        .enumerate()
+        .map(|(index, path)| RecentRepositoryItem {
+            name: repository_display_name(path),
+            path: path.display().to_string(),
+            branch: input
+                .recent_branches
+                .get(index)
+                .cloned()
+                .flatten()
+                .unwrap_or_default(),
+            current: Some(path) == current_root,
+        })
+        .collect();
+
+    let (workspace, sections, sync) = match input.snapshot {
+        Some(snapshot) => (
+            workspace(snapshot),
+            sections(snapshot),
+            sync_age(snapshot.last_fetch, input.now),
+        ),
+        None => (Vec::new(), Vec::new(), SyncAge::Never),
+    };
+
+    SidebarViewModel {
+        has_repository: input.snapshot.is_some(),
+        loading: input.opening.is_some(),
+        repo_initials: repo_initials(&repo_name),
+        repo_name,
+        repo_path: shown_path
+            .map(|path| path.display().to_string())
+            .unwrap_or_default(),
+        recent,
+        error: input.error.cloned(),
+        workspace,
+        sections,
+        sync,
+    }
+}
+
+fn workspace(snapshot: &RepositorySnapshot) -> Vec<WorkspaceItem> {
+    let changed = snapshot.working_tree.changed;
+    vec![
+        WorkspaceItem {
+            kind: WorkspaceKind::Changes,
+            count: (changed > 0).then_some(changed),
+            selected: false,
+        },
+        WorkspaceItem {
+            kind: WorkspaceKind::History,
+            count: None,
+            selected: true,
+        },
+    ]
+}
+
+fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -> SidebarItem {
     SidebarItem {
         kind,
         tint,
-        label: label.to_owned(),
-        meta: meta.to_owned(),
-        selected: label == MOCK_BRANCH_NAME,
+        label,
+        meta,
+        selected: kind == SidebarItemKind::Head,
     }
 }
 
-fn section(kind: SidebarSectionKind, expanded: bool, items: Vec<SidebarItem>) -> SidebarSection {
-    SidebarSection {
-        kind,
-        expanded,
-        items,
-    }
-}
-
-/// Builds the placeholder sidebar: History is the active view, and the
-/// Branches and Pull requests sections are expanded.
-#[must_use]
-pub fn mock_sidebar() -> SidebarViewModel {
+/// Non-empty sections; only Branches starts expanded.
+fn sections(snapshot: &RepositorySnapshot) -> Vec<SidebarSection> {
     use SidebarItemKind as Kind;
     use SidebarSectionKind as Section;
     use SidebarTint as Tint;
 
-    SidebarViewModel {
-        repo_name: MOCK_REPO_NAME.to_owned(),
-        repo_path: MOCK_REPO_PATH.to_owned(),
-        repo_initials: repo_initials(MOCK_REPO_NAME),
-        workspace: vec![
-            WorkspaceItem {
-                kind: WorkspaceKind::Changes,
-                count: Some(MOCK_CHANGED_FILES),
-                selected: false,
-            },
-            WorkspaceItem {
-                kind: WorkspaceKind::History,
-                count: None,
-                selected: true,
-            },
-        ],
-        sections: vec![
-            section(
-                Section::Branches,
-                true,
-                vec![
-                    item(Kind::Head, Tint::Lane(0), "main", "↑1"),
-                    item(Kind::Branch, Tint::Lane(1), "feature/agent-panel", "↑3 ↓1"),
-                    item(Kind::Branch, Tint::Lane(2), "fix/rebase-conflict", "merged"),
-                    item(Kind::Branch, Tint::Lane(3), "release/2.4", ""),
-                ],
-            ),
-            section(
-                Section::Remotes,
-                false,
-                vec![
-                    item(Kind::Remote, Tint::Muted, "origin/main", ""),
-                    item(Kind::Remote, Tint::Muted, "origin/develop", ""),
-                    item(Kind::Remote, Tint::Muted, "origin/feature/agent-panel", ""),
-                ],
-            ),
-            section(
-                Section::PullRequests,
-                true,
-                vec![
-                    item(
-                        Kind::PullRequest,
-                        Tint::Green,
-                        "Agent panel streaming",
-                        "#231",
-                    ),
-                    item(
-                        Kind::PullRequest,
-                        Tint::Lane(2),
-                        "Rebase conflict detection",
-                        "#229",
-                    ),
-                ],
-            ),
-            section(
-                Section::Tags,
-                false,
-                vec![
-                    item(Kind::Tag, Tint::Amber, "v2.4.0", "Nov 14"),
-                    item(Kind::Tag, Tint::Amber, "v2.3.1", "Nov 6"),
-                ],
-            ),
-            section(
-                Section::Stashes,
-                false,
-                vec![
-                    item(Kind::Stash, Tint::Muted, "tweak lane colors", "{0}"),
-                    item(Kind::Stash, Tint::Muted, "spike markdown", "{1}"),
-                ],
-            ),
-            section(
-                Section::Submodules,
-                false,
-                vec![
-                    item(Kind::Submodule, Tint::Muted, "vendor/libgit2", "1.8.1"),
-                    item(Kind::Submodule, Tint::Muted, "docs/theme", "a3c91e0"),
-                ],
-            ),
-            section(
-                Section::Worktrees,
-                false,
-                vec![item(
-                    Kind::Worktree,
-                    Tint::Muted,
-                    "../orbit-api-hotfix",
-                    "hotfix",
-                )],
-            ),
-        ],
-        synced_minutes_ago: MOCK_SYNCED_MINUTES_AGO,
+    let head = snapshot.head.branch_name();
+    let branches = snapshot
+        .local_branches
+        .iter()
+        .enumerate()
+        .map(|(lane, branch)| {
+            let kind = if Some(branch.name.as_str()) == head {
+                Kind::Head
+            } else {
+                Kind::Branch
+            };
+            item(
+                kind,
+                Tint::Lane(lane),
+                branch.name.clone(),
+                upstream_meta(branch.upstream),
+            )
+        })
+        .collect();
+    let remotes = snapshot
+        .remote_branches
+        .iter()
+        .map(|branch| {
+            item(
+                Kind::Remote,
+                Tint::Muted,
+                branch.name.clone(),
+                String::new(),
+            )
+        })
+        .collect();
+    let tags = snapshot
+        .tags
+        .iter()
+        .map(|tag| item(Kind::Tag, Tint::Amber, tag.name.clone(), tag.date.clone()))
+        .collect();
+    let stashes = snapshot
+        .stashes
+        .iter()
+        .map(|stash| {
+            item(
+                Kind::Stash,
+                Tint::Muted,
+                stash.message.clone(),
+                format!("{{{}}}", stash.index),
+            )
+        })
+        .collect();
+    let submodules = snapshot
+        .submodules
+        .iter()
+        .map(|submodule| {
+            item(
+                Kind::Submodule,
+                Tint::Muted,
+                submodule.path.clone(),
+                submodule.commit.chars().take(SHORT_ID_LENGTH).collect(),
+            )
+        })
+        .collect();
+    let worktrees = snapshot
+        .worktrees
+        .iter()
+        .map(|worktree| {
+            item(
+                Kind::Worktree,
+                Tint::Muted,
+                worktree.path.display().to_string(),
+                worktree.branch.clone().unwrap_or_default(),
+            )
+        })
+        .collect();
+
+    [
+        (Section::Branches, branches),
+        (Section::Remotes, remotes),
+        (Section::Tags, tags),
+        (Section::Stashes, stashes),
+        (Section::Submodules, submodules),
+        (Section::Worktrees, worktrees),
+    ]
+    .into_iter()
+    .filter(|(_, items): &(_, Vec<SidebarItem>)| !items.is_empty())
+    .map(|(kind, items)| SidebarSection {
+        kind,
+        expanded: kind == Section::Branches,
+        items,
+    })
+    .collect()
+}
+
+/// `↑ahead ↓behind` for a tracking branch (zero counts left out).
+fn upstream_meta(upstream: UpstreamState) -> String {
+    let UpstreamState::Tracking(counts) = upstream else {
+        return String::new();
+    };
+    let mut parts = Vec::new();
+    if counts.ahead > 0 {
+        parts.push(format!("↑{}", counts.ahead));
+    }
+    if counts.behind > 0 {
+        parts.push(format!("↓{}", counts.behind));
+    }
+    parts.join(" ")
+}
+
+/// Time since `last_fetch`, rounded down to minutes, hours, or days. A
+/// fetch time in the future (clock changes) counts as just now.
+#[must_use]
+pub fn sync_age(last_fetch: Option<SystemTime>, now: SystemTime) -> SyncAge {
+    let Some(last_fetch) = last_fetch else {
+        return SyncAge::Never;
+    };
+    let elapsed = now.duration_since(last_fetch).unwrap_or(Duration::ZERO);
+    let minutes = elapsed.as_secs() / 60;
+    let whole = |value: u64| u32::try_from(value).unwrap_or(u32::MAX);
+    if minutes < 60 {
+        SyncAge::Minutes(whole(minutes))
+    } else if minutes < 24 * 60 {
+        SyncAge::Hours(whole(minutes / 60))
+    } else {
+        SyncAge::Days(whole(minutes / (24 * 60)))
     }
 }
 
@@ -147,7 +256,29 @@ pub fn repo_initials(name: &str) -> String {
 
 #[cfg(test)]
 mod tests {
+    use std::path::PathBuf;
+
     use super::*;
+    use crate::presenters::fixtures::{FIXTURE_BRANCH, FIXTURE_CHANGED_FILES, fixture_snapshot};
+    use crate::view_models::RepositoryErrorKind;
+
+    fn now() -> SystemTime {
+        SystemTime::UNIX_EPOCH + Duration::from_secs(10_000_000)
+    }
+
+    fn input<'a>(
+        snapshot: Option<&'a RepositorySnapshot>,
+        recent: &'a RecentRepositories,
+    ) -> SidebarInput<'a> {
+        SidebarInput {
+            snapshot,
+            recent,
+            recent_branches: &[],
+            opening: None,
+            error: None,
+            now: now(),
+        }
+    }
 
     #[test]
     fn repo_initials_use_first_two_words() {
@@ -155,12 +286,19 @@ mod tests {
         assert_eq!(repo_initials("design_tokens.v2"), "DT");
         assert_eq!(repo_initials("cherry"), "C");
         assert_eq!(repo_initials("--"), "");
+        assert_eq!(repo_initials(""), "");
     }
 
     #[test]
-    fn history_is_the_active_workspace_view() {
-        let sidebar = mock_sidebar();
+    fn open_repository_fills_card_and_workspace() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert!(sidebar.has_repository);
+        assert!(!sidebar.loading);
+        assert_eq!(sidebar.repo_name, "orbit-api");
         assert_eq!(sidebar.repo_initials, "OA");
+        assert_eq!(sidebar.repo_path, snapshot.root.display().to_string());
         let selected: Vec<_> = sidebar
             .workspace
             .iter()
@@ -168,29 +306,54 @@ mod tests {
             .map(|item| item.kind)
             .collect();
         assert_eq!(selected, [WorkspaceKind::History]);
-        assert_eq!(sidebar.workspace[0].count, Some(MOCK_CHANGED_FILES));
+        assert_eq!(sidebar.workspace[0].count, Some(FIXTURE_CHANGED_FILES));
+        assert_eq!(sidebar.sync, SyncAge::Never);
     }
 
     #[test]
-    fn only_branches_and_pull_requests_are_expanded() {
-        let expanded: Vec<_> = mock_sidebar()
+    fn clean_working_tree_hides_change_count() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.working_tree = cherry_git_domain::WorkingTreeStatus::default();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert_eq!(sidebar.workspace[0].count, None);
+    }
+
+    #[test]
+    fn sections_list_repository_objects_and_only_branches_expand() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        let kinds: Vec<_> = sidebar
             .sections
             .iter()
-            .filter(|section| section.expanded)
-            .map(|section| section.kind)
+            .map(|section| (section.kind, section.expanded, section.items.len()))
             .collect();
         assert_eq!(
-            expanded,
+            kinds,
             [
-                SidebarSectionKind::Branches,
-                SidebarSectionKind::PullRequests
+                (SidebarSectionKind::Branches, true, 4),
+                (SidebarSectionKind::Remotes, false, 3),
+                (SidebarSectionKind::Tags, false, 2),
+                (SidebarSectionKind::Stashes, false, 2),
+                (SidebarSectionKind::Submodules, false, 1),
+                (SidebarSectionKind::Worktrees, false, 1),
             ]
         );
+        let branches = &sidebar.sections[0].items;
+        let metas: Vec<_> = branches.iter().map(|item| item.meta.as_str()).collect();
+        assert_eq!(metas, ["↑3 ↓1", "", "↑1", ""]);
+        assert_eq!(sidebar.sections[3].items[1].meta, "{1}");
+        assert_eq!(sidebar.sections[4].items[0].meta, "a3c91e0");
+        assert_eq!(sidebar.sections[5].items[0].meta, "hotfix");
+        assert_eq!(sidebar.sections[2].items[0].meta, "2026-11-14");
     }
 
     #[test]
     fn checked_out_branch_is_the_only_selected_item() {
-        let sidebar = mock_sidebar();
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
         let selected: Vec<_> = sidebar
             .sections
             .iter()
@@ -198,7 +361,88 @@ mod tests {
             .filter(|item| item.selected)
             .collect();
         assert_eq!(selected.len(), 1);
-        assert_eq!(selected[0].label, MOCK_BRANCH_NAME);
+        assert_eq!(selected[0].label, FIXTURE_BRANCH);
         assert_eq!(selected[0].kind, SidebarItemKind::Head);
+    }
+
+    #[test]
+    fn empty_sections_are_left_out() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.remote_branches.clear();
+        snapshot.stashes.clear();
+        snapshot.submodules.clear();
+        snapshot.worktrees.clear();
+        snapshot.tags.clear();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert_eq!(sidebar.sections.len(), 1);
+    }
+
+    #[test]
+    fn welcome_sidebar_lists_recent_repositories_only() {
+        let recent = RecentRepositories::from_paths([
+            PathBuf::from("/code/alpha"),
+            PathBuf::from("/x/beta"),
+        ]);
+        let branches = [Some("main".to_owned())];
+        let error = RepositoryErrorView {
+            kind: RepositoryErrorKind::MissingDirectory,
+            path: "/gone".into(),
+        };
+        let sidebar = present_sidebar(&SidebarInput {
+            recent_branches: &branches,
+            error: Some(&error),
+            ..input(None, &recent)
+        });
+        assert!(!sidebar.has_repository);
+        assert_eq!(sidebar.repo_name, "");
+        assert_eq!(sidebar.repo_initials, "");
+        assert!(sidebar.workspace.is_empty());
+        assert!(sidebar.sections.is_empty());
+        assert_eq!(sidebar.error, Some(error));
+        let recent: Vec<_> = sidebar
+            .recent
+            .iter()
+            .map(|item| (item.name.as_str(), item.branch.as_str(), item.current))
+            .collect();
+        assert_eq!(recent, [("alpha", "main", false), ("beta", "", false)]);
+    }
+
+    #[test]
+    fn open_repository_is_checked_in_recent_list() {
+        let snapshot = fixture_snapshot();
+        let recent =
+            RecentRepositories::from_paths([PathBuf::from("/other"), snapshot.root.clone()]);
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        let current: Vec<_> = sidebar.recent.iter().map(|item| item.current).collect();
+        assert_eq!(current, [false, true]);
+    }
+
+    #[test]
+    fn opening_shows_the_repository_being_opened() {
+        let recent = RecentRepositories::default();
+        let target = PathBuf::from("/code/next-repo");
+        let sidebar = present_sidebar(&SidebarInput {
+            opening: Some(&target),
+            ..input(None, &recent)
+        });
+        assert!(sidebar.loading);
+        assert!(!sidebar.has_repository);
+        assert_eq!(sidebar.repo_name, "next-repo");
+        assert_eq!(sidebar.repo_initials, "NR");
+    }
+
+    #[test]
+    fn sync_age_rounds_down_to_the_largest_unit() {
+        let at = |secs: u64| Some(now() - Duration::from_secs(secs));
+        assert_eq!(sync_age(None, now()), SyncAge::Never);
+        assert_eq!(sync_age(at(59), now()), SyncAge::Minutes(0));
+        assert_eq!(sync_age(at(5 * 60 + 30), now()), SyncAge::Minutes(5));
+        assert_eq!(sync_age(at(3 * 3600 + 10), now()), SyncAge::Hours(3));
+        assert_eq!(sync_age(at(2 * 86_400 + 5), now()), SyncAge::Days(2));
+        assert_eq!(
+            sync_age(Some(now() + Duration::from_secs(60)), now()),
+            SyncAge::Minutes(0)
+        );
     }
 }

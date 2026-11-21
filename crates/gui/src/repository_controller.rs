@@ -1,0 +1,598 @@
+//! Opens repositories and loads what the window shows about them.
+//!
+//! Thread ownership: the [`RepositoryController`] and its
+//! [`RepositoryState`] live on the UI thread and are only touched by Slint
+//! callbacks and by futures run with the injected local spawner
+//! (`slint::spawn_local` in the application). Git and file work runs on the
+//! [`RepositoryWorker`] thread; its results come back as futures, so no
+//! lock is held across work or UI updates.
+
+use std::cell::RefCell;
+use std::future::Future;
+use std::path::PathBuf;
+use std::pin::Pin;
+use std::rc::Rc;
+use std::sync::Arc;
+use std::sync::atomic::{AtomicU64, Ordering};
+use std::time::SystemTime;
+
+use cherry_git_application::{
+    FolderPicker, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, OpenRepository,
+};
+
+use crate::bindings::{apply_repository_views, apply_status_bar, apply_toolbar};
+use crate::presenters::show_repository;
+use crate::repository_worker::RepositoryWorker;
+use crate::state::repository::{DetailsRequest, DiffRequest, RepositoryState};
+use crate::ui::MainWindow;
+use crate::view_models::{TitleBarViewModel, ToolbarViewModel};
+
+/// Runs a future on the UI thread.
+pub(crate) type LocalSpawner = Rc<dyn Fn(Pin<Box<dyn Future<Output = ()>>>)>;
+
+/// Current time (injected so tests are deterministic).
+pub(crate) type Clock = Rc<dyn Fn() -> SystemTime>;
+
+/// Application use cases for repositories. They block on git and file I/O,
+/// so they only run on the repository worker thread.
+#[derive(Clone)]
+pub struct RepositoryServices {
+    /// Opens a repository and records it as recently used.
+    pub open_repository: OpenRepository,
+    /// Reads the branch of each recent repository.
+    pub load_recent_branches: LoadRecentBranches,
+    /// Reads the summary and changed files of a commit or the working tree.
+    pub load_change_details: LoadChangeDetails,
+    /// Reads the diff of one changed file.
+    pub load_file_diff: LoadFileDiff,
+}
+
+/// UI-thread handle for repository workflows; see the module documentation.
+pub(crate) struct RepositoryController {
+    window: slint::Weak<MainWindow>,
+    services: RepositoryServices,
+    worker: Rc<RepositoryWorker>,
+    folder_picker: Rc<dyn FolderPicker>,
+    spawn: LocalSpawner,
+    clock: Clock,
+    state: RefCell<RepositoryState>,
+    /// Newest details or diff request; queued older ones are skipped.
+    latest_details: Arc<AtomicU64>,
+    /// Shared with the toolbar callbacks (panel toggles).
+    toolbar: Rc<RefCell<ToolbarViewModel>>,
+    /// Shared with the title bar callbacks (theme, layout).
+    title_bar: Rc<RefCell<TitleBarViewModel>>,
+}
+
+/// Construction parameters for [`RepositoryController`].
+pub(crate) struct ControllerParts {
+    pub window: slint::Weak<MainWindow>,
+    pub services: RepositoryServices,
+    pub worker: Rc<RepositoryWorker>,
+    pub folder_picker: Rc<dyn FolderPicker>,
+    pub spawn: LocalSpawner,
+    pub clock: Clock,
+    pub state: RepositoryState,
+    pub toolbar: Rc<RefCell<ToolbarViewModel>>,
+    pub title_bar: Rc<RefCell<TitleBarViewModel>>,
+}
+
+impl RepositoryController {
+    pub(crate) fn new(parts: ControllerParts) -> Rc<Self> {
+        Rc::new(Self {
+            window: parts.window,
+            services: parts.services,
+            worker: parts.worker,
+            folder_picker: parts.folder_picker,
+            spawn: parts.spawn,
+            clock: parts.clock,
+            state: RefCell::new(parts.state),
+            latest_details: Arc::new(AtomicU64::new(0)),
+            toolbar: parts.toolbar,
+            title_bar: parts.title_bar,
+        })
+    }
+
+    /// Shows the initial state, reads the recent repositories' branches,
+    /// and, when `open_latest` is set, reopens the most recent repository.
+    pub(crate) fn start(self: &Rc<Self>, open_latest: bool) {
+        self.render();
+        let latest = self
+            .state
+            .borrow()
+            .recent()
+            .most_recent()
+            .map(std::path::Path::to_owned);
+        match latest.filter(|_| open_latest) {
+            Some(path) => self.open(path),
+            None => self.refresh_recent_branches(),
+        }
+    }
+
+    /// Opens the repository containing `path` in the background.
+    pub(crate) fn open(self: &Rc<Self>, path: PathBuf) {
+        let generation = self.state.borrow_mut().begin_open(path.clone());
+        self.render();
+        let open = self.services.open_repository.clone();
+        let result = self.worker.run(move || open.execute(&path));
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            let Some(result) = result.await else { return };
+            let request = this.state.borrow_mut().finish_open(generation, result);
+            this.render();
+            if let Some(request) = request {
+                this.load_details(request);
+            }
+            this.refresh_recent_branches();
+        }));
+    }
+
+    /// Opens the recent repository at `index` in the menu.
+    pub(crate) fn open_recent(self: &Rc<Self>, index: usize) {
+        let path = self
+            .state
+            .borrow()
+            .recent()
+            .get(index)
+            .map(std::path::Path::to_owned);
+        if let Some(path) = path {
+            self.open(path);
+        }
+    }
+
+    /// Shows the folder chooser, starting next to the open repository, and
+    /// opens the chosen folder. Cancelling does nothing.
+    pub(crate) fn choose_folder(self: &Rc<Self>) {
+        let start = self
+            .state
+            .borrow()
+            .snapshot()
+            .and_then(|snapshot| snapshot.root.parent().map(std::path::Path::to_owned));
+        let picked = self.folder_picker.pick_folder(start.as_deref());
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            if let Some(path) = picked.await {
+                this.open(path);
+            }
+        }));
+    }
+
+    /// Selects history row `index` and loads its details.
+    pub(crate) fn select_row(self: &Rc<Self>, index: usize) {
+        let request = self.state.borrow_mut().select_row(index);
+        self.render();
+        if let Some(request) = request {
+            self.load_details(request);
+        }
+    }
+
+    /// Selects changed file `index` and loads its diff.
+    pub(crate) fn select_file(self: &Rc<Self>, index: usize) {
+        let request = self.state.borrow_mut().select_file(index);
+        self.render();
+        if let Some(request) = request {
+            self.load_diff(request);
+        }
+    }
+
+    fn load_details(self: &Rc<Self>, request: DetailsRequest) {
+        let DetailsRequest {
+            generation,
+            root,
+            target,
+        } = request;
+        self.latest_details.store(generation, Ordering::SeqCst);
+        let latest = Arc::clone(&self.latest_details);
+        let details = self.services.load_change_details.clone();
+        let diff = self.services.load_file_diff.clone();
+        let result = self.worker.run(move || {
+            if latest.load(Ordering::SeqCst) != generation {
+                return None;
+            }
+            Some(details.execute(&root, &target).map(|details| {
+                let lines = match details.files.first() {
+                    Some(file) => {
+                        diff.execute(&root, &target, &file.path)
+                            .unwrap_or_else(|error| {
+                                tracing::warn!(
+                                    error = &error as &dyn std::error::Error,
+                                    "could not load diff"
+                                );
+                                Vec::new()
+                            })
+                    }
+                    None => Vec::new(),
+                };
+                (details, lines)
+            }))
+        });
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            if let Some(Some(result)) = result.await {
+                this.state.borrow_mut().finish_details(generation, result);
+                this.render();
+            }
+        }));
+    }
+
+    fn load_diff(self: &Rc<Self>, request: DiffRequest) {
+        let DiffRequest {
+            generation,
+            root,
+            target,
+            path,
+        } = request;
+        self.latest_details.store(generation, Ordering::SeqCst);
+        let latest = Arc::clone(&self.latest_details);
+        let diff = self.services.load_file_diff.clone();
+        let result = self.worker.run(move || {
+            (latest.load(Ordering::SeqCst) == generation)
+                .then(|| diff.execute(&root, &target, &path))
+        });
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            if let Some(Some(result)) = result.await {
+                this.state.borrow_mut().finish_diff(generation, result);
+                this.render();
+            }
+        }));
+    }
+
+    /// Reads the branch of every recent repository in the background.
+    fn refresh_recent_branches(self: &Rc<Self>) {
+        let recent = self.state.borrow().recent().clone();
+        if recent.is_empty() {
+            return;
+        }
+        let query = self.services.load_recent_branches.clone();
+        let listed = recent.clone();
+        let result = self.worker.run(move || query.execute(&listed));
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            if let Some(branches) = result.await {
+                this.state
+                    .borrow_mut()
+                    .set_recent_branches(&recent, branches);
+                this.render();
+            }
+        }));
+    }
+
+    /// Shows the current state in the window.
+    pub(crate) fn render(&self) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        let state = self.state.borrow();
+        let views = state.views((self.clock)());
+
+        let mut toolbar = self.toolbar.borrow_mut();
+        show_repository(&mut toolbar, state.snapshot());
+        apply_toolbar(&window, &toolbar);
+        drop(toolbar);
+
+        // Only the name: the title bar's theme is managed by its own
+        // callbacks and must not be re-applied from here.
+        self.title_bar
+            .borrow_mut()
+            .repo_name
+            .clone_from(&views.title);
+        window.set_repo_name(views.title.as_str().into());
+
+        apply_status_bar(&window, &views.status_bar);
+        apply_repository_views(&window, &views);
+    }
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use std::path::Path;
+    use std::sync::Mutex;
+    use std::task::{Context, Poll, Waker};
+
+    use cherry_git_application::{
+        GitError, GitRepository, PickFolderFuture, RecentRepositoriesStore,
+        RecentRepositoriesStoreError,
+    };
+    use cherry_git_domain::{
+        ChangeDetails, ChangeTarget, DiffLine, RecentRepositories, RepositorySnapshot,
+    };
+
+    use super::*;
+    use crate::presenters::fixtures::{fixture_details, fixture_diff, fixture_snapshot};
+    use crate::presenters::{initial_title_bar, initial_toolbar};
+    use crate::view_models::ThemeMode;
+
+    /// Fake git knowing only the fixture repository (at its root).
+    #[derive(Default)]
+    pub(crate) struct FixtureGit {
+        pub diffs_requested: Mutex<Vec<String>>,
+    }
+
+    impl GitRepository for FixtureGit {
+        fn resolve_root(&self, path: &Path) -> Result<PathBuf, GitError> {
+            if path == fixture_snapshot().root {
+                Ok(path.to_owned())
+            } else if path.starts_with("/missing") {
+                Err(GitError::MissingDirectory(path.to_owned()))
+            } else {
+                Err(GitError::NotARepository(path.to_owned()))
+            }
+        }
+
+        fn snapshot(&self, _: &Path, _: usize) -> Result<RepositorySnapshot, GitError> {
+            Ok(fixture_snapshot())
+        }
+
+        fn current_branch(&self, root: &Path) -> Result<Option<String>, GitError> {
+            self.resolve_root(root).map(|_| Some("main".to_owned()))
+        }
+
+        fn change_details(
+            &self,
+            _: &Path,
+            target: &ChangeTarget,
+        ) -> Result<ChangeDetails, GitError> {
+            Ok(ChangeDetails {
+                target: target.clone(),
+                ..fixture_details()
+            })
+        }
+
+        fn file_diff(
+            &self,
+            _: &Path,
+            _: &ChangeTarget,
+            path: &str,
+        ) -> Result<Vec<DiffLine>, GitError> {
+            self.diffs_requested.lock().unwrap().push(path.to_owned());
+            Ok(fixture_diff())
+        }
+    }
+
+    /// In-memory recent list.
+    #[derive(Default)]
+    pub(crate) struct MemoryRecent(Mutex<RecentRepositories>);
+
+    impl RecentRepositoriesStore for MemoryRecent {
+        fn load(&self) -> Result<RecentRepositories, RecentRepositoriesStoreError> {
+            Ok(self.0.lock().unwrap().clone())
+        }
+
+        fn save(&self, recent: &RecentRepositories) -> Result<(), RecentRepositoriesStoreError> {
+            *self.0.lock().unwrap() = recent.clone();
+            Ok(())
+        }
+    }
+
+    /// Folder picker answering with a fixed folder (or a cancel), recording
+    /// where it was asked to start.
+    #[derive(Default)]
+    pub(crate) struct FakePicker {
+        pub answer: RefCell<Option<PathBuf>>,
+        pub started_in: RefCell<Vec<Option<PathBuf>>>,
+    }
+
+    impl FolderPicker for FakePicker {
+        fn pick_folder(&self, start_dir: Option<&Path>) -> PickFolderFuture {
+            self.started_in
+                .borrow_mut()
+                .push(start_dir.map(Path::to_owned));
+            let answer = self.answer.borrow().clone();
+            Box::pin(async move { answer })
+        }
+    }
+
+    pub(crate) fn services(git: Arc<FixtureGit>) -> RepositoryServices {
+        RepositoryServices {
+            open_repository: OpenRepository::new(
+                Arc::clone(&git) as _,
+                Arc::new(MemoryRecent::default()),
+            ),
+            load_recent_branches: LoadRecentBranches::new(Arc::clone(&git) as _),
+            load_change_details: LoadChangeDetails::new(Arc::clone(&git) as _),
+            load_file_diff: LoadFileDiff::new(git),
+        }
+    }
+
+    /// Spawner polling each future once; with the inline worker every
+    /// future is ready at once.
+    pub(crate) fn immediate_spawner() -> LocalSpawner {
+        Rc::new(|mut future| {
+            let mut context = Context::from_waker(Waker::noop());
+            assert!(
+                future.as_mut().poll(&mut context) == Poll::Ready(()),
+                "future did not complete immediately"
+            );
+        })
+    }
+
+    /// A controller for `window` with fake services, an inline worker, and a
+    /// fixed clock.
+    pub(crate) fn controller(
+        window: &MainWindow,
+        picker: Rc<FakePicker>,
+        recent: RecentRepositories,
+    ) -> Rc<RepositoryController> {
+        RepositoryController::new(ControllerParts {
+            window: slint::ComponentHandle::as_weak(window),
+            services: services(Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: picker,
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::new(recent),
+            toolbar: Rc::new(RefCell::new(initial_toolbar())),
+            title_bar: Rc::new(RefCell::new(initial_title_bar(ThemeMode::Dark))),
+        })
+    }
+
+    fn window() -> MainWindow {
+        i_slint_backend_testing::init_no_event_loop();
+        MainWindow::new().unwrap()
+    }
+
+    #[test]
+    fn start_shows_welcome_without_opening() {
+        let window = window();
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let controller = controller(&window, Rc::default(), recent);
+        controller.start(false);
+        assert!(!window.get_sidebar().has_repository);
+        assert!(!window.get_repository_open());
+        assert_eq!(window.get_repo_name(), "");
+        assert_eq!(
+            slint::Model::row_data(&window.get_sidebar().recent, 0)
+                .unwrap()
+                .branch,
+            "main",
+            "recent branches are read at startup"
+        );
+    }
+
+    #[test]
+    fn start_reopens_latest_repository_when_asked() {
+        let window = window();
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let controller = controller(&window, Rc::default(), recent);
+        controller.start(true);
+        assert!(window.get_sidebar().has_repository);
+        assert!(window.get_repository_open());
+        assert_eq!(window.get_repo_name(), "orbit-api");
+        assert_eq!(window.get_branch_name(), "main");
+        assert_eq!(window.get_push_badge(), "1");
+        assert_eq!(window.get_status_changed_files(), 3);
+        assert_eq!(slint::Model::row_count(&window.get_commits()), 19);
+        let detail = window.get_commit_detail();
+        assert!(detail.working_tree, "uncommitted changes selected first");
+        assert_eq!(slint::Model::row_count(&detail.diff), fixture_diff().len());
+    }
+
+    #[test]
+    fn start_without_recent_repositories_shows_welcome() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        controller.start(true);
+        assert!(!window.get_sidebar().has_repository);
+    }
+
+    #[test]
+    fn missing_latest_repository_shows_welcome_with_error_and_keeps_it() {
+        let window = window();
+        let recent = RecentRepositories::from_paths([PathBuf::from("/missing/repo")]);
+        let controller = controller(&window, Rc::default(), recent);
+        controller.start(true);
+        let sidebar = window.get_sidebar();
+        assert!(!sidebar.has_repository);
+        assert_eq!(sidebar.error, crate::ui::RepositoryError::MissingDirectory);
+        assert_eq!(sidebar.error_path, "/missing/repo");
+        assert_eq!(slint::Model::row_count(&sidebar.recent), 1);
+    }
+
+    #[test]
+    fn choosing_a_folder_opens_it_and_cancel_does_nothing() {
+        let window = window();
+        let picker = Rc::new(FakePicker::default());
+        let controller = controller(&window, Rc::clone(&picker), RecentRepositories::default());
+        controller.choose_folder();
+        assert!(!window.get_sidebar().has_repository, "cancelled");
+
+        *picker.answer.borrow_mut() = Some(fixture_snapshot().root);
+        controller.choose_folder();
+        assert!(window.get_sidebar().has_repository);
+        let recent = window.get_sidebar().recent;
+        assert_eq!(slint::Model::row_count(&recent), 1);
+        assert!(slint::Model::row_data(&recent, 0).unwrap().current);
+
+        controller.choose_folder();
+        let started_in = picker.started_in.borrow();
+        assert_eq!(started_in[0], None);
+        assert_eq!(
+            started_in[2].as_deref(),
+            fixture_snapshot().root.parent(),
+            "starts next to the open repository"
+        );
+    }
+
+    #[test]
+    fn opening_a_recent_repository_by_index() {
+        let window = window();
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let controller = controller(&window, Rc::default(), recent);
+        controller.open_recent(5);
+        assert!(!window.get_sidebar().has_repository);
+        controller.open_recent(0);
+        assert!(window.get_sidebar().has_repository);
+    }
+
+    #[test]
+    fn selecting_rows_and_files_loads_details_and_diffs() {
+        let window = window();
+        let git = Arc::new(FixtureGit::default());
+        let controller = RepositoryController::new(ControllerParts {
+            services: services(Arc::clone(&git)),
+            ..parts(&window)
+        });
+        controller.open(fixture_snapshot().root);
+        controller.select_row(2);
+        let detail = window.get_commit_detail();
+        assert!(!detail.working_tree);
+        assert_eq!(detail.sha, "5d02e7a");
+        let rows = window.get_commits();
+        assert!(slint::Model::row_data(&rows, 2).unwrap().selected);
+
+        controller.select_file(1);
+        assert_eq!(window.get_commit_detail().diff_path, "CHANGELOG.md");
+        assert_eq!(
+            git.diffs_requested
+                .lock()
+                .unwrap()
+                .last()
+                .map(String::as_str),
+            Some("CHANGELOG.md")
+        );
+        // Out-of-range selections are ignored.
+        controller.select_row(500);
+        controller.select_file(500);
+    }
+
+    fn parts(window: &MainWindow) -> ControllerParts {
+        ControllerParts {
+            window: slint::ComponentHandle::as_weak(window),
+            services: services(Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar: Rc::new(RefCell::new(initial_toolbar())),
+            title_bar: Rc::new(RefCell::new(initial_title_bar(ThemeMode::Dark))),
+        }
+    }
+
+    #[test]
+    fn rendering_keeps_panel_toggles_and_title_theme() {
+        let window = window();
+        let toolbar = Rc::new(RefCell::new(initial_toolbar()));
+        toolbar.borrow_mut().agent_open = false;
+        let title_bar = Rc::new(RefCell::new(initial_title_bar(ThemeMode::Light)));
+        let controller = RepositoryController::new(ControllerParts {
+            toolbar: Rc::clone(&toolbar),
+            title_bar: Rc::clone(&title_bar),
+            ..parts(&window)
+        });
+        controller.open(fixture_snapshot().root);
+        assert!(!toolbar.borrow().agent_open);
+        assert!(toolbar.borrow().repository_open);
+        assert_eq!(title_bar.borrow().repo_name, "orbit-api");
+        assert_eq!(title_bar.borrow().theme, ThemeMode::Light);
+    }
+
+    #[test]
+    fn rendering_after_the_window_is_gone_does_nothing() {
+        let window = window();
+        let controller = RepositoryController::new(parts(&window));
+        drop(window);
+        controller.render();
+    }
+}

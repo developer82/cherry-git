@@ -17,6 +17,8 @@ component MonoText inherits Text {
 component FileRow inherits Rectangle {
     in property <FileChangeData> file;
 
+    callback clicked();
+
     private property <string> status-letter: root.file.status == FileStatus.added ? "A"
         : root.file.status == FileStatus.deleted ? "D" : "M";
     private property <string> status-name: root.file.status == FileStatus.added ? @tr("added")
@@ -32,6 +34,7 @@ component FileRow inherits Rectangle {
         + ", +" + root.file.additions + " −" + root.file.deletions;
     accessible-item-selectable: true;
     accessible-item-selected: root.file.selected;
+    accessible-action-default => { root.clicked(); }
 
     DirectionalRow {
         padding-start: 8px;
@@ -85,7 +88,9 @@ component FileRow inherits Rectangle {
         }
     }
 
-    touch := TouchArea { }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
 }
 
 // Unified diff: old/new line numbers, sign, and text, tinted by line kind.
@@ -162,9 +167,12 @@ component DiffView inherits Rectangle {
 }
 
 // Commit details in the inspector: summary and actions, changed files, and
-// the diff of the selected file. Display only for now.
+// the diff of the selected file. Clicking a file shows its diff.
 export component CommitDetails inherits Rectangle {
     in property <CommitDetailData> detail;
+
+    // User clicked the changed file at `index`.
+    callback file-selected(index: int);
 
     // Short inspectors (stacked layout, small windows) cut off the bottom.
     clip: true;
@@ -182,13 +190,13 @@ export component CommitDetails inherits Rectangle {
 
             Text {
                 horizontal-alignment: Locale.text-start;
-                text: root.detail.title;
+                text: root.detail.working-tree ? @tr("Uncommitted changes") : root.detail.title;
                 font-size: Theme.font-size-detail-title;
                 font-weight: 600;
                 color: Theme.fg;
                 wrap: word-wrap;
             }
-            DirectionalRow {
+            if !root.detail.working-tree: DirectionalRow {
                 spacing: 8px;
 
                 Avatar {
@@ -318,8 +326,9 @@ export component CommitDetails inherits Rectangle {
                 file-rows := VerticalLayout {
                     width: files-scroll.visible-width;
 
-                    for file in root.detail.files: FileRow {
+                    for file[index] in root.detail.files: FileRow {
                         file: file;
+                        clicked => { root.file-selected(index); }
                     }
                 }
             }

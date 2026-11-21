@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:115
+#: ui/app.slint:126
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -45,17 +45,16 @@ msgctxt "BottomPanel"
 msgid "type a git command — try “git status”"
 msgstr "输入 git 命令 — 试试 “git status”"
 
-#: ui/components/branch_selector.slint:24
+#: ui/components/branch_selector.slint:28
 msgctxt "BranchSelector"
 msgid "Branch: {}"
 msgstr "分支：{}"
 
-#: ui/components/branch_selector.slint:49
+#: ui/components/branch_selector.slint:57
 msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "分支"
 
-#: ui/components/inspector/agent_panel.slint:20
 #: ui/components/inspector/agent_panel.slint:20
 msgctxt "ProposedCommands"
 msgid "Proposed commands"
@@ -146,124 +145,206 @@ msgctxt "AgentPanel"
 msgid "Send"
 msgstr "发送"
 
-#: ui/components/inspector/commit_details.slint:22
+#: ui/components/inspector/commit_details.slint:24
 msgctxt "FileRow"
 msgid "added"
 msgstr "已添加"
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "已删除"
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "modified"
 msgstr "已修改"
 
-#: ui/components/inspector/commit_details.slint:98
+#: ui/components/inspector/commit_details.slint:103
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "差异"
 
-#: ui/components/inspector/commit_details.slint:115
+#: ui/components/inspector/commit_details.slint:120
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "已添加："
 
-#: ui/components/inspector/commit_details.slint:116
+#: ui/components/inspector/commit_details.slint:121
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "已删除："
 
-#: ui/components/inspector/commit_details.slint:172
+#: ui/components/inspector/commit_details.slint:180
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "提交详情"
 
-#: ui/components/inspector/commit_details.slint:231
+#: ui/components/inspector/commit_details.slint:193
+msgctxt "CommitDetails"
+msgid "Uncommitted changes"
+msgstr "未提交的更改"
+
+#: ui/components/inspector/commit_details.slint:239
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "合并"
 
-#: ui/components/inspector/commit_details.slint:242
+#: ui/components/inspector/commit_details.slint:250
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "解释"
 
-#: ui/components/inspector/commit_details.slint:248
+#: ui/components/inspector/commit_details.slint:256
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "审查"
 
-#: ui/components/inspector/commit_details.slint:254
+#: ui/components/inspector/commit_details.slint:262
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "拣选"
 
-#: ui/components/inspector/commit_details.slint:257
+#: ui/components/inspector/commit_details.slint:265
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "还原"
 
-#: ui/components/inspector/commit_details.slint:270
+#: ui/components/inspector/commit_details.slint:278
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "更多操作"
 
-#: ui/components/inspector/commit_details.slint:288
+#: ui/components/inspector/commit_details.slint:296
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/components/inspector/commit_details.slint:299
+#: ui/components/inspector/commit_details.slint:307
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} 个文件已更改"
 
-#: ui/components/inspector/commit_details.slint:361
+#: ui/components/inspector/commit_details.slint:370
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "统一视图"
 
-#: ui/components/inspector/inspector.slint:107
+#: ui/components/inspector/inspector.slint:109
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr "检查器"
 
-#: ui/components/inspector/inspector.slint:131
+#: ui/components/inspector/inspector.slint:133
 msgctxt "Inspector"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/components/inspector/inspector.slint:142
+#: ui/components/inspector/inspector.slint:144
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/components/inspector/inspector.slint:188
+#: ui/components/inspector/inspector.slint:191
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "调整助手面板大小"
 
-#: ui/components/sidebar/sidebar.slint:23
+#: ui/components/sidebar/repository_menu.slint:119
+msgctxt "RepositoryMenu"
+msgid "Repository menu"
+msgstr "仓库菜单"
+
+#: ui/components/sidebar/repository_menu.slint:134
+msgctxt "RepositoryMenu"
+msgid "Recent repositories"
+msgstr "最近的仓库"
+
+#: ui/components/sidebar/repository_menu.slint:151
+msgctxt "RepositoryMenu"
+msgid "No recent repositories"
+msgstr "没有最近的仓库"
+
+#: ui/components/sidebar/repository_menu.slint:180
+msgctxt "RepositoryMenu"
+msgid "Open repository…"
+msgstr "打开仓库…"
+
+#: ui/components/sidebar/repository_menu.slint:185
+msgctxt "RepositoryMenu"
+msgid "Clone…"
+msgstr "克隆…"
+
+#: ui/components/sidebar/sidebar.slint:24
+msgctxt "RepoCard"
+msgid "No repository"
+msgstr "没有仓库"
+
+#: ui/components/sidebar/sidebar.slint:25
+msgctxt "RepoCard"
+msgid "Opening…"
+msgstr "正在打开…"
+
+#: ui/components/sidebar/sidebar.slint:26
+msgctxt "RepoCard"
+msgid "Open a repository to start"
+msgstr "打开一个仓库以开始"
+
+#: ui/components/sidebar/sidebar.slint:36
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "仓库：{}"
 
-#: ui/components/sidebar/sidebar.slint:90
+#: ui/components/sidebar/sidebar.slint:126
+msgctxt "RepositoryErrorNote"
+msgid "Git was not found. Install Git and make sure it is on the PATH."
+msgstr "未找到 Git。请安装 Git 并确保它在 PATH 中。"
+
+#: ui/components/sidebar/sidebar.slint:127
+msgctxt "RepositoryErrorNote"
+msgid "Folder not found: {}"
+msgstr "未找到文件夹：{}"
+
+#: ui/components/sidebar/sidebar.slint:128
+msgctxt "RepositoryErrorNote"
+msgid "Not a Git repository: {}"
+msgstr "不是 Git 仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:129
+msgctxt "RepositoryErrorNote"
+msgid "Could not open the repository: {}"
+msgstr "无法打开仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:177
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "侧边栏"
 
-#: ui/components/sidebar/sidebar.slint:161
+#: ui/components/sidebar/sidebar.slint:276
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "{n} 分钟前已同步"
 
-#: ui/components/sidebar/sidebar.slint:171
+#: ui/components/sidebar/sidebar.slint:278
+msgctxt "Sidebar"
+msgid "Synced {n} hour ago"
+msgid_plural "Synced {n} hours ago"
+msgstr[0] "{n} 小时前已同步"
+
+#: ui/components/sidebar/sidebar.slint:280
+msgctxt "Sidebar"
+msgid "Synced {n} day ago"
+msgid_plural "Synced {n} days ago"
+msgstr[0] "{n} 天前已同步"
+
+#: ui/components/sidebar/sidebar.slint:281
+msgctxt "Sidebar"
+msgid "Never synced"
+msgstr "从未同步"
+
+#: ui/components/sidebar/sidebar.slint:291
 msgctxt "Sidebar"
 msgid "Settings"
 msgstr "设置"
@@ -313,48 +394,48 @@ msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
 
-#: ui/components/status_bar.slint:24
+#: ui/components/status_bar.slint:26
 msgctxt "StatusBar"
 msgid "Status bar"
 msgstr "状态栏"
 
-#: ui/components/status_bar.slint:26
+#: ui/components/status_bar.slint:28
 msgctxt "StatusBar"
 msgid "{n} change"
 msgid_plural "{n} changes"
 msgstr[0] "{n} 处更改"
 
-#: ui/components/status_bar.slint:27
+#: ui/components/status_bar.slint:29
 msgctxt "StatusBar"
 msgid "{} staged"
 msgstr "{} 个已暂存"
 
-#: ui/components/status_bar.slint:29
+#: ui/components/status_bar.slint:31
 msgctxt "StatusBar"
 msgid "⌘J terminal · ⌘I agent · ↑↓ navigate"
 msgstr "⌘J 终端 · ⌘I 助手 · ↑↓ 导航"
 
-#: ui/components/status_bar.slint:30
+#: ui/components/status_bar.slint:32
 msgctxt "StatusBar"
 msgid "Ctrl+J terminal · Ctrl+I agent · ↑↓ navigate"
 msgstr "Ctrl+J 终端 · Ctrl+I 助手 · ↑↓ 导航"
 
-#: ui/components/status_bar.slint:31
+#: ui/components/status_bar.slint:33
 msgctxt "StatusBar"
 msgid "Agent ready"
 msgstr "助手已就绪"
 
-#: ui/components/status_bar.slint:31
+#: ui/components/status_bar.slint:33
 msgctxt "StatusBar"
 msgid "Agent unavailable"
 msgstr "助手不可用"
 
-#: ui/components/status_bar.slint:52
+#: ui/components/status_bar.slint:54
 msgctxt "StatusBar"
 msgid "Branch: {}"
 msgstr "分支：{}"
 
-#: ui/components/status_bar.slint:86
+#: ui/components/status_bar.slint:88
 msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "领先 {}，落后 {}"
@@ -394,107 +475,107 @@ msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/title_bar.slint:128
+#: ui/components/title_bar.slint:129
 msgctxt "TitleBar"
 msgid "Layout"
 msgstr "布局"
 
-#: ui/components/title_bar.slint:138
+#: ui/components/title_bar.slint:139
 msgctxt "TitleBar"
 msgid "Inspector layout"
 msgstr "检查器布局"
 
-#: ui/components/title_bar.slint:140
+#: ui/components/title_bar.slint:141
 msgctxt "TitleBar"
 msgid "Tabs"
 msgstr "标签页"
 
-#: ui/components/title_bar.slint:140
+#: ui/components/title_bar.slint:141
 msgctxt "TitleBar"
 msgid "Inspector with Commit / Agent tabs"
 msgstr "带有提交 / 助手标签页的检查器"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Stacked"
 msgstr "堆叠"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Commit details above, agent below"
 msgstr "提交详情在上，助手在下"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:143
 msgctxt "TitleBar"
 msgid "Floating"
 msgstr "浮动"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:143
 msgctxt "TitleBar"
 msgid "Agent floats over the history"
 msgstr "助手浮于历史记录之上"
 
-#: ui/components/title_bar.slint:156
+#: ui/components/title_bar.slint:157
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr "切换主题"
 
-#: ui/components/toolbar.slint:78
+#: ui/components/toolbar.slint:81
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr "获取"
 
-#: ui/components/toolbar.slint:84
+#: ui/components/toolbar.slint:88
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/components/toolbar.slint:90
+#: ui/components/toolbar.slint:95
 msgctxt "Toolbar"
 msgid "Push"
 msgstr "推送"
 
-#: ui/components/toolbar.slint:105
+#: ui/components/toolbar.slint:111
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/components/toolbar.slint:111
+#: ui/components/toolbar.slint:118
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr "合并"
 
-#: ui/components/toolbar.slint:117
+#: ui/components/toolbar.slint:125
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr "变基"
 
-#: ui/components/toolbar.slint:131
+#: ui/components/toolbar.slint:140
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr "贮藏"
 
-#: ui/components/toolbar.slint:137
+#: ui/components/toolbar.slint:147
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr "弹出"
 
-#: ui/components/toolbar.slint:152
+#: ui/components/toolbar.slint:163
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr "筛选提交、作者、SHA"
 
-#: ui/components/toolbar.slint:153
+#: ui/components/toolbar.slint:164
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr "Ctrl+K"
 
-#: ui/components/toolbar.slint:163
+#: ui/components/toolbar.slint:174
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr "终端"
 
-#: ui/components/toolbar.slint:171
+#: ui/components/toolbar.slint:182
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr "助手"
@@ -514,133 +595,183 @@ msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "最大化窗口"
 
-#: ui/dialogs/settings_dialog.slint:189
+#: ui/dialogs/settings_dialog.slint:204
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "设置对话框"
 
-#: ui/dialogs/settings_dialog.slint:203
+#: ui/dialogs/settings_dialog.slint:218
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "设置"
 
-#: ui/dialogs/settings_dialog.slint:213
+#: ui/dialogs/settings_dialog.slint:228
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "关闭设置"
 
-#: ui/dialogs/settings_dialog.slint:220
+#: ui/dialogs/settings_dialog.slint:235
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "外观"
 
-#: ui/dialogs/settings_dialog.slint:223 ui/dialogs/settings_dialog.slint:227
+#: ui/dialogs/settings_dialog.slint:238 ui/dialogs/settings_dialog.slint:242
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "主题"
 
-#: ui/dialogs/settings_dialog.slint:224
+#: ui/dialogs/settings_dialog.slint:239
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "“跟随系统”使用操作系统的外观。"
 
-#: ui/dialogs/settings_dialog.slint:229
+#: ui/dialogs/settings_dialog.slint:244
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "跟随系统"
 
-#: ui/dialogs/settings_dialog.slint:229
+#: ui/dialogs/settings_dialog.slint:244
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "跟随操作系统的浅色或深色外观"
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "浅色"
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "始终使用浅色主题"
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:246
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "深色"
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:246
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "始终使用深色主题"
 
-#: ui/dialogs/settings_dialog.slint:241
+#: ui/dialogs/settings_dialog.slint:256
+msgctxt "SettingsDialog"
+msgid "STARTUP"
+msgstr "启动"
+
+#: ui/dialogs/settings_dialog.slint:259 ui/dialogs/settings_dialog.slint:263
+msgctxt "SettingsDialog"
+msgid "On startup"
+msgstr "启动时"
+
+#: ui/dialogs/settings_dialog.slint:260
+msgctxt "SettingsDialog"
+msgid "What Cherry Git shows when it opens."
+msgstr "Cherry Git 打开时显示的内容。"
+
+#: ui/dialogs/settings_dialog.slint:265
+msgctxt "SettingsDialog"
+msgid "Welcome screen"
+msgstr "欢迎屏幕"
+
+#: ui/dialogs/settings_dialog.slint:265
+msgctxt "SettingsDialog"
+msgid "Start with the Welcome screen"
+msgstr "从欢迎屏幕开始"
+
+#: ui/dialogs/settings_dialog.slint:266
+msgctxt "SettingsDialog"
+msgid "Latest repository"
+msgstr "上次使用的仓库"
+
+#: ui/dialogs/settings_dialog.slint:266
+msgctxt "SettingsDialog"
+msgid "Reopen the most recently used repository"
+msgstr "重新打开最近使用的仓库"
+
+#: ui/dialogs/settings_dialog.slint:275
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:244 ui/dialogs/settings_dialog.slint:250
+#: ui/dialogs/settings_dialog.slint:278 ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "应用程序界面的语言。"
 
-#: ui/screens/history_view.slint:28
+#: ui/screens/history_view.slint:30
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "未提交的更改 · {n} 个文件"
 
-#: ui/screens/history_view.slint:34
+#: ui/screens/history_view.slint:36
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "提交 {}：{}"
 
-#: ui/screens/history_view.slint:141
+#: ui/screens/history_view.slint:149
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "提交历史"
 
-#: ui/screens/history_view.slint:160
+#: ui/screens/history_view.slint:168
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "图形"
 
-#: ui/screens/history_view.slint:164
+#: ui/screens/history_view.slint:172
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "描述"
 
-#: ui/screens/history_view.slint:168
+#: ui/screens/history_view.slint:176
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "作者"
 
-#: ui/screens/history_view.slint:172
+#: ui/screens/history_view.slint:180
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "日期"
 
-#: ui/screens/history_view.slint:176
+#: ui/screens/history_view.slint:184
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/main_screen.slint:50
+#: ui/screens/main_screen.slint:53
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:145
+#: ui/screens/main_screen.slint:171
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:161
+#: ui/screens/main_screen.slint:187
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"
+
+#: ui/screens/welcome_view.slint:10
+msgctxt "WelcomeView"
+msgid "Welcome"
+msgstr "欢迎"
+
+#: ui/screens/welcome_view.slint:13
+msgctxt "WelcomeView"
+msgid "Opening repository…"
+msgstr "正在打开仓库…"
+
+#: ui/screens/welcome_view.slint:13
+msgctxt "WelcomeView"
+msgid "Welcome!"
+msgstr "欢迎！"

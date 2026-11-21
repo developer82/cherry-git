@@ -7,6 +7,8 @@ import { Locale } from "../themes/locale.slint";
 export component BranchSelector inherits Rectangle {
     // Name of the checked-out branch.
     in property <string> branch-name;
+    // Whether the control reacts to input; disabled controls are dimmed.
+    in property <bool> enabled: true;
 
     callback clicked();
 
@@ -20,9 +22,15 @@ export component BranchSelector inherits Rectangle {
     border-color: focus.has-focus ? Theme.line2 : Theme.line;
     background: touch.has-hover || focus.has-focus ? Theme.hover : Theme.raise;
 
+    opacity: root.enabled ? 1 : 0.4;
     accessible-role: button;
+    accessible-enabled: root.enabled;
     accessible-label: @tr("Branch: {}", root.branch-name);
-    accessible-action-default => { root.clicked(); }
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
 
     // Paddings include the 1px border. Text rows use explicit heights (CSS
     // line-height 1.15); children are centered vertically.
@@ -85,11 +93,13 @@ export component BranchSelector inherits Rectangle {
     }
 
     touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
 
     focus := FocusScope {
+        enabled: root.enabled;
         focus-on-click: false;
         key-pressed(event) => {
             if event.text == " " || event.text == "\n" {

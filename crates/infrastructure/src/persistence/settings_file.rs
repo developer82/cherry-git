@@ -6,21 +6,25 @@
 //! version = 1
 //! theme = "dark"      # "system" | "dark" | "light"
 //! language = "he"     # "en-US" | "es" | "zh-CN" | "hi" | "ru" | "he"
+//! startup = "welcome" # "welcome" | "latest-repository"
 //! ```
 //!
 //! Missing keys take their defaults and unknown values fall back to the
 //! default (`"system"` theme, `"en-US"` language), so hand-edited, older, or
-//! newer files still load. `language` was added without a version bump: it
-//! is optional, so files written before it existed load unchanged.
+//! newer files still load. `language` and `startup` were added without a
+//! version bump: they are optional, so files written before they existed
+//! load unchanged.
 
 use std::fs;
-use std::io::{self, Write};
+use std::io;
 use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
-use cherry_git_domain::{Language, ThemePreference, UserSettings};
+use cherry_git_domain::{Language, StartupView, ThemePreference, UserSettings};
 use serde::{Deserialize, Serialize};
+
+use super::atomic_file::write_atomically;
 
 /// Schema version written by this build.
 const SCHEMA_VERSION: u32 = 1;
@@ -34,6 +38,8 @@ struct SettingsFile {
     theme: ThemeEntry,
     #[serde(default)]
     language: LanguageEntry,
+    #[serde(default)]
+    startup: StartupEntry,
 }
 
 fn current_version() -> u32 {
@@ -69,6 +75,35 @@ enum LanguageEntry {
     #[default]
     #[serde(rename = "en-US", other)]
     EnglishUs,
+}
+
+/// On-disk startup view value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum StartupEntry {
+    LatestRepository,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(other)]
+    Welcome,
+}
+
+impl From<StartupView> for StartupEntry {
+    fn from(startup: StartupView) -> Self {
+        match startup {
+            StartupView::WelcomeScreen => Self::Welcome,
+            StartupView::LatestRepository => Self::LatestRepository,
+        }
+    }
+}
+
+impl From<StartupEntry> for StartupView {
+    fn from(entry: StartupEntry) -> Self {
+        match entry {
+            StartupEntry::Welcome => Self::WelcomeScreen,
+            StartupEntry::LatestRepository => Self::LatestRepository,
+        }
+    }
 }
 
 impl From<Language> for LanguageEntry {
@@ -108,6 +143,7 @@ impl From<&UserSettings> for SettingsFile {
             version: SCHEMA_VERSION,
             theme,
             language: settings.language.into(),
+            startup: settings.startup.into(),
         }
     }
 }
@@ -122,6 +158,7 @@ impl From<SettingsFile> for UserSettings {
         Self {
             theme,
             language: file.language.into(),
+            startup: file.startup.into(),
         }
     }
 }
@@ -147,10 +184,9 @@ impl TomlSettingsStore {
     }
 
     /// Temporary file written before being renamed over the settings file.
+    #[cfg(test)]
     fn temp_path(&self) -> PathBuf {
-        let mut name = self.path.file_name().unwrap_or_default().to_owned();
-        name.push(".tmp");
-        self.path.with_file_name(name)
+        super::atomic_file::temp_path_for(&self.path)
     }
 }
 
@@ -167,25 +203,8 @@ impl SettingsStore for TomlSettingsStore {
 
     fn save(&self, settings: &UserSettings) -> Result<(), SettingsStoreError> {
         let text = toml::to_string(&SettingsFile::from(settings))?;
-        if let Some(parent) = self.path.parent() {
-            fs::create_dir_all(parent)?;
-        }
-        let temp_path = self.temp_path();
-        let written = write_synced(&temp_path, text.as_bytes())
-            .and_then(|()| fs::rename(&temp_path, &self.path));
-        if written.is_err() {
-            // Best effort: do not leave a stray temporary file behind.
-            let _ = fs::remove_file(&temp_path);
-        }
-        Ok(written?)
+        Ok(write_atomically(&self.path, text.as_bytes())?)
     }
-}
-
-/// Writes `bytes` to a new file at `path` and flushes it to disk.
-fn write_synced(path: &Path, bytes: &[u8]) -> io::Result<()> {
-    let mut file = fs::File::create(path)?;
-    file.write_all(bytes)?;
-    file.sync_all()
 }
 
 /// Keeps settings in memory for the current session only.
@@ -288,6 +307,30 @@ mod tests {
     fn files_without_language_load_as_english_us() {
         let loaded = load_text("version = 1\ntheme = \"light\"\n").unwrap();
         assert_eq!(loaded.map(|s| s.language), Some(Language::EnglishUs));
+    }
+
+    #[test]
+    fn every_startup_view_round_trips() {
+        for startup in [StartupView::WelcomeScreen, StartupView::LatestRepository] {
+            let dir = TempDir::new().unwrap();
+            let store = store_in(&dir);
+            let saved = UserSettings::default().with_startup_view(startup);
+            store.save(&saved).unwrap();
+            assert_eq!(store.load().unwrap(), Some(saved));
+        }
+    }
+
+    #[test]
+    fn startup_view_is_written_in_kebab_case_and_unknown_values_fall_back() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store
+            .save(&UserSettings::default().with_startup_view(StartupView::LatestRepository))
+            .unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("startup = \"latest-repository\""), "{text}");
+        let loaded = load_text("startup = \"splash\"\n").unwrap();
+        assert_eq!(loaded.map(|s| s.startup), Some(StartupView::WelcomeScreen));
     }
 
     #[test]

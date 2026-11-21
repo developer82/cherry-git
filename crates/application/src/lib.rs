@@ -9,7 +9,16 @@ pub mod errors;
 pub mod ports;
 pub mod queries;
 
+#[cfg(test)]
+mod test_support;
+
+pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::save_settings::SaveSettings;
 pub use errors::ApplicationError;
+pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
+pub use ports::git_repository::{GitError, GitRepository};
+pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentRepositoriesStoreError};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
+pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::load_settings::LoadSettings;
+pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};

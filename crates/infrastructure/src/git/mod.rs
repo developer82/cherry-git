@@ -1,0 +1,499 @@
+//! Git access through the git command-line client installed on the system.
+//!
+//! [`GitCli`] implements the application's [`GitRepository`] port by
+//! running `git` with machine-readable output options and parsing the
+//! result (see [`parse`]).
+
+mod parse;
+mod runner;
+
+use std::path::{Path, PathBuf};
+
+use cherry_git_application::{GitError, GitRepository};
+use cherry_git_domain::{
+    ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, RepositorySnapshot, Submodule,
+};
+
+use crate::platform;
+use parse::{LOG_DATE, LOG_FORMAT, ParseError, REFS_FORMAT};
+use runner::{GitOutput, GitRunner};
+
+/// Reads repositories by running the `git` executable.
+#[derive(Debug, Clone)]
+pub struct GitCli {
+    runner: GitRunner,
+}
+
+impl Default for GitCli {
+    fn default() -> Self {
+        Self::new()
+    }
+}
+
+impl GitCli {
+    /// Uses the `git` found on the `PATH`.
+    #[must_use]
+    pub fn new() -> Self {
+        Self::with_program("git")
+    }
+
+    /// Uses the git executable at `program`.
+    #[must_use]
+    pub fn with_program(program: impl Into<PathBuf>) -> Self {
+        Self {
+            runner: GitRunner::new(program.into()),
+        }
+    }
+
+    fn text(&self, root: &Path, args: &[&str]) -> Result<String, GitError> {
+        self.runner.run(root, args).map(|output| output.text())
+    }
+
+    fn status(&self, root: &Path) -> Result<parse::Status, GitError> {
+        let args = [
+            "status",
+            "--porcelain=v2",
+            "--branch",
+            "-z",
+            "--untracked-files=all",
+        ];
+        parse::parse_status(&self.text(root, &args)?).map_err(unexpected("status"))
+    }
+
+    fn commits(
+        &self,
+        root: &Path,
+        include_head: bool,
+        has_refs: bool,
+        max_commits: usize,
+    ) -> Result<Vec<cherry_git_domain::Commit>, GitError> {
+        if !include_head && !has_refs {
+            // A new repository without commits has no history to read.
+            return Ok(Vec::new());
+        }
+        let max_count = format!("--max-count={max_commits}");
+        let mut args = vec![
+            "log",
+            "--topo-order",
+            "-z",
+            &max_count,
+            LOG_DATE,
+            LOG_FORMAT,
+            "--branches",
+            "--remotes",
+            "--tags",
+        ];
+        if include_head {
+            args.push("HEAD");
+        }
+        args.push("--");
+        parse::parse_log(&self.text(root, &args)?).map_err(unexpected("log"))
+    }
+
+    fn submodules(&self, root: &Path) -> Result<Vec<Submodule>, GitError> {
+        // Exit code 1 means no matches (or no .gitmodules file).
+        let output = self.runner.run_raw(
+            root,
+            [
+                "config",
+                "--file",
+                ".gitmodules",
+                "-z",
+                "--get-regexp",
+                r"^submodule\..*\.path$",
+            ],
+        )?;
+        if !output.success() {
+            return Ok(Vec::new());
+        }
+        let paths = parse::parse_submodule_paths(&output.text());
+        if paths.is_empty() {
+            return Ok(Vec::new());
+        }
+        let mut args = vec!["ls-files", "--stage", "-z", "--"];
+        args.extend(paths.iter().map(String::as_str));
+        let links = parse::parse_gitlinks(&self.text(root, &args)?);
+        Ok(paths
+            .into_iter()
+            .map(|path| Submodule {
+                commit: links.get(&path).cloned().unwrap_or_default(),
+                path,
+            })
+            .collect())
+    }
+
+    fn last_fetch(&self, root: &Path) -> Option<std::time::SystemTime> {
+        let output = self
+            .runner
+            .run(root, ["rev-parse", "--git-path", "FETCH_HEAD"])
+            .ok()?;
+        let path = platform::path_from_output(trim_newline(output.stdout))?;
+        std::fs::metadata(root.join(path)).ok()?.modified().ok()
+    }
+
+    /// Changed files of a commit against its first parent.
+    fn commit_files(
+        &self,
+        root: &Path,
+        id: &str,
+        parent: Option<&str>,
+    ) -> Result<Vec<FileChange>, GitError> {
+        let diff = |format: &str| -> Result<String, GitError> {
+            match parent {
+                Some(parent) => self.text(root, &["diff", "-M", "-z", format, parent, id, "--"]),
+                None => self.text(
+                    root,
+                    &[
+                        "diff-tree",
+                        "--root",
+                        "-r",
+                        "-M",
+                        "--no-commit-id",
+                        "-z",
+                        format,
+                        id,
+                        "--",
+                    ],
+                ),
+            }
+        };
+        let mut files =
+            parse::parse_name_status(&diff("--name-status")?).map_err(unexpected("diff"))?;
+        parse::apply_numstat(&mut files, &parse::parse_numstat(&diff("--numstat")?));
+        Ok(files)
+    }
+
+    /// Uncommitted changes against `HEAD` (or the index of a new repository),
+    /// followed by untracked files.
+    fn working_tree_files(&self, root: &Path) -> Result<Vec<FileChange>, GitError> {
+        let base = self.working_tree_base(root)?;
+        let diff = |format: &str| -> Result<String, GitError> {
+            let mut args = vec!["diff", "-M", "-z", format];
+            args.extend(base.iter().copied());
+            args.push("--");
+            self.text(root, &args)
+        };
+        let mut files =
+            parse::parse_name_status(&diff("--name-status")?).map_err(unexpected("diff"))?;
+        parse::apply_numstat(&mut files, &parse::parse_numstat(&diff("--numstat")?));
+        for path in self.untracked_files(root, None)? {
+            let additions = std::fs::read(root.join(&path))
+                .map(|content| parse::line_count(&content))
+                .unwrap_or(0);
+            files.push(FileChange {
+                path,
+                old_path: None,
+                kind: ChangeKind::Added,
+                additions,
+                deletions: 0,
+            });
+        }
+        Ok(files)
+    }
+
+    /// What uncommitted changes are compared with: `HEAD`, or the staged
+    /// files (`--cached`) when there are no commits yet.
+    fn working_tree_base(&self, root: &Path) -> Result<Vec<&'static str>, GitError> {
+        let head = self
+            .runner
+            .run_raw(root, ["rev-parse", "--verify", "--quiet", "HEAD"])?;
+        Ok(if head.success() {
+            vec!["HEAD"]
+        } else {
+            vec!["--cached"]
+        })
+    }
+
+    /// Untracked, not ignored files (optionally only `path`).
+    fn untracked_files(&self, root: &Path, path: Option<&str>) -> Result<Vec<String>, GitError> {
+        let mut args = vec!["ls-files", "--others", "--exclude-standard", "-z", "--"];
+        args.extend(path);
+        let output = self.text(root, &args)?;
+        Ok(output
+            .split('\0')
+            .filter(|path| !path.is_empty())
+            .map(str::to_owned)
+            .collect())
+    }
+
+    fn first_parent(&self, root: &Path, id: &str) -> Result<Option<String>, GitError> {
+        let output = self.text(root, &["rev-list", "--parents", "-n", "1", id, "--"])?;
+        Ok(output.split_whitespace().nth(1).map(str::to_owned))
+    }
+}
+
+impl GitRepository for GitCli {
+    fn resolve_root(&self, path: &Path) -> Result<PathBuf, GitError> {
+        if !path.is_dir() {
+            return Err(GitError::MissingDirectory(path.to_owned()));
+        }
+        let output = self
+            .runner
+            .run_raw(path, ["rev-parse", "--show-toplevel"])?;
+        if !output.success() {
+            return Err(classify_root_failure(path, output));
+        }
+        let root = trim_newline(output.stdout);
+        if root.is_empty() {
+            // Inside the `.git` directory or a bare repository.
+            return Err(GitError::NotARepository(path.to_owned()));
+        }
+        platform::path_from_output(root).ok_or_else(|| GitError::UnexpectedOutput {
+            command: "rev-parse".to_owned(),
+            detail: "repository path is not valid on this system".to_owned(),
+        })
+    }
+
+    fn snapshot(&self, root: &Path, max_commits: usize) -> Result<RepositorySnapshot, GitError> {
+        let status = self.status(root)?;
+        let refs_output = self.text(
+            root,
+            &[
+                "for-each-ref",
+                &format!("--format={REFS_FORMAT}"),
+                "refs/heads",
+                "refs/remotes",
+                "refs/tags",
+            ],
+        )?;
+        let refs = parse::parse_refs(&refs_output).map_err(unexpected("for-each-ref"))?;
+        let has_refs = !(refs.local.is_empty() && refs.remote.is_empty() && refs.tags.is_empty());
+        let commits = self.commits(root, status.head_commit.is_some(), has_refs, max_commits)?;
+        let stashes =
+            parse::parse_stashes(&self.text(root, &["stash", "list", "-z", "--format=%s"])?);
+        let worktrees =
+            parse::parse_worktrees(&self.text(root, &["worktree", "list", "--porcelain"])?);
+        Ok(RepositorySnapshot {
+            root: root.to_owned(),
+            head: status.head,
+            head_commit: status.head_commit,
+            upstream: status.upstream,
+            local_branches: refs.local,
+            remote_branches: refs.remote,
+            tags: refs.tags,
+            stashes,
+            submodules: self.submodules(root)?,
+            worktrees,
+            commits,
+            working_tree: status.working_tree,
+            last_fetch: self.last_fetch(root),
+        })
+    }
+
+    fn current_branch(&self, root: &Path) -> Result<Option<String>, GitError> {
+        if !root.is_dir() {
+            return Err(GitError::MissingDirectory(root.to_owned()));
+        }
+        let output = self
+            .runner
+            .run_raw(root, ["symbolic-ref", "--quiet", "--short", "HEAD"])?;
+        match output.code {
+            Some(0) => Ok(Some(output.text().trim_end().to_owned())),
+            // Exit code 1: HEAD is detached.
+            Some(1) => Ok(None),
+            _ => Err(classify_root_failure(root, output)),
+        }
+    }
+
+    fn change_details(
+        &self,
+        root: &Path,
+        target: &ChangeTarget,
+    ) -> Result<ChangeDetails, GitError> {
+        match target {
+            ChangeTarget::WorkingTree => Ok(ChangeDetails {
+                target: target.clone(),
+                short_id: String::new(),
+                subject: String::new(),
+                author: String::new(),
+                date: String::new(),
+                parent_count: 0,
+                files: self.working_tree_files(root)?,
+            }),
+            ChangeTarget::Commit(id) => {
+                let output =
+                    self.text(root, &["show", "-s", "-z", LOG_DATE, LOG_FORMAT, id, "--"])?;
+                let commit = parse::parse_log(&output)
+                    .map_err(unexpected("show"))?
+                    .into_iter()
+                    .next()
+                    .ok_or_else(|| GitError::UnexpectedOutput {
+                        command: "show".to_owned(),
+                        detail: "no commit".to_owned(),
+                    })?;
+                let files =
+                    self.commit_files(root, id, commit.parents.first().map(String::as_str))?;
+                Ok(ChangeDetails {
+                    target: target.clone(),
+                    short_id: commit.short_id,
+                    subject: commit.subject,
+                    author: commit.author,
+                    date: commit.date,
+                    parent_count: commit.parents.len(),
+                    files,
+                })
+            }
+        }
+    }
+
+    fn file_diff(
+        &self,
+        root: &Path,
+        target: &ChangeTarget,
+        path: &str,
+    ) -> Result<Vec<DiffLine>, GitError> {
+        // Include the old path of a renamed file so git can pair them.
+        let old_path = self
+            .change_details_old_path(root, target, path)
+            .unwrap_or(None);
+        let mut pathspec = vec!["--", path];
+        if let Some(old_path) = old_path.as_deref() {
+            pathspec.push(old_path);
+        }
+        let output = match target {
+            ChangeTarget::WorkingTree => {
+                if !self.untracked_files(root, Some(path))?.is_empty() {
+                    let content = std::fs::read(root.join(path)).map_err(GitError::Io)?;
+                    return Ok(parse::added_file_diff(&content));
+                }
+                let mut args = vec!["diff", "-M", "--no-ext-diff"];
+                args.extend(self.working_tree_base(root)?);
+                args.extend(pathspec);
+                self.text(root, &args)?
+            }
+            ChangeTarget::Commit(id) => match self.first_parent(root, id)? {
+                Some(parent) => {
+                    let mut args = vec!["diff", "-M", "--no-ext-diff", parent.as_str(), id];
+                    args.extend(pathspec);
+                    self.text(root, &args)?
+                }
+                None => {
+                    let mut args = vec!["diff-tree", "-p", "--root", "-M", "--no-commit-id", id];
+                    args.extend(pathspec);
+                    self.text(root, &args)?
+                }
+            },
+        };
+        Ok(parse::parse_unified_diff(&output))
+    }
+}
+
+impl GitCli {
+    /// Previous path of `path` if it was renamed within `target`.
+    fn change_details_old_path(
+        &self,
+        root: &Path,
+        target: &ChangeTarget,
+        path: &str,
+    ) -> Result<Option<String>, GitError> {
+        let names = match target {
+            ChangeTarget::WorkingTree => {
+                let mut args = vec!["diff", "-M", "-z", "--name-status"];
+                args.extend(self.working_tree_base(root)?);
+                self.text(root, &args)?
+            }
+            ChangeTarget::Commit(id) => match self.first_parent(root, id)? {
+                Some(parent) => {
+                    self.text(root, &["diff", "-M", "-z", "--name-status", &parent, id])?
+                }
+                None => return Ok(None),
+            },
+        };
+        Ok(parse::parse_name_status(&names)
+            .map_err(unexpected("diff"))?
+            .into_iter()
+            .find(|file| file.path == path)
+            .and_then(|file| file.old_path))
+    }
+}
+
+/// Maps a failed repository lookup in `path` to the right [`GitError`].
+fn classify_root_failure(path: &Path, output: GitOutput) -> GitError {
+    let message = output.stderr;
+    if message.contains("not a git repository") || message.contains("must be run in a work tree") {
+        GitError::NotARepository(path.to_owned())
+    } else {
+        GitError::CommandFailed {
+            command: "rev-parse".to_owned(),
+            message,
+        }
+    }
+}
+
+/// Builds a mapper from a [`ParseError`] to [`GitError::UnexpectedOutput`].
+fn unexpected(command: &'static str) -> impl Fn(ParseError) -> GitError {
+    move |error| GitError::UnexpectedOutput {
+        command: command.to_owned(),
+        detail: error.0,
+    }
+}
+
+/// `bytes` without trailing line breaks.
+fn trim_newline(mut bytes: Vec<u8>) -> Vec<u8> {
+    while matches!(bytes.last(), Some(b'\n' | b'\r')) {
+        bytes.pop();
+    }
+    bytes
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    fn output(code: i32, stderr: &str) -> GitOutput {
+        GitOutput {
+            code: Some(code),
+            stdout: Vec::new(),
+            stderr: stderr.to_owned(),
+        }
+    }
+
+    #[test]
+    fn root_failures_are_classified() {
+        let path = Path::new("dir");
+        assert!(matches!(
+            classify_root_failure(
+                path,
+                output(128, "fatal: not a git repository (or any parent)")
+            ),
+            GitError::NotARepository(_)
+        ));
+        assert!(matches!(
+            classify_root_failure(
+                path,
+                output(128, "fatal: this operation must be run in a work tree")
+            ),
+            GitError::NotARepository(_)
+        ));
+        assert!(matches!(
+            classify_root_failure(path, output(128, "fatal: detected dubious ownership")),
+            GitError::CommandFailed { .. }
+        ));
+    }
+
+    #[test]
+    fn trailing_newlines_are_trimmed() {
+        assert_eq!(trim_newline(b"/repo\r\n".to_vec()), b"/repo");
+        assert_eq!(trim_newline(Vec::new()), b"");
+    }
+
+    #[test]
+    fn parse_errors_name_the_command() {
+        let error = unexpected("log")(ParseError("bad".to_owned()));
+        assert_eq!(error.to_string(), "unexpected output from git log: bad");
+    }
+
+    #[test]
+    fn missing_directory_is_reported_without_running_git() {
+        let git = GitCli::with_program("cherry-git-no-such-git-binary");
+        let missing = Path::new("cherry-git-missing-directory");
+        assert!(matches!(
+            git.resolve_root(missing),
+            Err(GitError::MissingDirectory(_))
+        ));
+        assert!(matches!(
+            git.current_branch(missing),
+            Err(GitError::MissingDirectory(_))
+        ));
+    }
+}

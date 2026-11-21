@@ -11,6 +11,12 @@ See [AGENTS.md](agents.md) for development rules and
 - Rust 1.95+ (toolchain pinned to 1.96.0 in `rust-toolchain.toml`; rustup picks it up automatically).
 - Linux only: `libfontconfig1-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev`
   (Debian/Ubuntu names).
+- Runtime: [Git](https://git-scm.com/) on the `PATH` (Cherry Git runs the
+  `git` command for all repository access; the integration tests in
+  `crates/infrastructure/tests/` need it too).
+- Linux runtime: the "Open repository…" folder chooser uses the XDG desktop
+  portal (`xdg-desktop-portal` plus a backend such as
+  `xdg-desktop-portal-gtk` or `-kde`).
 - Coverage: `cargo install cargo-llvm-cov` and `rustup component add llvm-tools-preview`.
 
 ## Layout
@@ -58,7 +64,9 @@ cargo llvm-cov --workspace --all-features --all-targets --fail-under-lines 80
 ### Coverage exclusions
 
 None configured. Slint-generated code is built into `target/` and is ignored
-by `cargo-llvm-cov` by default.
+by `cargo-llvm-cov` by default. `infrastructure/src/dialogs` (the native
+folder chooser) shows a real OS dialog and is not exercised by tests; it is
+counted, not excluded.
 
 ## Translations
 

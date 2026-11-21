@@ -1,14 +1,21 @@
 //! Service construction and logging initialization.
 
 use std::path::PathBuf;
+use std::rc::Rc;
 use std::sync::Arc;
 
-use cherry_git_application::{LoadSettings, SaveSettings, SettingsStore};
-use cherry_git_domain::UserSettings;
-use cherry_git_gui::{ActivationSource, WindowFrame};
-use cherry_git_infrastructure::filesystem::settings_file_path;
+use cherry_git_application::{
+    GitRepository, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, LoadRecentRepositories,
+    LoadSettings, OpenRepository, RecentRepositoriesStore, SaveSettings, SettingsStore,
+};
+use cherry_git_domain::{RecentRepositories, UserSettings};
+use cherry_git_gui::{ActivationSource, GuiServices, RepositoryServices, WindowFrame};
+use cherry_git_infrastructure::filesystem::{recent_repositories_file_path, settings_file_path};
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
-use cherry_git_infrastructure::{InMemorySettingsStore, TomlSettingsStore};
+use cherry_git_infrastructure::{
+    GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore, RfdFolderPicker,
+    TomlRecentRepositoriesStore, TomlSettingsStore,
+};
 use tracing_subscriber::EnvFilter;
 
 /// Environment variable controlling the log filter (e.g. `debug`, `cherry_git=trace`).
@@ -23,16 +30,77 @@ pub struct Services {
     pub load_settings: LoadSettings,
     /// Command saving the user's settings.
     pub save_settings: SaveSettings,
+    /// Query for the recently used repositories.
+    pub load_recent_repositories: LoadRecentRepositories,
+    /// Repository use cases.
+    pub repositories: RepositoryServices,
+}
+
+impl Services {
+    /// The services the GUI needs, with the native folder chooser. Call on
+    /// the UI thread.
+    #[must_use]
+    pub fn into_gui_services(self) -> GuiServices {
+        GuiServices {
+            save_settings: self.save_settings,
+            repositories: self.repositories,
+            folder_picker: Rc::new(RfdFolderPicker),
+        }
+    }
 }
 
 /// Constructs concrete adapters and application services.
 #[must_use]
 pub fn build_services() -> Services {
     let settings_store = settings_store(settings_file_path());
+    let recent_store = recent_repositories_store(recent_repositories_file_path());
+    let git: Arc<dyn GitRepository> = Arc::new(GitCli::new());
     Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
         save_settings: SaveSettings::new(settings_store),
+        load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
+        repositories: repository_services(git, recent_store),
     }
+}
+
+/// Repository use cases backed by `git` and `recent_store`.
+#[must_use]
+pub fn repository_services(
+    git: Arc<dyn GitRepository>,
+    recent_store: Arc<dyn RecentRepositoriesStore>,
+) -> RepositoryServices {
+    RepositoryServices {
+        open_repository: OpenRepository::new(Arc::clone(&git), recent_store),
+        load_recent_branches: LoadRecentBranches::new(Arc::clone(&git)),
+        load_change_details: LoadChangeDetails::new(Arc::clone(&git)),
+        load_file_diff: LoadFileDiff::new(git),
+    }
+}
+
+/// Recent repositories stored in the file at `path`, or kept in memory for
+/// this session when the OS provides no configuration directory.
+#[must_use]
+pub fn recent_repositories_store(path: Option<PathBuf>) -> Arc<dyn RecentRepositoriesStore> {
+    match path {
+        Some(path) => {
+            tracing::debug!(path = %path.display(), "recent repositories file");
+            Arc::new(TomlRecentRepositoriesStore::new(path))
+        }
+        None => Arc::new(InMemoryRecentRepositoriesStore::default()),
+    }
+}
+
+/// Loads the recently used repositories, falling back to an empty list (and
+/// logging a warning) if they cannot be read.
+#[must_use]
+pub fn initial_recent_repositories(load: &LoadRecentRepositories) -> RecentRepositories {
+    load.execute().unwrap_or_else(|error| {
+        tracing::warn!(
+            error = &error as &dyn std::error::Error,
+            "starting without recent repositories"
+        );
+        RecentRepositories::default()
+    })
 }
 
 /// Settings stored in the file at `path`, or kept in memory for this
@@ -148,6 +216,55 @@ mod tests {
         std::fs::write(&path, "theme = [broken").unwrap();
         let load = LoadSettings::new(settings_store(Some(path)));
         assert_eq!(initial_settings(&load), UserSettings::default());
+    }
+
+    #[test]
+    fn recent_repositories_persist_to_file() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("recent.toml");
+        let saved = RecentRepositories::from_paths([PathBuf::from("/code/a")]);
+        recent_repositories_store(Some(path.clone()))
+            .save(&saved)
+            .unwrap();
+        let load = LoadRecentRepositories::new(recent_repositories_store(Some(path)));
+        assert_eq!(initial_recent_repositories(&load), saved);
+    }
+
+    #[test]
+    fn recent_repositories_without_config_dir_last_for_the_session() {
+        let store = recent_repositories_store(None);
+        let load = LoadRecentRepositories::new(Arc::clone(&store));
+        assert!(initial_recent_repositories(&load).is_empty());
+        let saved = RecentRepositories::from_paths([PathBuf::from("/x")]);
+        store.save(&saved).unwrap();
+        assert_eq!(initial_recent_repositories(&load), saved);
+    }
+
+    #[test]
+    fn unreadable_recent_repositories_fall_back_to_empty() {
+        let dir = tempfile::TempDir::new().unwrap();
+        // A directory cannot be read as the file.
+        let load =
+            LoadRecentRepositories::new(recent_repositories_store(Some(dir.path().to_owned())));
+        assert!(initial_recent_repositories(&load).is_empty());
+    }
+
+    #[test]
+    fn repository_services_open_a_real_repository() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let status = std::process::Command::new("git")
+            .arg("-C")
+            .arg(&root)
+            .args(["init", "-q"])
+            .status()
+            .unwrap();
+        assert!(status.success());
+        let recent = recent_repositories_store(None);
+        let services = repository_services(Arc::new(GitCli::new()), Arc::clone(&recent));
+        let opened = services.open_repository.execute(&root).unwrap();
+        assert_eq!(std::fs::canonicalize(opened.snapshot.root).unwrap(), root);
+        assert_eq!(recent.load().unwrap().len(), 1);
     }
 
     #[test]

@@ -26,6 +26,8 @@ pub enum ToolbarAction {
 /// What the toolbar should display.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct ToolbarViewModel {
+    /// Whether a repository is open (repository actions are enabled).
+    pub repository_open: bool,
     /// Checked-out branch name.
     pub branch_name: String,
     /// Local commits not yet pushed (shown as a badge on Push when non-zero).

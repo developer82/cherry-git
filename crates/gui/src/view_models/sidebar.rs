@@ -99,19 +99,76 @@ pub struct SidebarSection {
     pub items: Vec<SidebarItem>,
 }
 
-/// What the sidebar should display.
+/// A repository in the repository menu's recent list.
 #[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RecentRepositoryItem {
+    /// Repository name (its folder name).
+    pub name: String,
+    /// Location, as shown to the user.
+    pub path: String,
+    /// Checked-out branch; empty when unknown or detached.
+    pub branch: String,
+    /// Whether this is the open repository.
+    pub current: bool,
+}
+
+/// Why a repository could not be opened.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RepositoryErrorKind {
+    /// git is not installed or not on the `PATH`.
+    GitNotFound,
+    /// The folder does not exist.
+    MissingDirectory,
+    /// The folder is not inside a git working tree.
+    NotARepository,
+    /// Any other failure.
+    Failed,
+}
+
+/// An error note shown under the repository card.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct RepositoryErrorView {
+    /// What went wrong.
+    pub kind: RepositoryErrorKind,
+    /// The folder that could not be opened, as shown to the user.
+    pub path: String,
+}
+
+/// Time since the repository last fetched from a remote, rounded down.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SyncAge {
+    /// Never fetched (or unknown).
+    #[default]
+    Never,
+    /// Less than an hour: whole minutes.
+    Minutes(u32),
+    /// Less than a day: whole hours.
+    Hours(u32),
+    /// A day or more: whole days.
+    Days(u32),
+}
+
+/// What the sidebar should display.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct SidebarViewModel {
-    /// Name of the open repository.
+    /// Whether a repository is open.
+    pub has_repository: bool,
+    /// Whether a repository is being opened.
+    pub loading: bool,
+    /// Name of the open repository (or the one being opened); empty if none.
     pub repo_name: String,
     /// Location of the repository, as shown to the user.
     pub repo_path: String,
     /// One or two letters shown in the repository tile.
     pub repo_initials: String,
+    /// Recent repositories for the repository menu, most recent first.
+    pub recent: Vec<RecentRepositoryItem>,
+    /// Why the last repository could not be opened, if it failed.
+    pub error: Option<RepositoryErrorView>,
     /// Workspace entries (Changes, History).
     pub workspace: Vec<WorkspaceItem>,
     /// Repository object sections.
     pub sections: Vec<SidebarSection>,
-    /// Minutes since the last sync with the remote.
-    pub synced_minutes_ago: u32,
+    /// Time since the last fetch.
+    pub sync: SyncAge,
 }

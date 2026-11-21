@@ -3,18 +3,15 @@
 //! The agent is not functional yet; [`mock_agent`] shows a placeholder
 //! conversation about the selected commit.
 
-use super::mock_data::{MOCK_HISTORY, MOCK_SELECTED_ROW};
-use super::toolbar::MOCK_BRANCH_NAME;
 use crate::view_models::{AgentViewModel, ChatMessage, ChatRole};
+
+/// Commit and branch the placeholder conversation is about.
+const MOCK_CONTEXT: (&str, &str) = ("5d02e7a", "main");
 
 /// Builds the placeholder agent conversation.
 #[must_use]
 pub fn mock_agent() -> AgentViewModel {
-    let selected = &MOCK_HISTORY[MOCK_SELECTED_ROW];
-    let branch = selected
-        .refs
-        .first()
-        .map_or(MOCK_BRANCH_NAME, |&(_, name)| name);
+    let (sha, branch) = MOCK_CONTEXT;
     AgentViewModel {
         messages: vec![
             ChatMessage {
@@ -38,7 +35,7 @@ pub fn mock_agent() -> AgentViewModel {
                 ran: false,
             },
         ],
-        context: context_label(selected.id, branch),
+        context: context_label(sha, branch),
     }
 }
 

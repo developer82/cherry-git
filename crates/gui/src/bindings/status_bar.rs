@@ -8,6 +8,7 @@ use crate::view_models::StatusBarViewModel;
 /// Slint property values derived from a [`StatusBarViewModel`].
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct StatusBarProperties {
+    pub repository_open: bool,
     pub branch_name: SharedString,
     pub ahead: i32,
     pub behind: i32,
@@ -24,6 +25,7 @@ fn slint_count(count: u32) -> i32 {
 impl From<&StatusBarViewModel> for StatusBarProperties {
     fn from(view_model: &StatusBarViewModel) -> Self {
         Self {
+            repository_open: view_model.repository_open,
             branch_name: view_model.branch_name.as_str().into(),
             ahead: slint_count(view_model.ahead),
             behind: slint_count(view_model.behind),
@@ -37,6 +39,8 @@ impl From<&StatusBarViewModel> for StatusBarProperties {
 /// Applies a view model to the window. Must be called on the Slint event loop thread.
 pub(crate) fn apply_status_bar(window: &MainWindow, view_model: &StatusBarViewModel) {
     let properties = StatusBarProperties::from(view_model);
+    // Shared with the toolbar, which sets the same value.
+    window.set_repository_open(properties.repository_open);
     window.set_status_branch_name(properties.branch_name);
     window.set_status_ahead(properties.ahead);
     window.set_status_behind(properties.behind);
@@ -51,6 +55,7 @@ mod tests {
 
     fn view_model() -> StatusBarViewModel {
         StatusBarViewModel {
+            repository_open: true,
             branch_name: "feature/login".to_owned(),
             ahead: 3,
             behind: 1,
@@ -63,6 +68,7 @@ mod tests {
     #[test]
     fn view_model_maps_to_properties() {
         let properties = StatusBarProperties::from(&view_model());
+        assert!(properties.repository_open);
         assert_eq!(properties.branch_name, "feature/login");
         assert_eq!(properties.ahead, 3);
         assert_eq!(properties.behind, 1);

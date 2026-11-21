@@ -1,13 +1,12 @@
 //! History presenter: lays out the commit graph and builds the table rows.
-//!
-//! Repositories cannot be opened yet, so [`mock_history`] shows the
-//! placeholder history from [`super::mock_data`].
 
+use std::collections::HashMap;
 use std::fmt::Write as _;
 
-use cherry_git_domain::{DomainError, GraphCommit, GraphEdge, layout_commit_graph};
+use cherry_git_domain::{
+    ChangeTarget, DomainError, GraphCommit, GraphEdge, RepositorySnapshot, layout_commit_graph,
+};
 
-use super::mock_data::{MOCK_AUTHORS, MOCK_HISTORY, MOCK_SELECTED_ROW};
 use crate::view_models::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
     RefKind,
@@ -21,12 +20,18 @@ pub const FIRST_LANE_X: f32 = 12.0;
 pub const LANE_SPACING: f32 = 14.0;
 /// Length of each dash, and of each gap, of the working-tree lane.
 pub const DASH_LENGTH: f32 = 3.0;
+/// Number of avatar colors in the theme.
+pub const AVATAR_COLORS: usize = 5;
+/// Graph id of the working-tree row (cannot clash with a commit id).
+const WORKING_TREE_ID: &str = "working-tree";
 
 /// A commit (or the working tree) to show in the history.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct HistoryEntry<'a> {
-    /// Unique id (abbreviated SHA, or any unique marker for the working tree).
+    /// Unique id (commit id, or any unique marker for the working tree).
     pub id: &'a str,
+    /// Id shown in the table (abbreviated SHA; empty for the working tree).
+    pub short_id: &'a str,
     /// `Some(changed files)` when the entry is the working tree.
     pub working_tree_files: Option<u32>,
     /// Commit subject.
@@ -41,13 +46,114 @@ pub struct HistoryEntry<'a> {
     pub refs: &'a [(RefKind, &'a str)],
 }
 
-/// Builds the placeholder history with the startup selection.
+/// History rows of `snapshot` and what each row describes: an
+/// "Uncommitted changes" row first when the working tree has changes, then
+/// the commits. Branch and tag badges are placed on the commits they point
+/// at (checked-out branch first, then local branches, remotes, and tags).
+///
+/// # Errors
+///
+/// Returns [`DomainError::DuplicateCommit`] if a commit appears twice.
+pub fn present_repository_history(
+    snapshot: &RepositorySnapshot,
+    selected: Option<usize>,
+) -> Result<(HistoryViewModel, Vec<ChangeTarget>), DomainError> {
+    let head_branch = snapshot.head.branch_name();
+    let is_head = |name: &str| Some(name) == head_branch;
+    let badges = snapshot
+        .local_branches
+        .iter()
+        .filter(|branch| is_head(&branch.name))
+        .map(|branch| (branch.tip.as_str(), RefKind::Head, branch.name.as_str()))
+        .chain(
+            snapshot
+                .local_branches
+                .iter()
+                .filter(|branch| !is_head(&branch.name))
+                .map(|branch| (branch.tip.as_str(), RefKind::Branch, branch.name.as_str())),
+        )
+        .chain(
+            snapshot
+                .remote_branches
+                .iter()
+                .map(|branch| (branch.tip.as_str(), RefKind::Remote, branch.name.as_str())),
+        )
+        .chain(
+            snapshot
+                .tags
+                .iter()
+                .map(|tag| (tag.target.as_str(), RefKind::Tag, tag.name.as_str())),
+        );
+    let mut refs: HashMap<&str, Vec<(RefKind, &str)>> = HashMap::new();
+    for (tip, kind, name) in badges {
+        refs.entry(tip).or_default().push((kind, name));
+    }
+
+    let parents: Vec<Vec<&str>> = snapshot
+        .commits
+        .iter()
+        .map(|commit| commit.parents.iter().map(String::as_str).collect())
+        .collect();
+    let head_parent: Vec<&str> = snapshot.head_commit.as_deref().into_iter().collect();
+    let empty_refs = Vec::new();
+
+    let mut entries = Vec::with_capacity(snapshot.commits.len() + 1);
+    let mut targets = Vec::with_capacity(snapshot.commits.len() + 1);
+    if !snapshot.working_tree.is_clean() {
+        entries.push(HistoryEntry {
+            id: WORKING_TREE_ID,
+            short_id: "",
+            working_tree_files: Some(snapshot.working_tree.changed),
+            message: "",
+            author: "",
+            date: "",
+            parents: &head_parent,
+            refs: &[],
+        });
+        targets.push(ChangeTarget::WorkingTree);
+    }
+    for (commit, parents) in snapshot.commits.iter().zip(&parents) {
+        entries.push(HistoryEntry {
+            id: &commit.id,
+            short_id: &commit.short_id,
+            working_tree_files: None,
+            message: &commit.subject,
+            author: &commit.author,
+            date: &commit.date,
+            parents,
+            refs: refs.get(commit.id.as_str()).unwrap_or(&empty_refs),
+        });
+        targets.push(ChangeTarget::Commit(commit.id.clone()));
+    }
+    Ok((present_history(&entries, selected)?, targets))
+}
+
+/// Row selected when a repository opens: the uncommitted changes if any,
+/// otherwise the checked-out commit, otherwise the first row. `None` when
+/// there are no rows.
 #[must_use]
-pub fn mock_history() -> HistoryViewModel {
-    present_history(&MOCK_HISTORY, Some(MOCK_SELECTED_ROW)).unwrap_or_else(|error| {
-        tracing::error!(%error, "could not lay out placeholder history");
-        HistoryViewModel::default()
-    })
+pub fn default_selection(snapshot: &RepositorySnapshot) -> Option<usize> {
+    if !snapshot.working_tree.is_clean() {
+        return Some(0);
+    }
+    if snapshot.commits.is_empty() {
+        return None;
+    }
+    let head = snapshot.head_commit.as_deref();
+    Some(
+        snapshot
+            .commits
+            .iter()
+            .position(|commit| Some(commit.id.as_str()) == head)
+            .unwrap_or(0),
+    )
+}
+
+/// Marks only row `selected` as selected.
+pub fn select_row(history: &mut HistoryViewModel, selected: Option<usize>) {
+    for (index, row) in history.rows.iter_mut().enumerate() {
+        row.selected = selected == Some(index);
+    }
 }
 
 /// Builds history rows for `entries` (newest first), marking row
@@ -91,11 +197,7 @@ pub fn present_history(
                     .map_or(CommitRowKind::Commit, |changed_files| {
                         CommitRowKind::WorkingTree { changed_files }
                     }),
-                sha: if is_working_tree {
-                    String::new()
-                } else {
-                    entry.id.to_owned()
-                },
+                sha: entry.short_id.to_owned(),
                 message: entry.message.to_owned(),
                 refs: entry
                     .refs
@@ -188,24 +290,23 @@ pub fn initials(name: &str) -> String {
         .collect()
 }
 
-/// Avatar color for `author`: known placeholder authors keep the design's
-/// colors; anyone else gets a stable color derived from the name.
+/// Avatar color for `author`: a stable color derived from the name.
 #[must_use]
 pub fn avatar_index(author: &str) -> usize {
-    MOCK_AUTHORS
-        .iter()
-        .position(|&known| known == author)
-        .unwrap_or_else(|| {
-            author
-                .bytes()
-                .fold(0usize, |sum, byte| sum.wrapping_add(usize::from(byte)))
-                % MOCK_AUTHORS.len()
-        })
+    author
+        .bytes()
+        .fold(0usize, |sum, byte| sum.wrapping_add(usize::from(byte)))
+        % AVATAR_COLORS
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+    use crate::presenters::fixtures::{FIXTURE_HISTORY, FIXTURE_SELECTED_ROW, fixture_snapshot};
+
+    fn fixture_history() -> HistoryViewModel {
+        present_history(&FIXTURE_HISTORY, Some(FIXTURE_SELECTED_ROW)).unwrap()
+    }
 
     #[test]
     fn vertical_segment_is_a_straight_line() {
@@ -250,22 +351,16 @@ mod tests {
     }
 
     #[test]
-    fn known_authors_keep_design_avatar_colors() {
-        assert_eq!(avatar_index("Maya Chen"), 0);
-        assert_eq!(avatar_index("You"), 4);
-    }
-
-    #[test]
     fn unknown_authors_get_stable_avatar_color() {
         let index = avatar_index("Someone Else");
-        assert!(index < MOCK_AUTHORS.len());
+        assert!(index < AVATAR_COLORS);
         assert_eq!(avatar_index("Someone Else"), index);
     }
 
     #[test]
-    fn mock_history_has_one_row_per_entry_and_selects_merge() {
-        let history = mock_history();
-        assert_eq!(history.rows.len(), MOCK_HISTORY.len());
+    fn history_has_one_row_per_entry_and_selects_merge() {
+        let history = fixture_history();
+        assert_eq!(history.rows.len(), FIXTURE_HISTORY.len());
         let selected: Vec<_> = history.rows.iter().filter(|row| row.selected).collect();
         assert_eq!(selected.len(), 1);
         assert_eq!(selected[0].sha, "5d02e7a");
@@ -274,7 +369,7 @@ mod tests {
 
     #[test]
     fn working_tree_row_has_no_sha_and_a_dashed_lane() {
-        let history = mock_history();
+        let history = fixture_history();
         let row = &history.rows[0];
         assert_eq!(row.kind, CommitRowKind::WorkingTree { changed_files: 3 });
         assert_eq!(row.sha, "");
@@ -288,7 +383,7 @@ mod tests {
 
     #[test]
     fn ordinary_commit_has_filled_node_and_solid_lines() {
-        let history = mock_history();
+        let history = fixture_history();
         let row = &history.rows[1];
         assert_eq!(row.kind, CommitRowKind::Commit);
         assert_eq!(row.graph.node_style, GraphNodeStyle::Filled);
@@ -306,7 +401,7 @@ mod tests {
 
     #[test]
     fn ref_badges_take_node_lane_and_author_details() {
-        let history = mock_history();
+        let history = fixture_history();
         let row = &history.rows[2];
         assert_eq!(
             row.refs,
@@ -324,22 +419,86 @@ mod tests {
             ]
         );
         assert_eq!(row.initials, "JW");
-        assert_eq!(row.avatar, 1);
+        assert_eq!(row.avatar, avatar_index("Jonas Weber"));
         assert_eq!(row.date, "1 hr ago");
     }
 
     #[test]
     fn nothing_selected_when_selection_is_none() {
-        let history = present_history(&MOCK_HISTORY, None).unwrap();
+        let history = present_history(&FIXTURE_HISTORY, None).unwrap();
         assert!(history.rows.iter().all(|row| !row.selected));
     }
 
     #[test]
     fn duplicate_ids_are_reported() {
-        let entries = [MOCK_HISTORY[1], MOCK_HISTORY[1]];
+        let entries = [FIXTURE_HISTORY[1], FIXTURE_HISTORY[1]];
         assert_eq!(
             present_history(&entries, None),
             Err(DomainError::DuplicateCommit("a1f3c92".to_owned()))
         );
+    }
+
+    #[test]
+    fn repository_history_matches_fixture_entries() {
+        let snapshot = fixture_snapshot();
+        let (history, targets) =
+            present_repository_history(&snapshot, default_selection(&snapshot)).unwrap();
+        let expected = fixture_history();
+        assert_eq!(history.rows.len(), expected.rows.len());
+        assert_eq!(targets[0], ChangeTarget::WorkingTree);
+        assert_eq!(targets[2], ChangeTarget::Commit("5d02e7a".into()));
+        assert!(history.rows[0].selected, "working tree selected first");
+        for (row, expected) in history.rows.iter().zip(&expected.rows) {
+            assert_eq!(row.sha, expected.sha);
+            assert_eq!(row.graph, expected.graph);
+            assert_eq!(row.refs, expected.refs);
+        }
+    }
+
+    #[test]
+    fn local_branches_follow_head_and_remotes_and_tags_get_badges() {
+        let (history, _) = present_repository_history(&fixture_snapshot(), None).unwrap();
+        let names = |index: usize| -> Vec<(RefKind, String)> {
+            history.rows[index]
+                .refs
+                .iter()
+                .map(|badge| (badge.kind, badge.name.clone()))
+                .collect()
+        };
+        assert_eq!(
+            names(1),
+            [(RefKind::Branch, "feature/agent-panel".to_owned())]
+        );
+        assert_eq!(names(8), [(RefKind::Tag, "v2.4.0".to_owned())]);
+    }
+
+    #[test]
+    fn clean_working_tree_selects_checked_out_commit() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.working_tree = cherry_git_domain::WorkingTreeStatus::default();
+        assert_eq!(default_selection(&snapshot), Some(1));
+        let (history, targets) = present_repository_history(&snapshot, Some(1)).unwrap();
+        assert_eq!(history.rows.len(), targets.len());
+        assert_eq!(history.rows[1].sha, "5d02e7a");
+        snapshot.head_commit = Some("unknown".into());
+        assert_eq!(default_selection(&snapshot), Some(0));
+        snapshot.commits.clear();
+        assert_eq!(default_selection(&snapshot), None);
+    }
+
+    #[test]
+    fn select_row_moves_the_selection() {
+        let mut history = fixture_history();
+        select_row(&mut history, Some(4));
+        let selected: Vec<_> = history
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.selected)
+            .map(|(index, _)| index)
+            .collect();
+        assert_eq!(selected, [4]);
+        select_row(&mut history, None);
+        assert!(history.rows.iter().all(|row| !row.selected));
     }
 }

@@ -5,42 +5,40 @@ use std::rc::Rc;
 
 use slint::{ModelRc, SharedString, VecModel};
 
+use crate::state::repository::RepositoryViews;
 use crate::ui::{
     AgentData, ChatMessageData, ChatRole as SlintChatRole, CommitDetailData, CommitRowData,
     DiffLineData, DiffLineKind as SlintDiffLineKind, FileChangeData, FileStatus as SlintFileStatus,
-    GraphNodeStyle as SlintGraphNodeStyle, GraphStrokeData, MainWindow, RefBadgeData,
-    RefKind as SlintRefKind, SidebarData, SidebarItemData, SidebarItemKind as SlintSidebarItemKind,
-    SidebarSectionData, SidebarSectionKind as SlintSidebarSectionKind,
-    SidebarTint as SlintSidebarTint, TerminalData, TerminalLineData,
+    GraphNodeStyle as SlintGraphNodeStyle, GraphStrokeData, MainWindow, RecentRepositoryData,
+    RefBadgeData, RefKind as SlintRefKind, RepositoryError as SlintRepositoryError, SidebarData,
+    SidebarItemData, SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
+    SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
+    SyncAgeUnit as SlintSyncAgeUnit, TerminalData, TerminalLineData,
     TerminalLineKind as SlintTerminalLineKind, WorkspaceItemData,
     WorkspaceKind as SlintWorkspaceKind,
 };
 use crate::view_models::{
     AgentViewModel, ChatMessage, ChatRole, CommitDetailViewModel, CommitRow, CommitRowKind,
-    DiffLine, DiffLineKind, FileChange, FileStatus, GraphNodeStyle, HistoryViewModel, RefBadge,
-    RefKind, SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind, SidebarTint,
-    SidebarViewModel, TerminalLine, TerminalLineKind, TerminalViewModel, WorkspaceItem,
-    WorkspaceKind,
+    DiffLine, DiffLineKind, FileChange, FileStatus, GraphNodeStyle, HistoryViewModel,
+    RecentRepositoryItem, RefBadge, RefKind, RepositoryErrorKind, SidebarItem, SidebarItemKind,
+    SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, TerminalLine,
+    TerminalLineKind, TerminalViewModel, WorkspaceItem, WorkspaceKind,
 };
 
-/// Everything the main window body displays.
-#[derive(Debug, Clone, PartialEq)]
-pub(crate) struct MainAreaViewModels {
-    pub sidebar: SidebarViewModel,
-    pub history: HistoryViewModel,
-    pub commit_detail: CommitDetailViewModel,
-    pub terminal: TerminalViewModel,
-    pub agent: AgentViewModel,
+/// Applies the repository-dependent body content (sidebar, history,
+/// commit details, terminal header). Must be called on the Slint event loop
+/// thread.
+pub(crate) fn apply_repository_views(window: &MainWindow, views: &RepositoryViews) {
+    window.set_sidebar(sidebar_data(&views.sidebar));
+    window.set_commits(commit_rows(&views.history));
+    window.set_commit_detail(commit_detail_data(&views.commit_detail));
+    window.set_terminal(terminal_data(&views.terminal));
 }
 
-/// Applies the main window body content. Must be called on the Slint event
-/// loop thread.
-pub(crate) fn apply_main_area(window: &MainWindow, view_models: &MainAreaViewModels) {
-    window.set_sidebar(sidebar_data(&view_models.sidebar));
-    window.set_commits(commit_rows(&view_models.history));
-    window.set_commit_detail(commit_detail_data(&view_models.commit_detail));
-    window.set_terminal(terminal_data(&view_models.terminal));
-    window.set_agent(agent_data(&view_models.agent));
+/// Applies the agent panel content. Must be called on the Slint event loop
+/// thread.
+pub(crate) fn apply_agent(window: &MainWindow, view_model: &AgentViewModel) {
+    window.set_agent(agent_data(view_model));
 }
 
 /// Converts a list into a Slint model.
@@ -64,13 +62,46 @@ fn optional_number(value: Option<u32>) -> SharedString {
 }
 
 pub(crate) fn sidebar_data(view_model: &SidebarViewModel) -> SidebarData {
+    let (sync_unit, sync_amount) = match view_model.sync {
+        SyncAge::Never => (SlintSyncAgeUnit::None, 0),
+        SyncAge::Minutes(amount) => (SlintSyncAgeUnit::Minutes, amount),
+        SyncAge::Hours(amount) => (SlintSyncAgeUnit::Hours, amount),
+        SyncAge::Days(amount) => (SlintSyncAgeUnit::Days, amount),
+    };
+    let (error, error_path) = match &view_model.error {
+        None => (SlintRepositoryError::None, SharedString::new()),
+        Some(error) => (
+            match error.kind {
+                RepositoryErrorKind::GitNotFound => SlintRepositoryError::GitNotFound,
+                RepositoryErrorKind::MissingDirectory => SlintRepositoryError::MissingDirectory,
+                RepositoryErrorKind::NotARepository => SlintRepositoryError::NotARepository,
+                RepositoryErrorKind::Failed => SlintRepositoryError::Failed,
+            },
+            error.path.as_str().into(),
+        ),
+    };
     SidebarData {
+        has_repository: view_model.has_repository,
+        loading: view_model.loading,
         repo_name: view_model.repo_name.as_str().into(),
         repo_path: view_model.repo_path.as_str().into(),
         repo_initials: view_model.repo_initials.as_str().into(),
+        recent: model(&view_model.recent, recent_repository),
+        error,
+        error_path,
         workspace: model(&view_model.workspace, workspace_item),
         sections: model(&view_model.sections, sidebar_section),
-        synced_minutes_ago: slint_int(view_model.synced_minutes_ago),
+        sync_unit,
+        sync_amount: slint_int(sync_amount),
+    }
+}
+
+fn recent_repository(item: &RecentRepositoryItem) -> RecentRepositoryData {
+    RecentRepositoryData {
+        name: item.name.as_str().into(),
+        path: item.path.as_str().into(),
+        branch: item.branch.as_str().into(),
+        current: item.current,
     }
 }
 
@@ -175,6 +206,7 @@ fn ref_badge(badge: &RefBadge) -> RefBadgeData {
 
 pub(crate) fn commit_detail_data(view_model: &CommitDetailViewModel) -> CommitDetailData {
     CommitDetailData {
+        working_tree: view_model.working_tree,
         title: view_model.title.as_str().into(),
         author: view_model.author.as_str().into(),
         initials: view_model.initials.as_str().into(),
@@ -276,6 +308,15 @@ mod tests {
     #[test]
     fn sidebar_maps_kinds_counts_and_tints() {
         let view_model = SidebarViewModel {
+            has_repository: true,
+            loading: false,
+            recent: vec![RecentRepositoryItem {
+                name: "repo".to_owned(),
+                path: "/code/repo".to_owned(),
+                branch: "main".to_owned(),
+                current: true,
+            }],
+            error: None,
             repo_name: "repo".to_owned(),
             repo_path: "~/repo".to_owned(),
             repo_initials: "R".to_owned(),
@@ -311,13 +352,22 @@ mod tests {
                     },
                 ],
             }],
-            synced_minutes_ago: 7,
+            sync: SyncAge::Minutes(7),
         };
         let data = sidebar_data(&view_model);
+        assert!(data.has_repository);
+        assert!(!data.loading);
         assert_eq!(data.repo_name, "repo");
         assert_eq!(data.repo_path, "~/repo");
         assert_eq!(data.repo_initials, "R");
-        assert_eq!(data.synced_minutes_ago, 7);
+        assert_eq!(data.sync_unit, SlintSyncAgeUnit::Minutes);
+        assert_eq!(data.sync_amount, 7);
+        assert_eq!(data.error, SlintRepositoryError::None);
+        let recent = items(&data.recent);
+        assert_eq!(recent[0].name, "repo");
+        assert_eq!(recent[0].path, "/code/repo");
+        assert_eq!(recent[0].branch, "main");
+        assert!(recent[0].current);
 
         let workspace = items(&data.workspace);
         assert_eq!(workspace[0].kind, SlintWorkspaceKind::Changes);
@@ -336,6 +386,49 @@ mod tests {
         assert_eq!(section_items[0].meta, "#1");
         assert_eq!(section_items[1].tint, SlintSidebarTint::Amber);
         assert!(section_items[1].selected);
+    }
+
+    #[test]
+    fn sidebar_sync_ages_and_errors_map() {
+        use crate::view_models::RepositoryErrorView;
+        let ages = [
+            (SyncAge::Never, SlintSyncAgeUnit::None, 0),
+            (SyncAge::Hours(2), SlintSyncAgeUnit::Hours, 2),
+            (SyncAge::Days(9), SlintSyncAgeUnit::Days, 9),
+        ];
+        for (sync, unit, amount) in ages {
+            let data = sidebar_data(&SidebarViewModel {
+                sync,
+                ..SidebarViewModel::default()
+            });
+            assert_eq!((data.sync_unit, data.sync_amount), (unit, amount));
+        }
+        let errors = [
+            (
+                RepositoryErrorKind::GitNotFound,
+                SlintRepositoryError::GitNotFound,
+            ),
+            (
+                RepositoryErrorKind::MissingDirectory,
+                SlintRepositoryError::MissingDirectory,
+            ),
+            (
+                RepositoryErrorKind::NotARepository,
+                SlintRepositoryError::NotARepository,
+            ),
+            (RepositoryErrorKind::Failed, SlintRepositoryError::Failed),
+        ];
+        for (kind, expected) in errors {
+            let data = sidebar_data(&SidebarViewModel {
+                error: Some(RepositoryErrorView {
+                    kind,
+                    path: "/p".to_owned(),
+                }),
+                ..SidebarViewModel::default()
+            });
+            assert_eq!(data.error, expected);
+            assert_eq!(data.error_path, "/p");
+        }
     }
 
     #[test]
@@ -482,6 +575,7 @@ mod tests {
     #[test]
     fn commit_detail_maps_files_and_diff() {
         let detail = CommitDetailViewModel {
+            working_tree: false,
             title: "Title".to_owned(),
             author: "Ann Lee".to_owned(),
             initials: "AL".to_owned(),

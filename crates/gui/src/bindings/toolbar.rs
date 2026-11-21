@@ -9,6 +9,7 @@ use crate::view_models::{ToolbarAction, ToolbarViewModel};
 /// Slint property values derived from a [`ToolbarViewModel`].
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct ToolbarProperties {
+    pub repository_open: bool,
     pub branch_name: SharedString,
     pub push_badge: SharedString,
     pub terminal_open: bool,
@@ -18,6 +19,7 @@ pub(crate) struct ToolbarProperties {
 impl From<&ToolbarViewModel> for ToolbarProperties {
     fn from(view_model: &ToolbarViewModel) -> Self {
         Self {
+            repository_open: view_model.repository_open,
             branch_name: view_model.branch_name.as_str().into(),
             push_badge: push_badge(view_model.unpushed_commits)
                 .unwrap_or_default()
@@ -46,6 +48,7 @@ pub(crate) fn toolbar_action_from_slint(action: SlintToolbarAction) -> ToolbarAc
 /// Applies a view model to the window. Must be called on the Slint event loop thread.
 pub(crate) fn apply_toolbar(window: &MainWindow, view_model: &ToolbarViewModel) {
     let properties = ToolbarProperties::from(view_model);
+    window.set_repository_open(properties.repository_open);
     window.set_branch_name(properties.branch_name);
     window.set_push_badge(properties.push_badge);
     window.set_terminal_open(properties.terminal_open);
@@ -58,6 +61,7 @@ mod tests {
 
     fn view_model(unpushed_commits: u32) -> ToolbarViewModel {
         ToolbarViewModel {
+            repository_open: true,
             branch_name: "feature/login".to_owned(),
             unpushed_commits,
             terminal_open: true,
@@ -68,6 +72,7 @@ mod tests {
     #[test]
     fn view_model_maps_to_properties() {
         let properties = ToolbarProperties::from(&view_model(3));
+        assert!(properties.repository_open);
         assert_eq!(properties.branch_name, "feature/login");
         assert_eq!(properties.push_badge, "3");
         assert!(properties.terminal_open);

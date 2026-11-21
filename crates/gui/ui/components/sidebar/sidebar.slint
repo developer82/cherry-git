@@ -1,26 +1,41 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
-import { SidebarData } from "../../models.slint";
+import { SidebarData, RepositoryError, SyncAgeUnit } from "../../models.slint";
 import { IconButton } from "../icon_button.slint";
 import { WorkspaceRow, SidebarSectionView } from "sidebar_rows.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
+import { RepositoryMenu } from "repository_menu.slint";
 
 // Repository card at the top of the sidebar: initials tile, name, path.
+// Clicking it opens the repository menu. Without an open repository it
+// invites the user to open one.
 component RepoCard inherits Rectangle {
+    in property <bool> has-repository;
+    // Whether a repository is being opened (`name` is the one being opened).
+    in property <bool> loading;
+    // Repository name; empty when there is none.
     in property <string> name;
     in property <string> path;
     in property <string> initials;
+
+    callback clicked();
+
+    private property <string> shown-name: root.name != "" ? root.name : @tr("No repository");
+    private property <string> shown-path: root.loading ? @tr("Opening…")
+        : root.has-repository ? root.path : @tr("Open a repository to start");
 
     // Fixed height as constraints (also honored by flexbox rows).
     min-height: 44px;
     max-height: 44px;
     border-radius: Theme.radius-card;
     border-width: 1px;
-    border-color: Theme.line;
-    background: Theme.raise;
+    border-color: focus.has-focus ? Theme.line2 : Theme.line;
+    background: touch.has-hover || focus.has-focus ? Theme.hover : Theme.raise;
     accessible-role: button;
-    accessible-label: @tr("Repository: {}", root.name);
+    accessible-label: root.has-repository ? @tr("Repository: {}", root.name) : root.shown-name;
+    accessible-description: root.shown-path;
+    accessible-action-default => { root.clicked(); }
 
     DirectionalRow {
         padding-start: 9px;
@@ -34,6 +49,13 @@ component RepoCard inherits Rectangle {
             border-radius: Theme.radius-large;
             background: Theme.acc-soft;
 
+            if !root.has-repository && root.initials == "": Image {
+                width: 16px;
+                height: 16px;
+                source: @image-url("../../resources/icons/folder_open.svg");
+                colorize: Theme.acc-text;
+                accessible-role: none;
+            }
             Text {
                 horizontal-alignment: Locale.text-start;
                 text: root.initials;
@@ -49,7 +71,7 @@ component RepoCard inherits Rectangle {
 
             Text {
                 horizontal-alignment: Locale.text-start;
-                text: root.name;
+                text: root.shown-name;
                 font-size: Theme.font-size-control;
                 font-weight: 500;
                 color: Theme.fg;
@@ -58,7 +80,7 @@ component RepoCard inherits Rectangle {
             }
             Text {
                 horizontal-alignment: Locale.text-start;
-                text: root.path;
+                text: root.shown-path;
                 font-family: Theme.font-family-mono;
                 font-size: 10.5px;
                 color: Theme.fg3;
@@ -75,6 +97,67 @@ component RepoCard inherits Rectangle {
             accessible-role: none;
         }
     }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// Why the last repository could not be opened, under the repository card.
+// An icon and text, not color alone.
+component RepositoryErrorNote inherits Rectangle {
+    in property <RepositoryError> error;
+    in property <string> path;
+
+    private property <string> message: root.error == RepositoryError.git-not-found
+        ? @tr("Git was not found. Install Git and make sure it is on the PATH.")
+        : root.error == RepositoryError.missing-directory ? @tr("Folder not found: {}", root.path)
+        : root.error == RepositoryError.not-a-repository ? @tr("Not a Git repository: {}", root.path)
+        : @tr("Could not open the repository: {}", root.path);
+
+    border-radius: Theme.radius-medium;
+    background: Theme.hover;
+    accessible-role: text;
+    accessible-label: root.message;
+
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 6px;
+
+        Image {
+            width: 14px;
+            height: 14px;
+            source: @image-url("../../resources/icons/info.svg");
+            colorize: Theme.red;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-alignment: Locale.text-start;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.message;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg2;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+    }
 }
 
 // Left sidebar: repository card, workspace views, repository object
@@ -84,6 +167,10 @@ export component Sidebar inherits Rectangle {
 
     // Emitted when the user clicks the settings (gear) button.
     callback open-settings();
+    // User picked the recent repository at `index` in the repository menu.
+    callback recent-repository-selected(index: int);
+    // User chose Open repository… in the repository menu.
+    callback open-repository();
 
     background: Theme.side;
     accessible-role: groupbox;
@@ -100,11 +187,38 @@ export component Sidebar inherits Rectangle {
             padding-left: 8px;
             padding-right: 8px;
             padding-bottom: 4px;
+            spacing: 6px;
 
-            RepoCard {
+            card := RepoCard {
+                has-repository: root.data.has-repository;
+                loading: root.data.loading;
                 name: root.data.repo-name;
                 path: root.data.repo-path;
                 initials: root.data.repo-initials;
+                clicked => { menu.show(); }
+
+                menu := PopupWindow {
+                    x: 0px;
+                    y: card.height + 4px;
+                    width: card.width;
+
+                    RepositoryMenu {
+                        recent: root.data.recent;
+                        recent-selected(index) => {
+                            menu.close();
+                            root.recent-repository-selected(index);
+                        }
+                        open-repository => {
+                            menu.close();
+                            root.open-repository();
+                        }
+                    }
+                }
+            }
+
+            if root.data.error != RepositoryError.none: RepositoryErrorNote {
+                error: root.data.error;
+                path: root.data.error-path;
             }
         }
 
@@ -153,12 +267,18 @@ export component Sidebar inherits Rectangle {
                     width: 6px;
                     height: 6px;
                     border-radius: 3px;
-                    background: Theme.green;
+                    background: root.data.sync-unit == SyncAgeUnit.none ? transparent : Theme.green;
                 }
                 Text {
                     horizontal-alignment: Locale.text-start;
                     horizontal-stretch: 1;
-                    text: @tr("Synced {n} min ago" | "Synced {n} min ago" % root.data.synced-minutes-ago);
+                    text: root.data.sync-unit == SyncAgeUnit.minutes
+                        ? @tr("Synced {n} min ago" | "Synced {n} min ago" % root.data.sync-amount)
+                        : root.data.sync-unit == SyncAgeUnit.hours
+                        ? @tr("Synced {n} hour ago" | "Synced {n} hours ago" % root.data.sync-amount)
+                        : root.data.sync-unit == SyncAgeUnit.days
+                        ? @tr("Synced {n} day ago" | "Synced {n} days ago" % root.data.sync-amount)
+                        : root.data.has-repository ? @tr("Never synced") : "";
                     font-size: Theme.font-size-status;
                     color: Theme.fg3;
                     vertical-alignment: center;

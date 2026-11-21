@@ -88,6 +88,8 @@ export component Inspector inherits Rectangle {
 
     // User asked to show or hide the agent.
     callback toggle-agent();
+    // User clicked the changed file at `index` in the commit details.
+    callback file-selected(index: int);
 
     private property <bool> tabs: root.layout-mode == LayoutMode.tabs;
     private property <bool> show-detail: !root.tabs || !root.agent-open;
@@ -160,6 +162,7 @@ export component Inspector inherits Rectangle {
         if root.show-detail: CommitDetails {
             vertical-stretch: 1;
             detail: root.detail;
+            file-selected(index) => { root.file-selected(index); }
         }
 
         if root.stacked: Rectangle {

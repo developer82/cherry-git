@@ -10,7 +10,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:115
+#: ui/app.slint:126
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -45,17 +45,16 @@ msgctxt "BottomPanel"
 msgid "type a git command — try “git status”"
 msgstr "введите команду git — например, «git status»"
 
-#: ui/components/branch_selector.slint:24
+#: ui/components/branch_selector.slint:28
 msgctxt "BranchSelector"
 msgid "Branch: {}"
 msgstr "Ветка: {}"
 
-#: ui/components/branch_selector.slint:49
+#: ui/components/branch_selector.slint:57
 msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "ВЕТКА"
 
-#: ui/components/inspector/agent_panel.slint:20
 #: ui/components/inspector/agent_panel.slint:20
 msgctxt "ProposedCommands"
 msgid "Proposed commands"
@@ -146,77 +145,82 @@ msgctxt "AgentPanel"
 msgid "Send"
 msgstr "Отправить"
 
-#: ui/components/inspector/commit_details.slint:22
+#: ui/components/inspector/commit_details.slint:24
 msgctxt "FileRow"
 msgid "added"
 msgstr "добавлен"
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "удалён"
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "modified"
 msgstr "изменён"
 
-#: ui/components/inspector/commit_details.slint:98
+#: ui/components/inspector/commit_details.slint:103
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "Различия"
 
-#: ui/components/inspector/commit_details.slint:115
+#: ui/components/inspector/commit_details.slint:120
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "Добавлено: "
 
-#: ui/components/inspector/commit_details.slint:116
+#: ui/components/inspector/commit_details.slint:121
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "Удалено: "
 
-#: ui/components/inspector/commit_details.slint:172
+#: ui/components/inspector/commit_details.slint:180
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "Сведения о коммите"
 
-#: ui/components/inspector/commit_details.slint:231
+#: ui/components/inspector/commit_details.slint:193
+msgctxt "CommitDetails"
+msgid "Uncommitted changes"
+msgstr "Незафиксированные изменения"
+
+#: ui/components/inspector/commit_details.slint:239
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "слияние"
 
-#: ui/components/inspector/commit_details.slint:242
+#: ui/components/inspector/commit_details.slint:250
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "Объяснить"
 
-#: ui/components/inspector/commit_details.slint:248
+#: ui/components/inspector/commit_details.slint:256
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "Проверить"
 
-#: ui/components/inspector/commit_details.slint:254
+#: ui/components/inspector/commit_details.slint:262
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:257
+#: ui/components/inspector/commit_details.slint:265
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "Отменить"
 
-#: ui/components/inspector/commit_details.slint:270
+#: ui/components/inspector/commit_details.slint:278
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "Другие действия"
 
-#: ui/components/inspector/commit_details.slint:288
+#: ui/components/inspector/commit_details.slint:296
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "Изменённые файлы"
 
-#: ui/components/inspector/commit_details.slint:299
+#: ui/components/inspector/commit_details.slint:307
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
@@ -224,42 +228,102 @@ msgstr[0] "{n} файл изменён"
 msgstr[1] "{n} файла изменено"
 msgstr[2] "{n} файлов изменено"
 
-#: ui/components/inspector/commit_details.slint:361
+#: ui/components/inspector/commit_details.slint:370
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "Единый вид"
 
-#: ui/components/inspector/inspector.slint:107
+#: ui/components/inspector/inspector.slint:109
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr "Инспектор"
 
-#: ui/components/inspector/inspector.slint:131
+#: ui/components/inspector/inspector.slint:133
 msgctxt "Inspector"
 msgid "Commit"
 msgstr "Коммит"
 
-#: ui/components/inspector/inspector.slint:142
+#: ui/components/inspector/inspector.slint:144
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/components/inspector/inspector.slint:188
+#: ui/components/inspector/inspector.slint:191
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "Изменить размер панели агента"
 
-#: ui/components/sidebar/sidebar.slint:23
+#: ui/components/sidebar/repository_menu.slint:119
+msgctxt "RepositoryMenu"
+msgid "Repository menu"
+msgstr "Меню репозиториев"
+
+#: ui/components/sidebar/repository_menu.slint:134
+msgctxt "RepositoryMenu"
+msgid "Recent repositories"
+msgstr "Недавние репозитории"
+
+#: ui/components/sidebar/repository_menu.slint:151
+msgctxt "RepositoryMenu"
+msgid "No recent repositories"
+msgstr "Нет недавних репозиториев"
+
+#: ui/components/sidebar/repository_menu.slint:180
+msgctxt "RepositoryMenu"
+msgid "Open repository…"
+msgstr "Открыть репозиторий…"
+
+#: ui/components/sidebar/repository_menu.slint:185
+msgctxt "RepositoryMenu"
+msgid "Clone…"
+msgstr "Клонировать…"
+
+#: ui/components/sidebar/sidebar.slint:24
+msgctxt "RepoCard"
+msgid "No repository"
+msgstr "Нет репозитория"
+
+#: ui/components/sidebar/sidebar.slint:25
+msgctxt "RepoCard"
+msgid "Opening…"
+msgstr "Открытие…"
+
+#: ui/components/sidebar/sidebar.slint:26
+msgctxt "RepoCard"
+msgid "Open a repository to start"
+msgstr "Откройте репозиторий, чтобы начать"
+
+#: ui/components/sidebar/sidebar.slint:36
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "Репозиторий: {}"
 
-#: ui/components/sidebar/sidebar.slint:90
+#: ui/components/sidebar/sidebar.slint:126
+msgctxt "RepositoryErrorNote"
+msgid "Git was not found. Install Git and make sure it is on the PATH."
+msgstr "Git не найден. Установите Git и убедитесь, что он доступен в PATH."
+
+#: ui/components/sidebar/sidebar.slint:127
+msgctxt "RepositoryErrorNote"
+msgid "Folder not found: {}"
+msgstr "Папка не найдена: {}"
+
+#: ui/components/sidebar/sidebar.slint:128
+msgctxt "RepositoryErrorNote"
+msgid "Not a Git repository: {}"
+msgstr "Не является репозиторием Git: {}"
+
+#: ui/components/sidebar/sidebar.slint:129
+msgctxt "RepositoryErrorNote"
+msgid "Could not open the repository: {}"
+msgstr "Не удалось открыть репозиторий: {}"
+
+#: ui/components/sidebar/sidebar.slint:177
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "Боковая панель"
 
-#: ui/components/sidebar/sidebar.slint:161
+#: ui/components/sidebar/sidebar.slint:276
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
@@ -267,7 +331,28 @@ msgstr[0] "Синхронизировано {n} мин назад"
 msgstr[1] "Синхронизировано {n} мин назад"
 msgstr[2] "Синхронизировано {n} мин назад"
 
-#: ui/components/sidebar/sidebar.slint:171
+#: ui/components/sidebar/sidebar.slint:278
+msgctxt "Sidebar"
+msgid "Synced {n} hour ago"
+msgid_plural "Synced {n} hours ago"
+msgstr[0] "Синхронизировано {n} час назад"
+msgstr[1] "Синхронизировано {n} часа назад"
+msgstr[2] "Синхронизировано {n} часов назад"
+
+#: ui/components/sidebar/sidebar.slint:280
+msgctxt "Sidebar"
+msgid "Synced {n} day ago"
+msgid_plural "Synced {n} days ago"
+msgstr[0] "Синхронизировано {n} день назад"
+msgstr[1] "Синхронизировано {n} дня назад"
+msgstr[2] "Синхронизировано {n} дней назад"
+
+#: ui/components/sidebar/sidebar.slint:281
+msgctxt "Sidebar"
+msgid "Never synced"
+msgstr "Ещё не синхронизировано"
+
+#: ui/components/sidebar/sidebar.slint:291
 msgctxt "Sidebar"
 msgid "Settings"
 msgstr "Настройки"
@@ -317,12 +402,12 @@ msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Рабочие деревья"
 
-#: ui/components/status_bar.slint:24
+#: ui/components/status_bar.slint:26
 msgctxt "StatusBar"
 msgid "Status bar"
 msgstr "Строка состояния"
 
-#: ui/components/status_bar.slint:26
+#: ui/components/status_bar.slint:28
 msgctxt "StatusBar"
 msgid "{n} change"
 msgid_plural "{n} changes"
@@ -330,37 +415,37 @@ msgstr[0] "{n} изменение"
 msgstr[1] "{n} изменения"
 msgstr[2] "{n} изменений"
 
-#: ui/components/status_bar.slint:27
+#: ui/components/status_bar.slint:29
 msgctxt "StatusBar"
 msgid "{} staged"
 msgstr "{} в индексе"
 
-#: ui/components/status_bar.slint:29
+#: ui/components/status_bar.slint:31
 msgctxt "StatusBar"
 msgid "⌘J terminal · ⌘I agent · ↑↓ navigate"
 msgstr "⌘J терминал · ⌘I агент · ↑↓ навигация"
 
-#: ui/components/status_bar.slint:30
+#: ui/components/status_bar.slint:32
 msgctxt "StatusBar"
 msgid "Ctrl+J terminal · Ctrl+I agent · ↑↓ navigate"
 msgstr "Ctrl+J терминал · Ctrl+I агент · ↑↓ навигация"
 
-#: ui/components/status_bar.slint:31
+#: ui/components/status_bar.slint:33
 msgctxt "StatusBar"
 msgid "Agent ready"
 msgstr "Агент готов"
 
-#: ui/components/status_bar.slint:31
+#: ui/components/status_bar.slint:33
 msgctxt "StatusBar"
 msgid "Agent unavailable"
 msgstr "Агент недоступен"
 
-#: ui/components/status_bar.slint:52
+#: ui/components/status_bar.slint:54
 msgctxt "StatusBar"
 msgid "Branch: {}"
 msgstr "Ветка: {}"
 
-#: ui/components/status_bar.slint:86
+#: ui/components/status_bar.slint:88
 msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "{} впереди, {} позади"
@@ -400,107 +485,107 @@ msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/title_bar.slint:128
+#: ui/components/title_bar.slint:129
 msgctxt "TitleBar"
 msgid "Layout"
 msgstr "Макет"
 
-#: ui/components/title_bar.slint:138
+#: ui/components/title_bar.slint:139
 msgctxt "TitleBar"
 msgid "Inspector layout"
 msgstr "Макет инспектора"
 
-#: ui/components/title_bar.slint:140
+#: ui/components/title_bar.slint:141
 msgctxt "TitleBar"
 msgid "Tabs"
 msgstr "Вкладки"
 
-#: ui/components/title_bar.slint:140
+#: ui/components/title_bar.slint:141
 msgctxt "TitleBar"
 msgid "Inspector with Commit / Agent tabs"
 msgstr "Инспектор с вкладками «Коммит» и «Агент»"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Stacked"
 msgstr "Стопкой"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Commit details above, agent below"
 msgstr "Сведения о коммите сверху, агент снизу"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:143
 msgctxt "TitleBar"
 msgid "Floating"
 msgstr "Плавающий"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:143
 msgctxt "TitleBar"
 msgid "Agent floats over the history"
 msgstr "Агент поверх истории"
 
-#: ui/components/title_bar.slint:156
+#: ui/components/title_bar.slint:157
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr "Сменить тему"
 
-#: ui/components/toolbar.slint:78
+#: ui/components/toolbar.slint:81
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr "Fetch"
 
-#: ui/components/toolbar.slint:84
+#: ui/components/toolbar.slint:88
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/components/toolbar.slint:90
+#: ui/components/toolbar.slint:95
 msgctxt "Toolbar"
 msgid "Push"
 msgstr "Push"
 
-#: ui/components/toolbar.slint:105
+#: ui/components/toolbar.slint:111
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr "Ветка"
 
-#: ui/components/toolbar.slint:111
+#: ui/components/toolbar.slint:118
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr "Слить"
 
-#: ui/components/toolbar.slint:117
+#: ui/components/toolbar.slint:125
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toolbar.slint:131
+#: ui/components/toolbar.slint:140
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr "Stash"
 
-#: ui/components/toolbar.slint:137
+#: ui/components/toolbar.slint:147
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr "Pop"
 
-#: ui/components/toolbar.slint:152
+#: ui/components/toolbar.slint:163
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr "Фильтр: коммиты, авторы, SHA"
 
-#: ui/components/toolbar.slint:153
+#: ui/components/toolbar.slint:164
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr "Ctrl+K"
 
-#: ui/components/toolbar.slint:163
+#: ui/components/toolbar.slint:174
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr "Терминал"
 
-#: ui/components/toolbar.slint:171
+#: ui/components/toolbar.slint:182
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr "Агент"
@@ -520,82 +605,117 @@ msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "Развернуть окно"
 
-#: ui/dialogs/settings_dialog.slint:189
+#: ui/dialogs/settings_dialog.slint:204
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "Окно настроек"
 
-#: ui/dialogs/settings_dialog.slint:203
+#: ui/dialogs/settings_dialog.slint:218
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "Настройки"
 
-#: ui/dialogs/settings_dialog.slint:213
+#: ui/dialogs/settings_dialog.slint:228
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "Закрыть настройки"
 
-#: ui/dialogs/settings_dialog.slint:220
+#: ui/dialogs/settings_dialog.slint:235
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "ОФОРМЛЕНИЕ"
 
-#: ui/dialogs/settings_dialog.slint:223 ui/dialogs/settings_dialog.slint:227
+#: ui/dialogs/settings_dialog.slint:238 ui/dialogs/settings_dialog.slint:242
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "Тема"
 
-#: ui/dialogs/settings_dialog.slint:224
+#: ui/dialogs/settings_dialog.slint:239
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "«Системная» следует оформлению ОС."
 
-#: ui/dialogs/settings_dialog.slint:229
+#: ui/dialogs/settings_dialog.slint:244
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "Системная"
 
-#: ui/dialogs/settings_dialog.slint:229
+#: ui/dialogs/settings_dialog.slint:244
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "Следовать светлому или тёмному оформлению ОС"
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "Светлая"
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "Всегда использовать светлую тему"
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:246
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "Тёмная"
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:246
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "Всегда использовать тёмную тему"
 
-#: ui/dialogs/settings_dialog.slint:241
+#: ui/dialogs/settings_dialog.slint:256
+msgctxt "SettingsDialog"
+msgid "STARTUP"
+msgstr "ЗАПУСК"
+
+#: ui/dialogs/settings_dialog.slint:259 ui/dialogs/settings_dialog.slint:263
+msgctxt "SettingsDialog"
+msgid "On startup"
+msgstr "При запуске"
+
+#: ui/dialogs/settings_dialog.slint:260
+msgctxt "SettingsDialog"
+msgid "What Cherry Git shows when it opens."
+msgstr "Что Cherry Git показывает при открытии."
+
+#: ui/dialogs/settings_dialog.slint:265
+msgctxt "SettingsDialog"
+msgid "Welcome screen"
+msgstr "Экран приветствия"
+
+#: ui/dialogs/settings_dialog.slint:265
+msgctxt "SettingsDialog"
+msgid "Start with the Welcome screen"
+msgstr "Начинать с экрана приветствия"
+
+#: ui/dialogs/settings_dialog.slint:266
+msgctxt "SettingsDialog"
+msgid "Latest repository"
+msgstr "Последний репозиторий"
+
+#: ui/dialogs/settings_dialog.slint:266
+msgctxt "SettingsDialog"
+msgid "Reopen the most recently used repository"
+msgstr "Открывать последний использованный репозиторий"
+
+#: ui/dialogs/settings_dialog.slint:275
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "ЯЗЫК"
 
-#: ui/dialogs/settings_dialog.slint:244 ui/dialogs/settings_dialog.slint:250
+#: ui/dialogs/settings_dialog.slint:278 ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "Язык"
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "Язык интерфейса приложения."
 
-#: ui/screens/history_view.slint:28
+#: ui/screens/history_view.slint:30
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
@@ -603,52 +723,67 @@ msgstr[0] "Незафиксированные изменения · {n} файл
 msgstr[1] "Незафиксированные изменения · {n} файла"
 msgstr[2] "Незафиксированные изменения · {n} файлов"
 
-#: ui/screens/history_view.slint:34
+#: ui/screens/history_view.slint:36
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "Коммит {}: {}"
 
-#: ui/screens/history_view.slint:141
+#: ui/screens/history_view.slint:149
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "История коммитов"
 
-#: ui/screens/history_view.slint:160
+#: ui/screens/history_view.slint:168
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Граф"
 
-#: ui/screens/history_view.slint:164
+#: ui/screens/history_view.slint:172
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Описание"
 
-#: ui/screens/history_view.slint:168
+#: ui/screens/history_view.slint:176
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Автор"
 
-#: ui/screens/history_view.slint:172
+#: ui/screens/history_view.slint:180
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Дата"
 
-#: ui/screens/history_view.slint:176
+#: ui/screens/history_view.slint:184
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Коммит"
 
-#: ui/screens/main_screen.slint:50
+#: ui/screens/main_screen.slint:53
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Изменить размер панели терминала"
 
-#: ui/screens/main_screen.slint:145
+#: ui/screens/main_screen.slint:171
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
-#: ui/screens/main_screen.slint:161
+#: ui/screens/main_screen.slint:187
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Изменить размер инспектора"
+
+#: ui/screens/welcome_view.slint:10
+msgctxt "WelcomeView"
+msgid "Welcome"
+msgstr "Приветствие"
+
+#: ui/screens/welcome_view.slint:13
+msgctxt "WelcomeView"
+msgid "Opening repository…"
+msgstr "Открытие репозитория…"
+
+#: ui/screens/welcome_view.slint:13
+msgctxt "WelcomeView"
+msgid "Welcome!"
+msgstr "Добро пожаловать!"

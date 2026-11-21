@@ -1,0 +1,532 @@
+//! Presentation state of the open repository: what is open or opening, the
+//! recent list, the selected history row and file, and their details.
+//!
+//! Pure data and transitions, without Slint or threads, so every workflow
+//! (open, fail, select, stale results) is unit-tested directly. Requests
+//! carry a generation number; results for an older generation are ignored,
+//! so a slow answer never overwrites a newer choice.
+
+use std::path::{Path, PathBuf};
+use std::time::SystemTime;
+
+use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
+use cherry_git_domain::{
+    ChangeDetails, ChangeTarget, DiffLine, RecentRepositories, RepositorySnapshot,
+};
+
+use crate::presenters::{
+    SidebarInput, default_selection, present_change_details, present_repository_history,
+    present_sidebar, present_status_bar, present_terminal, select_row,
+};
+use crate::view_models::{
+    CommitDetailViewModel, HistoryViewModel, RepositoryErrorKind, RepositoryErrorView,
+    SidebarViewModel, StatusBarViewModel, TerminalViewModel,
+};
+
+/// A request to load the details (and first file's diff) of a history row.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DetailsRequest {
+    pub generation: u64,
+    pub root: PathBuf,
+    pub target: ChangeTarget,
+}
+
+/// A request to load the diff of one changed file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DiffRequest {
+    pub generation: u64,
+    pub root: PathBuf,
+    pub target: ChangeTarget,
+    pub path: String,
+}
+
+/// Everything the window shows about repositories.
+#[derive(Debug, Clone, PartialEq)]
+pub(crate) struct RepositoryViews {
+    pub sidebar: SidebarViewModel,
+    pub history: HistoryViewModel,
+    pub commit_detail: CommitDetailViewModel,
+    pub status_bar: StatusBarViewModel,
+    pub terminal: TerminalViewModel,
+    /// Repository name for the title bar; empty when none is open.
+    pub title: String,
+}
+
+/// UI-thread repository state. See the module documentation.
+#[derive(Debug, Default)]
+pub(crate) struct RepositoryState {
+    snapshot: Option<RepositorySnapshot>,
+    recent: RecentRepositories,
+    recent_branches: Vec<Option<String>>,
+    opening: Option<PathBuf>,
+    error: Option<RepositoryErrorView>,
+    history: HistoryViewModel,
+    targets: Vec<ChangeTarget>,
+    selected_row: Option<usize>,
+    details: Option<ChangeDetails>,
+    selected_file: Option<usize>,
+    diff: Vec<DiffLine>,
+    open_generation: u64,
+    details_generation: u64,
+}
+
+impl RepositoryState {
+    /// State with no repository open and `recent` as the recent list.
+    pub fn new(recent: RecentRepositories) -> Self {
+        Self {
+            recent,
+            ..Self::default()
+        }
+    }
+
+    /// The open repository, if any.
+    pub fn snapshot(&self) -> Option<&RepositorySnapshot> {
+        self.snapshot.as_ref()
+    }
+
+    /// The recent repositories.
+    pub fn recent(&self) -> &RecentRepositories {
+        &self.recent
+    }
+
+    /// The folder being opened, if any.
+    #[cfg(test)]
+    pub fn opening(&self) -> Option<&Path> {
+        self.opening.as_deref()
+    }
+
+    /// Starts opening `path`; returns the generation its result must carry.
+    pub fn begin_open(&mut self, path: PathBuf) -> u64 {
+        self.open_generation += 1;
+        self.opening = Some(path);
+        self.open_generation
+    }
+
+    /// Applies the result of opening for `generation`. On success the
+    /// repository replaces the open one, the default row is selected, and
+    /// the request for its details is returned. On failure the open
+    /// repository (if any) stays and the error is shown. Stale results are
+    /// ignored.
+    pub fn finish_open(
+        &mut self,
+        generation: u64,
+        result: Result<OpenedRepository, ApplicationError>,
+    ) -> Option<DetailsRequest> {
+        if generation != self.open_generation {
+            return None;
+        }
+        let path = self.opening.take().unwrap_or_default();
+        match result {
+            Ok(opened) => {
+                self.error = None;
+                self.recent = opened.recent;
+                self.recent_branches.clear();
+                let selected = default_selection(&opened.snapshot);
+                match present_repository_history(&opened.snapshot, selected) {
+                    Ok((history, targets)) => {
+                        self.history = history;
+                        self.targets = targets;
+                    }
+                    Err(error) => {
+                        tracing::error!(%error, "could not lay out the commit graph");
+                        self.history = HistoryViewModel::default();
+                        self.targets.clear();
+                    }
+                }
+                self.snapshot = Some(opened.snapshot);
+                self.select(selected.filter(|&row| row < self.targets.len()))
+            }
+            Err(error) => {
+                tracing::warn!(
+                    path = %path.display(),
+                    error = &error as &dyn std::error::Error,
+                    "could not open repository"
+                );
+                self.error = Some(repository_error(&path, &error));
+                None
+            }
+        }
+    }
+
+    /// Selects history row `index`; returns the request for its details,
+    /// or `None` if there is no such row.
+    pub fn select_row(&mut self, index: usize) -> Option<DetailsRequest> {
+        if index >= self.targets.len() {
+            return None;
+        }
+        self.select(Some(index))
+    }
+
+    fn select(&mut self, row: Option<usize>) -> Option<DetailsRequest> {
+        self.details_generation += 1;
+        self.selected_row = row;
+        self.details = None;
+        self.selected_file = None;
+        self.diff.clear();
+        select_row(&mut self.history, row);
+        let root = self.snapshot.as_ref()?.root.clone();
+        let target = self.targets.get(row?)?.clone();
+        Some(DetailsRequest {
+            generation: self.details_generation,
+            root,
+            target,
+        })
+    }
+
+    /// Applies loaded details (and the first file's diff) for `generation`.
+    /// Failures leave the details empty.
+    pub fn finish_details(
+        &mut self,
+        generation: u64,
+        result: Result<(ChangeDetails, Vec<DiffLine>), ApplicationError>,
+    ) {
+        if generation != self.details_generation {
+            return;
+        }
+        match result {
+            Ok((details, diff)) => {
+                self.selected_file = (!details.files.is_empty()).then_some(0);
+                self.details = Some(details);
+                self.diff = diff;
+            }
+            Err(error) => {
+                tracing::warn!(
+                    error = &error as &dyn std::error::Error,
+                    "could not load change details"
+                );
+            }
+        }
+    }
+
+    /// Selects changed file `index` of the shown details; returns the
+    /// request for its diff, or `None` if there is no such file.
+    pub fn select_file(&mut self, index: usize) -> Option<DiffRequest> {
+        let details = self.details.as_ref()?;
+        let path = details.files.get(index)?.path.clone();
+        let target = details.target.clone();
+        let root = self.snapshot.as_ref()?.root.clone();
+        self.details_generation += 1;
+        self.selected_file = Some(index);
+        self.diff.clear();
+        Some(DiffRequest {
+            generation: self.details_generation,
+            root,
+            target,
+            path,
+        })
+    }
+
+    /// Applies a loaded diff for `generation`. Failures leave it empty.
+    pub fn finish_diff(
+        &mut self,
+        generation: u64,
+        result: Result<Vec<DiffLine>, ApplicationError>,
+    ) {
+        if generation != self.details_generation {
+            return;
+        }
+        match result {
+            Ok(diff) => self.diff = diff,
+            Err(error) => tracing::warn!(
+                error = &error as &dyn std::error::Error,
+                "could not load diff"
+            ),
+        }
+    }
+
+    /// Records the branches of the recent repositories, if `recent` is still
+    /// the current list.
+    pub fn set_recent_branches(
+        &mut self,
+        recent: &RecentRepositories,
+        branches: Vec<Option<String>>,
+    ) {
+        if *recent == self.recent {
+            self.recent_branches = branches;
+        }
+    }
+
+    /// View models for everything the state affects, at time `now`.
+    pub fn views(&self, now: SystemTime) -> RepositoryViews {
+        let snapshot = self.snapshot.as_ref();
+        RepositoryViews {
+            sidebar: present_sidebar(&SidebarInput {
+                snapshot,
+                recent: &self.recent,
+                recent_branches: &self.recent_branches,
+                opening: self.opening.as_deref(),
+                error: self.error.as_ref(),
+                now,
+            }),
+            history: self.history.clone(),
+            commit_detail: self
+                .details
+                .as_ref()
+                .map(|details| present_change_details(details, self.selected_file, &self.diff))
+                .unwrap_or_default(),
+            status_bar: present_status_bar(snapshot),
+            terminal: present_terminal(snapshot),
+            title: snapshot
+                .map(|snapshot| cherry_git_domain::repository_display_name(&snapshot.root))
+                .unwrap_or_default(),
+        }
+    }
+}
+
+/// The error note for failing to open `path` with `error`.
+fn repository_error(path: &Path, error: &ApplicationError) -> RepositoryErrorView {
+    let kind = match error.git_error() {
+        Some(GitError::GitNotFound) => RepositoryErrorKind::GitNotFound,
+        Some(GitError::MissingDirectory(_)) => RepositoryErrorKind::MissingDirectory,
+        Some(GitError::NotARepository(_)) => RepositoryErrorKind::NotARepository,
+        _ => RepositoryErrorKind::Failed,
+    };
+    RepositoryErrorView {
+        kind,
+        path: path.display().to_string(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::presenters::fixtures::{fixture_details, fixture_diff, fixture_snapshot};
+
+    fn opened() -> OpenedRepository {
+        let snapshot = fixture_snapshot();
+        OpenedRepository {
+            recent: RecentRepositories::from_paths([snapshot.root.clone()]),
+            snapshot,
+        }
+    }
+
+    fn git_failure(error: GitError) -> ApplicationError {
+        ApplicationError::Repository(error)
+    }
+
+    fn open_fixture(state: &mut RepositoryState) -> DetailsRequest {
+        let generation = state.begin_open(fixture_snapshot().root);
+        state
+            .finish_open(generation, Ok(opened()))
+            .expect("details requested")
+    }
+
+    #[test]
+    fn new_state_shows_welcome() {
+        let recent = RecentRepositories::from_paths(["/a".into()]);
+        let state = RepositoryState::new(recent.clone());
+        assert!(state.snapshot().is_none());
+        assert_eq!(state.recent(), &recent);
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        assert!(!views.sidebar.has_repository);
+        assert!(views.history.rows.is_empty());
+        assert_eq!(views.commit_detail, CommitDetailViewModel::default());
+        assert!(!views.status_bar.repository_open);
+        assert_eq!(views.title, "");
+    }
+
+    #[test]
+    fn opening_shows_loading_until_the_result_arrives() {
+        let mut state = RepositoryState::default();
+        let target = fixture_snapshot().root;
+        let generation = state.begin_open(target.clone());
+        assert_eq!(state.opening(), Some(target.as_path()));
+        assert!(state.views(SystemTime::UNIX_EPOCH).sidebar.loading);
+        state.finish_open(generation, Ok(opened()));
+        assert_eq!(state.opening(), None);
+        assert!(!state.views(SystemTime::UNIX_EPOCH).sidebar.loading);
+    }
+
+    #[test]
+    fn successful_open_shows_repository_and_requests_default_row() {
+        let mut state = RepositoryState::default();
+        let request = open_fixture(&mut state);
+        assert_eq!(request.target, ChangeTarget::WorkingTree);
+        assert_eq!(request.root, fixture_snapshot().root);
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        assert!(views.sidebar.has_repository);
+        assert_eq!(views.title, "orbit-api");
+        assert_eq!(views.history.rows.len(), 19);
+        assert!(views.history.rows[0].selected);
+        assert!(views.status_bar.repository_open);
+        assert_eq!(views.terminal.repo_name, "orbit-api");
+        assert_eq!(state.recent().len(), 1);
+    }
+
+    #[test]
+    fn failed_open_keeps_current_repository_and_shows_error() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let generation = state.begin_open("/nowhere".into());
+        let request = state.finish_open(
+            generation,
+            Err(git_failure(GitError::NotARepository("/nowhere".into()))),
+        );
+        assert!(request.is_none());
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        assert!(views.sidebar.has_repository, "previous repository stays");
+        assert_eq!(
+            views.sidebar.error,
+            Some(RepositoryErrorView {
+                kind: RepositoryErrorKind::NotARepository,
+                path: "/nowhere".into()
+            })
+        );
+        // A later success clears the error.
+        open_fixture(&mut state);
+        assert_eq!(state.views(SystemTime::UNIX_EPOCH).sidebar.error, None);
+    }
+
+    #[test]
+    fn errors_map_to_their_kinds() {
+        let path = Path::new("/p");
+        let kind = |error| repository_error(path, &error).kind;
+        assert_eq!(
+            kind(git_failure(GitError::GitNotFound)),
+            RepositoryErrorKind::GitNotFound
+        );
+        assert_eq!(
+            kind(git_failure(GitError::MissingDirectory(path.into()))),
+            RepositoryErrorKind::MissingDirectory
+        );
+        assert_eq!(
+            kind(git_failure(GitError::Io(std::io::Error::other("x")))),
+            RepositoryErrorKind::Failed
+        );
+        assert_eq!(
+            kind(ApplicationError::SettingsNotSaved("x".into())),
+            RepositoryErrorKind::Failed
+        );
+    }
+
+    #[test]
+    fn stale_open_results_are_ignored() {
+        let mut state = RepositoryState::default();
+        let first = state.begin_open("/first".into());
+        let second = state.begin_open(fixture_snapshot().root);
+        assert!(
+            state
+                .finish_open(first, Err(git_failure(GitError::GitNotFound)))
+                .is_none()
+        );
+        assert!(state.opening().is_some(), "still opening the second");
+        assert!(state.finish_open(second, Ok(opened())).is_some());
+        assert_eq!(state.views(SystemTime::UNIX_EPOCH).sidebar.error, None);
+    }
+
+    #[test]
+    fn details_fill_the_inspector_and_select_the_first_file() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let request = state.select_row(2).expect("commit row");
+        assert_eq!(request.target, ChangeTarget::Commit("5d02e7a".into()));
+        state.finish_details(request.generation, Ok((fixture_details(), fixture_diff())));
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        assert!(views.history.rows[2].selected);
+        assert!(!views.history.rows[0].selected);
+        assert_eq!(views.commit_detail.sha, "5d02e7a");
+        assert!(views.commit_detail.files[0].selected);
+        assert_eq!(views.commit_detail.diff.len(), fixture_diff().len());
+    }
+
+    #[test]
+    fn stale_or_failed_details_leave_the_inspector_empty() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let old = state.select_row(2).unwrap();
+        let new = state.select_row(3).unwrap();
+        state.finish_details(old.generation, Ok((fixture_details(), vec![])));
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).commit_detail,
+            CommitDetailViewModel::default()
+        );
+        state.finish_details(new.generation, Err(git_failure(GitError::GitNotFound)));
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).commit_detail,
+            CommitDetailViewModel::default()
+        );
+    }
+
+    #[test]
+    fn rows_beyond_the_history_are_ignored() {
+        let mut state = RepositoryState::default();
+        assert!(state.select_row(0).is_none());
+        open_fixture(&mut state);
+        assert!(state.select_row(99).is_none());
+    }
+
+    #[test]
+    fn selecting_a_file_requests_its_diff() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let details = state.select_row(2).unwrap();
+        assert!(state.select_file(0).is_none(), "details not loaded yet");
+        state.finish_details(details.generation, Ok((fixture_details(), fixture_diff())));
+        let request = state.select_file(3).expect("file exists");
+        assert_eq!(request.path, "src/ui/Diff.tsx");
+        assert!(
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .commit_detail
+                .diff
+                .is_empty()
+        );
+        state.finish_diff(request.generation, Ok(fixture_diff()[..2].to_vec()));
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        assert!(views.commit_detail.files[3].selected);
+        assert_eq!(views.commit_detail.diff_path, "src/ui/Diff.tsx");
+        assert_eq!(views.commit_detail.diff.len(), 2);
+        assert!(state.select_file(42).is_none());
+    }
+
+    #[test]
+    fn stale_or_failed_diffs_are_ignored() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let details = state.select_row(2).unwrap();
+        state.finish_details(details.generation, Ok((fixture_details(), vec![])));
+        let first = state.select_file(1).unwrap();
+        let second = state.select_file(2).unwrap();
+        state.finish_diff(first.generation, Ok(fixture_diff()));
+        assert!(
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .commit_detail
+                .diff
+                .is_empty()
+        );
+        state.finish_diff(second.generation, Err(git_failure(GitError::GitNotFound)));
+        assert!(
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .commit_detail
+                .diff
+                .is_empty()
+        );
+    }
+
+    #[test]
+    fn no_file_can_be_selected_without_details() {
+        let mut state = RepositoryState::default();
+        assert!(state.select_file(0).is_none());
+    }
+
+    #[test]
+    fn recent_branches_apply_only_to_the_same_list() {
+        let recent = RecentRepositories::from_paths(["/a".into()]);
+        let mut state = RepositoryState::new(recent.clone());
+        state.set_recent_branches(
+            &RecentRepositories::from_paths(["/b".into()]),
+            vec![Some("x".into())],
+        );
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).sidebar.recent[0].branch,
+            ""
+        );
+        state.set_recent_branches(&recent, vec![Some("dev".into())]);
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).sidebar.recent[0].branch,
+            "dev"
+        );
+    }
+}

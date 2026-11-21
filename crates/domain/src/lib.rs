@@ -8,8 +8,19 @@ pub mod errors;
 pub mod services;
 pub mod value_objects;
 
+pub use entities::change_details::{
+    ChangeDetails, ChangeKind, ChangeTarget, DiffLine, DiffLineKind, FileChange,
+};
+pub use entities::recent_repositories::{
+    MAX_RECENT_REPOSITORIES, RecentRepositories, repository_display_name,
+};
+pub use entities::repository::{
+    AheadBehind, Commit, Head, LocalBranch, RemoteBranch, RepositorySnapshot, Stash, Submodule,
+    Tag, UpstreamState, WorkingTreeStatus, Worktree,
+};
 pub use entities::user_settings::UserSettings;
 pub use errors::DomainError;
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
 pub use value_objects::language::{Language, TextDirection};
+pub use value_objects::startup_view::StartupView;
 pub use value_objects::theme_preference::ThemePreference;

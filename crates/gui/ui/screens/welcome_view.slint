@@ -1,0 +1,20 @@
+import { Theme } from "../themes/theme.slint";
+
+// Shown in place of the history and inspector when no repository is open.
+// While a repository is being opened, says so instead.
+export component WelcomeView inherits Rectangle {
+    in property <bool> loading;
+
+    background: Theme.bg;
+    accessible-role: groupbox;
+    accessible-label: @tr("Welcome");
+
+    Text {
+        text: root.loading ? @tr("Opening repository…") : @tr("Welcome!");
+        font-size: root.loading ? Theme.font-size-control : 28px;
+        font-weight: root.loading ? 400 : 600;
+        color: root.loading ? Theme.fg3 : Theme.fg;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}

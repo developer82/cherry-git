@@ -2,6 +2,8 @@
 
 pub mod agent;
 pub mod commit_detail;
+#[cfg(test)]
+pub mod fixtures;
 pub mod history;
 pub mod mock_data;
 pub mod settings;
@@ -12,14 +14,18 @@ pub mod title_bar;
 pub mod toolbar;
 
 pub use agent::mock_agent;
-pub use commit_detail::mock_commit_detail;
-pub use history::mock_history;
+pub use commit_detail::present_change_details;
+pub use history::{default_selection, present_repository_history, select_row};
 pub use settings::{
     close_settings, language_choice, language_for_choice, open_settings, preference_for_choice,
-    settings_view_model, theme_choice,
+    settings_view_model, startup_choice, startup_for_choice, theme_choice,
 };
-pub use sidebar::mock_sidebar;
-pub use status_bar::mock_status_bar;
-pub use terminal::mock_terminal;
-pub use title_bar::{initial_theme, mock_title_bar, select_layout, theme_preference, toggle_theme};
-pub use toolbar::{handle_mock_action, mock_toolbar, push_badge, toggle_agent, toggle_terminal};
+pub use sidebar::{SidebarInput, present_sidebar};
+pub use status_bar::present_status_bar;
+pub use terminal::present_terminal;
+pub use title_bar::{
+    initial_theme, initial_title_bar, select_layout, theme_preference, toggle_theme,
+};
+pub use toolbar::{
+    handle_action, initial_toolbar, push_badge, show_repository, toggle_agent, toggle_terminal,
+};

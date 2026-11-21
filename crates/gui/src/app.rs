@@ -1,38 +1,43 @@
 //! Window lifecycle and background-work coordination.
 //!
 //! Thread ownership: `MainWindow` and all Slint models live on the thread
-//! that calls [`run`] (the UI thread), as does the title bar state. Slow
-//! application work (e.g. future repository queries) must run on a worker
-//! thread and return results via `slint::invoke_from_event_loop`. User
-//! settings are saved on the `settings-writer` thread (see
-//! [`SettingsWriter`]); the current settings value is owned by
-//! [`UiSettings`], shared by the UI-thread title bar and settings dialog
-//! callbacks.
+//! that calls [`run`] (the UI thread), as do the title bar, toolbar, and
+//! repository state. Repository work (git, file I/O) runs on the
+//! `repository-worker` thread (see [`RepositoryWorker`]) and its results
+//! are applied by futures run with `slint::spawn_local`. User settings are
+//! saved on the `settings-writer` thread (see [`SettingsWriter`]); the
+//! current settings value is owned by [`UiSettings`], shared by the
+//! UI-thread title bar and settings dialog callbacks.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
+use std::time::SystemTime;
 
-use cherry_git_application::SaveSettings;
-use cherry_git_domain::{Language, ThemePreference, UserSettings};
+use cherry_git_application::{FolderPicker, SaveSettings};
+use cherry_git_domain::{Language, RecentRepositories, StartupView, ThemePreference, UserSettings};
 use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
-    MainAreaViewModels, apply_language, apply_main_area, apply_settings, apply_status_bar,
-    apply_title_bar, apply_toolbar, apply_window_frame, language_choice_from_slint,
-    layout_from_slint, perform_window_action, theme_choice_from_slint, toolbar_action_from_slint,
+    apply_agent, apply_language, apply_settings, apply_title_bar, apply_toolbar,
+    apply_window_frame, language_choice_from_slint, layout_from_slint, perform_window_action,
+    startup_choice_from_slint, theme_choice_from_slint, toolbar_action_from_slint,
 };
 use crate::presenters::{
-    close_settings, handle_mock_action, initial_theme, language_choice, language_for_choice,
-    mock_agent, mock_commit_detail, mock_history, mock_sidebar, mock_status_bar, mock_terminal,
-    mock_title_bar, mock_toolbar, open_settings, preference_for_choice, select_layout,
-    settings_view_model, theme_choice, theme_preference, toggle_agent, toggle_terminal,
-    toggle_theme,
+    close_settings, handle_action, initial_theme, initial_title_bar, initial_toolbar,
+    language_choice, language_for_choice, mock_agent, open_settings, preference_for_choice,
+    select_layout, settings_view_model, startup_choice, startup_for_choice, theme_choice,
+    theme_preference, toggle_agent, toggle_terminal, toggle_theme,
 };
+use crate::repository_controller::{
+    ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
+};
+use crate::repository_worker::RepositoryWorker;
 use crate::settings_writer::SettingsWriter;
+use crate::state::repository::RepositoryState;
 use crate::ui::{MainWindow, Theme};
 use crate::view_models::{
-    SettingsViewModel, ThemeMode, TitleBarViewModel, WindowAction, WindowFrame,
+    SettingsViewModel, ThemeMode, TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
 };
 
 /// Failures starting or running the UI.
@@ -54,54 +59,108 @@ pub type ActivationListener = Box<dyn Fn(bool)>;
 /// Called once, on the UI thread, right after the window is created.
 pub type ActivationSource = Box<dyn FnOnce(&slint::Window, ActivationListener)>;
 
+/// Application services the GUI uses.
+pub struct GuiServices {
+    /// Saves the user's settings.
+    pub save_settings: SaveSettings,
+    /// Repository use cases (run on a worker thread).
+    pub repositories: RepositoryServices,
+    /// Shows the OS folder chooser (used on the UI thread).
+    pub folder_picker: Rc<dyn FolderPicker>,
+}
+
 /// Creates the main window and runs the event loop until the window is
 /// closed.
 ///
 /// `settings` are the user's saved settings, applied before the window is
-/// shown; changes are saved in the background with `save_settings`.
+/// shown; changes are saved in the background. `recent` are the recently
+/// used repositories; the most recent one is reopened when the settings ask
+/// for it, otherwise the Welcome screen shows.
 ///
 /// # Errors
 ///
 /// Returns [`GuiError`] if the window cannot be created or the event loop fails.
 pub fn run(
     settings: UserSettings,
-    save_settings: SaveSettings,
+    recent: RecentRepositories,
+    services: GuiServices,
     frame: WindowFrame,
     activation: ActivationSource,
 ) -> Result<(), GuiError> {
-    let settings_writer = Rc::new(SettingsWriter::spawn(save_settings).map_err(GuiError::Worker)?);
+    let settings_writer =
+        Rc::new(SettingsWriter::spawn(services.save_settings).map_err(GuiError::Worker)?);
+    let worker = Rc::new(RepositoryWorker::spawn().map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
-    wire_settings(&window, settings, Rc::clone(&settings_writer));
-    wire_toolbar(&window);
-    apply_status_bar(&window, &mock_status_bar());
-    apply_main_area(&window, &mock_main_area());
+    let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
+    let toolbar = wire_toolbar(&window);
+    apply_agent(&window, &mock_agent());
+    let controller = RepositoryController::new(ControllerParts {
+        window: window.as_weak(),
+        services: services.repositories,
+        worker: Rc::clone(&worker),
+        folder_picker: services.folder_picker,
+        spawn: event_loop_spawner(),
+        clock: Rc::new(SystemTime::now),
+        state: RepositoryState::new(recent),
+        toolbar,
+        title_bar: Rc::clone(&ui_settings.title_bar),
+    });
+    wire_repository(&window, &controller);
+    controller.start(settings.startup == StartupView::LatestRepository);
     wire_activation(&window, activation);
 
     let result = window.run();
 
-    // Write any settings still queued before the process exits.
+    // Write any settings still queued and finish repository work before the
+    // process exits.
     settings_writer.finish();
+    worker.finish();
     result.map_err(GuiError::from)
 }
 
-/// Placeholder content of the main window body. Repositories cannot be
-/// opened yet, so every pane shows mock data.
-fn mock_main_area() -> MainAreaViewModels {
-    MainAreaViewModels {
-        sidebar: mock_sidebar(),
-        history: mock_history(),
-        commit_detail: mock_commit_detail(),
-        terminal: mock_terminal(),
-        agent: mock_agent(),
-    }
+/// Runs futures on the Slint event loop.
+fn event_loop_spawner() -> LocalSpawner {
+    Rc::new(|future| {
+        if let Err(error) = slint::spawn_local(future) {
+            tracing::error!(%error, "could not schedule UI work");
+        }
+    })
+}
+
+/// Connects the repository menu, history, and changed-file callbacks.
+fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
+    let open = Rc::clone(controller);
+    window.on_open_repository_requested(move || open.choose_folder());
+
+    let recent = Rc::clone(controller);
+    window.on_recent_repository_selected(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            recent.open_recent(index);
+        }
+    });
+
+    let rows = Rc::clone(controller);
+    window.on_commit_selected(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            rows.select_row(index);
+        }
+    });
+
+    let files = Rc::clone(controller);
+    window.on_file_selected(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            files.select_file(index);
+        }
+    });
 }
 
 /// UI-thread state shared by the title bar and the settings dialog. Both
 /// show and change the theme, so they are updated together; the dialog also
 /// changes the interface language.
 struct UiSettings {
-    title_bar: RefCell<TitleBarViewModel>,
+    /// Shared with the repository controller, which sets the repository name.
+    title_bar: Rc<RefCell<TitleBarViewModel>>,
     dialog: RefCell<SettingsViewModel>,
     /// The user's current settings, as last saved.
     settings: Cell<UserSettings>,
@@ -150,6 +209,14 @@ impl UiSettings {
         self.writer.save(self.settings.get());
     }
 
+    /// Shows `startup` in the settings dialog and saves it in the background.
+    fn set_startup(&self, window: &MainWindow, startup: StartupView) {
+        self.update_dialog(window, |dialog| dialog.startup = startup_choice(startup));
+        self.settings
+            .set(self.settings.get().with_startup_view(startup));
+        self.writer.save(self.settings.get());
+    }
+
     /// Applies `change` to the settings dialog and shows the result.
     fn update_dialog(&self, window: &MainWindow, change: impl FnOnce(&mut SettingsViewModel)) {
         let mut dialog = self.dialog.borrow_mut();
@@ -158,14 +225,18 @@ impl UiSettings {
     }
 }
 
-/// Applies the saved language, seeds the title bar (mock data, saved theme
-/// or OS color scheme) and the settings dialog, and connects their
-/// callbacks. Theme and language changes are saved through
-/// `settings_writer`.
+/// Applies the saved language, seeds the title bar (saved theme or OS color
+/// scheme) and the settings dialog, and connects their callbacks. Theme,
+/// language, and startup changes are saved through `settings_writer`.
+/// Returns the shared state.
 ///
 /// The shared state is owned by the UI-thread callbacks; closures hold only
 /// weak window handles, so no reference cycle is created.
-fn wire_settings(window: &MainWindow, settings: UserSettings, settings_writer: Rc<SettingsWriter>) {
+fn wire_settings(
+    window: &MainWindow,
+    settings: UserSettings,
+    settings_writer: Rc<SettingsWriter>,
+) -> Rc<UiSettings> {
     apply_language(window, settings.language);
     let os_dark = window.global::<Theme>().get_dark();
     let theme = initial_theme(settings.theme, os_dark);
@@ -174,8 +245,8 @@ fn wire_settings(window: &MainWindow, settings: UserSettings, settings_writer: R
         window.invoke_set_color_scheme(theme.is_dark());
     }
     let state = Rc::new(UiSettings {
-        title_bar: RefCell::new(mock_title_bar(theme)),
-        dialog: RefCell::new(settings_view_model(settings.theme, settings.language)),
+        title_bar: Rc::new(RefCell::new(initial_title_bar(theme))),
+        dialog: RefCell::new(settings_view_model(settings)),
         settings: Cell::new(settings),
         writer: settings_writer,
     });
@@ -184,6 +255,7 @@ fn wire_settings(window: &MainWindow, settings: UserSettings, settings_writer: R
 
     wire_title_bar(window, &state);
     wire_settings_dialog(window, &state);
+    state
 }
 
 /// Connects the title bar callbacks.
@@ -252,18 +324,29 @@ fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
             language_state.set_language(&window, language);
         }
     });
+
+    let weak = window.as_weak();
+    let startup_state = Rc::clone(state);
+    window.on_startup_choice_selected(move |choice| {
+        if let Some(window) = weak.upgrade() {
+            let startup = startup_for_choice(startup_choice_from_slint(choice));
+            startup_state.set_startup(&window, startup);
+        }
+    });
 }
 
-/// Seeds the toolbar with mock data and connects its callbacks. Repository
-/// actions are mocks (logged only); the panel toggles update toolbar state.
+/// Seeds the toolbar (no repository yet) and connects its callbacks.
+/// Repository actions are only logged for now; the panel toggles update
+/// toolbar state.
 ///
-/// The state lives in an `Rc<RefCell<_>>` owned by the UI-thread callbacks.
-fn wire_toolbar(window: &MainWindow) {
-    let state = Rc::new(RefCell::new(mock_toolbar()));
+/// The state lives in an `Rc<RefCell<_>>` owned by the UI-thread callbacks
+/// and returned for the repository controller, which sets the branch.
+fn wire_toolbar(window: &MainWindow) -> Rc<RefCell<ToolbarViewModel>> {
+    let state = Rc::new(RefCell::new(initial_toolbar()));
     apply_toolbar(window, &state.borrow());
 
     window.on_toolbar_action_requested(|action| {
-        handle_mock_action(toolbar_action_from_slint(action));
+        handle_action(toolbar_action_from_slint(action));
     });
 
     let weak = window.as_weak();
@@ -277,13 +360,15 @@ fn wire_toolbar(window: &MainWindow) {
     });
 
     let weak = window.as_weak();
+    let agent_state = Rc::clone(&state);
     window.on_toggle_agent_requested(move || {
         if let Some(window) = weak.upgrade() {
-            let mut view_model = state.borrow_mut();
+            let mut view_model = agent_state.borrow_mut();
             toggle_agent(&mut view_model);
             apply_toolbar(&window, &view_model);
         }
     });
+    state
 }
 
 /// Mirrors OS window activation into the UI (inactive windows show grayed
@@ -315,10 +400,46 @@ mod tests {
     use cherry_git_domain::ThemePreference;
 
     use super::*;
-    use crate::presenters::status_bar::{MOCK_CHANGED_FILES, MOCK_STAGED_FILES};
-    use crate::presenters::title_bar::MOCK_REPO_NAME;
-    use crate::presenters::toolbar::{MOCK_BRANCH_NAME, MOCK_UNPUSHED_COMMITS};
+    use crate::presenters::fixtures::{
+        FIXTURE_BRANCH, FIXTURE_CHANGED_FILES, FIXTURE_REPO_NAME, FIXTURE_SELECTED_ROW,
+        FIXTURE_STAGED_FILES, fixture_snapshot,
+    };
+    use crate::repository_controller::tests::{
+        FakePicker, FixtureGit, immediate_spawner, services,
+    };
     use crate::settings_writer::tests::recording_writer;
+
+    const MOCK_REPO_NAME: &str = FIXTURE_REPO_NAME;
+    const MOCK_BRANCH_NAME: &str = FIXTURE_BRANCH;
+    const MOCK_UNPUSHED_COMMITS: u32 = 1;
+    const MOCK_CHANGED_FILES: u32 = FIXTURE_CHANGED_FILES;
+    const MOCK_STAGED_FILES: u32 = FIXTURE_STAGED_FILES;
+
+    /// Wires the window's toolbar and a repository controller with fake
+    /// services, opens the fixture repository, and selects its merge commit
+    /// (as in the design).
+    fn wire_fixture_repository(
+        window: &MainWindow,
+        ui_settings: &UiSettings,
+    ) -> Rc<RepositoryController> {
+        let toolbar = wire_toolbar(window);
+        apply_agent(window, &mock_agent());
+        let controller = RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services(std::sync::Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar,
+            title_bar: Rc::clone(&ui_settings.title_bar),
+        });
+        wire_repository(window, &controller);
+        controller.open(fixture_snapshot().root);
+        controller.select_row(FIXTURE_SELECTED_ROW);
+        controller
+    }
     use crate::ui::{
         LanguageChoice as SlintLanguageChoice, LayoutMode as SlintLayoutMode, Locale,
         ToolbarAction as SlintToolbarAction,
@@ -331,10 +452,8 @@ mod tests {
         let window = MainWindow::new().unwrap();
         let (writer, _) = recording_writer();
         let writer = Rc::new(writer);
-        wire_settings(&window, settings, Rc::clone(&writer));
-        wire_toolbar(&window);
-        apply_status_bar(&window, &mock_status_bar());
-        apply_main_area(&window, &mock_main_area());
+        let ui_settings = wire_settings(&window, settings, Rc::clone(&writer));
+        wire_fixture_repository(&window, &ui_settings);
         (window, writer)
     }
 
@@ -398,7 +517,7 @@ mod tests {
     }
 
     #[test]
-    fn title_bar_starts_with_mock_repo_and_tabs_layout() {
+    fn title_bar_starts_with_open_repo_and_tabs_layout() {
         let window = test_window();
         assert_eq!(window.get_repo_name(), MOCK_REPO_NAME);
         assert_eq!(window.get_layout_mode(), SlintLayoutMode::Tabs);
@@ -568,7 +687,7 @@ mod tests {
     }
 
     #[test]
-    fn toolbar_starts_with_mock_branch_badge_and_open_panels() {
+    fn toolbar_starts_with_repo_branch_badge_and_open_panels() {
         let window = test_window();
         assert_eq!(window.get_branch_name(), MOCK_BRANCH_NAME);
         assert_eq!(window.get_push_badge(), MOCK_UNPUSHED_COMMITS.to_string());
@@ -589,7 +708,7 @@ mod tests {
     }
 
     #[test]
-    fn mock_toolbar_actions_leave_state_unchanged() {
+    fn toolbar_actions_leave_state_unchanged() {
         let window = test_window();
         window.invoke_toolbar_action_requested(SlintToolbarAction::Push);
         window.invoke_toolbar_action_requested(SlintToolbarAction::SwitchBranch);
@@ -665,7 +784,7 @@ mod tests {
     }
 
     #[test]
-    fn status_bar_starts_with_mock_repository_state() {
+    fn status_bar_starts_with_repository_state() {
         let window = test_window();
         assert_eq!(window.get_status_branch_name(), MOCK_BRANCH_NAME);
         assert_eq!(
@@ -833,7 +952,7 @@ mod tests {
     }
 
     #[test]
-    fn history_lists_mock_commits_with_selection() {
+    fn history_lists_commits_with_selection() {
         let window = shown_window(FRAMELESS);
         let selected = find(
             &window,
@@ -981,10 +1100,164 @@ mod tests {
         let main = find(&window, "main, ↑1").expect("checked-out branch");
         assert_eq!(main.accessible_item_selected(), Some(true));
         assert!(find(&window, "Branches (4)").is_some());
-        assert!(find(&window, "Agent panel streaming, #231").is_some());
+        assert!(find(&window, "feature/agent-panel, ↑3 ↓1").is_some());
+        // Pull requests need a hosting service and are not listed.
+        assert!(find(&window, "Pull requests (0)").is_none());
         // Collapsed sections list no items.
+        assert!(find(&window, "Remotes (3)").is_some());
         assert!(find(&window, "Tags (2)").is_some());
-        assert!(find(&window, "v2.4.0, Nov 14").is_none());
+        assert!(find(&window, "v2.4.0, 2026-11-14").is_none());
+    }
+
+    // ── Welcome screen and repository menu ──────────────────────────────
+
+    /// A shown window with no repository open (Welcome screen), whose
+    /// folder picker answers with `picked`.
+    fn welcome_window(
+        recent: RecentRepositories,
+        picked: Option<std::path::PathBuf>,
+    ) -> (MainWindow, Rc<RepositoryController>, Rc<SettingsWriter>) {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _) = recording_writer();
+        let writer = Rc::new(writer);
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let toolbar = wire_toolbar(&window);
+        let picker = Rc::new(FakePicker::default());
+        *picker.answer.borrow_mut() = picked;
+        let controller = RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services(std::sync::Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: picker,
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::new(recent),
+            toolbar,
+            title_bar: Rc::clone(&ui_settings.title_bar),
+        });
+        wire_repository(&window, &controller);
+        controller.start(false);
+        apply_window_frame(&window, FRAMELESS);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        (window, controller, writer)
+    }
+
+    /// Triggers the default accessible action of the element labelled
+    /// `label` (popup content reports popup-relative positions, so it cannot
+    /// be clicked by coordinates in tests).
+    fn activate(window: &MainWindow, label: &str) {
+        find(window, label)
+            .unwrap_or_else(|| panic!("no element labelled {label:?}"))
+            .invoke_accessible_default_action();
+    }
+
+    #[test]
+    fn welcome_screen_replaces_history_and_inspector() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        assert!(find(&window, "Welcome").is_some());
+        assert!(has_label(&window, "Welcome!"));
+        assert!(find(&window, "Inspector").is_none());
+        assert!(find(&window, "Terminal panel").is_none());
+        assert!(find(&window, "No repository").is_some());
+        assert_eq!(window.get_repo_name(), "");
+        assert!(!window.get_repository_open());
+        let (welcome_x, _, welcome_width, _) = bounds(&window, "Welcome");
+        assert_eq!(welcome_x, 244.0);
+        assert_eq!(welcome_x + welcome_width, 1240.0);
+    }
+
+    #[test]
+    fn repository_actions_are_disabled_without_a_repository() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        let fetch = find(&window, "Fetch").expect("fetch button");
+        assert_eq!(fetch.accessible_enabled(), Some(false));
+        let terminal = find(&window, "Terminal").expect("terminal toggle");
+        assert_eq!(terminal.accessible_enabled(), Some(true));
+    }
+
+    #[test]
+    fn repository_card_opens_menu_with_recent_and_actions() {
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let (window, _, _) = welcome_window(recent, None);
+        click_at(&window, center_of(&window, "No repository"));
+        assert!(
+            find(&window, "orbit-api, main").is_some(),
+            "recent entry with branch"
+        );
+        let open = find(&window, "Open repository…").expect("open item");
+        assert_eq!(open.accessible_enabled(), Some(true));
+        let clone = find(&window, "Clone…").expect("clone item");
+        assert_eq!(clone.accessible_enabled(), Some(false));
+    }
+
+    #[test]
+    fn choosing_a_recent_repository_from_the_menu_opens_it() {
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let (window, _, _) = welcome_window(recent, None);
+        click_at(&window, center_of(&window, "No repository"));
+        activate(&window, "orbit-api, main");
+        assert!(window.get_sidebar().has_repository);
+        assert_eq!(window.get_repo_name(), "orbit-api");
+        assert!(find(&window, "Commit history").is_some());
+    }
+
+    #[test]
+    fn open_repository_item_opens_the_chosen_folder() {
+        let (window, _, _) =
+            welcome_window(RecentRepositories::default(), Some(fixture_snapshot().root));
+        click_at(&window, center_of(&window, "No repository"));
+        activate(&window, "Open repository…");
+        assert!(window.get_repository_open());
+        assert_eq!(window.get_branch_name(), "main");
+        assert_eq!(window.get_status_changed_files(), 3);
+    }
+
+    #[test]
+    fn folder_that_is_not_a_repository_shows_an_error_note() {
+        let (window, _, _) =
+            welcome_window(RecentRepositories::default(), Some("/tmp/plain".into()));
+        window.invoke_open_repository_requested();
+        assert!(!window.get_sidebar().has_repository);
+        assert!(find(&window, "Not a Git repository: /tmp/plain").is_some());
+    }
+
+    #[test]
+    fn clicking_history_rows_and_files_updates_the_inspector() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_toggle_agent_requested();
+        window.invoke_commit_selected(1);
+        assert_eq!(window.get_commit_detail().sha, "5d02e7a", "fixture details");
+        let rows = window.get_commits();
+        assert!(slint::Model::row_data(&rows, 1).unwrap().selected);
+        window.invoke_file_selected(2);
+        assert_eq!(window.get_commit_detail().diff_path, "Cargo.toml");
+        // Negative indexes from the UI are ignored.
+        window.invoke_commit_selected(-1);
+        window.invoke_file_selected(-1);
+        window.invoke_recent_repository_selected(-1);
+        assert!(slint::Model::row_data(&rows, 1).unwrap().selected);
+    }
+
+    #[test]
+    fn startup_choice_is_shown_and_saved() {
+        let (window, writer, store) = settings_window(UserSettings::default());
+        assert_eq!(
+            window.get_startup_choice(),
+            SlintStartupChoice::WelcomeScreen
+        );
+        window.invoke_startup_choice_selected(SlintStartupChoice::LatestRepository);
+        assert_eq!(
+            window.get_startup_choice(),
+            SlintStartupChoice::LatestRepository
+        );
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.startup),
+            Some(StartupView::LatestRepository)
+        );
     }
 
     // ── Resizable panes ─────────────────────────────────────────────────
@@ -1223,7 +1496,7 @@ mod tests {
     // ── Settings dialog ─────────────────────────────────────────────────
 
     use crate::settings_writer::tests::RecordingStore;
-    use crate::ui::ThemeChoice as SlintThemeChoice;
+    use crate::ui::{StartupChoice as SlintStartupChoice, ThemeChoice as SlintThemeChoice};
 
     /// A shown window wired to `settings`, with the store its saves go to.
     fn settings_window(
@@ -1237,10 +1510,8 @@ mod tests {
         let window = MainWindow::new().unwrap();
         let (writer, store) = recording_writer();
         let writer = Rc::new(writer);
-        wire_settings(&window, settings, Rc::clone(&writer));
-        wire_toolbar(&window);
-        apply_status_bar(&window, &mock_status_bar());
-        apply_main_area(&window, &mock_main_area());
+        let ui_settings = wire_settings(&window, settings, Rc::clone(&writer));
+        wire_fixture_repository(&window, &ui_settings);
         apply_window_frame(&window, FRAMELESS);
         window.show().unwrap();
         window

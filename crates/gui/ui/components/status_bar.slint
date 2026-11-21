@@ -15,6 +15,8 @@ export component StatusBar inherits Rectangle {
     in property <int> staged-files;
     // Whether the agent can take requests. Shown as text, not color alone.
     in property <bool> agent-ready;
+    // Whether a repository is open; its branch and counts are hidden otherwise.
+    in property <bool> repository-open: true;
 
     height: Theme.status-bar-height;
     background: Theme.bg0;
@@ -46,7 +48,7 @@ export component StatusBar inherits Rectangle {
         padding-end: Theme.spacing-medium;
         spacing: 16px;
 
-        Rectangle {
+        if root.repository-open: Rectangle {
             horizontal-stretch: 0;
             accessible-role: text;
             accessible-label: @tr("Branch: {}", root.branch-name);
@@ -76,7 +78,7 @@ export component StatusBar inherits Rectangle {
             }
         }
 
-        Text {
+        if root.repository-open: Text {
             horizontal-alignment: Locale.text-start;
             text: "↑" + root.ahead + " ↓" + root.behind;
             font-family: Theme.font-family-mono;
@@ -86,7 +88,7 @@ export component StatusBar inherits Rectangle {
             accessible-label: @tr("{} ahead, {} behind", root.ahead, root.behind);
         }
 
-        Text {
+        if root.repository-open: Text {
             horizontal-alignment: Locale.text-start;
             text: root.changes-text;
             font-size: Theme.font-size-status;

@@ -24,6 +24,8 @@ component CommitRowView inherits Rectangle {
     in property <bool> show-author;
     in property <bool> show-date;
 
+    callback clicked();
+
     private property <string> message: root.commit.working-tree
         ? @tr("Uncommitted changes · {n} file" | "Uncommitted changes · {n} files" % root.commit.changed-files)
         : root.commit.message;
@@ -34,6 +36,7 @@ component CommitRowView inherits Rectangle {
     accessible-label: root.commit.working-tree ? root.message : @tr("Commit {}: {}", root.commit.sha, root.commit.message);
     accessible-item-selectable: true;
     accessible-item-selected: root.commit.selected;
+    accessible-action-default => { root.clicked(); }
 
     // Selection edge, at the reading start.
     if root.commit.selected: Rectangle {
@@ -126,13 +129,18 @@ component CommitRowView inherits Rectangle {
         }
     }
 
-    touch := TouchArea { }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
 }
 
 // Commit history table: column headers and a virtualized list of rows with
 // the commit graph. Author and Date columns are hidden when narrow.
 export component HistoryView inherits Rectangle {
     in property <[CommitRowData]> rows;
+
+    // User clicked the row at `index`.
+    callback commit-selected(index: int);
 
     private property <bool> show-author: root.width >= Theme.history-author-min-content-width;
     private property <bool> show-date: root.width >= Theme.history-date-min-content-width;
@@ -186,10 +194,11 @@ export component HistoryView inherits Rectangle {
 
         ListView {
             vertical-stretch: 1;
-            for row in root.rows: CommitRowView {
+            for row[index] in root.rows: CommitRowView {
                 commit: row;
                 show-author: root.show-author;
                 show-date: root.show-date;
+                clicked => { root.commit-selected(index); }
             }
         }
     }

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-21 10:34+0000\n"
+"POT-Creation-Date: 2026-11-21 13:16+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:115
+#: ui/app.slint:126
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr ""
@@ -47,12 +47,12 @@ msgctxt "BottomPanel"
 msgid "type a git command — try “git status”"
 msgstr ""
 
-#: ui/components/branch_selector.slint:24
+#: ui/components/branch_selector.slint:28
 msgctxt "BranchSelector"
 msgid "Branch: {}"
 msgstr ""
 
-#: ui/components/branch_selector.slint:49
+#: ui/components/branch_selector.slint:57
 msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr ""
@@ -148,126 +148,210 @@ msgctxt "AgentPanel"
 msgid "Send"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:22
+#: ui/components/inspector/commit_details.slint:24
 msgctxt "FileRow"
 msgid "added"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "deleted"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "modified"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:98
+#: ui/components/inspector/commit_details.slint:103
 msgctxt "DiffView"
 msgid "Diff"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:115
+#: ui/components/inspector/commit_details.slint:120
 msgctxt "DiffView"
 msgid "Added: "
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:116
+#: ui/components/inspector/commit_details.slint:121
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:172
+#: ui/components/inspector/commit_details.slint:180
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:231
+#: ui/components/inspector/commit_details.slint:193
+msgctxt "CommitDetails"
+msgid "Uncommitted changes"
+msgstr ""
+
+#: ui/components/inspector/commit_details.slint:239
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:242
+#: ui/components/inspector/commit_details.slint:250
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:248
+#: ui/components/inspector/commit_details.slint:256
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:254
+#: ui/components/inspector/commit_details.slint:262
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:257
+#: ui/components/inspector/commit_details.slint:265
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:270
+#: ui/components/inspector/commit_details.slint:278
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:288
+#: ui/components/inspector/commit_details.slint:296
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:299
+#: ui/components/inspector/commit_details.slint:307
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/inspector/commit_details.slint:361
+#: ui/components/inspector/commit_details.slint:370
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:107
+#: ui/components/inspector/inspector.slint:109
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:131
+#: ui/components/inspector/inspector.slint:133
 msgctxt "Inspector"
 msgid "Commit"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:142
+#: ui/components/inspector/inspector.slint:144
 msgctxt "Inspector"
 msgid "Agent"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:188
+#: ui/components/inspector/inspector.slint:191
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:23
+#: ui/components/sidebar/repository_menu.slint:119
+msgctxt "RepositoryMenu"
+msgid "Repository menu"
+msgstr ""
+
+#: ui/components/sidebar/repository_menu.slint:134
+msgctxt "RepositoryMenu"
+msgid "Recent repositories"
+msgstr ""
+
+#: ui/components/sidebar/repository_menu.slint:151
+msgctxt "RepositoryMenu"
+msgid "No recent repositories"
+msgstr ""
+
+#: ui/components/sidebar/repository_menu.slint:180
+msgctxt "RepositoryMenu"
+msgid "Open repository…"
+msgstr ""
+
+#: ui/components/sidebar/repository_menu.slint:185
+msgctxt "RepositoryMenu"
+msgid "Clone…"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:24
+msgctxt "RepoCard"
+msgid "No repository"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:25
+msgctxt "RepoCard"
+msgid "Opening…"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:26
+msgctxt "RepoCard"
+msgid "Open a repository to start"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:36
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:90
+#: ui/components/sidebar/sidebar.slint:126
+msgctxt "RepositoryErrorNote"
+msgid "Git was not found. Install Git and make sure it is on the PATH."
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:127
+msgctxt "RepositoryErrorNote"
+msgid "Folder not found: {}"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:128
+msgctxt "RepositoryErrorNote"
+msgid "Not a Git repository: {}"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:129
+msgctxt "RepositoryErrorNote"
+msgid "Could not open the repository: {}"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:177
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:161
+#: ui/components/sidebar/sidebar.slint:276
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/sidebar/sidebar.slint:171
+#: ui/components/sidebar/sidebar.slint:278
+msgctxt "Sidebar"
+msgid "Synced {n} hour ago"
+msgid_plural "Synced {n} hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/sidebar/sidebar.slint:280
+msgctxt "Sidebar"
+msgid "Synced {n} day ago"
+msgid_plural "Synced {n} days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/sidebar/sidebar.slint:281
+msgctxt "Sidebar"
+msgid "Never synced"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:291
 msgctxt "Sidebar"
 msgid "Settings"
 msgstr ""
@@ -317,49 +401,49 @@ msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr ""
 
-#: ui/components/status_bar.slint:24
+#: ui/components/status_bar.slint:26
 msgctxt "StatusBar"
 msgid "Status bar"
 msgstr ""
 
-#: ui/components/status_bar.slint:26
+#: ui/components/status_bar.slint:28
 msgctxt "StatusBar"
 msgid "{n} change"
 msgid_plural "{n} changes"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/status_bar.slint:27
+#: ui/components/status_bar.slint:29
 msgctxt "StatusBar"
 msgid "{} staged"
 msgstr ""
 
-#: ui/components/status_bar.slint:29
+#: ui/components/status_bar.slint:31
 msgctxt "StatusBar"
 msgid "⌘J terminal · ⌘I agent · ↑↓ navigate"
 msgstr ""
 
-#: ui/components/status_bar.slint:30
+#: ui/components/status_bar.slint:32
 msgctxt "StatusBar"
 msgid "Ctrl+J terminal · Ctrl+I agent · ↑↓ navigate"
 msgstr ""
 
-#: ui/components/status_bar.slint:31
+#: ui/components/status_bar.slint:33
 msgctxt "StatusBar"
 msgid "Agent ready"
 msgstr ""
 
-#: ui/components/status_bar.slint:31
+#: ui/components/status_bar.slint:33
 msgctxt "StatusBar"
 msgid "Agent unavailable"
 msgstr ""
 
-#: ui/components/status_bar.slint:52
+#: ui/components/status_bar.slint:54
 msgctxt "StatusBar"
 msgid "Branch: {}"
 msgstr ""
 
-#: ui/components/status_bar.slint:86
+#: ui/components/status_bar.slint:88
 msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr ""
@@ -399,107 +483,107 @@ msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr ""
 
-#: ui/components/title_bar.slint:128
+#: ui/components/title_bar.slint:129
 msgctxt "TitleBar"
 msgid "Layout"
 msgstr ""
 
-#: ui/components/title_bar.slint:138
+#: ui/components/title_bar.slint:139
 msgctxt "TitleBar"
 msgid "Inspector layout"
 msgstr ""
 
-#: ui/components/title_bar.slint:140
+#: ui/components/title_bar.slint:141
 msgctxt "TitleBar"
 msgid "Tabs"
 msgstr ""
 
-#: ui/components/title_bar.slint:140
+#: ui/components/title_bar.slint:141
 msgctxt "TitleBar"
 msgid "Inspector with Commit / Agent tabs"
 msgstr ""
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Stacked"
 msgstr ""
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Commit details above, agent below"
 msgstr ""
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:143
 msgctxt "TitleBar"
 msgid "Floating"
 msgstr ""
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:143
 msgctxt "TitleBar"
 msgid "Agent floats over the history"
 msgstr ""
 
-#: ui/components/title_bar.slint:156
+#: ui/components/title_bar.slint:157
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr ""
 
-#: ui/components/toolbar.slint:78
+#: ui/components/toolbar.slint:81
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr ""
 
-#: ui/components/toolbar.slint:84
+#: ui/components/toolbar.slint:88
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr ""
 
-#: ui/components/toolbar.slint:90
+#: ui/components/toolbar.slint:95
 msgctxt "Toolbar"
 msgid "Push"
 msgstr ""
 
-#: ui/components/toolbar.slint:105
+#: ui/components/toolbar.slint:111
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr ""
 
-#: ui/components/toolbar.slint:111
+#: ui/components/toolbar.slint:118
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr ""
 
-#: ui/components/toolbar.slint:117
+#: ui/components/toolbar.slint:125
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr ""
 
-#: ui/components/toolbar.slint:131
+#: ui/components/toolbar.slint:140
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr ""
 
-#: ui/components/toolbar.slint:137
+#: ui/components/toolbar.slint:147
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr ""
 
-#: ui/components/toolbar.slint:152
+#: ui/components/toolbar.slint:163
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr ""
 
-#: ui/components/toolbar.slint:153
+#: ui/components/toolbar.slint:164
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr ""
 
-#: ui/components/toolbar.slint:163
+#: ui/components/toolbar.slint:174
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr ""
 
-#: ui/components/toolbar.slint:171
+#: ui/components/toolbar.slint:182
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr ""
@@ -519,134 +603,184 @@ msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:189
+#: ui/dialogs/settings_dialog.slint:204
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:203
+#: ui/dialogs/settings_dialog.slint:218
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:213
+#: ui/dialogs/settings_dialog.slint:228
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:220
+#: ui/dialogs/settings_dialog.slint:235
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:223 ui/dialogs/settings_dialog.slint:227
+#: ui/dialogs/settings_dialog.slint:238 ui/dialogs/settings_dialog.slint:242
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:224
+#: ui/dialogs/settings_dialog.slint:239
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:229
+#: ui/dialogs/settings_dialog.slint:244
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:229
+#: ui/dialogs/settings_dialog.slint:244
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:246
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:246
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:241
+#: ui/dialogs/settings_dialog.slint:256
+msgctxt "SettingsDialog"
+msgid "STARTUP"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:259 ui/dialogs/settings_dialog.slint:263
+msgctxt "SettingsDialog"
+msgid "On startup"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:260
+msgctxt "SettingsDialog"
+msgid "What Cherry Git shows when it opens."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:265
+msgctxt "SettingsDialog"
+msgid "Welcome screen"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:265
+msgctxt "SettingsDialog"
+msgid "Start with the Welcome screen"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:266
+msgctxt "SettingsDialog"
+msgid "Latest repository"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:266
+msgctxt "SettingsDialog"
+msgid "Reopen the most recently used repository"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:275
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:244 ui/dialogs/settings_dialog.slint:250
+#: ui/dialogs/settings_dialog.slint:278 ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr ""
 
-#: ui/screens/history_view.slint:28
+#: ui/screens/history_view.slint:30
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/screens/history_view.slint:34
+#: ui/screens/history_view.slint:36
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr ""
 
-#: ui/screens/history_view.slint:141
+#: ui/screens/history_view.slint:149
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr ""
 
-#: ui/screens/history_view.slint:160
+#: ui/screens/history_view.slint:168
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr ""
 
-#: ui/screens/history_view.slint:164
+#: ui/screens/history_view.slint:172
 msgctxt "HistoryView"
 msgid "Description"
 msgstr ""
 
-#: ui/screens/history_view.slint:168
+#: ui/screens/history_view.slint:176
 msgctxt "HistoryView"
 msgid "Author"
 msgstr ""
 
-#: ui/screens/history_view.slint:172
+#: ui/screens/history_view.slint:180
 msgctxt "HistoryView"
 msgid "Date"
 msgstr ""
 
-#: ui/screens/history_view.slint:176
+#: ui/screens/history_view.slint:184
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr ""
 
-#: ui/screens/main_screen.slint:50
+#: ui/screens/main_screen.slint:53
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr ""
 
-#: ui/screens/main_screen.slint:145
+#: ui/screens/main_screen.slint:171
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr ""
 
-#: ui/screens/main_screen.slint:161
+#: ui/screens/main_screen.slint:187
 msgctxt "MainScreen"
 msgid "Resize inspector"
+msgstr ""
+
+#: ui/screens/welcome_view.slint:10
+msgctxt "WelcomeView"
+msgid "Welcome"
+msgstr ""
+
+#: ui/screens/welcome_view.slint:13
+msgctxt "WelcomeView"
+msgid "Opening repository…"
+msgstr ""
+
+#: ui/screens/welcome_view.slint:13
+msgctxt "WelcomeView"
+msgid "Welcome!"
 msgstr ""

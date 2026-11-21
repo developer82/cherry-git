@@ -1,25 +1,28 @@
 //! Status bar presenter.
-//!
-//! Repositories cannot be opened yet, so the repository state is mocked. The
-//! branch and ahead count match the mocked toolbar.
 
-use crate::presenters::toolbar::{MOCK_BRANCH_NAME, MOCK_UNPUSHED_COMMITS};
+use cherry_git_domain::RepositorySnapshot;
+
+use super::toolbar::branch_label;
 use crate::view_models::StatusBarViewModel;
 
-/// Placeholder number of files with uncommitted changes.
-pub const MOCK_CHANGED_FILES: u32 = 3;
-/// Placeholder number of staged files.
-pub const MOCK_STAGED_FILES: u32 = 2;
-
-/// Builds the initial status bar with mocked repository data.
+/// Builds the status bar for the open repository, or an empty one when no
+/// repository is open. The agent is a placeholder and always ready.
 #[must_use]
-pub fn mock_status_bar() -> StatusBarViewModel {
+pub fn present_status_bar(snapshot: Option<&RepositorySnapshot>) -> StatusBarViewModel {
+    let Some(snapshot) = snapshot else {
+        return StatusBarViewModel {
+            agent_ready: true,
+            ..StatusBarViewModel::default()
+        };
+    };
+    let upstream = snapshot.upstream.unwrap_or_default();
     StatusBarViewModel {
-        branch_name: MOCK_BRANCH_NAME.to_owned(),
-        ahead: MOCK_UNPUSHED_COMMITS,
-        behind: 0,
-        changed_files: MOCK_CHANGED_FILES,
-        staged_files: MOCK_STAGED_FILES,
+        repository_open: true,
+        branch_name: branch_label(&snapshot.head),
+        ahead: upstream.ahead,
+        behind: upstream.behind,
+        changed_files: snapshot.working_tree.changed,
+        staged_files: snapshot.working_tree.staged,
         agent_ready: true,
     }
 }
@@ -27,29 +30,35 @@ pub fn mock_status_bar() -> StatusBarViewModel {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::presenters::mock_toolbar;
+    use crate::presenters::fixtures::{
+        FIXTURE_BRANCH, FIXTURE_CHANGED_FILES, FIXTURE_STAGED_FILES, fixture_snapshot,
+    };
 
     #[test]
-    fn mock_status_bar_uses_mock_repository_state() {
-        let view_model = mock_status_bar();
-        assert_eq!(view_model.ahead, MOCK_UNPUSHED_COMMITS);
+    fn status_bar_shows_repository_state() {
+        let view_model = present_status_bar(Some(&fixture_snapshot()));
+        assert!(view_model.repository_open);
+        assert_eq!(view_model.branch_name, FIXTURE_BRANCH);
+        assert_eq!(view_model.ahead, 1);
         assert_eq!(view_model.behind, 0);
-        assert_eq!(view_model.changed_files, MOCK_CHANGED_FILES);
-        assert_eq!(view_model.staged_files, MOCK_STAGED_FILES);
+        assert_eq!(view_model.changed_files, FIXTURE_CHANGED_FILES);
+        assert_eq!(view_model.staged_files, FIXTURE_STAGED_FILES);
         assert!(view_model.agent_ready);
     }
 
     #[test]
-    fn mock_status_bar_agrees_with_mock_toolbar() {
-        let status_bar = mock_status_bar();
-        let toolbar = mock_toolbar();
-        assert_eq!(status_bar.branch_name, toolbar.branch_name);
-        assert_eq!(status_bar.ahead, toolbar.unpushed_commits);
+    fn without_upstream_counts_are_zero() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.upstream = None;
+        let view_model = present_status_bar(Some(&snapshot));
+        assert_eq!((view_model.ahead, view_model.behind), (0, 0));
     }
 
     #[test]
-    fn mock_staged_files_do_not_exceed_changed_files() {
-        let view_model = mock_status_bar();
-        assert!(view_model.staged_files <= view_model.changed_files);
+    fn without_repository_nothing_is_shown() {
+        let view_model = present_status_bar(None);
+        assert!(!view_model.repository_open);
+        assert_eq!(view_model.branch_name, "");
+        assert!(view_model.agent_ready);
     }
 }
