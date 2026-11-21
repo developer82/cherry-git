@@ -40,6 +40,29 @@ maximize or restore it. On macOS, double-clicking the top part of the bar
 follows the system setting ("Double-click a window's title bar to"), like
 other Mac apps.
 
+### Toolbar
+
+The 50px bar under the title bar holds repository actions. The actions are
+**not implemented yet**: clicking them only writes a log entry.
+
+- **Branch selector** — shows the checked-out branch (currently the
+  placeholder `main`).
+- **Fetch**, **Pull**, **Push** — Push shows a badge with the number of
+  unpushed commits (currently the placeholder `1`); the badge is hidden when
+  there is nothing to push.
+- **Branch** (create), **Merge**, **Rebase**.
+- **Stash**, **Pop**.
+- **Filter field** — "Filter commits, authors, SHAs". You can type in it, but
+  it does not filter anything yet. The shortcut hint shows ⌘K on macOS and
+  Ctrl+K elsewhere; the shortcut itself is not wired yet.
+- **Terminal** and **Agent** toggles — outlined buttons that switch between
+  on (accent colored) and off. Both start on. The panels themselves do not
+  exist yet, so only the button state changes (session only).
+
+All buttons can be reached with Tab and pressed with Space or Enter. When the
+window is narrower than 1180px, buttons show icons only (their names remain
+available to screen readers).
+
 ## Home screen
 
 Shows a greeting loaded in the background, with loading and error states.

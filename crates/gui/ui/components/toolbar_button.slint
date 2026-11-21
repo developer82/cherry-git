@@ -1,0 +1,105 @@
+import { Theme } from "../themes/theme.slint";
+
+// Toolbar button: monochrome icon, optional text label, optional count badge.
+//
+// Plain buttons are borderless and highlight on hover. Toggle buttons
+// (`toggle: true`) are outlined and show their on/off state with the accent
+// colors and the accessible checked state, not with color alone.
+export component ToolbarButton inherits Rectangle {
+    // Icon image; colorized with the button's text color.
+    in property <image> icon;
+    // Button text; always the accessible name, even when hidden.
+    in property <string> label;
+    // Whether the text label is drawn (narrow toolbars show icons only).
+    in property <bool> show-label: true;
+    // Small count shown after the label; empty hides it.
+    in property <string> badge;
+    // Outlined on/off button instead of a plain action button.
+    in property <bool> toggle;
+    // Toggle state; ignored unless `toggle` is set.
+    in property <bool> active;
+
+    callback clicked();
+
+    private property <bool> highlighted: touch.has-hover || focus.has-focus;
+    private property <bool> on: root.toggle && root.active;
+    private property <color> foreground: root.on ? Theme.acc-text
+        : root.highlighted ? Theme.fg : Theme.fg2;
+    // Toggle buttons have a 1px border inside the 10px padding.
+    private property <length> side-padding: root.toggle ? 11px : 8px;
+
+    height: Theme.toolbar-control-height;
+    border-radius: Theme.radius-medium;
+    border-width: root.toggle ? 1px : 0px;
+    border-color: root.on ? Theme.acc-line : Theme.line2;
+    background: root.on ? Theme.acc-soft : root.highlighted ? Theme.hover : transparent;
+
+    accessible-role: button;
+    accessible-label: root.badge == "" ? root.label : root.label + " (" + root.badge + ")";
+    accessible-checkable: root.toggle;
+    accessible-checked: root.on;
+    accessible-action-default => { root.clicked(); }
+
+    // Children are centered vertically at their preferred height.
+    HorizontalLayout {
+        cross-axis-alignment: center;
+        padding-left: root.side-padding;
+        padding-right: root.side-padding;
+        spacing: Theme.spacing-small;
+
+        Image {
+            source: root.icon;
+            width: 18px;
+            height: 18px;
+            colorize: root.foreground;
+            accessible-role: none;
+        }
+
+        if root.show-label: Text {
+            text: root.label;
+            font-size: Theme.font-size-control;
+            color: root.foreground;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+
+        if root.badge != "": Rectangle {
+            height: 16px;
+            border-radius: 4px;
+            background: Theme.acc-soft;
+
+            HorizontalLayout {
+                cross-axis-alignment: center;
+                padding-left: 5px;
+                padding-right: 5px;
+
+                Text {
+                    text: root.badge;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.acc-text;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only: a focus-on-click scope would swallow the first
+        // press, so the first click would never reach `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}

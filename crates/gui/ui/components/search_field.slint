@@ -1,0 +1,86 @@
+import { Theme } from "../themes/theme.slint";
+
+// Single-line filter field with a search icon, placeholder, and a keyboard
+// shortcut hint chip.
+export component SearchField inherits Rectangle {
+    // Text shown while the field is empty; also the accessible name.
+    in property <string> placeholder;
+    // Shortcut hint shown at the right edge (e.g. "⌘K"); empty hides it.
+    in property <string> shortcut-hint;
+    // Current text.
+    in-out property <string> text <=> input.text;
+
+    height: Theme.toolbar-control-height;
+    min-width: 120px;
+    preferred-width: 280px;
+    border-radius: Theme.radius-large;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.acc-line : Theme.line;
+    background: Theme.raise;
+
+    // Paddings include the 1px border; children are centered vertically.
+    HorizontalLayout {
+        cross-axis-alignment: center;
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 8px;
+
+        Image {
+            source: @image-url("../resources/icons/search.svg");
+            width: 17px;
+            height: 17px;
+            colorize: Theme.fg3;
+            accessible-role: none;
+        }
+
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+
+            placeholder-text := Text {
+                width: 100%;
+                text: root.placeholder;
+                visible: input.text == "";
+                font-size: Theme.font-size-input;
+                color: Theme.fg4;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+
+            input := TextInput {
+                width: 100%;
+                font-size: Theme.font-size-input;
+                color: Theme.fg;
+                selection-background-color: Theme.acc-soft;
+                selection-foreground-color: Theme.fg;
+                vertical-alignment: center;
+                single-line: true;
+                accessible-role: text-input;
+                accessible-label: root.placeholder;
+            }
+        }
+
+        if root.shortcut-hint != "": Rectangle {
+            height: 16px;
+            border-radius: 4px;
+            border-width: 1px;
+            border-color: Theme.line2;
+
+            HorizontalLayout {
+                cross-axis-alignment: center;
+                padding-left: 5px;
+                padding-right: 5px;
+
+                Text {
+                    text: root.shortcut-hint;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+}

@@ -17,10 +17,12 @@ use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
-    apply_home, apply_title_bar, apply_window_frame, layout_from_slint, perform_window_action,
+    apply_home, apply_title_bar, apply_toolbar, apply_window_frame, layout_from_slint,
+    perform_window_action, toolbar_action_from_slint,
 };
 use crate::presenters::{
-    initial_theme, mock_title_bar, present_greeting, select_layout, theme_preference, toggle_theme,
+    handle_mock_action, initial_theme, mock_title_bar, mock_toolbar, present_greeting,
+    select_layout, theme_preference, toggle_agent, toggle_terminal, toggle_theme,
 };
 use crate::settings_writer::SettingsWriter;
 use crate::ui::{MainWindow, Theme};
@@ -66,6 +68,7 @@ pub fn run(
     apply_window_frame(&window, frame);
     apply_home(&window, &HomeViewModel::Loading);
     wire_title_bar(&window, settings, Rc::clone(&settings_writer));
+    wire_toolbar(&window);
     wire_activation(&window, activation);
 
     let weak_window = window.as_weak();
@@ -146,6 +149,38 @@ fn wire_title_bar(
         .on_toggle_maximize_requested(window_action_handler(window, WindowAction::ToggleMaximize));
 }
 
+/// Seeds the toolbar with mock data and connects its callbacks. Repository
+/// actions are mocks (logged only); the panel toggles update toolbar state.
+///
+/// The state lives in an `Rc<RefCell<_>>` owned by the UI-thread callbacks.
+fn wire_toolbar(window: &MainWindow) {
+    let state = Rc::new(RefCell::new(mock_toolbar()));
+    apply_toolbar(window, &state.borrow());
+
+    window.on_toolbar_action_requested(|action| {
+        handle_mock_action(toolbar_action_from_slint(action));
+    });
+
+    let weak = window.as_weak();
+    let terminal_state = Rc::clone(&state);
+    window.on_toggle_terminal_requested(move || {
+        if let Some(window) = weak.upgrade() {
+            let mut view_model = terminal_state.borrow_mut();
+            toggle_terminal(&mut view_model);
+            apply_toolbar(&window, &view_model);
+        }
+    });
+
+    let weak = window.as_weak();
+    window.on_toggle_agent_requested(move || {
+        if let Some(window) = weak.upgrade() {
+            let mut view_model = state.borrow_mut();
+            toggle_agent(&mut view_model);
+            apply_toolbar(&window, &view_model);
+        }
+    });
+}
+
 /// Mirrors OS window activation into the UI (inactive windows show grayed
 /// window controls).
 fn wire_activation(window: &MainWindow, activation: ActivationSource) {
@@ -176,8 +211,9 @@ mod tests {
 
     use super::*;
     use crate::presenters::title_bar::MOCK_REPO_NAME;
+    use crate::presenters::toolbar::{MOCK_BRANCH_NAME, MOCK_UNPUSHED_COMMITS};
     use crate::settings_writer::tests::recording_writer;
-    use crate::ui::LayoutMode as SlintLayoutMode;
+    use crate::ui::{LayoutMode as SlintLayoutMode, ToolbarAction as SlintToolbarAction};
 
     /// Creates a window on the headless testing backend (one per test thread)
     /// with title bar wired to `settings`; returns the settings writer too.
@@ -187,6 +223,7 @@ mod tests {
         let (writer, _) = recording_writer();
         let writer = Rc::new(writer);
         wire_title_bar(&window, settings, Rc::clone(&writer));
+        wire_toolbar(&window);
         (window, writer)
     }
 
@@ -417,5 +454,102 @@ mod tests {
         window.show().unwrap();
         window.invoke_close_requested();
         assert!(!window.window().is_visible());
+    }
+
+    #[test]
+    fn toolbar_starts_with_mock_branch_badge_and_open_panels() {
+        let window = test_window();
+        assert_eq!(window.get_branch_name(), MOCK_BRANCH_NAME);
+        assert_eq!(window.get_push_badge(), MOCK_UNPUSHED_COMMITS.to_string());
+        assert!(window.get_terminal_open());
+        assert!(window.get_agent_open());
+    }
+
+    #[test]
+    fn panel_toggles_update_only_their_own_state() {
+        let window = test_window();
+        window.invoke_toggle_terminal_requested();
+        assert!(!window.get_terminal_open());
+        assert!(window.get_agent_open());
+        window.invoke_toggle_agent_requested();
+        assert!(!window.get_agent_open());
+        window.invoke_toggle_terminal_requested();
+        assert!(window.get_terminal_open());
+    }
+
+    #[test]
+    fn mock_toolbar_actions_leave_state_unchanged() {
+        let window = test_window();
+        window.invoke_toolbar_action_requested(SlintToolbarAction::Push);
+        window.invoke_toolbar_action_requested(SlintToolbarAction::SwitchBranch);
+        assert_eq!(window.get_branch_name(), MOCK_BRANCH_NAME);
+        assert_eq!(window.get_push_badge(), MOCK_UNPUSHED_COMMITS.to_string());
+        assert!(window.get_terminal_open());
+        assert!(window.get_agent_open());
+    }
+
+    #[test]
+    fn terminal_button_toggles_on_first_click() {
+        let window = shown_window(FRAMELESS);
+        click_at(&window, center_of(&window, "Terminal"));
+        assert!(!window.get_terminal_open());
+    }
+
+    #[test]
+    fn toolbar_buttons_show_labels_only_when_wide() {
+        let window = shown_window(FRAMELESS);
+        let fetch_width = |window: &MainWindow| {
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, "Fetch")
+                .next()
+                .expect("Fetch button")
+                .size()
+                .width
+        };
+        let wide = fetch_width(&window);
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(900.0, 760.0));
+        let narrow = fetch_width(&window);
+        assert!(
+            narrow < wide,
+            "expected icon-only button when narrow ({narrow} vs {wide})"
+        );
+    }
+
+    /// Vertical center and height of the first element with the given label.
+    fn vertical_box(window: &MainWindow, label: &str) -> (f32, f32) {
+        let element =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+                .next()
+                .unwrap_or_else(|| panic!("no element labelled {label:?}"));
+        let top = element.absolute_position().y;
+        let height = element.size().height;
+        (top + height / 2.0, height)
+    }
+
+    #[test]
+    fn toolbar_controls_are_vertically_centered_and_fit_the_bar() {
+        // Regression: the branch chip was taller than the design, leaving no
+        // margin above and below it, and controls sat off-center.
+        let window = shown_window(FRAMELESS);
+        // Toolbar starts under the 38px title bar; its last pixel is a border.
+        let expected_center = 38.0 + 49.0 / 2.0;
+        let controls = [
+            "Branch: main",
+            "Fetch",
+            "Push (1)",
+            "Stash",
+            "Filter commits, authors, SHAs",
+            "Terminal",
+        ];
+        for label in controls {
+            let (center, height) = vertical_box(&window, label);
+            assert!(
+                (center - expected_center).abs() <= 0.5,
+                "{label:?} centered at {center}, expected {expected_center}"
+            );
+            assert!(height <= 37.0, "{label:?} is {height}px tall");
+        }
+        assert_eq!(vertical_box(&window, "Fetch").1, 32.0);
     }
 }

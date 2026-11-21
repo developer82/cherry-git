@@ -1,9 +1,10 @@
 import { Palette } from "std-widgets.slint";
 import { HomeScreen, LoadState } from "screens/home_screen.slint";
 import { TitleBar, LayoutMode } from "components/title_bar.slint";
+import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { Theme } from "themes/theme.slint";
 
-export { LoadState, LayoutMode, Theme }
+export { LoadState, LayoutMode, Theme, ToolbarAction }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
 //
@@ -30,6 +31,13 @@ export component MainWindow inherits Window {
     // grayed window controls, like native macOS windows.
     in property <bool> window-active: true;
 
+    // Toolbar state.
+    in property <string> branch-name;
+    // Unpushed-commit count shown on the Push button; empty hides the badge.
+    in property <string> push-badge;
+    in property <bool> terminal-open;
+    in property <bool> agent-open;
+
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
     animate dark-progress {
@@ -46,6 +54,11 @@ export component MainWindow inherits Window {
     callback toggle-maximize-requested();
     callback toggle-theme-requested();
     callback layout-selected(layout: LayoutMode);
+
+    // Toolbar intents, handled in Rust.
+    callback toolbar-action-requested(action: ToolbarAction);
+    callback toggle-terminal-requested();
+    callback toggle-agent-requested();
 
     // Switches the color scheme of the whole window (theme tokens and std
     // widgets). Until first called, the scheme follows the OS.
@@ -80,6 +93,16 @@ export component MainWindow inherits Window {
             toggle-maximize => { root.toggle-maximize-requested(); }
             toggle-theme => { root.toggle-theme-requested(); }
             select-layout(layout) => { root.layout-selected(layout); }
+        }
+
+        Toolbar {
+            branch-name: root.branch-name;
+            push-badge: root.push-badge;
+            terminal-open: root.terminal-open;
+            agent-open: root.agent-open;
+            action(action) => { root.toolbar-action-requested(action); }
+            toggle-terminal => { root.toggle-terminal-requested(); }
+            toggle-agent => { root.toggle-agent-requested(); }
         }
 
         HomeScreen {

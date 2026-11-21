@@ -1,0 +1,182 @@
+import { Theme } from "../themes/theme.slint";
+import { ToolbarButton } from "toolbar_button.slint";
+import { BranchSelector } from "branch_selector.slint";
+import { SearchField } from "search_field.slint";
+
+// Repository actions offered by the toolbar.
+export enum ToolbarAction { switch-branch, fetch, pull, push, create-branch, merge, rebase, stash, pop }
+
+// Thin vertical divider between toolbar button groups.
+component ToolbarSeparator inherits Rectangle {
+    width: 1px + 2 * Theme.spacing-small;
+    accessible-role: none;
+
+    Rectangle {
+        width: 1px;
+        height: 22px;
+        background: Theme.line;
+    }
+}
+
+// Main toolbar under the title bar: branch selector, remote / branch / stash
+// actions, the history filter field, and the Terminal / Agent panel toggles.
+//
+// Below `Theme.toolbar-compact-width` the buttons show icons only, so the
+// toolbar fits the minimum window width.
+export component Toolbar inherits Rectangle {
+    // Checked-out branch name.
+    in property <string> branch-name;
+    // Number of local commits not yet pushed, as badge text; empty hides it.
+    in property <string> push-badge;
+    // Whether the Terminal and Agent panels are shown.
+    in property <bool> terminal-open;
+    in property <bool> agent-open;
+
+    // User asked for a repository action.
+    callback action(action: ToolbarAction);
+    callback toggle-terminal();
+    callback toggle-agent();
+
+    height: Theme.toolbar-height;
+    background: Theme.bg1;
+    clip: true;
+
+    private property <bool> compact: root.width < Theme.toolbar-compact-width;
+
+    // Positioned explicitly so the toolbar's own size does not come from its
+    // content: `compact` depends on the width, and the content on `compact`.
+    HorizontalLayout {
+        cross-axis-alignment: center;
+        x: 0px;
+        y: 0px;
+        width: 100%;
+        height: 100%;
+        padding-left: Theme.spacing-medium;
+        padding-right: Theme.spacing-medium;
+        // Content is centered in the area above the 1px bottom border.
+        padding-bottom: 1px;
+        spacing: Theme.spacing-small;
+
+        BranchSelector {
+            branch-name: root.branch-name;
+            clicked => { root.action(ToolbarAction.switch-branch); }
+        }
+
+        // Gap after the branch chip (6px margin in the design).
+        Rectangle { width: 0px; }
+
+        HorizontalLayout {
+            cross-axis-alignment: center;
+            spacing: 2px;
+
+            ToolbarButton {
+                icon: @image-url("../resources/icons/sync.svg");
+                label: @tr("Fetch");
+                show-label: !root.compact;
+                clicked => { root.action(ToolbarAction.fetch); }
+            }
+            ToolbarButton {
+                icon: @image-url("../resources/icons/arrow_downward.svg");
+                label: @tr("Pull");
+                show-label: !root.compact;
+                clicked => { root.action(ToolbarAction.pull); }
+            }
+            ToolbarButton {
+                icon: @image-url("../resources/icons/arrow_upward.svg");
+                label: @tr("Push");
+                show-label: !root.compact;
+                badge: root.push-badge;
+                clicked => { root.action(ToolbarAction.push); }
+            }
+        }
+
+        ToolbarSeparator { }
+
+        HorizontalLayout {
+            cross-axis-alignment: center;
+            spacing: 2px;
+
+            ToolbarButton {
+                icon: @image-url("../resources/icons/add.svg");
+                label: @tr("Branch");
+                show-label: !root.compact;
+                clicked => { root.action(ToolbarAction.create-branch); }
+            }
+            ToolbarButton {
+                icon: @image-url("../resources/icons/merge.svg");
+                label: @tr("Merge");
+                show-label: !root.compact;
+                clicked => { root.action(ToolbarAction.merge); }
+            }
+            ToolbarButton {
+                icon: @image-url("../resources/icons/alt_route.svg");
+                label: @tr("Rebase");
+                show-label: !root.compact;
+                clicked => { root.action(ToolbarAction.rebase); }
+            }
+        }
+
+        ToolbarSeparator { }
+
+        HorizontalLayout {
+            cross-axis-alignment: center;
+            spacing: 2px;
+
+            ToolbarButton {
+                icon: @image-url("../resources/icons/inventory_2.svg");
+                label: @tr("Stash");
+                show-label: !root.compact;
+                clicked => { root.action(ToolbarAction.stash); }
+            }
+            ToolbarButton {
+                icon: @image-url("../resources/icons/unarchive.svg");
+                label: @tr("Pop");
+                show-label: !root.compact;
+                clicked => { root.action(ToolbarAction.pop); }
+            }
+        }
+
+        // Flexible space; the filter field grows up to its preferred width first.
+        Rectangle {
+            min-width: 8px;
+            horizontal-stretch: 1;
+        }
+
+        SearchField {
+            max-width: self.preferred-width;
+            horizontal-stretch: 1;
+            placeholder: @tr("Filter commits, authors, SHAs");
+            shortcut-hint: Platform.os == OperatingSystemType.macos ? "⌘K" : @tr("Ctrl+K");
+        }
+
+        HorizontalLayout {
+            cross-axis-alignment: center;
+            padding-left: Theme.spacing-small;
+            spacing: 4px;
+
+            ToolbarButton {
+                icon: @image-url("../resources/icons/terminal.svg");
+                label: @tr("Terminal");
+                show-label: !root.compact;
+                toggle: true;
+                active: root.terminal-open;
+                clicked => { root.toggle-terminal(); }
+            }
+            ToolbarButton {
+                icon: @image-url("../resources/icons/auto_awesome.svg");
+                label: @tr("Agent");
+                show-label: !root.compact;
+                toggle: true;
+                active: root.agent-open;
+                clicked => { root.toggle-agent(); }
+            }
+        }
+    }
+
+    // Bottom border.
+    Rectangle {
+        y: parent.height - self.height;
+        height: 1px;
+        background: Theme.line;
+    }
+}

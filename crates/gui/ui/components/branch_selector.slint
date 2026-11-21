@@ -1,0 +1,94 @@
+import { Theme } from "../themes/theme.slint";
+
+// Chip showing the checked-out branch; clicking it will open the branch
+// switcher.
+export component BranchSelector inherits Rectangle {
+    // Name of the checked-out branch.
+    in property <string> branch-name;
+
+    callback clicked();
+
+    // Design height (two text rows + 4px padding + border); fixed so the
+    // toolbar centers the chip instead of stretching it.
+    height: 36px;
+    border-radius: Theme.radius-large;
+    border-width: 1px;
+    border-color: focus.has-focus ? Theme.line2 : Theme.line;
+    background: touch.has-hover || focus.has-focus ? Theme.hover : Theme.raise;
+
+    accessible-role: button;
+    accessible-label: @tr("Branch: {}", root.branch-name);
+    accessible-action-default => { root.clicked(); }
+
+    // Paddings include the 1px border. Text rows use explicit heights (CSS
+    // line-height 1.15); children are centered vertically.
+    HorizontalLayout {
+        cross-axis-alignment: center;
+        padding-left: 9px;
+        padding-right: 11px;
+        spacing: 8px;
+
+        Image {
+            source: @image-url("../resources/icons/call_split.svg");
+            width: 17px;
+            height: 17px;
+            colorize: Theme.acc;
+            accessible-role: none;
+        }
+
+        VerticalLayout {
+            alignment: center;
+
+            Text {
+                height: 11.5px;
+                text: @tr("BRANCH");
+                font-size: Theme.font-size-overline;
+                letter-spacing: 0.6px;
+                color: Theme.fg3;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+
+            Text {
+                height: 15px;
+                max-width: 160px;
+                text: root.branch-name;
+                font-size: Theme.font-size-control;
+                font-weight: 500;
+                color: Theme.fg;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+
+        HorizontalLayout {
+            cross-axis-alignment: center;
+            padding-left: 6px;
+
+            Image {
+                source: @image-url("../resources/icons/unfold_more.svg");
+                width: 16px;
+                height: 16px;
+                colorize: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}

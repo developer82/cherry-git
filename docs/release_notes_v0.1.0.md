@@ -15,3 +15,7 @@
 - Animated cross-fade when switching between dark and light themes.
 - Glass-style window controls that gray out when the window is not focused
   and fade back to color on hover.
+- Toolbar under the title bar with branch selector, Fetch / Pull / Push,
+  Branch / Merge / Rebase, Stash / Pop, a commit filter field, and Terminal /
+  Agent toggles (actions are placeholders for now). Buttons collapse to icons
+  in narrow windows.
