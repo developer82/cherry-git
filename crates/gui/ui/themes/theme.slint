@@ -2,12 +2,21 @@
 //
 // Colors come from the design reference (`docs/Git Client Design Mock.html`,
 // converted from oklch to sRGB hex). They follow `Palette.color-scheme`, which
-// tracks the OS light/dark scheme until the user toggles the theme.
+// tracks the OS light/dark scheme until the user picks an explicit theme.
 import { Palette } from "std-widgets.slint";
 
 export global Theme {
     // Whether the dark color set is active (target of any running transition).
-    out property <bool> dark: Palette.color-scheme == ColorScheme.dark;
+    //
+    // When the scheme is `unknown` (set to follow the OS again after an
+    // explicit choice, or reported by an OS without a known scheme), the std
+    // style still resolves the OS appearance internally but does not expose
+    // it, so darkness is read from its resolved background color.
+    out property <bool> dark: Palette.color-scheme == ColorScheme.unknown
+        ? palette-background.to-hsv().value < 0.5
+        : Palette.color-scheme == ColorScheme.dark;
+    // The std style's background, as a color (see `dark`).
+    property <color> palette-background: Palette.background;
     // How dark the colors currently are: 0 = light set, 1 = dark set.
     // `MainWindow` animates this between 0 and 1 when `dark` changes (globals
     // cannot hold animations themselves).
@@ -81,6 +90,8 @@ export global Theme {
     out property <color> avatar-ink: #14161b;
     // Shadow under floating surfaces (menus, the floating agent card).
     out property <color> shadow: themed(#00000080, #3a3f4c2e);
+    // Dims the window behind modal dialogs.
+    out property <color> scrim: themed(#0000008c, #14161b4d);
 
     // Window controls (same in both schemes).
     out property <color> window-close: #ef6661;
@@ -110,6 +121,8 @@ export global Theme {
     // Default UI text (buttons, list rows).
     out property <length> font-size-control: 13px;
     out property <length> font-size-body: 14px;
+    // Dialog headings.
+    out property <length> font-size-heading: 15px;
     out property <length> font-size-title: 32px;
 
     out property <length> radius-small: 5px;
@@ -122,6 +135,8 @@ export global Theme {
     out property <string> font-family-mono: "monospace";
 
     out property <length> title-bar-height: 38px;
+    // Preferred width of the settings dialog card.
+    out property <length> settings-dialog-width: 480px;
     out property <length> toolbar-height: 50px;
     out property <length> status-bar-height: 26px;
     // Height of toolbar buttons and the filter field.

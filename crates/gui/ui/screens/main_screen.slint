@@ -51,6 +51,7 @@ export component MainScreen inherits Rectangle {
 
     callback toggle-terminal();
     callback toggle-agent();
+    callback open-settings();
 
     private property <length> sidebar-width: root.width < Theme.body-compact-width
         ? Theme.sidebar-width-compact : Theme.sidebar-width;
@@ -70,6 +71,7 @@ export component MainScreen inherits Rectangle {
         Sidebar {
             width: root.sidebar-width;
             data: root.sidebar;
+            open-settings => { root.open-settings(); }
         }
 
         content := MainContent {

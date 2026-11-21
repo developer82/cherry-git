@@ -2,7 +2,8 @@ import { Theme } from "../themes/theme.slint";
 
 // One option of a `SegmentedControl`.
 export struct SegmentItem {
-    // Short key shown in a monospace style before the label (e.g. "A").
+    // Short key shown in a monospace style before the label (e.g. "A");
+    // empty shows no key.
     key: string,
     // Visible label.
     label: string,
@@ -68,7 +69,7 @@ export component SegmentedControl inherits Rectangle {
                     padding-right: 8px;
                     spacing: 5px;
 
-                    Text {
+                    if item.key != "": Text {
                         text: item.key;
                         font-size: 11.5px;
                         font-weight: 500;

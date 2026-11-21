@@ -2,12 +2,14 @@
 //! Slint values back into view-model types.
 
 mod main_area;
+mod settings;
 mod status_bar;
 mod title_bar;
 mod toolbar;
 mod window_frame;
 
 pub(crate) use main_area::{MainAreaViewModels, apply_main_area};
+pub(crate) use settings::{apply_settings, theme_choice_from_slint};
 pub(crate) use status_bar::apply_status_bar;
 pub(crate) use title_bar::{apply_title_bar, layout_from_slint, perform_window_action};
 pub(crate) use toolbar::{apply_toolbar, toolbar_action_from_slint};

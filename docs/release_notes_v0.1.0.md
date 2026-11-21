@@ -31,3 +31,6 @@
   card over the history).
 - The Terminal and Agent toggles show and hide their panels.
 - Panes adapt to narrow windows down to the 900px minimum width.
+- Settings dialog, opened from the gear button in the sidebar: choose the
+  System, Light, or Dark theme (System follows the OS appearance again).
+  Close it with ×, Escape, or a click outside.

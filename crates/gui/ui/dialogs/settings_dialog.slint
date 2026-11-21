@@ -1,0 +1,155 @@
+import { Theme } from "../themes/theme.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { SegmentedControl } from "../components/segmented_control.slint";
+
+// Color theme the user picked in the settings.
+export enum ThemeChoice {
+    // Follow the operating system's light/dark appearance.
+    system,
+    light,
+    dark,
+}
+
+// Modal settings surface: dims the area it covers and centers a card on it.
+// Holds no logic; Rust applies and saves the chosen settings.
+//
+// Closes (emits `close`) on the close button, the Escape key, or a click on
+// the dimmed area outside the card.
+export component SettingsDialog inherits Rectangle {
+    // Currently active theme choice.
+    in property <ThemeChoice> theme-choice;
+
+    // Emitted when the user picks a theme.
+    callback theme-selected(choice: ThemeChoice);
+    // Emitted when the user asks to close the dialog.
+    callback close();
+
+    // Theme choices in segment order.
+    private property <[ThemeChoice]> theme-choices: [ThemeChoice.system, ThemeChoice.light, ThemeChoice.dark];
+
+    background: Theme.scrim;
+
+    init => {
+        keys.focus();
+    }
+
+    // Ancestor of every control in the dialog, so Escape reaches it even
+    // while a control inside the card has focus.
+    keys := FocusScope {
+        // Keyboard handling only; must not swallow clicks.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == Key.Escape {
+                root.close();
+                return accept;
+            }
+            reject
+        }
+
+        // Clicks on the dimmed area close the dialog.
+        TouchArea {
+            clicked => { root.close(); }
+        }
+
+        Rectangle {
+            width: min(Theme.settings-dialog-width, root.width - 2 * Theme.spacing-large);
+            height: content.preferred-height;
+            x: (root.width - self.width) / 2;
+            y: (root.height - self.height) / 2;
+            background: Theme.raise;
+            border-radius: Theme.radius-window;
+            border-width: 1px;
+            border-color: Theme.line;
+            drop-shadow-blur: 24px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Theme.shadow;
+
+            accessible-role: groupbox;
+            accessible-label: @tr("Settings dialog");
+
+            // Swallows clicks so only the dimmed area closes the dialog.
+            TouchArea { }
+
+            content := VerticalLayout {
+                padding: Theme.spacing-large - 4px;
+                spacing: Theme.spacing-medium + 4px;
+
+                HorizontalLayout {
+                    spacing: Theme.spacing-small;
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: @tr("Settings");
+                        font-size: Theme.font-size-heading;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+
+                    IconButton {
+                        icon: @image-url("../resources/icons/close.svg");
+                        label: @tr("Close settings");
+                        icon-color: Theme.fg3;
+                        clicked => { root.close(); }
+                    }
+                }
+
+                VerticalLayout {
+                    spacing: Theme.spacing-small + 2px;
+
+                    Text {
+                        text: @tr("APPEARANCE");
+                        font-size: Theme.font-size-overline;
+                        font-weight: 600;
+                        letter-spacing: 0.6px;
+                        color: Theme.fg3;
+                    }
+
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.line;
+                    }
+
+                    HorizontalLayout {
+                        spacing: Theme.spacing-medium;
+
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            alignment: center;
+                            spacing: 2px;
+
+                            Text {
+                                text: @tr("Theme");
+                                font-size: Theme.font-size-control;
+                                color: Theme.fg;
+                            }
+
+                            Text {
+                                text: @tr("System follows your OS appearance.");
+                                font-size: Theme.font-size-caption;
+                                color: Theme.fg3;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+
+                            SegmentedControl {
+                                label: @tr("Theme");
+                                items: [
+                                    { label: @tr("System"), description: @tr("Follow the OS light or dark appearance") },
+                                    { label: @tr("Light"), description: @tr("Always use the light theme") },
+                                    { label: @tr("Dark"), description: @tr("Always use the dark theme") },
+                                ];
+                                selected-index: root.theme-choice == ThemeChoice.system ? 0
+                                    : root.theme-choice == ThemeChoice.light ? 1 : 2;
+                                selected(index) => { root.theme-selected(root.theme-choices[index]); }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

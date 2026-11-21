@@ -34,6 +34,7 @@ The 38px bar at the top of the window contains, from left to right:
   (250 ms) color cross-fade (sun icon in dark mode, moon icon in light mode).
   The choice is saved and restored the next time the app opens. Until the
   theme is toggled for the first time, the app follows the OS color scheme.
+  To follow the OS again, pick **System** in [Settings](#settings).
 
 Drag empty space in the bar to move the window. Double-click empty space to
 maximize or restore it. On macOS, double-clicking the top part of the bar
@@ -111,7 +112,8 @@ window usable down to its 900px minimum width.
   checked-out branch, branch, cloud, pull request, tag, …) and short details
   such as `↑3 ↓1`, `merged`, or `#231`. Branches and Pull requests start
   expanded; sections cannot be collapsed or expanded yet.
-- **Footer** — sync status ("Synced 2 min ago") and a settings button.
+- **Footer** — sync status ("Synced 2 min ago") and a settings (gear)
+  button that opens [Settings](#settings).
 
 The section list scrolls when it does not fit.
 
@@ -167,13 +169,31 @@ How the two are arranged depends on the layout chosen in the title bar:
   floating card (380px wide, up to 540px high) over the bottom-right corner
   of the history, above the terminal when it is open.
 
+## Settings
+
+Click the gear button at the bottom of the sidebar to open the settings
+dialog. It appears as a card centered over the window, with everything below
+the title bar dimmed behind it (the window controls stay usable).
+
+- **Appearance → Theme** — **System**, **Light**, or **Dark**. Click an
+  option, or focus the control and use the Left/Right arrow keys. The theme
+  changes immediately (with the usual cross-fade) and is saved.
+  **System** follows the OS light/dark appearance, including later changes;
+  Light and Dark stay fixed. The title-bar theme toggle and this setting stay
+  in sync: toggling in the title bar selects Light or Dark here.
+
+Close the dialog with the close (×) button, the Escape key, or a click on the
+dimmed area outside the card. Changes are applied as you make them, so there
+is no separate Save or Cancel.
+
 ## Saved settings
 
 Preferences are remembered between sessions. Currently saved:
 
 - **Theme** — `system` (follow the OS; the default), `dark`, or `light`.
   Toggling the theme saves an explicit `dark`/`light` choice, which then
-  stays fixed even if the OS color scheme changes.
+  stays fixed even if the OS color scheme changes. Choose **System** in
+  [Settings](#settings) to follow the OS again.
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:

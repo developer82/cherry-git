@@ -3,6 +3,7 @@
 pub mod agent;
 pub mod commit_detail;
 pub mod history;
+pub mod settings;
 pub mod sidebar;
 pub mod status_bar;
 pub mod terminal;
@@ -16,6 +17,7 @@ pub use history::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
     RefKind,
 };
+pub use settings::{SettingsViewModel, ThemeChoice};
 pub use sidebar::{
     SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind, SidebarTint,
     SidebarViewModel, WorkspaceItem, WorkspaceKind,

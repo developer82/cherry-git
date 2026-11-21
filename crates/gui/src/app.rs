@@ -5,29 +5,34 @@
 //! application work (e.g. future repository queries) must run on a worker
 //! thread and return results via `slint::invoke_from_event_loop`. User
 //! settings are saved on the `settings-writer` thread (see
-//! [`SettingsWriter`]); the current settings value is owned by the
-//! UI-thread title bar callbacks.
+//! [`SettingsWriter`]); the current settings value is owned by
+//! [`UiSettings`], shared by the UI-thread title bar and settings dialog
+//! callbacks.
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use cherry_git_application::SaveSettings;
-use cherry_git_domain::UserSettings;
+use cherry_git_domain::{ThemePreference, UserSettings};
 use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
-    MainAreaViewModels, apply_main_area, apply_status_bar, apply_title_bar, apply_toolbar,
-    apply_window_frame, layout_from_slint, perform_window_action, toolbar_action_from_slint,
+    MainAreaViewModels, apply_main_area, apply_settings, apply_status_bar, apply_title_bar,
+    apply_toolbar, apply_window_frame, layout_from_slint, perform_window_action,
+    theme_choice_from_slint, toolbar_action_from_slint,
 };
 use crate::presenters::{
-    handle_mock_action, initial_theme, mock_agent, mock_commit_detail, mock_history, mock_sidebar,
-    mock_status_bar, mock_terminal, mock_title_bar, mock_toolbar, select_layout, theme_preference,
-    toggle_agent, toggle_terminal, toggle_theme,
+    close_settings, handle_mock_action, initial_theme, mock_agent, mock_commit_detail,
+    mock_history, mock_sidebar, mock_status_bar, mock_terminal, mock_title_bar, mock_toolbar,
+    open_settings, preference_for_choice, select_layout, settings_view_model, theme_choice,
+    theme_preference, toggle_agent, toggle_terminal, toggle_theme,
 };
 use crate::settings_writer::SettingsWriter;
 use crate::ui::{MainWindow, Theme};
-use crate::view_models::{WindowAction, WindowFrame};
+use crate::view_models::{
+    SettingsViewModel, ThemeMode, TitleBarViewModel, WindowAction, WindowFrame,
+};
 
 /// Failures starting or running the UI.
 #[derive(Debug, Error)]
@@ -66,7 +71,7 @@ pub fn run(
     let settings_writer = Rc::new(SettingsWriter::spawn(save_settings).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
-    wire_title_bar(&window, settings, Rc::clone(&settings_writer));
+    wire_settings(&window, settings, Rc::clone(&settings_writer));
     wire_toolbar(&window);
     apply_status_bar(&window, &mock_status_bar());
     apply_main_area(&window, &mock_main_area());
@@ -91,48 +96,98 @@ fn mock_main_area() -> MainAreaViewModels {
     }
 }
 
-/// Seeds the title bar (mock data, saved theme or OS color scheme) and
-/// connects its callbacks. Theme changes are saved through `settings_writer`.
+/// UI-thread state shared by the title bar and the settings dialog. Both
+/// show and change the theme, so they are updated together.
+struct UiSettings {
+    title_bar: RefCell<TitleBarViewModel>,
+    dialog: RefCell<SettingsViewModel>,
+    /// The user's current settings, as last saved.
+    settings: Cell<UserSettings>,
+    writer: Rc<SettingsWriter>,
+}
+
+impl UiSettings {
+    /// Applies theme `preference` to the whole window, shows it in the title
+    /// bar and settings dialog, and saves it in the background.
+    fn set_theme(&self, window: &MainWindow, preference: ThemePreference) {
+        match preference {
+            ThemePreference::System => window.invoke_follow_system_color_scheme(),
+            ThemePreference::Dark => window.invoke_set_color_scheme(true),
+            ThemePreference::Light => window.invoke_set_color_scheme(false),
+        }
+        let theme = ThemeMode::from_dark(window.global::<Theme>().get_dark());
+
+        let mut title_bar = self.title_bar.borrow_mut();
+        title_bar.theme = theme;
+        apply_title_bar(window, &title_bar);
+        drop(title_bar);
+
+        let mut dialog = self.dialog.borrow_mut();
+        dialog.theme = theme_choice(preference);
+        apply_settings(window, &dialog);
+        drop(dialog);
+
+        self.settings
+            .set(self.settings.get().with_theme(preference));
+        self.writer.save(self.settings.get());
+    }
+
+    /// Applies `change` to the settings dialog and shows the result.
+    fn update_dialog(&self, window: &MainWindow, change: impl FnOnce(&mut SettingsViewModel)) {
+        let mut dialog = self.dialog.borrow_mut();
+        change(&mut dialog);
+        apply_settings(window, &dialog);
+    }
+}
+
+/// Seeds the title bar (mock data, saved theme or OS color scheme) and the
+/// settings dialog, and connects their callbacks. Theme changes are saved
+/// through `settings_writer`.
 ///
-/// The state lives in an `Rc<RefCell<_>>` owned by the UI-thread callbacks;
-/// closures hold only weak window handles, so no reference cycle is created.
-fn wire_title_bar(
-    window: &MainWindow,
-    settings: UserSettings,
-    settings_writer: Rc<SettingsWriter>,
-) {
+/// The shared state is owned by the UI-thread callbacks; closures hold only
+/// weak window handles, so no reference cycle is created.
+fn wire_settings(window: &MainWindow, settings: UserSettings, settings_writer: Rc<SettingsWriter>) {
     let os_dark = window.global::<Theme>().get_dark();
     let theme = initial_theme(settings.theme, os_dark);
     if settings.theme.is_explicit() {
         // Pin the saved scheme so it no longer follows OS scheme changes.
         window.invoke_set_color_scheme(theme.is_dark());
     }
-    let state = Rc::new(RefCell::new(mock_title_bar(theme)));
-    apply_title_bar(window, &state.borrow());
+    let state = Rc::new(UiSettings {
+        title_bar: RefCell::new(mock_title_bar(theme)),
+        dialog: RefCell::new(settings_view_model(settings.theme)),
+        settings: Cell::new(settings),
+        writer: settings_writer,
+    });
+    apply_title_bar(window, &state.title_bar.borrow());
+    apply_settings(window, &state.dialog.borrow());
 
+    wire_title_bar(window, &state);
+    wire_settings_dialog(window, &state);
+}
+
+/// Connects the title bar callbacks.
+fn wire_title_bar(window: &MainWindow, state: &Rc<UiSettings>) {
     let weak = window.as_weak();
-    let theme_state = Rc::clone(&state);
-    let settings = Cell::new(settings);
+    let theme_state = Rc::clone(state);
     window.on_toggle_theme_requested(move || {
         if let Some(window) = weak.upgrade() {
-            let mut view_model = theme_state.borrow_mut();
-            toggle_theme(&mut view_model);
-            apply_title_bar(&window, &view_model);
-            settings.set(
-                settings
-                    .get()
-                    .with_theme(theme_preference(view_model.theme)),
-            );
-            settings_writer.save(settings.get());
+            // Start from the scheme on screen: while following the OS, it
+            // may have changed since the title bar was last updated.
+            let mut title_bar = theme_state.title_bar.borrow().clone();
+            title_bar.theme = ThemeMode::from_dark(window.global::<Theme>().get_dark());
+            toggle_theme(&mut title_bar);
+            theme_state.set_theme(&window, theme_preference(title_bar.theme));
         }
     });
 
     let weak = window.as_weak();
+    let layout_state = Rc::clone(state);
     window.on_layout_selected(move |layout| {
         if let Some(window) = weak.upgrade() {
-            let mut view_model = state.borrow_mut();
-            select_layout(&mut view_model, layout_from_slint(layout));
-            apply_title_bar(&window, &view_model);
+            let mut title_bar = layout_state.title_bar.borrow_mut();
+            select_layout(&mut title_bar, layout_from_slint(layout));
+            apply_title_bar(&window, &title_bar);
         }
     });
 
@@ -140,6 +195,34 @@ fn wire_title_bar(
     window.on_minimize_requested(window_action_handler(window, WindowAction::Minimize));
     window
         .on_toggle_maximize_requested(window_action_handler(window, WindowAction::ToggleMaximize));
+}
+
+/// Connects the settings dialog callbacks.
+fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
+    let weak = window.as_weak();
+    let open_state = Rc::clone(state);
+    window.on_settings_requested(move || {
+        if let Some(window) = weak.upgrade() {
+            open_state.update_dialog(&window, open_settings);
+        }
+    });
+
+    let weak = window.as_weak();
+    let close_state = Rc::clone(state);
+    window.on_settings_close_requested(move || {
+        if let Some(window) = weak.upgrade() {
+            close_state.update_dialog(&window, close_settings);
+        }
+    });
+
+    let weak = window.as_weak();
+    let theme_state = Rc::clone(state);
+    window.on_theme_choice_selected(move |choice| {
+        if let Some(window) = weak.upgrade() {
+            let preference = preference_for_choice(theme_choice_from_slint(choice));
+            theme_state.set_theme(&window, preference);
+        }
+    });
 }
 
 /// Seeds the toolbar with mock data and connects its callbacks. Repository
@@ -216,7 +299,7 @@ mod tests {
         let window = MainWindow::new().unwrap();
         let (writer, _) = recording_writer();
         let writer = Rc::new(writer);
-        wire_title_bar(&window, settings, Rc::clone(&writer));
+        wire_settings(&window, settings, Rc::clone(&writer));
         wire_toolbar(&window);
         apply_status_bar(&window, &mock_status_bar());
         apply_main_area(&window, &mock_main_area());
@@ -249,7 +332,7 @@ mod tests {
         let (writer, store) = recording_writer();
         let writer = Rc::new(writer);
         let start = UserSettings::default().with_theme(ThemePreference::Light);
-        wire_title_bar(&window, start, Rc::clone(&writer));
+        wire_settings(&window, start, Rc::clone(&writer));
 
         window.invoke_toggle_theme_requested();
         writer.finish();
@@ -870,5 +953,168 @@ mod tests {
         // Collapsed sections list no items.
         assert!(find(&window, "Tags (2)").is_some());
         assert!(find(&window, "v2.4.0, Nov 14").is_none());
+    }
+
+    // ── Settings dialog ─────────────────────────────────────────────────
+
+    use crate::settings_writer::tests::RecordingStore;
+    use crate::ui::ThemeChoice as SlintThemeChoice;
+
+    /// A shown window wired to `settings`, with the store its saves go to.
+    fn settings_window(
+        settings: UserSettings,
+    ) -> (
+        MainWindow,
+        Rc<SettingsWriter>,
+        std::sync::Arc<RecordingStore>,
+    ) {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, store) = recording_writer();
+        let writer = Rc::new(writer);
+        wire_settings(&window, settings, Rc::clone(&writer));
+        wire_toolbar(&window);
+        apply_status_bar(&window, &mock_status_bar());
+        apply_main_area(&window, &mock_main_area());
+        apply_window_frame(&window, FRAMELESS);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        (window, writer, store)
+    }
+
+    /// Settings saved so far, after flushing the writer.
+    fn last_saved(writer: &SettingsWriter, store: &RecordingStore) -> Option<UserSettings> {
+        writer.finish();
+        store.saved.lock().unwrap().last().copied()
+    }
+
+    fn open_dialog(window: &MainWindow) {
+        click_at(window, center_of(window, "Settings"));
+        assert!(window.get_settings_open(), "gear opens the settings");
+    }
+
+    #[test]
+    fn settings_dialog_starts_closed_with_saved_theme() {
+        let (window, _, _) =
+            settings_window(UserSettings::default().with_theme(ThemePreference::Dark));
+        assert!(!window.get_settings_open());
+        assert!(find(&window, "Settings dialog").is_none());
+        assert_eq!(window.get_theme_choice(), SlintThemeChoice::Dark);
+    }
+
+    #[test]
+    fn gear_button_opens_settings_dialog_below_title_bar() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        let (x, y, width, height) = bounds(&window, "Settings dialog");
+        assert_eq!(width, 480.0);
+        assert!((x + width / 2.0 - 620.0).abs() <= 0.5, "card centered");
+        assert!(y > 38.0 && y + height < 760.0);
+        let theme_selector = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window, "Theme",
+        )
+        .any(|element| {
+            element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::TabList)
+        });
+        assert!(theme_selector, "theme selector in the dialog");
+    }
+
+    #[test]
+    fn close_button_closes_settings_dialog() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        click_at(&window, center_of(&window, "Close settings"));
+        assert!(!window.get_settings_open());
+        assert!(find(&window, "Settings dialog").is_none());
+    }
+
+    #[test]
+    fn escape_closes_settings_dialog() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        let escape: slint::SharedString = slint::platform::Key::Escape.into();
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressed {
+                text: escape.clone(),
+            });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyReleased { text: escape });
+        assert!(!window.get_settings_open());
+    }
+
+    #[test]
+    fn clicking_outside_the_card_closes_settings_dialog() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        let (x, y, _, _) = bounds(&window, "Settings dialog");
+        click_at(&window, center_of(&window, "Settings dialog"));
+        assert!(
+            window.get_settings_open(),
+            "clicks on the card keep it open"
+        );
+        click_at(&window, slint::LogicalPosition::new(x - 20.0, y));
+        assert!(!window.get_settings_open());
+    }
+
+    #[test]
+    fn choosing_light_or_dark_applies_and_saves_explicit_theme() {
+        let (window, writer, store) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        click_at(&window, center_of(&window, "Dark"));
+        assert!(window.global::<Theme>().get_dark());
+        assert_eq!(window.get_theme_choice(), SlintThemeChoice::Dark);
+        assert!(window.get_settings_open(), "choosing keeps the dialog open");
+
+        click_at(&window, center_of(&window, "Light"));
+        assert!(!window.global::<Theme>().get_dark());
+        assert_eq!(window.get_theme_choice(), SlintThemeChoice::Light);
+        assert_eq!(
+            last_saved(&writer, &store),
+            Some(UserSettings::default().with_theme(ThemePreference::Light))
+        );
+    }
+
+    #[test]
+    fn choosing_system_follows_os_scheme_and_saves_it() {
+        let (window, writer, store) =
+            settings_window(UserSettings::default().with_theme(ThemePreference::Dark));
+        assert!(window.global::<Theme>().get_dark());
+
+        window.invoke_theme_choice_selected(SlintThemeChoice::System);
+        assert_eq!(window.get_theme_choice(), SlintThemeChoice::System);
+        // The headless test platform reports a light OS scheme.
+        assert!(!window.global::<Theme>().get_dark());
+        assert_eq!(last_saved(&writer, &store), Some(UserSettings::default()));
+    }
+
+    #[test]
+    fn title_bar_toggle_updates_settings_choice() {
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let initial = window.global::<Theme>().get_dark();
+        window.invoke_toggle_theme_requested();
+        let expected = if initial {
+            (SlintThemeChoice::Light, ThemePreference::Light)
+        } else {
+            (SlintThemeChoice::Dark, ThemePreference::Dark)
+        };
+        assert_eq!(window.get_theme_choice(), expected.0);
+        assert_eq!(
+            last_saved(&writer, &store),
+            Some(UserSettings::default().with_theme(expected.1))
+        );
+    }
+
+    #[test]
+    fn title_bar_toggle_after_system_choice_flips_visible_theme() {
+        let (window, _, _) =
+            settings_window(UserSettings::default().with_theme(ThemePreference::Dark));
+        window.invoke_theme_choice_selected(SlintThemeChoice::System);
+        let following = window.global::<Theme>().get_dark();
+        window.invoke_toggle_theme_requested();
+        assert_eq!(window.global::<Theme>().get_dark(), !following);
     }
 }

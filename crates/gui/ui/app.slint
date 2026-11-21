@@ -3,6 +3,7 @@ import { MainScreen } from "screens/main_screen.slint";
 import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
+import { SettingsDialog, ThemeChoice } from "dialogs/settings_dialog.slint";
 import { Theme } from "themes/theme.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -12,7 +13,7 @@ import {
     ChatRole,
 } from "models.slint";
 
-export { LayoutMode, Theme, ToolbarAction }
+export { LayoutMode, Theme, ThemeChoice, ToolbarAction }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
@@ -65,6 +66,10 @@ export component MainWindow inherits Window {
     in property <TerminalData> terminal;
     in property <AgentData> agent;
 
+    // Settings dialog state.
+    in property <bool> settings-open;
+    in property <ThemeChoice> theme-choice: ThemeChoice.system;
+
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
     animate dark-progress {
@@ -87,10 +92,21 @@ export component MainWindow inherits Window {
     callback toggle-terminal-requested();
     callback toggle-agent-requested();
 
+    // Settings intents, handled in Rust.
+    callback settings-requested();
+    callback settings-close-requested();
+    callback theme-choice-selected(choice: ThemeChoice);
+
     // Switches the color scheme of the whole window (theme tokens and std
     // widgets). Until first called, the scheme follows the OS.
     public function set-color-scheme(dark: bool) {
         Palette.color-scheme = dark ? ColorScheme.dark : ColorScheme.light;
+    }
+
+    // Makes the whole window follow the OS color scheme again after
+    // `set-color-scheme` pinned it.
+    public function follow-system-color-scheme() {
+        Palette.color-scheme = ColorScheme.unknown;
     }
 
     title: @tr("Cherry Git");
@@ -144,6 +160,7 @@ export component MainWindow inherits Window {
             agent: root.agent;
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
+            open-settings => { root.settings-requested(); }
         }
 
         StatusBar {
@@ -154,6 +171,18 @@ export component MainWindow inherits Window {
             staged-files: root.status-staged-files;
             agent-ready: root.agent-ready;
         }
+        }
+
+        // Modal settings overlay. Leaves the title bar uncovered so the window
+        // controls stay usable.
+        if root.settings-open: SettingsDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            theme-choice: root.theme-choice;
+            theme-selected(choice) => { root.theme-choice-selected(choice); }
+            close => { root.settings-close-requested(); }
         }
     }
 }

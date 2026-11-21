@@ -75,6 +75,9 @@ component RepoCard inherits Rectangle {
 export component Sidebar inherits Rectangle {
     in property <SidebarData> data;
 
+    // Emitted when the user clicks the settings (gear) button.
+    callback open-settings();
+
     background: Theme.side;
     accessible-role: groupbox;
     accessible-label: @tr("Sidebar");
@@ -157,6 +160,7 @@ export component Sidebar inherits Rectangle {
                     icon: @image-url("../../resources/icons/settings.svg");
                     label: @tr("Settings");
                     icon-color: Theme.fg3;
+                    clicked => { root.open-settings(); }
                 }
             }
         }
