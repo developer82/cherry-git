@@ -1,0 +1,103 @@
+import { Theme } from "../themes/theme.slint";
+
+// Draggable divider between two panes. The parent positions it over the
+// border between the panes (it takes no layout space) and owns the size of
+// the pane it resizes: the splitter reports the requested size through
+// `resize`, clamped to `minimum`..`maximum`.
+//
+// - Drag with the mouse; double-click to restore the default size (`reset`).
+// - With keyboard focus, the arrow keys move the divider by
+//   `Theme.splitter-key-step`; assistive technology sees a slider whose value
+//   is the pane size.
+export component Splitter inherits Rectangle {
+    // `horizontal`: panes side by side, the divider is vertical and resizes
+    // widths. `vertical`: panes stacked, the divider resizes heights.
+    in property <Orientation> orientation: Orientation.horizontal;
+    // Accessible name, e.g. "Resize sidebar".
+    in property <string> label;
+    // Current size of the resized pane and its allowed range.
+    in property <length> size;
+    in property <length> minimum;
+    in property <length> maximum;
+    // True when the resized pane is after the divider (right of or below
+    // it): moving the divider right/down then shrinks the pane.
+    in property <bool> reversed;
+
+    // The user asked for this pane size (already clamped).
+    callback resize(size: length);
+    // The user asked for the default pane size.
+    callback reset();
+
+    private property <bool> horizontal: root.orientation == Orientation.horizontal;
+    // Pane size and absolute pointer position when the drag started. The
+    // absolute position is needed because the divider follows the pointer.
+    private property <length> drag-start-size;
+    private property <length> drag-start-pointer;
+    private property <length> pointer: root.horizontal
+        ? touch.mouse-x + root.absolute-position.x
+        : touch.mouse-y + root.absolute-position.y;
+    private property <bool> active: touch.has-hover || touch.pressed || focus.has-focus;
+
+    accessible-role: slider;
+    accessible-label: root.label;
+    accessible-value: round(root.size / 1px);
+    accessible-value-minimum: root.minimum / 1px;
+    accessible-value-maximum: root.maximum / 1px;
+    accessible-value-step: Theme.splitter-key-step / 1px;
+    accessible-action-increment => { root.grow-by(Theme.splitter-key-step); }
+    accessible-action-decrement => { root.grow-by(-Theme.splitter-key-step); }
+
+    // Requests the pane size grown by `delta` (negative shrinks).
+    function grow-by(delta: length) {
+        root.resize(clamp(root.size + delta, root.minimum, root.maximum));
+    }
+
+    // Requests the pane size for the divider moved by `delta` towards the
+    // right/bottom.
+    function move-by(delta: length) {
+        root.grow-by(root.reversed ? -delta : delta);
+    }
+
+    // Highlight line, shown on hover, drag, and keyboard focus.
+    if root.active: Rectangle {
+        x: root.horizontal ? (parent.width - self.width) / 2 : 0px;
+        y: root.horizontal ? 0px : (parent.height - self.height) / 2;
+        width: root.horizontal ? 2px : parent.width;
+        height: root.horizontal ? parent.height : 2px;
+        background: Theme.acc;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.horizontal ? MouseCursor.col-resize : MouseCursor.row-resize;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.drag-start-size = root.size;
+                root.drag-start-pointer = root.pointer;
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.resize(clamp(
+                    root.drag-start-size + (root.reversed ? -1 : 1) * (root.pointer - root.drag-start-pointer),
+                    root.minimum, root.maximum));
+            }
+        }
+        double-clicked => { root.reset(); }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only; see `IconButton`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if (root.horizontal && event.text == Key.LeftArrow) || (!root.horizontal && event.text == Key.UpArrow) {
+                root.move-by(-Theme.splitter-key-step);
+                return accept;
+            }
+            if (root.horizontal && event.text == Key.RightArrow) || (!root.horizontal && event.text == Key.DownArrow) {
+                root.move-by(Theme.splitter-key-step);
+                return accept;
+            }
+            reject
+        }
+    }
+}

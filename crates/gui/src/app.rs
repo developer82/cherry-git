@@ -955,6 +955,239 @@ mod tests {
         assert!(find(&window, "v2.4.0, Nov 14").is_none());
     }
 
+    // ── Resizable panes ─────────────────────────────────────────────────
+
+    /// Drags the splitter labelled `label` by (`dx`, `dy`), moving the
+    /// pointer in two halves so the divider follows it mid-drag.
+    fn drag_splitter(window: &MainWindow, label: &str, dx: f32, dy: f32) {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let start = center_of(window, label);
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position: start });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position: start,
+            button: PointerEventButton::Left,
+        });
+        let halfway = slint::LogicalPosition::new(start.x + dx / 2.0, start.y + dy / 2.0);
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position: halfway });
+        let end = slint::LogicalPosition::new(start.x + dx, start.y + dy);
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position: end });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position: end,
+            button: PointerEventButton::Left,
+        });
+    }
+
+    fn splitter(window: &MainWindow, label: &str) -> i_slint_backend_testing::ElementHandle {
+        find(window, label).unwrap_or_else(|| panic!("no splitter labelled {label:?}"))
+    }
+
+    /// Body height between the toolbar and the status bar.
+    const BODY_HEIGHT: f32 = BODY_BOTTOM - BODY_TOP;
+
+    #[test]
+    fn splitters_are_accessible_sliders_with_pane_size() {
+        let window = shown_window(FRAMELESS);
+        let sidebar = splitter(&window, "Resize sidebar");
+        assert_eq!(
+            sidebar.accessible_role(),
+            Some(i_slint_backend_testing::AccessibleRole::Slider)
+        );
+        assert_eq!(sidebar.accessible_value().as_deref(), Some("244"));
+        assert_eq!(sidebar.accessible_value_minimum(), Some(180.0));
+        assert_eq!(sidebar.accessible_value_maximum(), Some(420.0));
+        assert_eq!(sidebar.accessible_value_step(), Some(16.0));
+
+        let inspector = splitter(&window, "Resize inspector");
+        assert_eq!(inspector.accessible_value().as_deref(), Some("430"));
+        // The history keeps 320px next to the 244px sidebar.
+        assert_eq!(
+            inspector.accessible_value_maximum(),
+            Some(1240.0 - 244.0 - 320.0)
+        );
+
+        let terminal = splitter(&window, "Resize terminal panel");
+        assert_eq!(terminal.accessible_value().as_deref(), Some("220"));
+        assert_eq!(
+            terminal.accessible_value_maximum(),
+            Some(BODY_HEIGHT - 140.0)
+        );
+    }
+
+    #[test]
+    fn splitters_sit_on_pane_borders() {
+        let window = shown_window(FRAMELESS);
+        let (x, y, width, height) = bounds(&window, "Resize sidebar");
+        assert_eq!((x + width / 2.0, y, height), (244.0, BODY_TOP, BODY_HEIGHT));
+        let (x, _, width, _) = bounds(&window, "Resize inspector");
+        assert_eq!(x + width / 2.0, 1240.0 - 430.0);
+        let (_, y, _, height) = bounds(&window, "Resize terminal panel");
+        assert_eq!(y + height / 2.0, bounds(&window, "Terminal panel").1);
+    }
+
+    #[test]
+    fn dragging_sidebar_splitter_resizes_sidebar_and_history() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize sidebar", 60.0, 0.0);
+        assert_eq!(bounds(&window, "Sidebar").2, 304.0);
+        let (history_x, _, history_width, _) = bounds(&window, "Commit history");
+        assert_eq!(history_x, 304.0);
+        assert_eq!(history_x + history_width, 1240.0 - 430.0);
+        assert_eq!(bounds(&window, "Inspector").2, 430.0);
+    }
+
+    #[test]
+    fn sidebar_splitter_clamps_to_limits() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize sidebar", -500.0, 0.0);
+        assert_eq!(bounds(&window, "Sidebar").2, 180.0);
+        drag_splitter(&window, "Resize sidebar", 1000.0, 0.0);
+        assert_eq!(bounds(&window, "Sidebar").2, 420.0);
+    }
+
+    #[test]
+    fn double_clicking_sidebar_splitter_restores_automatic_width() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize sidebar", 60.0, 0.0);
+        double_click_at(&window, center_of(&window, "Resize sidebar"));
+        assert_eq!(bounds(&window, "Sidebar").2, 244.0);
+        // Automatic again: follows the compact rule when the window narrows.
+        resize(&window, 900.0);
+        assert_eq!(bounds(&window, "Sidebar").2, 208.0);
+    }
+
+    #[test]
+    fn dragging_inspector_splitter_left_widens_inspector() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize inspector", -100.0, 0.0);
+        let (inspector_x, _, inspector_width, _) = bounds(&window, "Inspector");
+        assert_eq!(inspector_width, 530.0);
+        assert_eq!(inspector_x + inspector_width, 1240.0);
+        let (history_x, _, history_width, _) = bounds(&window, "Commit history");
+        assert_eq!(history_x + history_width, inspector_x);
+    }
+
+    #[test]
+    fn inspector_splitter_keeps_history_minimum_width() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize inspector", -1000.0, 0.0);
+        assert_eq!(bounds(&window, "Inspector").2, 1240.0 - 244.0 - 320.0);
+        assert_eq!(bounds(&window, "Commit history").2, 320.0);
+        drag_splitter(&window, "Resize inspector", 1000.0, 0.0);
+        assert_eq!(bounds(&window, "Inspector").2, 320.0);
+    }
+
+    #[test]
+    fn resized_panes_shrink_with_window_to_keep_history() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize inspector", -1000.0, 0.0);
+        resize(&window, 900.0);
+        assert_eq!(bounds(&window, "Sidebar").2, 208.0);
+        assert_eq!(bounds(&window, "Inspector").2, 900.0 - 208.0 - 320.0);
+        assert_eq!(bounds(&window, "Commit history").2, 320.0);
+    }
+
+    #[test]
+    fn accessible_increment_grows_pane_and_decrement_shrinks_it() {
+        let window = shown_window(FRAMELESS);
+        splitter(&window, "Resize sidebar").invoke_accessible_increment_action();
+        assert_eq!(bounds(&window, "Sidebar").2, 244.0 + 16.0);
+        splitter(&window, "Resize inspector").invoke_accessible_increment_action();
+        assert_eq!(bounds(&window, "Inspector").2, 430.0 + 16.0);
+        splitter(&window, "Resize terminal panel").invoke_accessible_decrement_action();
+        assert_eq!(bounds(&window, "Terminal panel").3, 220.0 - 16.0);
+    }
+
+    #[test]
+    fn dragging_terminal_splitter_resizes_bottom_panel() {
+        let window = shown_window(FRAMELESS);
+        let history_height = bounds(&window, "Commit history").3;
+        drag_splitter(&window, "Resize terminal panel", 0.0, -80.0);
+        let (_, terminal_y, _, terminal_height) = bounds(&window, "Terminal panel");
+        assert_eq!(terminal_height, 300.0);
+        assert_eq!(terminal_y + terminal_height, BODY_BOTTOM);
+        assert_eq!(bounds(&window, "Commit history").3, history_height - 80.0);
+    }
+
+    #[test]
+    fn terminal_splitter_clamps_and_keeps_history_minimum_height() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize terminal panel", 0.0, 1000.0);
+        assert_eq!(bounds(&window, "Terminal panel").3, 100.0);
+        drag_splitter(&window, "Resize terminal panel", 0.0, -1000.0);
+        assert_eq!(bounds(&window, "Terminal panel").3, BODY_HEIGHT - 140.0);
+        assert_eq!(bounds(&window, "Commit history").3, 140.0);
+    }
+
+    #[test]
+    fn terminal_height_survives_closing_and_reopening() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize terminal panel", 0.0, -80.0);
+        window.invoke_toggle_terminal_requested();
+        assert!(find(&window, "Resize terminal panel").is_none());
+        window.invoke_toggle_terminal_requested();
+        assert_eq!(bounds(&window, "Terminal panel").3, 300.0);
+    }
+
+    #[test]
+    fn double_clicking_terminal_splitter_restores_default_height() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize terminal panel", 0.0, -80.0);
+        double_click_at(&window, center_of(&window, "Resize terminal panel"));
+        assert_eq!(bounds(&window, "Terminal panel").3, 220.0);
+    }
+
+    #[test]
+    fn floating_agent_stays_above_resized_terminal() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_layout_selected(SlintLayoutMode::Floating);
+        drag_splitter(&window, "Resize terminal panel", 0.0, -80.0);
+        let terminal_top = bounds(&window, "Terminal panel").1;
+        let (_, agent_y, _, agent_height) = bounds(&window, "Agent panel");
+        assert!((agent_y + agent_height - (terminal_top - 16.0)).abs() <= 0.5);
+    }
+
+    #[test]
+    fn agent_splitter_exists_only_in_stacked_layout() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Resize agent panel").is_none(), "tabs layout");
+        window.invoke_layout_selected(SlintLayoutMode::Floating);
+        assert!(find(&window, "Resize agent panel").is_none(), "floating");
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        assert!(find(&window, "Resize agent panel").is_some(), "stacked");
+        window.invoke_toggle_agent_requested();
+        assert!(
+            find(&window, "Resize agent panel").is_none(),
+            "agent closed"
+        );
+    }
+
+    #[test]
+    fn dragging_agent_splitter_resizes_stacked_panes() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        let agent_height = bounds(&window, "Agent panel").3;
+        drag_splitter(&window, "Resize agent panel", 0.0, -50.0);
+        let (_, agent_y, _, new_agent_height) = bounds(&window, "Agent panel");
+        assert!((new_agent_height - (agent_height + 50.0)).abs() <= 0.5);
+        assert!((agent_y + new_agent_height - BODY_BOTTOM).abs() <= 0.5);
+        let (_, detail_y, _, detail_height) = bounds(&window, "Commit details");
+        assert!(agent_y >= detail_y + detail_height, "details stay above");
+
+        double_click_at(&window, center_of(&window, "Resize agent panel"));
+        assert!((bounds(&window, "Agent panel").3 - agent_height).abs() <= 0.5);
+    }
+
+    #[test]
+    fn agent_splitter_keeps_both_stacked_panes_visible() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        drag_splitter(&window, "Resize agent panel", 0.0, 1000.0);
+        assert!((bounds(&window, "Agent panel").3 - 120.0).abs() <= 0.5);
+        drag_splitter(&window, "Resize agent panel", 0.0, -1000.0);
+        assert!(bounds(&window, "Commit details").3 >= 120.0 - 1.0 - 0.5);
+    }
+
     // ── Settings dialog ─────────────────────────────────────────────────
 
     use crate::settings_writer::tests::RecordingStore;

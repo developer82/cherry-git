@@ -3,6 +3,7 @@ import { CommitDetailData, AgentData } from "../../models.slint";
 import { LayoutMode } from "../title_bar.slint";
 import { CommitDetails } from "commit_details.slint";
 import { AgentPanel } from "agent_panel.slint";
+import { Splitter } from "../splitter.slint";
 
 // Tab in the inspector's Commit / Agent tab strip.
 component InspectorTab inherits Rectangle {
@@ -86,6 +87,15 @@ export component Inspector inherits Rectangle {
     private property <bool> tabs: root.layout-mode == LayoutMode.tabs;
     private property <bool> show-detail: !root.tabs || !root.agent-open;
     private property <bool> show-agent: root.agent-open && root.layout-mode != LayoutMode.floating;
+    private property <bool> stacked: root.show-agent && !root.tabs;
+    // Stacked layout: share of the inspector height for the agent (a ratio,
+    // so it scales with the window), adjustable with a splitter. Both panes
+    // keep at least `Theme.stacked-pane-min-height`.
+    private property <float> agent-ratio: Theme.stacked-agent-ratio;
+    private property <length> agent-height-max: max(Theme.stacked-pane-min-height,
+        root.height - Theme.stacked-pane-min-height);
+    private property <length> agent-height: clamp(root.height * root.agent-ratio,
+        Theme.stacked-pane-min-height, root.agent-height-max);
 
     background: Theme.bg1;
     accessible-role: groupbox;
@@ -145,7 +155,7 @@ export component Inspector inherits Rectangle {
             detail: root.detail;
         }
 
-        if root.show-agent && !root.tabs: Rectangle {
+        if root.stacked: Rectangle {
             height: 1px;
             background: Theme.line;
         }
@@ -157,11 +167,26 @@ export component Inspector inherits Rectangle {
         }
 
         // Stacked: the agent takes about half of the inspector.
-        if root.show-agent && !root.tabs: AgentPanel {
-            height: root.height * 0.52;
+        if root.stacked: AgentPanel {
+            height: root.agent-height;
             agent: root.agent;
             close => { root.toggle-agent(); }
         }
+    }
+
+    // Divider between commit details and the stacked agent (centred on the
+    // 1px separator above the agent).
+    if root.stacked: Splitter {
+        orientation: Orientation.vertical;
+        label: @tr("Resize agent panel");
+        y: root.height - root.agent-height - 1px - (self.height - 1px) / 2;
+        height: Theme.splitter-hit-size;
+        size: root.agent-height;
+        minimum: Theme.stacked-pane-min-height;
+        maximum: root.agent-height-max;
+        reversed: true;
+        resize(size) => { root.agent-ratio = size / root.height; }
+        reset => { root.agent-ratio = Theme.stacked-agent-ratio; }
     }
 
     // Left border.

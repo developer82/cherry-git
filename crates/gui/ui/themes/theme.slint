@@ -158,6 +158,21 @@ export global Theme {
     // Below this window width the sidebar and inspector use narrower widths.
     out property <length> body-compact-width: 1180px;
     out property <length> bottom-panel-height: 220px;
+    // Resizable panes: splitter hit area and keyboard step, and the limits
+    // the user can drag panes to. The history keeps at least
+    // `history-min-width` x `history-min-height`.
+    out property <length> splitter-hit-size: 6px;
+    out property <length> splitter-key-step: 16px;
+    out property <length> sidebar-width-min: 180px;
+    out property <length> sidebar-width-max: 420px;
+    out property <length> inspector-width-max: 720px;
+    out property <length> history-min-width: 320px;
+    out property <length> history-min-height: 140px;
+    out property <length> bottom-panel-height-min: 100px;
+    // Stacked layout: default share of the inspector height for the agent,
+    // and the minimum height of commit details and of the agent.
+    out property <float> stacked-agent-ratio: 0.52;
+    out property <length> stacked-pane-min-height: 120px;
     // History table: row and header heights, fixed column widths, and the
     // content widths below which the Author and Date columns are hidden.
     out property <length> commit-row-height: 32px;

@@ -35,6 +35,17 @@ width when the design assumes 1240px.
   430)`. The history hides its Author and then Date columns when narrow.
   Width-dependent layouts set explicit geometry on their inner layout to
   avoid Slint binding loops.
+- **Resizable panes** (amendment). A reusable `Splitter` component
+  (`ui/components/splitter.slint`) is overlaid on each pane border; it takes
+  no layout space and reports a clamped size through `resize`. Pane sizes
+  are presentation state, so they live in Slint properties of the owning
+  component (`MainScreen`, `MainContent`, `Inspector`) and are not saved:
+  sizes reset each launch. The sidebar and inspector keep the responsive
+  defaults until dragged (double-click returns to them); effective sizes
+  are re-clamped against the window so the history keeps
+  `Theme.history-min-width` × `Theme.history-min-height`. The stacked agent
+  stores a ratio so it scales with the window height. Drags use absolute
+  pointer positions because the splitter moves with the pointer.
 - **Inspector layouts** (Tabs, Stacked, Floating) are driven by the existing
   title-bar `layout-mode` and toolbar `agent-open` properties. The floating
   agent is drawn by `MainScreen` on top of the history.

@@ -93,13 +93,41 @@ left to right: the **sidebar**, the **main content** (with an optional
 Repositories cannot be opened yet: every part shows placeholder content
 from a sample repository (`orbit-api`), and its buttons, rows, and input
 areas are not functional yet. Only the Terminal / Agent toggles, the
-inspector tabs, the close buttons of the terminal and the agent, and the
-layout switcher work.
+inspector tabs, the close buttons of the terminal and the agent, the
+layout switcher, and the pane splitters work.
 
 Pane widths adapt to the window: the sidebar is 244px wide (208px when the
 window is narrower than 1180px), and the inspector takes 35% of the window
 width, between 320px and 430px. The history gets the rest. This keeps the
 window usable down to its 900px minimum width.
+
+### Resizable panes
+
+Every border between panes in the body can be dragged to resize them:
+
+| Splitter | Resizes | Limits |
+| --- | --- | --- |
+| Sidebar ⎮ history | Sidebar width | 180–420px |
+| History ⎮ inspector | Inspector width | 320–720px |
+| History / terminal | Terminal panel height | at least 100px |
+| Commit details / agent (Stacked layout only) | Agent height | at least 120px for each pane |
+
+- The pointer turns into a resize cursor over a splitter, and the border is
+  highlighted while hovering or dragging.
+- The history always keeps at least 320px of width and 140px of height; when
+  the window shrinks, dragged panes shrink too to make room for it.
+- **Double-click** a splitter to restore the default size. For the sidebar
+  and the inspector this also brings back the automatic, window-dependent
+  widths described above.
+- **Keyboard:** with a splitter focused (Tab), the arrow keys move it by
+  16px. Screen readers see each splitter as a slider ("Resize sidebar",
+  "Resize inspector", "Resize terminal panel", "Resize agent panel") whose
+  value is the pane size; increasing it grows the pane.
+- The terminal keeps its size when it is closed and reopened. In the
+  Stacked layout the agent keeps its share of the column as the window
+  height changes.
+- Sizes last for the current session only; the app starts with the default
+  sizes.
 
 ### Sidebar
 
@@ -136,7 +164,8 @@ A table of commits, newest first, with columns **Graph**, **Description**,
 
 ### Bottom panel (terminal)
 
-Shown under the history while the Terminal toggle is on (220px high). It has
+Shown under the history while the Terminal toggle is on (220px high by
+default; [resizable](#resizable-panes)). It has
 tabs for the shell session ("zsh — orbit-api") and "Git output", plus new,
 clear, and close buttons; close turns the Terminal toggle off. Below the tabs
 are sample commands and output (successful lines in green) and a prompt.
@@ -164,7 +193,8 @@ How the two are arranged depends on the layout chosen in the title bar:
 - **A Tabs** — Commit and Agent tabs. The Agent tab is shown while the Agent
   toggle is on; clicking a tab switches the toggle.
 - **B Stacked** — commit details on top, and the agent below (about half of
-  the column) while the Agent toggle is on.
+  the column by default; [resizable](#resizable-panes)) while the Agent
+  toggle is on.
 - **C Floating** — the column shows only commit details; the agent is a
   floating card (380px wide, up to 540px high) over the bottom-right corner
   of the history, above the terminal when it is open.

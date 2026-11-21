@@ -5,31 +5,56 @@ import { Sidebar } from "../components/sidebar/sidebar.slint";
 import { BottomPanel } from "../components/bottom_panel.slint";
 import { Inspector } from "../components/inspector/inspector.slint";
 import { AgentPanel } from "../components/inspector/agent_panel.slint";
+import { Splitter } from "../components/splitter.slint";
 import { HistoryView } from "history_view.slint";
 
 // Main content column: the current view (only the commit history exists
-// today) with the optional bottom panel (terminal) underneath.
+// today) with the optional bottom panel (terminal) underneath. The bottom
+// panel's height is resizable with a splitter on its top border.
 component MainContent inherits Rectangle {
     in property <[CommitRowData]> commits;
     in property <TerminalData> terminal;
     in property <bool> terminal-open;
+    // Vertical space taken by the bottom panel (0 when closed).
+    out property <length> bottom-panel-space: root.terminal-open ? root.bottom-panel-height : 0px;
 
     callback close-bottom-panel();
+
+    // Height the user dragged the bottom panel to, kept within limits that
+    // leave the history at least `Theme.history-min-height`.
+    private property <length> bottom-panel-user-height: Theme.bottom-panel-height;
+    private property <length> bottom-panel-height-max: max(Theme.bottom-panel-height-min,
+        root.height - Theme.history-min-height);
+    private property <length> bottom-panel-height: clamp(root.bottom-panel-user-height,
+        Theme.bottom-panel-height-min, root.bottom-panel-height-max);
 
     background: Theme.bg;
 
     VerticalLayout {
         HistoryView {
             vertical-stretch: 1;
-            min-height: 140px;
+            min-height: Theme.history-min-height;
             rows: root.commits;
         }
 
         if root.terminal-open: BottomPanel {
-            height: Theme.bottom-panel-height;
+            height: root.bottom-panel-height;
             terminal: root.terminal;
             close => { root.close-bottom-panel(); }
         }
+    }
+
+    if root.terminal-open: Splitter {
+        orientation: Orientation.vertical;
+        label: @tr("Resize terminal panel");
+        y: root.height - root.bottom-panel-height - self.height / 2;
+        height: Theme.splitter-hit-size;
+        size: root.bottom-panel-height;
+        minimum: Theme.bottom-panel-height-min;
+        maximum: root.bottom-panel-height-max;
+        reversed: true;
+        resize(size) => { root.bottom-panel-user-height = size; }
+        reset => { root.bottom-panel-user-height = Theme.bottom-panel-height; }
     }
 }
 
@@ -38,7 +63,8 @@ component MainContent inherits Rectangle {
 //
 // Below `Theme.body-compact-width` the sidebar narrows, and the inspector
 // shrinks with the window down to `Theme.inspector-width-min`, so the body
-// fits the minimum window width.
+// fits the minimum window width. Splitters on the pane borders let the user
+// resize the sidebar and the inspector (session only).
 export component MainScreen inherits Rectangle {
     in property <LayoutMode> layout-mode;
     in property <bool> terminal-open;
@@ -53,10 +79,29 @@ export component MainScreen inherits Rectangle {
     callback toggle-agent();
     callback open-settings();
 
-    private property <length> sidebar-width: root.width < Theme.body-compact-width
-        ? Theme.sidebar-width-compact : Theme.sidebar-width;
-    private property <length> inspector-width: clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width);
-    private property <length> bottom-panel-space: root.terminal-open ? Theme.bottom-panel-height : 0px;
+    // Side pane widths. Until the user drags a splitter, the widths follow
+    // the window width (see above); afterwards they keep the dragged width.
+    // Either way they stay within limits that leave the history at least
+    // `Theme.history-min-width`. Double-clicking a splitter returns to the
+    // automatic width.
+    private property <bool> sidebar-resized;
+    private property <length> sidebar-user-width;
+    private property <bool> inspector-resized;
+    private property <length> inspector-user-width;
+
+    private property <length> sidebar-width-max: max(Theme.sidebar-width-min,
+        min(Theme.sidebar-width-max, root.width - Theme.inspector-width-min - Theme.history-min-width));
+    private property <length> sidebar-width: clamp(
+        root.sidebar-resized ? root.sidebar-user-width
+            : root.width < Theme.body-compact-width ? Theme.sidebar-width-compact : Theme.sidebar-width,
+        Theme.sidebar-width-min, root.sidebar-width-max);
+    private property <length> inspector-width-max: max(Theme.inspector-width-min,
+        min(Theme.inspector-width-max, root.width - root.sidebar-width - Theme.history-min-width));
+    private property <length> inspector-width: clamp(
+        root.inspector-resized ? root.inspector-user-width
+            : clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width),
+        Theme.inspector-width-min, root.inspector-width-max);
+    private property <length> bottom-panel-space: content.bottom-panel-space;
 
     background: Theme.bg;
 
@@ -91,6 +136,35 @@ export component MainScreen inherits Rectangle {
             agent: root.agent;
             toggle-agent => { root.toggle-agent(); }
         }
+    }
+
+    Splitter {
+        label: @tr("Resize sidebar");
+        x: root.sidebar-width - self.width / 2;
+        width: Theme.splitter-hit-size;
+        size: root.sidebar-width;
+        minimum: Theme.sidebar-width-min;
+        maximum: root.sidebar-width-max;
+        resize(size) => {
+            root.sidebar-user-width = size;
+            root.sidebar-resized = true;
+        }
+        reset => { root.sidebar-resized = false; }
+    }
+
+    Splitter {
+        label: @tr("Resize inspector");
+        x: root.width - root.inspector-width - self.width / 2;
+        width: Theme.splitter-hit-size;
+        size: root.inspector-width;
+        minimum: Theme.inspector-width-min;
+        maximum: root.inspector-width-max;
+        reversed: true;
+        resize(size) => {
+            root.inspector-user-width = size;
+            root.inspector-resized = true;
+        }
+        reset => { root.inspector-resized = false; }
     }
 
     // Floating layout: the agent is a card over the history, above the
