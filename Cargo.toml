@@ -59,6 +59,13 @@ sha2 = "0.11"
 # GitHub and GitLab API responses (infrastructure only); already in the
 # dependency graph.
 serde_json = "1"
+# Embedded terminal (infrastructure only): pseudo-terminals (openpty on
+# Unix, ConPTY on Windows) and the VT/xterm screen emulator.
+portable-pty = "0.9"
+vt100 = "0.18"
+# Clipboard text for pasting into the terminal (infrastructure only); already
+# in the dependency graph through Slint. Text only: no image support needed.
+arboard = { version = "3.6", default-features = false }
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]

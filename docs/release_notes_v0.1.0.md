@@ -87,3 +87,10 @@
 - Settings → Storage shows how much disk space cached data uses, with
   buttons to clear author photos or the whole cache.
 - The settings dialog scrolls when the window is too short.
+- Built-in terminal in the bottom panel: your own shell (zsh, bash,
+  PowerShell, …) opens directly in the repository folder. Run git or any
+  other command, including full-screen programs like `less` and `vim`, with
+  colors, scrollback, resizing, and paste.
+- Git output tab: see every git command Cherry Git runs for you, with error
+  output for failed commands.
+- Clear button for the terminal and the Git output.

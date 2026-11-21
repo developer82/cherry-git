@@ -1,0 +1,1233 @@
+//! Runs the bottom panel: the terminal session in the open repository and
+//! the Git output tab.
+//!
+//! Thread ownership: the [`TerminalController`] and its session handle live
+//! on the UI thread. Starting a session and reading the clipboard run on
+//! the [`RepositoryWorker`]. Session output and git activity are reported
+//! from other threads through a [`ChangeSignal`], which wakes one future on
+//! the UI thread; it then takes a snapshot and updates the window. No lock
+//! is held while the window is updated.
+
+use std::cell::RefCell;
+use std::future::Future;
+use std::path::{Path, PathBuf};
+use std::pin::Pin;
+use std::rc::{Rc, Weak};
+use std::sync::{Arc, Mutex, PoisonError};
+use std::task::{Context, Poll, Waker};
+
+use cherry_git_application::{
+    Clipboard, GitActivityFeed, OpenTerminal, TerminalChangeListener, TerminalError,
+    TerminalLaunch, TerminalSession,
+};
+use cherry_git_domain::{
+    KeyModifiers, TerminalKey, TerminalScreen, TerminalSize, encode_key, encode_paste,
+    repository_display_name,
+};
+
+use crate::bindings::{
+    apply_git_output, apply_terminal_autofocus, apply_terminal_header, apply_terminal_screen,
+    apply_terminal_status, apply_terminal_tab,
+};
+use crate::presenters::{present_git_output, present_terminal_screen};
+use crate::repository_controller::LocalSpawner;
+use crate::repository_worker::RepositoryWorker;
+use crate::ui::MainWindow;
+use crate::view_models::{TerminalScreenViewModel, TerminalStatusView, TerminalTabView};
+
+/// Most arrow-key presses one wheel movement sends to a full-screen program.
+const MAX_WHEEL_ARROWS: u32 = 10;
+
+/// Terminal use cases and capabilities.
+#[derive(Clone)]
+pub struct TerminalServices {
+    /// Starts the user's shell in a pseudo-terminal (run on a worker).
+    pub open_terminal: OpenTerminal,
+    /// Reads text to paste (run on a worker).
+    pub clipboard: Arc<dyn Clipboard>,
+    /// Git commands the application ran.
+    pub git_activity: Arc<GitActivityFeed>,
+}
+
+/// Terminal modes that affect input, from the latest snapshot.
+#[derive(Debug, Default, Clone, Copy)]
+struct Modes {
+    application_cursor: bool,
+    bracketed_paste: bool,
+    alternate_screen: bool,
+    mouse_reporting: bool,
+}
+
+impl Modes {
+    fn of(screen: &TerminalScreen) -> Self {
+        Self {
+            application_cursor: screen.application_cursor,
+            bracketed_paste: screen.bracketed_paste,
+            alternate_screen: screen.alternate_screen,
+            mouse_reporting: screen.mouse_reporting,
+        }
+    }
+}
+
+#[derive(Default)]
+struct State {
+    panel_open: bool,
+    repository: Option<PathBuf>,
+    session: Option<Box<dyn TerminalSession>>,
+    status: TerminalStatusView,
+    /// Identifies the latest start request; older results are discarded.
+    generation: u64,
+    size: TerminalSize,
+    shown: TerminalScreenViewModel,
+    modes: Modes,
+    tab: TerminalTabView,
+    git_version: Option<u64>,
+}
+
+/// UI-thread handle for the bottom panel; see the module documentation.
+pub(crate) struct TerminalController {
+    window: slint::Weak<MainWindow>,
+    services: TerminalServices,
+    worker: Rc<RepositoryWorker>,
+    spawn: LocalSpawner,
+    signal: ChangeSignal,
+    shell_name: String,
+    state: RefCell<State>,
+}
+
+impl TerminalController {
+    /// Creates the controller and starts listening for changes.
+    pub(crate) fn new(
+        window: slint::Weak<MainWindow>,
+        services: TerminalServices,
+        worker: Rc<RepositoryWorker>,
+        spawn: LocalSpawner,
+    ) -> Rc<Self> {
+        let shell_name = services.open_terminal.shell_name();
+        let controller = Rc::new(Self {
+            window,
+            services,
+            worker,
+            spawn,
+            signal: ChangeSignal::default(),
+            shell_name,
+            state: RefCell::default(),
+        });
+        controller
+            .services
+            .git_activity
+            .set_listener(controller.signal.notifier());
+        controller.listen();
+        controller.show_header();
+        controller.refresh_git_output();
+        controller
+    }
+
+    /// Refreshes the panel whenever the session or git activity changes,
+    /// for as long as the controller exists.
+    fn listen(self: &Rc<Self>) {
+        let weak: Weak<Self> = Rc::downgrade(self);
+        let signal = self.signal.clone();
+        (self.spawn)(Box::pin(async move {
+            loop {
+                signal.changed().await;
+                let Some(controller) = weak.upgrade() else {
+                    break;
+                };
+                controller.refresh();
+                controller.refresh_git_output();
+            }
+        }));
+    }
+
+    /// The panel was shown or hidden; `by_user` when the user did it (the
+    /// terminal then takes focus when it appears). A session starts when
+    /// the panel is shown with a repository open.
+    pub(crate) fn set_panel_open(self: &Rc<Self>, open: bool, by_user: bool) {
+        if open
+            && by_user
+            && let Some(window) = self.window.upgrade()
+        {
+            apply_terminal_autofocus(&window);
+        }
+        self.state.borrow_mut().panel_open = open;
+        if open {
+            self.ensure_session();
+        }
+    }
+
+    /// The open repository changed (`None`: none is open). The session of
+    /// another repository ends; one starts in the new repository when the
+    /// panel is shown.
+    pub(crate) fn set_repository(self: &Rc<Self>, root: Option<&Path>) {
+        let old_session = {
+            let mut state = self.state.borrow_mut();
+            if state.repository.as_deref() == root {
+                return;
+            }
+            state.repository = root.map(Path::to_owned);
+            state.status = TerminalStatusView::Idle;
+            state.generation += 1;
+            state.session.take()
+        };
+        if let Some(mut session) = old_session {
+            session.terminate();
+        }
+        self.show_screen(TerminalScreenViewModel::default());
+        self.show_status();
+        self.show_header();
+        self.ensure_session();
+    }
+
+    fn ensure_session(self: &Rc<Self>) {
+        let start = {
+            let state = self.state.borrow();
+            state.panel_open
+                && state.repository.is_some()
+                && state.session.is_none()
+                && state.status == TerminalStatusView::Idle
+        };
+        if start {
+            self.start_session();
+        }
+    }
+
+    fn start_session(self: &Rc<Self>) {
+        let (launch, generation) = {
+            let mut state = self.state.borrow_mut();
+            let Some(root) = state.repository.clone() else {
+                return;
+            };
+            state.generation += 1;
+            state.status = TerminalStatusView::Starting;
+            (
+                TerminalLaunch {
+                    working_directory: root,
+                    size: state.size,
+                },
+                state.generation,
+            )
+        };
+        self.show_status();
+        let open = self.services.open_terminal.clone();
+        let notify = self.signal.notifier();
+        let result = self.worker.run(move || open.execute(&launch, notify));
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            let result = result.await;
+            this.finish_start(generation, result);
+        }));
+    }
+
+    fn finish_start(
+        &self,
+        generation: u64,
+        result: Option<Result<Box<dyn TerminalSession>, TerminalError>>,
+    ) {
+        let stale = self.state.borrow().generation != generation;
+        match result {
+            Some(Ok(mut session)) if stale => session.terminate(),
+            Some(Ok(mut session)) => {
+                let size = self.state.borrow().size;
+                if let Err(error) = session.resize(size) {
+                    tracing::warn!(%error, "could not size the terminal");
+                }
+                let mut state = self.state.borrow_mut();
+                state.session = Some(session);
+                state.status = TerminalStatusView::Running;
+                drop(state);
+                self.refresh();
+            }
+            Some(Err(_)) | None if stale => {}
+            Some(Err(error)) => {
+                tracing::warn!(%error, "could not start the terminal");
+                self.state.borrow_mut().status = TerminalStatusView::Failed(error.to_string());
+                self.show_status();
+            }
+            None => {
+                tracing::error!("terminal start did not finish");
+                self.state.borrow_mut().status = TerminalStatusView::Idle;
+                self.show_status();
+            }
+        }
+    }
+
+    /// Ends the session and starts a new one.
+    fn restart(self: &Rc<Self>) {
+        let old_session = {
+            let mut state = self.state.borrow_mut();
+            state.status = TerminalStatusView::Idle;
+            state.session.take()
+        };
+        if let Some(mut session) = old_session {
+            session.terminate();
+        }
+        self.start_session();
+    }
+
+    /// Shows the session's current screen.
+    pub(crate) fn refresh(&self) {
+        let screen = match &self.state.borrow().session {
+            Some(session) => session.screen(),
+            None => return,
+        };
+        let view = present_terminal_screen(&screen);
+        {
+            let mut state = self.state.borrow_mut();
+            state.modes = Modes::of(&screen);
+            if let (Some(code), TerminalStatusView::Running) = (screen.exit_code, &state.status) {
+                state.status = TerminalStatusView::Exited(code);
+            }
+        }
+        self.show_screen(view);
+        self.show_status();
+    }
+
+    /// Shows the Git output if it changed.
+    pub(crate) fn refresh_git_output(&self) {
+        let feed = &self.services.git_activity;
+        if self.state.borrow().git_version == Some(feed.version()) {
+            return;
+        }
+        let (records, version) = feed.records();
+        self.state.borrow_mut().git_version = Some(version);
+        if let Some(window) = self.window.upgrade() {
+            apply_git_output(&window, &present_git_output(&records));
+        }
+    }
+
+    /// A key was pressed in the terminal (see `TerminalBridge.key-pressed`).
+    pub(crate) fn key_pressed(
+        self: &Rc<Self>,
+        text: &str,
+        control: bool,
+        alt: bool,
+        shift: bool,
+        alt_composes: bool,
+    ) {
+        let Some(key) = terminal_key(text) else {
+            return;
+        };
+        let status = self.state.borrow().status.clone();
+        match status {
+            TerminalStatusView::Running => {}
+            TerminalStatusView::Exited(_) | TerminalStatusView::Failed(_) => {
+                if key == TerminalKey::Enter {
+                    self.restart();
+                }
+                return;
+            }
+            TerminalStatusView::Idle | TerminalStatusView::Starting => return,
+        }
+        if shift {
+            let page = i32::from(self.state.borrow().size.rows().saturating_sub(1)).max(1);
+            match key {
+                TerminalKey::PageUp => return self.scroll_view(page),
+                TerminalKey::PageDown => return self.scroll_view(-page),
+                TerminalKey::Insert => return self.paste(),
+                _ => {}
+            }
+        }
+        let modifiers = KeyModifiers {
+            control,
+            // Option types characters on macOS; it only modifies other keys.
+            alt: alt && !(alt_composes && matches!(key, TerminalKey::Text(_))),
+            shift,
+        };
+        let application_cursor = self.state.borrow().modes.application_cursor;
+        let bytes = encode_key(&key, modifiers, application_cursor);
+        self.send(&bytes);
+    }
+
+    /// Sends `bytes` to the shell, returning the view to the live screen.
+    fn send(&self, bytes: &[u8]) {
+        if bytes.is_empty() {
+            return;
+        }
+        let mut state = self.state.borrow_mut();
+        let scrolled_back = state.shown.scrolled_back;
+        let Some(session) = state.session.as_mut() else {
+            return;
+        };
+        if scrolled_back {
+            session.scroll_to_bottom();
+        }
+        if let Err(error) = session.write(bytes) {
+            tracing::warn!(%error, "could not send input to the terminal");
+        }
+    }
+
+    /// Pastes the clipboard text into the terminal.
+    pub(crate) fn paste(self: &Rc<Self>) {
+        let clipboard = Arc::clone(&self.services.clipboard);
+        let text = self.worker.run(move || clipboard.read_text());
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            match text.await {
+                Some(Ok(Some(text))) if !text.is_empty() => {
+                    let bracketed = this.state.borrow().modes.bracketed_paste;
+                    this.send(&encode_paste(&text, bracketed));
+                }
+                Some(Err(error)) => tracing::warn!(%error, "could not read the clipboard"),
+                _ => {}
+            }
+        }));
+    }
+
+    /// The terminal area changed size (see `TerminalBridge.resized`).
+    pub(crate) fn resized(&self, width: f32, height: f32, cell_width: f32, cell_height: f32) {
+        let Some(size) = TerminalSize::fit(width, height, cell_width, cell_height) else {
+            return;
+        };
+        let mut state = self.state.borrow_mut();
+        if state.size == size {
+            return;
+        }
+        state.size = size;
+        if let Some(session) = state.session.as_mut()
+            && let Err(error) = session.resize(size)
+        {
+            tracing::warn!(%error, "could not resize the terminal");
+        }
+    }
+
+    /// The wheel moved `rows` rows (positive: back into history). Pagers
+    /// and editors on the alternate screen get arrow keys instead.
+    pub(crate) fn scrolled(&self, rows: i32) {
+        let modes = self.state.borrow().modes;
+        if !modes.alternate_screen {
+            self.scroll_view(rows);
+            return;
+        }
+        if modes.mouse_reporting {
+            // The program expects mouse events, which are not supported.
+            return;
+        }
+        let key = if rows > 0 {
+            TerminalKey::Up
+        } else {
+            TerminalKey::Down
+        };
+        let bytes = encode_key(&key, KeyModifiers::default(), modes.application_cursor);
+        for _ in 0..rows.unsigned_abs().min(MAX_WHEEL_ARROWS) {
+            self.send(&bytes);
+        }
+    }
+
+    fn scroll_view(&self, rows: i32) {
+        if let Some(session) = self.state.borrow_mut().session.as_mut() {
+            session.scroll(rows);
+        }
+    }
+
+    /// The user picked a panel tab.
+    pub(crate) fn select_tab(&self, tab: TerminalTabView) {
+        self.state.borrow_mut().tab = tab;
+        if let Some(window) = self.window.upgrade() {
+            apply_terminal_autofocus(&window);
+            apply_terminal_tab(&window, tab);
+        }
+    }
+
+    /// Clears the active tab: the terminal screen and history, or the Git
+    /// output.
+    pub(crate) fn clear(&self) {
+        let tab = self.state.borrow().tab;
+        match tab {
+            TerminalTabView::Shell => {
+                if let Some(session) = self.state.borrow_mut().session.as_mut() {
+                    session.clear();
+                }
+            }
+            TerminalTabView::GitOutput => self.services.git_activity.clear(),
+        }
+    }
+
+    /// Ends the session (at shutdown).
+    pub(crate) fn finish(&self) {
+        let session = self.state.borrow_mut().session.take();
+        if let Some(mut session) = session {
+            session.terminate();
+        }
+    }
+
+    fn show_screen(&self, view: TerminalScreenViewModel) {
+        let previous = std::mem::take(&mut self.state.borrow_mut().shown);
+        if let Some(window) = self.window.upgrade() {
+            apply_terminal_screen(&window, &view, &previous);
+        }
+        self.state.borrow_mut().shown = view;
+    }
+
+    fn show_status(&self) {
+        let status = self.state.borrow().status.clone();
+        if let Some(window) = self.window.upgrade() {
+            apply_terminal_status(&window, &status);
+        }
+    }
+
+    fn show_header(&self) {
+        let repo_name = self
+            .state
+            .borrow()
+            .repository
+            .as_deref()
+            .map(repository_display_name)
+            .unwrap_or_default();
+        if let Some(window) = self.window.upgrade() {
+            apply_terminal_header(&window, &self.shell_name, &repo_name);
+        }
+    }
+}
+
+/// Slint key codes (`Key` namespace) the terminal understands.
+mod slint_keys {
+    pub const BACKSPACE: char = '\u{8}';
+    pub const TAB: char = '\u{9}';
+    pub const RETURN: char = '\u{a}';
+    pub const ESCAPE: char = '\u{1b}';
+    pub const BACKTAB: char = '\u{19}';
+    pub const DELETE: char = '\u{7f}';
+    pub const UP: char = '\u{F700}';
+    pub const DOWN: char = '\u{F701}';
+    pub const LEFT: char = '\u{F702}';
+    pub const RIGHT: char = '\u{F703}';
+    pub const F1: char = '\u{F704}';
+    pub const F12: char = '\u{F70F}';
+    pub const INSERT: char = '\u{F727}';
+    pub const HOME: char = '\u{F729}';
+    pub const END: char = '\u{F72B}';
+    pub const PAGE_UP: char = '\u{F72C}';
+    pub const PAGE_DOWN: char = '\u{F72D}';
+}
+
+/// The terminal key for Slint key text, or `None` for keys with no
+/// terminal meaning (modifiers alone, unsupported special keys).
+fn terminal_key(text: &str) -> Option<TerminalKey> {
+    use slint_keys::*;
+
+    let mut chars = text.chars();
+    let first = chars.next()?;
+    if chars.next().is_some() {
+        return Some(TerminalKey::Text(text.to_owned()));
+    }
+    let key = match first {
+        BACKSPACE => TerminalKey::Backspace,
+        TAB => TerminalKey::Tab,
+        RETURN | '\r' => TerminalKey::Enter,
+        ESCAPE => TerminalKey::Escape,
+        // Slint reports Shift+Tab as Backtab; the shift flag makes it ESC [ Z.
+        BACKTAB => TerminalKey::Tab,
+        DELETE => TerminalKey::Delete,
+        UP => TerminalKey::Up,
+        DOWN => TerminalKey::Down,
+        LEFT => TerminalKey::Left,
+        RIGHT => TerminalKey::Right,
+        INSERT => TerminalKey::Insert,
+        HOME => TerminalKey::Home,
+        END => TerminalKey::End,
+        PAGE_UP => TerminalKey::PageUp,
+        PAGE_DOWN => TerminalKey::PageDown,
+        F1..=F12 => {
+            let number = u32::from(first) - u32::from(F1) + 1;
+            TerminalKey::Function(u8::try_from(number).ok()?)
+        }
+        // Modifier keys alone (Shift, Control, Alt, AltGr, CapsLock, Meta…).
+        '\u{10}'..='\u{18}' => return None,
+        // Other special keys (F13+, Pause, Menu…).
+        '\u{F700}'..='\u{F8FF}' => return None,
+        _ => TerminalKey::Text(text.to_owned()),
+    };
+    Some(key)
+}
+
+/// Wakes one waiting future on the UI thread when any thread reports a
+/// change. Reports made before the future waits are not lost; several
+/// reports wake it once.
+#[derive(Clone, Default)]
+struct ChangeSignal {
+    inner: Arc<Mutex<SignalState>>,
+}
+
+#[derive(Default)]
+struct SignalState {
+    pending: bool,
+    waker: Option<Waker>,
+}
+
+impl ChangeSignal {
+    /// A function that reports a change (callable from any thread).
+    fn notifier(&self) -> TerminalChangeListener {
+        let inner = Arc::clone(&self.inner);
+        Arc::new(move || {
+            let waker = {
+                let mut state = inner.lock().unwrap_or_else(PoisonError::into_inner);
+                state.pending = true;
+                state.waker.take()
+            };
+            if let Some(waker) = waker {
+                waker.wake();
+            }
+        })
+    }
+
+    /// Resolves once a change was reported since the last time it resolved.
+    fn changed(&self) -> Changed {
+        Changed {
+            inner: Arc::clone(&self.inner),
+        }
+    }
+}
+
+struct Changed {
+    inner: Arc<Mutex<SignalState>>,
+}
+
+impl Future for Changed {
+    type Output = ();
+
+    fn poll(self: Pin<&mut Self>, context: &mut Context<'_>) -> Poll<()> {
+        let mut state = self.inner.lock().unwrap_or_else(PoisonError::into_inner);
+        if state.pending {
+            state.pending = false;
+            Poll::Ready(())
+        } else {
+            state.waker = Some(context.waker().clone());
+            Poll::Pending
+        }
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use std::sync::atomic::{AtomicUsize, Ordering};
+
+    use cherry_git_application::{
+        ClipboardError, GitActivityObserver, GitCommandRecord, TerminalLauncher,
+    };
+    use cherry_git_domain::{CellStyle, CursorPosition, StyledRun, TerminalRow};
+    use slint::{ComponentHandle, Model};
+
+    use super::*;
+    use crate::ui::{TerminalBridge, TerminalStatus as SlintStatus, TerminalTab as SlintTab};
+
+    /// What a fake session recorded, and the screen it reports.
+    #[derive(Default)]
+    struct SessionLog {
+        writes: Vec<Vec<u8>>,
+        sizes: Vec<TerminalSize>,
+        scrolls: Vec<i32>,
+        to_bottom: usize,
+        clears: usize,
+        terminated: bool,
+        screen: TerminalScreen,
+    }
+
+    struct FakeSession(Arc<Mutex<SessionLog>>);
+
+    impl TerminalSession for FakeSession {
+        fn write(&mut self, bytes: &[u8]) -> Result<(), TerminalError> {
+            self.0.lock().unwrap().writes.push(bytes.to_vec());
+            Ok(())
+        }
+        fn resize(&mut self, size: TerminalSize) -> Result<(), TerminalError> {
+            self.0.lock().unwrap().sizes.push(size);
+            Ok(())
+        }
+        fn scroll(&mut self, rows: i32) {
+            self.0.lock().unwrap().scrolls.push(rows);
+        }
+        fn scroll_to_bottom(&mut self) {
+            self.0.lock().unwrap().to_bottom += 1;
+        }
+        fn clear(&mut self) {
+            self.0.lock().unwrap().clears += 1;
+        }
+        fn screen(&self) -> TerminalScreen {
+            self.0.lock().unwrap().screen.clone()
+        }
+        fn terminate(&mut self) {
+            self.0.lock().unwrap().terminated = true;
+        }
+    }
+
+    /// Launches fake sessions; keeps their logs and change listeners.
+    #[derive(Default)]
+    struct FakeLauncher {
+        launched: Mutex<Vec<(TerminalLaunch, Arc<Mutex<SessionLog>>)>>,
+        listeners: Mutex<Vec<TerminalChangeListener>>,
+        fail: Mutex<bool>,
+    }
+
+    impl FakeLauncher {
+        fn session(&self, index: usize) -> Arc<Mutex<SessionLog>> {
+            Arc::clone(&self.launched.lock().unwrap()[index].1)
+        }
+        fn count(&self) -> usize {
+            self.launched.lock().unwrap().len()
+        }
+        fn notify(&self) {
+            let listeners = self.listeners.lock().unwrap().clone();
+            for listener in listeners {
+                listener();
+            }
+        }
+    }
+
+    impl TerminalLauncher for FakeLauncher {
+        fn shell_name(&self) -> String {
+            "zsh".into()
+        }
+        fn launch(
+            &self,
+            launch: &TerminalLaunch,
+            on_change: TerminalChangeListener,
+        ) -> Result<Box<dyn TerminalSession>, TerminalError> {
+            if *self.fail.lock().unwrap() {
+                return Err(TerminalError::Spawn("no pty".into()));
+            }
+            let log = Arc::new(Mutex::new(SessionLog::default()));
+            self.launched
+                .lock()
+                .unwrap()
+                .push((launch.clone(), Arc::clone(&log)));
+            self.listeners.lock().unwrap().push(on_change);
+            Ok(Box::new(FakeSession(log)))
+        }
+    }
+
+    struct FakeClipboard(Result<Option<String>, String>);
+
+    impl Clipboard for FakeClipboard {
+        fn read_text(&self) -> Result<Option<String>, ClipboardError> {
+            self.0.clone().map_err(ClipboardError)
+        }
+    }
+
+    type LocalFuture = Pin<Box<dyn Future<Output = ()>>>;
+
+    /// Polls futures when spawned and again on `pump`, keeping pending ones.
+    #[derive(Clone, Default)]
+    struct PollingSpawner(Rc<RefCell<Vec<LocalFuture>>>);
+
+    impl PollingSpawner {
+        fn spawner(&self) -> LocalSpawner {
+            let this = self.clone();
+            Rc::new(move |future| {
+                this.0.borrow_mut().push(future);
+                this.pump();
+            })
+        }
+
+        fn pump(&self) {
+            let futures = std::mem::take(&mut *self.0.borrow_mut());
+            let mut context = Context::from_waker(Waker::noop());
+            for mut future in futures {
+                if future.as_mut().poll(&mut context).is_pending() {
+                    self.0.borrow_mut().push(future);
+                }
+            }
+        }
+    }
+
+    struct Fixture {
+        window: MainWindow,
+        launcher: Arc<FakeLauncher>,
+        feed: Arc<GitActivityFeed>,
+        spawner: PollingSpawner,
+        controller: Rc<TerminalController>,
+        repository: tempfile::TempDir,
+    }
+
+    fn fixture_with_clipboard(clipboard: Result<Option<String>, String>) -> Fixture {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let launcher = Arc::new(FakeLauncher::default());
+        let feed = Arc::new(GitActivityFeed::default());
+        let spawner = PollingSpawner::default();
+        let controller = TerminalController::new(
+            window.as_weak(),
+            TerminalServices {
+                open_terminal: OpenTerminal::new(launcher.clone()),
+                clipboard: Arc::new(FakeClipboard(clipboard)),
+                git_activity: Arc::clone(&feed),
+            },
+            Rc::new(RepositoryWorker::inline()),
+            spawner.spawner(),
+        );
+        Fixture {
+            window,
+            launcher,
+            feed,
+            spawner,
+            controller,
+            repository: tempfile::tempdir().unwrap(),
+        }
+    }
+
+    fn fixture() -> Fixture {
+        fixture_with_clipboard(Ok(None))
+    }
+
+    impl Fixture {
+        fn bridge(&self) -> TerminalBridge<'_> {
+            self.window.global::<TerminalBridge>()
+        }
+
+        /// Opens the panel on the fixture repository.
+        fn running(&self) -> Arc<Mutex<SessionLog>> {
+            self.controller.set_repository(Some(self.repository.path()));
+            self.controller.set_panel_open(true, true);
+            self.launcher.session(self.launcher.count() - 1)
+        }
+
+        fn key(&self, text: &str) {
+            self.controller
+                .key_pressed(text, false, false, false, false);
+        }
+
+        /// Reports a change from the "session" and lets the UI react.
+        fn changed(&self) {
+            self.launcher.notify();
+            self.spawner.pump();
+        }
+    }
+
+    fn screen_with(text: &str) -> TerminalScreen {
+        TerminalScreen {
+            rows: vec![TerminalRow {
+                runs: vec![StyledRun {
+                    column: 0,
+                    width: u16::try_from(text.len()).unwrap(),
+                    text: text.into(),
+                    style: CellStyle::default(),
+                }],
+            }],
+            cursor: Some(CursorPosition { row: 0, column: 1 }),
+            ..TerminalScreen::default()
+        }
+    }
+
+    #[test]
+    fn session_starts_in_the_repository_when_the_panel_is_open() {
+        let fixture = fixture();
+        assert_eq!(fixture.bridge().get_shell(), "zsh");
+        fixture.controller.set_panel_open(true, false);
+        assert_eq!(fixture.launcher.count(), 0, "no repository yet");
+        assert!(!fixture.bridge().get_autofocus(), "not opened by the user");
+
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        assert_eq!(fixture.launcher.count(), 1);
+        let launched = fixture.launcher.launched.lock().unwrap()[0].0.clone();
+        assert_eq!(launched.working_directory, fixture.repository.path());
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Running);
+        assert_eq!(
+            fixture.bridge().get_repo_name(),
+            repository_display_name(fixture.repository.path())
+        );
+        // The same repository again changes nothing.
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        fixture.controller.set_panel_open(true, true);
+        assert_eq!(fixture.launcher.count(), 1);
+        assert!(fixture.bridge().get_autofocus());
+    }
+
+    #[test]
+    fn closed_panel_starts_no_session_until_opened() {
+        let fixture = fixture();
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        assert_eq!(fixture.launcher.count(), 0);
+        fixture.controller.set_panel_open(false, true);
+        assert_eq!(fixture.launcher.count(), 0);
+        fixture.controller.set_panel_open(true, true);
+        assert_eq!(fixture.launcher.count(), 1);
+    }
+
+    #[test]
+    fn switching_repository_ends_the_old_session_and_starts_a_new_one() {
+        let fixture = fixture();
+        let first = fixture.running();
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        assert!(first.lock().unwrap().terminated);
+        assert_eq!(fixture.launcher.count(), 2);
+        let launched = fixture.launcher.launched.lock().unwrap()[1].0.clone();
+        assert_eq!(launched.working_directory, other.path());
+
+        fixture.controller.set_repository(None);
+        assert!(fixture.launcher.session(1).lock().unwrap().terminated);
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+        assert_eq!(fixture.bridge().get_repo_name(), "");
+    }
+
+    #[test]
+    fn missing_repository_directory_shows_the_failure_and_enter_retries() {
+        let fixture = fixture();
+        let missing = fixture.repository.path().join("gone");
+        fixture.controller.set_repository(Some(&missing));
+        fixture.controller.set_panel_open(true, true);
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Failed);
+        assert!(fixture.bridge().get_error_detail().contains("gone"));
+        std::fs::create_dir(&missing).unwrap();
+        fixture.key("x");
+        assert_eq!(fixture.launcher.count(), 0, "only Enter retries");
+        fixture.key("\n");
+        assert_eq!(fixture.launcher.count(), 1);
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Running);
+    }
+
+    #[test]
+    fn launch_errors_are_shown() {
+        let fixture = fixture();
+        *fixture.launcher.fail.lock().unwrap() = true;
+        fixture.running_without_session();
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Failed);
+        assert!(fixture.bridge().get_error_detail().contains("no pty"));
+    }
+
+    impl Fixture {
+        fn running_without_session(&self) {
+            self.controller.set_repository(Some(self.repository.path()));
+            self.controller.set_panel_open(true, true);
+        }
+    }
+
+    #[test]
+    fn output_changes_update_the_screen_and_exit_allows_restart() {
+        let fixture = fixture();
+        let session = fixture.running();
+        session.lock().unwrap().screen = screen_with("hello");
+        fixture.changed();
+        let rows = fixture.bridge().get_rows();
+        assert_eq!(rows.row_count(), 1);
+        assert_eq!(
+            rows.row_data(0).unwrap().runs.row_data(0).unwrap().text,
+            "hello"
+        );
+        assert!(fixture.bridge().get_cursor_visible());
+        assert_eq!(fixture.bridge().get_cursor_text(), "e");
+
+        session.lock().unwrap().screen.exit_code = Some(2);
+        fixture.changed();
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Exited);
+        assert_eq!(fixture.bridge().get_exit_code(), 2);
+        fixture.key("a");
+        assert!(
+            session.lock().unwrap().writes.is_empty(),
+            "exited: no input"
+        );
+        fixture.key("\n");
+        assert!(session.lock().unwrap().terminated);
+        assert_eq!(fixture.launcher.count(), 2);
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Running);
+    }
+
+    #[test]
+    fn keys_are_encoded_for_the_shell() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.key("l");
+        fixture.key("\n");
+        fixture
+            .controller
+            .key_pressed("c", true, false, false, false);
+        fixture.key("\u{F700}");
+        // Option composes text on macOS but still modifies special keys.
+        fixture
+            .controller
+            .key_pressed("ƒ", false, true, false, true);
+        fixture
+            .controller
+            .key_pressed("\u{F702}", false, true, false, true);
+        fixture
+            .controller
+            .key_pressed("b", false, true, false, false);
+        // Modifier keys alone send nothing.
+        fixture.key("\u{10}");
+        fixture.key("");
+        let writes = session.lock().unwrap().writes.clone();
+        assert_eq!(
+            writes,
+            [
+                b"l".to_vec(),
+                b"\r".to_vec(),
+                vec![3],
+                b"\x1b[A".to_vec(),
+                "ƒ".as_bytes().to_vec(),
+                b"\x1b[1;3D".to_vec(),
+                b"\x1bb".to_vec(),
+            ]
+        );
+    }
+
+    #[test]
+    fn application_cursor_mode_changes_arrow_keys() {
+        let fixture = fixture();
+        let session = fixture.running();
+        session.lock().unwrap().screen.application_cursor = true;
+        fixture.changed();
+        fixture.key("\u{F700}");
+        assert_eq!(session.lock().unwrap().writes, [b"\x1bOA".to_vec()]);
+    }
+
+    #[test]
+    fn typing_while_scrolled_back_returns_to_the_live_screen() {
+        let fixture = fixture();
+        let session = fixture.running();
+        session.lock().unwrap().screen.scrollback_offset = 3;
+        fixture.changed();
+        fixture.key("a");
+        assert_eq!(session.lock().unwrap().to_bottom, 1);
+    }
+
+    #[test]
+    fn shift_page_keys_scroll_history() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.controller.resized(800.0, 190.0, 8.0, 19.0);
+        fixture
+            .controller
+            .key_pressed("\u{F72C}", false, false, true, false);
+        fixture
+            .controller
+            .key_pressed("\u{F72D}", false, false, true, false);
+        assert_eq!(session.lock().unwrap().scrolls, [9, -9]);
+        assert!(session.lock().unwrap().writes.is_empty());
+    }
+
+    #[test]
+    fn wheel_scrolls_history_or_sends_arrows_to_full_screen_programs() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.controller.scrolled(3);
+        assert_eq!(session.lock().unwrap().scrolls, [3]);
+
+        session.lock().unwrap().screen.alternate_screen = true;
+        fixture.changed();
+        fixture.controller.scrolled(2);
+        fixture.controller.scrolled(-1);
+        fixture.controller.scrolled(50);
+        let writes = session.lock().unwrap().writes.clone();
+        assert_eq!(writes.len(), 2 + 1 + 10);
+        assert_eq!(writes[0], b"\x1b[A");
+        assert_eq!(writes[2], b"\x1b[B");
+
+        session.lock().unwrap().screen.mouse_reporting = true;
+        fixture.changed();
+        fixture.controller.scrolled(2);
+        assert_eq!(session.lock().unwrap().writes.len(), 13);
+        assert_eq!(session.lock().unwrap().scrolls, [3]);
+    }
+
+    #[test]
+    fn resizing_fits_the_grid_and_skips_unchanged_sizes() {
+        let fixture = fixture();
+        fixture.controller.resized(808.0, 199.0, 8.0, 19.0);
+        let session = fixture.running();
+        // The session is sized when it starts.
+        assert_eq!(session.lock().unwrap().sizes, [TerminalSize::new(10, 101)]);
+        fixture.controller.resized(808.0, 199.0, 8.0, 19.0);
+        fixture.controller.resized(800.0, 100.0, 0.0, 19.0);
+        fixture.controller.resized(400.0, 100.0, 8.0, 20.0);
+        assert_eq!(
+            session.lock().unwrap().sizes,
+            [TerminalSize::new(10, 101), TerminalSize::new(5, 50)]
+        );
+    }
+
+    #[test]
+    fn paste_sends_clipboard_text_bracketed_when_asked() {
+        let fixture = fixture_with_clipboard(Ok(Some("ls\n".into())));
+        let session = fixture.running();
+        fixture.controller.paste();
+        session.lock().unwrap().screen.bracketed_paste = true;
+        fixture.changed();
+        // Shift+Insert pastes too.
+        fixture
+            .controller
+            .key_pressed("\u{F727}", false, false, true, false);
+        assert_eq!(
+            session.lock().unwrap().writes,
+            [b"ls\r".to_vec(), b"\x1b[200~ls\r\x1b[201~".to_vec()]
+        );
+    }
+
+    fn assert_paste_sends_nothing(clipboard: Result<Option<String>, String>) {
+        let fixture = fixture_with_clipboard(clipboard);
+        let session = fixture.running();
+        fixture.controller.paste();
+        assert!(session.lock().unwrap().writes.is_empty());
+    }
+
+    #[test]
+    fn empty_clipboard_sends_nothing() {
+        assert_paste_sends_nothing(Ok(None));
+    }
+
+    #[test]
+    fn empty_clipboard_text_sends_nothing() {
+        assert_paste_sends_nothing(Ok(Some(String::new())));
+    }
+
+    #[test]
+    fn unreadable_clipboard_sends_nothing() {
+        assert_paste_sends_nothing(Err("denied".to_owned()));
+    }
+
+    #[test]
+    fn clear_and_tabs() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.controller.clear();
+        assert_eq!(session.lock().unwrap().clears, 1);
+
+        fixture.feed.record(GitCommandRecord {
+            arguments: vec!["status".into()],
+            exit_code: Some(0),
+            duration: std::time::Duration::ZERO,
+            error_output: String::new(),
+        });
+        fixture.spawner.pump();
+        assert_eq!(fixture.bridge().get_git_lines().row_count(), 1);
+
+        fixture.controller.select_tab(TerminalTabView::GitOutput);
+        assert_eq!(fixture.bridge().get_active_tab(), SlintTab::GitOutput);
+        fixture.controller.clear();
+        fixture.spawner.pump();
+        assert_eq!(fixture.bridge().get_git_lines().row_count(), 0);
+        assert_eq!(session.lock().unwrap().clears, 1);
+    }
+
+    #[test]
+    fn finish_terminates_the_session() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.controller.finish();
+        assert!(session.lock().unwrap().terminated);
+        fixture.controller.finish();
+        // Without a session, input and refreshes do nothing.
+        fixture.controller.refresh();
+        fixture.controller.scrolled(1);
+        fixture.controller.clear();
+    }
+
+    #[test]
+    fn stale_start_results_are_discarded() {
+        let fixture = fixture();
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        fixture.controller.state.borrow_mut().panel_open = true;
+        // A start result for an older generation ends its session.
+        let log = Arc::new(Mutex::new(SessionLog::default()));
+        fixture
+            .controller
+            .finish_start(0, Some(Ok(Box::new(FakeSession(Arc::clone(&log))))));
+        assert!(log.lock().unwrap().terminated);
+        fixture.controller.finish_start(0, None);
+        fixture
+            .controller
+            .finish_start(0, Some(Err(TerminalError::Spawn("x".into()))));
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+        // A start that did not finish leaves the terminal idle.
+        let generation = fixture.controller.state.borrow().generation;
+        fixture.controller.finish_start(generation, None);
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    }
+
+    #[test]
+    fn controller_stops_listening_once_dropped() {
+        let fixture = fixture();
+        let session = fixture.running();
+        let Fixture {
+            controller,
+            launcher,
+            spawner,
+            ..
+        } = fixture;
+        drop(controller);
+        launcher.notify();
+        spawner.pump();
+        assert!(spawner.0.borrow().is_empty(), "listener future ended");
+        drop(session);
+    }
+
+    #[test]
+    fn slint_key_codes_map_to_terminal_keys() {
+        use slint::platform::Key;
+        let code = |key: Key| String::from(char::from(key));
+        assert_eq!(
+            terminal_key(&code(Key::Backspace)),
+            Some(TerminalKey::Backspace)
+        );
+        assert_eq!(terminal_key(&code(Key::Tab)), Some(TerminalKey::Tab));
+        assert_eq!(terminal_key(&code(Key::Backtab)), Some(TerminalKey::Tab));
+        assert_eq!(terminal_key(&code(Key::Return)), Some(TerminalKey::Enter));
+        assert_eq!(terminal_key("\r"), Some(TerminalKey::Enter));
+        assert_eq!(terminal_key(&code(Key::Escape)), Some(TerminalKey::Escape));
+        assert_eq!(terminal_key(&code(Key::Delete)), Some(TerminalKey::Delete));
+        assert_eq!(terminal_key(&code(Key::UpArrow)), Some(TerminalKey::Up));
+        assert_eq!(terminal_key(&code(Key::DownArrow)), Some(TerminalKey::Down));
+        assert_eq!(terminal_key(&code(Key::LeftArrow)), Some(TerminalKey::Left));
+        assert_eq!(
+            terminal_key(&code(Key::RightArrow)),
+            Some(TerminalKey::Right)
+        );
+        assert_eq!(terminal_key(&code(Key::Insert)), Some(TerminalKey::Insert));
+        assert_eq!(terminal_key(&code(Key::Home)), Some(TerminalKey::Home));
+        assert_eq!(terminal_key(&code(Key::End)), Some(TerminalKey::End));
+        assert_eq!(terminal_key(&code(Key::PageUp)), Some(TerminalKey::PageUp));
+        assert_eq!(
+            terminal_key(&code(Key::PageDown)),
+            Some(TerminalKey::PageDown)
+        );
+        assert_eq!(terminal_key(&code(Key::F1)), Some(TerminalKey::Function(1)));
+        assert_eq!(
+            terminal_key(&code(Key::F12)),
+            Some(TerminalKey::Function(12))
+        );
+        assert_eq!(terminal_key(&code(Key::F13)), None);
+        assert_eq!(terminal_key(&code(Key::Shift)), None);
+        assert_eq!(terminal_key(&code(Key::MetaR)), None);
+        assert_eq!(
+            terminal_key(&code(Key::Space)),
+            Some(TerminalKey::Text(" ".into()))
+        );
+        assert_eq!(terminal_key("ab"), Some(TerminalKey::Text("ab".into())));
+        assert_eq!(terminal_key(""), None);
+    }
+
+    #[test]
+    fn change_signal_wakes_once_for_several_reports() {
+        let signal = ChangeSignal::default();
+        let notify = signal.notifier();
+        let woken = Arc::new(AtomicUsize::new(0));
+        struct CountingWaker(Arc<AtomicUsize>);
+        impl std::task::Wake for CountingWaker {
+            fn wake(self: Arc<Self>) {
+                self.0.fetch_add(1, Ordering::SeqCst);
+            }
+        }
+        let waker = Waker::from(Arc::new(CountingWaker(Arc::clone(&woken))));
+        let mut context = Context::from_waker(&waker);
+        let mut changed = std::pin::pin!(signal.changed());
+        assert!(changed.as_mut().poll(&mut context).is_pending());
+        notify();
+        notify();
+        assert_eq!(woken.load(Ordering::SeqCst), 1);
+        assert!(changed.as_mut().poll(&mut context).is_ready());
+        // A report made before waiting is kept.
+        notify();
+        assert!(
+            std::pin::pin!(signal.changed())
+                .poll(&mut context)
+                .is_ready()
+        );
+    }
+}

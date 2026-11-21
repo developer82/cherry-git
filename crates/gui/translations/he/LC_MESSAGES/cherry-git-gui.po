@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-21 16:45+0000\n"
+"POT-Creation-Date: 2026-11-21 18:17+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,40 +11,50 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:150
+#: ui/app.slint:152
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/bottom_panel.slint:91
+#: ui/components/bottom_panel.slint:62
+msgctxt "GitOutputView"
+msgid "Git output"
+msgstr "פלט Git"
+
+#: ui/components/bottom_panel.slint:65
+msgctxt "GitOutputView"
+msgid "No git commands yet."
+msgstr "עדיין אין פקודות git."
+
+#: ui/components/bottom_panel.slint:126
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "לוח מסוף"
 
-#: ui/components/bottom_panel.slint:119
+#: ui/components/bottom_panel.slint:155
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "פלט Git"
 
-#: ui/components/bottom_panel.slint:126
+#: ui/components/bottom_panel.slint:164
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "מסוף חדש"
 
-#: ui/components/bottom_panel.slint:138
+#: ui/components/bottom_panel.slint:177
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "ניקוי המסוף"
 
-#: ui/components/bottom_panel.slint:147
+#: ui/components/bottom_panel.slint:177
+msgctxt "BottomPanel"
+msgid "Clear Git output"
+msgstr "ניקוי פלט Git"
+
+#: ui/components/bottom_panel.slint:187
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "סגירת המסוף"
-
-#: ui/components/bottom_panel.slint:204
-msgctxt "BottomPanel"
-msgid "type a git command — try “git status”"
-msgstr "הקלידו פקודת git — נסו “git status”"
 
 #: ui/components/branch_selector.slint:28
 msgctxt "BranchSelector"
@@ -446,6 +456,26 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "{} לפני, {} מאחור"
 
+#: ui/components/terminal_view.slint:22
+msgctxt "TerminalView"
+msgid "Starting shell…"
+msgstr "מפעיל את המעטפת…"
+
+#: ui/components/terminal_view.slint:24
+msgctxt "TerminalView"
+msgid "Process exited with code {0}. Press Enter to restart."
+msgstr "התהליך הסתיים עם הקוד {0}. יש ללחוץ Enter כדי להפעיל מחדש."
+
+#: ui/components/terminal_view.slint:26
+msgctxt "TerminalView"
+msgid "Could not start the shell: {0}. Press Enter to try again."
+msgstr "לא ניתן להפעיל את המעטפת: {0}. יש ללחוץ Enter כדי לנסות שוב."
+
+#: ui/components/terminal_view.slint:55
+msgctxt "TerminalView"
+msgid "Terminal screen"
+msgstr "מסך המסוף"
+
 #: ui/components/title_bar.slint:81
 msgctxt "TitleBar"
 msgid "File"
@@ -766,7 +796,9 @@ msgctxt "SettingsDialog"
 msgid ""
 "Looks up commit authors' photos online by email address (GitHub, GitLab, "
 "Gravatar, Libravatar, and website icons). Off shows initials only."
-msgstr "מחפש באינטרנט תמונות של מחברי ה-commits לפי כתובת הדוא״ל (GitHub, GitLab, Gravatar, Libravatar וסמלי אתרים). כשהאפשרות כבויה מוצגים ראשי תיבות בלבד."
+msgstr ""
+"מחפש באינטרנט תמונות של מחברי ה-commits לפי כתובת הדוא״ל (GitHub, GitLab, "
+"Gravatar, Libravatar וסמלי אתרים). כשהאפשרות כבויה מוצגים ראשי תיבות בלבד."
 
 #: ui/dialogs/settings_dialog.slint:378
 msgctxt "SettingsDialog"
@@ -788,7 +820,8 @@ msgctxt "SettingsDialog"
 msgid ""
 "Everything Cherry Git keeps in its cache folder. It is downloaded again when "
 "needed."
-msgstr "כל מה ש-Cherry Git שומר בתיקיית המטמון שלו. הנתונים יורדו שוב בעת הצורך."
+msgstr ""
+"כל מה ש-Cherry Git שומר בתיקיית המטמון שלו. הנתונים יורדו שוב בעת הצורך."
 
 #: ui/dialogs/settings_dialog.slint:397
 msgctxt "SettingsDialog"
@@ -857,17 +890,17 @@ msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "שינוי גודל עמודת הקומיט"
 
-#: ui/screens/main_screen.slint:53
+#: ui/screens/main_screen.slint:51
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:182
+#: ui/screens/main_screen.slint:178
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:198
+#: ui/screens/main_screen.slint:194
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"

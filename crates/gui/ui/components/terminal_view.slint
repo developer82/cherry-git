@@ -1,0 +1,223 @@
+import { Theme } from "../themes/theme.slint";
+import { TerminalColorData, TerminalColorKind, TerminalStatus } from "../models.slint";
+import { TerminalBridge } from "terminal_bridge.slint";
+
+// Interactive terminal: draws the session's character grid from
+// `TerminalBridge` and forwards keys, paste, wheel, and size changes to it.
+//
+// Terminal content is never mirrored: cells are placed at absolute
+// left-to-right positions in every language.
+export component TerminalView inherits Rectangle {
+    // Size of one character cell, measured from the monospace font.
+    out property <length> cell-width: measure.preferred-width / 10;
+    out property <length> cell-height: measure.preferred-height;
+    out property <bool> has-focus: keys.has-focus;
+
+    // Cursor blink phase (true: shown); restarts on every key press.
+    private property <bool> blink-on: true;
+    // Wheel movement not yet turned into whole rows.
+    private property <length> pending-scroll;
+
+    private property <string> status-text:
+        TerminalBridge.status == TerminalStatus.starting ? @tr("Starting shell…")
+        : TerminalBridge.status == TerminalStatus.exited
+            ? @tr("Process exited with code {0}. Press Enter to restart.", TerminalBridge.exit-code)
+        : TerminalBridge.status == TerminalStatus.failed
+            ? @tr("Could not start the shell: {0}. Press Enter to try again.", TerminalBridge.error-detail)
+        : "";
+
+    // The theme color for `data`, or its exact color.
+    pure function resolve(data: TerminalColorData) -> color {
+        if data.kind == TerminalColorKind.default-foreground {
+            return Theme.terminal-fg;
+        }
+        if data.kind == TerminalColorKind.default-background {
+            return Theme.terminal-bg;
+        }
+        if data.kind == TerminalColorKind.ansi {
+            return Theme.terminal-ansi[data.index];
+        }
+        return data.rgb;
+    }
+
+    function report-size() {
+        TerminalBridge.resized(grid.width, grid.height, root.cell-width, root.cell-height);
+    }
+
+    // Takes keyboard focus.
+    public function focus-terminal() {
+        keys.focus();
+    }
+
+    background: Theme.terminal-bg;
+    clip: true;
+    accessible-role: text;
+    accessible-label: @tr("Terminal screen");
+
+    init => {
+        root.report-size();
+        if TerminalBridge.autofocus {
+            keys.focus();
+        }
+    }
+    changed width => { root.report-size(); }
+    changed height => { root.report-size(); }
+    changed cell-width => { root.report-size(); }
+    changed cell-height => { root.report-size(); }
+
+    // Measures the cell size (ten glyphs, for sub-pixel precision).
+    measure := Text {
+        visible: false;
+        text: "MMMMMMMMMM";
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-terminal;
+        accessible-role: none;
+    }
+
+    grid := Rectangle {
+        x: 10px;
+        y: 6px;
+        width: max(0px, parent.width - 20px);
+        height: max(0px, parent.height - 12px - (root.status-text != "" ? root.cell-height : 0px));
+
+        for row[index] in TerminalBridge.rows: Rectangle {
+            x: 0px;
+            y: index * root.cell-height;
+            width: parent.width;
+            height: root.cell-height;
+
+            for run in row.runs: Rectangle {
+                x: run.column * root.cell-width;
+                y: 0px;
+                width: run.width * root.cell-width;
+                height: parent.height;
+                background: run.has-background ? root.resolve(run.background) : transparent;
+
+                run-text := Text {
+                    x: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    text: run.text;
+                    color: root.resolve(run.foreground);
+                    opacity: run.dim ? Theme.terminal-dim-opacity : 1;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-terminal;
+                    font-weight: run.bold ? 700 : 400;
+                    font-italic: run.italic;
+                    vertical-alignment: center;
+                    wrap: no-wrap;
+                    accessible-role: none;
+                }
+                if run.underline: Rectangle {
+                    y: parent.height - 2px;
+                    height: 1px;
+                    background: root.resolve(run.foreground);
+                }
+            }
+        }
+
+        // Block cursor while focused (blinking), outline otherwise.
+        if TerminalBridge.cursor-visible: Rectangle {
+            x: TerminalBridge.cursor-column * root.cell-width;
+            y: TerminalBridge.cursor-row * root.cell-height;
+            width: root.cell-width;
+            height: root.cell-height;
+            border-width: root.has-focus ? 0px : 1px;
+            border-color: Theme.terminal-cursor;
+            background: root.has-focus ? Theme.terminal-cursor : transparent;
+            opacity: root.has-focus && !root.blink-on ? 0 : 1;
+            animate opacity { duration: Theme.terminal-cursor-fade-duration; easing: ease-in-out; }
+
+            if root.has-focus: Text {
+                width: parent.width;
+                height: parent.height;
+                text: TerminalBridge.cursor-text;
+                color: Theme.terminal-bg;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-terminal;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+    }
+
+    blink := Timer {
+        interval: Theme.terminal-cursor-blink-interval;
+        running: root.has-focus && TerminalBridge.cursor-visible;
+        triggered => { root.blink-on = !root.blink-on; }
+    }
+
+    // Session status (starting, exited, failed) under the grid.
+    if root.status-text != "": Text {
+        x: 10px;
+        y: parent.height - 6px - self.height;
+        width: parent.width - 20px;
+        height: root.cell-height;
+        text: root.status-text;
+        color: TerminalBridge.status == TerminalStatus.failed ? Theme.red : Theme.fg3;
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-terminal;
+        vertical-alignment: center;
+        overflow: elide;
+    }
+
+    pointer := TouchArea {
+        mouse-cursor: text;
+        clicked => { keys.focus(); }
+        scroll-event(event) => {
+            if root.cell-height <= 0px {
+                return reject;
+            }
+            root.pending-scroll += event.delta-y;
+            // Whole rows only, towards zero; the rest waits for more movement.
+            let rows = root.pending-scroll / root.cell-height;
+            let whole = rows >= 0 ? floor(rows) : ceil(rows);
+            if whole != 0 {
+                root.pending-scroll -= whole * root.cell-height;
+                TerminalBridge.scrolled(whole);
+            }
+            accept
+        }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            root.blink-on = true;
+            blink.restart();
+            if Platform.os == OperatingSystemType.macos {
+                // Slint reports Command as `control` and Control as `meta`.
+                if event.modifiers.control {
+                    if event.text == "v" || event.text == "V" {
+                        TerminalBridge.paste();
+                        return accept;
+                    }
+                    // Other Command shortcuts belong to the app and the OS.
+                    return reject;
+                }
+                TerminalBridge.key-pressed(event.text, event.modifiers.meta, event.modifiers.alt,
+                    event.modifiers.shift, true);
+                return accept;
+            }
+            if event.modifiers.control && event.modifiers.shift {
+                if event.text == "v" || event.text == "V" {
+                    TerminalBridge.paste();
+                    return accept;
+                }
+                // Ctrl+Shift+C (copy) is left to the app.
+                if event.text == "c" || event.text == "C" {
+                    return reject;
+                }
+            }
+            TerminalBridge.key-pressed(event.text, event.modifiers.control, event.modifiers.alt,
+                event.modifiers.shift, false);
+            accept
+        }
+    }
+
+    // Focus ring.
+    Rectangle {
+        border-width: root.has-focus ? 1px : 0px;
+        border-color: Theme.acc-line;
+        animate border-width { duration: Theme.hover-duration; easing: ease-in-out; }
+    }
+}

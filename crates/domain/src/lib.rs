@@ -26,8 +26,13 @@ pub use services::avatar::{
     normalize_email,
 };
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
+pub use services::terminal_input::{KeyModifiers, TerminalKey, encode_key, encode_paste};
 pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::startup_view::StartupView;
+pub use value_objects::terminal_screen::{
+    CellStyle, CursorPosition, StyledRun, TerminalColor, TerminalRow, TerminalScreen,
+};
+pub use value_objects::terminal_size::TerminalSize;
 pub use value_objects::theme_preference::ThemePreference;

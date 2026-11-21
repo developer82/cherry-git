@@ -9,7 +9,9 @@ mod runner;
 
 use std::path::{Path, PathBuf};
 
-use cherry_git_application::{GitError, GitRepository};
+use std::sync::Arc;
+
+use cherry_git_application::{GitActivityObserver, GitError, GitRepository};
 use cherry_git_domain::{
     ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, RepositorySnapshot, Submodule,
 };
@@ -43,6 +45,14 @@ impl GitCli {
         Self {
             runner: GitRunner::new(program.into()),
         }
+    }
+
+    /// Reports every git command this adapter runs to `observer` (for the
+    /// Git output view).
+    #[must_use]
+    pub fn with_activity(mut self, observer: Arc<dyn GitActivityObserver>) -> Self {
+        self.runner.set_activity_observer(observer);
+        self
     }
 
     fn text(&self, root: &Path, args: &[&str]) -> Result<String, GitError> {

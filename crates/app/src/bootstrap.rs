@@ -5,14 +5,15 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    ClearCache, CurrentDayPeriod, GitRepository, LoadCacheUsage, LoadChangeDetails, LoadFileDiff,
-    LoadRecentBranches, LoadRecentRepositories, LoadSettings, LoadUserDisplayName, OpenRepository,
-    RecentRepositoriesStore, ResolveAvatar, SaveSettings, SettingsStore, WallClock,
+    ClearCache, CurrentDayPeriod, GitActivityFeed, GitRepository, LoadCacheUsage,
+    LoadChangeDetails, LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadSettings,
+    LoadUserDisplayName, OpenRepository, OpenTerminal, RecentRepositoriesStore, ResolveAvatar,
+    SaveSettings, SettingsStore, WallClock,
 };
 use cherry_git_domain::{RecentRepositories, UserSettings};
 use cherry_git_gui::{
     ActivationSource, GreetingServices, GuiServices, RepositoryServices, StorageServices,
-    WindowFrame,
+    TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, recent_repositories_file_path, settings_file_path,
@@ -20,8 +21,9 @@ use cherry_git_infrastructure::filesystem::{
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
     AppCacheDirectory, GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
-    RfdFolderPicker, SystemLocalClock, SystemUserIdentity, SystemWallClock,
-    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
+    PtyTerminalLauncher, RfdFolderPicker, SystemClipboard, SystemLocalClock, SystemUserIdentity,
+    SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient,
+    avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -48,6 +50,8 @@ pub struct Services {
     pub resolve_avatar: ResolveAvatar,
     /// Cache size and clearing use cases.
     pub storage: StorageServices,
+    /// Terminal sessions, clipboard, and the Git output feed.
+    pub terminal: TerminalServices,
 }
 
 impl Services {
@@ -62,6 +66,7 @@ impl Services {
             greeting: self.greeting,
             resolve_avatar: self.resolve_avatar,
             storage: self.storage,
+            terminal: self.terminal,
         }
     }
 }
@@ -71,16 +76,19 @@ impl Services {
 pub fn build_services() -> Services {
     let settings_store = settings_store(settings_file_path());
     let recent_store = recent_repositories_store(recent_repositories_file_path());
-    let git: Arc<dyn GitRepository> = Arc::new(GitCli::new());
+    let git_activity = Arc::new(GitActivityFeed::default());
+    let git_cli = || GitCli::new().with_activity(Arc::clone(&git_activity) as _);
+    let git: Arc<dyn GitRepository> = Arc::new(git_cli());
     let cache = app_cache_directory(cache_dir_path());
     Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
         save_settings: SaveSettings::new(settings_store),
         load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
         repositories: repository_services(git, recent_store),
-        greeting: greeting_services(GitCli::new()),
+        greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),
+        terminal: terminal_services(git_activity),
     }
 }
 
@@ -114,6 +122,17 @@ pub fn storage_services(cache: AppCacheDirectory) -> StorageServices {
     StorageServices {
         load_cache_usage: LoadCacheUsage::new(Arc::clone(&cache) as _),
         clear_cache: ClearCache::new(cache),
+    }
+}
+
+/// The user's shell in pseudo-terminals, the system clipboard, and the
+/// Git output feed `git_activity`.
+#[must_use]
+pub fn terminal_services(git_activity: Arc<GitActivityFeed>) -> TerminalServices {
+    TerminalServices {
+        open_terminal: OpenTerminal::new(Arc::new(PtyTerminalLauncher::new())),
+        clipboard: Arc::new(SystemClipboard::new()),
+        git_activity,
     }
 }
 
@@ -383,6 +402,14 @@ mod tests {
         assert!(name.is_some_and(|name| !name.is_empty()));
         // The period comes from the real clock; any value is valid.
         let _ = greeting.day_period.execute();
+    }
+
+    #[test]
+    fn terminal_services_share_the_git_activity_feed() {
+        let feed = Arc::new(GitActivityFeed::default());
+        let terminal = terminal_services(Arc::clone(&feed));
+        assert!(Arc::ptr_eq(&terminal.git_activity, &feed));
+        assert!(!terminal.open_terminal.shell_name().is_empty());
     }
 
     #[test]

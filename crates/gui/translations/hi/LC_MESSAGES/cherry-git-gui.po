@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-21 16:45+0000\n"
+"POT-Creation-Date: 2026-11-21 18:17+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,40 +11,50 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:150
+#: ui/app.slint:152
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/bottom_panel.slint:91
+#: ui/components/bottom_panel.slint:62
+msgctxt "GitOutputView"
+msgid "Git output"
+msgstr "Git आउटपुट"
+
+#: ui/components/bottom_panel.slint:65
+msgctxt "GitOutputView"
+msgid "No git commands yet."
+msgstr "अभी तक कोई git कमांड नहीं।"
+
+#: ui/components/bottom_panel.slint:126
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "टर्मिनल पैनल"
 
-#: ui/components/bottom_panel.slint:119
+#: ui/components/bottom_panel.slint:155
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "Git आउटपुट"
 
-#: ui/components/bottom_panel.slint:126
+#: ui/components/bottom_panel.slint:164
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "नया टर्मिनल"
 
-#: ui/components/bottom_panel.slint:138
+#: ui/components/bottom_panel.slint:177
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "टर्मिनल साफ़ करें"
 
-#: ui/components/bottom_panel.slint:147
+#: ui/components/bottom_panel.slint:177
+msgctxt "BottomPanel"
+msgid "Clear Git output"
+msgstr "Git आउटपुट साफ़ करें"
+
+#: ui/components/bottom_panel.slint:187
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "टर्मिनल बंद करें"
-
-#: ui/components/bottom_panel.slint:204
-msgctxt "BottomPanel"
-msgid "type a git command — try “git status”"
-msgstr "git कमांड लिखें — “git status” आज़माएँ"
 
 #: ui/components/branch_selector.slint:28
 msgctxt "BranchSelector"
@@ -446,6 +456,26 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "{} आगे, {} पीछे"
 
+#: ui/components/terminal_view.slint:22
+msgctxt "TerminalView"
+msgid "Starting shell…"
+msgstr "शेल शुरू हो रहा है…"
+
+#: ui/components/terminal_view.slint:24
+msgctxt "TerminalView"
+msgid "Process exited with code {0}. Press Enter to restart."
+msgstr "प्रक्रिया कोड {0} के साथ समाप्त हुई। फिर से शुरू करने के लिए Enter दबाएँ।"
+
+#: ui/components/terminal_view.slint:26
+msgctxt "TerminalView"
+msgid "Could not start the shell: {0}. Press Enter to try again."
+msgstr "शेल शुरू नहीं हो सका: {0}। फिर से कोशिश करने के लिए Enter दबाएँ।"
+
+#: ui/components/terminal_view.slint:55
+msgctxt "TerminalView"
+msgid "Terminal screen"
+msgstr "टर्मिनल स्क्रीन"
+
 #: ui/components/title_bar.slint:81
 msgctxt "TitleBar"
 msgid "File"
@@ -766,7 +796,9 @@ msgctxt "SettingsDialog"
 msgid ""
 "Looks up commit authors' photos online by email address (GitHub, GitLab, "
 "Gravatar, Libravatar, and website icons). Off shows initials only."
-msgstr "कमिट लेखकों की फ़ोटो उनके ईमेल पते से ऑनलाइन खोजता है (GitHub, GitLab, Gravatar, Libravatar और वेबसाइट आइकन)। बंद होने पर केवल आद्याक्षर दिखते हैं।"
+msgstr ""
+"कमिट लेखकों की फ़ोटो उनके ईमेल पते से ऑनलाइन खोजता है (GitHub, GitLab, Gravatar, "
+"Libravatar और वेबसाइट आइकन)। बंद होने पर केवल आद्याक्षर दिखते हैं।"
 
 #: ui/dialogs/settings_dialog.slint:378
 msgctxt "SettingsDialog"
@@ -788,7 +820,9 @@ msgctxt "SettingsDialog"
 msgid ""
 "Everything Cherry Git keeps in its cache folder. It is downloaded again when "
 "needed."
-msgstr "Cherry Git अपने कैश फ़ोल्डर में जो कुछ भी रखता है। ज़रूरत पड़ने पर इसे फिर से डाउनलोड किया जाता है।"
+msgstr ""
+"Cherry Git अपने कैश फ़ोल्डर में जो कुछ भी रखता है। ज़रूरत पड़ने पर इसे फिर से डाउनलोड किया "
+"जाता है।"
 
 #: ui/dialogs/settings_dialog.slint:397
 msgctxt "SettingsDialog"
@@ -857,17 +891,17 @@ msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "कमिट कॉलम का आकार बदलें"
 
-#: ui/screens/main_screen.slint:53
+#: ui/screens/main_screen.slint:51
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:182
+#: ui/screens/main_screen.slint:178
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:198
+#: ui/screens/main_screen.slint:194
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"

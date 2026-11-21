@@ -8,22 +8,29 @@ pub mod commands;
 pub mod errors;
 pub mod ports;
 pub mod queries;
+pub mod state;
 
 #[cfg(test)]
 mod test_support;
 
 pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
+pub use commands::open_terminal::OpenTerminal;
 pub use commands::save_settings::SaveSettings;
 pub use errors::ApplicationError;
 pub use ports::app_cache::{AppCache, AppCacheError, CacheCategory, CacheUsage};
 pub use ports::avatar_cache::{AvatarCache, AvatarCacheError, CachedAvatar, CachedAvatarEntry};
 pub use ports::avatar_provider::{AvatarLookup, AvatarProvider, AvatarRequest};
+pub use ports::clipboard::{Clipboard, ClipboardError};
 pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
+pub use ports::git_activity::{GitActivityObserver, GitCommandRecord};
 pub use ports::git_repository::{GitError, GitRepository};
 pub use ports::local_clock::LocalClock;
 pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentRepositoriesStoreError};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
+pub use ports::terminal::{
+    TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
+};
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;
 pub use queries::cache_usage::LoadCacheUsage;
@@ -32,3 +39,6 @@ pub use queries::greeting::{CurrentDayPeriod, LoadUserDisplayName};
 pub use queries::load_settings::LoadSettings;
 pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};
 pub use queries::resolve_avatar::ResolveAvatar;
+pub use state::git_activity::{
+    DEFAULT_GIT_ACTIVITY_CAPACITY, GitActivityFeed, GitActivityListener,
+};

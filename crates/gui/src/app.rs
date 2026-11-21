@@ -9,7 +9,8 @@
 //! current settings value is owned by [`UiSettings`], shared by the
 //! UI-thread title bar and settings dialog callbacks. Authors' photos are
 //! looked up on the `avatar-worker` pool (see [`AvatarLoader`]); the
-//! settings dialog's Storage section is driven by [`StorageController`].
+//! settings dialog's Storage section is driven by [`StorageController`],
+//! and the bottom panel (terminal, Git output) by [`TerminalController`].
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
@@ -25,7 +26,7 @@ use crate::bindings::{
     apply_agent, apply_app_version, apply_language, apply_settings, apply_title_bar, apply_toolbar,
     apply_window_frame, cache_kind_from_slint, language_choice_from_slint, layout_from_slint,
     perform_window_action, section_kind_from_slint, startup_choice_from_slint,
-    theme_choice_from_slint, toolbar_action_from_slint,
+    terminal_tab_from_slint, theme_choice_from_slint, toolbar_action_from_slint,
 };
 use crate::greeting::{GreetingServices, wire_greeting};
 use crate::presenters::{
@@ -41,7 +42,8 @@ use crate::repository_worker::RepositoryWorker;
 use crate::settings_writer::SettingsWriter;
 use crate::state::repository::RepositoryState;
 use crate::storage_controller::{StorageController, StorageServices};
-use crate::ui::{MainWindow, Theme};
+use crate::terminal_controller::{TerminalController, TerminalServices};
+use crate::ui::{MainWindow, TerminalBridge, Theme};
 use crate::view_models::{
     SettingsViewModel, ThemeMode, TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
 };
@@ -79,6 +81,8 @@ pub struct GuiServices {
     pub resolve_avatar: ResolveAvatar,
     /// Cache size and clearing use cases (run on a worker thread).
     pub storage: StorageServices,
+    /// Terminal sessions, clipboard, and the Git output feed.
+    pub terminal: TerminalServices,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -108,10 +112,21 @@ pub fn run(
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
-    let toolbar = wire_toolbar(&window);
+    let spawn = event_loop_spawner();
+    let terminal = TerminalController::new(
+        window.as_weak(),
+        services.terminal,
+        Rc::clone(&worker),
+        Rc::clone(&spawn),
+    );
+    let toolbar_terminal = Rc::clone(&terminal);
+    let toolbar = wire_toolbar(&window, move |open| {
+        toolbar_terminal.set_panel_open(open, true);
+    });
+    wire_terminal(&window, &terminal);
+    terminal.set_panel_open(toolbar.borrow().terminal_open, false);
     apply_agent(&window, &mock_agent());
     apply_app_version(&window);
-    let spawn = event_loop_spawner();
     let refresh_greeting = wire_greeting(&window, services.greeting, &worker, &spawn);
     let avatars = AvatarLoader::new(
         services.resolve_avatar,
@@ -132,6 +147,10 @@ pub fn run(
         avatars: Rc::clone(&avatars),
     });
     wire_repository(&window, &controller);
+    let repository_terminal = Rc::clone(&terminal);
+    controller.set_repository_listener(Box::new(move |root| {
+        repository_terminal.set_repository(root);
+    }));
     wire_author_photos(&window, &ui_settings, &controller, &avatars);
     wire_storage(
         &window,
@@ -152,6 +171,9 @@ pub fn run(
     // Write any settings still queued and finish repository work before the
     // process exits.
     settings_writer.finish();
+    // End the shell; one still starting on the worker ends when its
+    // unused result is dropped.
+    terminal.finish();
     worker.finish();
     // Photo lookups may wait on the network; they hold nothing that must be
     // saved (cache files are replaced atomically), so do not wait for them.
@@ -465,7 +487,10 @@ fn wire_storage(window: &MainWindow, state: &UiSettings, parts: StorageParts) {
 ///
 /// The state lives in an `Rc<RefCell<_>>` owned by the UI-thread callbacks
 /// and returned for the repository controller, which sets the branch.
-fn wire_toolbar(window: &MainWindow) -> Rc<RefCell<ToolbarViewModel>> {
+fn wire_toolbar(
+    window: &MainWindow,
+    on_terminal_toggled: impl Fn(bool) + 'static,
+) -> Rc<RefCell<ToolbarViewModel>> {
     let state = Rc::new(RefCell::new(initial_toolbar()));
     apply_toolbar(window, &state.borrow());
 
@@ -480,6 +505,9 @@ fn wire_toolbar(window: &MainWindow) -> Rc<RefCell<ToolbarViewModel>> {
             let mut view_model = terminal_state.borrow_mut();
             toggle_terminal(&mut view_model);
             apply_toolbar(&window, &view_model);
+            let open = view_model.terminal_open;
+            drop(view_model);
+            on_terminal_toggled(open);
         }
     });
 
@@ -493,6 +521,27 @@ fn wire_toolbar(window: &MainWindow) -> Rc<RefCell<ToolbarViewModel>> {
         }
     });
     state
+}
+
+/// Connects the bottom panel's terminal and tab callbacks.
+fn wire_terminal(window: &MainWindow, terminal: &Rc<TerminalController>) {
+    let bridge = window.global::<TerminalBridge>();
+    let controller = Rc::clone(terminal);
+    bridge.on_key_pressed(move |text, control, alt, shift, alt_composes| {
+        controller.key_pressed(&text, control, alt, shift, alt_composes);
+    });
+    let controller = Rc::clone(terminal);
+    bridge.on_paste(move || controller.paste());
+    let controller = Rc::clone(terminal);
+    bridge.on_resized(move |width, height, cell_width, cell_height| {
+        controller.resized(width, height, cell_width, cell_height);
+    });
+    let controller = Rc::clone(terminal);
+    bridge.on_scrolled(move |rows| controller.scrolled(rows));
+    let controller = Rc::clone(terminal);
+    bridge.on_tab_selected(move |tab| controller.select_tab(terminal_tab_from_slint(tab)));
+    let controller = Rc::clone(terminal);
+    bridge.on_clear(move || controller.clear());
 }
 
 /// Mirrors OS window activation into the UI (inactive windows show grayed
@@ -540,6 +589,7 @@ mod tests {
         FakePicker, FixtureGit, immediate_spawner, no_avatars, services,
     };
     use crate::settings_writer::tests::recording_writer;
+    use slint::{ModelRc, SharedString, VecModel};
     use std::sync::Arc;
     use std::sync::atomic::AtomicU8;
 
@@ -556,7 +606,7 @@ mod tests {
         window: &MainWindow,
         ui_settings: &UiSettings,
     ) -> Rc<RepositoryController> {
-        let toolbar = wire_toolbar(window);
+        let toolbar = wire_toolbar(window, |_| {});
         apply_agent(window, &mock_agent());
         let controller = RepositoryController::new(ControllerParts {
             window: window.as_weak(),
@@ -1130,6 +1180,219 @@ mod tests {
         assert!(!window.get_terminal_open());
     }
 
+    /// Calls made to the `TerminalBridge` callbacks.
+    #[derive(Default)]
+    struct BridgeCalls {
+        keys: Vec<(String, bool, bool, bool, bool)>,
+        pastes: usize,
+        sizes: Vec<(f32, f32, f32, f32)>,
+        tabs: Vec<crate::ui::TerminalTab>,
+        clears: usize,
+    }
+
+    fn record_bridge(window: &MainWindow) -> Rc<RefCell<BridgeCalls>> {
+        let calls = Rc::new(RefCell::new(BridgeCalls::default()));
+        let bridge = window.global::<TerminalBridge>();
+        let sink = Rc::clone(&calls);
+        bridge.on_key_pressed(move |text, control, alt, shift, composes| {
+            sink.borrow_mut()
+                .keys
+                .push((text.to_string(), control, alt, shift, composes));
+        });
+        let sink = Rc::clone(&calls);
+        bridge.on_paste(move || sink.borrow_mut().pastes += 1);
+        let sink = Rc::clone(&calls);
+        bridge.on_resized(move |width, height, cell_width, cell_height| {
+            sink.borrow_mut()
+                .sizes
+                .push((width, height, cell_width, cell_height));
+        });
+        let sink = Rc::clone(&calls);
+        bridge.on_tab_selected(move |tab| sink.borrow_mut().tabs.push(tab));
+        let sink = Rc::clone(&calls);
+        bridge.on_clear(move || sink.borrow_mut().clears += 1);
+        calls
+    }
+
+    /// Closes and reopens the bottom panel (recreating the terminal view).
+    fn reopen_terminal(window: &MainWindow) {
+        window.invoke_toggle_terminal_requested();
+        assert!(find(window, "Terminal panel").is_none());
+        window.invoke_toggle_terminal_requested();
+        assert!(find(window, "Terminal panel").is_some());
+    }
+
+    fn type_text(window: &MainWindow, text: &str) {
+        use slint::platform::WindowEvent;
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.into() });
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text: text.into() });
+    }
+
+    #[test]
+    fn terminal_view_reports_its_grid_size() {
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        // Reopen so the view reports to the recording handlers.
+        reopen_terminal(&window);
+        let (_, _, panel_width, _) = bounds(&window, "Terminal panel");
+        let sizes = calls.borrow().sizes.clone();
+        let &(width, height, cell_width, cell_height) = sizes.last().expect("size reported");
+        assert!(width > 0.0 && width < panel_width);
+        assert!(height > 0.0);
+        assert!(cell_width > 0.0 && cell_height > 0.0);
+    }
+
+    #[test]
+    fn opened_terminal_takes_focus_and_forwards_keys() {
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        window.global::<TerminalBridge>().set_autofocus(true);
+        reopen_terminal(&window);
+        type_text(&window, "a");
+        type_text(
+            &window,
+            &String::from(char::from(slint::platform::Key::Tab)),
+        );
+        let keys = calls.borrow().keys.clone();
+        let macos = cfg!(target_os = "macos");
+        assert_eq!(
+            keys,
+            [
+                ("a".to_owned(), false, false, false, macos),
+                ("\t".to_owned(), false, false, false, macos),
+            ]
+        );
+    }
+
+    #[test]
+    fn terminal_without_autofocus_does_not_take_keys() {
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        type_text(&window, "a");
+        assert!(calls.borrow().keys.is_empty());
+        // Clicking the terminal focuses it.
+        click_at(&window, center_of(&window, "Terminal screen"));
+        type_text(&window, "b");
+        assert_eq!(calls.borrow().keys.len(), 1);
+    }
+
+    #[test]
+    fn paste_shortcut_pastes_instead_of_typing() {
+        use slint::platform::{Key, WindowEvent};
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        click_at(&window, center_of(&window, "Terminal screen"));
+        let press = |text: SharedString| {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text });
+        };
+        let release = |text: SharedString| {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text });
+        };
+        // Command+V on macOS (reported as `control`), Ctrl+Shift+V elsewhere.
+        press(Key::Control.into());
+        if !cfg!(target_os = "macos") {
+            press(Key::Shift.into());
+        }
+        press("v".into());
+        release("v".into());
+        assert_eq!(calls.borrow().pastes, 1);
+        assert!(
+            calls.borrow().keys.iter().all(|(text, ..)| text != "v"),
+            "not typed"
+        );
+    }
+
+    #[test]
+    fn panel_tabs_select_and_clear_buttons_clear_the_active_tab() {
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        click_at(&window, center_of(&window, "Git output"));
+        assert_eq!(calls.borrow().tabs, [crate::ui::TerminalTab::GitOutput]);
+
+        click_at(&window, center_of(&window, "Clear terminal"));
+        assert_eq!(calls.borrow().clears, 1);
+
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_active_tab(crate::ui::TerminalTab::GitOutput);
+        assert!(
+            find(&window, "Terminal screen").is_none(),
+            "terminal view hidden"
+        );
+        assert!(find(&window, "No git commands yet.").is_some());
+        click_at(&window, center_of(&window, "Clear Git output"));
+        assert_eq!(calls.borrow().clears, 2);
+
+        bridge.set_git_lines(ModelRc::from(Rc::new(VecModel::from(vec![
+            crate::ui::TerminalLineData {
+                kind: crate::ui::TerminalLineKind::Command,
+                text: "git status".into(),
+            },
+        ]))));
+        assert!(find(&window, "No git commands yet.").is_none());
+        assert!(find(&window, "git status").is_some());
+    }
+
+    #[test]
+    fn terminal_status_messages_show_under_the_grid() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_status(crate::ui::TerminalStatus::Exited);
+        bridge.set_exit_code(4);
+        assert!(
+            find(
+                &window,
+                "Process exited with code 4. Press Enter to restart."
+            )
+            .is_some()
+        );
+        bridge.set_status(crate::ui::TerminalStatus::Failed);
+        bridge.set_error_detail("no pty".into());
+        assert!(
+            find(
+                &window,
+                "Could not start the shell: no pty. Press Enter to try again."
+            )
+            .is_some()
+        );
+        bridge.set_status(crate::ui::TerminalStatus::Starting);
+        assert!(find(&window, "Starting shell…").is_some());
+    }
+
+    #[test]
+    fn terminal_rows_are_drawn() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        let run = crate::ui::TerminalRunData {
+            column: 2,
+            width: 5,
+            text: "hello".into(),
+            ..Default::default()
+        };
+        bridge.set_rows(ModelRc::from(Rc::new(VecModel::from(vec![
+            crate::ui::TerminalRowData {
+                runs: ModelRc::from(Rc::new(VecModel::from(vec![run]))),
+            },
+        ]))));
+        let texts: Vec<_> = i_slint_backend_testing::ElementHandle::find_by_element_id(
+            &window,
+            "TerminalView::run-text",
+        )
+        .collect();
+        assert_eq!(texts.len(), 1);
+        let x = texts[0].absolute_position().x;
+        let (terminal_x, _, _, _) = bounds(&window, "Terminal screen");
+        // Column 2 of the grid (10px padding + 2 cells).
+        assert!(x > terminal_x + 10.0);
+    }
+
     #[test]
     fn tabs_layout_shows_agent_or_commit_details() {
         let window = shown_window(FRAMELESS);
@@ -1312,7 +1575,7 @@ mod tests {
         let (writer, _) = recording_writer();
         let writer = Rc::new(writer);
         let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
-        let toolbar = wire_toolbar(&window);
+        let toolbar = wire_toolbar(&window, |_| {});
         let picker = Rc::new(FakePicker::default());
         *picker.answer.borrow_mut() = picked;
         let controller = RepositoryController::new(ControllerParts {
@@ -1699,7 +1962,7 @@ mod tests {
             spawn: immediate_spawner(),
             clock: Rc::new(|| SystemTime::UNIX_EPOCH),
             state: RepositoryState::default(),
-            toolbar: wire_toolbar(&window),
+            toolbar: wire_toolbar(&window, |_| {}),
             title_bar: Rc::clone(&ui_settings.title_bar),
             avatars: Rc::clone(&avatars),
         });

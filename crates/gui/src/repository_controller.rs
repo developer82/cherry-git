@@ -72,7 +72,12 @@ pub(crate) struct RepositoryController {
     row_emails: RefCell<Vec<String>>,
     /// Author of the shown commit details.
     detail_email: RefCell<String>,
+    /// Told the open repository's root (or `None`) on every render.
+    repository_listener: RefCell<Option<RepositoryListener>>,
 }
+
+/// Receives the open repository's root, or `None` when none is open.
+pub(crate) type RepositoryListener = Box<dyn Fn(Option<&std::path::Path>)>;
 
 /// Construction parameters for [`RepositoryController`].
 pub(crate) struct ControllerParts {
@@ -104,6 +109,7 @@ impl RepositoryController {
             avatars: parts.avatars,
             row_emails: RefCell::default(),
             detail_email: RefCell::default(),
+            repository_listener: RefCell::default(),
         });
         let weak = Rc::downgrade(&controller);
         controller
@@ -349,6 +355,23 @@ impl RepositoryController {
         self.detail_email
             .borrow_mut()
             .clone_from(&views.commit_detail.author_email);
+        let root = state.snapshot().map(|snapshot| snapshot.root.clone());
+        drop(state);
+        if let Some(listener) = self.repository_listener.borrow().as_ref() {
+            listener(root.as_deref());
+        }
+    }
+
+    /// Sets the function told the open repository after each render
+    /// (replacing any earlier one) and tells it the current one.
+    pub(crate) fn set_repository_listener(&self, listener: RepositoryListener) {
+        let root = self
+            .state
+            .borrow()
+            .snapshot()
+            .map(|snapshot| snapshot.root.clone());
+        listener(root.as_deref());
+        *self.repository_listener.borrow_mut() = Some(listener);
     }
 }
 
@@ -739,6 +762,25 @@ pub(crate) mod tests {
         assert!(toolbar.borrow().repository_open);
         assert_eq!(title_bar.borrow().repo_name, "orbit-api");
         assert_eq!(title_bar.borrow().theme, ThemeMode::Light);
+    }
+
+    #[test]
+    fn repository_listener_hears_the_open_repository() {
+        let window = window();
+        let controller = controller(
+            &window,
+            Rc::new(FakePicker::default()),
+            RecentRepositories::default(),
+        );
+        let heard = Rc::new(RefCell::new(Vec::new()));
+        let sink = Rc::clone(&heard);
+        controller.set_repository_listener(Box::new(move |root| {
+            sink.borrow_mut().push(root.map(Path::to_owned));
+        }));
+        controller.open(fixture_snapshot().root);
+        let heard = heard.borrow();
+        assert_eq!(heard.first(), Some(&None));
+        assert_eq!(heard.last(), Some(&Some(fixture_snapshot().root)));
     }
 
     #[test]

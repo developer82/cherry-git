@@ -132,7 +132,12 @@ export global Theme {
     out property <length> radius-window: 10px;
 
     // Monospace family for badges, key hints, and hashes.
-    out property <string> font-family-mono: "monospace";
+    // Named per OS: Slint does not resolve the generic "monospace" family to
+    // a monospace font everywhere, and the terminal grid needs one (cells
+    // are placed by the width of "M").
+    out property <string> font-family-mono: Platform.os == OperatingSystemType.macos ? "Menlo"
+        : Platform.os == OperatingSystemType.windows ? "Consolas"
+        : "DejaVu Sans Mono";
 
     out property <length> title-bar-height: 38px;
     // Height of one sidebar item row.
@@ -224,6 +229,34 @@ export global Theme {
     out property <length> font-size-detail-title: 14.5px;
     out property <length> font-size-code: 11.5px;
     out property <length> font-size-terminal: 12.5px;
+    // Terminal colors: default text and background, cursor, and the 16 ANSI
+    // colors (0–7 normal, 8–15 bright) programs choose from.
+    out property <color> terminal-fg: fg;
+    out property <color> terminal-bg: bg0;
+    out property <color> terminal-cursor: acc;
+    out property <[color]> terminal-ansi: [
+        themed(#1d1f23, #14161b),
+        themed(#f07f77, #c53637),
+        themed(#65c98c, #007f43),
+        themed(#ebb25f, #b17000),
+        themed(#6aa7f4, #2474cf),
+        themed(#d28ce1, #a355b4),
+        themed(#46c6cd, #00959c),
+        themed(#bbbec3, #b5b7bc),
+        themed(#5b5e63, #60636a),
+        themed(#ff9e97, #e0494a),
+        themed(#8be0a8, #1c985a),
+        themed(#f6cb85, #be7c1c),
+        themed(#93c1ff, #337bd0),
+        themed(#e5aef0, #b866c9),
+        themed(#74dde3, #00a8b0),
+        themed(#eaebee, #dddee1),
+    ];
+    // Opacity of dim (faint) terminal text.
+    out property <float> terminal-dim-opacity: 0.6;
+    // Cursor blink period (on, then off), and the fade between the two.
+    out property <duration> terminal-cursor-blink-interval: 530ms;
+    out property <duration> terminal-cursor-fade-duration: 100ms;
     out property <length> radius-card: 8px;
 
     out property <length> window-min-width: 900px;

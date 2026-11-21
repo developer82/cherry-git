@@ -16,11 +16,11 @@ use cherry_git_domain::{
 
 use crate::presenters::{
     ExpandedSections, SidebarInput, default_selection, present_change_details,
-    present_repository_history, present_sidebar, present_status_bar, present_terminal, select_row,
+    present_repository_history, present_sidebar, present_status_bar, select_row,
 };
 use crate::view_models::{
     CommitDetailViewModel, HistoryViewModel, RepositoryErrorKind, RepositoryErrorView,
-    SidebarSectionKind, SidebarViewModel, StatusBarViewModel, TerminalViewModel,
+    SidebarSectionKind, SidebarViewModel, StatusBarViewModel,
 };
 
 /// A request to load the details (and first file's diff) of a history row.
@@ -47,7 +47,6 @@ pub(crate) struct RepositoryViews {
     pub history: HistoryViewModel,
     pub commit_detail: CommitDetailViewModel,
     pub status_bar: StatusBarViewModel,
-    pub terminal: TerminalViewModel,
     /// Repository name for the title bar; empty when none is open.
     pub title: String,
 }
@@ -274,7 +273,6 @@ impl RepositoryState {
                 .map(|details| present_change_details(details, self.selected_file, &self.diff))
                 .unwrap_or_default(),
             status_bar: present_status_bar(snapshot),
-            terminal: present_terminal(snapshot),
             title: snapshot
                 .map(|snapshot| cherry_git_domain::repository_display_name(&snapshot.root))
                 .unwrap_or_default(),
@@ -383,7 +381,6 @@ mod tests {
         assert_eq!(views.history.rows.len(), 19);
         assert!(views.history.rows[0].selected);
         assert!(views.status_bar.repository_open);
-        assert_eq!(views.terminal.repo_name, "orbit-api");
         assert_eq!(state.recent().len(), 1);
     }
 

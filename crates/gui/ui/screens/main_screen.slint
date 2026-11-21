@@ -1,6 +1,6 @@
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
-import { SidebarData, SidebarSectionKind, CommitRowData, CommitDetailData, TerminalData, AgentData, GreetingData } from "../models.slint";
+import { SidebarData, SidebarSectionKind, CommitRowData, CommitDetailData, AgentData, GreetingData } from "../models.slint";
 import { LayoutMode } from "../components/title_bar.slint";
 import { Sidebar } from "../components/sidebar/sidebar.slint";
 import { BottomPanel } from "../components/bottom_panel.slint";
@@ -15,7 +15,6 @@ import { WelcomeView } from "welcome_view.slint";
 // panel's height is resizable with a splitter on its top border.
 component MainContent inherits Rectangle {
     in property <[CommitRowData]> commits;
-    in property <TerminalData> terminal;
     in property <bool> terminal-open;
     // Vertical space taken by the bottom panel (0 when closed).
     out property <length> bottom-panel-space: root.terminal-open ? root.bottom-panel-height : 0px;
@@ -43,7 +42,6 @@ component MainContent inherits Rectangle {
 
         if root.terminal-open: BottomPanel {
             height: root.bottom-panel-height;
-            terminal: root.terminal;
             close => { root.close-bottom-panel(); }
         }
     }
@@ -76,7 +74,6 @@ export component MainScreen inherits Rectangle {
     in property <SidebarData> sidebar;
     in property <[CommitRowData]> commits;
     in property <CommitDetailData> commit-detail;
-    in property <TerminalData> terminal;
     in property <AgentData> agent;
     in property <GreetingData> greeting;
     in property <float> greeting-opacity: 1;
@@ -159,7 +156,6 @@ export component MainScreen inherits Rectangle {
         width: max(0px, root.width - root.sidebar-width - root.inspector-width);
         height: root.height;
         commits: root.commits;
-        terminal: root.terminal;
         terminal-open: root.terminal-open && !root.welcome;
         close-bottom-panel => { root.toggle-terminal(); }
         commit-selected(index) => { root.commit-selected(index); }

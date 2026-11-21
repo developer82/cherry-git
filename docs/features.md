@@ -93,9 +93,9 @@ left to right: the **sidebar**, the **main content** (with an optional
 
 The sidebar, the history, and the commit details show the open
 [repository](#repositories). Without one, the [Welcome screen](#welcome-screen)
-replaces the main content and the inspector. The terminal scrollback and the
-agent chat are still placeholders, and most buttons in them are not
-functional yet.
+replaces the main content and the inspector. The [terminal](#bottom-panel-terminal)
+is a real shell in the open repository; the agent chat is still a
+placeholder, and most buttons in it are not functional yet.
 
 Pane widths adapt to the window: the sidebar is 244px wide (208px when the
 window is narrower than 1180px), and the inspector takes 35% of the window
@@ -204,12 +204,64 @@ A table of commits, newest first, with columns **Graph**, **Description**,
 ### Bottom panel (terminal)
 
 Shown under the history while the Terminal toggle is on (220px high by
-default; [resizable](#resizable-panes)). It has
-tabs for the shell session ("zsh — *repository name*") and "Git output", plus new,
-clear, and close buttons; close turns the Terminal toggle off. Below the tabs
-are sample commands and output (successful lines in green) and a prompt
-with the repository name and branch. The scrollback is a placeholder, and
-typing commands is not supported yet.
+default; [resizable](#resizable-panes)). It has two tabs, a "New terminal"
+button (not functional yet), a Clear button, and a Close button (which turns
+the Terminal toggle off).
+
+**Terminal tab** ("*shell* — *repository name*", e.g. "zsh — orbit-api") — a
+real interactive terminal running the user's shell, already in the open
+repository's top-level folder. Any command works: git, build tools, and
+full-screen programs such as `less`, `vim`, the `git log` pager, or
+`git add -p`.
+
+- **Shell** — macOS and Linux: the user's login shell (`$SHELL`, or the
+  account's shell), started as a login shell so the usual `PATH` and profile
+  apply. Windows: PowerShell 7 (`pwsh`) when installed, otherwise Windows
+  PowerShell, otherwise `cmd` (`%ComSpec%`). The shell sees
+  `TERM=xterm-256color`, `COLORTERM=truecolor`, and `TERM_PROGRAM=CherryGit`.
+- **Session lifetime** — the shell starts when the panel is shown with a
+  repository open (also at startup when the panel is open). Closing the
+  panel only hides it; the shell keeps running. Opening another repository
+  ends the shell and starts a new one in the new repository. Quitting the
+  app ends the shell.
+- **Display** — xterm-compatible emulation: 16 themed ANSI colors (they
+  follow the light/dark theme), 256 colors and true color, bold, dim,
+  italic, underline, inverse, wide (CJK) characters, and the alternate
+  screen of full-screen programs. The grid follows the panel size: resizing
+  the panel or window tells the program the new rows and columns.
+- **Cursor** — a block cursor that blinks while the terminal has keyboard
+  focus and shows as an outline otherwise.
+- **Keyboard** — the terminal takes keyboard focus when you open the panel
+  or pick its tab, or click it. Typing, Enter, Backspace, Tab / Shift+Tab,
+  Escape, arrows, Home/End, Page Up/Down, Insert/Delete, F1–F12, Ctrl+letter
+  (e.g. Ctrl+C to interrupt), and Alt/Option combinations are sent to the
+  program. On macOS, Option types special characters as usual (it still
+  modifies arrows and other keys), and ⌘ shortcuts stay with the app.
+- **Paste** — ⌘V on macOS; Ctrl+Shift+V or Shift+Insert on Windows and
+  Linux. Line breaks are sent as Enter; programs that ask for bracketed
+  paste (e.g. zsh, bash) receive the text as one paste, so it is not run
+  line by line.
+- **Scrollback** — 5,000 lines of history. Scroll with the mouse wheel or
+  trackpad, or Shift+Page Up / Shift+Page Down; typing returns to the live
+  screen. In full-screen programs the wheel scrolls the program instead
+  (sent as arrow keys).
+- **Clear** — erases the screen and the history and asks the shell to
+  redraw its prompt (does nothing while a full-screen program is running;
+  `cmd` on Windows does not redraw its prompt).
+- **Exit and errors** — when the shell exits, "Process exited with code
+  *N*. Press Enter to restart." appears; Enter starts a new shell. If the
+  shell cannot start (e.g. the repository folder was moved), the reason is
+  shown and Enter tries again.
+
+**Git output tab** — every git command Cherry Git itself ran (to read the
+repository, branches, history, diffs, and so on), oldest first, newest at
+the bottom (it follows new commands). Failed commands are followed by the
+first lines of git's error output in red. Keeps the last 500 commands for
+the session; Clear empties it.
+
+Limitations: selecting and copying terminal text, mouse support inside
+terminal programs, and multiple terminal sessions are not available yet.
+Terminal output always reads left to right, also in Hebrew.
 
 ### Inspector
 
@@ -483,8 +535,8 @@ Not mirrored, on purpose:
 
 - The window controls (close, minimize, maximize) stay where the operating
   system puts them.
-- Code and machine text stay left to right: the diff, terminal output and
-  prompt, proposed git commands, and file paths.
+- Code and machine text stay left to right: the diff, terminal output, Git
+  output, proposed git commands, and file paths.
 - Repository content (commit messages, branch names, author names, paths)
   is shown as is; it is not translated.
 

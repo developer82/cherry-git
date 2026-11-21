@@ -1,0 +1,321 @@
+//! Bottom panel (terminal and Git output) view models → the Slint
+//! `TerminalBridge` global, and Slint values back to view-model types.
+
+use std::rc::Rc;
+
+use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
+
+use super::main_area::{model, slint_int};
+use crate::ui::{
+    MainWindow, TerminalBridge, TerminalColorData, TerminalColorKind as SlintColorKind,
+    TerminalLineData, TerminalLineKind as SlintLineKind, TerminalRowData, TerminalRunData,
+    TerminalStatus as SlintStatus, TerminalTab as SlintTab,
+};
+use crate::view_models::{
+    TerminalColorView, TerminalLine, TerminalLineKind, TerminalRowView, TerminalRunView,
+    TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
+};
+
+/// Shows `screen`, replacing `previous` (what is currently shown). Rows
+/// that did not change keep their views. Must be called on the Slint event
+/// loop thread.
+pub(crate) fn apply_terminal_screen(
+    window: &MainWindow,
+    screen: &TerminalScreenViewModel,
+    previous: &TerminalScreenViewModel,
+) {
+    let bridge = window.global::<TerminalBridge>();
+    let current = bridge.get_rows();
+    let in_place = current
+        .as_any()
+        .downcast_ref::<VecModel<TerminalRowData>>()
+        .filter(|rows| rows.row_count() == screen.rows.len());
+    match in_place {
+        Some(rows) => {
+            for (index, row) in screen.rows.iter().enumerate() {
+                if previous.rows.get(index) != Some(row) {
+                    rows.set_row_data(index, row_data(row));
+                }
+            }
+        }
+        None => bridge.set_rows(ModelRc::from(Rc::new(VecModel::from(
+            screen.rows.iter().map(row_data).collect::<Vec<_>>(),
+        )))),
+    }
+    match &screen.cursor {
+        Some(cursor) => {
+            bridge.set_cursor_row(i32::from(cursor.row));
+            bridge.set_cursor_column(i32::from(cursor.column));
+            bridge.set_cursor_text(cursor.text.as_str().into());
+            bridge.set_cursor_visible(true);
+        }
+        None => bridge.set_cursor_visible(false),
+    }
+    bridge.set_scrolled_back(screen.scrolled_back);
+}
+
+/// Shows the session state. Must be called on the Slint event loop thread.
+pub(crate) fn apply_terminal_status(window: &MainWindow, status: &TerminalStatusView) {
+    let bridge = window.global::<TerminalBridge>();
+    let (slint_status, exit_code, detail) = match status {
+        TerminalStatusView::Idle => (SlintStatus::Idle, 0, ""),
+        TerminalStatusView::Starting => (SlintStatus::Starting, 0, ""),
+        TerminalStatusView::Running => (SlintStatus::Running, 0, ""),
+        TerminalStatusView::Exited(code) => (SlintStatus::Exited, slint_int(*code), ""),
+        TerminalStatusView::Failed(detail) => (SlintStatus::Failed, 0, detail.as_str()),
+    };
+    bridge.set_status(slint_status);
+    bridge.set_exit_code(exit_code);
+    bridge.set_error_detail(detail.into());
+}
+
+/// Shows the session tab label parts.
+pub(crate) fn apply_terminal_header(window: &MainWindow, shell: &str, repo_name: &str) {
+    let bridge = window.global::<TerminalBridge>();
+    bridge.set_shell(shell.into());
+    bridge.set_repo_name(repo_name.into());
+}
+
+/// Selects the panel tab.
+pub(crate) fn apply_terminal_tab(window: &MainWindow, tab: TerminalTabView) {
+    window.global::<TerminalBridge>().set_active_tab(match tab {
+        TerminalTabView::Shell => SlintTab::Shell,
+        TerminalTabView::GitOutput => SlintTab::GitOutput,
+    });
+}
+
+/// Lets the terminal take focus when it next appears.
+pub(crate) fn apply_terminal_autofocus(window: &MainWindow) {
+    window.global::<TerminalBridge>().set_autofocus(true);
+}
+
+/// Shows the Git output lines.
+pub(crate) fn apply_git_output(window: &MainWindow, lines: &[TerminalLine]) {
+    window
+        .global::<TerminalBridge>()
+        .set_git_lines(model(lines, line_data));
+}
+
+/// The panel tab for a Slint tab value.
+pub(crate) fn terminal_tab_from_slint(tab: SlintTab) -> TerminalTabView {
+    match tab {
+        SlintTab::Shell => TerminalTabView::Shell,
+        SlintTab::GitOutput => TerminalTabView::GitOutput,
+    }
+}
+
+fn row_data(row: &TerminalRowView) -> TerminalRowData {
+    TerminalRowData {
+        runs: model(&row.runs, run_data),
+    }
+}
+
+fn run_data(run: &TerminalRunView) -> TerminalRunData {
+    TerminalRunData {
+        column: i32::from(run.column),
+        width: i32::from(run.width),
+        text: run.text.as_str().into(),
+        foreground: color_data(run.foreground),
+        background: color_data(run.background),
+        has_background: run.has_background(),
+        bold: run.bold,
+        italic: run.italic,
+        underline: run.underline,
+        dim: run.dim,
+    }
+}
+
+fn color_data(color: TerminalColorView) -> TerminalColorData {
+    let (kind, index, rgb) = match color {
+        TerminalColorView::DefaultForeground => {
+            (SlintColorKind::DefaultForeground, 0, Color::default())
+        }
+        TerminalColorView::DefaultBackground => {
+            (SlintColorKind::DefaultBackground, 0, Color::default())
+        }
+        TerminalColorView::Ansi(index) => {
+            (SlintColorKind::Ansi, i32::from(index), Color::default())
+        }
+        TerminalColorView::Rgb(red, green, blue) => {
+            (SlintColorKind::Rgb, 0, Color::from_rgb_u8(red, green, blue))
+        }
+    };
+    TerminalColorData { kind, index, rgb }
+}
+
+fn line_data(line: &TerminalLine) -> TerminalLineData {
+    TerminalLineData {
+        kind: match line.kind {
+            TerminalLineKind::Command => SlintLineKind::Command,
+            TerminalLineKind::Output => SlintLineKind::Output,
+            TerminalLineKind::Success => SlintLineKind::Success,
+            TerminalLineKind::Error => SlintLineKind::Error,
+        },
+        text: line.text.as_str().into(),
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use crate::view_models::TerminalCursorView;
+
+    fn window() -> MainWindow {
+        i_slint_backend_testing::init_no_event_loop();
+        MainWindow::new().unwrap()
+    }
+
+    fn run(text: &str, foreground: TerminalColorView) -> TerminalRunView {
+        TerminalRunView {
+            column: 1,
+            width: 2,
+            text: text.into(),
+            foreground,
+            background: TerminalColorView::DefaultBackground,
+            bold: true,
+            italic: false,
+            underline: true,
+            dim: false,
+        }
+    }
+
+    fn screen(texts: &[&str]) -> TerminalScreenViewModel {
+        TerminalScreenViewModel {
+            rows: texts
+                .iter()
+                .map(|text| TerminalRowView {
+                    runs: vec![run(text, TerminalColorView::DefaultForeground)],
+                })
+                .collect(),
+            cursor: Some(TerminalCursorView {
+                row: 1,
+                column: 3,
+                text: "x".into(),
+            }),
+            scrolled_back: true,
+        }
+    }
+
+    fn row_texts(window: &MainWindow) -> Vec<String> {
+        window
+            .global::<TerminalBridge>()
+            .get_rows()
+            .iter()
+            .map(|row| row.runs.row_data(0).unwrap().text.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn screen_rows_are_updated_in_place_when_the_size_is_unchanged() {
+        let window = window();
+        let first = screen(&["a", "b"]);
+        apply_terminal_screen(&window, &first, &TerminalScreenViewModel::default());
+        let bridge = window.global::<TerminalBridge>();
+        let model = bridge.get_rows();
+        assert_eq!(row_texts(&window), ["a", "b"]);
+        assert!(bridge.get_cursor_visible());
+        assert_eq!(bridge.get_cursor_row(), 1);
+        assert_eq!(bridge.get_cursor_column(), 3);
+        assert_eq!(bridge.get_cursor_text(), "x");
+        assert!(bridge.get_scrolled_back());
+
+        let mut second = screen(&["a", "c"]);
+        second.cursor = None;
+        apply_terminal_screen(&window, &second, &first);
+        assert_eq!(bridge.get_rows(), model, "same model kept");
+        assert_eq!(row_texts(&window), ["a", "c"]);
+        assert!(!bridge.get_cursor_visible());
+
+        apply_terminal_screen(&window, &screen(&["d"]), &second);
+        assert_ne!(bridge.get_rows(), model, "row count changed: new model");
+        assert_eq!(row_texts(&window), ["d"]);
+    }
+
+    #[test]
+    fn runs_map_colors_and_attributes() {
+        let data = run_data(&run("ab", TerminalColorView::Ansi(9)));
+        assert_eq!((data.column, data.width, data.text.as_str()), (1, 2, "ab"));
+        assert_eq!(data.foreground.kind, SlintColorKind::Ansi);
+        assert_eq!(data.foreground.index, 9);
+        assert_eq!(data.background.kind, SlintColorKind::DefaultBackground);
+        assert!(!data.has_background && data.bold && data.underline);
+        let rgb = color_data(TerminalColorView::Rgb(1, 2, 3));
+        assert_eq!(rgb.kind, SlintColorKind::Rgb);
+        assert_eq!(rgb.rgb, Color::from_rgb_u8(1, 2, 3));
+        assert_eq!(
+            color_data(TerminalColorView::DefaultForeground).kind,
+            SlintColorKind::DefaultForeground
+        );
+    }
+
+    #[test]
+    fn status_header_tab_and_git_output_are_applied() {
+        let window = window();
+        let bridge = window.global::<TerminalBridge>();
+        apply_terminal_status(&window, &TerminalStatusView::Exited(3));
+        assert_eq!(bridge.get_status(), SlintStatus::Exited);
+        assert_eq!(bridge.get_exit_code(), 3);
+        apply_terminal_status(&window, &TerminalStatusView::Failed("no pty".into()));
+        assert_eq!(bridge.get_status(), SlintStatus::Failed);
+        assert_eq!(bridge.get_error_detail(), "no pty");
+        for (status, expected) in [
+            (TerminalStatusView::Idle, SlintStatus::Idle),
+            (TerminalStatusView::Starting, SlintStatus::Starting),
+            (TerminalStatusView::Running, SlintStatus::Running),
+        ] {
+            apply_terminal_status(&window, &status);
+            assert_eq!(bridge.get_status(), expected);
+            assert_eq!(bridge.get_error_detail(), "");
+        }
+
+        apply_terminal_header(&window, "zsh", "orbit-api");
+        assert_eq!(bridge.get_shell(), "zsh");
+        assert_eq!(bridge.get_repo_name(), "orbit-api");
+
+        apply_terminal_tab(&window, TerminalTabView::GitOutput);
+        assert_eq!(bridge.get_active_tab(), SlintTab::GitOutput);
+        apply_terminal_tab(&window, TerminalTabView::Shell);
+        assert_eq!(bridge.get_active_tab(), SlintTab::Shell);
+        assert_eq!(
+            terminal_tab_from_slint(SlintTab::GitOutput),
+            TerminalTabView::GitOutput
+        );
+        assert_eq!(
+            terminal_tab_from_slint(SlintTab::Shell),
+            TerminalTabView::Shell
+        );
+
+        assert!(!bridge.get_autofocus());
+        apply_terminal_autofocus(&window);
+        assert!(bridge.get_autofocus());
+
+        let kinds = [
+            TerminalLineKind::Command,
+            TerminalLineKind::Output,
+            TerminalLineKind::Success,
+            TerminalLineKind::Error,
+        ];
+        let lines: Vec<_> = kinds
+            .iter()
+            .map(|&kind| TerminalLine {
+                kind,
+                text: "x".into(),
+            })
+            .collect();
+        apply_git_output(&window, &lines);
+        let shown: Vec<_> = bridge
+            .get_git_lines()
+            .iter()
+            .map(|line| line.kind)
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                SlintLineKind::Command,
+                SlintLineKind::Output,
+                SlintLineKind::Success,
+                SlintLineKind::Error
+            ]
+        );
+    }
+}

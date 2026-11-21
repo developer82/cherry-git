@@ -1,0 +1,51 @@
+import {
+    TerminalLineData, TerminalRowData, TerminalStatus, TerminalTab,
+} from "../models.slint";
+
+// State and intents of the bottom panel's terminal, shared between Rust
+// and the panel's components (so they need not be threaded through every
+// screen in between). Rust sets the properties and handles the callbacks.
+export global TerminalBridge {
+    // Session tab label parts: shell name (e.g. "zsh") and repository name.
+    in property <string> shell;
+    in property <string> repo-name;
+    in property <TerminalTab> active-tab: TerminalTab.shell;
+    in property <TerminalStatus> status: TerminalStatus.idle;
+    // Exit code once `status` is `exited`.
+    in property <int> exit-code;
+    // Why the shell could not start, when `status` is `failed`.
+    in property <string> error-detail;
+
+    // Visible terminal rows, top to bottom.
+    in property <[TerminalRowData]> rows;
+    in property <bool> cursor-visible;
+    in property <int> cursor-row;
+    in property <int> cursor-column;
+    // Character under the cursor (redrawn over the block cursor).
+    in property <string> cursor-text;
+    // The view is scrolled back into history.
+    in property <bool> scrolled-back;
+
+    // Commands the application ran with git, oldest first.
+    in property <[TerminalLineData]> git-lines;
+
+    // Whether the terminal takes keyboard focus when it appears (set once
+    // the user opens the panel or picks the tab, not at startup).
+    in property <bool> autofocus;
+
+    // A key was pressed in the terminal. `control`, `alt`, and `shift` are
+    // the held modifiers (on macOS, `control` is the Control key, not
+    // Command). `alt-composes`: the Option key types characters (macOS), so
+    // it must not be sent as a modifier with text.
+    callback key-pressed(text: string, control: bool, alt: bool, shift: bool, alt-composes: bool);
+    // Paste the clipboard text into the terminal.
+    callback paste();
+    // The terminal area is `width` × `height`, with cells of
+    // `cell-width` × `cell-height`.
+    callback resized(width: length, height: length, cell-width: length, cell-height: length);
+    // Scroll `rows` rows back into history (negative: forward).
+    callback scrolled(rows: int);
+    callback tab-selected(tab: TerminalTab);
+    // Clear the active tab (terminal screen and history, or Git output).
+    callback clear();
+}

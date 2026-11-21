@@ -5,6 +5,7 @@
 
 pub mod avatars;
 pub mod cache;
+pub mod clipboard;
 pub mod dialogs;
 pub mod filesystem;
 pub mod git;
@@ -12,9 +13,11 @@ pub mod identity;
 pub mod networking;
 pub mod persistence;
 pub mod platform;
+pub mod terminal;
 
 pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
+pub use clipboard::SystemClipboard;
 pub use dialogs::RfdFolderPicker;
 pub use git::GitCli;
 pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
@@ -23,3 +26,4 @@ pub use persistence::{
     InMemoryRecentRepositoriesStore, InMemorySettingsStore, TomlRecentRepositoriesStore,
     TomlSettingsStore,
 };
+pub use terminal::PtyTerminalLauncher;

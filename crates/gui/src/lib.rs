@@ -13,12 +13,14 @@ mod repository_worker;
 mod settings_writer;
 mod state;
 mod storage_controller;
+mod terminal_controller;
 pub mod view_models;
 
 pub use app::{ActivationListener, ActivationSource, GuiError, GuiServices, run};
 pub use greeting::GreetingServices;
 pub use repository_controller::RepositoryServices;
 pub use storage_controller::StorageServices;
+pub use terminal_controller::TerminalServices;
 pub use view_models::WindowFrame;
 
 // Generated Slint code. Kept private; exposed only through `bindings`.

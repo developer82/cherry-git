@@ -33,6 +33,11 @@ pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     Some(std::ffi::OsString::from_vec(bytes).into())
 }
 
+/// The login shell (see [`super::terminal_shell`]).
+pub(super) fn terminal_shell() -> super::TerminalShell {
+    super::default_terminal_shell()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

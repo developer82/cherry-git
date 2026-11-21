@@ -5,7 +5,6 @@ pub mod commit_detail;
 #[cfg(test)]
 pub mod fixtures;
 pub mod history;
-pub mod mock_data;
 pub mod settings;
 pub mod sidebar;
 pub mod status_bar;
@@ -24,7 +23,7 @@ pub use settings::{
 pub use sidebar::{ExpandedSections, SidebarInput, present_sidebar};
 pub use status_bar::present_status_bar;
 pub use storage::{clear_scope, loading_storage, present_storage, storage_failed};
-pub use terminal::present_terminal;
+pub use terminal::{present_git_output, present_terminal_screen};
 pub use title_bar::{
     initial_theme, initial_title_bar, select_layout, theme_preference, toggle_theme,
 };

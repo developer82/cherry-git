@@ -81,3 +81,62 @@ pub fn configure_background_command(command: &mut std::process::Command) {
 pub fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     os::path_from_output(bytes)
 }
+
+/// The shell run in terminal sessions.
+pub struct TerminalShell {
+    /// How to start it (arguments, environment; the caller sets the working
+    /// directory).
+    pub command: portable_pty::CommandBuilder,
+    /// Short name for display, e.g. `zsh` or `pwsh`.
+    pub name: String,
+}
+
+/// The user's shell for terminal sessions on this OS: on macOS and Linux
+/// the login shell from `$SHELL` (or the account database), started as a
+/// login shell so the user's `PATH` and profile apply; on Windows,
+/// PowerShell 7 (`pwsh`), then Windows PowerShell, then `%ComSpec%`
+/// (`cmd`).
+#[must_use]
+pub fn terminal_shell() -> TerminalShell {
+    os::terminal_shell()
+}
+
+/// The user's default (login) shell as `portable-pty` starts it.
+fn default_terminal_shell() -> TerminalShell {
+    let command = portable_pty::CommandBuilder::new_default_prog();
+    let name = shell_name(&command.get_shell());
+    TerminalShell { command, name }
+}
+
+/// Display name of the shell at `path`: its file name without extension.
+fn shell_name(path: &str) -> String {
+    // Split on both separators: Windows paths may use either.
+    let file = path.rsplit(['/', '\\']).next().unwrap_or(path);
+    let stem = file
+        .rsplit_once('.')
+        .map_or(file, |(stem, _extension)| stem);
+    if stem.is_empty() {
+        "shell".to_owned()
+    } else {
+        stem.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod terminal_shell_tests {
+    use super::*;
+
+    #[test]
+    fn shell_name_is_the_file_stem() {
+        assert_eq!(shell_name("/bin/zsh"), "zsh");
+        assert_eq!(shell_name(r"C:\Windows\System32\cmd.exe"), "cmd");
+        assert_eq!(shell_name("pwsh.exe"), "pwsh");
+        assert_eq!(shell_name("/usr/local/bin/"), "shell");
+        assert_eq!(shell_name(""), "shell");
+    }
+
+    #[test]
+    fn terminal_shell_has_a_name() {
+        assert!(!terminal_shell().name.is_empty());
+    }
+}

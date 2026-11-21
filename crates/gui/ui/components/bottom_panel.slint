@@ -1,6 +1,8 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
-import { TerminalData, TerminalLineKind } from "../models.slint";
+import { TerminalLineKind, TerminalTab } from "../models.slint";
+import { TerminalBridge } from "terminal_bridge.slint";
+import { TerminalView } from "terminal_view.slint";
 import { IconButton } from "icon_button.slint";
 import { DirectionalRow } from "directional_row.slint";
 import { Locale } from "../themes/locale.slint";
@@ -12,14 +14,22 @@ component PanelTab inherits Rectangle {
     in property <bool> has-icon;
     in property <bool> active;
 
+    callback clicked();
+
     // Fixed height as constraints (also honored by flexbox rows).
     min-height: 24px;
     max-height: 24px;
     border-radius: Theme.radius-small;
-    background: root.active ? Theme.hover : transparent;
+    background: root.active ? Theme.hover : touch.has-hover ? Theme.rowh : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: tab;
     accessible-label: root.label;
     accessible-item-selected: root.active;
+    accessible-action-default => { root.clicked(); }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
 
     DirectionalRow {
         padding-start: 10px;
@@ -45,44 +55,69 @@ component PanelTab inherits Rectangle {
     }
 }
 
-// Shell prompt: "<repo> <branch> ›".
-component Prompt inherits HorizontalLayout {
-    in property <string> repo-name;
-    in property <string> branch;
+// Commands the application ran with git, newest at the bottom (kept in
+// view as lines arrive).
+component GitOutputView inherits Rectangle {
+    accessible-role: list;
+    accessible-label: @tr("Git output");
 
-    spacing: 0px;
+    if TerminalBridge.git-lines.length == 0: Text {
+        text: @tr("No git commands yet.");
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
 
-    Text {
-        text: root.repo-name + " ";
-        font-family: Theme.font-family-mono;
-        font-size: Theme.font-size-terminal;
-        height: 19px;
-        vertical-alignment: center;
-        color: Theme.acc;
-    }
-    Text {
-        text: root.branch;
-        font-family: Theme.font-family-mono;
-        font-size: Theme.font-size-terminal;
-        height: 19px;
-        vertical-alignment: center;
-        color: Theme.green;
-    }
-    Text {
-        text: " ›";
-        font-family: Theme.font-family-mono;
-        font-size: Theme.font-size-terminal;
-        height: 19px;
-        vertical-alignment: center;
-        color: Theme.acc;
+    scroll := ScrollView {
+        content-height: lines.preferred-height;
+        // Follow new lines.
+        changed viewport-height => {
+            self.viewport-y = min(0px, self.visible-height - self.viewport-height);
+        }
+
+        lines := VerticalLayout {
+            width: scroll.visible-width;
+            padding-top: 8px;
+            padding-bottom: 8px;
+            padding-left: 14px;
+            padding-right: 14px;
+
+            // Command output is never mirrored: it reads left to right.
+            for line in TerminalBridge.git-lines: HorizontalLayout {
+                spacing: 8px;
+
+                Text {
+                    width: 10px;
+                    height: 19px;
+                    text: line.kind == TerminalLineKind.command ? "›" : "";
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-terminal;
+                    vertical-alignment: center;
+                    color: Theme.acc;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    height: 19px;
+                    text: line.text;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-terminal;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    color: line.kind == TerminalLineKind.success ? Theme.green
+                        : line.kind == TerminalLineKind.error ? Theme.red
+                        : line.kind == TerminalLineKind.command ? Theme.fg : Theme.fg2;
+                }
+            }
+        }
     }
 }
 
-// Bottom panel under the main content: terminal session tabs and the
-// terminal scrollback with a prompt. Display only for now.
+// Bottom panel under the main content: the terminal (the user's shell in
+// the open repository) and the Git output tab (git commands the app ran).
+// Panel state comes from `TerminalBridge`.
 export component BottomPanel inherits Rectangle {
-    in property <TerminalData> terminal;
-
     // User asked to close the panel.
     callback close();
 
@@ -109,14 +144,17 @@ export component BottomPanel inherits Rectangle {
 
                 PanelTab {
                     cross-axis-self-alignment: center;
-                    label: root.terminal.shell + " — " + root.terminal.repo-name;
+                    label: TerminalBridge.shell + " — " + TerminalBridge.repo-name;
                     icon: @image-url("../resources/icons/terminal.svg");
                     has-icon: true;
-                    active: true;
+                    active: TerminalBridge.active-tab == TerminalTab.shell;
+                    clicked => { TerminalBridge.tab-selected(TerminalTab.shell); }
                 }
                 PanelTab {
                     cross-axis-self-alignment: center;
                     label: @tr("Git output");
+                    active: TerminalBridge.active-tab == TerminalTab.git-output;
+                    clicked => { TerminalBridge.tab-selected(TerminalTab.git-output); }
                 }
                 IconButton {
                     cross-axis-self-alignment: center;
@@ -135,9 +173,11 @@ export component BottomPanel inherits Rectangle {
                     width: 24px;
                     height: 24px;
                     icon: @image-url("../resources/icons/block.svg");
-                    label: @tr("Clear terminal");
+                    label: TerminalBridge.active-tab == TerminalTab.shell
+                        ? @tr("Clear terminal") : @tr("Clear Git output");
                     icon-size: 16px;
                     icon-color: Theme.fg3;
+                    clicked => { TerminalBridge.clear(); }
                 }
                 IconButton {
                     cross-axis-self-alignment: center;
@@ -158,58 +198,12 @@ export component BottomPanel inherits Rectangle {
             }
         }
 
-        scroll := ScrollView {
+        Rectangle {
             vertical-stretch: 1;
-            content-height: lines.preferred-height;
 
-            lines := VerticalLayout {
-                width: scroll.visible-width;
-                padding-top: 8px;
-                padding-bottom: 8px;
-                padding-left: 14px;
-                padding-right: 14px;
+            if TerminalBridge.active-tab == TerminalTab.shell: TerminalView { }
 
-                // Terminal output is never mirrored: it reads left to right.
-                for line in root.terminal.lines: HorizontalLayout {
-                    spacing: 8px;
-
-                    if line.kind == TerminalLineKind.command: Prompt {
-                        repo-name: root.terminal.repo-name;
-                        branch: root.terminal.branch;
-                    }
-                    Text {
-                        horizontal-stretch: 1;
-                        height: 19px;
-                        text: line.text;
-                        font-family: Theme.font-family-mono;
-                        font-size: Theme.font-size-terminal;
-                        vertical-alignment: center;
-                        color: line.kind == TerminalLineKind.success ? Theme.green
-                            : line.kind == TerminalLineKind.error ? Theme.red
-                            : line.kind == TerminalLineKind.command ? Theme.fg : Theme.fg2;
-                    }
-                }
-
-                // Prompt for the next command.
-                HorizontalLayout {
-                    spacing: 8px;
-
-                    Prompt {
-                        repo-name: root.terminal.repo-name;
-                        branch: root.terminal.branch;
-                    }
-                    Text {
-                        horizontal-stretch: 1;
-                        height: 19px;
-                        text: @tr("type a git command — try “git status”");
-                        font-family: Theme.font-family-mono;
-                        font-size: Theme.font-size-terminal;
-                        vertical-alignment: center;
-                        color: Theme.fg4;
-                        overflow: elide;
-                    }
-                }
-            }
+            if TerminalBridge.active-tab == TerminalTab.git-output: GitOutputView { }
         }
     }
 }

@@ -1,4 +1,4 @@
-//! Main window body (sidebar, history, inspector, terminal, agent) view
+//! Main window body (sidebar, history, inspector, agent) view
 //! models → Slint data.
 
 use std::rc::Rc;
@@ -13,23 +13,21 @@ use crate::ui::{
     RefBadgeData, RefKind as SlintRefKind, RepositoryError as SlintRepositoryError, SidebarData,
     SidebarItemData, SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
     SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
-    SyncAgeUnit as SlintSyncAgeUnit, TerminalData, TerminalLineData,
-    TerminalLineKind as SlintTerminalLineKind, WorkspaceItemData,
-    WorkspaceKind as SlintWorkspaceKind,
+    SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData, WorkspaceKind as SlintWorkspaceKind,
 };
 use crate::view_models::{
     AgentViewModel, ChatMessage, ChatRole, CommitDetailViewModel, CommitRow, CommitRowKind,
     DiffLine, DiffLineKind, FileChange, FileStatus, GraphNodeStyle, HistoryViewModel,
     RecentRepositoryItem, RefBadge, RefKind, RepositoryErrorKind, SidebarItem, SidebarItemKind,
-    SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, TerminalLine,
-    TerminalLineKind, TerminalViewModel, WorkspaceItem, WorkspaceKind,
+    SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem,
+    WorkspaceKind,
 };
 
 /// Loaded profile photo of the author with a (normalized) email address.
 pub(crate) type PhotoLookup<'a> = &'a dyn Fn(&str) -> Option<Image>;
 
 /// Applies the repository-dependent body content (sidebar, history,
-/// commit details, terminal header), with authors' photos from `photos`.
+/// commit details), with authors' photos from `photos`.
 /// Must be called on the Slint event loop thread.
 pub(crate) fn apply_repository_views(
     window: &MainWindow,
@@ -43,7 +41,6 @@ pub(crate) fn apply_repository_views(
     window.set_sidebar(sidebar);
     window.set_commits(commit_rows(&views.history, photos));
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
-    window.set_terminal(terminal_data(&views.terminal));
 }
 
 /// Applies the agent panel content. Must be called on the Slint event loop
@@ -53,7 +50,7 @@ pub(crate) fn apply_agent(window: &MainWindow, view_model: &AgentViewModel) {
 }
 
 /// Converts a list into a Slint model.
-fn model<T: Clone + 'static, U>(items: &[U], convert: impl Fn(&U) -> T) -> ModelRc<T> {
+pub(super) fn model<T: Clone + 'static, U>(items: &[U], convert: impl Fn(&U) -> T) -> ModelRc<T> {
     ModelRc::from(Rc::new(VecModel::from(
         items.iter().map(convert).collect::<Vec<_>>(),
     )))
@@ -76,7 +73,7 @@ fn update_in_place<T: Clone + 'static>(current: ModelRc<T>, next: ModelRc<T>) ->
 }
 
 /// Converts a count or index to Slint's `int`, saturating at `i32::MAX`.
-fn slint_int(value: impl TryInto<i32>) -> i32 {
+pub(super) fn slint_int(value: impl TryInto<i32>) -> i32 {
     value.try_into().unwrap_or(i32::MAX)
 }
 
@@ -329,27 +326,6 @@ fn diff_line(line: &DiffLine) -> DiffLineData {
         },
         old_line: optional_number(line.old_line),
         new_line: optional_number(line.new_line),
-        text: line.text.as_str().into(),
-    }
-}
-
-pub(crate) fn terminal_data(view_model: &TerminalViewModel) -> TerminalData {
-    TerminalData {
-        shell: view_model.shell.as_str().into(),
-        repo_name: view_model.repo_name.as_str().into(),
-        branch: view_model.branch.as_str().into(),
-        lines: model(&view_model.lines, terminal_line),
-    }
-}
-
-fn terminal_line(line: &TerminalLine) -> TerminalLineData {
-    TerminalLineData {
-        kind: match line.kind {
-            TerminalLineKind::Command => SlintTerminalLineKind::Command,
-            TerminalLineKind::Output => SlintTerminalLineKind::Output,
-            TerminalLineKind::Success => SlintTerminalLineKind::Success,
-            TerminalLineKind::Error => SlintTerminalLineKind::Error,
-        },
         text: line.text.as_str().into(),
     }
 }
@@ -793,41 +769,6 @@ mod tests {
         assert_eq!(diff[1].old_line, "1");
         assert_eq!(diff[2].new_line, "2");
         assert_eq!(diff[3].text, "c");
-    }
-
-    #[test]
-    fn terminal_maps_line_kinds() {
-        let terminal = TerminalViewModel {
-            shell: "zsh".to_owned(),
-            repo_name: "repo".to_owned(),
-            branch: "main".to_owned(),
-            lines: [
-                TerminalLineKind::Command,
-                TerminalLineKind::Output,
-                TerminalLineKind::Success,
-                TerminalLineKind::Error,
-            ]
-            .into_iter()
-            .map(|kind| TerminalLine {
-                kind,
-                text: "x".to_owned(),
-            })
-            .collect(),
-        };
-        let data = terminal_data(&terminal);
-        assert_eq!(data.shell, "zsh");
-        assert_eq!(data.repo_name, "repo");
-        assert_eq!(data.branch, "main");
-        let kinds: Vec<_> = items(&data.lines).iter().map(|line| line.kind).collect();
-        assert_eq!(
-            kinds,
-            [
-                SlintTerminalLineKind::Command,
-                SlintTerminalLineKind::Output,
-                SlintTerminalLineKind::Success,
-                SlintTerminalLineKind::Error
-            ]
-        );
     }
 
     #[test]

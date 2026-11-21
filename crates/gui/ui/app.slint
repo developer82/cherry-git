@@ -8,23 +8,26 @@ import {
 } from "dialogs/settings_dialog.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
+import { TerminalBridge } from "components/terminal_bridge.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
-    DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
+    DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
+    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
     ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
 } from "models.slint";
 
 export {
-    CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, SizeUnit, StartupChoice, Theme,
-    ThemeChoice, ToolbarAction,
+    CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, SizeUnit, StartupChoice,
+    TerminalBridge, Theme, ThemeChoice, ToolbarAction,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
-    DiffLineKind, TerminalData, TerminalLineData, TerminalLineKind, AgentData, ChatMessageData,
+    DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
+    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
     ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
 }
 
@@ -72,7 +75,6 @@ export component MainWindow inherits Window {
     in property <SidebarData> sidebar;
     in property <[CommitRowData]> commits;
     in property <CommitDetailData> commit-detail;
-    in property <TerminalData> terminal;
     in property <AgentData> agent;
     // Welcome screen greeting. It fades in once the name lookup finishes
     // (`greeting.ready`), so it does not visibly change when the name
@@ -195,7 +197,6 @@ export component MainWindow inherits Window {
             sidebar: root.sidebar;
             commits: root.commits;
             commit-detail: root.commit-detail;
-            terminal: root.terminal;
             agent: root.agent;
             greeting: root.greeting;
             greeting-opacity: root.greeting-opacity;

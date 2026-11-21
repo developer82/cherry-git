@@ -28,6 +28,30 @@ pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     String::from_utf8(bytes).ok().map(Into::into)
 }
 
+/// PowerShell 7, then Windows PowerShell, then `%ComSpec%` (see
+/// [`super::terminal_shell`]).
+pub(super) fn terminal_shell() -> super::TerminalShell {
+    let path = std::env::var_os("PATH");
+    for name in ["pwsh", "powershell"] {
+        if let Some(program) = find_program(path.as_deref(), &format!("{name}.exe")) {
+            let mut command = portable_pty::CommandBuilder::new(program);
+            command.arg("-NoLogo");
+            return super::TerminalShell {
+                command,
+                name: name.to_owned(),
+            };
+        }
+    }
+    super::default_terminal_shell()
+}
+
+/// The first `file_name` in the directories of `path` (a `PATH` value).
+fn find_program(path: Option<&std::ffi::OsStr>, file_name: &str) -> Option<std::path::PathBuf> {
+    std::env::split_paths(path?)
+        .map(|directory| directory.join(file_name))
+        .find(|candidate| candidate.is_file())
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -54,5 +78,19 @@ mod tests {
             Some(std::path::PathBuf::from("C:/repo"))
         );
         assert_eq!(path_from_output(vec![0xff]), None);
+    }
+
+    #[test]
+    fn find_program_searches_path_directories_in_order() {
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        std::fs::write(second.path().join("pwsh.exe"), b"").unwrap();
+        let path = std::env::join_paths([first.path(), second.path()]).unwrap();
+        assert_eq!(
+            find_program(Some(&path), "pwsh.exe"),
+            Some(second.path().join("pwsh.exe"))
+        );
+        assert_eq!(find_program(Some(&path), "missing.exe"), None);
+        assert_eq!(find_program(None, "pwsh.exe"), None);
     }
 }

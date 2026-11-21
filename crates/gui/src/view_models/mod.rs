@@ -26,7 +26,10 @@ pub use sidebar::{
 };
 pub use status_bar::StatusBarViewModel;
 pub use storage::{CacheKind, CacheUsageItem, DisplaySize, SizeUnit, StorageViewModel};
-pub use terminal::{TerminalLine, TerminalLineKind, TerminalViewModel};
+pub use terminal::{
+    TerminalColorView, TerminalCursorView, TerminalLine, TerminalLineKind, TerminalRowView,
+    TerminalRunView, TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
+};
 pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
 pub use toolbar::{ToolbarAction, ToolbarViewModel};
 pub use window_frame::WindowFrame;

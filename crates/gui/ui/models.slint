@@ -176,6 +176,7 @@ export struct CommitDetailData {
 
 // ── Terminal ─────────────────────────────────────────────────────────────
 
+// Line of the Git output view.
 export enum TerminalLineKind { command, output, success, error }
 
 export struct TerminalLineData {
@@ -183,12 +184,49 @@ export struct TerminalLineData {
     text: string,
 }
 
-export struct TerminalData {
-    // Shell name for the session tab, e.g. "zsh".
-    shell: string,
-    repo-name: string,
-    branch: string,
-    lines: [TerminalLineData],
+// A terminal color: the theme's default text or background color, one of
+// the 16 themed ANSI colors (`index` 0–15), or an exact `rgb` color.
+export enum TerminalColorKind { default-foreground, default-background, ansi, rgb }
+
+export struct TerminalColorData {
+    kind: TerminalColorKind,
+    index: int,
+    rgb: color,
+}
+
+// Cells of one terminal row sharing a style, starting at `column` and
+// `width` cells wide.
+export struct TerminalRunData {
+    column: int,
+    width: int,
+    text: string,
+    foreground: TerminalColorData,
+    background: TerminalColorData,
+    // False when the background is the terminal's own (nothing to paint).
+    has-background: bool,
+    bold: bool,
+    italic: bool,
+    underline: bool,
+    dim: bool,
+}
+
+export struct TerminalRowData {
+    runs: [TerminalRunData],
+}
+
+// Tabs of the bottom panel.
+export enum TerminalTab { shell, git-output }
+
+// State of the terminal session.
+export enum TerminalStatus {
+    // No session (no repository open).
+    idle,
+    starting,
+    running,
+    // The shell exited (`exit-code`); Enter starts a new one.
+    exited,
+    // The shell could not be started (`error-detail`); Enter retries.
+    failed,
 }
 
 // ── Agent ────────────────────────────────────────────────────────────────
