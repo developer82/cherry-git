@@ -67,22 +67,30 @@ files. Translations are gettext catalogs bundled into the binary at build
 time (`crates/gui/translations/<lang>/LC_MESSAGES/cherry-git-gui.po`); see
 `docs/decisions/0005-localization-and-rtl.md`.
 
-After adding or changing a `@tr` string:
+Catalogs: `es` (Spanish), `zh_CN` (Chinese, Simplified), `hi` (Hindi),
+`ru` (Russian), `he` (Hebrew). After adding or changing a `@tr` string:
 
 ```bash
 cargo install slint-tr-extractor --version 1.19.0 --locked   # once; match the Slint version
 cd crates/gui
 slint-tr-extractor $(find ui -name '*.slint' | sort) \
     --package-name cherry-git-gui --package-version 0.1.0 -o translations/cherry-git-gui.pot
-msgmerge --update --backup=none \
-    translations/he/LC_MESSAGES/cherry-git-gui.po translations/cherry-git-gui.pot
+for po in translations/*/LC_MESSAGES/cherry-git-gui.po; do
+    msgmerge --update --backup=none "$po" translations/cherry-git-gui.pot
+done
 ```
 
-Then translate the new or fuzzy entries in the Hebrew `.po` (remove the
-`fuzzy` flags). The extractor writes `Plural-Forms: nplurals=1` into the
-template; the Hebrew catalog keeps its own `nplurals=2; plural=(n != 1);`.
-The test `hebrew_translates_every_template_string` fails while any template
-string is missing or empty in the Hebrew catalog.
+Then translate the new or fuzzy entries in every catalog (remove the
+`fuzzy` flags). Each catalog keeps its own `Plural-Forms` header (Chinese:
+one form; Russian: three; the others: two). The test
+`every_language_translates_every_template_string` fails while any template
+string is missing or empty in a catalog.
+
+To add a language: add a `Language` variant (domain), its settings-file value
+(infrastructure), its `LanguageChoice` and catalog folder (gui, including the
+Settings dialog list), then create
+`translations/<folder>/LC_MESSAGES/cherry-git-gui.po` with
+`msginit -i translations/cherry-git-gui.pot -l <folder> -o <that path>`.
 
 ## Packaging
 

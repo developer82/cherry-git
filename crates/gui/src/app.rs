@@ -1551,4 +1551,141 @@ mod tests {
             assert!(height <= 37.0, "{label:?} is {height}px tall");
         }
     }
+
+    #[test]
+    fn left_to_right_languages_translate_without_mirroring() {
+        let window = shown_window(FRAMELESS);
+        let sidebar = center_x(&window, "Sidebar");
+        let cases = [
+            (
+                SlintLanguageChoice::Spanish,
+                Language::Spanish,
+                "Ajustes",
+                "Barra lateral",
+            ),
+            (
+                SlintLanguageChoice::ChineseSimplified,
+                Language::ChineseSimplified,
+                "设置",
+                "侧边栏",
+            ),
+            (
+                SlintLanguageChoice::Hindi,
+                Language::Hindi,
+                "सेटिंग्स",
+                "साइडबार",
+            ),
+            (
+                SlintLanguageChoice::Russian,
+                Language::Russian,
+                "Настройки",
+                "Боковая панель",
+            ),
+        ];
+        for (choice, language, settings, sidebar_label) in cases {
+            window.invoke_language_choice_selected(choice);
+            assert_eq!(window.get_language_choice(), choice);
+            assert!(!window.global::<Locale>().get_rtl(), "{language:?}");
+            assert!(has_label(&window, settings), "{language:?}");
+            assert!(!has_label(&window, "Settings"), "{language:?}");
+            assert!((center_x(&window, sidebar_label) - sidebar).abs() < 0.5);
+        }
+    }
+
+    #[test]
+    fn switching_from_hebrew_to_another_language_restores_left_to_right() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        assert!(window.global::<Locale>().get_rtl());
+        window.invoke_language_choice_selected(SlintLanguageChoice::Spanish);
+        assert!(!window.global::<Locale>().get_rtl());
+        assert!(
+            center_x(&window, "Barra lateral") < 620.0,
+            "sidebar back on the left"
+        );
+    }
+
+    #[test]
+    fn russian_uses_its_three_plural_forms() {
+        let window = test_window();
+        window.invoke_language_choice_selected(SlintLanguageChoice::Russian);
+        window.set_status_staged_files(2);
+        let cases = [
+            (1, "1 изменение"),
+            (3, "3 изменения"),
+            (5, "5 изменений"),
+            (11, "11 изменений"),
+            (21, "21 изменение"),
+            (22, "22 изменения"),
+        ];
+        for (count, expected) in cases {
+            window.set_status_changed_files(count);
+            let label = format!("{expected} · 2 в индексе");
+            assert!(has_label(&window, &label), "missing {label:?}");
+        }
+    }
+
+    fn press_key(window: &MainWindow, key: slint::platform::Key) {
+        use slint::platform::WindowEvent;
+        let text: slint::SharedString = key.into();
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text });
+    }
+
+    /// The settings dialog's language dropdown.
+    fn language_dropdown(window: &MainWindow) -> i_slint_backend_testing::ElementHandle {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, "Language")
+            .find(|element| {
+                element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Combobox)
+            })
+            .expect("language dropdown")
+    }
+
+    #[test]
+    fn language_dropdown_shows_and_changes_the_language() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_settings_requested();
+        let dropdown = language_dropdown(&window);
+        assert_eq!(dropdown.accessible_value().as_deref(), Some("English (US)"));
+
+        let size = dropdown.size();
+        let position = dropdown.absolute_position();
+        click_at(
+            &window,
+            slint::LogicalPosition::new(
+                position.x + size.width / 2.0,
+                position.y + size.height / 2.0,
+            ),
+        );
+        press_key(&window, slint::platform::Key::DownArrow);
+        assert_eq!(window.get_language_choice(), SlintLanguageChoice::Spanish);
+        assert!(has_label(&window, "Ajustes"));
+        assert!(!window.global::<Locale>().get_rtl());
+
+        for _ in 0..4 {
+            press_key(&window, slint::platform::Key::DownArrow);
+        }
+        assert_eq!(window.get_language_choice(), SlintLanguageChoice::Hebrew);
+        assert!(window.global::<Locale>().get_rtl());
+    }
+
+    #[test]
+    fn language_dropdown_starts_at_the_saved_language() {
+        let (window, _) =
+            window_with_settings(UserSettings::default().with_language(Language::Russian));
+        window.show().unwrap();
+        window.invoke_settings_requested();
+        let dropdown =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Язык")
+                .find(|element| {
+                    element.accessible_role()
+                        == Some(i_slint_backend_testing::AccessibleRole::Combobox)
+                })
+                .expect("language dropdown");
+        assert_eq!(dropdown.accessible_value().as_deref(), Some("Русский"));
+    }
 }

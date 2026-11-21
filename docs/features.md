@@ -216,9 +216,12 @@ scaling. Reopening while it fades out brings it straight back.
   **System** follows the OS light/dark appearance, including later changes;
   Light and Dark stay fixed. The title-bar theme toggle and this setting stay
   in sync: toggling in the title bar selects Light or Dark here.
-- **Language → Language** — **English (US)** (the default) or **עברית**
-  (Hebrew). Each language is named in itself, so you can find your way back
-  whatever language is active. The change applies immediately, without a
+- **Language → Language** — a dropdown list with **English (US)** (the
+  default), **Español** (Spanish), **简体中文** (Chinese, Simplified),
+  **हिन्दी** (Hindi), **Русский** (Russian), and **עברית** (Hebrew). Click it
+  and pick a language, or focus it and use the Up/Down arrow keys (Return
+  opens the list). Each language is named in itself, so you can find your way
+  back whatever language is active. The change applies immediately, without a
   restart, and is saved. See [Languages](#languages).
 
 Close the dialog with the close (×) button, the Escape key, or a click on the
@@ -229,10 +232,20 @@ is no separate Save or Cancel.
 
 The interface is available in:
 
-| Language     | Direction     | Notes                         |
-| ------------ | ------------- | ----------------------------- |
-| English (US) | Left to right | Default; source of all texts  |
-| Hebrew       | Right to left | Full translation and mirroring |
+| Language             | Direction     | Notes                          |
+| -------------------- | ------------- | ------------------------------ |
+| English (US)         | Left to right | Default; source of all texts   |
+| Spanish              | Left to right | Full translation               |
+| Chinese (Simplified) | Left to right | Full translation               |
+| Hindi                | Left to right | Full translation (Devanagari)  |
+| Russian              | Left to right | Full translation               |
+| Hebrew               | Right to left | Full translation and mirroring |
+
+Common git terms are kept in English where that is what users of the
+language normally see (for example "commit" or "Rebase" in Spanish, "Fetch/Pull/Push" and
+"Rebase" in Russian toolbar buttons, and
+transliterated in Hindi: "कमिट", "रीबेस"); Chinese uses the established git
+terms (提交, 分支, 拉取, 推送, 变基, 贮藏).
 
 Switching the language (in [Settings](#settings)) updates every label,
 tooltip, and accessible name at once.
@@ -249,8 +262,8 @@ applications:
   pointing left.
 - Pane borders, the selected commit's accent edge, and splitter dragging are
   mirrored (dragging a splitter towards the sidebar still makes it smaller).
-- Left/Right arrow keys in segmented controls (theme, language, inspector
-  layout) move to the previous/next option in reading order.
+- Left/Right arrow keys in segmented controls (theme, inspector layout) move
+  to the previous/next option in reading order.
 
 Not mirrored, on purpose:
 
@@ -263,8 +276,11 @@ Not mirrored, on purpose:
 
 Limitations:
 
-- Hebrew glyphs come from the operating system's fonts (font fallback); the
-  app does not bundle a Hebrew font.
+- Hebrew, Chinese, and Devanagari (Hindi) glyphs come from the operating
+  system's fonts (font fallback); the app bundles no fonts. On Linux, install
+  fonts covering these scripts (for example Noto Sans Hebrew, Noto Sans CJK
+  SC, Noto Sans Devanagari) if text shows as boxes.
+- Chinese is offered in Simplified characters only.
 - Dates and numbers are not yet localized (the history currently shows
   placeholder data).
 
@@ -276,8 +292,8 @@ Preferences are remembered between sessions. Currently saved:
   Toggling the theme saves an explicit `dark`/`light` choice, which then
   stays fixed even if the OS color scheme changes. Choose **System** in
   [Settings](#settings) to follow the OS again.
-- **Language** — `en-US` (English, United States; the default) or `he`
-  (Hebrew).
+- **Language** — `en-US` (English, United States; the default), `es`
+  (Spanish), `zh-CN` (Chinese, Simplified), `hi` (Hindi), `ru` (Russian), or `he` (Hebrew).
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:

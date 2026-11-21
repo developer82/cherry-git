@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-21 08:59+0000\n"
+"POT-Creation-Date: 2026-11-21 10:34+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -519,77 +519,77 @@ msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:174
+#: ui/dialogs/settings_dialog.slint:189
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:188
+#: ui/dialogs/settings_dialog.slint:203
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:198
+#: ui/dialogs/settings_dialog.slint:213
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:205
+#: ui/dialogs/settings_dialog.slint:220
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:208 ui/dialogs/settings_dialog.slint:212
+#: ui/dialogs/settings_dialog.slint:223 ui/dialogs/settings_dialog.slint:227
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:209
+#: ui/dialogs/settings_dialog.slint:224
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:214
+#: ui/dialogs/settings_dialog.slint:229
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:214
+#: ui/dialogs/settings_dialog.slint:229
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:215
+#: ui/dialogs/settings_dialog.slint:230
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:215
+#: ui/dialogs/settings_dialog.slint:230
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:216
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:216
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:226
+#: ui/dialogs/settings_dialog.slint:241
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:229 ui/dialogs/settings_dialog.slint:233
+#: ui/dialogs/settings_dialog.slint:244 ui/dialogs/settings_dialog.slint:250
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr ""

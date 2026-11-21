@@ -1,3 +1,4 @@
+import { ComboBox } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
@@ -75,6 +76,11 @@ component SettingRow inherits DirectionalRow {
 export enum LanguageChoice {
     // English (United States), the default.
     english-us,
+    spanish,
+    // Chinese, Simplified characters.
+    chinese-simplified,
+    hindi,
+    russian,
     // Hebrew, laid out right to left.
     hebrew,
 }
@@ -107,8 +113,17 @@ export component SettingsDialog inherits Rectangle {
 
     // Theme choices in segment order.
     private property <[ThemeChoice]> theme-choices: [ThemeChoice.system, ThemeChoice.light, ThemeChoice.dark];
-    // Language choices in segment order.
-    private property <[LanguageChoice]> language-choices: [LanguageChoice.english-us, LanguageChoice.hebrew];
+    // Language choices in list order.
+    private property <[LanguageChoice]> language-choices: [
+        LanguageChoice.english-us, LanguageChoice.spanish, LanguageChoice.chinese-simplified,
+        LanguageChoice.hindi, LanguageChoice.russian, LanguageChoice.hebrew,
+    ];
+    // Position of `language-choice` in `language-choices`.
+    private property <int> language-index: root.language-choice == LanguageChoice.english-us ? 0
+        : root.language-choice == LanguageChoice.spanish ? 1
+        : root.language-choice == LanguageChoice.chinese-simplified ? 2
+        : root.language-choice == LanguageChoice.hindi ? 3
+        : root.language-choice == LanguageChoice.russian ? 4 : 5;
 
     // Presentation progress: 0 = dismissed, 1 = fully presented.
     private property <float> appear: root.open ? 1 : 0;
@@ -229,16 +244,17 @@ export component SettingsDialog inherits Rectangle {
                             title: @tr("Language");
                             caption: @tr("Language of the application interface.");
 
-                            SegmentedControl {
-                                label: @tr("Language");
+                            // The list is recreated each time the dialog opens, so
+                            // its selection always starts from `language-index`.
+                            ComboBox {
+                                accessible-label: @tr("Language");
                                 // Each language is named in itself, so it stays
                                 // recognizable whatever language is active.
-                                items: [
-                                    { label: "English (US)", description: "English (United States)" },
-                                    { label: "עברית", description: "עברית (Hebrew)" },
-                                ];
-                                selected-index: root.language-choice == LanguageChoice.english-us ? 0 : 1;
-                                selected(index) => { root.language-selected(root.language-choices[index]); }
+                                model: ["English (US)", "Español", "简体中文", "हिन्दी", "Русский", "עברית"];
+                                current-index: root.language-index;
+                                selected => {
+                                    root.language-selected(root.language-choices[self.current-index]);
+                                }
                             }
                         }
                     }

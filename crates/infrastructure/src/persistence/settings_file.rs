@@ -5,7 +5,7 @@
 //! ```toml
 //! version = 1
 //! theme = "dark"      # "system" | "dark" | "light"
-//! language = "he"     # "en-US" | "he"
+//! language = "he"     # "en-US" | "es" | "zh-CN" | "hi" | "ru" | "he"
 //! ```
 //!
 //! Missing keys take their defaults and unknown values fall back to the
@@ -55,6 +55,14 @@ enum ThemeEntry {
 /// On-disk language value (a BCP 47 tag).
 #[derive(Debug, Default, Serialize, Deserialize)]
 enum LanguageEntry {
+    #[serde(rename = "es")]
+    Spanish,
+    #[serde(rename = "zh-CN")]
+    ChineseSimplified,
+    #[serde(rename = "hi")]
+    Hindi,
+    #[serde(rename = "ru")]
+    Russian,
     #[serde(rename = "he")]
     Hebrew,
     /// Also catches unknown values (`#[serde(other)]` must be the last variant).
@@ -67,6 +75,10 @@ impl From<Language> for LanguageEntry {
     fn from(language: Language) -> Self {
         match language {
             Language::EnglishUs => Self::EnglishUs,
+            Language::Spanish => Self::Spanish,
+            Language::ChineseSimplified => Self::ChineseSimplified,
+            Language::Hindi => Self::Hindi,
+            Language::Russian => Self::Russian,
             Language::Hebrew => Self::Hebrew,
         }
     }
@@ -76,6 +88,10 @@ impl From<LanguageEntry> for Language {
     fn from(entry: LanguageEntry) -> Self {
         match entry {
             LanguageEntry::EnglishUs => Self::EnglishUs,
+            LanguageEntry::Spanish => Self::Spanish,
+            LanguageEntry::ChineseSimplified => Self::ChineseSimplified,
+            LanguageEntry::Hindi => Self::Hindi,
+            LanguageEntry::Russian => Self::Russian,
             LanguageEntry::Hebrew => Self::Hebrew,
         }
     }
@@ -247,17 +263,17 @@ mod tests {
     }
 
     #[test]
-    fn writes_language_as_bcp47_tag() {
-        let dir = TempDir::new().unwrap();
-        let store = store_in(&dir);
-        store
-            .save(&UserSettings::default().with_language(Language::Hebrew))
-            .unwrap();
-        let text = fs::read_to_string(store.path()).unwrap();
-        assert!(text.contains("language = \"he\""), "{text}");
-        store.save(&UserSettings::default()).unwrap();
-        let text = fs::read_to_string(store.path()).unwrap();
-        assert!(text.contains("language = \"en-US\""), "{text}");
+    fn writes_language_as_its_bcp47_code() {
+        for language in Language::ALL {
+            let dir = TempDir::new().unwrap();
+            let store = store_in(&dir);
+            store
+                .save(&UserSettings::default().with_language(language))
+                .unwrap();
+            let text = fs::read_to_string(store.path()).unwrap();
+            let expected = format!("language = \"{}\"", language.code());
+            assert!(text.contains(&expected), "{text}");
+        }
     }
 
     #[test]

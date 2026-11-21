@@ -40,8 +40,9 @@
   Close it with ×, Escape, or a click outside. It opens and closes with an
   iOS-style animation (dimmed background fades; the card fades in and
   settles from slightly enlarged).
-- Multi-language interface: English (US) by default, plus Hebrew. Pick the
-  language in Settings; it applies immediately (no restart) and is
+- Multi-language interface: English (US) by default, plus Spanish, Chinese
+  (Simplified), Hindi, Russian, and Hebrew. Pick the
+  language from the dropdown list in Settings; it applies immediately (no restart) and is
   remembered between sessions.
 - Full right-to-left layout for Hebrew: panes, toolbars, rows, and texts are
   mirrored, while window controls, code, diffs, terminal output, and file

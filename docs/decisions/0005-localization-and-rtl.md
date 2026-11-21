@@ -5,9 +5,10 @@
 
 ## Context
 
-The interface must be available in English (US, the default) and Hebrew,
-selectable in Settings, applied without a restart, and remembered. Hebrew is
-written right to left, so the layout must be mirrored. UI strings were
+The interface must be available in English (US, the default), Hebrew,
+Spanish, Chinese (Simplified), Hindi, and Russian, selectable in Settings, applied
+without a restart, and remembered. Hebrew is written right to left, so the
+layout must be mirrored; the others are left to right. UI strings were
 already wrapped in `@tr(...)` in the `.slint` files.
 
 Slint 1.19 (pinned) offers gettext translations bundled at build time
@@ -19,15 +20,19 @@ direction or mirroring support.
 ## Decision
 
 - **Language is a user setting.** `domain` has a `Language` value object
-  (`EnglishUs` default, `Hebrew`) with its BCP 47 code and `TextDirection`;
-  `UserSettings.language` is saved as `language = "en-US" | "he"` in the
+  (`EnglishUs` default, `Spanish`, `ChineseSimplified`, `Hindi`, `Russian`,
+  `Hebrew`)
+  with its BCP 47 code and `TextDirection`; `UserSettings.language` is saved
+  as `language = "en-US" | "es" | "zh-CN" | "hi" | "ru" | "he"` in the
   settings file (additive; schema stays version 1, see ADR 0003).
 - **Translations are bundled gettext catalogs.** English (US) is the source
   language of the `@tr` strings. `crates/gui/translations/cherry-git-gui.pot`
   is the extracted template (`slint-tr-extractor`, default context = component
-  name) and `translations/he/LC_MESSAGES/cherry-git-gui.po` the Hebrew
-  catalog. `build.rs` bundles them; nothing is read from disk at run time.
-  A unit test fails when a template string is missing or empty in Hebrew.
+  name) and `translations/<folder>/LC_MESSAGES/cherry-git-gui.po` are the
+  catalogs (`es`, `zh_CN`, `hi`, `ru`, `he`; gettext folder names, mapped from the
+  domain language in `gui::bindings::locale`). `build.rs` bundles them; nothing is read from disk at run time.
+  A unit test fails when a template string is missing or empty in any
+  catalog, or a catalog declares the wrong language or plural forms.
 - **Applying a language** (`gui::bindings::apply_language`, UI thread):
   select the bundled translation (`""` for English) and set the
   `Locale.rtl` global. If selection fails, fall back to English and log.
@@ -47,8 +52,10 @@ direction or mirroring support.
   - Not mirrored: window controls (stay in the OS position), and content that
     reads left to right (diff, terminal, proposed commands, file paths) —
     these keep `HorizontalLayout`.
-- **Language names are shown in themselves** ("English (US)", "עברית") and
-  are not translated.
+- **Language names are shown in themselves** ("English (US)", "Español",
+  "简体中文", "हिन्दी", "Русский", "עברית") and are not translated. They are
+  offered in a dropdown list (std `ComboBox`), which scales to more
+  languages and has keyboard and screen-reader support built in.
 
 ## Alternatives considered
 
@@ -74,11 +81,13 @@ direction or mirroring support.
   centered children use `cross-axis-self-alignment`. Unlike
   `HorizontalLayout`, every item may shrink when a row is too narrow, so
   texts that must not elide early get a `min-width`.
-- New UI must follow the conventions in `AGENTS.md` (`@tr` + Hebrew
-  translation, `DirectionalRow`, `Locale`-aware positions) and be checked in
+- New UI must follow the conventions in `AGENTS.md` (`@tr` + a translation
+  in every catalog, `DirectionalRow`, `Locale`-aware positions) and be checked in
   both languages.
-- Hebrew glyphs rely on OS font fallback. Dates and numbers are not
+- Hebrew, Chinese, and Devanagari glyphs rely on OS font fallback (Linux
+  may need Noto fonts installed). Chinese is Simplified only. Dates and numbers are not
   localized yet. Repository content (commit messages, names) is not
   translated.
-- Only macOS was checked visually; Linux and Windows rendering of Hebrew and
-  mirrored layouts still needs a manual check on those systems.
+- Only macOS was checked visually; Linux and Windows rendering of Hebrew,
+  Chinese, Hindi, and mirrored layouts still needs a manual check on those
+  systems.

@@ -49,6 +49,10 @@ pub fn preference_for_choice(choice: ThemeChoice) -> ThemePreference {
 pub fn language_choice(language: Language) -> LanguageChoice {
     match language {
         Language::EnglishUs => LanguageChoice::EnglishUs,
+        Language::Spanish => LanguageChoice::Spanish,
+        Language::ChineseSimplified => LanguageChoice::ChineseSimplified,
+        Language::Hindi => LanguageChoice::Hindi,
+        Language::Russian => LanguageChoice::Russian,
         Language::Hebrew => LanguageChoice::Hebrew,
     }
 }
@@ -58,6 +62,10 @@ pub fn language_choice(language: Language) -> LanguageChoice {
 pub fn language_for_choice(choice: LanguageChoice) -> Language {
     match choice {
         LanguageChoice::EnglishUs => Language::EnglishUs,
+        LanguageChoice::Spanish => Language::Spanish,
+        LanguageChoice::ChineseSimplified => Language::ChineseSimplified,
+        LanguageChoice::Hindi => Language::Hindi,
+        LanguageChoice::Russian => Language::Russian,
         LanguageChoice::Hebrew => Language::Hebrew,
     }
 }
@@ -104,6 +112,13 @@ mod tests {
     fn language_choices_map_to_matching_languages_both_ways() {
         let pairs = [
             (LanguageChoice::EnglishUs, Language::EnglishUs),
+            (LanguageChoice::Spanish, Language::Spanish),
+            (
+                LanguageChoice::ChineseSimplified,
+                Language::ChineseSimplified,
+            ),
+            (LanguageChoice::Hindi, Language::Hindi),
+            (LanguageChoice::Russian, Language::Russian),
             (LanguageChoice::Hebrew, Language::Hebrew),
         ];
         for (choice, language) in pairs {

@@ -25,6 +25,10 @@ pub(crate) fn theme_choice_from_slint(choice: SlintThemeChoice) -> ThemeChoice {
 fn language_choice_to_slint(choice: LanguageChoice) -> SlintLanguageChoice {
     match choice {
         LanguageChoice::EnglishUs => SlintLanguageChoice::EnglishUs,
+        LanguageChoice::Spanish => SlintLanguageChoice::Spanish,
+        LanguageChoice::ChineseSimplified => SlintLanguageChoice::ChineseSimplified,
+        LanguageChoice::Hindi => SlintLanguageChoice::Hindi,
+        LanguageChoice::Russian => SlintLanguageChoice::Russian,
         LanguageChoice::Hebrew => SlintLanguageChoice::Hebrew,
     }
 }
@@ -33,6 +37,10 @@ fn language_choice_to_slint(choice: LanguageChoice) -> SlintLanguageChoice {
 pub(crate) fn language_choice_from_slint(choice: SlintLanguageChoice) -> LanguageChoice {
     match choice {
         SlintLanguageChoice::EnglishUs => LanguageChoice::EnglishUs,
+        SlintLanguageChoice::Spanish => LanguageChoice::Spanish,
+        SlintLanguageChoice::ChineseSimplified => LanguageChoice::ChineseSimplified,
+        SlintLanguageChoice::Hindi => LanguageChoice::Hindi,
+        SlintLanguageChoice::Russian => LanguageChoice::Russian,
         SlintLanguageChoice::Hebrew => LanguageChoice::Hebrew,
     }
 }
@@ -60,7 +68,14 @@ mod tests {
 
     #[test]
     fn language_choice_round_trips_through_slint() {
-        for choice in [LanguageChoice::EnglishUs, LanguageChoice::Hebrew] {
+        for choice in [
+            LanguageChoice::EnglishUs,
+            LanguageChoice::Spanish,
+            LanguageChoice::ChineseSimplified,
+            LanguageChoice::Hindi,
+            LanguageChoice::Russian,
+            LanguageChoice::Hebrew,
+        ] {
             assert_eq!(
                 language_choice_from_slint(language_choice_to_slint(choice)),
                 choice

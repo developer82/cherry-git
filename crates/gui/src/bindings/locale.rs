@@ -11,6 +11,10 @@ use crate::ui::{Locale, MainWindow};
 fn bundled_translation(language: Language) -> &'static str {
     match language {
         Language::EnglishUs => "",
+        Language::Spanish => "es",
+        Language::ChineseSimplified => "zh_CN",
+        Language::Hindi => "hi",
+        Language::Russian => "ru",
         Language::Hebrew => "he",
     }
 }
@@ -111,42 +115,104 @@ mod tests {
     }
 
     const TEMPLATE: &str = include_str!("../../translations/cherry-git-gui.pot");
-    const HEBREW: &str = include_str!("../../translations/he/LC_MESSAGES/cherry-git-gui.po");
+
+    /// Bundled catalog of `language` and the plural rule it must declare.
+    fn catalog(language: Language) -> (&'static str, &'static str) {
+        match language {
+            Language::EnglishUs => ("", ""),
+            Language::Spanish => (
+                include_str!("../../translations/es/LC_MESSAGES/cherry-git-gui.po"),
+                "nplurals=2; plural=(n != 1);",
+            ),
+            Language::ChineseSimplified => (
+                include_str!("../../translations/zh_CN/LC_MESSAGES/cherry-git-gui.po"),
+                "nplurals=1; plural=0;",
+            ),
+            Language::Hindi => (
+                include_str!("../../translations/hi/LC_MESSAGES/cherry-git-gui.po"),
+                "nplurals=2; plural=(n != 1);",
+            ),
+            Language::Russian => (
+                include_str!("../../translations/ru/LC_MESSAGES/cherry-git-gui.po"),
+                "nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);",
+            ),
+            Language::Hebrew => (
+                include_str!("../../translations/he/LC_MESSAGES/cherry-git-gui.po"),
+                "nplurals=2; plural=(n != 1);",
+            ),
+        }
+    }
+
+    /// Every language except the source language (English, US).
+    fn translated_languages() -> impl Iterator<Item = Language> {
+        Language::ALL
+            .into_iter()
+            .filter(|language| *language != Language::EnglishUs)
+    }
 
     #[test]
-    fn hebrew_translates_every_template_string() {
+    fn every_language_translates_every_template_string() {
         let template: std::collections::BTreeSet<_> = entries(TEMPLATE)
             .into_iter()
             .map(|entry| entry.key)
             .collect();
-        let hebrew = entries(HEBREW);
-        let translated: std::collections::BTreeSet<_> =
-            hebrew.iter().map(|entry| entry.key.clone()).collect();
         assert!(!template.is_empty());
-        assert_eq!(
-            template.difference(&translated).collect::<Vec<_>>(),
-            Vec::<&(String, String)>::new(),
-            "untranslated strings; regenerate the template and update the Hebrew catalog"
-        );
-        assert_eq!(
-            translated.difference(&template).collect::<Vec<_>>(),
-            Vec::<&(String, String)>::new(),
-            "obsolete Hebrew strings"
-        );
-        for entry in &hebrew {
-            assert!(
-                !entry.translations.is_empty()
-                    && entry.translations.iter().all(|text| !text.is_empty()),
-                "empty translation for {:?}",
-                entry.key
+        for language in translated_languages() {
+            let (text, _) = catalog(language);
+            let translations = entries(text);
+            let keys: std::collections::BTreeSet<_> =
+                translations.iter().map(|entry| entry.key.clone()).collect();
+            assert_eq!(
+                template.difference(&keys).collect::<Vec<_>>(),
+                Vec::<&(String, String)>::new(),
+                "{language:?}: untranslated strings; regenerate the template and update the catalog"
             );
+            assert_eq!(
+                keys.difference(&template).collect::<Vec<_>>(),
+                Vec::<&(String, String)>::new(),
+                "{language:?}: obsolete strings"
+            );
+            for entry in &translations {
+                assert!(
+                    !entry.translations.is_empty()
+                        && entry.translations.iter().all(|text| !text.is_empty()),
+                    "{language:?}: empty translation for {:?}",
+                    entry.key
+                );
+            }
         }
     }
 
     #[test]
-    fn hebrew_catalog_declares_its_language_and_plural_forms() {
-        assert!(HEBREW.contains("\"Language: he\\n\""));
-        assert!(HEBREW.contains("\"Plural-Forms: nplurals=2; plural=(n != 1);\\n\""));
+    fn every_catalog_declares_its_language_and_plural_forms() {
+        for language in translated_languages() {
+            let (text, plural_forms) = catalog(language);
+            let folder = bundled_translation(language);
+            assert!(
+                text.contains(&format!("\"Language: {folder}\\n\"")),
+                "{language:?}"
+            );
+            assert!(
+                text.contains(&format!("\"Plural-Forms: {plural_forms}\\n\"")),
+                "{language:?}"
+            );
+            let plurals: usize = plural_forms
+                .trim_start_matches("nplurals=")
+                .split(';')
+                .next()
+                .and_then(|count| count.parse().ok())
+                .unwrap_or_default();
+            for entry in entries(text) {
+                if entry.key.1.contains("{n}") && entry.translations.len() > 1 {
+                    assert_eq!(
+                        entry.translations.len(),
+                        plurals,
+                        "{language:?} {:?}",
+                        entry.key
+                    );
+                }
+            }
+        }
     }
 
     #[test]

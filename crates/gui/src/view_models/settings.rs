@@ -18,6 +18,14 @@ pub enum LanguageChoice {
     /// English (United States).
     #[default]
     EnglishUs,
+    /// Spanish.
+    Spanish,
+    /// Chinese (Simplified).
+    ChineseSimplified,
+    /// Hindi.
+    Hindi,
+    /// Russian.
+    Russian,
     /// Hebrew (right to left).
     Hebrew,
 }

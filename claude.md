@@ -356,12 +356,12 @@ the application (layout, look and feel, styling).
 
 ### Localization and right-to-left layout
 
-The UI supports English (US, default and source language) and Hebrew
-(right to left). See `docs/decisions/0005-localization-and-rtl.md`.
+The UI supports English (US, default and source language), Spanish,
+Chinese (Simplified), Hindi, Russian, and Hebrew (right to left). See `docs/decisions/0005-localization-and-rtl.md`.
 
 -   Write every user-facing string in `.slint` files with `@tr(...)`, and
-    add its Hebrew translation to
-    `crates/gui/translations/he/LC_MESSAGES/cherry-git-gui.po` in the same
+    add its translation to every catalog under
+    `crates/gui/translations/*/LC_MESSAGES/cherry-git-gui.po` in the same
     change (workflow in `README.md`). A test fails on untranslated strings.
 -   Lay out rows with `DirectionalRow`
     (`ui/components/directional_row.slint`) instead of `HorizontalLayout`,
@@ -375,7 +375,8 @@ The UI supports English (US, default and source language) and Hebrew
 -   Make absolute `x` positions, one-sided borders and paddings, stretched
     text alignment (`Locale.text-start`), and directional icons depend on
     `Locale.rtl`.
--   Check new UI in both languages.
+-   Check new UI in English and Hebrew (mirroring), and with a long-text
+    language (Spanish or Hindi) for width.
 
 ### Slint version discipline
 

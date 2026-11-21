@@ -233,17 +233,17 @@ msgctxt "Inspector"
 msgid "Inspector"
 msgstr "חלונית פרטים"
 
-#: ui/components/inspector/inspector.slint:129
+#: ui/components/inspector/inspector.slint:131
 msgctxt "Inspector"
 msgid "Commit"
 msgstr "קומיט"
 
-#: ui/components/inspector/inspector.slint:140
+#: ui/components/inspector/inspector.slint:142
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "סוכן"
 
-#: ui/components/inspector/inspector.slint:186
+#: ui/components/inspector/inspector.slint:188
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "שינוי גודל לוח הסוכן"
@@ -258,14 +258,14 @@ msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "סרגל צד"
 
-#: ui/components/sidebar/sidebar.slint:159
+#: ui/components/sidebar/sidebar.slint:161
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "סונכרן לפני דקה"
 msgstr[1] "סונכרן לפני {n} דקות"
 
-#: ui/components/sidebar/sidebar.slint:169
+#: ui/components/sidebar/sidebar.slint:171
 msgctxt "Sidebar"
 msgid "Settings"
 msgstr "הגדרות"
@@ -517,77 +517,77 @@ msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "הגדלת החלון"
 
-#: ui/dialogs/settings_dialog.slint:174
+#: ui/dialogs/settings_dialog.slint:189
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "חלון הגדרות"
 
-#: ui/dialogs/settings_dialog.slint:188
+#: ui/dialogs/settings_dialog.slint:203
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "הגדרות"
 
-#: ui/dialogs/settings_dialog.slint:198
+#: ui/dialogs/settings_dialog.slint:213
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "סגירת ההגדרות"
 
-#: ui/dialogs/settings_dialog.slint:205
+#: ui/dialogs/settings_dialog.slint:220
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "מראה"
 
-#: ui/dialogs/settings_dialog.slint:208 ui/dialogs/settings_dialog.slint:212
+#: ui/dialogs/settings_dialog.slint:223 ui/dialogs/settings_dialog.slint:227
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "ערכת נושא"
 
-#: ui/dialogs/settings_dialog.slint:209
+#: ui/dialogs/settings_dialog.slint:224
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "האפשרות „מערכת” פועלת לפי מראה מערכת ההפעלה."
 
-#: ui/dialogs/settings_dialog.slint:214
+#: ui/dialogs/settings_dialog.slint:229
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "מערכת"
 
-#: ui/dialogs/settings_dialog.slint:214
+#: ui/dialogs/settings_dialog.slint:229
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "מעקב אחר המראה הבהיר או הכהה של מערכת ההפעלה"
 
-#: ui/dialogs/settings_dialog.slint:215
+#: ui/dialogs/settings_dialog.slint:230
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "בהיר"
 
-#: ui/dialogs/settings_dialog.slint:215
+#: ui/dialogs/settings_dialog.slint:230
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "תמיד להשתמש בערכת הנושא הבהירה"
 
-#: ui/dialogs/settings_dialog.slint:216
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "כהה"
 
-#: ui/dialogs/settings_dialog.slint:216
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "תמיד להשתמש בערכת הנושא הכהה"
 
-#: ui/dialogs/settings_dialog.slint:226
+#: ui/dialogs/settings_dialog.slint:241
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "שפה"
 
-#: ui/dialogs/settings_dialog.slint:229 ui/dialogs/settings_dialog.slint:233
+#: ui/dialogs/settings_dialog.slint:244 ui/dialogs/settings_dialog.slint:250
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "שפה"
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:245
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "שפת הממשק של היישום."
