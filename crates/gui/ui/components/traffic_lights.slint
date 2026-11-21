@@ -37,8 +37,8 @@ component WindowControl inherits Rectangle {
     property <color> base: root.fill.mix(Theme.window-control-inactive, root.color-amount);
     property <color> pressed-base: touch.pressed ? self.base.darker(18%) : self.base;
 
-    width: 12px;
-    height: 12px;
+    width: Theme.window-control-size;
+    height: Theme.window-control-size;
     border-radius: self.width / 2;
     background: @linear-gradient(180deg, root.pressed-base.brighter(12%) 0%, root.pressed-base 55%, root.pressed-base.darker(6%) 100%);
     border-width: 0.5px;
@@ -120,12 +120,12 @@ export component TrafficLights inherits Rectangle {
     property <bool> colored: root.window-active || group-hover.has-hover;
 
     group-hover := TouchArea {
-        // Center the 12px controls vertically within the bar.
+        // Center the controls vertically within the bar.
         VerticalLayout {
             alignment: center;
 
             HorizontalLayout {
-                spacing: 8px;
+                spacing: Theme.window-control-spacing;
                 alignment: start;
 
                 WindowControl {

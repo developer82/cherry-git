@@ -39,6 +39,9 @@ export global Theme {
     out property <color> window-maximize: #5ac576;
     // Fill of all window controls while the window is inactive.
     out property <color> window-control-inactive: themed(#55565b, #d4d5d8);
+    // Diameter of each window control and the gap between them.
+    out property <length> window-control-size: 14px;
+    out property <length> window-control-spacing: 8px;
     // Cross-fade between inactive gray and color, and for glyphs.
     out property <duration> window-control-fade-duration: 150ms;
     // Glyphs shown on hover, matching macOS's dark-tinted symbols.

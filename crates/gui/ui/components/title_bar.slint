@@ -51,7 +51,7 @@ export component TitleBar inherits Rectangle {
             spacing: 14px;
 
             TrafficLights {
-                width: 52px;
+                width: 3 * Theme.window-control-size + 2 * Theme.window-control-spacing;
                 window-active: root.window-active;
                 close => { root.close(); }
                 minimize => { root.minimize(); }
