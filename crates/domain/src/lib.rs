@@ -20,7 +20,13 @@ pub use entities::repository::{
 };
 pub use entities::user_settings::UserSettings;
 pub use errors::DomainError;
+pub use services::avatar::{
+    AvatarSource, CachedAvatarKind, FOUND_AVATAR_TTL, GitHubNoreply, MISSING_AVATAR_TTL,
+    RemoteHost, avatar_sources, favicon_domain, github_noreply, is_cached_avatar_fresh,
+    normalize_email,
+};
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
+pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::startup_view::StartupView;

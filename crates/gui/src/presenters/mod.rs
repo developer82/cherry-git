@@ -9,6 +9,7 @@ pub mod mock_data;
 pub mod settings;
 pub mod sidebar;
 pub mod status_bar;
+pub mod storage;
 pub mod terminal;
 pub mod title_bar;
 pub mod toolbar;
@@ -22,6 +23,7 @@ pub use settings::{
 };
 pub use sidebar::{ExpandedSections, SidebarInput, present_sidebar};
 pub use status_bar::present_status_bar;
+pub use storage::{clear_scope, loading_storage, present_storage, storage_failed};
 pub use terminal::present_terminal;
 pub use title_bar::{
     initial_theme, initial_title_bar, select_layout, theme_preference, toggle_theme,

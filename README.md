@@ -43,6 +43,12 @@ User settings live in `settings.toml` in the per-user config directory
 `~/.config/cherry-git/`, Windows `%APPDATA%\cherry-git\`). Delete the file to
 reset to defaults. See `docs/decisions/0003-user-settings-persistence.md`.
 
+Disposable data (commit authors' photos) lives in the per-user cache
+directory (macOS `~/Library/Caches/cherry-git/`, Linux `~/.cache/cherry-git/`,
+Windows `%LOCALAPPDATA%\cherry-git\`). It can be cleared from Settings →
+Storage or by deleting the folder. See
+`docs/decisions/0007-author-photos-and-app-cache.md`.
+
 ## Checks
 
 ```bash
@@ -61,12 +67,21 @@ LLVM_PROFDATA=$(brew --prefix llvm)/bin/llvm-profdata \
 cargo llvm-cov --workspace --all-features --all-targets --fail-under-lines 80
 ```
 
+Tests never use the network. Checks of the author photo sources against the
+real services are ignored by default; run them with:
+
+```bash
+cargo test -p cherry-git-infrastructure --test avatars_online -- --ignored
+```
+
 ### Coverage exclusions
 
 None configured. Slint-generated code is built into `target/` and is ignored
 by `cargo-llvm-cov` by default. `infrastructure/src/dialogs` (the native
 folder chooser) shows a real OS dialog and is not exercised by tests; it is
-counted, not excluded.
+counted, not excluded. Likewise, the success path of
+`infrastructure/src/networking/http.rs` (real HTTPS requests) is covered only
+by the ignored online checks above; it is counted, not excluded.
 
 ## Translations
 

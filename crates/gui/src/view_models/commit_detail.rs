@@ -64,6 +64,9 @@ pub struct CommitDetailViewModel {
     pub title: String,
     /// Author name.
     pub author: String,
+    /// Author email address, normalized for photo lookups; empty when
+    /// unusable (and for the working tree).
+    pub author_email: String,
     /// Author initials for the avatar.
     pub initials: String,
     /// Avatar color index.

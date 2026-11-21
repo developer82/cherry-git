@@ -4,5 +4,6 @@ mod atomic_file;
 pub mod recent_repositories_file;
 pub mod settings_file;
 
+pub(crate) use atomic_file::write_atomically;
 pub use recent_repositories_file::{InMemoryRecentRepositoriesStore, TomlRecentRepositoriesStore};
 pub use settings_file::{InMemorySettingsStore, TomlSettingsStore};

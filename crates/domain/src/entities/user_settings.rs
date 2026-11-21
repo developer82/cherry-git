@@ -5,7 +5,7 @@ use crate::value_objects::startup_view::StartupView;
 use crate::value_objects::theme_preference::ThemePreference;
 
 /// Per-user preferences that persist between application sessions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct UserSettings {
     /// Preferred color theme.
     pub theme: ThemePreference,
@@ -13,6 +13,20 @@ pub struct UserSettings {
     pub language: Language,
     /// What to show when the application starts.
     pub startup: StartupView,
+    /// Whether commit authors' profile photos are looked up online (by
+    /// email address) and shown instead of initials.
+    pub author_photos: bool,
+}
+
+impl Default for UserSettings {
+    fn default() -> Self {
+        Self {
+            theme: ThemePreference::default(),
+            language: Language::default(),
+            startup: StartupView::default(),
+            author_photos: true,
+        }
+    }
 }
 
 impl UserSettings {
@@ -36,6 +50,13 @@ impl UserSettings {
         self.startup = startup;
         self
     }
+
+    /// Returns a copy of these settings with author photos turned on or off.
+    #[must_use]
+    pub fn with_author_photos(mut self, enabled: bool) -> Self {
+        self.author_photos = enabled;
+        self
+    }
 }
 
 #[cfg(test)]
@@ -55,6 +76,20 @@ mod tests {
     #[test]
     fn default_settings_start_on_the_welcome_screen() {
         assert_eq!(UserSettings::default().startup, StartupView::WelcomeScreen);
+    }
+
+    #[test]
+    fn default_settings_show_author_photos() {
+        assert!(UserSettings::default().author_photos);
+    }
+
+    #[test]
+    fn with_author_photos_replaces_only_the_author_photos_choice() {
+        let settings = UserSettings::default()
+            .with_theme(ThemePreference::Dark)
+            .with_author_photos(false);
+        assert!(!settings.author_photos);
+        assert_eq!(settings.theme, ThemePreference::Dark);
     }
 
     #[test]

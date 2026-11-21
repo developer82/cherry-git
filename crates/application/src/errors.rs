@@ -20,6 +20,14 @@ pub enum ApplicationError {
     #[error("recent repositories could not be loaded")]
     RecentRepositoriesUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
 
+    /// The application cache could not be read.
+    #[error("cache could not be read")]
+    CacheUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// The application cache could not be cleared.
+    #[error("cache could not be cleared")]
+    CacheNotCleared(#[source] Box<dyn std::error::Error + Send + Sync>),
+
     /// A repository could not be read.
     #[error("repository could not be read")]
     Repository(#[from] GitError),

@@ -5,7 +5,8 @@
 //! callbacks and by futures run with the injected local spawner
 //! (`slint::spawn_local` in the application). Git and file work runs on the
 //! [`RepositoryWorker`] thread; its results come back as futures, so no
-//! lock is held across work or UI updates.
+//! lock is held across work or UI updates. Authors' photos are loaded by
+//! the [`AvatarLoader`] and shown as they arrive.
 
 use std::cell::RefCell;
 use std::future::Future;
@@ -20,7 +21,10 @@ use cherry_git_application::{
     FolderPicker, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, OpenRepository,
 };
 
-use crate::bindings::{apply_repository_views, apply_status_bar, apply_toolbar};
+use crate::avatar_loader::{AvatarLoader, history_requests};
+use crate::bindings::{
+    apply_author_photo, apply_repository_views, apply_status_bar, apply_toolbar,
+};
 use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
 use crate::state::repository::{DetailsRequest, DiffRequest, RepositoryState};
@@ -62,6 +66,12 @@ pub(crate) struct RepositoryController {
     toolbar: Rc<RefCell<ToolbarViewModel>>,
     /// Shared with the title bar callbacks (theme, layout).
     title_bar: Rc<RefCell<TitleBarViewModel>>,
+    /// Loads and keeps authors' photos.
+    avatars: Rc<AvatarLoader>,
+    /// Authors of the shown history rows, in order (for photo updates).
+    row_emails: RefCell<Vec<String>>,
+    /// Author of the shown commit details.
+    detail_email: RefCell<String>,
 }
 
 /// Construction parameters for [`RepositoryController`].
@@ -75,11 +85,12 @@ pub(crate) struct ControllerParts {
     pub state: RepositoryState,
     pub toolbar: Rc<RefCell<ToolbarViewModel>>,
     pub title_bar: Rc<RefCell<TitleBarViewModel>>,
+    pub avatars: Rc<AvatarLoader>,
 }
 
 impl RepositoryController {
     pub(crate) fn new(parts: ControllerParts) -> Rc<Self> {
-        Rc::new(Self {
+        let controller = Rc::new(Self {
             window: parts.window,
             services: parts.services,
             worker: parts.worker,
@@ -90,7 +101,19 @@ impl RepositoryController {
             latest_details: Arc::new(AtomicU64::new(0)),
             toolbar: parts.toolbar,
             title_bar: parts.title_bar,
-        })
+            avatars: parts.avatars,
+            row_emails: RefCell::default(),
+            detail_email: RefCell::default(),
+        });
+        let weak = Rc::downgrade(&controller);
+        controller
+            .avatars
+            .set_listener(Box::new(move |email, photo| {
+                if let Some(controller) = weak.upgrade() {
+                    controller.show_photo(email, photo);
+                }
+            }));
+        controller
     }
 
     /// Shows the initial state, reads the recent repositories' branches,
@@ -112,6 +135,8 @@ impl RepositoryController {
     /// Opens the repository containing `path` in the background.
     pub(crate) fn open(self: &Rc<Self>, path: PathBuf) {
         let generation = self.state.borrow_mut().begin_open(path.clone());
+        // The new repository's authors go first.
+        self.avatars.cancel_pending();
         self.render();
         let open = self.services.open_repository.clone();
         let result = self.worker.run(move || open.execute(&path));
@@ -120,6 +145,7 @@ impl RepositoryController {
             let Some(result) = result.await else { return };
             let request = this.state.borrow_mut().finish_open(generation, result);
             this.render();
+            this.request_avatars();
             if let Some(request) = request {
                 this.load_details(request);
             }
@@ -264,6 +290,32 @@ impl RepositoryController {
         }));
     }
 
+    /// Looks up the photos of the open repository's authors (those not
+    /// looked up yet), newest commits first.
+    pub(crate) fn request_avatars(&self) {
+        let requests = self
+            .state
+            .borrow()
+            .snapshot()
+            .map(history_requests)
+            .unwrap_or_default();
+        self.avatars.request(requests);
+    }
+
+    /// Shows a photo that just arrived, fading it in where its author is
+    /// shown.
+    fn show_photo(&self, email: &str, photo: &slint::Image) {
+        if let Some(window) = self.window.upgrade() {
+            apply_author_photo(
+                &window,
+                email,
+                photo,
+                &self.row_emails.borrow(),
+                &self.detail_email.borrow(),
+            );
+        }
+    }
+
     /// Shows the current state in the window.
     pub(crate) fn render(&self) {
         let Some(window) = self.window.upgrade() else {
@@ -286,7 +338,17 @@ impl RepositoryController {
         window.set_repo_name(views.title.as_str().into());
 
         apply_status_bar(&window, &views.status_bar);
-        apply_repository_views(&window, &views);
+        let avatars = &self.avatars;
+        apply_repository_views(&window, &views, &|email| avatars.photo(email));
+        *self.row_emails.borrow_mut() = views
+            .history
+            .rows
+            .iter()
+            .map(|row| row.author_email.clone())
+            .collect();
+        self.detail_email
+            .borrow_mut()
+            .clone_from(&views.commit_detail.author_email);
     }
 }
 
@@ -305,6 +367,7 @@ pub(crate) mod tests {
     };
 
     use super::*;
+    use crate::avatar_loader::tests as avatar_tests;
     use crate::presenters::fixtures::{fixture_details, fixture_diff, fixture_snapshot};
     use crate::presenters::{initial_title_bar, initial_toolbar};
     use crate::view_models::ThemeMode;
@@ -430,7 +493,13 @@ pub(crate) mod tests {
             state: RepositoryState::new(recent),
             toolbar: Rc::new(RefCell::new(initial_toolbar())),
             title_bar: Rc::new(RefCell::new(initial_title_bar(ThemeMode::Dark))),
+            avatars: no_avatars(),
         })
+    }
+
+    /// An avatar loader that finds no photos.
+    pub(crate) fn no_avatars() -> Rc<AvatarLoader> {
+        avatar_tests::loader(&avatar_tests::gravatar_with(&[]), immediate_spawner(), true)
     }
 
     fn window() -> MainWindow {
@@ -573,7 +642,85 @@ pub(crate) mod tests {
             state: RepositoryState::default(),
             toolbar: Rc::new(RefCell::new(initial_toolbar())),
             title_bar: Rc::new(RefCell::new(initial_title_bar(ThemeMode::Dark))),
+            avatars: no_avatars(),
         }
+    }
+
+    #[test]
+    fn author_photos_fade_in_where_their_author_is_shown() {
+        use crate::presenters::fixtures::{FIXTURE_HISTORY, FIXTURE_SELECTED_ROW, fixture_email};
+
+        let window = window();
+        // The fixture git always details the commit of this row.
+        let author = FIXTURE_HISTORY[FIXTURE_SELECTED_ROW].author.to_owned();
+        let author = &author;
+        let email = fixture_email(author);
+        let gravatar = avatar_tests::gravatar_with(&[email.as_str()]);
+        let lookups = avatar_tests::QueuedSpawner::default();
+        let avatars = avatar_tests::loader(&gravatar, lookups.spawner(), true);
+        let controller = RepositoryController::new(ControllerParts {
+            avatars: Rc::clone(&avatars),
+            ..parts(&window)
+        });
+        controller.open(fixture_snapshot().root);
+        controller.select_row(FIXTURE_SELECTED_ROW);
+        let rows = window.get_commits();
+        let has_photo = |index| slint::Model::row_data(&rows, index).unwrap().has_photo;
+        assert!(
+            !has_photo(FIXTURE_SELECTED_ROW),
+            "initials until the photo arrives"
+        );
+        assert!(!window.get_commit_detail().has_photo);
+
+        lookups.run_queued();
+        let authors: Vec<String> = fixture_snapshot()
+            .commits
+            .iter()
+            .map(|commit| commit.author.clone())
+            .collect();
+        for (index, commit_author) in authors.iter().enumerate() {
+            assert_eq!(
+                has_photo(index + 1),
+                commit_author == author,
+                "row {}",
+                index + 1
+            );
+        }
+        assert!(!has_photo(0), "the uncommitted changes have no author");
+        assert!(
+            window.get_commit_detail().has_photo,
+            "the inspector shows the selected commit's author"
+        );
+
+        // Rows built later show known photos at once.
+        controller.select_row(1);
+        let rows = window.get_commits();
+        assert!(
+            slint::Model::row_data(&rows, FIXTURE_SELECTED_ROW)
+                .unwrap()
+                .has_photo
+        );
+        assert_eq!(gravatar.looked_up.lock().unwrap().len(), {
+            let unique: std::collections::HashSet<_> = authors.iter().collect();
+            unique.len()
+        });
+    }
+
+    #[test]
+    fn photos_are_not_shown_while_off() {
+        let window = window();
+        let author = &fixture_snapshot().commits[0].author;
+        let email = crate::presenters::fixtures::fixture_email(author);
+        let gravatar = avatar_tests::gravatar_with(&[email.as_str()]);
+        let avatars = avatar_tests::loader(&gravatar, immediate_spawner(), false);
+        let controller = RepositoryController::new(ControllerParts {
+            avatars,
+            ..parts(&window)
+        });
+        controller.open(fixture_snapshot().root);
+        let rows = window.get_commits();
+        assert!(!slint::Model::row_data(&rows, 1).unwrap().has_photo);
+        assert!(gravatar.looked_up.lock().unwrap().is_empty());
     }
 
     #[test]

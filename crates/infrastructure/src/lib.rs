@@ -3,16 +3,22 @@
 //! Platform-specific code belongs under a `platform` module with
 //! `#[cfg(target_os = ...)]` submodules (see AGENTS.md §6).
 
+pub mod avatars;
+pub mod cache;
 pub mod dialogs;
 pub mod filesystem;
 pub mod git;
 pub mod identity;
+pub mod networking;
 pub mod persistence;
 pub mod platform;
 
+pub use avatars::avatar_providers;
+pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use dialogs::RfdFolderPicker;
 pub use git::GitCli;
-pub use identity::{SystemLocalClock, SystemUserIdentity};
+pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
+pub use networking::UreqHttpClient;
 pub use persistence::{
     InMemoryRecentRepositoriesStore, InMemorySettingsStore, TomlRecentRepositoriesStore,
     TomlSettingsStore,

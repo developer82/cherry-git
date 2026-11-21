@@ -2,6 +2,8 @@
 //!
 //! Thread ownership: the [`RepositoryWorker`] handle lives on the UI thread;
 //! the `repository-worker` thread runs queued jobs one at a time, in order.
+//! [`RepositoryWorker::spawn_pool`] starts several threads sharing one
+//! queue instead (jobs start in order but may finish in any order).
 //! [`RepositoryWorker::run`] returns a future that resolves on the UI thread
 //! (when polled by `slint::spawn_local`) once the job is done, so callers
 //! update UI state without locks or cross-thread UI access.
@@ -20,7 +22,7 @@ type Job = Box<dyn FnOnce() + Send>;
 /// thread (tests).
 pub(crate) struct RepositoryWorker {
     sender: RefCell<Option<Sender<Job>>>,
-    thread: RefCell<Option<JoinHandle<()>>>,
+    threads: RefCell<Vec<JoinHandle<()>>>,
     inline: bool,
 }
 
@@ -31,23 +33,46 @@ impl RepositoryWorker {
     ///
     /// Returns an error if the thread cannot be spawned.
     pub(crate) fn spawn() -> std::io::Result<Self> {
+        Self::spawn_pool("repository-worker", 1)
+    }
+
+    /// Starts `size` (at least one) threads named `name` that take jobs
+    /// from one shared queue.
+    ///
+    /// # Errors
+    ///
+    /// Returns an error if a thread cannot be spawned.
+    pub(crate) fn spawn_pool(name: &str, size: usize) -> std::io::Result<Self> {
         let (sender, receiver) = mpsc::channel::<Job>();
-        let thread = thread::Builder::new()
-            .name("repository-worker".to_owned())
-            .spawn(move || {
-                while let Ok(job) = receiver.recv() {
-                    // A failing job must not stop the worker; its future
-                    // resolves to `None`.
-                    if std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).is_err() {
-                        tracing::error!("repository job panicked");
-                    }
-                }
-            })?;
-        Ok(Self {
+        let receiver = Arc::new(Mutex::new(receiver));
+        let worker = Self {
             sender: RefCell::new(Some(sender)),
-            thread: RefCell::new(Some(thread)),
+            threads: RefCell::new(Vec::new()),
             inline: false,
-        })
+        };
+        for _ in 0..size.max(1) {
+            let receiver = Arc::clone(&receiver);
+            let thread = thread::Builder::new()
+                .name(name.to_owned())
+                .spawn(move || {
+                    loop {
+                        // The lock is held only while waiting for the next
+                        // job, never while running one.
+                        let next = receiver
+                            .lock()
+                            .unwrap_or_else(PoisonError::into_inner)
+                            .recv();
+                        let Ok(job) = next else { break };
+                        // A failing job must not stop the worker; its future
+                        // resolves to `None`.
+                        if std::panic::catch_unwind(std::panic::AssertUnwindSafe(job)).is_err() {
+                            tracing::error!("background job panicked");
+                        }
+                    }
+                })?;
+            worker.threads.borrow_mut().push(thread);
+        }
+        Ok(worker)
     }
 
     /// A worker that runs each job immediately on the calling thread, so its
@@ -56,7 +81,7 @@ impl RepositoryWorker {
     pub(crate) fn inline() -> Self {
         Self {
             sender: RefCell::new(None),
-            thread: RefCell::new(None),
+            threads: RefCell::new(Vec::new()),
             inline: true,
         }
     }
@@ -89,16 +114,27 @@ impl RepositoryWorker {
         JobResult { slot }
     }
 
-    /// Stops accepting jobs, finishes queued ones, and waits for the thread
-    /// to exit. Later calls do nothing.
+    /// Stops accepting jobs, finishes queued ones, and waits for the
+    /// threads to exit. Later calls do nothing.
     pub(crate) fn finish(&self) {
         drop(self.sender.borrow_mut().take());
-        let thread = self.thread.borrow_mut().take();
-        if let Some(thread) = thread
-            && thread.join().is_err()
-        {
-            tracing::error!("repository worker thread panicked");
+        let threads = std::mem::take(&mut *self.threads.borrow_mut());
+        for thread in threads {
+            if thread.join().is_err() {
+                tracing::error!("worker thread panicked");
+            }
         }
+    }
+}
+
+impl RepositoryWorker {
+    /// Stops accepting jobs without waiting: queued jobs still run, but the
+    /// threads are left to finish on their own (for work that may wait on
+    /// the network at shutdown). Later calls do nothing.
+    pub(crate) fn detach(&self) {
+        drop(self.sender.borrow_mut().take());
+        // Dropping the handles detaches the threads.
+        self.threads.borrow_mut().clear();
     }
 }
 
@@ -235,6 +271,31 @@ pub(crate) mod tests {
         let result = worker.run(|| -> u8 { panic!("job failed") });
         assert_eq!(block_on(result), None);
         assert_eq!(block_on(worker.run(|| 3)), Some(3));
+        worker.finish();
+    }
+
+    #[test]
+    fn pool_threads_run_jobs_in_parallel() {
+        let pool = RepositoryWorker::spawn_pool("avatar-worker", 2);
+        let pool = pool.unwrap();
+        let (release, gate) = mpsc::channel::<()>();
+        // The first job blocks one thread until the second job (on the
+        // other thread) releases it.
+        let blocked = pool.run(move || gate.recv().is_ok());
+        let releaser = pool.run(move || {
+            release.send(()).unwrap();
+            thread::current().name().map(str::to_owned)
+        });
+        assert_eq!(block_on(releaser), Some(Some("avatar-worker".to_owned())));
+        assert_eq!(block_on(blocked), Some(true));
+        pool.finish();
+    }
+
+    #[test]
+    fn detached_workers_take_no_more_jobs() {
+        let worker = RepositoryWorker::spawn_pool("detach-test", 2).unwrap();
+        worker.detach();
+        assert_eq!(block_on(worker.run(|| 1)), None);
         worker.finish();
     }
 

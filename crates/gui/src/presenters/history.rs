@@ -5,6 +5,7 @@ use std::fmt::Write as _;
 
 use cherry_git_domain::{
     ChangeTarget, DomainError, GraphCommit, GraphEdge, RepositorySnapshot, layout_commit_graph,
+    normalize_email,
 };
 
 use crate::view_models::{
@@ -38,6 +39,8 @@ pub struct HistoryEntry<'a> {
     pub message: &'a str,
     /// Author name.
     pub author: &'a str,
+    /// Author email address as recorded (may be empty).
+    pub author_email: &'a str,
     /// Relative or short date.
     pub date: &'a str,
     /// Parent ids, first parent first.
@@ -106,6 +109,7 @@ pub fn present_repository_history(
             working_tree_files: Some(snapshot.working_tree.changed),
             message: "",
             author: "",
+            author_email: "",
             date: "",
             parents: &head_parent,
             refs: &[],
@@ -119,6 +123,7 @@ pub fn present_repository_history(
             working_tree_files: None,
             message: &commit.subject,
             author: &commit.author,
+            author_email: &commit.author_email,
             date: &commit.date,
             parents,
             refs: refs.get(commit.id.as_str()).unwrap_or(&empty_refs),
@@ -209,6 +214,7 @@ pub fn present_history(
                     })
                     .collect(),
                 author: entry.author.to_owned(),
+                author_email: normalize_email(entry.author_email).unwrap_or_default(),
                 initials: initials(entry.author),
                 avatar: avatar_index(entry.author),
                 date: entry.date.to_owned(),

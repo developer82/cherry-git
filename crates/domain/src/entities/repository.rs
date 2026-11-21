@@ -115,6 +115,8 @@ pub struct Commit {
     pub parents: Vec<String>,
     /// Author name.
     pub author: String,
+    /// Author email address, as recorded in the commit (may be empty).
+    pub author_email: String,
     /// Author date as formatted by git in local time (`YYYY-MM-DD HH:MM`).
     pub date: String,
     /// First line of the commit message.
@@ -168,6 +170,8 @@ pub struct RepositorySnapshot {
     pub working_tree: WorkingTreeStatus,
     /// When the repository last fetched from a remote, if ever.
     pub last_fetch: Option<SystemTime>,
+    /// URL of the main remote (`origin`, or the first remote), if any.
+    pub remote_url: Option<String>,
 }
 
 #[cfg(test)]

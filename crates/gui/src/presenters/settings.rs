@@ -12,6 +12,7 @@ pub fn settings_view_model(settings: UserSettings) -> SettingsViewModel {
         theme: theme_choice(settings.theme),
         language: language_choice(settings.language),
         startup: startup_choice(settings.startup),
+        author_photos: settings.author_photos,
     }
 }
 
@@ -105,6 +106,9 @@ mod tests {
         assert_eq!(view_model.theme, ThemeChoice::Dark);
         assert_eq!(view_model.language, LanguageChoice::Hebrew);
         assert_eq!(view_model.startup, StartupChoice::LatestRepository);
+        assert!(view_model.author_photos);
+        let off = settings_view_model(UserSettings::default().with_author_photos(false));
+        assert!(!off.author_photos);
     }
 
     #[test]

@@ -1,8 +1,9 @@
-import { ComboBox } from "std-widgets.slint";
+import { ComboBox, ScrollView, Switch } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { IconButton } from "../components/icon_button.slint";
+import { PillButton } from "../components/pill_button.slint";
 import { SegmentedControl } from "../components/segmented_control.slint";
 
 // Color theme the user picked in the settings.
@@ -93,6 +94,23 @@ export enum StartupChoice {
     latest-repository,
 }
 
+// A kind of cached data listed in the Storage section.
+export enum CacheKind {
+    // Commit authors' profile photos.
+    author-photos,
+}
+
+// Unit of a displayed size.
+export enum SizeUnit { bytes, kilobytes, megabytes, gigabytes }
+
+// Disk space used by one cache kind. `size` is already formatted for
+// `unit` (e.g. "3.2").
+export struct CacheUsageData {
+    kind: CacheKind,
+    size: string,
+    unit: SizeUnit,
+}
+
 // Modal settings surface: dims the area it covers and centers a card on it.
 // Holds no logic; Rust applies and saves the chosen settings.
 //
@@ -115,12 +133,29 @@ export component SettingsDialog inherits Rectangle {
     // Currently active startup choice.
     in property <StartupChoice> startup-choice;
 
+    // Whether authors' photos are looked up online.
+    in-out property <bool> author-photos;
+
+    // Storage section: space used per cache kind, while not `storage-loading`.
+    in property <[CacheUsageData]> cache-usage;
+    in property <bool> storage-loading;
+    // The sizes could not be read.
+    in property <bool> storage-failed;
+    // A clear is in progress (its buttons are disabled).
+    in property <bool> storage-busy;
+
     // Emitted when the user picks a theme.
     callback theme-selected(choice: ThemeChoice);
     // Emitted when the user picks a language.
     callback language-selected(choice: LanguageChoice);
     // Emitted when the user picks what to show at startup.
     callback startup-selected(choice: StartupChoice);
+    // Emitted when the user turns author photos on or off.
+    callback author-photos-toggled(enabled: bool);
+    // Emitted when the user asks to clear one kind of cached data.
+    callback clear-cache-requested(kind: CacheKind);
+    // Emitted when the user asks to clear all cached data.
+    callback clear-all-caches-requested();
     // Emitted when the user asks to close the dialog.
     callback close();
 
@@ -139,6 +174,31 @@ export component SettingsDialog inherits Rectangle {
         : root.language-choice == LanguageChoice.chinese-simplified ? 2
         : root.language-choice == LanguageChoice.hindi ? 3
         : root.language-choice == LanguageChoice.russian ? 4 : 5;
+
+    // Display name of a cache kind.
+    function cache-title(kind: CacheKind) -> string {
+        return @tr("Author photos");
+    }
+
+    // What clearing a cache kind does, for assistive technology.
+    function clear-description(kind: CacheKind) -> string {
+        return @tr("Delete the cached author photos");
+    }
+
+    // A formatted size with its unit, e.g. "3.2 MB".
+    function size-text(size: string, unit: SizeUnit) -> string {
+        return unit == SizeUnit.bytes ? @tr("{} B", size)
+            : unit == SizeUnit.kilobytes ? @tr("{} KB", size)
+            : unit == SizeUnit.megabytes ? @tr("{} MB", size)
+            : @tr("{} GB", size);
+    }
+
+    // Caption of a cache row: its size, or why it is not shown.
+    function usage-caption(usage: CacheUsageData) -> string {
+        return root.storage-loading ? @tr("Calculating…")
+            : root.storage-failed ? @tr("Size unavailable")
+            : root.size-text(usage.size, usage.unit);
+    }
 
     // Presentation progress: 0 = dismissed, 1 = fully presented.
     private property <float> appear: root.open ? 1 : 0;
@@ -184,7 +244,8 @@ export component SettingsDialog inherits Rectangle {
 
             Rectangle {
                 width: min(Theme.settings-dialog-width, root.width - 2 * Theme.spacing-large);
-                height: content.preferred-height;
+                // Scrolls when the window is too short for every setting.
+                height: min(content.preferred-height, root.height - 2 * Theme.spacing-large);
                 x: (root.width - self.width) / 2;
                 y: (root.height - self.height) / 2;
                 background: Theme.raise;
@@ -206,88 +267,136 @@ export component SettingsDialog inherits Rectangle {
                 // Swallows clicks so only the dimmed area closes the dialog.
                 TouchArea { }
 
-                content := VerticalLayout {
-                    padding: Theme.spacing-large - 4px;
-                    spacing: Theme.spacing-medium + 4px;
+                scroll := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: content.preferred-height;
 
-                    DirectionalRow {
-                        spacing: Theme.spacing-small;
+                    content := VerticalLayout {
+                        width: scroll.visible-width;
+                        padding: Theme.spacing-large - 4px;
+                        spacing: Theme.spacing-medium + 4px;
 
-                        Text {
-                            horizontal-stretch: 1;
-                            text: @tr("Settings");
-                            horizontal-alignment: Locale.text-start;
-                            font-size: Theme.font-size-heading;
-                            font-weight: 600;
-                            color: Theme.fg;
-                            vertical-alignment: center;
-                        }
+                        DirectionalRow {
+                            spacing: Theme.spacing-small;
 
-                        IconButton {
-                            icon: @image-url("../resources/icons/close.svg");
-                            label: @tr("Close settings");
-                            icon-color: Theme.fg3;
-                            clicked => { root.close(); }
-                        }
-                    }
+                            Text {
+                                horizontal-stretch: 1;
+                                text: @tr("Settings");
+                                horizontal-alignment: Locale.text-start;
+                                font-size: Theme.font-size-heading;
+                                font-weight: 600;
+                                color: Theme.fg;
+                                vertical-alignment: center;
+                            }
 
-                    SettingsSection {
-                        title: @tr("APPEARANCE");
-
-                        SettingRow {
-                            title: @tr("Theme");
-                            caption: @tr("System follows your OS appearance.");
-
-                            SegmentedControl {
-                                label: @tr("Theme");
-                                items: [
-                                    { label: @tr("System"), description: @tr("Follow the OS light or dark appearance") },
-                                    { label: @tr("Light"), description: @tr("Always use the light theme") },
-                                    { label: @tr("Dark"), description: @tr("Always use the dark theme") },
-                                ];
-                                selected-index: root.theme-choice == ThemeChoice.system ? 0
-                                    : root.theme-choice == ThemeChoice.light ? 1 : 2;
-                                selected(index) => { root.theme-selected(root.theme-choices[index]); }
+                            IconButton {
+                                icon: @image-url("../resources/icons/close.svg");
+                                label: @tr("Close settings");
+                                icon-color: Theme.fg3;
+                                clicked => { root.close(); }
                             }
                         }
-                    }
 
-                    SettingsSection {
-                        title: @tr("STARTUP");
+                        SettingsSection {
+                            title: @tr("APPEARANCE");
 
-                        SettingRow {
-                            title: @tr("On startup");
-                            caption: @tr("What Cherry Git shows when it opens.");
+                            SettingRow {
+                                title: @tr("Theme");
+                                caption: @tr("System follows your OS appearance.");
 
-                            SegmentedControl {
-                                label: @tr("On startup");
-                                items: [
-                                    { label: @tr("Welcome screen"), description: @tr("Start with the Welcome screen") },
-                                    { label: @tr("Latest repository"), description: @tr("Reopen the most recently used repository") },
-                                ];
-                                selected-index: root.startup-choice == StartupChoice.welcome-screen ? 0 : 1;
-                                selected(index) => { root.startup-selected(root.startup-choices[index]); }
+                                SegmentedControl {
+                                    label: @tr("Theme");
+                                    items: [
+                                        { label: @tr("System"), description: @tr("Follow the OS light or dark appearance") },
+                                        { label: @tr("Light"), description: @tr("Always use the light theme") },
+                                        { label: @tr("Dark"), description: @tr("Always use the dark theme") },
+                                    ];
+                                    selected-index: root.theme-choice == ThemeChoice.system ? 0
+                                        : root.theme-choice == ThemeChoice.light ? 1 : 2;
+                                    selected(index) => { root.theme-selected(root.theme-choices[index]); }
+                                }
                             }
                         }
-                    }
 
-                    SettingsSection {
-                        title: @tr("LANGUAGE");
+                        SettingsSection {
+                            title: @tr("STARTUP");
 
-                        SettingRow {
-                            title: @tr("Language");
-                            caption: @tr("Language of the application interface.");
+                            SettingRow {
+                                title: @tr("On startup");
+                                caption: @tr("What Cherry Git shows when it opens.");
 
-                            // The list is recreated each time the dialog opens, so
-                            // its selection always starts from `language-index`.
-                            ComboBox {
-                                accessible-label: @tr("Language");
-                                // Each language is named in itself, so it stays
-                                // recognizable whatever language is active.
-                                model: ["English (US)", "Español", "简体中文", "हिन्दी", "Русский", "עברית"];
-                                current-index: root.language-index;
-                                selected => {
-                                    root.language-selected(root.language-choices[self.current-index]);
+                                SegmentedControl {
+                                    label: @tr("On startup");
+                                    items: [
+                                        { label: @tr("Welcome screen"), description: @tr("Start with the Welcome screen") },
+                                        { label: @tr("Latest repository"), description: @tr("Reopen the most recently used repository") },
+                                    ];
+                                    selected-index: root.startup-choice == StartupChoice.welcome-screen ? 0 : 1;
+                                    selected(index) => { root.startup-selected(root.startup-choices[index]); }
+                                }
+                            }
+                        }
+
+                        SettingsSection {
+                            title: @tr("LANGUAGE");
+
+                            SettingRow {
+                                title: @tr("Language");
+                                caption: @tr("Language of the application interface.");
+
+                                // The list is recreated each time the dialog opens, so
+                                // its selection always starts from `language-index`.
+                                ComboBox {
+                                    accessible-label: @tr("Language");
+                                    // Each language is named in itself, so it stays
+                                    // recognizable whatever language is active.
+                                    model: ["English (US)", "Español", "简体中文", "हिन्दी", "Русский", "עברית"];
+                                    current-index: root.language-index;
+                                    selected => {
+                                        root.language-selected(root.language-choices[self.current-index]);
+                                    }
+                                }
+                            }
+                        }
+
+                        SettingsSection {
+                            title: @tr("AUTHOR PHOTOS");
+
+                            SettingRow {
+                                title: @tr("Show author photos");
+                                caption: @tr("Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only.");
+
+                                Switch {
+                                    accessible-label: @tr("Show author photos");
+                                    checked <=> root.author-photos;
+                                    toggled => { root.author-photos-toggled(self.checked); }
+                                }
+                            }
+                        }
+
+                        SettingsSection {
+                            title: @tr("STORAGE");
+
+                            for usage in root.cache-usage: SettingRow {
+                                title: root.cache-title(usage.kind);
+                                caption: root.usage-caption(usage);
+
+                                PillButton {
+                                    label: @tr("Clear");
+                                    accessible-description: root.clear-description(usage.kind);
+                                    enabled: !root.storage-busy && !root.storage-loading;
+                                    clicked => { root.clear-cache-requested(usage.kind); }
+                                }
+                            }
+
+                            SettingRow {
+                                title: @tr("All cached data");
+                                caption: @tr("Everything Cherry Git keeps in its cache folder. It is downloaded again when needed.");
+
+                                PillButton {
+                                    label: @tr("Clear all");
+                                    enabled: !root.storage-busy && !root.storage-loading;
+                                    clicked => { root.clear-all-caches-requested(); }
                                 }
                             }
                         }

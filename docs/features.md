@@ -173,7 +173,9 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   working tree has changes.
 - **Reference badges** — branches, the checked-out branch (check mark),
   remote branches (cloud), and tags (tag icon, amber) next to the message.
-- **Author** — colored avatar with initials, then the name.
+- **Author** — the author's profile photo (see
+  [Author photos](#author-photos)), or a colored avatar with their initials,
+  then the name.
 - **Date** — the author date in local time (`YYYY-MM-DD HH:MM`).
 - Click a row to select it and show it in the [inspector](#inspector). When
   a repository opens, the uncommitted changes are selected (or the
@@ -214,7 +216,7 @@ typing commands is not supported yet.
 The right-hand column shows the selected commit and the agent:
 
 - **Commit details** — for the row selected in the history: the commit
-  message, author, date, and SHA (marked "merge" for merge commits), or
+  message, author (with their [photo](#author-photos)), date, and SHA (marked "merge" for merge commits), or
   "Uncommitted changes" for the working tree; Explain, Review, Cherry-pick,
   Revert, and more buttons (not functional yet); the list of changed files,
   each with a status letter (A added, M modified or renamed, D deleted),
@@ -242,6 +244,52 @@ How the two are arranged depends on the layout chosen in the title bar:
 - **C Floating** — the column shows only commit details; the agent is a
   floating card (380px wide, up to 540px high) over the bottom-right corner
   of the history, above the terminal when it is open.
+
+### Author photos
+
+The history's Author column and the inspector's commit details show each
+author's profile photo, found online by the author's email address. Until a
+photo arrives (and for authors without one) the colored initials show; a
+photo that arrives cross-fades in over the initials (200 ms).
+
+Photos are looked up in this order, stopping at the first one found:
+
+1. **GitHub private address** — `12345+login@users.noreply.github.com` (or
+   the older `login@users.noreply.github.com`) names the GitHub account, so
+   its photo is downloaded directly.
+2. **GitHub commit author** — only for repositories whose `origin` remote
+   (or first remote) is on github.com: GitHub's public API reports the
+   account linked to one of the author's commits. GitHub allows 60 such
+   requests per hour without signing in; when the limit is reached these
+   lookups pause until it resets. Private repositories are skipped after
+   the first try.
+3. **GitLab.com** — accounts with a public email address.
+4. **Gravatar**, then **Libravatar** — by the SHA-256 hash of the email
+   address (the address itself is not sent).
+5. **Website icon** — for work addresses, the icon of the website at the
+   email's domain (for example a company logo for `ann@acme.com`). Webmail
+   domains (Gmail, Outlook, …), private names (`.local`, `.internal`, …),
+   IP addresses, and icons smaller than 32 px are skipped.
+
+Bitbucket and social networks offer no public lookup by email address and
+are not used.
+
+- Each author is looked up once per session, newest commits first, four at
+  a time in the background; the window never waits for them.
+- Results are remembered on disk: a found photo for 30 days, "no photo
+  anywhere" for 7 days. After that the author is looked up again; while
+  offline or rate-limited, the remembered photo keeps showing and nothing
+  is marked missing.
+- Downloaded images are checked (format, at most 2048×2048 pixels),
+  cropped to a centered square, and stored as 64×64 PNG files.
+- **Privacy** — looking photos up sends the email addresses of commit
+  authors (or their hashes, for Gravatar and Libravatar) to these services,
+  and contacts the websites of work email domains. Turn off **Settings →
+  Author photos → Show author photos** to show initials only; nothing is
+  sent while it is off.
+- Limitations: the GitHub and GitLab lookups use only github.com and
+  gitlab.com (self-hosted servers are never contacted); a miss remembered
+  from one repository also applies to other repositories for 7 days.
 
 ## Repositories
 
@@ -367,6 +415,28 @@ scaling. Reopening while it fades out brings it straight back.
 - **Startup → On startup** — **Welcome screen** (the default) or **Latest
   repository**. Saved immediately; used the next time Cherry Git starts. See
   [On startup](#on-startup).
+- **Author photos → Show author photos** — a switch, on by default. Off
+  shows initials only and stops all photo lookups; on looks the open
+  repository's authors up again. Saved immediately. See
+  [Author photos](#author-photos).
+- **Storage** — how much disk space each kind of cached data uses
+  ("Author photos — 3.2 MB"; "Calculating…" while it is measured), with a
+  **Clear** button per kind and **Clear all** for everything in the cache
+  folder. Sizes are measured each time the dialog opens, in the background.
+  After clearing, photos fall back to initials and are looked up again.
+
+  The cache folder holds only data that can be downloaded again:
+
+  | OS      | Location                                              |
+  | ------- | ----------------------------------------------------- |
+  | macOS   | `~/Library/Caches/cherry-git`                         |
+  | Linux   | `$XDG_CACHE_HOME/cherry-git` (usually `~/.cache/...`) |
+  | Windows | `%LOCALAPPDATA%\cherry-git`                           |
+
+  Author photos are stored under `avatars/v1/`, named by the SHA-256 hash
+  of the email address (addresses never appear on disk).
+
+The dialog scrolls when the window is too short to show every setting.
 
 Close the dialog with the close (×) button, the Escape key, or a click on the
 dimmed area outside the card. Changes are applied as you make them, so there
@@ -440,6 +510,7 @@ Preferences are remembered between sessions. Currently saved:
   (Spanish), `zh-CN` (Chinese, Simplified), `hi` (Hindi), `ru` (Russian), or `he` (Hebrew).
 - **Startup** — `welcome` (the Welcome screen; the default) or
   `latest-repository`.
+- **Author photos** — `author_photos = true` (the default) or `false`.
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:
@@ -455,6 +526,7 @@ version = 1
 theme = "dark"
 language = "he"
 startup = "latest-repository"
+author_photos = true
 ```
 
 Behavior and limitations:
@@ -464,7 +536,8 @@ Behavior and limitations:
   logged) and replaces the file the next time a setting changes.
 - Unknown values (for example a theme name or language from a newer version)
   fall back to their default. Files saved before the language setting existed
-  load as English (US); files without `startup` start on the Welcome screen.
+  load as English (US); files without `startup` start on the Welcome screen;
+  files without `author_photos` show author photos.
 - If a setting cannot be saved (for example, the disk is full or read-only),
   a warning is logged; the app keeps working with the new setting for the
   current session. No message is shown in the UI yet.

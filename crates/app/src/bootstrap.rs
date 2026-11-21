@@ -5,20 +5,25 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    CurrentDayPeriod, GitRepository, LoadChangeDetails, LoadFileDiff, LoadRecentBranches,
-    LoadRecentRepositories, LoadSettings, LoadUserDisplayName, OpenRepository,
-    RecentRepositoriesStore, SaveSettings, SettingsStore,
+    ClearCache, CurrentDayPeriod, GitRepository, LoadCacheUsage, LoadChangeDetails, LoadFileDiff,
+    LoadRecentBranches, LoadRecentRepositories, LoadSettings, LoadUserDisplayName, OpenRepository,
+    RecentRepositoriesStore, ResolveAvatar, SaveSettings, SettingsStore, WallClock,
 };
 use cherry_git_domain::{RecentRepositories, UserSettings};
 use cherry_git_gui::{
-    ActivationSource, GreetingServices, GuiServices, RepositoryServices, WindowFrame,
+    ActivationSource, GreetingServices, GuiServices, RepositoryServices, StorageServices,
+    WindowFrame,
 };
-use cherry_git_infrastructure::filesystem::{recent_repositories_file_path, settings_file_path};
+use cherry_git_infrastructure::filesystem::{
+    cache_dir_path, recent_repositories_file_path, settings_file_path,
+};
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
-    GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore, RfdFolderPicker,
-    SystemLocalClock, SystemUserIdentity, TomlRecentRepositoriesStore, TomlSettingsStore,
+    AppCacheDirectory, GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
+    RfdFolderPicker, SystemLocalClock, SystemUserIdentity, SystemWallClock,
+    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
 };
+use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
 
 /// Environment variable controlling the log filter (e.g. `debug`, `cherry_git=trace`).
@@ -39,6 +44,10 @@ pub struct Services {
     pub repositories: RepositoryServices,
     /// Welcome screen greeting queries.
     pub greeting: GreetingServices,
+    /// Author photo lookups.
+    pub resolve_avatar: ResolveAvatar,
+    /// Cache size and clearing use cases.
+    pub storage: StorageServices,
 }
 
 impl Services {
@@ -51,6 +60,8 @@ impl Services {
             repositories: self.repositories,
             folder_picker: Rc::new(RfdFolderPicker),
             greeting: self.greeting,
+            resolve_avatar: self.resolve_avatar,
+            storage: self.storage,
         }
     }
 }
@@ -61,12 +72,48 @@ pub fn build_services() -> Services {
     let settings_store = settings_store(settings_file_path());
     let recent_store = recent_repositories_store(recent_repositories_file_path());
     let git: Arc<dyn GitRepository> = Arc::new(GitCli::new());
+    let cache = app_cache_directory(cache_dir_path());
     Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
         save_settings: SaveSettings::new(settings_store),
         load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
         repositories: repository_services(git, recent_store),
         greeting: greeting_services(GitCli::new()),
+        resolve_avatar: resolve_avatar(&cache),
+        storage: storage_services(cache),
+    }
+}
+
+/// The cache directory at `path`, or a `cherry-git` folder in the system
+/// temporary directory when the OS provides no cache directory.
+#[must_use]
+pub fn app_cache_directory(path: Option<PathBuf>) -> AppCacheDirectory {
+    let path = path.unwrap_or_else(|| {
+        tracing::warn!("no cache directory; caching in the temporary directory");
+        std::env::temp_dir().join(APP_ID)
+    });
+    tracing::debug!(path = %path.display(), "cache directory");
+    AppCacheDirectory::new(path)
+}
+
+/// Author photo lookups over HTTPS, cached in `cache`.
+#[must_use]
+pub fn resolve_avatar(cache: &AppCacheDirectory) -> ResolveAvatar {
+    let clock: Arc<dyn WallClock> = Arc::new(SystemWallClock);
+    ResolveAvatar::new(
+        avatar_providers(Arc::new(UreqHttpClient::new()), Arc::clone(&clock)),
+        Arc::new(cache.avatar_cache()),
+        clock,
+    )
+}
+
+/// Cache size and clearing use cases for `cache`.
+#[must_use]
+pub fn storage_services(cache: AppCacheDirectory) -> StorageServices {
+    let cache = Arc::new(cache);
+    StorageServices {
+        load_cache_usage: LoadCacheUsage::new(Arc::clone(&cache) as _),
+        clear_cache: ClearCache::new(cache),
     }
 }
 
@@ -233,6 +280,50 @@ mod tests {
         std::fs::write(&path, "theme = [broken").unwrap();
         let load = LoadSettings::new(settings_store(Some(path)));
         assert_eq!(initial_settings(&load), UserSettings::default());
+    }
+
+    #[test]
+    fn cached_photos_are_found_sized_and_cleared() {
+        use cherry_git_application::{
+            AvatarCache, AvatarRequest, CacheCategory, CacheScope, CacheUsage,
+        };
+        use cherry_git_domain::{AvatarPhoto, RemoteHost};
+
+        let dir = tempfile::TempDir::new().unwrap();
+        let cache = app_cache_directory(Some(dir.path().join(APP_ID)));
+        let photo = AvatarPhoto::new(64, 64, vec![80; 64 * 64 * 4]).unwrap();
+        cache
+            .avatar_cache()
+            .put_photo("ann@example.com", &photo, std::time::SystemTime::now())
+            .unwrap();
+
+        // A fresh cached photo is used without going online.
+        let request = AvatarRequest {
+            email: "ann@example.com".into(),
+            remote: RemoteHost::Other,
+            sample_commit: None,
+        };
+        assert_eq!(resolve_avatar(&cache).execute(&request), Some(photo));
+
+        let storage = storage_services(cache);
+        let usage = storage.load_cache_usage.execute().unwrap();
+        assert_eq!(usage[0].category, CacheCategory::AuthorPhotos);
+        assert!(usage[0].bytes > 0);
+        storage.clear_cache.execute(CacheScope::All).unwrap();
+        assert_eq!(
+            storage.load_cache_usage.execute().unwrap(),
+            [CacheUsage {
+                category: CacheCategory::AuthorPhotos,
+                bytes: 0
+            }]
+        );
+    }
+
+    #[test]
+    fn cache_without_an_os_cache_dir_uses_the_temp_dir() {
+        let cache = app_cache_directory(None);
+        assert!(cache.root().starts_with(std::env::temp_dir()));
+        assert!(cache.root().ends_with(APP_ID));
     }
 
     #[test]

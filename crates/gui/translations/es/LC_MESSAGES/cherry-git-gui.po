@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-21 15:58+0000\n"
+"POT-Creation-Date: 2026-11-21 16:45+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:136
+#: ui/app.slint:150
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -186,49 +186,49 @@ msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "Cambios sin confirmar"
 
-#: ui/components/inspector/commit_details.slint:239
+#: ui/components/inspector/commit_details.slint:241
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "fusión"
 
-#: ui/components/inspector/commit_details.slint:250
+#: ui/components/inspector/commit_details.slint:252
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "Explicar"
 
-#: ui/components/inspector/commit_details.slint:256
+#: ui/components/inspector/commit_details.slint:258
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "Revisar"
 
-#: ui/components/inspector/commit_details.slint:262
+#: ui/components/inspector/commit_details.slint:264
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:265
+#: ui/components/inspector/commit_details.slint:267
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "Revertir"
 
-#: ui/components/inspector/commit_details.slint:278
+#: ui/components/inspector/commit_details.slint:280
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "Más acciones"
 
-#: ui/components/inspector/commit_details.slint:296
+#: ui/components/inspector/commit_details.slint:298
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "Archivos modificados"
 
-#: ui/components/inspector/commit_details.slint:307
+#: ui/components/inspector/commit_details.slint:309
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} archivo modificado"
 msgstr[1] "{n} archivos modificados"
 
-#: ui/components/inspector/commit_details.slint:370
+#: ui/components/inspector/commit_details.slint:372
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "Unificado"
@@ -601,115 +601,199 @@ msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "Maximizar ventana"
 
-#: ui/dialogs/settings_dialog.slint:204
+#: ui/dialogs/settings_dialog.slint:180
+msgctxt "SettingsDialog"
+msgid "Author photos"
+msgstr "Fotos de autores"
+
+#: ui/dialogs/settings_dialog.slint:185
+msgctxt "SettingsDialog"
+msgid "Delete the cached author photos"
+msgstr "Eliminar las fotos de autores almacenadas en caché"
+
+#: ui/dialogs/settings_dialog.slint:190
+msgctxt "SettingsDialog"
+msgid "{} B"
+msgstr "{} B"
+
+#: ui/dialogs/settings_dialog.slint:191
+msgctxt "SettingsDialog"
+msgid "{} KB"
+msgstr "{} KB"
+
+#: ui/dialogs/settings_dialog.slint:192
+msgctxt "SettingsDialog"
+msgid "{} MB"
+msgstr "{} MB"
+
+#: ui/dialogs/settings_dialog.slint:193
+msgctxt "SettingsDialog"
+msgid "{} GB"
+msgstr "{} GB"
+
+#: ui/dialogs/settings_dialog.slint:198
+msgctxt "SettingsDialog"
+msgid "Calculating…"
+msgstr "Calculando…"
+
+#: ui/dialogs/settings_dialog.slint:199
+msgctxt "SettingsDialog"
+msgid "Size unavailable"
+msgstr "Tamaño no disponible"
+
+#: ui/dialogs/settings_dialog.slint:265
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "Diálogo de ajustes"
 
-#: ui/dialogs/settings_dialog.slint:218
+#: ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "Ajustes"
 
-#: ui/dialogs/settings_dialog.slint:228
+#: ui/dialogs/settings_dialog.slint:294
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "Cerrar ajustes"
 
-#: ui/dialogs/settings_dialog.slint:235
+#: ui/dialogs/settings_dialog.slint:301
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "APARIENCIA"
 
-#: ui/dialogs/settings_dialog.slint:238 ui/dialogs/settings_dialog.slint:242
+#: ui/dialogs/settings_dialog.slint:304 ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "Tema"
 
-#: ui/dialogs/settings_dialog.slint:239
+#: ui/dialogs/settings_dialog.slint:305
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "Sistema sigue la apariencia del sistema operativo."
 
-#: ui/dialogs/settings_dialog.slint:244
+#: ui/dialogs/settings_dialog.slint:310
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "Sistema"
 
-#: ui/dialogs/settings_dialog.slint:244
+#: ui/dialogs/settings_dialog.slint:310
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "Seguir la apariencia clara u oscura del sistema operativo"
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:311
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "Claro"
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:311
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "Usar siempre el tema claro"
 
-#: ui/dialogs/settings_dialog.slint:246
+#: ui/dialogs/settings_dialog.slint:312
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "Oscuro"
 
-#: ui/dialogs/settings_dialog.slint:246
+#: ui/dialogs/settings_dialog.slint:312
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "Usar siempre el tema oscuro"
 
-#: ui/dialogs/settings_dialog.slint:256
+#: ui/dialogs/settings_dialog.slint:322
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "INICIO"
 
-#: ui/dialogs/settings_dialog.slint:259 ui/dialogs/settings_dialog.slint:263
+#: ui/dialogs/settings_dialog.slint:325 ui/dialogs/settings_dialog.slint:329
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "Al iniciar"
 
-#: ui/dialogs/settings_dialog.slint:260
+#: ui/dialogs/settings_dialog.slint:326
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "Lo que muestra Cherry Git al abrirse."
 
-#: ui/dialogs/settings_dialog.slint:265
+#: ui/dialogs/settings_dialog.slint:331
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "Pantalla de bienvenida"
 
-#: ui/dialogs/settings_dialog.slint:265
+#: ui/dialogs/settings_dialog.slint:331
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "Empezar con la pantalla de bienvenida"
 
-#: ui/dialogs/settings_dialog.slint:266
+#: ui/dialogs/settings_dialog.slint:332
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "Último repositorio"
 
-#: ui/dialogs/settings_dialog.slint:266
+#: ui/dialogs/settings_dialog.slint:332
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "Volver a abrir el repositorio usado más recientemente"
 
-#: ui/dialogs/settings_dialog.slint:275
+#: ui/dialogs/settings_dialog.slint:341
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "IDIOMA"
 
-#: ui/dialogs/settings_dialog.slint:278 ui/dialogs/settings_dialog.slint:284
+#: ui/dialogs/settings_dialog.slint:344 ui/dialogs/settings_dialog.slint:350
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "Idioma"
 
-#: ui/dialogs/settings_dialog.slint:279
+#: ui/dialogs/settings_dialog.slint:345
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "Idioma de la interfaz de la aplicación."
+
+#: ui/dialogs/settings_dialog.slint:363
+msgctxt "SettingsDialog"
+msgid "AUTHOR PHOTOS"
+msgstr "FOTOS DE AUTORES"
+
+#: ui/dialogs/settings_dialog.slint:366 ui/dialogs/settings_dialog.slint:370
+msgctxt "SettingsDialog"
+msgid "Show author photos"
+msgstr "Mostrar fotos de autores"
+
+#: ui/dialogs/settings_dialog.slint:367
+msgctxt "SettingsDialog"
+msgid ""
+"Looks up commit authors' photos online by email address (GitHub, GitLab, "
+"Gravatar, Libravatar, and website icons). Off shows initials only."
+msgstr "Busca en línea las fotos de los autores de los commits por su dirección de correo (GitHub, GitLab, Gravatar, Libravatar e iconos de sitios web). Si se desactiva, solo se muestran las iniciales."
+
+#: ui/dialogs/settings_dialog.slint:378
+msgctxt "SettingsDialog"
+msgid "STORAGE"
+msgstr "ALMACENAMIENTO"
+
+#: ui/dialogs/settings_dialog.slint:385
+msgctxt "SettingsDialog"
+msgid "Clear"
+msgstr "Borrar"
+
+#: ui/dialogs/settings_dialog.slint:393
+msgctxt "SettingsDialog"
+msgid "All cached data"
+msgstr "Todos los datos en caché"
+
+#: ui/dialogs/settings_dialog.slint:394
+msgctxt "SettingsDialog"
+msgid ""
+"Everything Cherry Git keeps in its cache folder. It is downloaded again when "
+"needed."
+msgstr "Todo lo que Cherry Git guarda en su carpeta de caché. Se vuelve a descargar cuando hace falta."
+
+#: ui/dialogs/settings_dialog.slint:397
+msgctxt "SettingsDialog"
+msgid "Clear all"
+msgstr "Borrar todo"
 
 #: ui/screens/history_view.slint:36
 msgctxt "CommitRowView"
@@ -723,52 +807,52 @@ msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "Commit {}: {}"
 
-#: ui/screens/history_view.slint:216
+#: ui/screens/history_view.slint:218
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "Historial de commits"
 
-#: ui/screens/history_view.slint:235
+#: ui/screens/history_view.slint:237
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Gráfico"
 
-#: ui/screens/history_view.slint:239
+#: ui/screens/history_view.slint:241
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Descripción"
 
-#: ui/screens/history_view.slint:243
+#: ui/screens/history_view.slint:245
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Autor"
 
-#: ui/screens/history_view.slint:247
+#: ui/screens/history_view.slint:249
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Fecha"
 
-#: ui/screens/history_view.slint:251
+#: ui/screens/history_view.slint:253
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Commit"
 
-#: ui/screens/history_view.slint:282
+#: ui/screens/history_view.slint:284
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "Cambiar tamaño de la columna Gráfico"
 
-#: ui/screens/history_view.slint:293
+#: ui/screens/history_view.slint:295
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "Cambiar tamaño de la columna Autor"
 
-#: ui/screens/history_view.slint:304
+#: ui/screens/history_view.slint:306
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "Cambiar tamaño de la columna Fecha"
 
-#: ui/screens/history_view.slint:315
+#: ui/screens/history_view.slint:317
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "Cambiar tamaño de la columna Commit"
@@ -873,7 +957,7 @@ msgctxt "WelcomeView"
 msgid "No recent repositories"
 msgstr "No hay repositorios recientes"
 
-#: ui/screens/welcome_view.slint:178
+#: ui/screens/welcome_view.slint:181
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Versión {}"

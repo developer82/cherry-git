@@ -131,6 +131,16 @@ impl GitCli {
         std::fs::metadata(root.join(path)).ok()?.modified().ok()
     }
 
+    /// URL of `origin`, or of the first remote when there is no `origin`;
+    /// `None` without remotes (or if git fails: the URL is optional).
+    fn remote_url(&self, root: &Path) -> Option<String> {
+        let remotes = self.text(root, &["remote"]).ok()?;
+        let remote = parse::main_remote(&remotes)?;
+        let url = self.text(root, &["remote", "get-url", "--", remote]).ok()?;
+        let url = url.trim();
+        (!url.is_empty()).then(|| url.to_owned())
+    }
+
     /// Changed files of a commit against its first parent.
     fn commit_files(
         &self,
@@ -314,6 +324,7 @@ impl GitRepository for GitCli {
             commits,
             working_tree: status.working_tree,
             last_fetch: self.last_fetch(root),
+            remote_url: self.remote_url(root),
         })
     }
 
@@ -343,6 +354,7 @@ impl GitRepository for GitCli {
                 short_id: String::new(),
                 subject: String::new(),
                 author: String::new(),
+                author_email: String::new(),
                 date: String::new(),
                 parent_count: 0,
                 files: self.working_tree_files(root)?,
@@ -365,6 +377,7 @@ impl GitRepository for GitCli {
                     short_id: commit.short_id,
                     subject: commit.subject,
                     author: commit.author,
+                    author_email: commit.author_email,
                     date: commit.date,
                     parent_count: commit.parents.len(),
                     files,

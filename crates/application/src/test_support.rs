@@ -9,6 +9,7 @@ use cherry_git_domain::{
     WorkingTreeStatus,
 };
 
+use crate::ports::app_cache::{AppCache, AppCacheError, CacheCategory};
 use crate::ports::git_repository::{GitError, GitRepository};
 use crate::ports::recent_repositories_store::{
     RecentRepositoriesStore, RecentRepositoriesStoreError,
@@ -30,6 +31,7 @@ pub(crate) fn snapshot(root: &Path) -> RepositorySnapshot {
         commits: vec![],
         working_tree: WorkingTreeStatus::default(),
         last_fetch: None,
+        remote_url: None,
     }
 }
 
@@ -101,6 +103,7 @@ impl GitRepository for FakeGit {
             short_id: String::new(),
             subject: "subject".into(),
             author: String::new(),
+            author_email: String::new(),
             date: String::new(),
             parent_count: 1,
             files: vec![],
@@ -162,6 +165,58 @@ impl RecentRepositoriesStore for FakeRecentStore {
             return Err("disk full".into());
         }
         *self.saved.lock().unwrap() = Some(recent.clone());
+        Ok(())
+    }
+}
+
+/// Fake cache directory with a fixed size per category, recording clears.
+#[derive(Default)]
+pub(crate) struct FakeAppCache {
+    pub size: u64,
+    pub fail: bool,
+    pub cleared: Mutex<Vec<&'static str>>,
+}
+
+impl FakeAppCache {
+    /// A cache whose every category uses `size` bytes.
+    pub(crate) fn with_size(size: u64) -> Self {
+        Self {
+            size,
+            ..Self::default()
+        }
+    }
+
+    /// What was cleared, in order (`"all"` or a category name).
+    pub(crate) fn cleared(&self) -> Vec<&'static str> {
+        self.cleared.lock().unwrap().clone()
+    }
+
+    fn check(&self) -> Result<(), AppCacheError> {
+        if self.fail {
+            Err("permission denied".into())
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl AppCache for FakeAppCache {
+    fn size(&self, _: CacheCategory) -> Result<u64, AppCacheError> {
+        self.check().map(|()| self.size)
+    }
+
+    fn clear(&self, category: CacheCategory) -> Result<(), AppCacheError> {
+        self.check()?;
+        let name = match category {
+            CacheCategory::AuthorPhotos => "author-photos",
+        };
+        self.cleared.lock().unwrap().push(name);
+        Ok(())
+    }
+
+    fn clear_all(&self) -> Result<(), AppCacheError> {
+        self.check()?;
+        self.cleared.lock().unwrap().push("all");
         Ok(())
     }
 }

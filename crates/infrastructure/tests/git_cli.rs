@@ -187,6 +187,7 @@ fn snapshot_reads_head_refs_history_and_changes() {
         [fixture.second.clone(), fixture.feature.clone()]
     );
     assert_eq!(merge.author, "Ann Lee");
+    assert_eq!(merge.author_email, "ann@example.com");
     assert_eq!(merge.subject, "Merge branch 'feature'");
     assert_eq!(merge.date.len(), "2026-01-02 03:04".len());
     assert!(fixture.merge.starts_with(&merge.short_id));
@@ -198,6 +199,23 @@ fn snapshot_reads_head_refs_history_and_changes() {
     assert!(snapshot.worktrees.is_empty());
     assert!(snapshot.submodules.is_empty());
     assert_eq!(snapshot.last_fetch, None);
+    assert_eq!(snapshot.remote_url, None);
+}
+
+#[test]
+fn main_remote_url_prefers_origin() {
+    let fixture = fixture();
+    let read = || GitCli::new().snapshot(&fixture.root, 1).unwrap().remote_url;
+    git(
+        &fixture.root,
+        &["remote", "add", "upstream", "https://example.com/up.git"],
+    );
+    assert_eq!(read().as_deref(), Some("https://example.com/up.git"));
+    git(
+        &fixture.root,
+        &["remote", "add", "origin", "git@github.com:o/r.git"],
+    );
+    assert_eq!(read().as_deref(), Some("git@github.com:o/r.git"));
 }
 
 #[test]
@@ -216,6 +234,7 @@ fn merge_details_compare_with_first_parent() {
     assert!(details.is_merge());
     assert_eq!(details.subject, "Merge branch 'feature'");
     assert_eq!(details.author, "Ann Lee");
+    assert_eq!(details.author_email, "ann@example.com");
     let files: Vec<_> = details
         .files
         .iter()

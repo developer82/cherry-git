@@ -3,7 +3,7 @@
 
 use std::rc::Rc;
 
-use slint::{Model, ModelRc, SharedString, VecModel};
+use slint::{Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::state::repository::RepositoryViews;
 use crate::ui::{
@@ -25,17 +25,24 @@ use crate::view_models::{
     TerminalLineKind, TerminalViewModel, WorkspaceItem, WorkspaceKind,
 };
 
+/// Loaded profile photo of the author with a (normalized) email address.
+pub(crate) type PhotoLookup<'a> = &'a dyn Fn(&str) -> Option<Image>;
+
 /// Applies the repository-dependent body content (sidebar, history,
-/// commit details, terminal header). Must be called on the Slint event loop
-/// thread.
-pub(crate) fn apply_repository_views(window: &MainWindow, views: &RepositoryViews) {
+/// commit details, terminal header), with authors' photos from `photos`.
+/// Must be called on the Slint event loop thread.
+pub(crate) fn apply_repository_views(
+    window: &MainWindow,
+    views: &RepositoryViews,
+    photos: PhotoLookup<'_>,
+) {
     let mut sidebar = sidebar_data(&views.sidebar);
     // Keep the shown section views (update their rows in place) so an
     // expand/collapse animates instead of the views being rebuilt.
     sidebar.sections = update_in_place(window.get_sidebar().sections, sidebar.sections);
     window.set_sidebar(sidebar);
-    window.set_commits(commit_rows(&views.history));
-    window.set_commit_detail(commit_detail_data(&views.commit_detail));
+    window.set_commits(commit_rows(&views.history, photos));
+    window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
     window.set_terminal(terminal_data(&views.terminal));
 }
 
@@ -191,11 +198,45 @@ fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
     }
 }
 
-pub(crate) fn commit_rows(view_model: &HistoryViewModel) -> ModelRc<CommitRowData> {
-    model(&view_model.rows, commit_row)
+/// Shows `photo` for the author with `email` in the shown history rows
+/// and commit details, updating them in place so the photo fades in.
+/// `row_emails` are the authors of the shown rows, in order. Must be called
+/// on the Slint event loop thread.
+pub(crate) fn apply_author_photo(
+    window: &MainWindow,
+    email: &str,
+    photo: &Image,
+    row_emails: &[String],
+    detail_email: &str,
+) {
+    let rows = window.get_commits();
+    for (index, row_email) in row_emails.iter().enumerate() {
+        if row_email != email {
+            continue;
+        }
+        if let Some(mut row) = rows.row_data(index) {
+            row.photo = photo.clone();
+            row.has_photo = true;
+            rows.set_row_data(index, row);
+        }
+    }
+    if !email.is_empty() && detail_email == email {
+        let mut detail = window.get_commit_detail();
+        detail.photo = photo.clone();
+        detail.has_photo = true;
+        window.set_commit_detail(detail);
+    }
 }
 
-fn commit_row(row: &CommitRow) -> CommitRowData {
+pub(crate) fn commit_rows(
+    view_model: &HistoryViewModel,
+    photos: PhotoLookup<'_>,
+) -> ModelRc<CommitRowData> {
+    model(&view_model.rows, |row| commit_row(row, photos))
+}
+
+fn commit_row(row: &CommitRow, photos: PhotoLookup<'_>) -> CommitRowData {
+    let photo = photos(&row.author_email);
     let (working_tree, changed_files) = match row.kind {
         CommitRowKind::Commit => (false, 0),
         CommitRowKind::WorkingTree { changed_files } => (true, slint_int(changed_files)),
@@ -209,6 +250,8 @@ fn commit_row(row: &CommitRow) -> CommitRowData {
         author: row.author.as_str().into(),
         initials: row.initials.as_str().into(),
         avatar: slint_int(row.avatar),
+        has_photo: photo.is_some(),
+        photo: photo.unwrap_or_default(),
         date: row.date.as_str().into(),
         selected: row.selected,
         strokes: model(&row.graph.strokes, |stroke| GraphStrokeData {
@@ -237,13 +280,19 @@ fn ref_badge(badge: &RefBadge) -> RefBadgeData {
     }
 }
 
-pub(crate) fn commit_detail_data(view_model: &CommitDetailViewModel) -> CommitDetailData {
+pub(crate) fn commit_detail_data(
+    view_model: &CommitDetailViewModel,
+    photos: PhotoLookup<'_>,
+) -> CommitDetailData {
+    let photo = photos(&view_model.author_email);
     CommitDetailData {
         working_tree: view_model.working_tree,
         title: view_model.title.as_str().into(),
         author: view_model.author.as_str().into(),
         initials: view_model.initials.as_str().into(),
         avatar: slint_int(view_model.avatar),
+        has_photo: photo.is_some(),
+        photo: photo.unwrap_or_default(),
         date: view_model.date.as_str().into(),
         sha: view_model.sha.as_str().into(),
         merge: view_model.is_merge,
@@ -545,6 +594,7 @@ mod tests {
                 },
             ],
             author: "Ann Lee".to_owned(),
+            author_email: "ann@x.io".to_owned(),
             initials: "AL".to_owned(),
             avatar: 2,
             date: "Today".to_owned(),
@@ -572,7 +622,7 @@ mod tests {
                 commit_row_view_model(CommitRowKind::Commit, GraphNodeStyle::Filled),
             ],
         };
-        let rows = items(&commit_rows(&history));
+        let rows = items(&commit_rows(&history, &|_| None));
         assert!(rows[0].working_tree);
         assert_eq!(rows[0].changed_files, 3);
         assert_eq!(rows[0].node_style, SlintGraphNodeStyle::Hollow);
@@ -586,6 +636,7 @@ mod tests {
         assert_eq!(row.author, "Ann Lee");
         assert_eq!(row.initials, "AL");
         assert_eq!(row.avatar, 2);
+        assert!(!row.has_photo);
         assert_eq!(row.date, "Today");
         assert!(row.selected);
         assert!((row.node_x - 26.0).abs() < f32::EPSILON);
@@ -606,11 +657,38 @@ mod tests {
     }
 
     #[test]
+    fn rows_and_details_show_their_author_photo() {
+        let photo = crate::avatar_loader::photo_image(
+            &cherry_git_domain::AvatarPhoto::new(1, 1, vec![9; 4]).unwrap(),
+        );
+        let lookup = |email: &str| (email == "ann@x.io").then(|| photo.clone());
+        let mut other = commit_row_view_model(CommitRowKind::Commit, GraphNodeStyle::Filled);
+        other.author_email = "bo@x.io".to_owned();
+        let history = HistoryViewModel {
+            rows: vec![
+                commit_row_view_model(CommitRowKind::Commit, GraphNodeStyle::Filled),
+                other,
+            ],
+        };
+        let rows = items(&commit_rows(&history, &lookup));
+        assert!(rows[0].has_photo);
+        assert_eq!(rows[0].photo.size().width, 1);
+        assert!(!rows[1].has_photo);
+
+        let detail = CommitDetailViewModel {
+            author_email: "ann@x.io".to_owned(),
+            ..CommitDetailViewModel::default()
+        };
+        assert!(commit_detail_data(&detail, &lookup).has_photo);
+    }
+
+    #[test]
     fn commit_detail_maps_files_and_diff() {
         let detail = CommitDetailViewModel {
             working_tree: false,
             title: "Title".to_owned(),
             author: "Ann Lee".to_owned(),
+            author_email: "ann@x.io".to_owned(),
             initials: "AL".to_owned(),
             avatar: 1,
             date: "Today".to_owned(),
@@ -672,7 +750,8 @@ mod tests {
                 },
             ],
         };
-        let data = commit_detail_data(&detail);
+        let data = commit_detail_data(&detail, &|_| None);
+        assert!(!data.has_photo);
         assert_eq!(data.title, "Title");
         assert_eq!(data.author, "Ann Lee");
         assert_eq!(data.initials, "AL");

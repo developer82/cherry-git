@@ -67,6 +67,7 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_theme_choice(theme_choice_to_slint(view_model.theme));
     window.set_language_choice(language_choice_to_slint(view_model.language));
     window.set_startup_choice(startup_choice_to_slint(view_model.startup));
+    window.set_author_photos(view_model.author_photos);
 }
 
 #[cfg(test)]

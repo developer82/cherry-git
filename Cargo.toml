@@ -47,6 +47,18 @@ chrono = { version = "0.4", default-features = false, features = ["clock"] }
 # The OS account's full and login names (infrastructure only); wraps the
 # per-OS system calls, which would otherwise need `unsafe` here.
 whoami = { version = "2.1", default-features = false, features = ["std"] }
+# Author photo lookups (infrastructure only). Blocking HTTP client: no
+# async runtime, fits the worker-thread model. rustls with bundled web PKI
+# roots so TLS works the same on every OS; gzip is not needed for images.
+ureq = { version = "3.5", default-features = false, features = ["rustls"] }
+# Decodes, validates, and resizes downloaded photos (infrastructure only);
+# already in the dependency graph through Slint.
+image = { version = "0.25", default-features = false, features = ["png", "jpeg", "gif", "ico", "webp", "bmp"] }
+# Email hashes for Gravatar/Libravatar and cache file names (infrastructure only).
+sha2 = "0.11"
+# GitHub and GitLab API responses (infrastructure only); already in the
+# dependency graph.
+serde_json = "1"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]

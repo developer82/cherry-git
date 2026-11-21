@@ -118,6 +118,9 @@ export struct CommitRowData {
     initials: string,
     // Avatar color index.
     avatar: int,
+    // Author's profile photo; shown instead of the initials when `has-photo`.
+    photo: image,
+    has-photo: bool,
     date: string,
     selected: bool,
     strokes: [GraphStrokeData],
@@ -158,6 +161,9 @@ export struct CommitDetailData {
     author: string,
     initials: string,
     avatar: int,
+    // Author's profile photo; shown instead of the initials when `has-photo`.
+    photo: image,
+    has-photo: bool,
     date: string,
     sha: string,
     merge: bool,

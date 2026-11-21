@@ -194,8 +194,8 @@ fn upstream_state(upstream: &str, track: &str) -> UpstreamState {
 // ── log ──────────────────────────────────────────────────────────────────
 
 /// `--format` for [`parse_log`] (with `-z`): full id, short id, parents,
-/// author, author date, subject.
-pub(crate) const LOG_FORMAT: &str = "--format=%H%x1f%h%x1f%P%x1f%an%x1f%ad%x1f%s";
+/// author name, author email, author date, subject.
+pub(crate) const LOG_FORMAT: &str = "--format=%H%x1f%h%x1f%P%x1f%an%x1f%ae%x1f%ad%x1f%s";
 
 /// `--date` option producing the `YYYY-MM-DD HH:MM` local dates.
 pub(crate) const LOG_DATE: &str = "--date=format-local:%Y-%m-%d %H:%M";
@@ -207,8 +207,8 @@ pub(crate) fn parse_log(output: &str) -> Result<Vec<Commit>, ParseError> {
             // Records after the first start with the newline git puts
             // between entries in some versions.
             let record = record.trim_start_matches('\n');
-            let fields: Vec<&str> = record.splitn(6, FIELD_SEPARATOR).collect();
-            let [id, short_id, parents, author, date, subject] = fields[..] else {
+            let fields: Vec<&str> = record.splitn(7, FIELD_SEPARATOR).collect();
+            let [id, short_id, parents, author, author_email, date, subject] = fields[..] else {
                 return Err(ParseError::new(format!("bad log record {record:?}")));
             };
             Ok(Commit {
@@ -216,11 +216,23 @@ pub(crate) fn parse_log(output: &str) -> Result<Vec<Commit>, ParseError> {
                 short_id: short_id.to_owned(),
                 parents: parents.split_whitespace().map(str::to_owned).collect(),
                 author: author.to_owned(),
+                author_email: author_email.to_owned(),
                 date: date.to_owned(),
                 subject: subject.trim_end_matches('\n').to_owned(),
             })
         })
         .collect()
+}
+
+/// The main remote among `git remote` output (one name per line):
+/// `origin` if present, otherwise the first.
+pub(crate) fn main_remote(output: &str) -> Option<&str> {
+    let mut remotes = output
+        .lines()
+        .map(str::trim)
+        .filter(|name| !name.is_empty());
+    let first = remotes.clone().next()?;
+    Some(remotes.find(|name| *name == "origin").unwrap_or(first))
 }
 
 // ── stash, submodules, worktrees ─────────────────────────────────────────
@@ -654,12 +666,14 @@ mod tests {
 
     #[test]
     fn log_reads_commits_and_parents() {
-        let output = "aaaa\u{1f}aa\u{1f}bbbb cccc\u{1f}Ann Lee\u{1f}2026-11-21 10:00\u{1f}Merge x\0\
-                      \nbbbb\u{1f}bb\u{1f}\u{1f}Bo\u{1f}2026-11-20 09:00\u{1f}Root \u{1f} odd\n\0";
+        let output = "aaaa\u{1f}aa\u{1f}bbbb cccc\u{1f}Ann Lee\u{1f}ann@example.com\u{1f}2026-11-21 10:00\u{1f}Merge x\0\
+                      \nbbbb\u{1f}bb\u{1f}\u{1f}Bo\u{1f}\u{1f}2026-11-20 09:00\u{1f}Root \u{1f} odd\n\0";
         let commits = parse_log(output).unwrap();
         assert_eq!(commits.len(), 2);
         assert_eq!(commits[0].parents, ["bbbb", "cccc"]);
         assert_eq!(commits[0].author, "Ann Lee");
+        assert_eq!(commits[0].author_email, "ann@example.com");
+        assert_eq!(commits[1].author_email, "");
         assert_eq!(commits[0].date, "2026-11-21 10:00");
         assert!(commits[1].parents.is_empty());
         assert_eq!(commits[1].subject, "Root \u{1f} odd");
@@ -669,6 +683,14 @@ mod tests {
     fn log_rejects_short_records_and_accepts_empty_output() {
         assert!(parse_log("aaaa\u{1f}aa\0").is_err());
         assert_eq!(parse_log("").unwrap(), []);
+    }
+
+    #[test]
+    fn origin_is_the_main_remote() {
+        assert_eq!(main_remote("upstream\norigin\n"), Some("origin"));
+        assert_eq!(main_remote("upstream\nfork\n"), Some("upstream"));
+        assert_eq!(main_remote("\n"), None);
+        assert_eq!(main_remote(""), None);
     }
 
     // ── stash, submodules, worktrees ──

@@ -9,4 +9,13 @@ pub enum DomainError {
     /// graph layout.
     #[error("commit {0} appears more than once in the history")]
     DuplicateCommit(String),
+    /// Avatar pixel data does not match its dimensions (or a dimension is
+    /// zero).
+    #[error("invalid {width}x{height} avatar photo")]
+    InvalidAvatarPhoto {
+        /// Claimed width in pixels.
+        width: u32,
+        /// Claimed height in pixels.
+        height: u32,
+    },
 }

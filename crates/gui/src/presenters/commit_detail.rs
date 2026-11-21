@@ -1,7 +1,7 @@
 //! Commit details presenter: the summary, changed files, and diff of the
 //! commit (or uncommitted changes) selected in the history.
 
-use cherry_git_domain::{self as domain, ChangeDetails, ChangeKind, ChangeTarget};
+use cherry_git_domain::{self as domain, ChangeDetails, ChangeKind, ChangeTarget, normalize_email};
 
 use super::history::{avatar_index, initials};
 use crate::view_models::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
@@ -39,6 +39,7 @@ pub fn present_change_details(
         working_tree: details.target == ChangeTarget::WorkingTree,
         title: details.subject.clone(),
         author: details.author.clone(),
+        author_email: normalize_email(&details.author_email).unwrap_or_default(),
         initials: initials(&details.author),
         avatar: avatar_index(&details.author),
         date: details.date.clone(),

@@ -3,7 +3,9 @@ import { MainScreen } from "screens/main_screen.slint";
 import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
-import { SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice } from "dialogs/settings_dialog.slint";
+import {
+    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, CacheKind, SizeUnit, CacheUsageData,
+} from "dialogs/settings_dialog.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import {
@@ -14,7 +16,10 @@ import {
     ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
 } from "models.slint";
 
-export { LanguageChoice, LayoutMode, Locale, StartupChoice, Theme, ThemeChoice, ToolbarAction }
+export {
+    CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, SizeUnit, StartupChoice, Theme,
+    ThemeChoice, ToolbarAction,
+}
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
@@ -84,6 +89,12 @@ export component MainWindow inherits Window {
     in property <ThemeChoice> theme-choice: ThemeChoice.system;
     in property <LanguageChoice> language-choice: LanguageChoice.english-us;
     in property <StartupChoice> startup-choice: StartupChoice.welcome-screen;
+    in-out property <bool> author-photos: true;
+    // Settings dialog Storage section.
+    in property <[CacheUsageData]> cache-usage;
+    in property <bool> storage-loading;
+    in property <bool> storage-failed;
+    in property <bool> storage-busy;
 
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
@@ -113,6 +124,9 @@ export component MainWindow inherits Window {
     callback theme-choice-selected(choice: ThemeChoice);
     callback language-choice-selected(choice: LanguageChoice);
     callback startup-choice-selected(choice: StartupChoice);
+    callback author-photos-toggled(enabled: bool);
+    callback clear-cache-requested(kind: CacheKind);
+    callback clear-all-caches-requested();
 
     // Repository intents, handled in Rust.
     callback open-repository-requested();
@@ -221,6 +235,14 @@ export component MainWindow inherits Window {
             language-selected(choice) => { root.language-choice-selected(choice); }
             startup-choice: root.startup-choice;
             startup-selected(choice) => { root.startup-choice-selected(choice); }
+            author-photos <=> root.author-photos;
+            author-photos-toggled(enabled) => { root.author-photos-toggled(enabled); }
+            cache-usage: root.cache-usage;
+            storage-loading: root.storage-loading;
+            storage-failed: root.storage-failed;
+            storage-busy: root.storage-busy;
+            clear-cache-requested(kind) => { root.clear-cache-requested(kind); }
+            clear-all-caches-requested => { root.clear-all-caches-requested(); }
             close => { root.settings-close-requested(); }
         }
     }

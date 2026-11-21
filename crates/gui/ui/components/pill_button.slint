@@ -18,6 +18,8 @@ export component PillButton inherits Rectangle {
     in property <image> icon;
     in property <bool> has-icon;
     in property <PillVariant> variant: PillVariant.outline;
+    // A disabled button is dimmed and ignores clicks and keys.
+    in property <bool> enabled: true;
 
     callback clicked();
 
@@ -35,9 +37,17 @@ export component PillButton inherits Rectangle {
         : root.variant == PillVariant.soft ? Theme.acc-soft
         : root.highlighted ? Theme.hover : transparent;
 
+    opacity: root.enabled ? 1 : 0.5;
+    animate opacity { duration: Theme.hover-duration; }
+
     accessible-role: button;
     accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
 
     DirectionalRow {
         cross-axis-alignment: center;
@@ -64,6 +74,7 @@ export component PillButton inherits Rectangle {
     }
 
     touch := TouchArea {
+        enabled: root.enabled;
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
     }
@@ -71,6 +82,7 @@ export component PillButton inherits Rectangle {
     focus := FocusScope {
         // Keyboard focus only; see `IconButton`.
         focus-on-click: false;
+        enabled: root.enabled;
         key-pressed(event) => {
             if event.text == " " || event.text == "\n" {
                 root.clicked();

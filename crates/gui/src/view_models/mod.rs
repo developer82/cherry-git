@@ -6,6 +6,7 @@ pub mod history;
 pub mod settings;
 pub mod sidebar;
 pub mod status_bar;
+pub mod storage;
 pub mod terminal;
 pub mod title_bar;
 pub mod toolbar;
@@ -24,6 +25,7 @@ pub use sidebar::{
     WorkspaceKind,
 };
 pub use status_bar::StatusBarViewModel;
+pub use storage::{CacheKind, CacheUsageItem, DisplaySize, SizeUnit, StorageViewModel};
 pub use terminal::{TerminalLine, TerminalLineKind, TerminalViewModel};
 pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
 pub use toolbar::{ToolbarAction, ToolbarViewModel};

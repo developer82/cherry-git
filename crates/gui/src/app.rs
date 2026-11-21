@@ -7,22 +7,25 @@
 //! are applied by futures run with `slint::spawn_local`. User settings are
 //! saved on the `settings-writer` thread (see [`SettingsWriter`]); the
 //! current settings value is owned by [`UiSettings`], shared by the
-//! UI-thread title bar and settings dialog callbacks.
+//! UI-thread title bar and settings dialog callbacks. Authors' photos are
+//! looked up on the `avatar-worker` pool (see [`AvatarLoader`]); the
+//! settings dialog's Storage section is driven by [`StorageController`].
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use cherry_git_application::{FolderPicker, SaveSettings};
+use cherry_git_application::{FolderPicker, ResolveAvatar, SaveSettings};
 use cherry_git_domain::{Language, RecentRepositories, StartupView, ThemePreference, UserSettings};
 use slint::ComponentHandle;
 use thiserror::Error;
 
+use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
     apply_agent, apply_app_version, apply_language, apply_settings, apply_title_bar, apply_toolbar,
-    apply_window_frame, language_choice_from_slint, layout_from_slint, perform_window_action,
-    section_kind_from_slint, startup_choice_from_slint, theme_choice_from_slint,
-    toolbar_action_from_slint,
+    apply_window_frame, cache_kind_from_slint, language_choice_from_slint, layout_from_slint,
+    perform_window_action, section_kind_from_slint, startup_choice_from_slint,
+    theme_choice_from_slint, toolbar_action_from_slint,
 };
 use crate::greeting::{GreetingServices, wire_greeting};
 use crate::presenters::{
@@ -37,6 +40,7 @@ use crate::repository_controller::{
 use crate::repository_worker::RepositoryWorker;
 use crate::settings_writer::SettingsWriter;
 use crate::state::repository::RepositoryState;
+use crate::storage_controller::{StorageController, StorageServices};
 use crate::ui::{MainWindow, Theme};
 use crate::view_models::{
     SettingsViewModel, ThemeMode, TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
@@ -71,6 +75,10 @@ pub struct GuiServices {
     pub folder_picker: Rc<dyn FolderPicker>,
     /// Welcome screen greeting queries.
     pub greeting: GreetingServices,
+    /// Looks up commit authors' photos (run on worker threads).
+    pub resolve_avatar: ResolveAvatar,
+    /// Cache size and clearing use cases (run on a worker thread).
+    pub storage: StorageServices,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -94,6 +102,9 @@ pub fn run(
     let settings_writer =
         Rc::new(SettingsWriter::spawn(services.save_settings).map_err(GuiError::Worker)?);
     let worker = Rc::new(RepositoryWorker::spawn().map_err(GuiError::Worker)?);
+    let avatar_pool = Rc::new(
+        RepositoryWorker::spawn_pool("avatar-worker", AVATAR_WORKERS).map_err(GuiError::Worker)?,
+    );
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
@@ -102,18 +113,37 @@ pub fn run(
     apply_app_version(&window);
     let spawn = event_loop_spawner();
     let refresh_greeting = wire_greeting(&window, services.greeting, &worker, &spawn);
+    let avatars = AvatarLoader::new(
+        services.resolve_avatar,
+        Rc::clone(&avatar_pool),
+        Rc::clone(&spawn),
+        settings.author_photos,
+    );
     let controller = RepositoryController::new(ControllerParts {
         window: window.as_weak(),
         services: services.repositories,
         worker: Rc::clone(&worker),
         folder_picker: services.folder_picker,
-        spawn,
+        spawn: Rc::clone(&spawn),
         clock: Rc::new(SystemTime::now),
         state: RepositoryState::new(recent),
         toolbar,
         title_bar: Rc::clone(&ui_settings.title_bar),
+        avatars: Rc::clone(&avatars),
     });
     wire_repository(&window, &controller);
+    wire_author_photos(&window, &ui_settings, &controller, &avatars);
+    wire_storage(
+        &window,
+        &ui_settings,
+        StorageParts {
+            services: services.storage,
+            worker: Rc::clone(&worker),
+            spawn,
+            controller: Rc::clone(&controller),
+            avatars: Rc::clone(&avatars),
+        },
+    );
     controller.start(settings.startup == StartupView::LatestRepository);
     wire_activation(&window, activation, refresh_greeting);
 
@@ -123,6 +153,10 @@ pub fn run(
     // process exits.
     settings_writer.finish();
     worker.finish();
+    // Photo lookups may wait on the network; they hold nothing that must be
+    // saved (cache files are replaced atomically), so do not wait for them.
+    avatars.cancel_pending();
+    avatar_pool.detach();
     result.map_err(GuiError::from)
 }
 
@@ -177,6 +211,8 @@ struct UiSettings {
     /// The user's current settings, as last saved.
     settings: Cell<UserSettings>,
     writer: Rc<SettingsWriter>,
+    /// Called after the settings dialog opens.
+    opened: RefCell<Option<Box<dyn Fn()>>>,
 }
 
 impl UiSettings {
@@ -229,6 +265,15 @@ impl UiSettings {
         self.writer.save(self.settings.get());
     }
 
+    /// Shows the author photos choice in the settings dialog and saves it
+    /// in the background.
+    fn set_author_photos(&self, window: &MainWindow, enabled: bool) {
+        self.update_dialog(window, |dialog| dialog.author_photos = enabled);
+        self.settings
+            .set(self.settings.get().with_author_photos(enabled));
+        self.writer.save(self.settings.get());
+    }
+
     /// Applies `change` to the settings dialog and shows the result.
     fn update_dialog(&self, window: &MainWindow, change: impl FnOnce(&mut SettingsViewModel)) {
         let mut dialog = self.dialog.borrow_mut();
@@ -261,6 +306,7 @@ fn wire_settings(
         dialog: RefCell::new(settings_view_model(settings)),
         settings: Cell::new(settings),
         writer: settings_writer,
+        opened: RefCell::default(),
     });
     apply_title_bar(window, &state.title_bar.borrow());
     apply_settings(window, &state.dialog.borrow());
@@ -309,6 +355,9 @@ fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
         if let Some(window) = weak.upgrade() {
             open_state.update_dialog(&window, open_settings);
         }
+        if let Some(opened) = open_state.opened.borrow().as_ref() {
+            opened();
+        }
     });
 
     let weak = window.as_weak();
@@ -345,6 +394,69 @@ fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
             startup_state.set_startup(&window, startup);
         }
     });
+}
+
+/// Connects the author photos switch: saves the choice, shows or hides the
+/// photos, and looks them up when turned on.
+fn wire_author_photos(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    controller: &Rc<RepositoryController>,
+    avatars: &Rc<AvatarLoader>,
+) {
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    let controller = Rc::clone(controller);
+    let avatars = Rc::clone(avatars);
+    window.on_author_photos_toggled(move |enabled| {
+        let Some(window) = weak.upgrade() else { return };
+        state.set_author_photos(&window, enabled);
+        if avatars.enabled() == enabled {
+            return;
+        }
+        avatars.set_enabled(enabled);
+        controller.render();
+        controller.request_avatars();
+    });
+}
+
+/// What the Storage section needs besides the window and settings.
+struct StorageParts {
+    services: StorageServices,
+    worker: Rc<RepositoryWorker>,
+    spawn: LocalSpawner,
+    controller: Rc<RepositoryController>,
+    avatars: Rc<AvatarLoader>,
+}
+
+/// Connects the Storage section: sizes are read each time the settings
+/// dialog opens; after a clear, photos are forgotten and looked up again.
+fn wire_storage(window: &MainWindow, state: &UiSettings, parts: StorageParts) {
+    let StorageParts {
+        services,
+        worker,
+        spawn,
+        controller,
+        avatars,
+    } = parts;
+    let storage = StorageController::new(
+        window.as_weak(),
+        services,
+        worker,
+        spawn,
+        Box::new(move || {
+            avatars.reset();
+            controller.render();
+            controller.request_avatars();
+        }),
+    );
+
+    let opened = Rc::clone(&storage);
+    *state.opened.borrow_mut() = Some(Box::new(move || opened.refresh()));
+
+    let clear = Rc::clone(&storage);
+    window.on_clear_cache_requested(move |kind| clear.clear(Some(cache_kind_from_slint(kind))));
+    window.on_clear_all_caches_requested(move || storage.clear(None));
 }
 
 /// Seeds the toolbar (no repository yet) and connects its callbacks.
@@ -425,7 +537,7 @@ mod tests {
         FIXTURE_STAGED_FILES, fixture_snapshot,
     };
     use crate::repository_controller::tests::{
-        FakePicker, FixtureGit, immediate_spawner, services,
+        FakePicker, FixtureGit, immediate_spawner, no_avatars, services,
     };
     use crate::settings_writer::tests::recording_writer;
     use std::sync::Arc;
@@ -456,6 +568,7 @@ mod tests {
             state: RepositoryState::default(),
             toolbar,
             title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: no_avatars(),
         });
         wire_repository(window, &controller);
         controller.open(fixture_snapshot().root);
@@ -1212,6 +1325,7 @@ mod tests {
             state: RepositoryState::new(recent),
             toolbar,
             title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: no_avatars(),
         });
         wire_repository(&window, &controller);
         controller.start(false);
@@ -1534,6 +1648,118 @@ mod tests {
         assert_eq!(
             last_saved(&writer, &store).map(|settings| settings.startup),
             Some(StartupView::LatestRepository)
+        );
+    }
+
+    // ── Author photos and storage ───────────────────────────────────────
+
+    /// Cache directory stand-in: a fixed size, recording clears.
+    #[derive(Default)]
+    struct FakeAppCache {
+        cleared: std::sync::Mutex<u32>,
+    }
+
+    impl cherry_git_application::AppCache for FakeAppCache {
+        fn size(
+            &self,
+            _: cherry_git_application::CacheCategory,
+        ) -> Result<u64, cherry_git_application::AppCacheError> {
+            Ok(2048)
+        }
+
+        fn clear(
+            &self,
+            _: cherry_git_application::CacheCategory,
+        ) -> Result<(), cherry_git_application::AppCacheError> {
+            *self.cleared.lock().unwrap() += 1;
+            Ok(())
+        }
+
+        fn clear_all(&self) -> Result<(), cherry_git_application::AppCacheError> {
+            *self.cleared.lock().unwrap() += 1;
+            Ok(())
+        }
+    }
+
+    #[test]
+    fn author_photos_switch_and_storage_section_work_together() {
+        use crate::avatar_loader::tests::{gravatar_with, loader};
+        use crate::presenters::fixtures::{FIXTURE_HISTORY, fixture_email};
+
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let author = FIXTURE_HISTORY[FIXTURE_SELECTED_ROW].author;
+        let gravatar = gravatar_with(&[fixture_email(author).as_str()]);
+        let avatars = loader(&gravatar, immediate_spawner(), true);
+        let controller = RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services(Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar: wire_toolbar(&window),
+            title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: Rc::clone(&avatars),
+        });
+        wire_repository(&window, &controller);
+        wire_author_photos(&window, &ui_settings, &controller, &avatars);
+        let cache = Arc::new(FakeAppCache::default());
+        wire_storage(
+            &window,
+            &ui_settings,
+            StorageParts {
+                services: StorageServices {
+                    load_cache_usage: cherry_git_application::LoadCacheUsage::new(
+                        Arc::clone(&cache) as _,
+                    ),
+                    clear_cache: cherry_git_application::ClearCache::new(Arc::clone(&cache) as _),
+                },
+                worker: Rc::new(RepositoryWorker::inline()),
+                spawn: immediate_spawner(),
+                controller: Rc::clone(&controller),
+                avatars: Rc::clone(&avatars),
+            },
+        );
+        controller.open(fixture_snapshot().root);
+        controller.select_row(FIXTURE_SELECTED_ROW);
+        assert!(window.get_author_photos());
+        assert!(window.get_commit_detail().has_photo);
+        let lookups = || gravatar.looked_up.lock().unwrap().len();
+        let first_lookups = lookups();
+
+        // Off: initials only, saved.
+        window.set_author_photos(false);
+        window.invoke_author_photos_toggled(false);
+        assert!(!window.get_commit_detail().has_photo);
+        assert!(!ui_settings.settings.get().author_photos);
+        // Toggling to the same state again changes nothing.
+        window.invoke_author_photos_toggled(false);
+
+        // On: looked up again.
+        window.set_author_photos(true);
+        window.invoke_author_photos_toggled(true);
+        assert!(window.get_commit_detail().has_photo);
+        assert_eq!(lookups(), 2 * first_lookups);
+
+        // Opening the dialog measures the cache.
+        window.invoke_settings_requested();
+        assert!(!window.get_storage_loading());
+        let usage = slint::Model::row_data(&window.get_cache_usage(), 0).unwrap();
+        assert_eq!(usage.size, "2.0");
+
+        // Clearing forgets the photos and looks them up again.
+        window.invoke_clear_cache_requested(crate::ui::CacheKind::AuthorPhotos);
+        window.invoke_clear_all_caches_requested();
+        assert_eq!(*cache.cleared.lock().unwrap(), 2);
+        assert_eq!(lookups(), 4 * first_lookups);
+        assert!(window.get_commit_detail().has_photo);
+
+        // Queued saves are coalesced; the latest choice is the one kept.
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.author_photos),
+            Some(true)
         );
     }
 

@@ -50,6 +50,8 @@ pub struct ChangeDetails {
     pub subject: String,
     /// Author name; empty for the working tree.
     pub author: String,
+    /// Author email address; empty for the working tree.
+    pub author_email: String,
     /// Author date as formatted by git; empty for the working tree.
     pub date: String,
     /// Number of parents (0 for the working tree and root commits).
@@ -128,6 +130,7 @@ mod tests {
             short_id: "abc".into(),
             subject: String::new(),
             author: String::new(),
+            author_email: String::new(),
             date: String::new(),
             parent_count,
             files,

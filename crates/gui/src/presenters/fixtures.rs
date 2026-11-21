@@ -39,6 +39,7 @@ const fn commit(
         working_tree_files: None,
         message,
         author,
+        author_email: "",
         date,
         parents,
         refs,
@@ -53,6 +54,7 @@ pub const FIXTURE_HISTORY: [HistoryEntry<'static>; 19] = [
         working_tree_files: Some(FIXTURE_CHANGED_FILES),
         message: "",
         author: "You",
+        author_email: "",
         date: "now",
         parents: &["5d02e7a"],
         refs: &[],
@@ -397,6 +399,7 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
                 short_id: entry.short_id.to_owned(),
                 parents: entry.parents.iter().map(|&p| p.to_owned()).collect(),
                 author: entry.author.to_owned(),
+                author_email: fixture_email(entry.author),
                 date: entry.date.to_owned(),
                 subject: entry.message.to_owned(),
             })
@@ -406,7 +409,14 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
             staged: FIXTURE_STAGED_FILES,
         },
         last_fetch: None,
+        remote_url: Some("git@github.com:orbit/orbit-api.git".to_owned()),
     }
+}
+
+/// Email address of a fixture author, e.g. `jonas.weber@example.com`.
+#[must_use]
+pub fn fixture_email(author: &str) -> String {
+    format!("{}@example.com", author.to_lowercase().replace(' ', "."))
 }
 
 /// Details of the selected merge commit (`5d02e7a`).
@@ -418,6 +428,7 @@ pub fn fixture_details() -> ChangeDetails {
         short_id: entry.short_id.to_owned(),
         subject: entry.message.to_owned(),
         author: entry.author.to_owned(),
+        author_email: fixture_email(entry.author),
         date: entry.date.to_owned(),
         parent_count: entry.parents.len(),
         files: FIXTURE_COMMIT_FILES

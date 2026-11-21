@@ -4,7 +4,7 @@
 //! The OS lookups go through `whoami` and `chrono`, which hide the per-OS
 //! system calls behind one interface on macOS, Linux, and Windows.
 
-use cherry_git_application::{GitError, LocalClock, UserIdentity};
+use cherry_git_application::{GitError, LocalClock, UserIdentity, WallClock};
 use chrono::Timelike;
 
 use crate::git::GitCli;
@@ -73,6 +73,16 @@ fn login_from_env(var: impl Fn(&str) -> Option<String>) -> Option<String> {
 #[derive(Debug, Clone, Copy, Default)]
 pub struct SystemLocalClock;
 
+/// [`WallClock`] reading the system clock.
+#[derive(Debug, Clone, Copy, Default)]
+pub struct SystemWallClock;
+
+impl WallClock for SystemWallClock {
+    fn now(&self) -> std::time::SystemTime {
+        std::time::SystemTime::now()
+    }
+}
+
 impl LocalClock for SystemLocalClock {
     fn local_hour(&self) -> u8 {
         // `hour()` is always 0–23.
@@ -121,6 +131,12 @@ mod tests {
     #[test]
     fn local_hour_is_within_a_day() {
         assert!(SystemLocalClock.local_hour() < 24);
+    }
+
+    #[test]
+    fn wall_clock_reads_the_system_time() {
+        let before = std::time::SystemTime::now();
+        assert!(SystemWallClock.now() >= before);
     }
 
     #[test]

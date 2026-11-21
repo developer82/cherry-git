@@ -77,3 +77,13 @@
 - Application version shown at the bottom of the Welcome screen.
 - Clear error notes when a repository cannot be opened (Git missing, folder
   not found, not a Git repository).
+- Commit authors' profile photos in the history's Author column and the
+  commit details, found by email address: GitHub (private commit addresses
+  and, for github.com repositories, the commit's account), GitLab.com,
+  Gravatar, Libravatar, and the website icon of work email domains, falling
+  back to initials. Photos fade in as they arrive, load in the background,
+  and are cached on disk (refreshed after 30 days). Turn them off in
+  Settings → Author photos to keep email addresses private.
+- Settings → Storage shows how much disk space cached data uses, with
+  buttons to clear author photos or the whole cache.
+- The settings dialog scrolls when the window is too short.

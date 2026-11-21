@@ -101,6 +101,8 @@ component CommitRowView inherits Rectangle {
                 cross-axis-self-alignment: center;
                 initials: root.commit.initials;
                 color-index: root.commit.avatar;
+                photo: root.commit.photo;
+                has-photo: root.commit.has-photo;
             }
             Text {
                 horizontal-alignment: Locale.text-start;

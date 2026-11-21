@@ -82,6 +82,9 @@ pub struct CommitRow {
     pub refs: Vec<RefBadge>,
     /// Author name.
     pub author: String,
+    /// Author email address, normalized for photo lookups; empty when
+    /// unusable (and for the working tree).
+    pub author_email: String,
     /// Author initials for the avatar.
     pub initials: String,
     /// Avatar color index.

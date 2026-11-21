@@ -1,11 +1,16 @@
 import { Theme } from "../themes/theme.slint";
 
-// Round avatar with the author's initials on a pastel color.
+// Round avatar: the author's profile photo when there is one, otherwise
+// their initials on a pastel color. A photo that arrives later cross-fades
+// in over the initials.
 export component Avatar inherits Rectangle {
     in property <string> initials;
     // Index into `Theme.avatars` (wraps around).
     in property <int> color-index;
     in property <length> size: 18px;
+    // Profile photo, shown when `has-photo` is set.
+    in property <image> photo;
+    in property <bool> has-photo;
 
     // Fixed size as constraints (also honored by flexbox rows).
     min-width: root.size;
@@ -14,7 +19,15 @@ export component Avatar inherits Rectangle {
     max-height: root.size;
     border-radius: root.size / 2;
     background: Theme.avatars[Math.mod(root.color-index, Theme.avatars.length)];
+    // Clips the photo to the circle.
+    clip: true;
     accessible-role: none;
+
+    // Photo visibility: 0 = initials only, 1 = photo only. Animated only
+    // when `has-photo` changes on a shown avatar; one created with a photo
+    // shows it at once. Read-only output (for tests).
+    out property <float> photo-opacity: root.has-photo ? 1 : 0;
+    animate photo-opacity { duration: Theme.avatar-photo-fade-duration; easing: ease-in-out; }
 
     Text {
         text: root.initials;
@@ -23,5 +36,16 @@ export component Avatar inherits Rectangle {
         color: Theme.avatar-ink;
         horizontal-alignment: center;
         vertical-alignment: center;
+        // Fades out as the photo fades in.
+        opacity: 1 - root.photo-opacity;
+    }
+
+    Image {
+        width: root.size;
+        height: root.size;
+        source: root.photo;
+        image-fit: cover;
+        opacity: root.photo-opacity;
+        visible: root.photo-opacity > 0;
     }
 }

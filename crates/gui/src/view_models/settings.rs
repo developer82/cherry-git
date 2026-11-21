@@ -51,4 +51,6 @@ pub struct SettingsViewModel {
     pub language: LanguageChoice,
     /// Selected startup view.
     pub startup: StartupChoice,
+    /// Whether authors' photos are looked up and shown.
+    pub author_photos: bool,
 }

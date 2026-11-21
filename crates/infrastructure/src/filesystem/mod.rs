@@ -29,6 +29,18 @@ pub fn recent_repositories_file_path() -> Option<PathBuf> {
     dirs::config_dir().map(|config| app_file_in(&config, RECENT_REPOSITORIES_FILE_NAME))
 }
 
+/// The application's cache directory (author photos and other disposable
+/// data), or `None` if the OS reports no cache directory. Holds only
+/// re-creatable data: the user can delete it from the settings.
+///
+/// - macOS: `~/Library/Caches/cherry-git`
+/// - Linux: `$XDG_CACHE_HOME/cherry-git` (or `~/.cache/cherry-git`)
+/// - Windows: `%LOCALAPPDATA%\cherry-git`
+#[must_use]
+pub fn cache_dir_path() -> Option<PathBuf> {
+    dirs::cache_dir().map(|cache| cache.join(APP_ID))
+}
+
 /// Settings file location within a given configuration directory.
 fn settings_file_in(config_dir: &Path) -> PathBuf {
     app_file_in(config_dir, SETTINGS_FILE_NAME)
@@ -59,6 +71,17 @@ mod tests {
         {
             assert_eq!(recent.parent(), settings.parent());
             assert!(recent.ends_with(RECENT_REPOSITORIES_FILE_NAME));
+        }
+    }
+
+    #[test]
+    fn cache_dir_is_the_app_folder_of_the_os_cache_dir() {
+        if let Some(path) = cache_dir_path() {
+            assert!(path.ends_with(APP_ID));
+            assert_ne!(
+                Some(path.as_path()),
+                settings_file_path().as_deref().and_then(Path::parent)
+            );
         }
     }
 

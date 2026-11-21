@@ -7,13 +7,14 @@
 //! theme = "dark"      # "system" | "dark" | "light"
 //! language = "he"     # "en-US" | "es" | "zh-CN" | "hi" | "ru" | "he"
 //! startup = "welcome" # "welcome" | "latest-repository"
+//! author_photos = true  # look up commit authors' photos online
 //! ```
 //!
 //! Missing keys take their defaults and unknown values fall back to the
 //! default (`"system"` theme, `"en-US"` language), so hand-edited, older, or
-//! newer files still load. `language` and `startup` were added without a
-//! version bump: they are optional, so files written before they existed
-//! load unchanged.
+//! newer files still load. `language`, `startup`, and `author_photos` were
+//! added without a version bump: they are optional, so files written before
+//! they existed load unchanged (`author_photos` defaults to `true`).
 
 use std::fs;
 use std::io;
@@ -40,6 +41,12 @@ struct SettingsFile {
     language: LanguageEntry,
     #[serde(default)]
     startup: StartupEntry,
+    #[serde(default = "default_author_photos")]
+    author_photos: bool,
+}
+
+fn default_author_photos() -> bool {
+    UserSettings::default().author_photos
 }
 
 fn current_version() -> u32 {
@@ -144,6 +151,7 @@ impl From<&UserSettings> for SettingsFile {
             theme,
             language: settings.language.into(),
             startup: settings.startup.into(),
+            author_photos: settings.author_photos,
         }
     }
 }
@@ -159,6 +167,7 @@ impl From<SettingsFile> for UserSettings {
             theme,
             language: file.language.into(),
             startup: file.startup.into(),
+            author_photos: file.author_photos,
         }
     }
 }
@@ -248,6 +257,24 @@ mod tests {
         let store = TomlSettingsStore::new(dir.path().join("settings.toml"));
         fs::write(store.path(), text).unwrap();
         store.load()
+    }
+
+    #[test]
+    fn author_photos_choice_round_trips_and_defaults_to_on() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let off = UserSettings::default().with_author_photos(false);
+        store.save(&off).unwrap();
+        assert!(
+            fs::read_to_string(store.path())
+                .unwrap()
+                .contains("author_photos = false")
+        );
+        assert_eq!(store.load().unwrap(), Some(off));
+        let older = load_text("version = 1\ntheme = \"dark\"\n")
+            .unwrap()
+            .unwrap();
+        assert!(older.author_photos);
     }
 
     #[test]
