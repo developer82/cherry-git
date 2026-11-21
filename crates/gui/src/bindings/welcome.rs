@@ -24,6 +24,12 @@ pub(crate) fn apply_greeting_period(window: &MainWindow, period: DayPeriod) {
     }
 }
 
+/// Shows this build's version on the Welcome screen. Must be called on the
+/// Slint event loop thread.
+pub(crate) fn apply_app_version(window: &MainWindow) {
+    window.set_app_version(env!("CARGO_PKG_VERSION").into());
+}
+
 /// Sets the name to greet (`None` for a greeting without a name) and shows
 /// the greeting. Must be called on the Slint event loop thread.
 pub(crate) fn apply_greeting_name(window: &MainWindow, name: Option<&str>) {

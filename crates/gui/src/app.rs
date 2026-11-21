@@ -19,7 +19,7 @@ use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
-    apply_agent, apply_language, apply_settings, apply_title_bar, apply_toolbar,
+    apply_agent, apply_app_version, apply_language, apply_settings, apply_title_bar, apply_toolbar,
     apply_window_frame, language_choice_from_slint, layout_from_slint, perform_window_action,
     section_kind_from_slint, startup_choice_from_slint, theme_choice_from_slint,
     toolbar_action_from_slint,
@@ -99,6 +99,7 @@ pub fn run(
     let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
     let toolbar = wire_toolbar(&window);
     apply_agent(&window, &mock_agent());
+    apply_app_version(&window);
     let spawn = event_loop_spawner();
     let refresh_greeting = wire_greeting(&window, services.greeting, &worker, &spawn);
     let controller = RepositoryController::new(ControllerParts {
@@ -1220,6 +1221,7 @@ mod tests {
             &RepositoryWorker::inline(),
             &immediate_spawner(),
         );
+        apply_app_version(&window);
         apply_window_frame(&window, FRAMELESS);
         window.show().unwrap();
         window
@@ -1361,6 +1363,134 @@ mod tests {
         assert!(window.get_repository_open());
         assert_eq!(window.get_branch_name(), "main");
         assert_eq!(window.get_status_changed_files(), 3);
+    }
+
+    #[test]
+    fn welcome_start_column_offers_open_clone_and_initialize() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        let open = find(&window, "Open local repository…").expect("open link");
+        assert_eq!(open.accessible_enabled(), Some(true));
+        // Clone and initialize are not available yet.
+        let clone = find(&window, "Clone a repository…").expect("clone link");
+        assert_eq!(clone.accessible_enabled(), Some(false));
+        let init = find(&window, "Initialize a new repository").expect("init link");
+        assert_eq!(init.accessible_enabled(), Some(false));
+    }
+
+    #[test]
+    fn welcome_columns_sit_below_the_greeting_and_follow_reading_direction() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        let (_, greeting_top, _, greeting_height) = bounds(&window, "Good Morning, Ada!");
+        let (start_x, start_top, start_width, _) = bounds(&window, "Start");
+        let (recent_x, recent_top, _, _) = bounds(&window, "Recent");
+        assert!(start_top >= greeting_top + greeting_height);
+        assert_eq!(start_top, recent_top);
+        assert!(start_x + start_width <= recent_x, "Start before Recent");
+        // Centered as a pair in the Welcome screen.
+        let (welcome_x, _, welcome_width, _) = bounds(&window, "Welcome");
+        let (_, _, recent_width, _) = bounds(&window, "Recent");
+        let pair_center = (start_x + recent_x + recent_width) / 2.0;
+        assert!((pair_center - (welcome_x + welcome_width / 2.0)).abs() < 1.0);
+
+        apply_language(&window, Language::Hebrew);
+        let (start_x, _, _, _) = bounds(&window, "התחלה");
+        let (recent_x, _, recent_width, _) = bounds(&window, "אחרונים");
+        assert!(recent_x + recent_width <= start_x, "mirrored");
+    }
+
+    #[test]
+    fn welcome_columns_shrink_in_a_narrow_pane() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(900.0, 760.0));
+        let (welcome_x, _, welcome_width, _) = bounds(&window, "Welcome");
+        let (start_x, _, _, _) = bounds(&window, "Start");
+        let (recent_x, _, recent_width, _) = bounds(&window, "Recent");
+        assert!(start_x >= welcome_x);
+        assert!(recent_x + recent_width <= welcome_x + welcome_width);
+    }
+
+    #[test]
+    fn welcome_shows_the_app_version_centered_under_the_columns() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        let label = format!("Version {}", env!("CARGO_PKG_VERSION"));
+        let (version_x, version_top, version_width, _) = bounds(&window, &label);
+        let (_, start_top, _, start_height) = bounds(&window, "Start");
+        // Set apart from the columns by `Theme.welcome-version-gap`.
+        assert!(
+            version_top >= start_top + start_height + 48.0,
+            "well below the columns"
+        );
+        let (welcome_x, _, welcome_width, _) = bounds(&window, "Welcome");
+        let version_center = version_x + version_width / 2.0;
+        assert!((version_center - (welcome_x + welcome_width / 2.0)).abs() < 1.0);
+
+        apply_language(&window, Language::Russian);
+        assert!(has_label(
+            &window,
+            &format!("Версия {}", env!("CARGO_PKG_VERSION"))
+        ));
+    }
+
+    #[test]
+    fn welcome_open_link_opens_the_chosen_folder() {
+        let (window, _, _) =
+            welcome_window(RecentRepositories::default(), Some(fixture_snapshot().root));
+        click_at(&window, center_of(&window, "Open local repository…"));
+        assert!(window.get_repository_open());
+        assert!(find(&window, "Welcome").is_none());
+    }
+
+    #[test]
+    fn welcome_recent_column_lists_repositories_and_opens_them() {
+        let root = fixture_snapshot().root;
+        let (window, _, _) = welcome_window(RecentRepositories::from_paths([root.clone()]), None);
+        assert!(find(&window, "No recent repositories").is_none());
+        let entry = find(&window, "orbit-api, main").expect("recent link with branch");
+        assert_eq!(
+            entry.accessible_description().as_deref(),
+            Some(root.display().to_string().as_str())
+        );
+        click_at(&window, center_of(&window, "orbit-api, main"));
+        assert!(window.get_sidebar().has_repository);
+        assert_eq!(window.get_repo_name(), "orbit-api");
+    }
+
+    #[test]
+    fn welcome_recent_column_says_when_empty() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        assert!(find(&window, "No recent repositories").is_some());
+    }
+
+    #[test]
+    fn welcome_columns_hide_while_a_repository_opens() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        window.set_sidebar(crate::ui::SidebarData {
+            loading: true,
+            ..window.get_sidebar()
+        });
+        assert!(has_label(&window, "Opening repository…"));
+        assert!(find(&window, "Open local repository…").is_none());
+        assert!(find(&window, "Recent").is_none());
+    }
+
+    #[test]
+    fn welcome_columns_fade_in_with_the_greeting() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        window.set_greeting(crate::ui::GreetingData {
+            ready: false,
+            ..window.get_greeting()
+        });
+        advance(&window, 1000);
+        let start = find(&window, "Start").expect("start column");
+        assert!(start.computed_opacity() < f32::EPSILON);
+        crate::bindings::apply_greeting_name(&window, Some("Ada"));
+        advance(&window, 150);
+        let midway = start.computed_opacity();
+        assert!(midway > 0.0 && midway < 1.0, "midway opacity {midway}");
+        advance(&window, 300);
+        assert!((start.computed_opacity() - 1.0).abs() < f32::EPSILON);
     }
 
     #[test]

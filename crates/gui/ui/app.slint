@@ -74,6 +74,8 @@ export component MainWindow inherits Window {
     // arrives. Animated here, not in the Welcome screen, so the value
     // survives the screen being recreated.
     in property <GreetingData> greeting;
+    // Application version shown on the Welcome screen, e.g. "0.1.0".
+    in property <string> app-version;
     out property <float> greeting-opacity: root.greeting.ready ? 1 : 0;
     animate greeting-opacity { duration: Theme.greeting-fade-duration; easing: ease-in-out; }
 
@@ -183,6 +185,7 @@ export component MainWindow inherits Window {
             agent: root.agent;
             greeting: root.greeting;
             greeting-opacity: root.greeting-opacity;
+            app-version: root.app-version;
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
             open-settings => { root.settings-requested(); }

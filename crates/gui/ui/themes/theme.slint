@@ -144,6 +144,15 @@ export global Theme {
     out property <length> welcome-logo-width: 110px;
     // Welcome screen greeting fade-in.
     out property <duration> greeting-fade-duration: 300ms;
+    // Welcome screen Start / Recent columns: width of each column, the gap
+    // between them, and the height of one link row (two text lines).
+    out property <length> welcome-column-width: 280px;
+    out property <length> welcome-column-gap: 48px;
+    out property <length> welcome-link-height: 40px;
+    // Space between the columns and the version label below them.
+    out property <length> welcome-version-gap: 48px;
+    // Hover and focus highlight fade on links and rows.
+    out property <duration> hover-duration: 120ms;
     // Dialog present/dismiss animation (modeled on iOS alerts): the card
     // starts at `dialog-present-scale` and settles to full size.
     out property <duration> dialog-present-duration: 320ms;

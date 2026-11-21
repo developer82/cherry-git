@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-21 14:54+0000\n"
+"POT-Creation-Date: 2026-11-21 15:58+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:134
+#: ui/app.slint:136
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -778,67 +778,102 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:177
+#: ui/screens/main_screen.slint:182
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:193
+#: ui/screens/main_screen.slint:198
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"
 
-#: ui/screens/welcome_view.slint:15
+#: ui/screens/welcome_view.slint:40
 msgctxt "WelcomeView"
 msgid "Good Morning, {}!"
 msgstr "सुप्रभात, {}!"
 
-#: ui/screens/welcome_view.slint:15
+#: ui/screens/welcome_view.slint:40
 msgctxt "WelcomeView"
 msgid "Good Morning!"
 msgstr "सुप्रभात!"
 
-#: ui/screens/welcome_view.slint:17
+#: ui/screens/welcome_view.slint:42
 msgctxt "WelcomeView"
 msgid "Good Afternoon, {}!"
 msgstr "शुभ दोपहर, {}!"
 
-#: ui/screens/welcome_view.slint:17
+#: ui/screens/welcome_view.slint:42
 msgctxt "WelcomeView"
 msgid "Good Afternoon!"
 msgstr "शुभ दोपहर!"
 
-#: ui/screens/welcome_view.slint:19
+#: ui/screens/welcome_view.slint:44
 msgctxt "WelcomeView"
 msgid "Good Evening, {}!"
 msgstr "शुभ संध्या, {}!"
 
-#: ui/screens/welcome_view.slint:19
+#: ui/screens/welcome_view.slint:44
 msgctxt "WelcomeView"
 msgid "Good Evening!"
 msgstr "शुभ संध्या!"
 
-#: ui/screens/welcome_view.slint:20
+#: ui/screens/welcome_view.slint:45
 msgctxt "WelcomeView"
 msgid "Good Night, {}!"
 msgstr "शुभ रात्रि, {}!"
 
-#: ui/screens/welcome_view.slint:20
+#: ui/screens/welcome_view.slint:45
 msgctxt "WelcomeView"
 msgid "Good Night!"
 msgstr "शुभ रात्रि!"
 
-#: ui/screens/welcome_view.slint:24
+#: ui/screens/welcome_view.slint:55
 msgctxt "WelcomeView"
 msgid "Welcome"
 msgstr "स्वागत"
 
-#: ui/screens/welcome_view.slint:36
+#: ui/screens/welcome_view.slint:67
 msgctxt "WelcomeView"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/screens/welcome_view.slint:57
+#: ui/screens/welcome_view.slint:88
 msgctxt "WelcomeView"
 msgid "Opening repository…"
 msgstr "रिपॉज़िटरी खोली जा रही है…"
+
+#: ui/screens/welcome_view.slint:113 ui/screens/welcome_view.slint:120
+msgctxt "WelcomeView"
+msgid "Start"
+msgstr "शुरू करें"
+
+#: ui/screens/welcome_view.slint:125
+msgctxt "WelcomeView"
+msgid "Open local repository…"
+msgstr "लोकल रिपॉज़िटरी खोलें…"
+
+#: ui/screens/welcome_view.slint:130
+msgctxt "WelcomeView"
+msgid "Clone a repository…"
+msgstr "रिपॉज़िटरी क्लोन करें…"
+
+#: ui/screens/welcome_view.slint:135
+msgctxt "WelcomeView"
+msgid "Initialize a new repository"
+msgstr "नई रिपॉज़िटरी इनिशियलाइज़ करें"
+
+#: ui/screens/welcome_view.slint:145 ui/screens/welcome_view.slint:152
+msgctxt "WelcomeView"
+msgid "Recent"
+msgstr "हाल की"
+
+#: ui/screens/welcome_view.slint:158
+msgctxt "WelcomeView"
+msgid "No recent repositories"
+msgstr "कोई हाल की रिपॉज़िटरी नहीं"
+
+#: ui/screens/welcome_view.slint:178
+msgctxt "WelcomeView"
+msgid "Version {}"
+msgstr "संस्करण {}"

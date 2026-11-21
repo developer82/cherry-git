@@ -1,0 +1,106 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
+
+// A link row on the Welcome screen: icon, label, an optional muted second
+// line (`detail`, e.g. a path) and optional mono meta text at the reading
+// end (e.g. a branch). Highlights on hover and keyboard focus; disabled
+// links are muted, ignore input, and cannot be focused.
+export component WelcomeLink inherits Rectangle {
+    in property <image> icon;
+    in property <string> label;
+    // Second line under the label; may be empty (single-line row).
+    in property <string> detail;
+    // Short secondary text in mono at the reading end; may be empty.
+    in property <string> meta;
+    in property <bool> enabled: true;
+
+    callback clicked();
+
+    private property <bool> highlighted: root.enabled && (touch.has-hover || focus.has-focus);
+
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: root.detail == "" ? Theme.toolbar-control-height : Theme.welcome-link-height;
+    max-height: self.min-height;
+    border-radius: Theme.radius-medium;
+    background: root.highlighted ? Theme.hover : Theme.hover.transparentize(100%);
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.meta == "" ? root.label : root.label + ", " + root.meta;
+    accessible-description: root.detail;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
+        spacing: 10px;
+
+        Image {
+            cross-axis-self-alignment: center;
+            width: 16px;
+            height: 16px;
+            source: root.icon;
+            colorize: !root.enabled ? Theme.fg4 : root.highlighted ? Theme.acc : Theme.fg2;
+            animate colorize { duration: Theme.hover-duration; easing: ease-in-out; }
+            accessible-role: none;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+
+            Text {
+                horizontal-alignment: Locale.text-start;
+                text: root.label;
+                font-size: Theme.font-size-control;
+                color: !root.enabled ? Theme.fg4 : root.highlighted ? Theme.acc : Theme.fg;
+                animate color { duration: Theme.hover-duration; easing: ease-in-out; }
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.detail != "": Text {
+                horizontal-alignment: Locale.text-start;
+                text: root.detail;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        if root.meta != "": Text {
+            cross-axis-self-alignment: center;
+            horizontal-alignment: Locale.text-start;
+            max-width: 110px;
+            text: root.meta;
+            font-family: Theme.font-family-mono;
+            font-size: 10.5px;
+            color: Theme.fg3;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}

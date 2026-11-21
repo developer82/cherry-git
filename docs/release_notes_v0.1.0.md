@@ -71,5 +71,9 @@
   NAME!" by local time of day, using the first name from your Git `user.name`,
   otherwise from your operating-system full name or login name (no name if
   none is available).
+- Welcome screen Start and Recent columns: open a local repository (clone
+  and initialize are listed but not available yet) or reopen a recently used
+  repository with one click.
+- Application version shown at the bottom of the Welcome screen.
 - Clear error notes when a repository cannot be opened (Git missing, folder
   not found, not a Git repository).

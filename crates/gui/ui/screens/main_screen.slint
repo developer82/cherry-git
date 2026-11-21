@@ -80,6 +80,7 @@ export component MainScreen inherits Rectangle {
     in property <AgentData> agent;
     in property <GreetingData> greeting;
     in property <float> greeting-opacity: 1;
+    in property <string> app-version;
 
     callback toggle-terminal();
     callback toggle-agent();
@@ -145,6 +146,10 @@ export component MainScreen inherits Rectangle {
         loading: root.sidebar.loading;
         greeting: root.greeting;
         greeting-opacity: root.greeting-opacity;
+        recent: root.sidebar.recent;
+        app-version: root.app-version;
+        open-repository => { root.open-repository(); }
+        recent-selected(index) => { root.recent-repository-selected(index); }
     }
 
     content := MainContent {

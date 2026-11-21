@@ -309,6 +309,26 @@ day is checked again whenever the window becomes active, so a window left
 open overnight greets you correctly. Greetings are translated into every
 supported language.
 
+Below the greeting, two columns side by side (mirrored in right-to-left
+languages; both narrow evenly in a small window) fade in with it:
+
+- **Start** — links to begin working:
+  - **Open local repository…** — picks a folder and opens it, like **Open
+    repository…** in the repository menu.
+  - **Clone a repository…** and **Initialize a new repository** — not
+    available yet; shown dimmed and do nothing.
+- **Recent** — the recently used repositories (up to 10, most recent first),
+  each with its name, its folder below it, and its checked-out branch at the
+  end. Click one to open it. Without any, the column says "No recent
+  repositories".
+
+Links highlight (with a short fade) under the pointer and when focused with
+the keyboard; Space or Enter activates a focused link. While a repository is
+being opened, the columns are hidden and only "Opening repository…" shows.
+
+The application version ("Version 0.1.0") is shown centered under the
+columns, taken from the build.
+
 ### On startup
 
 [Settings](#settings) → **Startup → On startup** chooses what Cherry Git
