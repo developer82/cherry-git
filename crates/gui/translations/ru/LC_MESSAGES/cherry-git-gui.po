@@ -3,6 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
+"POT-Creation-Date: 2026-11-21 13:54+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -10,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:126
+#: ui/app.slint:127
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -318,12 +319,12 @@ msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "Не удалось открыть репозиторий: {}"
 
-#: ui/components/sidebar/sidebar.slint:177
+#: ui/components/sidebar/sidebar.slint:179
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "Боковая панель"
 
-#: ui/components/sidebar/sidebar.slint:276
+#: ui/components/sidebar/sidebar.slint:279
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
@@ -331,7 +332,7 @@ msgstr[0] "Синхронизировано {n} мин назад"
 msgstr[1] "Синхронизировано {n} мин назад"
 msgstr[2] "Синхронизировано {n} мин назад"
 
-#: ui/components/sidebar/sidebar.slint:278
+#: ui/components/sidebar/sidebar.slint:281
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
@@ -339,7 +340,7 @@ msgstr[0] "Синхронизировано {n} час назад"
 msgstr[1] "Синхронизировано {n} часа назад"
 msgstr[2] "Синхронизировано {n} часов назад"
 
-#: ui/components/sidebar/sidebar.slint:280
+#: ui/components/sidebar/sidebar.slint:283
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
@@ -347,12 +348,12 @@ msgstr[0] "Синхронизировано {n} день назад"
 msgstr[1] "Синхронизировано {n} дня назад"
 msgstr[2] "Синхронизировано {n} дней назад"
 
-#: ui/components/sidebar/sidebar.slint:281
+#: ui/components/sidebar/sidebar.slint:284
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "Ещё не синхронизировано"
 
-#: ui/components/sidebar/sidebar.slint:291
+#: ui/components/sidebar/sidebar.slint:294
 msgctxt "Sidebar"
 msgid "Settings"
 msgstr "Настройки"
@@ -367,37 +368,37 @@ msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "История"
 
-#: ui/components/sidebar/sidebar_rows.slint:131
+#: ui/components/sidebar/sidebar_rows.slint:134
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ветки"
 
-#: ui/components/sidebar/sidebar_rows.slint:132
+#: ui/components/sidebar/sidebar_rows.slint:135
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Удалённые"
 
-#: ui/components/sidebar/sidebar_rows.slint:133
+#: ui/components/sidebar/sidebar_rows.slint:136
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:134
+#: ui/components/sidebar/sidebar_rows.slint:137
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:135
+#: ui/components/sidebar/sidebar_rows.slint:138
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Отложенное"
 
-#: ui/components/sidebar/sidebar_rows.slint:136
+#: ui/components/sidebar/sidebar_rows.slint:139
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Подмодули"
 
-#: ui/components/sidebar/sidebar_rows.slint:137
+#: ui/components/sidebar/sidebar_rows.slint:140
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Рабочие деревья"
@@ -715,7 +716,7 @@ msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "Язык интерфейса приложения."
 
-#: ui/screens/history_view.slint:30
+#: ui/screens/history_view.slint:36
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
@@ -723,52 +724,72 @@ msgstr[0] "Незафиксированные изменения · {n} файл
 msgstr[1] "Незафиксированные изменения · {n} файла"
 msgstr[2] "Незафиксированные изменения · {n} файлов"
 
-#: ui/screens/history_view.slint:36
+#: ui/screens/history_view.slint:42
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "Коммит {}: {}"
 
-#: ui/screens/history_view.slint:149
+#: ui/screens/history_view.slint:199
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "История коммитов"
 
-#: ui/screens/history_view.slint:168
+#: ui/screens/history_view.slint:218
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Граф"
 
-#: ui/screens/history_view.slint:172
+#: ui/screens/history_view.slint:222
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Описание"
 
-#: ui/screens/history_view.slint:176
+#: ui/screens/history_view.slint:226
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Автор"
 
-#: ui/screens/history_view.slint:180
+#: ui/screens/history_view.slint:230
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Дата"
 
-#: ui/screens/history_view.slint:184
+#: ui/screens/history_view.slint:234
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Коммит"
+
+#: ui/screens/history_view.slint:265
+msgctxt "HistoryView"
+msgid "Resize Graph column"
+msgstr "Изменить ширину столбца «Граф»"
+
+#: ui/screens/history_view.slint:276
+msgctxt "HistoryView"
+msgid "Resize Author column"
+msgstr "Изменить ширину столбца «Автор»"
+
+#: ui/screens/history_view.slint:287
+msgctxt "HistoryView"
+msgid "Resize Date column"
+msgstr "Изменить ширину столбца «Дата»"
+
+#: ui/screens/history_view.slint:298
+msgctxt "HistoryView"
+msgid "Resize Commit column"
+msgstr "Изменить ширину столбца «Коммит»"
 
 #: ui/screens/main_screen.slint:53
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Изменить размер панели терминала"
 
-#: ui/screens/main_screen.slint:171
+#: ui/screens/main_screen.slint:173
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
-#: ui/screens/main_screen.slint:187
+#: ui/screens/main_screen.slint:189
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Изменить размер инспектора"

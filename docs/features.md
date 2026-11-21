@@ -182,6 +182,22 @@ A table of commits, newest first, with columns **Graph**, **Description**,
 - The history lists all local branches, remote branches, and tags, newest
   first (topological order), up to 2,000 commits.
 - In narrow windows the Author column is hidden first, then the Date column.
+  Hiding depends only on the table width, so resizing a column never hides
+  another one.
+- **Resizable columns** — drag the borders between column headers to resize
+  the Graph, Author, Date, and Commit columns; the Description column takes
+  the remaining width and always keeps at least 120px. Each border resizes
+  the column on the far side from Description (e.g. the Description | Author
+  border resizes Author), so the border follows the pointer. Limits: Graph
+  40–280px, Author 64–320px, Date 56–220px, Commit 48–160px.
+  - When the table gets too narrow for widened columns, they give back their
+    extra width proportionally (never below their defaults) and get it back
+    when there is room again.
+  - Double-click a border to restore the column's default width; with a
+    border focused (Tab), the arrow keys resize by 16px. Screen readers see
+    each border as a slider ("Resize Graph column", …) whose value is the
+    column width.
+  - Mirrored in right-to-left languages. Column widths last for the session.
 
 ### Bottom panel (terminal)
 

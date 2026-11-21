@@ -6,6 +6,7 @@ import { RefBadge } from "../components/ref_badge.slint";
 import { Avatar } from "../components/avatar.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { Locale } from "../themes/locale.slint";
+import { Splitter } from "../components/splitter.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
@@ -23,6 +24,11 @@ component CommitRowView inherits Rectangle {
     in property <CommitRowData> commit;
     in property <bool> show-author;
     in property <bool> show-date;
+    // Column widths, set by the table header.
+    in property <length> graph-width;
+    in property <length> author-width;
+    in property <length> date-width;
+    in property <length> sha-width;
 
     callback clicked();
 
@@ -50,7 +56,9 @@ component CommitRowView inherits Rectangle {
         padding-end: Theme.spacing-medium;
 
         CommitGraphCell {
-            width: Theme.history-graph-width;
+            width: root.graph-width;
+            // Lanes past a narrowed column are cut off.
+            clip: true;
             // Mirrored in right-to-left languages, so lanes start at the
             // reading start edge.
             transform-scale-x: Locale.rtl ? -100% : 100%;
@@ -86,7 +94,7 @@ component CommitRowView inherits Rectangle {
         }
 
         if root.show-author: DirectionalRow {
-            width: Theme.history-author-width;
+            width: root.author-width;
             spacing: 8px;
 
             Avatar {
@@ -108,7 +116,7 @@ component CommitRowView inherits Rectangle {
 
         if root.show-date: Text {
             horizontal-alignment: Locale.text-start;
-            width: Theme.history-date-width;
+            width: root.date-width;
             text: root.commit.date;
             font-size: Theme.font-size-control;
             color: Theme.fg3;
@@ -119,7 +127,7 @@ component CommitRowView inherits Rectangle {
 
         Text {
             horizontal-alignment: Locale.text-start;
-            width: Theme.history-sha-width;
+            width: root.sha-width;
             text: root.commit.working-tree ? "—" : root.commit.sha;
             font-family: Theme.font-family-mono;
             font-size: Theme.font-size-small;
@@ -134,16 +142,75 @@ component CommitRowView inherits Rectangle {
     }
 }
 
+// Splitter over a column border in the history header, centered on
+// `border` (from the left edge of the table).
+component ColumnSplitter inherits Splitter {
+    in property <length> border;
+
+    x: self.border - self.width / 2;
+    y: 0px;
+    width: Theme.splitter-hit-size;
+    height: Theme.history-header-height;
+}
+
 // Commit history table: column headers and a virtualized list of rows with
 // the commit graph. Author and Date columns are hidden when narrow.
+//
+// Splitters on the header's column borders resize the Graph, Author, Date,
+// and Commit columns (session only); the Description column takes the rest
+// and keeps at least `Theme.history-description-min-width`. Double-clicking
+// a splitter restores the column's default width. Column hiding depends on
+// the table width only, so resizing a column never hides another.
 export component HistoryView inherits Rectangle {
     in property <[CommitRowData]> rows;
 
     // User clicked the row at `index`.
     callback commit-selected(index: int);
 
+    // Column widths the user dragged to (defaults until then).
+    private property <length> graph-user-width: Theme.history-graph-width;
+    private property <length> author-user-width: Theme.history-author-width;
+    private property <length> date-user-width: Theme.history-date-width;
+    private property <length> sha-user-width: Theme.history-sha-width;
+
     private property <bool> show-author: root.width >= Theme.history-author-min-content-width;
     private property <bool> show-date: root.width >= Theme.history-date-min-content-width;
+    private property <length> side-padding: Theme.spacing-medium;
+
+    // Displayed column widths. Width a column was widened by beyond its
+    // default is given back, proportionally across the visible columns,
+    // when the table gets too narrow to keep the Description column at
+    // `Theme.history-description-min-width` (default widths always fit).
+    private property <length> graph-extra: max(0px, root.graph-user-width - Theme.history-graph-width);
+    private property <length> author-extra: root.show-author ? max(0px, root.author-user-width - Theme.history-author-width) : 0px;
+    private property <length> date-extra: root.show-date ? max(0px, root.date-user-width - Theme.history-date-width) : 0px;
+    private property <length> sha-extra: max(0px, root.sha-user-width - Theme.history-sha-width);
+    private property <length> total-extra: root.graph-extra + root.author-extra + root.date-extra + root.sha-extra;
+    private property <length> room-for-extra: max(0px, root.width - 2 * root.side-padding
+        - Theme.history-description-min-width
+        - min(root.graph-user-width, Theme.history-graph-width)
+        - (root.show-author ? min(root.author-user-width, Theme.history-author-width) : 0px)
+        - (root.show-date ? min(root.date-user-width, Theme.history-date-width) : 0px)
+        - min(root.sha-user-width, Theme.history-sha-width));
+    private property <float> extra-scale: root.total-extra > 0px ? min(1, root.room-for-extra / root.total-extra) : 1;
+    private property <length> graph-width: min(root.graph-user-width, Theme.history-graph-width) + root.graph-extra * root.extra-scale;
+    private property <length> author-width: min(root.author-user-width, Theme.history-author-width) + root.author-extra * root.extra-scale;
+    private property <length> date-width: min(root.date-user-width, Theme.history-date-width) + root.date-extra * root.extra-scale;
+    private property <length> sha-width: min(root.sha-user-width, Theme.history-sha-width) + root.sha-extra * root.extra-scale;
+
+    private property <length> description-width: root.width - 2 * root.side-padding - root.graph-width
+        - (root.show-author ? root.author-width : 0px) - (root.show-date ? root.date-width : 0px)
+        - root.sha-width;
+    // How much any one column can still grow before the Description column
+    // reaches its minimum width.
+    private property <length> description-slack: max(0px, root.description-width - Theme.history-description-min-width);
+
+    // Start edges (from the left, before mirroring) of the columns after
+    // the Description column, and the end edge of the Graph column.
+    private property <length> graph-end: root.side-padding + root.graph-width;
+    private property <length> sha-start: root.width - root.side-padding - root.sha-width;
+    private property <length> date-start: root.sha-start - root.date-width;
+    private property <length> author-start: (root.show-date ? root.date-start : root.sha-start) - root.author-width;
 
     accessible-role: list;
     accessible-label: @tr("Commit history");
@@ -160,11 +227,11 @@ export component HistoryView inherits Rectangle {
             height: Theme.history-header-height;
 
             DirectionalRow {
-                padding-start: Theme.spacing-medium;
-                padding-end: Theme.spacing-medium;
+                padding-start: root.side-padding;
+                padding-end: root.side-padding;
 
                 ColumnHeader {
-                    width: Theme.history-graph-width;
+                    width: root.graph-width;
                     text: @tr("Graph").to-uppercase();
                 }
                 ColumnHeader {
@@ -172,15 +239,15 @@ export component HistoryView inherits Rectangle {
                     text: @tr("Description").to-uppercase();
                 }
                 if root.show-author: ColumnHeader {
-                    width: Theme.history-author-width;
+                    width: root.author-width;
                     text: @tr("Author").to-uppercase();
                 }
                 if root.show-date: ColumnHeader {
-                    width: Theme.history-date-width;
+                    width: root.date-width;
                     text: @tr("Date").to-uppercase();
                 }
                 ColumnHeader {
-                    width: Theme.history-sha-width;
+                    width: root.sha-width;
                     text: @tr("Commit").to-uppercase();
                 }
             }
@@ -198,8 +265,60 @@ export component HistoryView inherits Rectangle {
                 commit: row;
                 show-author: root.show-author;
                 show-date: root.show-date;
+                graph-width: root.graph-width;
+                author-width: root.author-width;
+                date-width: root.date-width;
+                sha-width: root.sha-width;
                 clicked => { root.commit-selected(index); }
             }
         }
+    }
+
+    // Column splitters, over the header's column borders. Each resizes the
+    // column on the far side of the Description column, so the border
+    // follows the pointer. `x` and `reversed` are mirrored in right-to-left
+    // languages.
+    ColumnSplitter {
+        label: @tr("Resize Graph column");
+        border: Locale.rtl ? root.width - root.graph-end : root.graph-end;
+        size: root.graph-width;
+        minimum: Theme.history-graph-width-min;
+        maximum: max(self.minimum, min(Theme.history-graph-width-max, root.graph-width + root.description-slack));
+        reversed: Locale.rtl;
+        resize(size) => { root.graph-user-width = size; }
+        reset => { root.graph-user-width = Theme.history-graph-width; }
+    }
+
+    if root.show-author: ColumnSplitter {
+        label: @tr("Resize Author column");
+        border: Locale.rtl ? root.width - root.author-start : root.author-start;
+        size: root.author-width;
+        minimum: Theme.history-author-width-min;
+        maximum: max(self.minimum, min(Theme.history-author-width-max, root.author-width + root.description-slack));
+        reversed: !Locale.rtl;
+        resize(size) => { root.author-user-width = size; }
+        reset => { root.author-user-width = Theme.history-author-width; }
+    }
+
+    if root.show-date: ColumnSplitter {
+        label: @tr("Resize Date column");
+        border: Locale.rtl ? root.width - root.date-start : root.date-start;
+        size: root.date-width;
+        minimum: Theme.history-date-width-min;
+        maximum: max(self.minimum, min(Theme.history-date-width-max, root.date-width + root.description-slack));
+        reversed: !Locale.rtl;
+        resize(size) => { root.date-user-width = size; }
+        reset => { root.date-user-width = Theme.history-date-width; }
+    }
+
+    ColumnSplitter {
+        label: @tr("Resize Commit column");
+        border: Locale.rtl ? root.width - root.sha-start : root.sha-start;
+        size: root.sha-width;
+        minimum: Theme.history-sha-width-min;
+        maximum: max(self.minimum, min(Theme.history-sha-width-max, root.sha-width + root.description-slack));
+        reversed: !Locale.rtl;
+        resize(size) => { root.sha-user-width = size; }
+        reset => { root.sha-user-width = Theme.history-sha-width; }
     }
 }

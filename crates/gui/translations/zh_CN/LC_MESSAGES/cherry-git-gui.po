@@ -3,6 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
+"POT-Creation-Date: 2026-11-21 13:54+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -10,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:126
+#: ui/app.slint:127
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -316,35 +317,35 @@ msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "无法打开仓库：{}"
 
-#: ui/components/sidebar/sidebar.slint:177
+#: ui/components/sidebar/sidebar.slint:179
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "侧边栏"
 
-#: ui/components/sidebar/sidebar.slint:276
+#: ui/components/sidebar/sidebar.slint:279
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "{n} 分钟前已同步"
 
-#: ui/components/sidebar/sidebar.slint:278
+#: ui/components/sidebar/sidebar.slint:281
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] "{n} 小时前已同步"
 
-#: ui/components/sidebar/sidebar.slint:280
+#: ui/components/sidebar/sidebar.slint:283
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] "{n} 天前已同步"
 
-#: ui/components/sidebar/sidebar.slint:281
+#: ui/components/sidebar/sidebar.slint:284
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "从未同步"
 
-#: ui/components/sidebar/sidebar.slint:291
+#: ui/components/sidebar/sidebar.slint:294
 msgctxt "Sidebar"
 msgid "Settings"
 msgstr "设置"
@@ -359,37 +360,37 @@ msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "历史"
 
-#: ui/components/sidebar/sidebar_rows.slint:131
+#: ui/components/sidebar/sidebar_rows.slint:134
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:132
+#: ui/components/sidebar/sidebar_rows.slint:135
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:133
+#: ui/components/sidebar/sidebar_rows.slint:136
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:134
+#: ui/components/sidebar/sidebar_rows.slint:137
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:135
+#: ui/components/sidebar/sidebar_rows.slint:138
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:136
+#: ui/components/sidebar/sidebar_rows.slint:139
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:137
+#: ui/components/sidebar/sidebar_rows.slint:140
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
@@ -705,58 +706,78 @@ msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "应用程序界面的语言。"
 
-#: ui/screens/history_view.slint:30
+#: ui/screens/history_view.slint:36
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "未提交的更改 · {n} 个文件"
 
-#: ui/screens/history_view.slint:36
+#: ui/screens/history_view.slint:42
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "提交 {}：{}"
 
-#: ui/screens/history_view.slint:149
+#: ui/screens/history_view.slint:199
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "提交历史"
 
-#: ui/screens/history_view.slint:168
+#: ui/screens/history_view.slint:218
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "图形"
 
-#: ui/screens/history_view.slint:172
+#: ui/screens/history_view.slint:222
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "描述"
 
-#: ui/screens/history_view.slint:176
+#: ui/screens/history_view.slint:226
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "作者"
 
-#: ui/screens/history_view.slint:180
+#: ui/screens/history_view.slint:230
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "日期"
 
-#: ui/screens/history_view.slint:184
+#: ui/screens/history_view.slint:234
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "提交"
+
+#: ui/screens/history_view.slint:265
+msgctxt "HistoryView"
+msgid "Resize Graph column"
+msgstr "调整“图形”列宽度"
+
+#: ui/screens/history_view.slint:276
+msgctxt "HistoryView"
+msgid "Resize Author column"
+msgstr "调整“作者”列宽度"
+
+#: ui/screens/history_view.slint:287
+msgctxt "HistoryView"
+msgid "Resize Date column"
+msgstr "调整“日期”列宽度"
+
+#: ui/screens/history_view.slint:298
+msgctxt "HistoryView"
+msgid "Resize Commit column"
+msgstr "调整“提交”列宽度"
 
 #: ui/screens/main_screen.slint:53
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:171
+#: ui/screens/main_screen.slint:173
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:187
+#: ui/screens/main_screen.slint:189
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

@@ -1498,6 +1498,142 @@ mod tests {
         assert_eq!(bounds(&window, "Terminal panel").3, 220.0);
     }
 
+    // ── Resizable history columns ───────────────────────────────────────
+    //
+    // At the default window size the history spans 244..810 (566px): 12px
+    // side padding, Graph 84, Description 160, Author 136, Date 92, Commit
+    // 70. The Description column keeps at least 120px.
+
+    /// Left edge and width of the history column header `header`.
+    fn column(window: &MainWindow, header: &str) -> (f32, f32) {
+        let (x, _, width, _) = bounds(window, header);
+        (x, width)
+    }
+
+    #[test]
+    fn column_splitters_sit_on_header_column_borders() {
+        let window = shown_window(FRAMELESS);
+        let borders = [
+            ("Resize Graph column", 244.0 + 12.0 + 84.0),
+            ("Resize Author column", column(&window, "AUTHOR").0),
+            ("Resize Date column", column(&window, "DATE").0),
+            ("Resize Commit column", column(&window, "COMMIT").0),
+        ];
+        for (label, border) in borders {
+            let (x, y, width, height) = bounds(&window, label);
+            assert_eq!(x + width / 2.0, border, "{label:?}");
+            assert_eq!((y, height), (BODY_TOP, 30.0), "{label:?}");
+        }
+        assert_eq!(column(&window, "COMMIT").0, 810.0 - 12.0 - 70.0);
+    }
+
+    #[test]
+    fn column_splitters_are_accessible_sliders_with_column_width() {
+        let window = shown_window(FRAMELESS);
+        let graph = splitter(&window, "Resize Graph column");
+        assert_eq!(
+            graph.accessible_role(),
+            Some(i_slint_backend_testing::AccessibleRole::Slider)
+        );
+        assert_eq!(graph.accessible_value().as_deref(), Some("84"));
+        assert_eq!(graph.accessible_value_minimum(), Some(40.0));
+        // Description can give up 160 - 120 = 40px.
+        assert_eq!(graph.accessible_value_maximum(), Some(84.0 + 40.0));
+    }
+
+    #[test]
+    fn dragging_graph_splitter_widens_graph_and_narrows_description() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize Graph column", 30.0, 0.0);
+        assert_eq!(column(&window, "GRAPH").1, 114.0);
+        assert_eq!(column(&window, "DESCRIPTION"), (370.0, 130.0));
+        assert_eq!(column(&window, "AUTHOR").0, 500.0);
+    }
+
+    #[test]
+    fn dragging_author_splitter_left_widens_author() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize Author column", -30.0, 0.0);
+        assert_eq!(column(&window, "AUTHOR"), (470.0, 166.0));
+        assert_eq!(column(&window, "DESCRIPTION").1, 130.0);
+        assert_eq!(column(&window, "DATE"), (636.0, 92.0));
+    }
+
+    #[test]
+    fn dragging_commit_splitter_right_narrows_commit() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize Commit column", 20.0, 0.0);
+        assert_eq!(column(&window, "COMMIT"), (748.0, 50.0));
+        assert_eq!(column(&window, "DATE").0, 656.0);
+        assert_eq!(column(&window, "DESCRIPTION").1, 180.0);
+    }
+
+    #[test]
+    fn column_splitters_clamp_and_keep_description_minimum_width() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize Date column", -1000.0, 0.0);
+        assert_eq!(column(&window, "DATE").1, 92.0 + 40.0);
+        assert_eq!(column(&window, "DESCRIPTION").1, 120.0);
+        drag_splitter(&window, "Resize Graph column", -1000.0, 0.0);
+        assert_eq!(column(&window, "GRAPH").1, 40.0);
+        drag_splitter(&window, "Resize Commit column", 1000.0, 0.0);
+        assert_eq!(column(&window, "COMMIT").1, 48.0);
+    }
+
+    #[test]
+    fn double_clicking_column_splitter_restores_default_width() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize Date column", -30.0, 0.0);
+        assert_eq!(column(&window, "DATE").1, 122.0);
+        double_click_at(&window, center_of(&window, "Resize Date column"));
+        assert_eq!(column(&window, "DATE").1, 92.0);
+    }
+
+    #[test]
+    fn narrower_history_gives_back_widened_column_width() {
+        let window = shown_window(FRAMELESS);
+        // Narrowest inspector: the history is 676px, Description 270px.
+        drag_splitter(&window, "Resize inspector", 1000.0, 0.0);
+        drag_splitter(&window, "Resize Graph column", 100.0, 0.0);
+        assert_eq!(column(&window, "GRAPH").1, 184.0);
+        // Back to 566px: only 40px of the extra 100px fits.
+        drag_splitter(&window, "Resize inspector", -110.0, 0.0);
+        assert_eq!(column(&window, "GRAPH").1, 124.0);
+        assert_eq!(column(&window, "DESCRIPTION").1, 120.0);
+        // The dragged width returns when there is room again.
+        drag_splitter(&window, "Resize inspector", 110.0, 0.0);
+        assert_eq!(column(&window, "GRAPH").1, 184.0);
+    }
+
+    #[test]
+    fn resizing_columns_does_not_hide_author_or_date() {
+        let window = shown_window(FRAMELESS);
+        drag_splitter(&window, "Resize Graph column", 1000.0, 0.0);
+        assert!(find(&window, "AUTHOR").is_some());
+        assert!(find(&window, "DATE").is_some());
+        // Hidden columns have no splitter.
+        resize(&window, 900.0);
+        assert!(find(&window, "Resize Author column").is_none());
+        assert!(find(&window, "Resize Date column").is_none());
+        assert!(find(&window, "Resize Graph column").is_some());
+    }
+
+    #[test]
+    fn hebrew_mirrors_column_splitters() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        // Mirrored: the inspector is on the left (0..430) and the history's
+        // Graph column ends 12 + 84px from its right edge.
+        let label = "שינוי גודל עמודת הגרף";
+        assert_eq!(center_of(&window, label).x, 430.0 + 566.0 - 12.0 - 84.0);
+        // Dragging left widens the Graph column when mirrored.
+        drag_splitter(&window, label, -30.0, 0.0);
+        assert_eq!(
+            splitter(&window, label).accessible_value().as_deref(),
+            Some("114")
+        );
+    }
+
     #[test]
     fn floating_agent_stays_above_resized_terminal() {
         let window = shown_window(FRAMELESS);

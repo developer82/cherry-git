@@ -177,7 +177,7 @@ export global Theme {
     // and the minimum height of commit details and of the agent.
     out property <float> stacked-agent-ratio: 0.52;
     out property <length> stacked-pane-min-height: 120px;
-    // History table: row and header heights, fixed column widths, and the
+    // History table: row and header heights, default column widths, and the
     // content widths below which the Author and Date columns are hidden.
     out property <length> commit-row-height: 32px;
     out property <length> history-header-height: 30px;
@@ -187,6 +187,18 @@ export global Theme {
     out property <length> history-sha-width: 70px;
     out property <length> history-author-min-content-width: 560px;
     out property <length> history-date-min-content-width: 460px;
+    // Resizable history columns: the limits the user can drag the Graph,
+    // Author, Date, and Commit columns to. The Description column keeps at
+    // least `history-description-min-width` (default widths always leave it).
+    out property <length> history-graph-width-min: 40px;
+    out property <length> history-graph-width-max: 280px;
+    out property <length> history-author-width-min: 64px;
+    out property <length> history-author-width-max: 320px;
+    out property <length> history-date-width-min: 56px;
+    out property <length> history-date-width-max: 220px;
+    out property <length> history-sha-width-min: 48px;
+    out property <length> history-sha-width-max: 160px;
+    out property <length> history-description-min-width: 120px;
     // Floating agent card (layout C).
     out property <length> floating-agent-width: 380px;
     out property <length> floating-agent-max-height: 540px;
