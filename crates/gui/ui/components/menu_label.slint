@@ -1,4 +1,6 @@
 import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Hover-styled menu label. Menus are not wired yet; the label has no action.
 export component MenuLabel inherits Rectangle {
@@ -11,13 +13,14 @@ export component MenuLabel inherits Rectangle {
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
 
-    HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
         padding-top: 4px;
         padding-bottom: 4px;
 
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.text;
             font-size: Theme.font-size-small;
             color: touch.has-hover ? Theme.fg : Theme.fg3;

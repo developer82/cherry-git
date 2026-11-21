@@ -4,8 +4,10 @@ import { CommitDetailData, FileChangeData, FileStatus, DiffLineData, DiffLineKin
 import { Avatar } from "../avatar.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
 import { IconButton } from "../icon_button.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { Locale } from "../../themes/locale.slint";
 
-// Mono text used in file and diff rows.
+// Mono text used in file and diff rows (code: left aligned, never mirrored).
 component MonoText inherits Text {
     font-family: Theme.font-family-mono;
     vertical-alignment: center;
@@ -20,7 +22,9 @@ component FileRow inherits Rectangle {
     private property <string> status-name: root.file.status == FileStatus.added ? @tr("added")
         : root.file.status == FileStatus.deleted ? @tr("deleted") : @tr("modified");
 
-    height: 28px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 28px;
+    max-height: 28px;
     border-radius: Theme.radius-small;
     background: root.file.selected || touch.has-hover ? Theme.hover : transparent;
     accessible-role: list-item;
@@ -29,9 +33,9 @@ component FileRow inherits Rectangle {
     accessible-item-selectable: true;
     accessible-item-selected: root.file.selected;
 
-    HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
         spacing: 8px;
 
         MonoText {
@@ -43,6 +47,7 @@ component FileRow inherits Rectangle {
                 : root.file.status == FileStatus.deleted ? Theme.red : Theme.amber;
             accessible-role: none;
         }
+        // A path reads left to right, even when mirrored.
         HorizontalLayout {
             horizontal-stretch: 1;
             min-width: 0px;
@@ -114,6 +119,7 @@ component DiffView inherits Rectangle {
                     : line.kind == DiffLineKind.added ? Theme.add-fg
                     : line.kind == DiffLineKind.deleted ? Theme.del-fg : Theme.fg2;
 
+                // Code: never mirrored.
                 HorizontalLayout {
                     MonoText {
                         width: 34px;
@@ -175,40 +181,45 @@ export component CommitDetails inherits Rectangle {
             spacing: 10px;
 
             Text {
+                horizontal-alignment: Locale.text-start;
                 text: root.detail.title;
                 font-size: Theme.font-size-detail-title;
                 font-weight: 600;
                 color: Theme.fg;
                 wrap: word-wrap;
             }
-            HorizontalLayout {
+            DirectionalRow {
                 spacing: 8px;
 
                 Avatar {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     size: 20px;
                     initials: root.detail.initials;
                     color-index: root.detail.avatar;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: root.detail.author;
                     font-size: Theme.font-size-small;
                     color: Theme.fg2;
                     vertical-alignment: center;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: "·";
                     font-size: Theme.font-size-small;
                     color: Theme.fg3;
                     vertical-alignment: center;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: root.detail.date;
                     font-size: Theme.font-size-small;
                     color: Theme.fg3;
                     vertical-alignment: center;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: "·";
                     font-size: Theme.font-size-small;
                     color: Theme.fg3;
@@ -216,13 +227,14 @@ export component CommitDetails inherits Rectangle {
                 }
                 MonoText {
                     horizontal-stretch: 1;
+                    horizontal-alignment: Locale.text-start;
                     text: root.detail.merge ? root.detail.sha + " · " + @tr("merge") : root.detail.sha;
                     font-size: Theme.font-size-small;
                     color: Theme.fg2;
                     overflow: elide;
                 }
             }
-            HorizontalLayout {
+            DirectionalRow {
                 spacing: 6px;
                 alignment: start;
 
@@ -275,13 +287,14 @@ export component CommitDetails inherits Rectangle {
             accessible-role: list;
             accessible-label: @tr("Changed files");
 
-            HorizontalLayout {
+            DirectionalRow {
                 padding-top: 4px;
                 padding-bottom: 6px;
-                padding-left: 8px;
-                padding-right: 8px;
+                padding-start: 8px;
+                padding-end: 8px;
 
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     horizontal-stretch: 1;
                     text: @tr("{n} file changed" | "{n} files changed" % root.detail.files.length).to-uppercase();
                     font-size: Theme.font-size-caption;
@@ -321,13 +334,13 @@ export component CommitDetails inherits Rectangle {
         Rectangle {
             height: 32px;
 
-            HorizontalLayout {
-                padding-left: 12px;
-                padding-right: 12px;
+            DirectionalRow {
+                padding-start: 12px;
+                padding-end: 12px;
                 spacing: 8px;
 
                 Image {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 15px;
                     height: 15px;
                     source: @image-url("../../resources/icons/description.svg");
@@ -336,12 +349,15 @@ export component CommitDetails inherits Rectangle {
                 }
                 MonoText {
                     horizontal-stretch: 1;
+                    // Next to the icon, at the reading start.
+                    horizontal-alignment: Locale.text-start;
                     text: root.detail.diff-path;
                     font-size: Theme.font-size-small;
                     color: Theme.fg2;
                     overflow: elide;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: @tr("Unified");
                     font-size: Theme.font-size-status;
                     color: Theme.fg3;

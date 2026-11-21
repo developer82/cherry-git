@@ -1,4 +1,6 @@
 import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Chip showing the checked-out branch; clicking it will open the branch
 // switcher.
@@ -10,7 +12,9 @@ export component BranchSelector inherits Rectangle {
 
     // Design height (two text rows + 4px padding + border); fixed so the
     // toolbar centers the chip instead of stretching it.
-    height: 36px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 36px;
+    max-height: 36px;
     border-radius: Theme.radius-large;
     border-width: 1px;
     border-color: focus.has-focus ? Theme.line2 : Theme.line;
@@ -22,10 +26,10 @@ export component BranchSelector inherits Rectangle {
 
     // Paddings include the 1px border. Text rows use explicit heights (CSS
     // line-height 1.15); children are centered vertically.
-    HorizontalLayout {
+    DirectionalRow {
         cross-axis-alignment: center;
-        padding-left: 9px;
-        padding-right: 11px;
+        padding-start: 9px;
+        padding-end: 11px;
         spacing: 8px;
 
         Image {
@@ -40,6 +44,7 @@ export component BranchSelector inherits Rectangle {
             alignment: center;
 
             Text {
+                horizontal-alignment: Locale.text-start;
                 height: 11.5px;
                 text: @tr("BRANCH");
                 font-size: Theme.font-size-overline;
@@ -50,8 +55,11 @@ export component BranchSelector inherits Rectangle {
             }
 
             Text {
+                horizontal-alignment: Locale.text-start;
                 height: 15px;
                 max-width: 160px;
+                // Elides only past 160px, even when the toolbar is crowded.
+                min-width: min(self.preferred-width, 160px);
                 text: root.branch-name;
                 font-size: Theme.font-size-control;
                 font-weight: 500;
@@ -62,9 +70,9 @@ export component BranchSelector inherits Rectangle {
             }
         }
 
-        HorizontalLayout {
+        DirectionalRow {
             cross-axis-alignment: center;
-            padding-left: 6px;
+            padding-start: 6px;
 
             Image {
                 source: @image-url("../resources/icons/unfold_more.svg");

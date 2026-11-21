@@ -3,6 +3,8 @@ import { Theme } from "../../themes/theme.slint";
 import { SidebarData } from "../../models.slint";
 import { IconButton } from "../icon_button.slint";
 import { WorkspaceRow, SidebarSectionView } from "sidebar_rows.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { Locale } from "../../themes/locale.slint";
 
 // Repository card at the top of the sidebar: initials tile, name, path.
 component RepoCard inherits Rectangle {
@@ -10,7 +12,9 @@ component RepoCard inherits Rectangle {
     in property <string> path;
     in property <string> initials;
 
-    height: 44px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 44px;
+    max-height: 44px;
     border-radius: Theme.radius-card;
     border-width: 1px;
     border-color: Theme.line;
@@ -18,19 +22,20 @@ component RepoCard inherits Rectangle {
     accessible-role: button;
     accessible-label: @tr("Repository: {}", root.name);
 
-    HorizontalLayout {
-        padding-left: 9px;
-        padding-right: 9px;
+    DirectionalRow {
+        padding-start: 9px;
+        padding-end: 9px;
         spacing: 10px;
 
         Rectangle {
-            y: (parent.height - self.height) / 2;
+            cross-axis-self-alignment: center;
             width: 28px;
             height: 28px;
             border-radius: Theme.radius-large;
             background: Theme.acc-soft;
 
             Text {
+                horizontal-alignment: Locale.text-start;
                 text: root.initials;
                 font-size: Theme.font-size-caption;
                 font-weight: 600;
@@ -43,6 +48,7 @@ component RepoCard inherits Rectangle {
             alignment: center;
 
             Text {
+                horizontal-alignment: Locale.text-start;
                 text: root.name;
                 font-size: Theme.font-size-control;
                 font-weight: 500;
@@ -51,6 +57,7 @@ component RepoCard inherits Rectangle {
                 accessible-role: none;
             }
             Text {
+                horizontal-alignment: Locale.text-start;
                 text: root.path;
                 font-family: Theme.font-family-mono;
                 font-size: 10.5px;
@@ -60,7 +67,7 @@ component RepoCard inherits Rectangle {
             }
         }
         Image {
-            y: (parent.height - self.height) / 2;
+            cross-axis-self-alignment: center;
             width: 17px;
             height: 17px;
             source: @image-url("../../resources/icons/unfold_more.svg");
@@ -83,8 +90,10 @@ export component Sidebar inherits Rectangle {
     accessible-label: @tr("Sidebar");
 
     VerticalLayout {
-        // Right border is drawn on top; keep content clear of it.
-        padding-right: 1px;
+        // The border (next to the main content) is drawn on top; keep content
+        // clear of it.
+        padding-right: Locale.rtl ? 0px : 1px;
+        padding-left: Locale.rtl ? 1px : 0px;
 
         VerticalLayout {
             padding-top: 10px;
@@ -134,19 +143,20 @@ export component Sidebar inherits Rectangle {
                 background: Theme.line;
             }
 
-            HorizontalLayout {
-                padding-left: 14px;
-                padding-right: 10px;
+            DirectionalRow {
+                padding-start: 14px;
+                padding-end: 10px;
                 spacing: 8px;
 
                 Rectangle {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 6px;
                     height: 6px;
                     border-radius: 3px;
                     background: Theme.green;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     horizontal-stretch: 1;
                     text: @tr("Synced {n} min ago" | "Synced {n} min ago" % root.data.synced-minutes-ago);
                     font-size: Theme.font-size-status;
@@ -155,7 +165,7 @@ export component Sidebar inherits Rectangle {
                     overflow: elide;
                 }
                 IconButton {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 26px;
                     icon: @image-url("../../resources/icons/settings.svg");
                     label: @tr("Settings");
@@ -166,9 +176,9 @@ export component Sidebar inherits Rectangle {
         }
     }
 
-    // Right border.
+    // Border next to the main content (right, or left when mirrored).
     Rectangle {
-        x: parent.width - self.width;
+        x: Locale.rtl ? 0px : parent.width - self.width;
         width: 1px;
         background: Theme.line;
     }

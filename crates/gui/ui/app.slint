@@ -3,8 +3,9 @@ import { MainScreen } from "screens/main_screen.slint";
 import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
-import { SettingsDialog, ThemeChoice } from "dialogs/settings_dialog.slint";
+import { SettingsDialog, ThemeChoice, LanguageChoice } from "dialogs/settings_dialog.slint";
 import { Theme } from "themes/theme.slint";
+import { Locale } from "themes/locale.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
@@ -13,7 +14,7 @@ import {
     ChatRole,
 } from "models.slint";
 
-export { LayoutMode, Theme, ThemeChoice, ToolbarAction }
+export { LanguageChoice, LayoutMode, Locale, Theme, ThemeChoice, ToolbarAction }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
@@ -69,6 +70,7 @@ export component MainWindow inherits Window {
     // Settings dialog state.
     in property <bool> settings-open;
     in property <ThemeChoice> theme-choice: ThemeChoice.system;
+    in property <LanguageChoice> language-choice: LanguageChoice.english-us;
 
     // Animated progress of the light/dark cross-fade, pushed into `Theme`.
     property <float> dark-progress: Theme.dark ? 1 : 0;
@@ -96,6 +98,7 @@ export component MainWindow inherits Window {
     callback settings-requested();
     callback settings-close-requested();
     callback theme-choice-selected(choice: ThemeChoice);
+    callback language-choice-selected(choice: LanguageChoice);
 
     // Switches the color scheme of the whole window (theme tokens and std
     // widgets). Until first called, the scheme follows the OS.
@@ -183,6 +186,8 @@ export component MainWindow inherits Window {
             height: parent.height - Theme.title-bar-height;
             theme-choice: root.theme-choice;
             theme-selected(choice) => { root.theme-choice-selected(choice); }
+            language-choice: root.language-choice;
+            language-selected(choice) => { root.language-choice-selected(choice); }
             close => { root.settings-close-requested(); }
         }
     }

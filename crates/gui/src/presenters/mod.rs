@@ -15,7 +15,8 @@ pub use agent::mock_agent;
 pub use commit_detail::mock_commit_detail;
 pub use history::mock_history;
 pub use settings::{
-    close_settings, open_settings, preference_for_choice, settings_view_model, theme_choice,
+    close_settings, language_choice, language_for_choice, open_settings, preference_for_choice,
+    settings_view_model, theme_choice,
 };
 pub use sidebar::mock_sidebar;
 pub use status_bar::mock_status_bar;

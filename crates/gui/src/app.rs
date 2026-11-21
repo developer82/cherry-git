@@ -13,20 +13,21 @@ use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 
 use cherry_git_application::SaveSettings;
-use cherry_git_domain::{ThemePreference, UserSettings};
+use cherry_git_domain::{Language, ThemePreference, UserSettings};
 use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::bindings::{
-    MainAreaViewModels, apply_main_area, apply_settings, apply_status_bar, apply_title_bar,
-    apply_toolbar, apply_window_frame, layout_from_slint, perform_window_action,
-    theme_choice_from_slint, toolbar_action_from_slint,
+    MainAreaViewModels, apply_language, apply_main_area, apply_settings, apply_status_bar,
+    apply_title_bar, apply_toolbar, apply_window_frame, language_choice_from_slint,
+    layout_from_slint, perform_window_action, theme_choice_from_slint, toolbar_action_from_slint,
 };
 use crate::presenters::{
-    close_settings, handle_mock_action, initial_theme, mock_agent, mock_commit_detail,
-    mock_history, mock_sidebar, mock_status_bar, mock_terminal, mock_title_bar, mock_toolbar,
-    open_settings, preference_for_choice, select_layout, settings_view_model, theme_choice,
-    theme_preference, toggle_agent, toggle_terminal, toggle_theme,
+    close_settings, handle_mock_action, initial_theme, language_choice, language_for_choice,
+    mock_agent, mock_commit_detail, mock_history, mock_sidebar, mock_status_bar, mock_terminal,
+    mock_title_bar, mock_toolbar, open_settings, preference_for_choice, select_layout,
+    settings_view_model, theme_choice, theme_preference, toggle_agent, toggle_terminal,
+    toggle_theme,
 };
 use crate::settings_writer::SettingsWriter;
 use crate::ui::{MainWindow, Theme};
@@ -97,7 +98,8 @@ fn mock_main_area() -> MainAreaViewModels {
 }
 
 /// UI-thread state shared by the title bar and the settings dialog. Both
-/// show and change the theme, so they are updated together.
+/// show and change the theme, so they are updated together; the dialog also
+/// changes the interface language.
 struct UiSettings {
     title_bar: RefCell<TitleBarViewModel>,
     dialog: RefCell<SettingsViewModel>,
@@ -132,6 +134,22 @@ impl UiSettings {
         self.writer.save(self.settings.get());
     }
 
+    /// Shows the whole window in `language` (translated strings and layout
+    /// direction), shows it in the settings dialog, and saves it in the
+    /// background.
+    fn set_language(&self, window: &MainWindow, language: Language) {
+        apply_language(window, language);
+
+        let mut dialog = self.dialog.borrow_mut();
+        dialog.language = language_choice(language);
+        apply_settings(window, &dialog);
+        drop(dialog);
+
+        self.settings
+            .set(self.settings.get().with_language(language));
+        self.writer.save(self.settings.get());
+    }
+
     /// Applies `change` to the settings dialog and shows the result.
     fn update_dialog(&self, window: &MainWindow, change: impl FnOnce(&mut SettingsViewModel)) {
         let mut dialog = self.dialog.borrow_mut();
@@ -140,13 +158,15 @@ impl UiSettings {
     }
 }
 
-/// Seeds the title bar (mock data, saved theme or OS color scheme) and the
-/// settings dialog, and connects their callbacks. Theme changes are saved
-/// through `settings_writer`.
+/// Applies the saved language, seeds the title bar (mock data, saved theme
+/// or OS color scheme) and the settings dialog, and connects their
+/// callbacks. Theme and language changes are saved through
+/// `settings_writer`.
 ///
 /// The shared state is owned by the UI-thread callbacks; closures hold only
 /// weak window handles, so no reference cycle is created.
 fn wire_settings(window: &MainWindow, settings: UserSettings, settings_writer: Rc<SettingsWriter>) {
+    apply_language(window, settings.language);
     let os_dark = window.global::<Theme>().get_dark();
     let theme = initial_theme(settings.theme, os_dark);
     if settings.theme.is_explicit() {
@@ -155,7 +175,7 @@ fn wire_settings(window: &MainWindow, settings: UserSettings, settings_writer: R
     }
     let state = Rc::new(UiSettings {
         title_bar: RefCell::new(mock_title_bar(theme)),
-        dialog: RefCell::new(settings_view_model(settings.theme)),
+        dialog: RefCell::new(settings_view_model(settings.theme, settings.language)),
         settings: Cell::new(settings),
         writer: settings_writer,
     });
@@ -221,6 +241,15 @@ fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
         if let Some(window) = weak.upgrade() {
             let preference = preference_for_choice(theme_choice_from_slint(choice));
             theme_state.set_theme(&window, preference);
+        }
+    });
+
+    let weak = window.as_weak();
+    let language_state = Rc::clone(state);
+    window.on_language_choice_selected(move |choice| {
+        if let Some(window) = weak.upgrade() {
+            let language = language_for_choice(language_choice_from_slint(choice));
+            language_state.set_language(&window, language);
         }
     });
 }
@@ -290,7 +319,10 @@ mod tests {
     use crate::presenters::title_bar::MOCK_REPO_NAME;
     use crate::presenters::toolbar::{MOCK_BRANCH_NAME, MOCK_UNPUSHED_COMMITS};
     use crate::settings_writer::tests::recording_writer;
-    use crate::ui::{LayoutMode as SlintLayoutMode, ToolbarAction as SlintToolbarAction};
+    use crate::ui::{
+        LanguageChoice as SlintLanguageChoice, LayoutMode as SlintLayoutMode, Locale,
+        ToolbarAction as SlintToolbarAction,
+    };
 
     /// Creates a window on the headless testing backend (one per test thread)
     /// with title bar wired to `settings`; returns the settings writer too.
@@ -1387,5 +1419,136 @@ mod tests {
         let following = window.global::<Theme>().get_dark();
         window.invoke_toggle_theme_requested();
         assert_eq!(window.global::<Theme>().get_dark(), !following);
+    }
+
+    /// Center x of the first element with the given accessible label.
+    fn center_x(window: &MainWindow, label: &str) -> f32 {
+        center_of(window, label).x
+    }
+
+    fn has_label(window: &MainWindow, label: &str) -> bool {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+            .next()
+            .is_some()
+    }
+
+    #[test]
+    fn english_us_is_left_to_right_by_default() {
+        let window = test_window();
+        assert!(!window.global::<Locale>().get_rtl());
+        assert_eq!(window.get_language_choice(), SlintLanguageChoice::EnglishUs);
+        assert!(has_label(&window, "Settings"));
+    }
+
+    #[test]
+    fn saved_hebrew_is_applied_at_startup() {
+        let (window, _) =
+            window_with_settings(UserSettings::default().with_language(Language::Hebrew));
+        assert!(window.global::<Locale>().get_rtl());
+        assert_eq!(window.get_language_choice(), SlintLanguageChoice::Hebrew);
+        assert!(
+            has_label(&window, "הגדרות"),
+            "settings button is translated"
+        );
+        assert!(!has_label(&window, "Settings"));
+    }
+
+    #[test]
+    fn selecting_a_language_switches_live_and_saves_it() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, store) = recording_writer();
+        let writer = Rc::new(writer);
+        let start = UserSettings::default().with_theme(ThemePreference::Dark);
+        wire_settings(&window, start, Rc::clone(&writer));
+
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        assert!(window.global::<Locale>().get_rtl());
+        assert_eq!(window.get_language_choice(), SlintLanguageChoice::Hebrew);
+        assert!(has_label(&window, "הגדרות"));
+
+        window.invoke_language_choice_selected(SlintLanguageChoice::EnglishUs);
+        assert!(!window.global::<Locale>().get_rtl());
+        assert_eq!(window.get_language_choice(), SlintLanguageChoice::EnglishUs);
+        assert!(has_label(&window, "Settings"));
+        writer.finish();
+
+        let saved = store.saved.lock().unwrap();
+        assert!(saved.contains(&start.with_language(Language::Hebrew)));
+        assert_eq!(
+            saved.last(),
+            Some(&start.with_language(Language::EnglishUs))
+        );
+    }
+
+    #[test]
+    fn changing_theme_keeps_the_selected_language() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, store) = recording_writer();
+        let writer = Rc::new(writer);
+        wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        window.invoke_theme_choice_selected(crate::ui::ThemeChoice::Light);
+        writer.finish();
+
+        assert_eq!(
+            store.saved.lock().unwrap().last(),
+            Some(
+                &UserSettings::default()
+                    .with_language(Language::Hebrew)
+                    .with_theme(ThemePreference::Light)
+            )
+        );
+    }
+
+    #[test]
+    fn hebrew_mirrors_the_window_layout() {
+        let window = shown_window(FRAMELESS);
+        let width = 1240.0;
+        assert!(center_x(&window, "Sidebar") < width / 2.0);
+        assert!(center_x(&window, "Inspector") > width / 2.0);
+        let fetch = center_x(&window, "Fetch");
+        let terminal = center_x(&window, "Terminal");
+        assert!(fetch < terminal);
+
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        assert!(
+            center_x(&window, "סרגל צד") > width / 2.0,
+            "sidebar moves right"
+        );
+        assert!(
+            center_x(&window, "חלונית פרטים") < width / 2.0,
+            "inspector moves left"
+        );
+        assert!(
+            center_x(&window, "אחזור") > center_x(&window, "מסוף"),
+            "toolbar runs right to left"
+        );
+    }
+
+    #[test]
+    fn hebrew_keeps_window_controls_in_their_os_position() {
+        let window = shown_window(FRAMELESS);
+        let close = center_x(&window, "Close window");
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        let close_rtl = center_x(&window, "סגירת החלון");
+        assert!((close - close_rtl).abs() < 0.5, "{close} vs {close_rtl}");
+    }
+
+    #[test]
+    fn toolbar_controls_stay_centered_in_hebrew() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        let expected_center = 38.0 + 49.0 / 2.0;
+        for label in ["ענף: main", "אחזור", "מסוף"] {
+            let (center, height) = vertical_box(&window, label);
+            assert!(
+                (center - expected_center).abs() <= 0.5,
+                "{label:?} centered at {center}, expected {expected_center}"
+            );
+            assert!(height <= 37.0, "{label:?} is {height}px tall");
+        }
     }
 }

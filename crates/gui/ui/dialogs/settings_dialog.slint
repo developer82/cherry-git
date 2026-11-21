@@ -1,4 +1,6 @@
 import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { SegmentedControl } from "../components/segmented_control.slint";
 
@@ -8,6 +10,73 @@ export enum ThemeChoice {
     system,
     light,
     dark,
+}
+
+// Titled group of settings: an overline title above a divider.
+component SettingsSection inherits VerticalLayout {
+    in property <string> title;
+
+    spacing: Theme.spacing-small + 2px;
+
+    Text {
+        text: root.title;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-overline;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        color: Theme.fg3;
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+
+    @children
+}
+
+// One setting: title and caption at the reading start, the control (the
+// element's children) at the reading end.
+component SettingRow inherits DirectionalRow {
+    in property <string> title;
+    in property <string> caption;
+
+    spacing: Theme.spacing-medium;
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+
+        Text {
+            text: root.title;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-control;
+            color: Theme.fg;
+        }
+
+        Text {
+            text: root.caption;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            wrap: word-wrap;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+
+        @children
+    }
+}
+
+// Interface language the user picked in the settings.
+export enum LanguageChoice {
+    // English (United States), the default.
+    english-us,
+    // Hebrew, laid out right to left.
+    hebrew,
 }
 
 // Modal settings surface: dims the area it covers and centers a card on it.
@@ -26,13 +95,20 @@ export component SettingsDialog inherits Rectangle {
     // Currently active theme choice.
     in property <ThemeChoice> theme-choice;
 
+    // Currently active language choice.
+    in property <LanguageChoice> language-choice;
+
     // Emitted when the user picks a theme.
     callback theme-selected(choice: ThemeChoice);
+    // Emitted when the user picks a language.
+    callback language-selected(choice: LanguageChoice);
     // Emitted when the user asks to close the dialog.
     callback close();
 
     // Theme choices in segment order.
     private property <[ThemeChoice]> theme-choices: [ThemeChoice.system, ThemeChoice.light, ThemeChoice.dark];
+    // Language choices in segment order.
+    private property <[LanguageChoice]> language-choices: [LanguageChoice.english-us, LanguageChoice.hebrew];
 
     // Presentation progress: 0 = dismissed, 1 = fully presented.
     private property <float> appear: root.open ? 1 : 0;
@@ -104,12 +180,13 @@ export component SettingsDialog inherits Rectangle {
                     padding: Theme.spacing-large - 4px;
                     spacing: Theme.spacing-medium + 4px;
 
-                    HorizontalLayout {
+                    DirectionalRow {
                         spacing: Theme.spacing-small;
 
                         Text {
                             horizontal-stretch: 1;
                             text: @tr("Settings");
+                            horizontal-alignment: Locale.text-start;
                             font-size: Theme.font-size-heading;
                             font-weight: 600;
                             color: Theme.fg;
@@ -124,58 +201,44 @@ export component SettingsDialog inherits Rectangle {
                         }
                     }
 
-                    VerticalLayout {
-                        spacing: Theme.spacing-small + 2px;
+                    SettingsSection {
+                        title: @tr("APPEARANCE");
 
-                        Text {
-                            text: @tr("APPEARANCE");
-                            font-size: Theme.font-size-overline;
-                            font-weight: 600;
-                            letter-spacing: 0.6px;
-                            color: Theme.fg3;
-                        }
+                        SettingRow {
+                            title: @tr("Theme");
+                            caption: @tr("System follows your OS appearance.");
 
-                        Rectangle {
-                            height: 1px;
-                            background: Theme.line;
-                        }
-
-                        HorizontalLayout {
-                            spacing: Theme.spacing-medium;
-
-                            VerticalLayout {
-                                horizontal-stretch: 1;
-                                alignment: center;
-                                spacing: 2px;
-
-                                Text {
-                                    text: @tr("Theme");
-                                    font-size: Theme.font-size-control;
-                                    color: Theme.fg;
-                                }
-
-                                Text {
-                                    text: @tr("System follows your OS appearance.");
-                                    font-size: Theme.font-size-caption;
-                                    color: Theme.fg3;
-                                    wrap: word-wrap;
-                                }
+                            SegmentedControl {
+                                label: @tr("Theme");
+                                items: [
+                                    { label: @tr("System"), description: @tr("Follow the OS light or dark appearance") },
+                                    { label: @tr("Light"), description: @tr("Always use the light theme") },
+                                    { label: @tr("Dark"), description: @tr("Always use the dark theme") },
+                                ];
+                                selected-index: root.theme-choice == ThemeChoice.system ? 0
+                                    : root.theme-choice == ThemeChoice.light ? 1 : 2;
+                                selected(index) => { root.theme-selected(root.theme-choices[index]); }
                             }
+                        }
+                    }
 
-                            VerticalLayout {
-                                alignment: center;
+                    SettingsSection {
+                        title: @tr("LANGUAGE");
 
-                                SegmentedControl {
-                                    label: @tr("Theme");
-                                    items: [
-                                        { label: @tr("System"), description: @tr("Follow the OS light or dark appearance") },
-                                        { label: @tr("Light"), description: @tr("Always use the light theme") },
-                                        { label: @tr("Dark"), description: @tr("Always use the dark theme") },
-                                    ];
-                                    selected-index: root.theme-choice == ThemeChoice.system ? 0
-                                        : root.theme-choice == ThemeChoice.light ? 1 : 2;
-                                    selected(index) => { root.theme-selected(root.theme-choices[index]); }
-                                }
+                        SettingRow {
+                            title: @tr("Language");
+                            caption: @tr("Language of the application interface.");
+
+                            SegmentedControl {
+                                label: @tr("Language");
+                                // Each language is named in itself, so it stays
+                                // recognizable whatever language is active.
+                                items: [
+                                    { label: "English (US)", description: "English (United States)" },
+                                    { label: "עברית", description: "עברית (Hebrew)" },
+                                ];
+                                selected-index: root.language-choice == LanguageChoice.english-us ? 0 : 1;
+                                selected(index) => { root.language-selected(root.language-choices[index]); }
                             }
                         }
                     }

@@ -12,6 +12,16 @@ pub enum ThemeChoice {
     Dark,
 }
 
+/// Interface language choice offered in the settings dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LanguageChoice {
+    /// English (United States).
+    #[default]
+    EnglishUs,
+    /// Hebrew (right to left).
+    Hebrew,
+}
+
 /// What the settings dialog should display. Presentation state only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SettingsViewModel {
@@ -19,4 +29,6 @@ pub struct SettingsViewModel {
     pub open: bool,
     /// Selected color theme.
     pub theme: ThemeChoice,
+    /// Selected interface language.
+    pub language: LanguageChoice,
 }

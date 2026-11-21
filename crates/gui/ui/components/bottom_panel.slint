@@ -2,6 +2,8 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { TerminalData, TerminalLineKind } from "../models.slint";
 import { IconButton } from "icon_button.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Tab in the bottom panel's tab strip.
 component PanelTab inherits Rectangle {
@@ -10,20 +12,22 @@ component PanelTab inherits Rectangle {
     in property <bool> has-icon;
     in property <bool> active;
 
-    height: 24px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 24px;
+    max-height: 24px;
     border-radius: Theme.radius-small;
     background: root.active ? Theme.hover : transparent;
     accessible-role: tab;
     accessible-label: root.label;
     accessible-item-selected: root.active;
 
-    HorizontalLayout {
-        padding-left: 10px;
-        padding-right: 10px;
+    DirectionalRow {
+        padding-start: 10px;
+        padding-end: 10px;
         spacing: 6px;
 
         if root.has-icon: Image {
-            y: (parent.height - self.height) / 2;
+            cross-axis-self-alignment: center;
             width: 15px;
             height: 15px;
             source: root.icon;
@@ -31,6 +35,7 @@ component PanelTab inherits Rectangle {
             accessible-role: none;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.label;
             font-size: Theme.font-size-small;
             color: root.active ? Theme.fg : Theme.fg3;
@@ -96,25 +101,25 @@ export component BottomPanel inherits Rectangle {
         Rectangle {
             height: 32px;
 
-            HorizontalLayout {
-                padding-left: 8px;
-                padding-right: 8px;
+            DirectionalRow {
+                padding-start: 8px;
+                padding-end: 8px;
                 spacing: 2px;
                 alignment: start;
 
                 PanelTab {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     label: root.terminal.shell + " — " + root.terminal.repo-name;
                     icon: @image-url("../resources/icons/terminal.svg");
                     has-icon: true;
                     active: true;
                 }
                 PanelTab {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     label: @tr("Git output");
                 }
                 IconButton {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 26px;
                     height: 24px;
                     icon: @image-url("../resources/icons/add.svg");
@@ -126,7 +131,7 @@ export component BottomPanel inherits Rectangle {
                     horizontal-stretch: 1;
                 }
                 IconButton {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 24px;
                     height: 24px;
                     icon: @image-url("../resources/icons/block.svg");
@@ -135,7 +140,7 @@ export component BottomPanel inherits Rectangle {
                     icon-color: Theme.fg3;
                 }
                 IconButton {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 24px;
                     height: 24px;
                     icon: @image-url("../resources/icons/close.svg");
@@ -164,6 +169,7 @@ export component BottomPanel inherits Rectangle {
                 padding-left: 14px;
                 padding-right: 14px;
 
+                // Terminal output is never mirrored: it reads left to right.
                 for line in root.terminal.lines: HorizontalLayout {
                     spacing: 8px;
 

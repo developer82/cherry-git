@@ -1,4 +1,6 @@
 import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Look of a `PillButton`.
 export enum PillVariant {
@@ -23,7 +25,9 @@ export component PillButton inherits Rectangle {
     private property <color> foreground: root.variant == PillVariant.solid ? Theme.on-acc
         : root.variant == PillVariant.soft ? Theme.acc-text : Theme.fg;
 
-    height: 26px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 26px;
+    max-height: 26px;
     border-radius: Theme.radius-medium;
     border-width: root.variant == PillVariant.solid ? 0px : 1px;
     border-color: root.variant == PillVariant.soft ? Theme.acc-line : Theme.line2;
@@ -35,10 +39,10 @@ export component PillButton inherits Rectangle {
     accessible-label: root.label;
     accessible-action-default => { root.clicked(); }
 
-    HorizontalLayout {
+    DirectionalRow {
         cross-axis-alignment: center;
-        padding-left: 9px;
-        padding-right: 9px;
+        padding-start: 9px;
+        padding-end: 9px;
         spacing: 5px;
 
         if root.has-icon: Image {
@@ -49,6 +53,7 @@ export component PillButton inherits Rectangle {
             accessible-role: none;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.label;
             font-size: Theme.font-size-small;
             font-weight: root.variant == PillVariant.solid ? 600 : 400;

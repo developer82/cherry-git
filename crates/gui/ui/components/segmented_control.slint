@@ -1,4 +1,6 @@
 import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
 
 // One option of a `SegmentedControl`.
 export struct SegmentItem {
@@ -11,7 +13,9 @@ export struct SegmentItem {
     description: string,
 }
 
-// Row of mutually exclusive options. Left/Right arrow keys move the selection.
+// Row of mutually exclusive options, in reading order (mirrored in
+// right-to-left languages). Left/Right arrow keys move the selection
+// towards that side.
 export component SegmentedControl inherits Rectangle {
     in property <[SegmentItem]> items;
     // Index of the selected item.
@@ -32,18 +36,19 @@ export component SegmentedControl inherits Rectangle {
 
     focus := FocusScope {
         key-pressed(event) => {
-            if event.text == Key.LeftArrow && root.selected-index > 0 {
+            // Previous/next in reading order.
+            if (event.text == (Locale.rtl ? Key.RightArrow : Key.LeftArrow)) && root.selected-index > 0 {
                 root.selected(root.selected-index - 1);
                 return accept;
             }
-            if event.text == Key.RightArrow && root.selected-index < root.items.length - 1 {
+            if (event.text == (Locale.rtl ? Key.LeftArrow : Key.RightArrow)) && root.selected-index < root.items.length - 1 {
                 root.selected(root.selected-index + 1);
                 return accept;
             }
             reject
         }
 
-        HorizontalLayout {
+        DirectionalRow {
             padding: 2px;
             spacing: 2px;
 
@@ -64,12 +69,13 @@ export component SegmentedControl inherits Rectangle {
                 accessible-item-selectable: true;
                 accessible-action-default => { root.selected(index); }
 
-                HorizontalLayout {
-                    padding-left: 8px;
-                    padding-right: 8px;
+                DirectionalRow {
+                    padding-start: 8px;
+                    padding-end: 8px;
                     spacing: 5px;
 
                     if item.key != "": Text {
+                        horizontal-alignment: Locale.text-start;
                         text: item.key;
                         font-size: 11.5px;
                         font-weight: 500;
@@ -79,6 +85,7 @@ export component SegmentedControl inherits Rectangle {
                     }
 
                     Text {
+                        horizontal-alignment: Locale.text-start;
                         text: item.label;
                         font-size: 11.5px;
                         color: is-selected ? Theme.fg : Theme.fg3;

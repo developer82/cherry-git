@@ -4,6 +4,8 @@ import { LayoutMode } from "../title_bar.slint";
 import { CommitDetails } from "commit_details.slint";
 import { AgentPanel } from "agent_panel.slint";
 import { Splitter } from "../splitter.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { Locale } from "../../themes/locale.slint";
 
 // Tab in the inspector's Commit / Agent tab strip.
 component InspectorTab inherits Rectangle {
@@ -13,19 +15,21 @@ component InspectorTab inherits Rectangle {
 
     callback clicked();
 
-    height: 37px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 37px;
+    max-height: 37px;
     accessible-role: tab;
     accessible-label: root.label;
     accessible-item-selected: root.active;
     accessible-action-default => { root.clicked(); }
 
-    HorizontalLayout {
-        padding-left: 12px;
-        padding-right: 12px;
+    DirectionalRow {
+        padding-start: 12px;
+        padding-end: 12px;
         spacing: 6px;
 
         Image {
-            y: (parent.height - self.height) / 2;
+            cross-axis-self-alignment: center;
             width: 16px;
             height: 16px;
             source: root.icon;
@@ -33,6 +37,7 @@ component InspectorTab inherits Rectangle {
             accessible-role: none;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.label;
             font-size: Theme.font-size-input;
             font-weight: 500;
@@ -108,19 +113,21 @@ export component Inspector inherits Rectangle {
         y: 0px;
         width: 100%;
         height: 100%;
-        padding-left: 1px;
+        // Clear of the border next to the main content.
+        padding-left: Locale.rtl ? 0px : 1px;
+        padding-right: Locale.rtl ? 1px : 0px;
 
         if root.tabs: Rectangle {
             height: Theme.pane-header-height;
 
-            HorizontalLayout {
-                padding-left: 10px;
-                padding-right: 10px;
+            DirectionalRow {
+                padding-start: 10px;
+                padding-end: 10px;
                 spacing: 2px;
                 alignment: start;
 
                 InspectorTab {
-                    y: parent.height - self.height;
+                    cross-axis-self-alignment: end;
                     label: @tr("Commit");
                     icon: @image-url("../../resources/icons/commit.svg");
                     active: !root.agent-open;
@@ -131,7 +138,7 @@ export component Inspector inherits Rectangle {
                     }
                 }
                 InspectorTab {
-                    y: parent.height - self.height;
+                    cross-axis-self-alignment: end;
                     label: @tr("Agent");
                     icon: @image-url("../../resources/icons/auto_awesome.svg");
                     active: root.agent-open;
@@ -189,9 +196,9 @@ export component Inspector inherits Rectangle {
         reset => { root.agent-ratio = Theme.stacked-agent-ratio; }
     }
 
-    // Left border.
+    // Border next to the main content (left, or right when mirrored).
     Rectangle {
-        x: 0px;
+        x: Locale.rtl ? parent.width - self.width : 0px;
         width: 1px;
         background: Theme.line;
     }

@@ -1,5 +1,7 @@
 import { Theme } from "../themes/theme.slint";
 import { RefBadgeData, RefKind } from "../models.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Reference badge next to a commit message: icon plus name. The icon tells
 // the kind (check = checked out, branch, cloud = remote, tag), not only color.
@@ -10,20 +12,22 @@ export component RefBadge inherits Rectangle {
     private property <color> tone: root.badge.kind == RefKind.tag ? Theme.amber
         : root.badge.kind == RefKind.remote ? Theme.fg3 : root.lane-color;
 
-    height: 19px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 19px;
+    max-height: 19px;
     border-radius: 4px;
     border-width: 1px;
     border-color: root.badge.kind == RefKind.remote ? Theme.line2 : root.tone.with-alpha(0.38);
     background: root.badge.kind == RefKind.remote ? transparent : root.tone.with-alpha(0.15);
     accessible-role: none;
 
-    HorizontalLayout {
-        padding-left: 6px;
-        padding-right: 6px;
+    DirectionalRow {
+        padding-start: 6px;
+        padding-end: 6px;
         spacing: 3px;
 
         Image {
-            y: (parent.height - self.height) / 2;
+            cross-axis-self-alignment: center;
             width: 13px;
             height: 13px;
             source: root.badge.kind == RefKind.head ? @image-url("../resources/icons/check.svg")
@@ -33,6 +37,7 @@ export component RefBadge inherits Rectangle {
             colorize: root.tone;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.badge.name;
             font-size: Theme.font-size-caption;
             font-weight: 500;

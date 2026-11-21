@@ -12,8 +12,11 @@ export component IconButton inherits Rectangle {
 
     callback clicked();
 
-    width: 28px;
-    height: 26px;
+    // Fixed size as constraints (also honored by flexbox rows).
+    min-width: 28px;
+    max-width: 28px;
+    min-height: 26px;
+    max-height: 26px;
     border-radius: Theme.radius-medium;
     background: touch.has-hover || focus.has-focus ? Theme.hover : transparent;
 

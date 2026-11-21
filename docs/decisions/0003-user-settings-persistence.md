@@ -66,4 +66,6 @@ cross-platform, and must not block the UI thread.
   (dev only).
 - Adding a setting = a field on `UserSettings`, a key in the TOML DTO with a
   `serde(default)`, and the GUI wiring to read/save it.
+- The `language` key (`en-US` | `he`, see ADR 0005) was added this way
+  without bumping `version`: it is optional, so older files still load.
 - Save failures are not yet surfaced in the UI (log only).

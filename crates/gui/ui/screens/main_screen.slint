@@ -1,4 +1,5 @@
 import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
 import { SidebarData, CommitRowData, CommitDetailData, TerminalData, AgentData } from "../models.slint";
 import { LayoutMode } from "../components/title_bar.slint";
 import { Sidebar } from "../components/sidebar/sidebar.slint";
@@ -105,46 +106,50 @@ export component MainScreen inherits Rectangle {
 
     background: Theme.bg;
 
-    // Positioned explicitly so the screen's size does not come from its
-    // content: the pane widths depend on the screen width.
-    HorizontalLayout {
-        x: 0px;
+    // Panes are positioned explicitly so the screen's size does not come
+    // from its content: the pane widths depend on the screen width. Mirrored
+    // in right-to-left languages (sidebar on the right, inspector on the left).
+    Sidebar {
+        x: Locale.rtl ? root.width - self.width : 0px;
         y: 0px;
-        width: 100%;
-        height: 100%;
+        width: root.sidebar-width;
+        height: root.height;
+        data: root.sidebar;
+        open-settings => { root.open-settings(); }
+    }
 
-        Sidebar {
-            width: root.sidebar-width;
-            data: root.sidebar;
-            open-settings => { root.open-settings(); }
-        }
+    content := MainContent {
+        x: Locale.rtl ? root.inspector-width : root.sidebar-width;
+        y: 0px;
+        width: max(0px, root.width - root.sidebar-width - root.inspector-width);
+        height: root.height;
+        commits: root.commits;
+        terminal: root.terminal;
+        terminal-open: root.terminal-open;
+        close-bottom-panel => { root.toggle-terminal(); }
+    }
 
-        content := MainContent {
-            horizontal-stretch: 1;
-            min-width: 0px;
-            commits: root.commits;
-            terminal: root.terminal;
-            terminal-open: root.terminal-open;
-            close-bottom-panel => { root.toggle-terminal(); }
-        }
-
-        Inspector {
-            width: root.inspector-width;
-            layout-mode: root.layout-mode;
-            agent-open: root.agent-open;
-            detail: root.commit-detail;
-            agent: root.agent;
-            toggle-agent => { root.toggle-agent(); }
-        }
+    Inspector {
+        x: Locale.rtl ? 0px : root.width - self.width;
+        y: 0px;
+        width: root.inspector-width;
+        height: root.height;
+        layout-mode: root.layout-mode;
+        agent-open: root.agent-open;
+        detail: root.commit-detail;
+        agent: root.agent;
+        toggle-agent => { root.toggle-agent(); }
     }
 
     Splitter {
         label: @tr("Resize sidebar");
-        x: root.sidebar-width - self.width / 2;
+        x: Locale.rtl ? root.width - root.sidebar-width - self.width / 2 : root.sidebar-width - self.width / 2;
         width: Theme.splitter-hit-size;
         size: root.sidebar-width;
         minimum: Theme.sidebar-width-min;
         maximum: root.sidebar-width-max;
+        // The sidebar is right of the divider in right-to-left languages.
+        reversed: Locale.rtl;
         resize(size) => {
             root.sidebar-user-width = size;
             root.sidebar-resized = true;
@@ -154,12 +159,13 @@ export component MainScreen inherits Rectangle {
 
     Splitter {
         label: @tr("Resize inspector");
-        x: root.width - root.inspector-width - self.width / 2;
+        x: Locale.rtl ? root.inspector-width - self.width / 2 : root.width - root.inspector-width - self.width / 2;
         width: Theme.splitter-hit-size;
         size: root.inspector-width;
         minimum: Theme.inspector-width-min;
         maximum: root.inspector-width-max;
-        reversed: true;
+        // The inspector is right of the divider unless mirrored.
+        reversed: !Locale.rtl;
         resize(size) => {
             root.inspector-user-width = size;
             root.inspector-resized = true;
@@ -175,7 +181,8 @@ export component MainScreen inherits Rectangle {
         width: min(Theme.floating-agent-width, content.width - 2 * self.margin);
         height: min(Theme.floating-agent-max-height,
             content.height - root.bottom-panel-space - 2 * self.margin);
-        x: content.x + content.width - self.width - self.margin;
+        // Bottom corner at the reading end (right, or left when mirrored).
+        x: Locale.rtl ? content.x + self.margin : content.x + content.width - self.width - self.margin;
         y: content.y + content.height - root.bottom-panel-space - self.margin - self.height;
         border-radius: 12px;
         background: Theme.bg1;

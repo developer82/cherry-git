@@ -1,0 +1,23 @@
+import { Locale } from "../themes/locale.slint";
+
+// Drop-in replacement for `HorizontalLayout` that follows the interface
+// direction: children are placed left to right, or right to left when
+// `Locale.rtl` is set (first child at the right edge).
+//
+// Defaults match `HorizontalLayout`: no wrapping and stretched children
+// (weighted by `horizontal-stretch`). Main-axis `alignment` is relative to
+// the reading direction (`start` is the right edge when mirrored).
+//
+// Use `padding-start` / `padding-end` (reading-relative) instead of
+// `padding-left` / `padding-right` for asymmetric horizontal padding.
+export component DirectionalRow inherits FlexboxLayout {
+    // Padding at the reading start / end edge. Default to `padding`.
+    in property <length> padding-start: root.padding;
+    in property <length> padding-end: root.padding;
+
+    flex-direction: Locale.rtl ? FlexboxLayoutDirection.row-reverse : FlexboxLayoutDirection.row;
+    flex-wrap: FlexboxLayoutWrap.no-wrap;
+    alignment: LayoutAlignment.stretch;
+    padding-left: Locale.rtl ? root.padding-end : root.padding-start;
+    padding-right: Locale.rtl ? root.padding-start : root.padding-end;
+}

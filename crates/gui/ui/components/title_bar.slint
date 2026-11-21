@@ -1,8 +1,10 @@
 import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
 import { TrafficLights } from "traffic_lights.slint";
 import { MenuLabel } from "menu_label.slint";
 import { IconButton } from "icon_button.slint";
 import { SegmentedControl, SegmentItem } from "segmented_control.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Inspector layouts selectable from the title bar. Presentation state only.
 export enum LayoutMode { tabs, stacked, floating }
@@ -10,6 +12,10 @@ export enum LayoutMode { tabs, stacked, floating }
 // Custom window chrome for the frameless main window: window controls, menu
 // labels, the window title, the layout switcher, and the theme toggle.
 // Dragging empty space moves the window; double-clicking it toggles maximize.
+//
+// In right-to-left languages everything after the window controls is
+// mirrored (menus at the right edge, layout switcher next to the window
+// controls); the window controls keep their OS position.
 export component TitleBar inherits Rectangle {
     // Name of the open repository, shown after the application name.
     in property <string> repo-name;
@@ -45,6 +51,8 @@ export component TitleBar inherits Rectangle {
             }
         }
 
+        // Not mirrored: the window controls keep their OS position; the row
+        // after them is mirrored instead.
         HorizontalLayout {
             padding-left: 14px;
             padding-right: 12px;
@@ -58,86 +66,96 @@ export component TitleBar inherits Rectangle {
                 toggle-maximize => { root.toggle-maximize(); }
             }
 
-            VerticalLayout {
-                alignment: center;
-
-                HorizontalLayout {
-                    padding-left: 6px;
-                    spacing: 2px;
-
-                    MenuLabel { text: @tr("File"); }
-                    MenuLabel { text: @tr("Edit"); }
-                    MenuLabel { text: @tr("View"); }
-                    MenuLabel { text: @tr("Repository"); }
-                    MenuLabel { text: @tr("Branch"); }
-                    MenuLabel { text: @tr("Help"); }
-                }
-            }
-
-            HorizontalLayout {
+            // Everything after the window controls follows the reading direction.
+            DirectionalRow {
                 horizontal-stretch: 1;
-                alignment: center;
-                spacing: 6px;
-
-                Text {
-                    text: @tr("Cherry Git");
-                    font-size: Theme.font-size-small;
-                    font-weight: 600;
-                    color: Theme.fg;
-                    vertical-alignment: center;
-                }
-
-                Text {
-                    text: "—";
-                    font-size: Theme.font-size-small;
-                    color: Theme.fg4;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-
-                Text {
-                    text: root.repo-name;
-                    font-size: Theme.font-size-small;
-                    color: Theme.fg3;
-                    vertical-alignment: center;
-                }
-            }
-
-            HorizontalLayout {
-                spacing: 6px;
-                alignment: end;
-
-                Text {
-                    text: @tr("Layout");
-                    font-size: Theme.font-size-caption;
-                    color: Theme.fg3;
-                    vertical-alignment: center;
-                }
+                spacing: 14px;
 
                 VerticalLayout {
                     alignment: center;
 
-                    SegmentedControl {
-                        label: @tr("Inspector layout");
-                        items: [
-                            { key: "A", label: @tr("Tabs"), description: @tr("Inspector with Commit / Agent tabs") },
-                            { key: "B", label: @tr("Stacked"), description: @tr("Commit details above, agent below") },
-                            { key: "C", label: @tr("Floating"), description: @tr("Agent floats over the history") },
-                        ];
-                        selected-index: root.layout-mode == LayoutMode.tabs ? 0
-                            : root.layout-mode == LayoutMode.stacked ? 1 : 2;
-                        selected(index) => { root.select-layout(root.segment-modes[index]); }
+                    DirectionalRow {
+                        padding-start: 6px;
+                        spacing: 2px;
+
+                        MenuLabel { text: @tr("File"); }
+                        MenuLabel { text: @tr("Edit"); }
+                        MenuLabel { text: @tr("View"); }
+                        MenuLabel { text: @tr("Repository"); }
+                        MenuLabel { text: @tr("Branch"); }
+                        MenuLabel { text: @tr("Help"); }
                     }
                 }
 
-                VerticalLayout {
+                DirectionalRow {
+                    horizontal-stretch: 1;
                     alignment: center;
+                    spacing: 6px;
 
-                    IconButton {
-                        icon: root.dark ? @image-url("../resources/icons/light_mode.svg")
-                            : @image-url("../resources/icons/dark_mode.svg");
-                        label: @tr("Toggle theme");
-                        clicked => { root.toggle-theme(); }
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: @tr("Cherry Git");
+                        font-size: Theme.font-size-small;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        vertical-alignment: center;
+                    }
+
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: "—";
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg4;
+                        vertical-alignment: center;
+                        accessible-role: none;
+                    }
+
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: root.repo-name;
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg3;
+                        vertical-alignment: center;
+                    }
+                }
+
+                DirectionalRow {
+                    spacing: 6px;
+                    alignment: end;
+
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: @tr("Layout");
+                        font-size: Theme.font-size-caption;
+                        color: Theme.fg3;
+                        vertical-alignment: center;
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        SegmentedControl {
+                            label: @tr("Inspector layout");
+                            items: [
+                                { key: "A", label: @tr("Tabs"), description: @tr("Inspector with Commit / Agent tabs") },
+                                { key: "B", label: @tr("Stacked"), description: @tr("Commit details above, agent below") },
+                                { key: "C", label: @tr("Floating"), description: @tr("Agent floats over the history") },
+                            ];
+                            selected-index: root.layout-mode == LayoutMode.tabs ? 0
+                                : root.layout-mode == LayoutMode.stacked ? 1 : 2;
+                            selected(index) => { root.select-layout(root.segment-modes[index]); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        IconButton {
+                            icon: root.dark ? @image-url("../resources/icons/light_mode.svg")
+                                : @image-url("../resources/icons/dark_mode.svg");
+                            label: @tr("Toggle theme");
+                            clicked => { root.toggle-theme(); }
+                        }
                     }
                 }
             }

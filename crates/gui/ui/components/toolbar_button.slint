@@ -1,4 +1,6 @@
 import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Toolbar button: monochrome icon, optional text label, optional count badge.
 //
@@ -28,7 +30,9 @@ export component ToolbarButton inherits Rectangle {
     // Toggle buttons have a 1px border inside the 10px padding.
     private property <length> side-padding: root.toggle ? 11px : 8px;
 
-    height: Theme.toolbar-control-height;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: Theme.toolbar-control-height;
+    max-height: Theme.toolbar-control-height;
     border-radius: Theme.radius-medium;
     border-width: root.toggle ? 1px : 0px;
     border-color: root.on ? Theme.acc-line : Theme.line2;
@@ -41,10 +45,10 @@ export component ToolbarButton inherits Rectangle {
     accessible-action-default => { root.clicked(); }
 
     // Children are centered vertically at their preferred height.
-    HorizontalLayout {
+    DirectionalRow {
         cross-axis-alignment: center;
-        padding-left: root.side-padding;
-        padding-right: root.side-padding;
+        padding-start: root.side-padding;
+        padding-end: root.side-padding;
         spacing: Theme.spacing-small;
 
         Image {
@@ -56,6 +60,7 @@ export component ToolbarButton inherits Rectangle {
         }
 
         if root.show-label: Text {
+            horizontal-alignment: Locale.text-start;
             text: root.label;
             font-size: Theme.font-size-control;
             color: root.foreground;
@@ -68,12 +73,13 @@ export component ToolbarButton inherits Rectangle {
             border-radius: 4px;
             background: Theme.acc-soft;
 
-            HorizontalLayout {
+            DirectionalRow {
                 cross-axis-alignment: center;
-                padding-left: 5px;
-                padding-right: 5px;
+                padding-start: 5px;
+                padding-end: 5px;
 
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: root.badge;
                     font-family: Theme.font-family-mono;
                     font-size: Theme.font-size-caption;

@@ -60,6 +60,30 @@ cargo llvm-cov --workspace --all-features --all-targets --fail-under-lines 80
 None configured. Slint-generated code is built into `target/` and is ignored
 by `cargo-llvm-cov` by default.
 
+## Translations
+
+UI strings are written in English (US) with `@tr(...)` in the `.slint`
+files. Translations are gettext catalogs bundled into the binary at build
+time (`crates/gui/translations/<lang>/LC_MESSAGES/cherry-git-gui.po`); see
+`docs/decisions/0005-localization-and-rtl.md`.
+
+After adding or changing a `@tr` string:
+
+```bash
+cargo install slint-tr-extractor --version 1.19.0 --locked   # once; match the Slint version
+cd crates/gui
+slint-tr-extractor $(find ui -name '*.slint' | sort) \
+    --package-name cherry-git-gui --package-version 0.1.0 -o translations/cherry-git-gui.pot
+msgmerge --update --backup=none \
+    translations/he/LC_MESSAGES/cherry-git-gui.po translations/cherry-git-gui.pot
+```
+
+Then translate the new or fuzzy entries in the Hebrew `.po` (remove the
+`fuzzy` flags). The extractor writes `Plural-Forms: nplurals=1` into the
+template; the Hebrew catalog keeps its own `nplurals=2; plural=(n != 1);`.
+The test `hebrew_translates_every_template_string` fails while any template
+string is missing or empty in the Hebrew catalog.
+
 ## Packaging
 
 Not yet set up. Follow-up: release workflow, macOS bundle/signing/notarization,

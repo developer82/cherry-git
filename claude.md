@@ -354,6 +354,29 @@ the application (layout, look and feel, styling).
 -   The mock is large; read it in portions or search it rather than
     loading it whole.
 
+### Localization and right-to-left layout
+
+The UI supports English (US, default and source language) and Hebrew
+(right to left). See `docs/decisions/0005-localization-and-rtl.md`.
+
+-   Write every user-facing string in `.slint` files with `@tr(...)`, and
+    add its Hebrew translation to
+    `crates/gui/translations/he/LC_MESSAGES/cherry-git-gui.po` in the same
+    change (workflow in `README.md`). A test fails on untranslated strings.
+-   Lay out rows with `DirectionalRow`
+    (`ui/components/directional_row.slint`) instead of `HorizontalLayout`,
+    and use its `padding-start`/`padding-end` for asymmetric padding.
+    Keep `HorizontalLayout` only for content that must stay left to right
+    (window controls, code, diffs, terminal output, paths), with a comment.
+-   `DirectionalRow` is a `FlexboxLayout`: it sizes children from their
+    layout constraints, not from a component's own `height:`/`width:`.
+    Give fixed-size components `min-*`/`max-*` sizes, and children use
+    `cross-axis-self-alignment` instead of setting `y`.
+-   Make absolute `x` positions, one-sided borders and paddings, stretched
+    text alignment (`Locale.text-start`), and directional icons depend on
+    `Locale.rtl`.
+-   Check new UI in both languages.
+
 ### Slint version discipline
 
 Slint APIs and compiler integration can evolve. Use the version pinned

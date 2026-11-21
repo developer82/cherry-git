@@ -216,10 +216,57 @@ scaling. Reopening while it fades out brings it straight back.
   **System** follows the OS light/dark appearance, including later changes;
   Light and Dark stay fixed. The title-bar theme toggle and this setting stay
   in sync: toggling in the title bar selects Light or Dark here.
+- **Language → Language** — **English (US)** (the default) or **עברית**
+  (Hebrew). Each language is named in itself, so you can find your way back
+  whatever language is active. The change applies immediately, without a
+  restart, and is saved. See [Languages](#languages).
 
 Close the dialog with the close (×) button, the Escape key, or a click on the
 dimmed area outside the card. Changes are applied as you make them, so there
 is no separate Save or Cancel.
+
+## Languages
+
+The interface is available in:
+
+| Language     | Direction     | Notes                         |
+| ------------ | ------------- | ----------------------------- |
+| English (US) | Left to right | Default; source of all texts  |
+| Hebrew       | Right to left | Full translation and mirroring |
+
+Switching the language (in [Settings](#settings)) updates every label,
+tooltip, and accessible name at once.
+
+In Hebrew the whole layout is mirrored, as is usual for right-to-left
+applications:
+
+- The sidebar moves to the right edge and the inspector to the left; the
+  floating agent card sits at the bottom-left of the history.
+- Rows read from right to left: menu labels, toolbar groups, status bar,
+  history columns (the commit graph is mirrored too, so lanes start at the
+  right), sidebar rows, tabs, and the controls in Settings.
+- Labels align to the right; collapsed sidebar sections show a chevron
+  pointing left.
+- Pane borders, the selected commit's accent edge, and splitter dragging are
+  mirrored (dragging a splitter towards the sidebar still makes it smaller).
+- Left/Right arrow keys in segmented controls (theme, language, inspector
+  layout) move to the previous/next option in reading order.
+
+Not mirrored, on purpose:
+
+- The window controls (close, minimize, maximize) stay where the operating
+  system puts them.
+- Code and machine text stay left to right: the diff, terminal output and
+  prompt, proposed git commands, and file paths.
+- Repository content (commit messages, branch names, author names, dates in
+  the placeholder data) is shown as is; it is not translated.
+
+Limitations:
+
+- Hebrew glyphs come from the operating system's fonts (font fallback); the
+  app does not bundle a Hebrew font.
+- Dates and numbers are not yet localized (the history currently shows
+  placeholder data).
 
 ## Saved settings
 
@@ -229,6 +276,8 @@ Preferences are remembered between sessions. Currently saved:
   Toggling the theme saves an explicit `dark`/`light` choice, which then
   stays fixed even if the OS color scheme changes. Choose **System** in
   [Settings](#settings) to follow the OS again.
+- **Language** — `en-US` (English, United States; the default) or `he`
+  (Hebrew).
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:
@@ -242,6 +291,7 @@ pauses while writing. They are stored in a small, human-readable file:
 ```toml
 version = 1
 theme = "dark"
+language = "he"
 ```
 
 Behavior and limitations:
@@ -249,8 +299,9 @@ Behavior and limitations:
 - Missing file → defaults. Delete the file to reset all settings.
 - Damaged or unreadable file → the app starts with defaults (a warning is
   logged) and replaces the file the next time a setting changes.
-- Unknown values (for example a theme name from a newer version) fall back
-  to their default.
+- Unknown values (for example a theme name or language from a newer version)
+  fall back to their default. Files saved before the language setting existed
+  load as English (US).
 - If a setting cannot be saved (for example, the disk is full or read-only),
   a warning is logged; the app keeps working with the new setting for the
   current session. No message is shown in the UI yet.

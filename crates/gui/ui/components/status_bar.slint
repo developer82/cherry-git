@@ -1,4 +1,6 @@
 import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Bottom status bar: checked-out branch, ahead/behind counts, working-tree
 // changes, keyboard hints, and the agent's availability.
@@ -35,13 +37,13 @@ export component StatusBar inherits Rectangle {
         background: Theme.line;
     }
 
-    HorizontalLayout {
+    DirectionalRow {
         // Content is centered in the area below the 1px top border, with a
         // 2px margin above the window's bottom edge.
         padding-top: 1px;
         padding-bottom: 2px;
-        padding-left: Theme.spacing-medium;
-        padding-right: Theme.spacing-medium;
+        padding-start: Theme.spacing-medium;
+        padding-end: Theme.spacing-medium;
         spacing: 16px;
 
         Rectangle {
@@ -49,12 +51,12 @@ export component StatusBar inherits Rectangle {
             accessible-role: text;
             accessible-label: @tr("Branch: {}", root.branch-name);
 
-            HorizontalLayout {
+            DirectionalRow {
                 alignment: start;
                 spacing: 5px;
 
                 Image {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     source: @image-url("../resources/icons/call_split.svg");
                     width: 14px;
                     height: 14px;
@@ -62,6 +64,7 @@ export component StatusBar inherits Rectangle {
                     accessible-role: none;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     max-width: 200px;
                     text: root.branch-name;
                     font-size: Theme.font-size-status;
@@ -74,6 +77,7 @@ export component StatusBar inherits Rectangle {
         }
 
         Text {
+            horizontal-alignment: Locale.text-start;
             text: "↑" + root.ahead + " ↓" + root.behind;
             font-family: Theme.font-family-mono;
             font-size: Theme.font-size-status;
@@ -83,6 +87,7 @@ export component StatusBar inherits Rectangle {
         }
 
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.changes-text;
             font-size: Theme.font-size-status;
             color: Theme.fg3;
@@ -100,7 +105,7 @@ export component StatusBar inherits Rectangle {
             font-size: Theme.font-size-status;
             color: Theme.fg3;
             vertical-alignment: center;
-            horizontal-alignment: right;
+            horizontal-alignment: Locale.text-end;
             overflow: elide;
             min-width: 0px;
             horizontal-stretch: 0;
@@ -111,17 +116,18 @@ export component StatusBar inherits Rectangle {
             accessible-role: text;
             accessible-label: root.agent-text;
 
-            HorizontalLayout {
+            DirectionalRow {
                 spacing: 5px;
 
                 Rectangle {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 6px;
                     height: 6px;
                     border-radius: 3px;
                     background: root.agent-ready ? Theme.green : Theme.fg4;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: root.agent-text;
                     font-size: Theme.font-size-status;
                     color: Theme.fg3;

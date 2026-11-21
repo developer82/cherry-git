@@ -3,6 +3,8 @@ import { Theme } from "../../themes/theme.slint";
 import { AgentData, ChatMessageData, ChatRole } from "../../models.slint";
 import { IconButton } from "../icon_button.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { Locale } from "../../themes/locale.slint";
 
 // Card listing the git commands the agent proposes, with an optional note
 // and the run button (or a "ran" confirmation).
@@ -22,13 +24,13 @@ component ProposedCommands inherits Rectangle {
         Rectangle {
             height: 30px;
 
-            HorizontalLayout {
-                padding-left: 11px;
-                padding-right: 11px;
+            DirectionalRow {
+                padding-start: 11px;
+                padding-end: 11px;
                 spacing: 6px;
 
                 Image {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 14px;
                     height: 14px;
                     source: @image-url("../../resources/icons/list_alt.svg");
@@ -36,6 +38,7 @@ component ProposedCommands inherits Rectangle {
                     accessible-role: none;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     horizontal-stretch: 1;
                     text: @tr("Proposed commands").to-uppercase();
                     font-size: Theme.font-size-caption;
@@ -60,6 +63,7 @@ component ProposedCommands inherits Rectangle {
             padding-right: 11px;
             spacing: 4px;
 
+            // Commands are code: always left to right, even when mirrored.
             for command[index] in root.message.commands: HorizontalLayout {
                 spacing: 8px;
 
@@ -80,9 +84,9 @@ component ProposedCommands inherits Rectangle {
             }
         }
 
-        if root.message.note != "": HorizontalLayout {
-            padding-left: 11px;
-            padding-right: 11px;
+        if root.message.note != "": DirectionalRow {
+            padding-start: 11px;
+            padding-end: 11px;
             padding-bottom: 8px;
             spacing: 6px;
 
@@ -94,6 +98,7 @@ component ProposedCommands inherits Rectangle {
                 accessible-role: none;
             }
             Text {
+                horizontal-alignment: Locale.text-start;
                 horizontal-stretch: 1;
                 text: root.message.note;
                 font-size: Theme.font-size-status;
@@ -107,16 +112,16 @@ component ProposedCommands inherits Rectangle {
             background: Theme.line;
         }
 
-        HorizontalLayout {
+        DirectionalRow {
             padding: 6px;
             alignment: end;
 
-            if root.message.ran: HorizontalLayout {
+            if root.message.ran: DirectionalRow {
                 spacing: 4px;
-                padding-right: 6px;
+                padding-end: 6px;
 
                 Image {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 15px;
                     height: 15px;
                     source: @image-url("../../resources/icons/check.svg");
@@ -124,6 +129,7 @@ component ProposedCommands inherits Rectangle {
                     accessible-role: none;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: @tr("Ran in terminal");
                     font-size: Theme.font-size-small;
                     color: Theme.green;
@@ -147,7 +153,7 @@ component ChatMessageView inherits VerticalLayout {
 
     spacing: 8px;
 
-    if root.message.role == ChatRole.user: HorizontalLayout {
+    if root.message.role == ChatRole.user: DirectionalRow {
         alignment: end;
 
         Rectangle {
@@ -164,6 +170,7 @@ component ChatMessageView inherits VerticalLayout {
                 padding-right: 11px;
 
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: root.message.text;
                     font-size: Theme.font-size-control;
                     color: Theme.fg;
@@ -178,6 +185,7 @@ component ChatMessageView inherits VerticalLayout {
         spacing: 8px;
 
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.message.text;
             font-size: Theme.font-size-control;
             color: Theme.fg;
@@ -194,7 +202,9 @@ component ChatMessageView inherits VerticalLayout {
 component QuickAction inherits Rectangle {
     in property <string> label;
 
-    height: 24px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 24px;
+    max-height: 24px;
     border-radius: 12px;
     border-width: 1px;
     border-color: Theme.line2;
@@ -202,11 +212,12 @@ component QuickAction inherits Rectangle {
     accessible-role: button;
     accessible-label: root.label;
 
-    HorizontalLayout {
-        padding-left: 9px;
-        padding-right: 9px;
+    DirectionalRow {
+        padding-start: 9px;
+        padding-end: 9px;
 
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.label;
             font-size: Theme.font-size-status;
             color: touch.has-hover ? Theme.fg : Theme.fg2;
@@ -240,13 +251,13 @@ export component AgentPanel inherits Rectangle {
         Rectangle {
             height: 42px;
 
-            HorizontalLayout {
-                padding-left: 14px;
-                padding-right: 10px;
+            DirectionalRow {
+                padding-start: 14px;
+                padding-end: 10px;
                 spacing: 8px;
 
                 Image {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 18px;
                     height: 18px;
                     source: @image-url("../../resources/icons/auto_awesome.svg");
@@ -254,6 +265,7 @@ export component AgentPanel inherits Rectangle {
                     accessible-role: none;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     text: @tr("Agent");
                     font-size: Theme.font-size-control;
                     font-weight: 600;
@@ -262,6 +274,7 @@ export component AgentPanel inherits Rectangle {
                     accessible-role: none;
                 }
                 Text {
+                    horizontal-alignment: Locale.text-start;
                     horizontal-stretch: 1;
                     text: @tr("asks before running commands");
                     font-size: Theme.font-size-caption;
@@ -270,7 +283,7 @@ export component AgentPanel inherits Rectangle {
                     overflow: elide;
                 }
                 IconButton {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 25px;
                     height: 25px;
                     icon: @image-url("../../resources/icons/edit_square.svg");
@@ -279,7 +292,7 @@ export component AgentPanel inherits Rectangle {
                     icon-color: Theme.fg3;
                 }
                 if root.closable: IconButton {
-                    y: (parent.height - self.height) / 2;
+                    cross-axis-self-alignment: center;
                     width: 25px;
                     height: 25px;
                     icon: @image-url("../../resources/icons/close.svg");
@@ -327,7 +340,7 @@ export component AgentPanel inherits Rectangle {
             spacing: 8px;
 
             // Two rows of chips, like the wrapped chips of the design.
-            HorizontalLayout {
+            DirectionalRow {
                 spacing: 6px;
                 alignment: start;
 
@@ -335,7 +348,7 @@ export component AgentPanel inherits Rectangle {
                 QuickAction { label: @tr("Review changes"); }
                 QuickAction { label: @tr("Resolve conflicts"); }
             }
-            HorizontalLayout {
+            DirectionalRow {
                 spacing: 6px;
                 alignment: start;
 
@@ -357,7 +370,7 @@ export component AgentPanel inherits Rectangle {
                     padding-right: 10px;
                     spacing: 6px;
 
-                    HorizontalLayout {
+                    DirectionalRow {
                         spacing: 6px;
                         alignment: start;
 
@@ -366,13 +379,13 @@ export component AgentPanel inherits Rectangle {
                             border-radius: 4px;
                             background: Theme.hover;
 
-                            HorizontalLayout {
-                                padding-left: 7px;
-                                padding-right: 7px;
+                            DirectionalRow {
+                                padding-start: 7px;
+                                padding-end: 7px;
                                 spacing: 4px;
 
                                 Image {
-                                    y: (parent.height - self.height) / 2;
+                                    cross-axis-self-alignment: center;
                                     width: 13px;
                                     height: 13px;
                                     source: @image-url("../../resources/icons/commit.svg");
@@ -380,6 +393,7 @@ export component AgentPanel inherits Rectangle {
                                     accessible-role: none;
                                 }
                                 Text {
+                                    horizontal-alignment: Locale.text-start;
                                     text: root.agent.context;
                                     font-family: Theme.font-family-mono;
                                     font-size: Theme.font-size-caption;
@@ -389,6 +403,7 @@ export component AgentPanel inherits Rectangle {
                             }
                         }
                         Text {
+                            horizontal-alignment: Locale.text-start;
                             text: @tr("in context");
                             font-size: Theme.font-size-caption;
                             color: Theme.fg3;
@@ -396,10 +411,11 @@ export component AgentPanel inherits Rectangle {
                         }
                     }
 
-                    HorizontalLayout {
+                    DirectionalRow {
                         spacing: 8px;
 
                         Text {
+                            horizontal-alignment: Locale.text-start;
                             horizontal-stretch: 1;
                             text: @tr("Ask, or describe a git operation…");
                             font-size: Theme.font-size-control;

@@ -1,8 +1,10 @@
 import { Theme } from "../../themes/theme.slint";
+import { DirectionalRow } from "../directional_row.slint";
 import {
     WorkspaceItemData, WorkspaceKind, SidebarItemData, SidebarItemKind, SidebarTint,
     SidebarSectionData, SidebarSectionKind,
 } from "../../models.slint";
+import { Locale } from "../../themes/locale.slint";
 
 // Workspace entry (Changes / History): icon, label, optional count.
 export component WorkspaceRow inherits Rectangle {
@@ -10,7 +12,9 @@ export component WorkspaceRow inherits Rectangle {
 
     private property <string> label: root.item.kind == WorkspaceKind.changes ? @tr("Changes") : @tr("History");
 
-    height: 30px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 30px;
+    max-height: 30px;
     border-radius: Theme.radius-medium;
     background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
     accessible-role: list-item;
@@ -18,13 +22,13 @@ export component WorkspaceRow inherits Rectangle {
     accessible-item-selectable: true;
     accessible-item-selected: root.item.selected;
 
-    HorizontalLayout {
-        padding-left: 8px;
-        padding-right: 8px;
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
         spacing: 9px;
 
         Image {
-            y: (parent.height - self.height) / 2;
+            cross-axis-self-alignment: center;
             width: 18px;
             height: 18px;
             source: root.item.kind == WorkspaceKind.changes
@@ -34,6 +38,7 @@ export component WorkspaceRow inherits Rectangle {
             accessible-role: none;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             horizontal-stretch: 1;
             text: root.label;
             font-size: Theme.font-size-control;
@@ -42,6 +47,7 @@ export component WorkspaceRow inherits Rectangle {
             accessible-role: none;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.item.count;
             font-family: Theme.font-family-mono;
             font-size: Theme.font-size-caption;
@@ -63,7 +69,9 @@ export component SidebarItemRow inherits Rectangle {
         : root.item.tint == SidebarTint.green ? Theme.green
         : root.item.tint == SidebarTint.amber ? Theme.amber : Theme.fg3;
 
-    height: 28px;
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: 28px;
+    max-height: 28px;
     border-radius: Theme.radius-medium;
     background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
     accessible-role: list-item;
@@ -71,13 +79,13 @@ export component SidebarItemRow inherits Rectangle {
     accessible-item-selectable: true;
     accessible-item-selected: root.item.selected;
 
-    HorizontalLayout {
-        padding-left: 24px;
-        padding-right: 8px;
+    DirectionalRow {
+        padding-start: 24px;
+        padding-end: 8px;
         spacing: 9px;
 
         Image {
-            y: (parent.height - self.height) / 2;
+            cross-axis-self-alignment: center;
             width: 15px;
             height: 15px;
             source: root.item.kind == SidebarItemKind.head ? @image-url("../../resources/icons/check.svg")
@@ -92,6 +100,7 @@ export component SidebarItemRow inherits Rectangle {
             accessible-role: none;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             horizontal-stretch: 1;
             min-width: 0px;
             text: root.item.label;
@@ -102,6 +111,7 @@ export component SidebarItemRow inherits Rectangle {
             accessible-role: none;
         }
         Text {
+            horizontal-alignment: Locale.text-start;
             text: root.item.meta;
             font-family: Theme.font-family-mono;
             font-size: 10.5px;
@@ -135,22 +145,25 @@ export component SidebarSectionView inherits VerticalLayout {
         accessible-expandable: true;
         accessible-expanded: root.section.expanded;
 
-        HorizontalLayout {
-            padding-left: 6px;
-            padding-right: 6px;
+        DirectionalRow {
+            padding-start: 6px;
+            padding-end: 6px;
             spacing: 4px;
 
             Image {
-                y: (parent.height - self.height) / 2;
+                cross-axis-self-alignment: center;
                 width: 16px;
                 height: 16px;
                 source: root.section.expanded
                     ? @image-url("../../resources/icons/expand_more.svg")
                     : @image-url("../../resources/icons/chevron_right.svg");
+                // A collapsed chevron points in the reading direction.
+                transform-rotation: root.section.expanded ? 0deg : Locale.icon-rotation;
                 colorize: header-touch.has-hover ? Theme.fg : Theme.fg3;
                 accessible-role: none;
             }
             Text {
+                horizontal-alignment: Locale.text-start;
                 horizontal-stretch: 1;
                 text: root.title.to-uppercase();
                 font-size: Theme.font-size-caption;
@@ -161,6 +174,7 @@ export component SidebarSectionView inherits VerticalLayout {
                 accessible-role: none;
             }
             Text {
+                horizontal-alignment: Locale.text-start;
                 text: root.section.items.length;
                 font-family: Theme.font-family-mono;
                 font-size: Theme.font-size-caption;

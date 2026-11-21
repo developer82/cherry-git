@@ -17,7 +17,7 @@ pub use history::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
     RefKind,
 };
-pub use settings::{SettingsViewModel, ThemeChoice};
+pub use settings::{LanguageChoice, SettingsViewModel, ThemeChoice};
 pub use sidebar::{
     SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind, SidebarTint,
     SidebarViewModel, WorkspaceItem, WorkspaceKind,

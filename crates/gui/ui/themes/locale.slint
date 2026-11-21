@@ -1,0 +1,25 @@
+// Layout direction of the user-interface language. Rust sets `rtl` when the
+// selected language is written right to left (Hebrew); components read it
+// to mirror their layout. Holds no logic.
+//
+// Mirroring conventions:
+// - Rows of controls use `DirectionalRow` (components/directional_row.slint)
+//   instead of `HorizontalLayout`.
+// - Absolute `x` positions, one-sided borders and paddings depend on
+//   `Locale.rtl` (e.g. `x: Locale.rtl ? parent.width - self.width : 0px`).
+// - Stretched texts align with `Locale.text-start`.
+// - Icons pointing in the reading direction (collapsed chevrons) are rotated
+//   by `Locale.icon-rotation`.
+// - Window controls, code, diffs, terminal output, hashes and paths are not
+//   mirrored: they keep their left-to-right reading order.
+export global Locale {
+    // Whether the interface is laid out right to left.
+    in property <bool> rtl;
+
+    // Horizontal alignment of text at the reading start edge.
+    out property <TextHorizontalAlignment> text-start: root.rtl ? TextHorizontalAlignment.right : TextHorizontalAlignment.left;
+    // Horizontal alignment of text at the reading end edge.
+    out property <TextHorizontalAlignment> text-end: root.rtl ? TextHorizontalAlignment.left : TextHorizontalAlignment.right;
+    // Extra rotation for icons that point in the reading direction.
+    out property <angle> icon-rotation: root.rtl ? 180deg : 0deg;
+}

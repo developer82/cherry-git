@@ -4,9 +4,12 @@ import { CommitRowData } from "../models.slint";
 import { CommitGraphCell } from "../components/commit_graph_cell.slint";
 import { RefBadge } from "../components/ref_badge.slint";
 import { Avatar } from "../components/avatar.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
+    horizontal-alignment: Locale.text-start;
     font-size: Theme.font-size-caption;
     font-weight: 500;
     letter-spacing: 0.66px;
@@ -32,19 +35,22 @@ component CommitRowView inherits Rectangle {
     accessible-item-selectable: true;
     accessible-item-selected: root.commit.selected;
 
-    // Selection edge.
+    // Selection edge, at the reading start.
     if root.commit.selected: Rectangle {
-        x: 0px;
+        x: Locale.rtl ? parent.width - self.width : 0px;
         width: 2px;
         background: Theme.acc;
     }
 
-    HorizontalLayout {
-        padding-left: Theme.spacing-medium;
-        padding-right: Theme.spacing-medium;
+    DirectionalRow {
+        padding-start: Theme.spacing-medium;
+        padding-end: Theme.spacing-medium;
 
         CommitGraphCell {
             width: Theme.history-graph-width;
+            // Mirrored in right-to-left languages, so lanes start at the
+            // reading start edge.
+            transform-scale-x: Locale.rtl ? -100% : 100%;
             strokes: root.commit.strokes;
             node-x: root.commit.node-x;
             node-lane: root.commit.node-lane;
@@ -52,17 +58,18 @@ component CommitRowView inherits Rectangle {
             selected: root.commit.selected;
         }
 
-        HorizontalLayout {
+        DirectionalRow {
             horizontal-stretch: 1;
             min-width: 0px;
-            padding-right: 8px;
+            padding-end: 8px;
             spacing: 6px;
 
             for badge in root.commit.refs: RefBadge {
-                y: (parent.height - self.height) / 2;
+                cross-axis-self-alignment: center;
                 badge: badge;
             }
             Text {
+                horizontal-alignment: Locale.text-start;
                 horizontal-stretch: 1;
                 min-width: 0px;
                 text: root.message;
@@ -75,16 +82,17 @@ component CommitRowView inherits Rectangle {
             }
         }
 
-        if root.show-author: HorizontalLayout {
+        if root.show-author: DirectionalRow {
             width: Theme.history-author-width;
             spacing: 8px;
 
             Avatar {
-                y: (parent.height - self.height) / 2;
+                cross-axis-self-alignment: center;
                 initials: root.commit.initials;
                 color-index: root.commit.avatar;
             }
             Text {
+                horizontal-alignment: Locale.text-start;
                 horizontal-stretch: 1;
                 text: root.commit.author;
                 font-size: Theme.font-size-control;
@@ -96,6 +104,7 @@ component CommitRowView inherits Rectangle {
         }
 
         if root.show-date: Text {
+            horizontal-alignment: Locale.text-start;
             width: Theme.history-date-width;
             text: root.commit.date;
             font-size: Theme.font-size-control;
@@ -106,6 +115,7 @@ component CommitRowView inherits Rectangle {
         }
 
         Text {
+            horizontal-alignment: Locale.text-start;
             width: Theme.history-sha-width;
             text: root.commit.working-tree ? "—" : root.commit.sha;
             font-family: Theme.font-family-mono;
@@ -141,9 +151,9 @@ export component HistoryView inherits Rectangle {
         Rectangle {
             height: Theme.history-header-height;
 
-            HorizontalLayout {
-                padding-left: Theme.spacing-medium;
-                padding-right: Theme.spacing-medium;
+            DirectionalRow {
+                padding-start: Theme.spacing-medium;
+                padding-end: Theme.spacing-medium;
 
                 ColumnHeader {
                     width: Theme.history-graph-width;

@@ -7,8 +7,11 @@ export component Avatar inherits Rectangle {
     in property <int> color-index;
     in property <length> size: 18px;
 
-    width: root.size;
-    height: root.size;
+    // Fixed size as constraints (also honored by flexbox rows).
+    min-width: root.size;
+    max-width: root.size;
+    min-height: root.size;
+    max-height: root.size;
     border-radius: root.size / 2;
     background: Theme.avatars[Math.mod(root.color-index, Theme.avatars.length)];
     accessible-role: none;

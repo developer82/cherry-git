@@ -4,11 +4,14 @@
 //!
 //! ```toml
 //! version = 1
-//! theme = "dark"   # "system" | "dark" | "light"
+//! theme = "dark"      # "system" | "dark" | "light"
+//! language = "he"     # "en-US" | "he"
 //! ```
 //!
-//! Missing keys take their defaults and unknown theme values fall back to
-//! `"system"`, so hand-edited or newer files still load.
+//! Missing keys take their defaults and unknown values fall back to the
+//! default (`"system"` theme, `"en-US"` language), so hand-edited, older, or
+//! newer files still load. `language` was added without a version bump: it
+//! is optional, so files written before it existed load unchanged.
 
 use std::fs;
 use std::io::{self, Write};
@@ -16,7 +19,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
-use cherry_git_domain::{ThemePreference, UserSettings};
+use cherry_git_domain::{Language, ThemePreference, UserSettings};
 use serde::{Deserialize, Serialize};
 
 /// Schema version written by this build.
@@ -29,6 +32,8 @@ struct SettingsFile {
     version: u32,
     #[serde(default)]
     theme: ThemeEntry,
+    #[serde(default)]
+    language: LanguageEntry,
 }
 
 fn current_version() -> u32 {
@@ -47,6 +52,35 @@ enum ThemeEntry {
     System,
 }
 
+/// On-disk language value (a BCP 47 tag).
+#[derive(Debug, Default, Serialize, Deserialize)]
+enum LanguageEntry {
+    #[serde(rename = "he")]
+    Hebrew,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(rename = "en-US", other)]
+    EnglishUs,
+}
+
+impl From<Language> for LanguageEntry {
+    fn from(language: Language) -> Self {
+        match language {
+            Language::EnglishUs => Self::EnglishUs,
+            Language::Hebrew => Self::Hebrew,
+        }
+    }
+}
+
+impl From<LanguageEntry> for Language {
+    fn from(entry: LanguageEntry) -> Self {
+        match entry {
+            LanguageEntry::EnglishUs => Self::EnglishUs,
+            LanguageEntry::Hebrew => Self::Hebrew,
+        }
+    }
+}
+
 impl From<&UserSettings> for SettingsFile {
     fn from(settings: &UserSettings) -> Self {
         let theme = match settings.theme {
@@ -57,6 +91,7 @@ impl From<&UserSettings> for SettingsFile {
         Self {
             version: SCHEMA_VERSION,
             theme,
+            language: settings.language.into(),
         }
     }
 }
@@ -68,7 +103,10 @@ impl From<SettingsFile> for UserSettings {
             ThemeEntry::Dark => ThemePreference::Dark,
             ThemeEntry::Light => ThemePreference::Light,
         };
-        Self { theme }
+        Self {
+            theme,
+            language: file.language.into(),
+        }
     }
 }
 
@@ -195,6 +233,45 @@ mod tests {
             store.save(&settings(theme)).unwrap();
             assert_eq!(store.load().unwrap(), Some(settings(theme)));
         }
+    }
+
+    #[test]
+    fn every_language_round_trips() {
+        for language in Language::ALL {
+            let dir = TempDir::new().unwrap();
+            let store = store_in(&dir);
+            let saved = settings(ThemePreference::Dark).with_language(language);
+            store.save(&saved).unwrap();
+            assert_eq!(store.load().unwrap(), Some(saved));
+        }
+    }
+
+    #[test]
+    fn writes_language_as_bcp47_tag() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store
+            .save(&UserSettings::default().with_language(Language::Hebrew))
+            .unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("language = \"he\""), "{text}");
+        store.save(&UserSettings::default()).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("language = \"en-US\""), "{text}");
+    }
+
+    #[test]
+    fn unknown_language_falls_back_to_english_us() {
+        assert_eq!(
+            load_text("version = 1\ntheme = \"dark\"\nlanguage = \"fr\"\n").unwrap(),
+            Some(settings(ThemePreference::Dark))
+        );
+    }
+
+    #[test]
+    fn files_without_language_load_as_english_us() {
+        let loaded = load_text("version = 1\ntheme = \"light\"\n").unwrap();
+        assert_eq!(loaded.map(|s| s.language), Some(Language::EnglishUs));
     }
 
     #[test]
