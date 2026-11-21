@@ -21,7 +21,8 @@ use thiserror::Error;
 use crate::bindings::{
     apply_agent, apply_language, apply_settings, apply_title_bar, apply_toolbar,
     apply_window_frame, language_choice_from_slint, layout_from_slint, perform_window_action,
-    startup_choice_from_slint, theme_choice_from_slint, toolbar_action_from_slint,
+    section_kind_from_slint, startup_choice_from_slint, theme_choice_from_slint,
+    toolbar_action_from_slint,
 };
 use crate::presenters::{
     close_settings, handle_action, initial_theme, initial_title_bar, initial_toolbar,
@@ -138,6 +139,11 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
         if let Ok(index) = usize::try_from(index) {
             recent.open_recent(index);
         }
+    });
+
+    let sections = Rc::clone(controller);
+    window.on_sidebar_section_toggled(move |kind| {
+        sections.toggle_section(section_kind_from_slint(kind));
     });
 
     let rows = Rc::clone(controller);
@@ -1107,6 +1113,26 @@ mod tests {
         assert!(find(&window, "Remotes (3)").is_some());
         assert!(find(&window, "Tags (2)").is_some());
         assert!(find(&window, "v2.4.0, 2026-11-14").is_none());
+    }
+
+    #[test]
+    fn clicking_a_section_header_expands_and_collapses_it() {
+        let window = shown_window(FRAMELESS);
+        let tag = "v2.4.0, 2026-11-14";
+        assert!(find(&window, tag).is_none());
+
+        click_at(&window, center_of(&window, "Tags (2)"));
+        assert!(find(&window, tag).is_some(), "Tags expanded");
+        assert_eq!(
+            find(&window, "Tags (2)").and_then(|header| header.accessible_expanded()),
+            Some(true)
+        );
+
+        click_at(&window, center_of(&window, "Tags (2)"));
+        assert!(find(&window, tag).is_none(), "Tags collapsed");
+
+        click_at(&window, center_of(&window, "Branches (4)"));
+        assert!(find(&window, "feature/agent-panel, ↑3 ↓1").is_none());
     }
 
     // ── Welcome screen and repository menu ──────────────────────────────

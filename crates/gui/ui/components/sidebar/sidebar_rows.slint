@@ -128,6 +128,9 @@ export component SidebarItemRow inherits Rectangle {
 export component SidebarSectionView inherits VerticalLayout {
     in property <SidebarSectionData> section;
 
+    // The header was clicked: show or hide the items.
+    callback toggled();
+
     private property <string> title: root.section.kind == SidebarSectionKind.branches ? @tr("Branches")
         : root.section.kind == SidebarSectionKind.remotes ? @tr("Remotes")
         : root.section.kind == SidebarSectionKind.pull-requests ? @tr("Pull requests")
@@ -144,6 +147,7 @@ export component SidebarSectionView inherits VerticalLayout {
         accessible-label: root.title + " (" + root.section.items.length + ")";
         accessible-expandable: true;
         accessible-expanded: root.section.expanded;
+        accessible-action-default => { root.toggled(); }
 
         DirectionalRow {
             padding-start: 6px;
@@ -184,7 +188,9 @@ export component SidebarSectionView inherits VerticalLayout {
             }
         }
 
-        header-touch := TouchArea { }
+        header-touch := TouchArea {
+            clicked => { root.toggled(); }
+        }
     }
 
     if root.section.expanded: VerticalLayout {

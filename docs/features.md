@@ -148,8 +148,11 @@ Every border between panes in the body can be dragged to resize them:
   (check mark for the checked-out branch, branch, cloud, tag, …) and short
   details: `↑ahead ↓behind` for branches with an upstream, the date for tags,
   `{n}` for stashes, the recorded commit for submodules, and the branch for
-  worktrees. Branches start expanded; sections cannot be collapsed or
-  expanded yet. Pull requests need a hosting service and are not listed yet.
+  worktrees. Click a section header (or use its accessibility default
+  action) to collapse or expand it. Branches start expanded and the others
+  collapsed; the choice is kept while the app runs, including when another
+  repository is opened, but is not saved between launches. Pull requests
+  need a hosting service and are not listed yet.
 - **Footer** — time since the repository last fetched ("Synced 5 min ago",
   "Synced 3 hours ago", "Synced 2 days ago", or "Never synced"; based on
   `FETCH_HEAD`) and a settings (gear) button that opens [Settings](#settings).

@@ -132,6 +132,19 @@ fn sidebar_section(section: &SidebarSection) -> SidebarSectionData {
     }
 }
 
+/// The view-model section kind of a Slint section kind (from a UI event).
+pub(crate) fn section_kind_from_slint(kind: SlintSidebarSectionKind) -> SidebarSectionKind {
+    match kind {
+        SlintSidebarSectionKind::Branches => SidebarSectionKind::Branches,
+        SlintSidebarSectionKind::Remotes => SidebarSectionKind::Remotes,
+        SlintSidebarSectionKind::PullRequests => SidebarSectionKind::PullRequests,
+        SlintSidebarSectionKind::Tags => SidebarSectionKind::Tags,
+        SlintSidebarSectionKind::Stashes => SidebarSectionKind::Stashes,
+        SlintSidebarSectionKind::Submodules => SidebarSectionKind::Submodules,
+        SlintSidebarSectionKind::Worktrees => SidebarSectionKind::Worktrees,
+    }
+}
+
 fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
     let (tint, lane) = match item.tint {
         SidebarTint::Lane(lane) => (SlintSidebarTint::Lane, slint_int(lane)),
@@ -755,5 +768,26 @@ mod tests {
         assert_eq!(slint_int(u32::MAX), i32::MAX);
         assert_eq!(slint_int(usize::MAX), i32::MAX);
         assert_eq!(slint_int(5_u32), 5);
+    }
+
+    #[test]
+    fn slint_section_kinds_map_back_to_view_model_kinds() {
+        let kinds = [
+            SidebarSectionKind::Branches,
+            SidebarSectionKind::Remotes,
+            SidebarSectionKind::PullRequests,
+            SidebarSectionKind::Tags,
+            SidebarSectionKind::Stashes,
+            SidebarSectionKind::Submodules,
+            SidebarSectionKind::Worktrees,
+        ];
+        for kind in kinds {
+            let data = sidebar_section(&SidebarSection {
+                kind,
+                expanded: false,
+                items: Vec::new(),
+            });
+            assert_eq!(section_kind_from_slint(data.kind), kind);
+        }
     }
 }

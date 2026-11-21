@@ -10,7 +10,7 @@ mod toolbar;
 mod window_frame;
 
 pub(crate) use locale::apply_language;
-pub(crate) use main_area::{apply_agent, apply_repository_views};
+pub(crate) use main_area::{apply_agent, apply_repository_views, section_kind_from_slint};
 pub(crate) use settings::{
     apply_settings, language_choice_from_slint, startup_choice_from_slint, theme_choice_from_slint,
 };

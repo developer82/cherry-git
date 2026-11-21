@@ -20,7 +20,7 @@ pub use settings::{
     close_settings, language_choice, language_for_choice, open_settings, preference_for_choice,
     settings_view_model, startup_choice, startup_for_choice, theme_choice,
 };
-pub use sidebar::{SidebarInput, present_sidebar};
+pub use sidebar::{ExpandedSections, SidebarInput, present_sidebar};
 pub use status_bar::present_status_bar;
 pub use terminal::present_terminal;
 pub use title_bar::{

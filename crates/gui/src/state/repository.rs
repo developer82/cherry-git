@@ -15,12 +15,12 @@ use cherry_git_domain::{
 };
 
 use crate::presenters::{
-    SidebarInput, default_selection, present_change_details, present_repository_history,
-    present_sidebar, present_status_bar, present_terminal, select_row,
+    ExpandedSections, SidebarInput, default_selection, present_change_details,
+    present_repository_history, present_sidebar, present_status_bar, present_terminal, select_row,
 };
 use crate::view_models::{
     CommitDetailViewModel, HistoryViewModel, RepositoryErrorKind, RepositoryErrorView,
-    SidebarViewModel, StatusBarViewModel, TerminalViewModel,
+    SidebarSectionKind, SidebarViewModel, StatusBarViewModel, TerminalViewModel,
 };
 
 /// A request to load the details (and first file's diff) of a history row.
@@ -68,6 +68,9 @@ pub(crate) struct RepositoryState {
     diff: Vec<DiffLine>,
     open_generation: u64,
     details_generation: u64,
+    /// Sidebar sections showing their items; kept when another repository
+    /// opens.
+    expanded_sections: ExpandedSections,
 }
 
 impl RepositoryState {
@@ -247,6 +250,11 @@ impl RepositoryState {
     }
 
     /// View models for everything the state affects, at time `now`.
+    /// Expands sidebar section `kind` if collapsed, collapses it if expanded.
+    pub fn toggle_section(&mut self, kind: SidebarSectionKind) {
+        self.expanded_sections.toggle(kind);
+    }
+
     pub fn views(&self, now: SystemTime) -> RepositoryViews {
         let snapshot = self.snapshot.as_ref();
         RepositoryViews {
@@ -257,6 +265,7 @@ impl RepositoryState {
                 opening: self.opening.as_deref(),
                 error: self.error.as_ref(),
                 now,
+                expanded: &self.expanded_sections,
             }),
             history: self.history.clone(),
             commit_detail: self
@@ -323,6 +332,31 @@ mod tests {
         assert_eq!(views.commit_detail, CommitDetailViewModel::default());
         assert!(!views.status_bar.repository_open);
         assert_eq!(views.title, "");
+    }
+
+    #[test]
+    fn toggled_sections_stay_toggled_across_renders_and_reopens() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let expanded = |state: &RepositoryState| -> Vec<SidebarSectionKind> {
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .sidebar
+                .sections
+                .iter()
+                .filter(|section| section.expanded)
+                .map(|section| section.kind)
+                .collect()
+        };
+        assert_eq!(expanded(&state), [SidebarSectionKind::Branches]);
+
+        state.toggle_section(SidebarSectionKind::Tags);
+        state.toggle_section(SidebarSectionKind::Branches);
+        assert_eq!(expanded(&state), [SidebarSectionKind::Tags]);
+
+        state.select_row(1);
+        open_fixture(&mut state);
+        assert_eq!(expanded(&state), [SidebarSectionKind::Tags]);
     }
 
     #[test]

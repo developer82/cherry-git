@@ -25,7 +25,7 @@ use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
 use crate::state::repository::{DetailsRequest, DiffRequest, RepositoryState};
 use crate::ui::MainWindow;
-use crate::view_models::{TitleBarViewModel, ToolbarViewModel};
+use crate::view_models::{SidebarSectionKind, TitleBarViewModel, ToolbarViewModel};
 
 /// Runs a future on the UI thread.
 pub(crate) type LocalSpawner = Rc<dyn Fn(Pin<Box<dyn Future<Output = ()>>>)>;
@@ -164,6 +164,12 @@ impl RepositoryController {
         if let Some(request) = request {
             self.load_details(request);
         }
+    }
+
+    /// Shows or hides the items of sidebar section `kind`.
+    pub(crate) fn toggle_section(&self, kind: SidebarSectionKind) {
+        self.state.borrow_mut().toggle_section(kind);
+        self.render();
     }
 
     /// Selects changed file `index` and loads its diff.

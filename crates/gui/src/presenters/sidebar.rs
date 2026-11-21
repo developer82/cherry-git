@@ -17,6 +17,34 @@ use crate::view_models::{
 /// Length of abbreviated commit ids (submodules).
 const SHORT_ID_LENGTH: usize = 7;
 
+/// Which sidebar sections show their items. Presentation state kept across
+/// renders; only Branches starts expanded.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct ExpandedSections(Vec<SidebarSectionKind>);
+
+impl Default for ExpandedSections {
+    fn default() -> Self {
+        Self(vec![SidebarSectionKind::Branches])
+    }
+}
+
+impl ExpandedSections {
+    /// Whether `kind` shows its items.
+    #[must_use]
+    pub fn contains(&self, kind: SidebarSectionKind) -> bool {
+        self.0.contains(&kind)
+    }
+
+    /// Expands `kind` if collapsed, collapses it if expanded.
+    pub fn toggle(&mut self, kind: SidebarSectionKind) {
+        if let Some(index) = self.0.iter().position(|&shown| shown == kind) {
+            self.0.remove(index);
+        } else {
+            self.0.push(kind);
+        }
+    }
+}
+
 /// Everything the sidebar shows.
 #[derive(Debug, Clone, Copy)]
 pub struct SidebarInput<'a> {
@@ -32,6 +60,8 @@ pub struct SidebarInput<'a> {
     pub error: Option<&'a RepositoryErrorView>,
     /// Current time, for the time since the last fetch.
     pub now: SystemTime,
+    /// Sections that show their items.
+    pub expanded: &'a ExpandedSections,
 }
 
 /// Builds the sidebar. Without a repository only the card and its menu have
@@ -64,7 +94,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
     let (workspace, sections, sync) = match input.snapshot {
         Some(snapshot) => (
             workspace(snapshot),
-            sections(snapshot),
+            sections(snapshot, input.expanded),
             sync_age(snapshot.last_fetch, input.now),
         ),
         None => (Vec::new(), Vec::new(), SyncAge::Never),
@@ -112,8 +142,8 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
     }
 }
 
-/// Non-empty sections; only Branches starts expanded.
-fn sections(snapshot: &RepositorySnapshot) -> Vec<SidebarSection> {
+/// Non-empty sections, expanded as `expanded` says.
+fn sections(snapshot: &RepositorySnapshot, expanded: &ExpandedSections) -> Vec<SidebarSection> {
     use SidebarItemKind as Kind;
     use SidebarSectionKind as Section;
     use SidebarTint as Tint;
@@ -203,7 +233,7 @@ fn sections(snapshot: &RepositorySnapshot) -> Vec<SidebarSection> {
     .filter(|(_, items): &(_, Vec<SidebarItem>)| !items.is_empty())
     .map(|(kind, items)| SidebarSection {
         kind,
-        expanded: kind == Section::Branches,
+        expanded: expanded.contains(kind),
         items,
     })
     .collect()
@@ -277,6 +307,8 @@ mod tests {
             opening: None,
             error: None,
             now: now(),
+            // Leaked so the helper can return a borrowed input; tests only.
+            expanded: Box::leak(Box::default()),
         }
     }
 
@@ -317,6 +349,46 @@ mod tests {
         let recent = RecentRepositories::default();
         let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
         assert_eq!(sidebar.workspace[0].count, None);
+    }
+
+    #[test]
+    fn expanded_sections_start_with_branches_and_toggle() {
+        let mut expanded = ExpandedSections::default();
+        assert!(expanded.contains(SidebarSectionKind::Branches));
+        assert!(!expanded.contains(SidebarSectionKind::Tags));
+        expanded.toggle(SidebarSectionKind::Tags);
+        expanded.toggle(SidebarSectionKind::Branches);
+        assert!(expanded.contains(SidebarSectionKind::Tags));
+        assert!(!expanded.contains(SidebarSectionKind::Branches));
+        expanded.toggle(SidebarSectionKind::Tags);
+        assert!(!expanded.contains(SidebarSectionKind::Tags));
+    }
+
+    #[test]
+    fn sections_follow_expanded_sections() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let mut expanded = ExpandedSections::default();
+        expanded.toggle(SidebarSectionKind::Branches);
+        expanded.toggle(SidebarSectionKind::Remotes);
+        let sidebar = present_sidebar(&SidebarInput {
+            expanded: &expanded,
+            ..input(Some(&snapshot), &recent)
+        });
+        let shown: Vec<_> = sidebar
+            .sections
+            .iter()
+            .filter(|section| section.expanded)
+            .map(|section| section.kind)
+            .collect();
+        assert_eq!(shown, [SidebarSectionKind::Remotes]);
+        // Collapsed sections keep their items (the count is still shown).
+        assert!(
+            sidebar
+                .sections
+                .iter()
+                .all(|section| !section.items.is_empty())
+        );
     }
 
     #[test]

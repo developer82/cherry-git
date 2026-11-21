@@ -1,6 +1,6 @@
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
-import { SidebarData, CommitRowData, CommitDetailData, TerminalData, AgentData } from "../models.slint";
+import { SidebarData, SidebarSectionKind, CommitRowData, CommitDetailData, TerminalData, AgentData } from "../models.slint";
 import { LayoutMode } from "../components/title_bar.slint";
 import { Sidebar } from "../components/sidebar/sidebar.slint";
 import { BottomPanel } from "../components/bottom_panel.slint";
@@ -84,6 +84,7 @@ export component MainScreen inherits Rectangle {
     callback open-settings();
     // Repository menu intents.
     callback recent-repository-selected(index: int);
+    callback sidebar-section-toggled(kind: SidebarSectionKind);
     callback open-repository();
     // History row and changed-file selection.
     callback commit-selected(index: int);
@@ -130,6 +131,7 @@ export component MainScreen inherits Rectangle {
         data: root.sidebar;
         open-settings => { root.open-settings(); }
         recent-repository-selected(index) => { root.recent-repository-selected(index); }
+        section-toggled(kind) => { root.sidebar-section-toggled(kind); }
         open-repository => { root.open-repository(); }
     }
 
