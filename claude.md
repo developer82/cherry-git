@@ -339,6 +339,31 @@ application behavior, validation, persistence, and business rules.
 -   Keep UI strings ready for localization; do not scatter user-facing
     text throughout Rust logic.
 
+### Motion and animation
+
+Animation is part of the user experience, not decoration added later.
+When building or changing UI, add animations and micro-animations
+wherever they fit: they make state changes easy to follow and the app
+feel responsive and polished.
+
+-   Animate state changes the user triggers or should notice: expanding
+    and collapsing, opening and closing panels, dialogs, and menus,
+    showing and hiding content, selection and hover feedback, and
+    theme changes.
+-   Prefer short, subtle motion (roughly 100–300 ms, easing such as
+    `ease-in-out`). Animation must never delay or block the user.
+-   Keep durations (and shared easing choices) as tokens in
+    `ui/themes/theme.slint`; do not hard-code them in components.
+-   Animated elements must persist across renders. Replacing a Slint
+    model rebuilds its views, which start at their final state and skip
+    the animation; update model rows in place instead.
+-   When content is removed after an animation (for example, collapsed
+    items), keep it until the animation ends, then remove it so hidden
+    content is not left in the accessibility tree.
+-   Test animated UI deterministically with the testing backend's mock
+    clock (`mock_elapsed_time`), checking the in-between and final
+    states; never use real sleeps.
+
 ### Design reference
 
 `docs/Git Client Design Mock.html` is the visual design reference for
