@@ -996,3 +996,8 @@ msgstr "No hay repositorios recientes"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Versión {}"
+
+#: ui/screens/history_view.slint:154
+msgctxt "CommitRowView"
+msgid "Copy"
+msgstr "Copiar"

@@ -215,6 +215,13 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
         }
     });
 
+    let copy = Rc::clone(controller);
+    window.on_commit_copy_requested(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            copy.copy_commit_id(index);
+        }
+    });
+
     let files = Rc::clone(controller);
     window.on_file_selected(move |index| {
         if let Ok(index) = usize::try_from(index) {
@@ -1894,6 +1901,40 @@ mod tests {
         window.invoke_file_selected(-1);
         window.invoke_recent_repository_selected(-1);
         assert!(slint::Model::row_data(&rows, 1).unwrap().selected);
+    }
+
+    /// History row 3 of the fixture (row 2 starts selected).
+    const ROW_3_LABEL: &str = "Commit 9f2b6d3: Handle detached HEAD during interactive rebase";
+
+    #[test]
+    fn left_clicking_a_commit_row_selects_it_under_its_context_menu_area() {
+        let window = shown_window(FRAMELESS);
+        click_at(&window, center_of(&window, ROW_3_LABEL));
+        let rows = window.get_commits();
+        assert!(slint::Model::row_data(&rows, 3).unwrap().selected);
+    }
+
+    #[test]
+    fn right_clicking_a_commit_row_offers_copy_without_selecting() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Copy").is_none(), "menu closed at first");
+        let position = center_of(&window, ROW_3_LABEL);
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+        assert!(find(&window, "Copy").is_some(), "context menu shown");
+        let rows = window.get_commits();
+        assert!(!slint::Model::row_data(&rows, 3).unwrap().selected);
+        // Negative indexes from the UI are ignored.
+        window.invoke_commit_copy_requested(-1);
     }
 
     #[test]

@@ -994,3 +994,8 @@ msgstr "אין מאגרים אחרונים"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "גרסה {}"
+
+#: ui/screens/history_view.slint:154
+msgctxt "CommitRowView"
+msgid "Copy"
+msgstr "העתק"

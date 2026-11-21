@@ -135,6 +135,7 @@ export component MainWindow inherits Window {
     callback recent-repository-selected(index: int);
     callback sidebar-section-toggled(kind: SidebarSectionKind);
     callback commit-selected(index: int);
+    callback commit-copy-requested(index: int);
     callback file-selected(index: int);
 
     // Switches the color scheme of the whole window (theme tokens and std
@@ -208,6 +209,7 @@ export component MainWindow inherits Window {
             recent-repository-selected(index) => { root.recent-repository-selected(index); }
             sidebar-section-toggled(kind) => { root.sidebar-section-toggled(kind); }
             commit-selected(index) => { root.commit-selected(index); }
+            commit-copy-requested(index) => { root.commit-copy-requested(index); }
             file-selected(index) => { root.file-selected(index); }
         }
 

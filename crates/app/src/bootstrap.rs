@@ -5,7 +5,7 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    ClearCache, CurrentDayPeriod, GitActivityFeed, GitRepository, LoadCacheUsage,
+    ClearCache, Clipboard, CurrentDayPeriod, GitActivityFeed, GitRepository, LoadCacheUsage,
     LoadChangeDetails, LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadSettings,
     LoadUserDisplayName, OpenRepository, OpenTerminal, RecentRepositoriesStore, ResolveAvatar,
     SaveSettings, SettingsStore, WallClock,
@@ -80,15 +80,16 @@ pub fn build_services() -> Services {
     let git_cli = || GitCli::new().with_activity(Arc::clone(&git_activity) as _);
     let git: Arc<dyn GitRepository> = Arc::new(git_cli());
     let cache = app_cache_directory(cache_dir_path());
+    let clipboard: Arc<dyn Clipboard> = Arc::new(SystemClipboard::new());
     Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
         save_settings: SaveSettings::new(settings_store),
         load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
-        repositories: repository_services(git, recent_store),
+        repositories: repository_services(git, recent_store, Arc::clone(&clipboard)),
         greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),
-        terminal: terminal_services(git_activity),
+        terminal: terminal_services(git_activity, clipboard),
     }
 }
 
@@ -125,13 +126,16 @@ pub fn storage_services(cache: AppCacheDirectory) -> StorageServices {
     }
 }
 
-/// The user's shell in pseudo-terminals, the system clipboard, and the
-/// Git output feed `git_activity`.
+/// The user's shell in pseudo-terminals, `clipboard`, and the Git output
+/// feed `git_activity`.
 #[must_use]
-pub fn terminal_services(git_activity: Arc<GitActivityFeed>) -> TerminalServices {
+pub fn terminal_services(
+    git_activity: Arc<GitActivityFeed>,
+    clipboard: Arc<dyn Clipboard>,
+) -> TerminalServices {
     TerminalServices {
         open_terminal: OpenTerminal::new(Arc::new(PtyTerminalLauncher::new())),
-        clipboard: Arc::new(SystemClipboard::new()),
+        clipboard,
         git_activity,
     }
 }
@@ -146,17 +150,20 @@ pub fn greeting_services(git: GitCli) -> GreetingServices {
     }
 }
 
-/// Repository use cases backed by `git` and `recent_store`.
+/// Repository use cases backed by `git` and `recent_store`, copying to
+/// `clipboard`.
 #[must_use]
 pub fn repository_services(
     git: Arc<dyn GitRepository>,
     recent_store: Arc<dyn RecentRepositoriesStore>,
+    clipboard: Arc<dyn Clipboard>,
 ) -> RepositoryServices {
     RepositoryServices {
         open_repository: OpenRepository::new(Arc::clone(&git), recent_store),
         load_recent_branches: LoadRecentBranches::new(Arc::clone(&git)),
         load_change_details: LoadChangeDetails::new(Arc::clone(&git)),
         load_file_diff: LoadFileDiff::new(git),
+        clipboard,
     }
 }
 
@@ -388,7 +395,11 @@ mod tests {
             .unwrap();
         assert!(status.success());
         let recent = recent_repositories_store(None);
-        let services = repository_services(Arc::new(GitCli::new()), Arc::clone(&recent));
+        let services = repository_services(
+            Arc::new(GitCli::new()),
+            Arc::clone(&recent),
+            Arc::new(SystemClipboard::new()),
+        );
         let opened = services.open_repository.execute(&root).unwrap();
         assert_eq!(std::fs::canonicalize(opened.snapshot.root).unwrap(), root);
         assert_eq!(recent.load().unwrap().len(), 1);
@@ -407,8 +418,10 @@ mod tests {
     #[test]
     fn terminal_services_share_the_git_activity_feed() {
         let feed = Arc::new(GitActivityFeed::default());
-        let terminal = terminal_services(Arc::clone(&feed));
+        let clipboard: Arc<dyn Clipboard> = Arc::new(SystemClipboard::new());
+        let terminal = terminal_services(Arc::clone(&feed), Arc::clone(&clipboard));
         assert!(Arc::ptr_eq(&terminal.git_activity, &feed));
+        assert!(Arc::ptr_eq(&terminal.clipboard, &clipboard));
         assert!(!terminal.open_terminal.shell_name().is_empty());
     }
 

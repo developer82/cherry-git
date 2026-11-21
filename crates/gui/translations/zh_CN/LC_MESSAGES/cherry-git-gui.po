@@ -987,3 +987,8 @@ msgstr "没有最近的仓库"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "版本 {}"
+
+#: ui/screens/history_view.slint:154
+msgctxt "CommitRowView"
+msgid "Copy"
+msgstr "复制"

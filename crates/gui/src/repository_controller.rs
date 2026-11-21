@@ -18,7 +18,7 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use cherry_git_application::{
-    FolderPicker, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, OpenRepository,
+    Clipboard, FolderPicker, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, OpenRepository,
 };
 
 use crate::avatar_loader::{AvatarLoader, history_requests};
@@ -49,6 +49,8 @@ pub struct RepositoryServices {
     pub load_change_details: LoadChangeDetails,
     /// Reads the diff of one changed file.
     pub load_file_diff: LoadFileDiff,
+    /// Receives copied commit ids.
+    pub clipboard: Arc<dyn Clipboard>,
 }
 
 /// UI-thread handle for repository workflows; see the module documentation.
@@ -196,6 +198,29 @@ impl RepositoryController {
         if let Some(request) = request {
             self.load_details(request);
         }
+    }
+
+    /// Copies the abbreviated id of the commit in history row `index` (as
+    /// shown in the table) to the clipboard, in the background. The working-tree row and out-of-range
+    /// rows have no id and copy nothing.
+    pub(crate) fn copy_commit_id(&self, index: usize) {
+        let Some(id) = self
+            .state
+            .borrow()
+            .short_commit_id(index)
+            .map(str::to_owned)
+        else {
+            return;
+        };
+        let clipboard = Arc::clone(&self.services.clipboard);
+        let written = self.worker.run(move || clipboard.write_text(&id));
+        (self.spawn)(Box::pin(async move {
+            match written.await {
+                Some(Ok(())) => {}
+                Some(Err(error)) => tracing::warn!(%error, "could not copy the commit id"),
+                None => tracing::warn!("copying the commit id did not finish"),
+            }
+        }));
     }
 
     /// Shows or hides the items of sidebar section `kind`.
@@ -382,7 +407,7 @@ pub(crate) mod tests {
     use std::task::{Context, Poll, Waker};
 
     use cherry_git_application::{
-        GitError, GitRepository, PickFolderFuture, RecentRepositoriesStore,
+        ClipboardError, GitError, GitRepository, PickFolderFuture, RecentRepositoriesStore,
         RecentRepositoriesStoreError,
     };
     use cherry_git_domain::{
@@ -475,6 +500,27 @@ pub(crate) mod tests {
         }
     }
 
+    /// Clipboard recording written text, or failing every write.
+    #[derive(Default)]
+    pub(crate) struct RecordingClipboard {
+        pub written: Mutex<Vec<String>>,
+        pub fail: bool,
+    }
+
+    impl Clipboard for RecordingClipboard {
+        fn read_text(&self) -> Result<Option<String>, ClipboardError> {
+            Ok(self.written.lock().unwrap().last().cloned())
+        }
+
+        fn write_text(&self, text: &str) -> Result<(), ClipboardError> {
+            if self.fail {
+                return Err(ClipboardError("no clipboard".to_owned()));
+            }
+            self.written.lock().unwrap().push(text.to_owned());
+            Ok(())
+        }
+    }
+
     pub(crate) fn services(git: Arc<FixtureGit>) -> RepositoryServices {
         RepositoryServices {
             open_repository: OpenRepository::new(
@@ -484,6 +530,7 @@ pub(crate) mod tests {
             load_recent_branches: LoadRecentBranches::new(Arc::clone(&git) as _),
             load_change_details: LoadChangeDetails::new(Arc::clone(&git) as _),
             load_file_diff: LoadFileDiff::new(git),
+            clipboard: Arc::new(RecordingClipboard::default()),
         }
     }
 
@@ -652,6 +699,55 @@ pub(crate) mod tests {
         // Out-of-range selections are ignored.
         controller.select_row(500);
         controller.select_file(500);
+    }
+
+    fn controller_with_clipboard(
+        window: &MainWindow,
+        clipboard: Arc<RecordingClipboard>,
+    ) -> Rc<RepositoryController> {
+        let controller = RepositoryController::new(ControllerParts {
+            services: RepositoryServices {
+                clipboard,
+                ..services(Arc::new(FixtureGit::default()))
+            },
+            ..parts(window)
+        });
+        controller.open(fixture_snapshot().root);
+        controller
+    }
+
+    #[test]
+    fn copying_a_commit_row_writes_its_displayed_id() {
+        let window = window();
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let controller = controller_with_clipboard(&window, Arc::clone(&clipboard));
+        controller.copy_commit_id(2);
+        assert_eq!(*clipboard.written.lock().unwrap(), ["5d02e7a"]);
+        // Copying does not change the selection.
+        let rows = window.get_commits();
+        assert!(!slint::Model::row_data(&rows, 2).unwrap().selected);
+    }
+
+    #[test]
+    fn copying_the_working_tree_or_a_missing_row_writes_nothing() {
+        let window = window();
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let controller = controller_with_clipboard(&window, Arc::clone(&clipboard));
+        controller.copy_commit_id(0);
+        controller.copy_commit_id(500);
+        assert!(clipboard.written.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn a_failing_clipboard_is_reported_not_fatal() {
+        let window = window();
+        let clipboard = Arc::new(RecordingClipboard {
+            fail: true,
+            ..RecordingClipboard::default()
+        });
+        let controller = controller_with_clipboard(&window, Arc::clone(&clipboard));
+        controller.copy_commit_id(2);
+        assert!(clipboard.written.lock().unwrap().is_empty());
     }
 
     fn parts(window: &MainWindow) -> ControllerParts {

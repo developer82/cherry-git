@@ -21,6 +21,7 @@ component MainContent inherits Rectangle {
 
     callback close-bottom-panel();
     callback commit-selected(index: int);
+    callback commit-copy-requested(index: int);
 
     // Height the user dragged the bottom panel to, kept within limits that
     // leave the history at least `Theme.history-min-height`.
@@ -38,6 +39,7 @@ component MainContent inherits Rectangle {
             min-height: Theme.history-min-height;
             rows: root.commits;
             commit-selected(index) => { root.commit-selected(index); }
+            commit-copy-requested(index) => { root.commit-copy-requested(index); }
         }
 
         if root.terminal-open: BottomPanel {
@@ -88,6 +90,8 @@ export component MainScreen inherits Rectangle {
     callback open-repository();
     // History row and changed-file selection.
     callback commit-selected(index: int);
+    // Copy chosen in the context menu of history row `index`.
+    callback commit-copy-requested(index: int);
     callback file-selected(index: int);
 
     // Without a repository the Welcome screen replaces the history and the
@@ -159,6 +163,7 @@ export component MainScreen inherits Rectangle {
         terminal-open: root.terminal-open && !root.welcome;
         close-bottom-panel => { root.toggle-terminal(); }
         commit-selected(index) => { root.commit-selected(index); }
+        commit-copy-requested(index) => { root.commit-copy-requested(index); }
     }
 
     if !root.welcome: Inspector {

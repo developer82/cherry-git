@@ -702,6 +702,10 @@ mod tests {
         fn read_text(&self) -> Result<Option<String>, ClipboardError> {
             self.0.clone().map_err(ClipboardError)
         }
+
+        fn write_text(&self, _text: &str) -> Result<(), ClipboardError> {
+            Ok(())
+        }
     }
 
     type LocalFuture = Pin<Box<dyn Future<Output = ()>>>;

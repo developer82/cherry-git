@@ -181,6 +181,14 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   a repository opens, the uncommitted changes are selected (or the
   checked-out commit when there are none). The selection is highlighted with
   an accent background and a bar on its left edge.
+- **Context menu** — right-click a commit row (or use the platform's
+  context-menu gesture) to open its menu:
+  - **Copy** — copies the commit's abbreviated SHA, as shown in the Commit
+    column, to the system clipboard. Opening the menu does not change the selection.
+  - The uncommitted changes row has no menu (it has no commit id).
+  - On Linux the copied text stays available to other applications only
+    while Cherry Git is running (X11/Wayland clipboards are served by the
+    application that copied).
 - The history lists all local branches, remote branches, and tags, newest
   first (topological order), up to 2,000 commits.
 - In narrow windows the Author column is hidden first, then the Date column.

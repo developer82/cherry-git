@@ -993,3 +993,8 @@ msgstr ""
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr ""
+
+#: ui/screens/history_view.slint:154
+msgctxt "CommitRowView"
+msgid "Copy"
+msgstr ""

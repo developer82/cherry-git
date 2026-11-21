@@ -995,3 +995,8 @@ msgstr "कोई हाल की रिपॉज़िटरी नहीं"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "संस्करण {}"
+
+#: ui/screens/history_view.slint:154
+msgctxt "CommitRowView"
+msgid "Copy"
+msgstr "कॉपी करें"

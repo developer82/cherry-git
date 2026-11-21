@@ -19,8 +19,8 @@ use crate::presenters::{
     present_repository_history, present_sidebar, present_status_bar, select_row,
 };
 use crate::view_models::{
-    CommitDetailViewModel, HistoryViewModel, RepositoryErrorKind, RepositoryErrorView,
-    SidebarSectionKind, SidebarViewModel, StatusBarViewModel,
+    CommitDetailViewModel, CommitRowKind, HistoryViewModel, RepositoryErrorKind,
+    RepositoryErrorView, SidebarSectionKind, SidebarViewModel, StatusBarViewModel,
 };
 
 /// A request to load the details (and first file's diff) of a history row.
@@ -147,6 +147,17 @@ impl RepositoryState {
                 self.error = Some(repository_error(&path, &error));
                 None
             }
+        }
+    }
+
+    /// Abbreviated id of the commit in history row `index`, as the table
+    /// shows it, or `None` for the working-tree row or a missing row.
+    #[must_use]
+    pub fn short_commit_id(&self, index: usize) -> Option<&str> {
+        let row = self.history.rows.get(index)?;
+        match row.kind {
+            CommitRowKind::Commit => Some(&row.sha),
+            CommitRowKind::WorkingTree { .. } => None,
         }
     }
 
@@ -316,6 +327,22 @@ mod tests {
         state
             .finish_open(generation, Ok(opened()))
             .expect("details requested")
+    }
+
+    #[test]
+    fn short_commit_id_is_the_displayed_id_of_commit_rows_only() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.short_commit_id(0), None);
+        let mut opened = opened();
+        // Row 2 of the history (row 0 is the working tree).
+        let commit = &mut opened.snapshot.commits[1];
+        commit.id = "5d02e7a0000000000000000000000000000000ab".to_owned();
+        commit.short_id = "5d02e7a".to_owned();
+        let generation = state.begin_open(fixture_snapshot().root);
+        state.finish_open(generation, Ok(opened));
+        assert_eq!(state.short_commit_id(0), None, "working-tree row");
+        assert_eq!(state.short_commit_id(2), Some("5d02e7a"));
+        assert_eq!(state.short_commit_id(500), None);
     }
 
     #[test]

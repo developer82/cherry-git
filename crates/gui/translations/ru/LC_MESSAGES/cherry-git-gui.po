@@ -1002,3 +1002,8 @@ msgstr "Нет недавних репозиториев"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Версия {}"
+
+#: ui/screens/history_view.slint:154
+msgctxt "CommitRowView"
+msgid "Copy"
+msgstr "Копировать"

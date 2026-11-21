@@ -31,6 +31,8 @@ component CommitRowView inherits Rectangle {
     in property <length> sha-width;
 
     callback clicked();
+    // Copy chosen in the row's context menu (commit rows only).
+    callback copy-requested();
 
     private property <string> message: root.commit.working-tree
         ? @tr("Uncommitted changes · {n} file" | "Uncommitted changes · {n} files" % root.commit.changed-files)
@@ -142,6 +144,18 @@ component CommitRowView inherits Rectangle {
     touch := TouchArea {
         clicked => { root.clicked(); }
     }
+
+    // Right-click (or the platform's context-menu gesture) on a commit.
+    // The working-tree row has no id to copy, so it has no menu.
+    ContextMenuArea {
+        enabled: !root.commit.working-tree;
+        Menu {
+            MenuItem {
+                title: @tr("Copy");
+                activated => { root.copy-requested(); }
+            }
+        }
+    }
 }
 
 // Splitter over a column border in the history header, centered on
@@ -168,6 +182,8 @@ export component HistoryView inherits Rectangle {
 
     // User clicked the row at `index`.
     callback commit-selected(index: int);
+    // User chose Copy in the context menu of the row at `index`.
+    callback commit-copy-requested(index: int);
 
     // Column widths the user dragged to (defaults until then).
     private property <length> graph-user-width: Theme.history-graph-width;
@@ -272,6 +288,7 @@ export component HistoryView inherits Rectangle {
                 date-width: root.date-width;
                 sha-width: root.sha-width;
                 clicked => { root.commit-selected(index); }
+                copy-requested => { root.commit-copy-requested(index); }
             }
         }
     }
