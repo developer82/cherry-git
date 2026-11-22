@@ -3,6 +3,8 @@
 pub mod cache_usage;
 pub mod change_details;
 pub mod greeting;
+pub mod installed_agents;
 pub mod load_settings;
+pub mod prepare_branch_switch;
 pub mod recent_repositories;
 pub mod resolve_avatar;

@@ -36,4 +36,6 @@ pub struct ToolbarViewModel {
     pub terminal_open: bool,
     /// Whether the Agent panel is shown.
     pub agent_open: bool,
+    /// Whether a branch switch is running (the branch chip is disabled).
+    pub switching_branch: bool,
 }

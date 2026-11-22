@@ -8,11 +8,11 @@ All other icons in this folder are
 the [Apache License 2.0](https://www.apache.org/licenses/LICENSE-2.0):
 
 `account_tree`, `add`, `alt_route`, `arrow_downward`, `arrow_upward`,
-`auto_awesome`, `block`, `call_split`, `check`, `chevron_right`, `close`,
+`auto_awesome`, `block`, `call_split`, `check`, `check_circle`, `chevron_right`, `close`,
 `cloud`, `commit`, `create_new_folder`, `deployed_code`, `description`, `download`, `edit_note`,
-`edit_square`, `expand_more`, `folder_open`, `history`, `info`, `inventory_2`, `list_alt`, `merge`,
+`edit_square`, `error`, `expand_more`, `folder_open`, `history`, `info`, `inventory_2`, `list_alt`, `merge`,
 `merge_type`, `more_horiz`, `play_arrow`, `rate_review`, `search`, `sell`,
-`settings`, `sync`, `terminal`, `unarchive`, `unfold_more`.
+`settings`, `sync`, `terminal`, `unarchive`, `unfold_more`, `warning`.
 
 Add new Material Symbols from
 `symbols/web/<name>/materialsymbolsrounded/<name>_24px.svg` in that

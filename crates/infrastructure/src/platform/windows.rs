@@ -31,9 +31,11 @@ pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
 /// PowerShell 7, then Windows PowerShell, then `%ComSpec%` (see
 /// [`super::terminal_shell`]).
 pub(super) fn terminal_shell() -> super::TerminalShell {
-    let path = std::env::var_os("PATH");
+    let directories: Vec<_> = std::env::var_os("PATH")
+        .map(|path| std::env::split_paths(&path).collect())
+        .unwrap_or_default();
     for name in ["pwsh", "powershell"] {
-        if let Some(program) = find_program(path.as_deref(), &format!("{name}.exe")) {
+        if let Some(program) = super::find_executable(&directories, &format!("{name}.exe")) {
             let mut command = portable_pty::CommandBuilder::new(program);
             command.arg("-NoLogo");
             return super::TerminalShell {
@@ -45,11 +47,54 @@ pub(super) fn terminal_shell() -> super::TerminalShell {
     super::default_terminal_shell()
 }
 
-/// The first `file_name` in the directories of `path` (a `PATH` value).
-fn find_program(path: Option<&std::ffi::OsStr>, file_name: &str) -> Option<std::path::PathBuf> {
-    std::env::split_paths(path?)
-        .map(|directory| directory.join(file_name))
-        .find(|candidate| candidate.is_file())
+/// Extensions tried when `PATHEXT` is not set.
+const DEFAULT_PATHEXT: &str = ".COM;.EXE;.BAT;.CMD";
+
+/// File names `name` may have on disk: `name` itself when it has an
+/// extension, otherwise `name` with each `PATHEXT` extension (a file
+/// without an extension cannot be started on Windows).
+pub(super) fn executable_file_names(name: &str) -> Vec<std::ffi::OsString> {
+    let pathext = std::env::var_os("PATHEXT");
+    file_names_with_extensions(name, pathext.as_deref())
+}
+
+fn file_names_with_extensions(
+    name: &str,
+    pathext: Option<&std::ffi::OsStr>,
+) -> Vec<std::ffi::OsString> {
+    if std::path::Path::new(name).extension().is_some() {
+        return vec![name.into()];
+    }
+    let pathext = pathext
+        .and_then(std::ffi::OsStr::to_str)
+        .filter(|value| !value.trim().is_empty())
+        .unwrap_or(DEFAULT_PATHEXT);
+    pathext
+        .split(';')
+        .map(str::trim)
+        .filter(|extension| extension.starts_with('.') && extension.len() > 1)
+        .map(|extension| format!("{name}{}", extension.to_ascii_lowercase()).into())
+        .collect()
+}
+
+/// Whether `path` is a file (Windows decides executability by extension).
+pub(super) fn is_executable(path: &std::path::Path) -> bool {
+    path.is_file()
+}
+
+/// Where npm installs global command-line tools for the user
+/// (`%APPDATA%\npm`), which may be missing from an application's `PATH`.
+pub(super) fn user_program_directories() -> Vec<std::path::PathBuf> {
+    dirs::data_dir()
+        .map(|app_data| app_data.join("npm"))
+        .into_iter()
+        .collect()
+}
+
+/// Applications inherit the user's `PATH` on Windows; there is no login
+/// shell to ask.
+pub(super) fn login_shell_path() -> Option<std::ffi::OsString> {
+    None
 }
 
 #[cfg(test)]
@@ -81,16 +126,39 @@ mod tests {
     }
 
     #[test]
-    fn find_program_searches_path_directories_in_order() {
-        let first = tempfile::tempdir().unwrap();
-        let second = tempfile::tempdir().unwrap();
-        std::fs::write(second.path().join("pwsh.exe"), b"").unwrap();
-        let path = std::env::join_paths([first.path(), second.path()]).unwrap();
+    fn names_without_extension_try_each_pathext_extension() {
+        let pathext = std::ffi::OsString::from(".EXE; .Cmd;;bad");
         assert_eq!(
-            find_program(Some(&path), "pwsh.exe"),
-            Some(second.path().join("pwsh.exe"))
+            file_names_with_extensions("claude", Some(&pathext)),
+            vec![
+                std::ffi::OsString::from("claude.exe"),
+                std::ffi::OsString::from("claude.cmd")
+            ]
         );
-        assert_eq!(find_program(Some(&path), "missing.exe"), None);
-        assert_eq!(find_program(None, "pwsh.exe"), None);
+        assert_eq!(
+            file_names_with_extensions("claude", None),
+            ["claude.com", "claude.exe", "claude.bat", "claude.cmd"]
+                .map(std::ffi::OsString::from)
+                .to_vec()
+        );
+    }
+
+    #[test]
+    fn names_with_extension_are_used_as_is() {
+        assert_eq!(
+            file_names_with_extensions("pwsh.exe", None),
+            vec![std::ffi::OsString::from("pwsh.exe")]
+        );
+    }
+
+    #[test]
+    fn finds_npm_cmd_launchers() {
+        let dir = tempfile::tempdir().unwrap();
+        std::fs::write(dir.path().join("codex"), b"").unwrap();
+        std::fs::write(dir.path().join("codex.cmd"), b"").unwrap();
+        assert_eq!(
+            super::super::find_executable(&[dir.path()], "codex"),
+            Some(dir.path().join("codex.cmd"))
+        );
     }
 }

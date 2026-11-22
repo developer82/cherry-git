@@ -43,13 +43,16 @@ other Mac apps.
 
 ### Toolbar
 
-The 50px bar under the title bar holds repository actions. The actions are
-**not implemented yet**: clicking them only writes a log entry. Without an
+The 50px bar under the title bar holds repository actions. Apart from the
+branch selector, the actions are **not implemented yet**: clicking them only
+writes a log entry. Without an
 open repository the branch selector and the repository actions are disabled
 (dimmed, and reported as unavailable to screen readers).
 
 - **Branch selector** — shows the checked-out branch of the open repository
-  (the abbreviated commit id when `HEAD` is detached).
+  (the abbreviated commit id when `HEAD` is detached). Click it to open the
+  [branch menu](#branch-menu). While a switch runs it reads "Switching…" and
+  is disabled.
 - **Fetch**, **Pull**, **Push** — Push shows a badge with the number of
   commits the checked-out branch is ahead of its upstream; the badge is
   hidden when there is nothing to push or no upstream.
@@ -66,6 +69,61 @@ open repository the branch selector and the repository actions are disabled
 All buttons can be reached with Tab and pressed with Space or Enter. When the
 window is narrower than 1180px, buttons show icons only (their names remain
 available to screen readers).
+
+### Branch menu
+
+Clicking the branch selector opens a menu under it (fading in):
+
+- **Search field** at the top, focused when the menu opens. Typing shows only
+  branches whose name contains the text (case does not matter).
+- **Local branches** — the checked-out branch has a check mark. Branches
+  ahead of or behind their upstream show `↑n` / `↓n`.
+- **Remote branches** — remote-tracking branches (e.g. `origin/develop`),
+  with a cloud icon.
+- "No matching branches" when the search matches nothing, "No branches yet"
+  in a repository without branches.
+
+Keyboard: type to search, Up/Down to move between branches (section titles
+are skipped), Return to switch to the highlighted branch (or the first one),
+Escape to close. Clicking outside closes the menu.
+
+Picking a branch switches to it:
+
+- A **local branch** is checked out. Picking the checked-out branch does
+  nothing.
+- A **remote branch** switches to the local branch of the same name if there
+  is one (`origin/main` → `main`); otherwise a local branch tracking the
+  remote one is created and checked out.
+- With **uncommitted changes**, a dialog asks what to do first:
+  - **Cancel** — nothing changes.
+  - **Switch** — switch and keep the changes in the working tree. Only
+    offered when none of the changed files is also changed on the target
+    branch; otherwise the dialog lists those files (up to five, then "and
+    n more") and explains that they would be overwritten.
+  - **Stash & switch** — stash all changes, including untracked files (as
+    "Before switching to <branch>"), then switch. The stash is not applied
+    again automatically; use the stash list.
+  Escape or a click outside the dialog cancels.
+
+The result is shown as a [toast](#notifications-toasts), and the repository
+is reloaded so the sidebar, history, toolbar, and status bar show the new
+branch.
+
+### Notifications (toasts)
+
+Short notifications appear in the bottom-right corner (bottom-left in
+right-to-left languages), above the status bar, newest at the bottom. They
+slide and fade in and out. A toast can have a header, a body, an icon, and
+buttons; the texts always say what happened, so status is not shown by color
+alone.
+
+- Toasts **without buttons** have a close button (×). Informational ones
+  (such as "Switched to develop") also close on their own after 5 seconds;
+  hovering over one keeps it open.
+- Toasts **with buttons** stay until you pick one. When switching fails,
+  the toast offers **Retry** (checks your changes again and retries) and
+  **Dismiss**.
+- At most four toasts show at once; older ones without buttons make room.
 
 ### Status bar
 
@@ -475,6 +533,19 @@ scaling. Reopening while it fades out brings it straight back.
 - **Startup → On startup** — **Welcome screen** (the default) or **Latest
   repository**. Saved immediately; used the next time Cherry Git starts. See
   [On startup](#on-startup).
+- **AI agent → AI agent** — a dropdown list with **None** (the default),
+  **Claude**, **Codex**, **Gemini**, **Copilot**, **OpenCode**, **Qwen**,
+  **Amp**, **Crush**, **Hermes**, **Kimi**, and **Cline**. The list shows
+  eight rows at a time and scrolls for the rest.
+  It chooses the AI coding agent Cherry Git will use for agent work on the
+  repository in the background (agent work itself is not available yet).
+  Only agents installed on this computer can be picked: the others are
+  dimmed, marked **Not installed**, and ignore clicks and keys. It looks
+  like the Language dropdown. Click it, or focus it and press Space, Return,
+  or Up/Down to open the list; in the list, Up/Down move between the
+  installed agents, Return picks, Escape closes. **None**
+  turns agent work off and can always be picked. See
+  [AI agent detection](#ai-agent-detection).
 - **Author photos → Show author photos** — a switch, on by default. Off
   shows initials only and stops all photo lookups; on looks the open
   repository's authors up again. Saved immediately. See
@@ -501,6 +572,34 @@ The dialog scrolls when the window is too short to show every setting.
 Close the dialog with the close (×) button, the Escape key, or a click on the
 dimmed area outside the card. Changes are applied as you make them, so there
 is no separate Save or Cancel.
+
+### AI agent detection
+
+Cherry Git finds the installed agents by looking for their command-line
+programs: `claude` (Claude Code), `codex` (Codex CLI), `gemini` (Gemini
+CLI), `copilot` (GitHub Copilot CLI), `opencode` (OpenCode), `qwen`
+(Qwen Code), `amp` (Amp), `crush` (Crush), `hermes` (Hermes Agent), `kimi`
+(Kimi CLI), and `cline` (Cline CLI).
+
+- **Where it looks** — the folders on Cherry Git's own `PATH`; on macOS and
+  Linux, also the `PATH` your login shell sets up (apps started from the
+  Dock, Finder, or a desktop launcher do not inherit it, so tools installed
+  with Homebrew, npm, nvm, or similar would otherwise be missed); and common
+  install folders (`~/.local/bin`, `~/.claude/local`, `~/.npm-global/bin`,
+  `~/.bun/bin`, `~/.volta/bin`, `~/.opencode/bin`, `/opt/homebrew/bin`,
+  `/usr/local/bin`; on Windows, `%APPDATA%\npm`).
+- **What counts** — on macOS and Linux an executable file with the program's
+  name; on Windows the name with one of the `PATHEXT` extensions (`.exe`,
+  `.cmd`, …), so npm-installed agents are found.
+- **When** — once when Cherry Git starts and again each time the settings
+  dialog opens, in the background, so the window never pauses. Until the
+  first check finishes the caption reads "Checking which agents are
+  installed…" and only **None** can be picked. The login shell's `PATH` is
+  read once per session (with a 5-second limit), so a tool installed into a
+  brand-new folder is found after restarting Cherry Git.
+- **Agent removed later** — a saved agent that is no longer installed stays
+  selected, and the caption warns "The selected agent is not installed.
+  Install it or choose another agent."
 
 ## Languages
 
@@ -571,6 +670,9 @@ Preferences are remembered between sessions. Currently saved:
 - **Startup** — `welcome` (the Welcome screen; the default) or
   `latest-repository`.
 - **Author photos** — `author_photos = true` (the default) or `false`.
+- **AI agent** — `none` (the default), `claude`, `codex`, `gemini`,
+  `copilot`, `opencode`, `qwen`, `amp`, `crush`, `hermes`, `kimi`, or
+  `cline`.
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:
@@ -587,6 +689,7 @@ theme = "dark"
 language = "he"
 startup = "latest-repository"
 author_photos = true
+ai_agent = "claude"
 ```
 
 Behavior and limitations:
@@ -597,7 +700,8 @@ Behavior and limitations:
 - Unknown values (for example a theme name or language from a newer version)
   fall back to their default. Files saved before the language setting existed
   load as English (US); files without `startup` start on the Welcome screen;
-  files without `author_photos` show author photos.
+  files without `author_photos` show author photos; files without
+  `ai_agent` (or with an unknown agent) have no agent selected.
 - If a setting cannot be saved (for example, the disk is full or read-only),
   a warning is logged; the app keeps working with the new setting for the
   current session. No message is shown in the UI yet.

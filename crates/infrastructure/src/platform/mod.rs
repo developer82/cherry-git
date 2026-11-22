@@ -18,6 +18,17 @@ mod linux;
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 use linux as os;
 
+#[cfg(unix)]
+mod unix_programs;
+#[cfg(unix)]
+use unix_programs as programs;
+#[cfg(windows)]
+use windows as programs;
+
+use std::ffi::OsString;
+use std::path::{Path, PathBuf};
+use std::sync::OnceLock;
+
 /// How the operating system frames the main window.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WindowFrameSupport {
@@ -82,6 +93,63 @@ pub fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     os::path_from_output(bytes)
 }
 
+/// The first program called `name` in `directories`, in order. On Windows
+/// a `name` without an extension is tried with each `PATHEXT` extension
+/// (so npm's `.cmd` launchers are found); on Unix the file must be
+/// executable.
+#[must_use]
+pub fn find_executable<P: AsRef<Path>>(directories: &[P], name: &str) -> Option<PathBuf> {
+    let file_names = programs::executable_file_names(name);
+    directories
+        .iter()
+        .flat_map(|directory| {
+            file_names
+                .iter()
+                .map(move |file_name| directory.as_ref().join(file_name))
+        })
+        .find(|candidate| programs::is_executable(candidate))
+}
+
+/// Directories to search for command-line programs the user installed, in
+/// order and without duplicates: this process's `PATH`, then the `PATH` of
+/// the user's login shell (macOS and Linux; desktop-launched apps do not
+/// inherit it), then common per-user install directories.
+///
+/// The first call may start the login shell and block for a few seconds;
+/// call it off the UI thread. The login shell's `PATH` is read once per
+/// process.
+#[must_use]
+pub fn program_search_directories() -> Vec<PathBuf> {
+    static LOGIN_SHELL_PATH: OnceLock<Option<OsString>> = OnceLock::new();
+    let login_path = LOGIN_SHELL_PATH.get_or_init(programs::login_shell_path);
+    search_directories(
+        std::env::var_os("PATH").as_deref(),
+        login_path.as_deref(),
+        programs::user_program_directories(),
+    )
+}
+
+/// Joins the directories of `process_path`, `login_path` (both `PATH`
+/// values), and `extra`, keeping the first of each duplicate and skipping
+/// empty entries.
+fn search_directories(
+    process_path: Option<&std::ffi::OsStr>,
+    login_path: Option<&std::ffi::OsStr>,
+    extra: Vec<PathBuf>,
+) -> Vec<PathBuf> {
+    let mut directories: Vec<PathBuf> = Vec::new();
+    let from_paths = [process_path, login_path]
+        .into_iter()
+        .flatten()
+        .flat_map(std::env::split_paths);
+    for directory in from_paths.chain(extra) {
+        if !directory.as_os_str().is_empty() && !directories.contains(&directory) {
+            directories.push(directory);
+        }
+    }
+    directories
+}
+
 /// The shell run in terminal sessions.
 pub struct TerminalShell {
     /// How to start it (arguments, environment; the caller sets the working
@@ -119,6 +187,69 @@ fn shell_name(path: &str) -> String {
         "shell".to_owned()
     } else {
         stem.to_owned()
+    }
+}
+
+#[cfg(test)]
+mod program_tests {
+    use super::*;
+
+    /// Creates an executable program file called `file_name` in `directory`.
+    fn install(directory: &Path, file_name: &str) -> PathBuf {
+        let path = directory.join(file_name);
+        std::fs::write(&path, b"").unwrap();
+        #[cfg(unix)]
+        {
+            use std::os::unix::fs::PermissionsExt;
+            std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
+        }
+        path
+    }
+
+    /// File name of program `name` as installed on this OS.
+    fn program_file(name: &str) -> String {
+        if cfg!(windows) {
+            format!("{name}.exe")
+        } else {
+            name.to_owned()
+        }
+    }
+
+    #[test]
+    fn find_executable_searches_directories_in_order() {
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        let third = tempfile::tempdir().unwrap();
+        let expected = install(second.path(), &program_file("tool"));
+        install(third.path(), &program_file("tool"));
+        let directories = [first.path(), second.path(), third.path()];
+        assert_eq!(find_executable(&directories, "tool"), Some(expected));
+        assert_eq!(find_executable(&directories, "missing"), None);
+        assert_eq!(find_executable::<&Path>(&[], "tool"), None);
+    }
+
+    #[test]
+    fn search_directories_merge_paths_in_order_without_duplicates() {
+        let process = std::env::join_paths(["/a", "/b"]).unwrap();
+        let login = std::env::join_paths(["/b", "/c"]).unwrap();
+        let directories = search_directories(
+            Some(&process),
+            Some(&login),
+            vec![PathBuf::from("/a"), PathBuf::from("/d"), PathBuf::new()],
+        );
+        assert_eq!(
+            directories,
+            ["/a", "/b", "/c", "/d"].map(PathBuf::from).to_vec()
+        );
+        assert!(search_directories(None, None, Vec::new()).is_empty());
+    }
+
+    #[test]
+    fn program_search_directories_include_common_install_locations() {
+        let directories = program_search_directories();
+        for directory in programs::user_program_directories() {
+            assert!(directories.contains(&directory), "{directory:?}");
+        }
     }
 }
 

@@ -1,0 +1,355 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
+
+// One choice in a `Dropdown`.
+export struct DropdownItem {
+    label: string,
+    // Disabled items are dimmed, followed by the dropdown's
+    // `disabled-note`, and cannot be picked.
+    enabled: bool,
+}
+
+// Keyboard focus ring of the std (Fluent) controls: a 2px outer and a 1px
+// inner stroke.
+component FocusRing inherits Rectangle {
+    border-width: 2px;
+    border-color: Theme.control-focus-outer;
+
+    Rectangle {
+        x: parent.border-width;
+        y: parent.border-width;
+        width: parent.width - 2 * parent.border-width;
+        height: parent.height - 2 * parent.border-width;
+        border-width: 1px;
+        border-radius: max(0px, parent.border-radius - 2px);
+        border-color: Theme.control-focus-inner;
+    }
+}
+
+// One row of the open list, drawn like the std `ComboBox` list items: a
+// rounded highlight with an accent bar at the reading start on the current
+// item. Disabled rows are dimmed and show `disabled-note` at the reading end.
+component DropdownRow inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+    in property <bool> current;
+    // Highlighted by the keyboard.
+    in property <bool> highlighted;
+    // Shown after the label of a disabled row (e.g. "Not installed").
+    in property <string> disabled-note;
+
+    callback clicked();
+
+    private property <bool> hovered: root.enabled && touch.has-hover;
+
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: Theme.control-item-height;
+    max-height: Theme.control-item-height;
+
+    accessible-role: list-item;
+    accessible-label: root.enabled ? root.label : root.label + ", " + root.disabled-note;
+    accessible-enabled: root.enabled;
+    accessible-item-selectable: root.enabled;
+    accessible-item-selected: root.current;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    background-shape := Rectangle {
+        x: 3px;
+        y: 2px;
+        width: root.width - 6px;
+        height: root.height - 4px;
+        border-radius: 4px;
+        background: root.enabled && touch.pressed ? Theme.control-item-pressed
+            : root.current || root.hovered || root.highlighted ? Theme.control-item-selected
+            : transparent;
+        animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+
+        DirectionalRow {
+            padding-start: 13px;
+            padding-end: 13px;
+            spacing: 8px;
+
+            Text {
+                horizontal-alignment: Locale.text-start;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.label;
+                color: !root.enabled ? Theme.control-text-disabled
+                    : root.hovered ? Theme.control-text-secondary : Theme.control-foreground;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+                animate color { duration: Theme.control-border-duration; }
+            }
+            if !root.enabled: Text {
+                horizontal-alignment: Locale.text-start;
+                text: root.disabled-note;
+                font-italic: true;
+                color: Theme.control-text-disabled;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+
+        // Accent bar on the current item.
+        Rectangle {
+            x: Locale.rtl ? parent.width - self.width : 0px;
+            y: (parent.height - self.height) / 2;
+            width: 3px;
+            height: root.current ? 16px : 0px;
+            border-radius: 2px;
+            background: Theme.control-accent;
+            animate height { duration: Theme.hover-duration; easing: ease-in-out; }
+        }
+
+        if root.highlighted: FocusRing {
+            border-radius: 4px;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Looks like the std `ComboBox` but supports disabled items (the std one
+// takes plain strings). Holds no logic: it emits `selected` and the owner
+// updates `current-index`.
+//
+// Keyboard: Space, Return, or Up/Down open the list; in the list, Up/Down
+// move between enabled items, Return picks, Escape closes.
+export component Dropdown {
+    // At most 16 items (keyboard navigation skips up to 15 disabled ones).
+    in property <[DropdownItem]> items;
+    // Index of the current choice in `items`.
+    in property <int> current-index;
+    // Accessible name of the control.
+    in property <string> label;
+    // Shown after each disabled item.
+    in property <string> disabled-note;
+    // A disabled dropdown is dimmed and cannot be opened.
+    in property <bool> enabled: true;
+
+    // Emitted when the user picks the enabled item at `index`.
+    callback selected(index: int);
+
+    // Space around the list inside the popup.
+    private property <length> popup-padding: 4px;
+    // Rows shown at once; the list scrolls when there are more.
+    private property <int> visible-items: min(8, root.items.length);
+    // Item under the keyboard in the open list.
+    private property <int> highlighted-index: -1;
+    private property <string> current-label: root.current-index >= 0 && root.current-index < root.items.length
+        ? root.items[root.current-index].label : "";
+
+    function open() {
+        if root.enabled {
+            root.highlighted-index = root.current-index;
+            popup.show();
+        }
+    }
+
+    function pick(index: int) {
+        if index >= 0 && index < root.items.length && root.items[index].enabled {
+            // Report first: closing the popup destroys the row.
+            root.selected(index);
+            popup.close();
+        }
+    }
+
+    function is-enabled(index: int) -> bool {
+        return index >= 0 && index < root.items.length && root.items[index].enabled;
+    }
+
+    // The nearest enabled item after `from` in `step` (+1 or -1) direction,
+    // or `from` when there is none. Looks at most 15 items away.
+    function step-from(from: int, step: int) -> int {
+        if root.is-enabled(from + step) { return from + step; }
+        if root.is-enabled(from + 2 * step) { return from + 2 * step; }
+        if root.is-enabled(from + 3 * step) { return from + 3 * step; }
+        if root.is-enabled(from + 4 * step) { return from + 4 * step; }
+        if root.is-enabled(from + 5 * step) { return from + 5 * step; }
+        if root.is-enabled(from + 6 * step) { return from + 6 * step; }
+        if root.is-enabled(from + 7 * step) { return from + 7 * step; }
+        if root.is-enabled(from + 8 * step) { return from + 8 * step; }
+        if root.is-enabled(from + 9 * step) { return from + 9 * step; }
+        if root.is-enabled(from + 10 * step) { return from + 10 * step; }
+        if root.is-enabled(from + 11 * step) { return from + 11 * step; }
+        if root.is-enabled(from + 12 * step) { return from + 12 * step; }
+        if root.is-enabled(from + 13 * step) { return from + 13 * step; }
+        if root.is-enabled(from + 14 * step) { return from + 14 * step; }
+        if root.is-enabled(from + 15 * step) { return from + 15 * step; }
+        return from;
+    }
+
+    // Fixed sizes as constraints (also honored by flexbox rows). Not derived
+    // from the inner flexbox row, whose size depends on this one.
+    min-width: 160px;
+    min-height: Theme.control-height;
+    max-height: Theme.control-height;
+    horizontal-stretch: 1;
+    vertical-stretch: 0;
+    forward-focus: focus;
+
+    accessible-role: combobox;
+    accessible-label: root.label;
+    accessible-value: root.current-label;
+    accessible-enabled: root.enabled;
+    accessible-expandable: true;
+    accessible-action-default => { root.open(); }
+    accessible-action-expand => { root.open(); }
+
+    background := Rectangle {
+        border-radius: Theme.control-radius;
+        border-width: 1px;
+        border-color: Theme.control-border;
+        background: !root.enabled ? Theme.control-pressed
+            : touch.pressed ? Theme.control-pressed
+            : touch.has-hover ? Theme.control-hover
+            : Theme.control-background;
+        animate border-color { duration: Theme.control-border-duration; }
+        animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+
+        DirectionalRow {
+            padding-start: 11px;
+            padding-end: 11px;
+            spacing: 8px;
+
+            Text {
+                horizontal-alignment: Locale.text-start;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: root.current-label;
+                color: !root.enabled ? Theme.control-text-disabled
+                    : touch.pressed ? Theme.control-text-secondary : Theme.control-foreground;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+            Image {
+                cross-axis-self-alignment: center;
+                min-width: 16px;
+                max-width: 16px;
+                min-height: 16px;
+                max-height: 16px;
+                source: @image-url("../resources/icons/expand_more.svg");
+                colorize: root.enabled ? Theme.control-text-secondary : Theme.control-text-disabled;
+                accessible-role: none;
+                animate colorize { duration: Theme.hover-duration; }
+            }
+        }
+    }
+
+    if focus.has-focus && root.enabled: FocusRing {
+        border-radius: Theme.control-radius;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            focus.focus();
+            root.open();
+        }
+    }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        // Focus is taken explicitly on click (above).
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return || event.text == Key.UpArrow
+                || event.text == Key.DownArrow {
+                root.open();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    popup := PopupWindow {
+        x: 0px;
+        // Over the control, like the std `ComboBox`.
+        y: -root.popup-padding;
+        width: root.width;
+        height: root.visible-items * Theme.control-item-height + 2 * root.popup-padding;
+        // The default policy closes on the press, before a row's `clicked`
+        // (on release) could run.
+        close-policy: close-on-click-outside;
+        forward-focus: list-keys;
+
+        list-keys := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.DownArrow {
+                    root.highlighted-index = root.step-from(root.highlighted-index, 1);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.highlighted-index = root.step-from(root.highlighted-index, -1);
+                    return accept;
+                }
+                if event.text == Key.Return || event.text == " " {
+                    root.pick(root.highlighted-index);
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    popup.close();
+                    return accept;
+                }
+                reject
+            }
+
+            // Recreated each time the list opens, so it always fades in.
+            menu := Rectangle {
+                private property <float> appear: 0;
+                animate appear { duration: Theme.menu-appear-duration; easing: ease-out; }
+                init => {
+                    self.appear = 1;
+                }
+
+                opacity: self.appear;
+                border-radius: 7px;
+                background: Theme.control-menu-background;
+                drop-shadow-blur: 16px;
+                drop-shadow-offset-y: 8px;
+                drop-shadow-color: Theme.control-menu-shadow;
+                accessible-role: list;
+                accessible-label: root.label;
+
+                ScrollView {
+                    // Keeps the keyboard-highlighted row in view (like the
+                    // std `ComboBox`, which follows its current row).
+                    content-y: -max(0, root.highlighted-index - root.visible-items + 1)
+                        * Theme.control-item-height;
+
+                    VerticalLayout {
+                        alignment: start;
+                        padding: root.popup-padding;
+
+                        for item[index] in root.items: DropdownRow {
+                            label: item.label;
+                            enabled: item.enabled;
+                            current: index == root.current-index;
+                            highlighted: index == root.highlighted-index && index != root.current-index;
+                            disabled-note: root.disabled-note;
+                            clicked => { root.pick(index); }
+                        }
+                    }
+                }
+
+                // Hairline border drawn over the content, like the std menus.
+                Rectangle {
+                    border-width: 1px;
+                    border-radius: parent.border-radius;
+                    border-color: Theme.control-menu-stroke;
+                }
+            }
+        }
+    }
+}

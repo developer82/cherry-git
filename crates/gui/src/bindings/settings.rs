@@ -1,10 +1,52 @@
 //! Settings dialog view model ⇄ Slint properties.
 
+use std::rc::Rc;
+
+use slint::{ModelRc, VecModel};
+
+use crate::presenters::is_selected_agent_missing;
 use crate::ui::{
-    LanguageChoice as SlintLanguageChoice, MainWindow, StartupChoice as SlintStartupChoice,
-    ThemeChoice as SlintThemeChoice,
+    AgentChoice as SlintAgentChoice, LanguageChoice as SlintLanguageChoice, MainWindow,
+    StartupChoice as SlintStartupChoice, ThemeChoice as SlintThemeChoice,
 };
-use crate::view_models::{LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice};
+use crate::view_models::{
+    AgentChoice, LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice,
+};
+
+fn agent_choice_to_slint(choice: AgentChoice) -> SlintAgentChoice {
+    match choice {
+        AgentChoice::None => SlintAgentChoice::None,
+        AgentChoice::Claude => SlintAgentChoice::Claude,
+        AgentChoice::Codex => SlintAgentChoice::Codex,
+        AgentChoice::Gemini => SlintAgentChoice::Gemini,
+        AgentChoice::Copilot => SlintAgentChoice::Copilot,
+        AgentChoice::OpenCode => SlintAgentChoice::Opencode,
+        AgentChoice::Qwen => SlintAgentChoice::Qwen,
+        AgentChoice::Amp => SlintAgentChoice::Amp,
+        AgentChoice::Crush => SlintAgentChoice::Crush,
+        AgentChoice::Hermes => SlintAgentChoice::Hermes,
+        AgentChoice::Kimi => SlintAgentChoice::Kimi,
+        AgentChoice::Cline => SlintAgentChoice::Cline,
+    }
+}
+
+/// Converts an AI agent picked in the UI into the view-model type.
+pub(crate) fn agent_choice_from_slint(choice: SlintAgentChoice) -> AgentChoice {
+    match choice {
+        SlintAgentChoice::None => AgentChoice::None,
+        SlintAgentChoice::Claude => AgentChoice::Claude,
+        SlintAgentChoice::Codex => AgentChoice::Codex,
+        SlintAgentChoice::Gemini => AgentChoice::Gemini,
+        SlintAgentChoice::Copilot => AgentChoice::Copilot,
+        SlintAgentChoice::Opencode => AgentChoice::OpenCode,
+        SlintAgentChoice::Qwen => AgentChoice::Qwen,
+        SlintAgentChoice::Amp => AgentChoice::Amp,
+        SlintAgentChoice::Crush => AgentChoice::Crush,
+        SlintAgentChoice::Hermes => AgentChoice::Hermes,
+        SlintAgentChoice::Kimi => AgentChoice::Kimi,
+        SlintAgentChoice::Cline => AgentChoice::Cline,
+    }
+}
 
 fn startup_choice_to_slint(choice: StartupChoice) -> SlintStartupChoice {
     match choice {
@@ -68,6 +110,12 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_language_choice(language_choice_to_slint(view_model.language));
     window.set_startup_choice(startup_choice_to_slint(view_model.startup));
     window.set_author_photos(view_model.author_photos);
+    window.set_agent_choice(agent_choice_to_slint(view_model.agent));
+    window.set_agents_loading(view_model.agents.loading);
+    window.set_agent_missing(is_selected_agent_missing(view_model));
+    window.set_agents_installed(ModelRc::from(Rc::new(VecModel::from(
+        view_model.agents.installed.to_vec(),
+    ))));
 }
 
 #[cfg(test)]
@@ -79,6 +127,29 @@ mod tests {
         for choice in [ThemeChoice::System, ThemeChoice::Light, ThemeChoice::Dark] {
             assert_eq!(
                 theme_choice_from_slint(theme_choice_to_slint(choice)),
+                choice
+            );
+        }
+    }
+
+    #[test]
+    fn agent_choice_round_trips_through_slint() {
+        for choice in [
+            AgentChoice::None,
+            AgentChoice::Claude,
+            AgentChoice::Codex,
+            AgentChoice::Gemini,
+            AgentChoice::Copilot,
+            AgentChoice::OpenCode,
+            AgentChoice::Qwen,
+            AgentChoice::Amp,
+            AgentChoice::Crush,
+            AgentChoice::Hermes,
+            AgentChoice::Kimi,
+            AgentChoice::Cline,
+        ] {
+            assert_eq!(
+                agent_choice_from_slint(agent_choice_to_slint(choice)),
                 choice
             );
         }

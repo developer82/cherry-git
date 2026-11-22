@@ -5,6 +5,7 @@ import { DirectionalRow } from "../components/directional_row.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { PillButton } from "../components/pill_button.slint";
 import { SegmentedControl } from "../components/segmented_control.slint";
+import { Dropdown } from "../components/dropdown.slint";
 
 // Color theme the user picked in the settings.
 export enum ThemeChoice {
@@ -94,6 +95,24 @@ export enum StartupChoice {
     latest-repository,
 }
 
+// AI agent the user picked in the settings for background work on
+// repositories.
+export enum AgentChoice {
+    // No agent: agent work is off.
+    none,
+    claude,
+    codex,
+    gemini,
+    copilot,
+    opencode,
+    qwen,
+    amp,
+    crush,
+    hermes,
+    kimi,
+    cline,
+}
+
 // A kind of cached data listed in the Storage section.
 export enum CacheKind {
     // Commit authors' profile photos.
@@ -136,6 +155,14 @@ export component SettingsDialog inherits Rectangle {
     // Whether authors' photos are looked up online.
     in-out property <bool> author-photos;
 
+    // AI agent section: the current choice; which agents are installed (in
+    // `agent-choices` order, without `none`); whether that is still being
+    // checked; and whether the current agent is missing.
+    in property <AgentChoice> agent-choice;
+    in property <[bool]> agents-installed;
+    in property <bool> agents-loading;
+    in property <bool> agent-missing;
+
     // Storage section: space used per cache kind, while not `storage-loading`.
     in property <[CacheUsageData]> cache-usage;
     in property <bool> storage-loading;
@@ -150,6 +177,8 @@ export component SettingsDialog inherits Rectangle {
     callback language-selected(choice: LanguageChoice);
     // Emitted when the user picks what to show at startup.
     callback startup-selected(choice: StartupChoice);
+    // Emitted when the user picks an (installed) AI agent, or none.
+    callback agent-selected(choice: AgentChoice);
     // Emitted when the user turns author photos on or off.
     callback author-photos-toggled(enabled: bool);
     // Emitted when the user asks to clear one kind of cached data.
@@ -168,6 +197,31 @@ export component SettingsDialog inherits Rectangle {
         LanguageChoice.english-us, LanguageChoice.spanish, LanguageChoice.chinese-simplified,
         LanguageChoice.hindi, LanguageChoice.russian, LanguageChoice.hebrew,
     ];
+    // AI agent choices in list order.
+    private property <[AgentChoice]> agent-choices: [
+        AgentChoice.none, AgentChoice.claude, AgentChoice.codex, AgentChoice.gemini,
+        AgentChoice.copilot, AgentChoice.opencode, AgentChoice.qwen, AgentChoice.amp,
+        AgentChoice.crush, AgentChoice.hermes, AgentChoice.kimi, AgentChoice.cline,
+    ];
+    // Position of `agent-choice` in `agent-choices`.
+    private property <int> agent-index: root.agent-choice == AgentChoice.none ? 0
+        : root.agent-choice == AgentChoice.claude ? 1
+        : root.agent-choice == AgentChoice.codex ? 2
+        : root.agent-choice == AgentChoice.gemini ? 3
+        : root.agent-choice == AgentChoice.copilot ? 4
+        : root.agent-choice == AgentChoice.opencode ? 5
+        : root.agent-choice == AgentChoice.qwen ? 6
+        : root.agent-choice == AgentChoice.amp ? 7
+        : root.agent-choice == AgentChoice.crush ? 8
+        : root.agent-choice == AgentChoice.hermes ? 9
+        : root.agent-choice == AgentChoice.kimi ? 10 : 11;
+
+    // Whether the agent at `index` of `agents-installed` can be picked.
+    function agent-available(index: int) -> bool {
+        return !root.agents-loading && index < root.agents-installed.length
+            && root.agents-installed[index];
+    }
+
     // Position of `language-choice` in `language-choices`.
     private property <int> language-index: root.language-choice == LanguageChoice.english-us ? 0
         : root.language-choice == LanguageChoice.spanish ? 1
@@ -354,6 +408,41 @@ export component SettingsDialog inherits Rectangle {
                                     current-index: root.language-index;
                                     selected => {
                                         root.language-selected(root.language-choices[self.current-index]);
+                                    }
+                                }
+                            }
+                        }
+
+                        SettingsSection {
+                            title: @tr("AI AGENT");
+
+                            SettingRow {
+                                title: @tr("AI agent");
+                                caption: root.agents-loading ? @tr("Checking which agents are installed…")
+                                    : root.agent-missing ? @tr("The selected agent is not installed. Install it or choose another agent.")
+                                    : @tr("Agent Cherry Git uses for background work on the repository. Only installed agents can be selected.");
+
+                                Dropdown {
+                                    label: @tr("AI agent");
+                                    disabled-note: @tr("Not installed");
+                                    // Product names stay untranslated.
+                                    items: [
+                                        { label: @tr("None"), enabled: true },
+                                        { label: "Claude", enabled: root.agent-available(0) },
+                                        { label: "Codex", enabled: root.agent-available(1) },
+                                        { label: "Gemini", enabled: root.agent-available(2) },
+                                        { label: "Copilot", enabled: root.agent-available(3) },
+                                        { label: "OpenCode", enabled: root.agent-available(4) },
+                                        { label: "Qwen", enabled: root.agent-available(5) },
+                                        { label: "Amp", enabled: root.agent-available(6) },
+                                        { label: "Crush", enabled: root.agent-available(7) },
+                                        { label: "Hermes", enabled: root.agent-available(8) },
+                                        { label: "Kimi", enabled: root.agent-available(9) },
+                                        { label: "Cline", enabled: root.agent-available(10) },
+                                    ];
+                                    current-index: root.agent-index;
+                                    selected(index) => {
+                                        root.agent-selected(root.agent-choices[index]);
                                     }
                                 }
                             }

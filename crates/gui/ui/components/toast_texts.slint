@@ -1,0 +1,25 @@
+import { ToastMessage, ToastActionKind } from "../models.slint";
+
+// Translated toast texts. Rust names a message (and a value such as a
+// branch name); the text is chosen here so it stays translatable.
+export global ToastTexts {
+    // Header of `message`; empty for a toast without a header.
+    public pure function header(message: ToastMessage) -> string {
+        return message == ToastMessage.branch-switch-failed ? @tr("Couldn't switch branch")
+            : message == ToastMessage.branch-check-failed ? @tr("Couldn't check your changes")
+            : "";
+    }
+
+    // Body of `message` with `arg` filled in.
+    public pure function body(message: ToastMessage, arg: string) -> string {
+        return message == ToastMessage.branch-switched ? @tr("Switched to {}", arg)
+            : message == ToastMessage.branch-switched-after-stash ? @tr("Stashed your changes and switched to {}", arg)
+            : message == ToastMessage.branch-switch-failed ? @tr("Git couldn't switch to {}. Make sure no other program is using the repository, then try again.", arg)
+            : @tr("Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}.", arg);
+    }
+
+    // Label of a toast button.
+    public pure function action(kind: ToastActionKind) -> string {
+        return kind == ToastActionKind.retry ? @tr("Retry") : @tr("Dismiss");
+    }
+}

@@ -1,6 +1,7 @@
 //! Presenters convert application results into view models.
 
 pub mod agent;
+pub mod branch_menu;
 pub mod commit_detail;
 #[cfg(test)]
 pub mod fixtures;
@@ -14,11 +15,13 @@ pub mod title_bar;
 pub mod toolbar;
 
 pub use agent::mock_agent;
+pub use branch_menu::present_branch_menu;
 pub use commit_detail::present_change_details;
 pub use history::{default_selection, present_repository_history, select_row};
 pub use settings::{
-    close_settings, language_choice, language_for_choice, open_settings, preference_for_choice,
-    settings_view_model, startup_choice, startup_for_choice, theme_choice,
+    agent_availability, agent_choice, agent_for_choice, close_settings, is_agent_available,
+    is_selected_agent_missing, language_choice, language_for_choice, open_settings,
+    preference_for_choice, settings_view_model, startup_choice, startup_for_choice, theme_choice,
 };
 pub use sidebar::{ExpandedSections, SidebarInput, present_sidebar};
 pub use status_bar::present_status_bar;

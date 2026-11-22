@@ -1,0 +1,169 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { IconButton } from "icon_button.slint";
+import { PillButton, PillVariant } from "pill_button.slint";
+import { ToastTexts } from "toast_texts.slint";
+import { ToastActionKind } from "../models.slint";
+
+// A toast notification card: optional icon and header, body text, and
+// either action buttons or a close button. Generic: it shows the strings it
+// is given and reports what the user does; its owner removes it.
+//
+// - `dismissable` toasts close on their own after `Theme.toast-auto-dismiss`
+//   (paused while hovered), unless they have actions.
+// - With actions, the toast has no close button: the user picks an action.
+export component Toast {
+    // Bold first line; empty hides it.
+    in property <string> header;
+    in property <string> body;
+    in property <image> icon;
+    // Whether `icon` is shown, and its color (status is never told by the
+    // color alone: the texts say what happened).
+    in property <bool> has-icon;
+    in property <color> icon-color: Theme.fg2;
+    // Closes on its own after a while (ignored when there are actions).
+    in property <bool> dismissable;
+    // Buttons, in order (labeled by `ToastTexts.action`); the first is the
+    // primary one.
+    in property <[ToastActionKind]> actions;
+    // Playing the exit animation (set by the owner after a close request).
+    in property <bool> leaving;
+
+    // User clicked the button for `kind`.
+    callback action(kind: ToastActionKind);
+    // The close button was clicked or the auto-dismiss time elapsed.
+    callback close-requested();
+    // The exit animation finished; the owner can drop the toast.
+    callback exit-finished();
+
+    // 0 = off screen, 1 = shown. Starts at 0 and animates in once created.
+    private property <float> appear: 0;
+    animate appear {
+        duration: root.leaving ? Theme.toast-exit-duration : Theme.toast-enter-duration;
+        easing: root.leaving ? ease-in : ease-out;
+    }
+    init => {
+        self.appear = 1;
+    }
+    changed leaving => {
+        if root.leaving {
+            root.appear = 0;
+        }
+    }
+
+    // Closes a dismissable toast once its time is up.
+    Timer {
+        interval: Theme.toast-auto-dismiss;
+        running: root.dismissable && root.actions.length == 0 && !root.leaving && !hover.has-hover;
+        triggered => { root.close-requested(); }
+    }
+
+    // Reports the end of the exit animation.
+    Timer {
+        interval: Theme.toast-exit-duration;
+        running: root.leaving;
+        triggered => { root.exit-finished(); }
+    }
+
+    // Inner layout: padding, the icon (when shown), and the close button
+    // (when there are no actions) around a fixed-width text column.
+    private property <length> pad: 12px;
+    private property <length> icon-size: 18px;
+    private property <length> gap: 10px;
+    private property <length> close-size: 28px;
+    private property <length> text-start: root.pad + (root.has-icon ? root.icon-size + root.gap : 0px);
+    private property <length> text-end: root.actions.length == 0 ? root.close-size + 6px : root.pad;
+    private property <length> text-width: Theme.toast-width - root.text-start - root.text-end;
+
+    opacity: root.appear;
+    width: Theme.toast-width;
+    // From the text column, which has a fixed width (wrapped text makes
+    // its height depend on the width).
+    min-height: column.preferred-height + 2 * 10px;
+    max-height: column.preferred-height + 2 * 10px;
+    accessible-role: groupbox;
+    accessible-label: root.header == "" ? root.body : root.header;
+    accessible-description: root.header == "" ? "" : root.body;
+
+    // Slides in from (and out to) the window's end edge.
+    card := Rectangle {
+        x: (Locale.rtl ? -1 : 1) * (1 - root.appear) * Theme.toast-slide-distance;
+        width: root.width;
+        height: root.height;
+        border-radius: 9px;
+        border-width: 1px;
+        border-color: Theme.line2;
+        background: Theme.raise;
+        drop-shadow-offset-y: 10px;
+        drop-shadow-blur: 28px;
+        drop-shadow-color: Theme.shadow;
+
+        hover := TouchArea {
+            // Swallows clicks so they do not reach the window behind.
+        }
+
+        // Positions mirror in right-to-left languages.
+        if root.has-icon: Image {
+            x: Locale.rtl ? parent.width - root.pad - self.width : root.pad;
+            y: 11px;
+            width: root.icon-size;
+            height: root.icon-size;
+            source: root.icon;
+            colorize: root.icon-color;
+            accessible-role: none;
+        }
+
+        column := VerticalLayout {
+            x: Locale.rtl ? root.text-end : root.text-start;
+            y: 10px;
+            width: root.text-width;
+            height: self.preferred-height;
+            spacing: 4px;
+            // Lines up the first text line with the icon.
+            padding-top: 1px;
+
+            if root.header != "": Text {
+                text: root.header;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-control;
+                font-weight: 600;
+                color: Theme.fg;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+
+            Text {
+                text: root.body;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                color: root.header == "" ? Theme.fg : Theme.fg2;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+
+            if root.actions.length > 0: DirectionalRow {
+                padding-top: 6px;
+                spacing: Theme.spacing-small;
+
+                for kind[index] in root.actions: PillButton {
+                    label: ToastTexts.action(kind);
+                    variant: index == 0 ? PillVariant.solid : PillVariant.outline;
+                    clicked => { root.action(kind); }
+                }
+
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+
+        if root.actions.length == 0: IconButton {
+            x: Locale.rtl ? 6px : parent.width - self.width - 6px;
+            y: 6px;
+            icon: @image-url("../resources/icons/close.svg");
+            icon-size: 16px;
+            label: @tr("Close notification");
+            icon-color: Theme.fg3;
+            clicked => { root.close-requested(); }
+        }
+    }
+}

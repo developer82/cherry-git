@@ -27,7 +27,9 @@ pub use services::avatar::{
 };
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
 pub use services::terminal_input::{KeyModifiers, TerminalKey, encode_key, encode_paste};
+pub use value_objects::ai_agent::AiAgent;
 pub use value_objects::avatar_photo::AvatarPhoto;
+pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::startup_view::StartupView;

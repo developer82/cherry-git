@@ -19,7 +19,9 @@ use std::time::SystemTime;
 
 use cherry_git_application::{
     Clipboard, FolderPicker, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, OpenRepository,
+    PrepareBranchSwitch, SwitchBranch,
 };
+use cherry_git_domain::RepositorySnapshot;
 
 use crate::avatar_loader::{AvatarLoader, history_requests};
 use crate::bindings::{
@@ -49,6 +51,10 @@ pub struct RepositoryServices {
     pub load_change_details: LoadChangeDetails,
     /// Reads the diff of one changed file.
     pub load_file_diff: LoadFileDiff,
+    /// Checks uncommitted changes before switching branches.
+    pub prepare_branch_switch: PrepareBranchSwitch,
+    /// Switches branches.
+    pub switch_branch: SwitchBranch,
     /// Receives copied commit ids.
     pub clipboard: Arc<dyn Clipboard>,
 }
@@ -221,6 +227,14 @@ impl RepositoryController {
                 None => tracing::warn!("copying the commit id did not finish"),
             }
         }));
+    }
+
+    /// Runs `read` with the open repository, if any (without copying it).
+    pub(crate) fn with_snapshot<R>(
+        &self,
+        read: impl FnOnce(Option<&RepositorySnapshot>) -> R,
+    ) -> R {
+        read(self.state.borrow().snapshot())
     }
 
     /// Shows or hides the items of sidebar section `kind`.
@@ -407,8 +421,8 @@ pub(crate) mod tests {
     use std::task::{Context, Poll, Waker};
 
     use cherry_git_application::{
-        ClipboardError, GitError, GitRepository, PickFolderFuture, RecentRepositoriesStore,
-        RecentRepositoriesStoreError,
+        BranchCheckout, ClipboardError, GitError, GitRepository, PickFolderFuture,
+        RecentRepositoriesStore, RecentRepositoriesStoreError,
     };
     use cherry_git_domain::{
         ChangeDetails, ChangeTarget, DiffLine, RecentRepositories, RepositorySnapshot,
@@ -521,7 +535,72 @@ pub(crate) mod tests {
         }
     }
 
+    /// Fake branch checkout recording calls; one operation (`status`,
+    /// `diff`, `switch`, `track`, or `stash`) can be made to fail.
+    #[derive(Default)]
+    pub(crate) struct FixtureCheckout {
+        pub changed: Vec<String>,
+        pub differing: Vec<String>,
+        pub fail: Mutex<Option<&'static str>>,
+        pub calls: Mutex<Vec<String>>,
+    }
+
+    impl FixtureCheckout {
+        pub(crate) fn calls(&self) -> Vec<String> {
+            self.calls.lock().unwrap().clone()
+        }
+
+        fn check(&self, operation: &'static str, call: Option<String>) -> Result<(), GitError> {
+            if let Some(call) = call {
+                self.calls.lock().unwrap().push(call);
+            }
+            if *self.fail.lock().unwrap() == Some(operation) {
+                return Err(GitError::CommandFailed {
+                    command: operation.to_owned(),
+                    message: "refused".to_owned(),
+                });
+            }
+            Ok(())
+        }
+    }
+
+    impl BranchCheckout for FixtureCheckout {
+        fn changed_paths(&self, _: &Path) -> Result<Vec<String>, GitError> {
+            self.check("status", None)?;
+            Ok(self.changed.clone())
+        }
+
+        fn paths_differing_from_head(
+            &self,
+            _: &Path,
+            target: &str,
+        ) -> Result<Vec<String>, GitError> {
+            self.check("diff", Some(format!("diff {target}")))?;
+            Ok(self.differing.clone())
+        }
+
+        fn switch_to(&self, _: &Path, name: &str) -> Result<(), GitError> {
+            self.check("switch", Some(format!("switch {name}")))
+        }
+
+        fn create_tracking(&self, _: &Path, remote: &str, local: &str) -> Result<(), GitError> {
+            self.check("track", Some(format!("track {remote} {local}")))
+        }
+
+        fn stash_all(&self, _: &Path, _: &str) -> Result<(), GitError> {
+            self.check("stash", Some("stash".to_owned()))
+        }
+    }
+
     pub(crate) fn services(git: Arc<FixtureGit>) -> RepositoryServices {
+        services_with(git, Arc::new(FixtureCheckout::default()))
+    }
+
+    /// Fake services using `checkout` for branch switching.
+    pub(crate) fn services_with(
+        git: Arc<FixtureGit>,
+        checkout: Arc<FixtureCheckout>,
+    ) -> RepositoryServices {
         RepositoryServices {
             open_repository: OpenRepository::new(
                 Arc::clone(&git) as _,
@@ -530,6 +609,8 @@ pub(crate) mod tests {
             load_recent_branches: LoadRecentBranches::new(Arc::clone(&git) as _),
             load_change_details: LoadChangeDetails::new(Arc::clone(&git) as _),
             load_file_diff: LoadFileDiff::new(git),
+            prepare_branch_switch: PrepareBranchSwitch::new(Arc::clone(&checkout) as _),
+            switch_branch: SwitchBranch::new(checkout),
             clipboard: Arc::new(RecordingClipboard::default()),
         }
     }
@@ -751,9 +832,18 @@ pub(crate) mod tests {
     }
 
     fn parts(window: &MainWindow) -> ControllerParts {
+        parts_with_services(window, services(Arc::new(FixtureGit::default())))
+    }
+
+    /// Controller parts for `window` with `services`, an inline worker, and
+    /// a fixed clock.
+    pub(crate) fn parts_with_services(
+        window: &MainWindow,
+        services: RepositoryServices,
+    ) -> ControllerParts {
         ControllerParts {
             window: slint::ComponentHandle::as_weak(window),
-            services: services(Arc::new(FixtureGit::default())),
+            services,
             worker: Rc::new(RepositoryWorker::inline()),
             folder_picker: Rc::new(FakePicker::default()),
             spawn: immediate_spawner(),

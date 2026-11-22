@@ -96,3 +96,16 @@
 - Clear button for the terminal and the Git output.
 - Right-click a commit in the history for a context menu; **Copy** puts the
   commit's abbreviated SHA (as shown in the table) on the clipboard.
+- Settings → AI agent: choose the AI coding agent (Claude, Codex, Gemini,
+  Copilot, OpenCode, Qwen, Amp, Crush, Hermes, Kimi, or Cline) Cherry Git will use for background work on
+  your repository, or None. Cherry Git detects which agents are installed —
+  including ones only on your shell's `PATH` — and dims the others as "Not
+  installed". The choice is remembered between sessions.
+- Branch switching from the toolbar: click the branch selector for a menu of
+  local and remote branches with a search field and keyboard navigation.
+  Picking a remote branch creates a local tracking branch when needed. With
+  uncommitted changes, a dialog lets you cancel, take the changes along (when
+  Git allows it), or stash them and switch.
+- Notifications (toasts) in the bottom corner of the window report results
+  and errors; informational ones close on their own, others offer actions
+  such as Retry.

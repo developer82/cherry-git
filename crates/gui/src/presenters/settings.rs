@@ -1,8 +1,12 @@
 //! Settings dialog presenter.
 
-use cherry_git_domain::{Language, StartupView, ThemePreference, UserSettings};
+use std::collections::BTreeSet;
 
-use crate::view_models::{LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice};
+use cherry_git_domain::{AiAgent, Language, StartupView, ThemePreference, UserSettings};
+
+use crate::view_models::{
+    AgentAvailability, AgentChoice, LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice,
+};
 
 /// Builds the (closed) settings dialog for the saved settings.
 #[must_use]
@@ -13,7 +17,77 @@ pub fn settings_view_model(settings: UserSettings) -> SettingsViewModel {
         language: language_choice(settings.language),
         startup: startup_choice(settings.startup),
         author_photos: settings.author_photos,
+        agent: agent_choice(settings.ai_agent),
+        agents: AgentAvailability::default(),
     }
+}
+
+/// AI agent choice shown for a saved agent.
+#[must_use]
+pub fn agent_choice(agent: Option<AiAgent>) -> AgentChoice {
+    match agent {
+        None => AgentChoice::None,
+        Some(AiAgent::Claude) => AgentChoice::Claude,
+        Some(AiAgent::Codex) => AgentChoice::Codex,
+        Some(AiAgent::Gemini) => AgentChoice::Gemini,
+        Some(AiAgent::Copilot) => AgentChoice::Copilot,
+        Some(AiAgent::OpenCode) => AgentChoice::OpenCode,
+        Some(AiAgent::Qwen) => AgentChoice::Qwen,
+        Some(AiAgent::Amp) => AgentChoice::Amp,
+        Some(AiAgent::Crush) => AgentChoice::Crush,
+        Some(AiAgent::Hermes) => AgentChoice::Hermes,
+        Some(AiAgent::Kimi) => AgentChoice::Kimi,
+        Some(AiAgent::Cline) => AgentChoice::Cline,
+    }
+}
+
+/// AI agent to save after the user picks `choice`.
+#[must_use]
+pub fn agent_for_choice(choice: AgentChoice) -> Option<AiAgent> {
+    match choice {
+        AgentChoice::None => None,
+        AgentChoice::Claude => Some(AiAgent::Claude),
+        AgentChoice::Codex => Some(AiAgent::Codex),
+        AgentChoice::Gemini => Some(AiAgent::Gemini),
+        AgentChoice::Copilot => Some(AiAgent::Copilot),
+        AgentChoice::OpenCode => Some(AiAgent::OpenCode),
+        AgentChoice::Qwen => Some(AiAgent::Qwen),
+        AgentChoice::Amp => Some(AiAgent::Amp),
+        AgentChoice::Crush => Some(AiAgent::Crush),
+        AgentChoice::Hermes => Some(AiAgent::Hermes),
+        AgentChoice::Kimi => Some(AiAgent::Kimi),
+        AgentChoice::Cline => Some(AiAgent::Cline),
+    }
+}
+
+/// Availability once the `installed` agents are known.
+#[must_use]
+pub fn agent_availability(installed: &BTreeSet<AiAgent>) -> AgentAvailability {
+    AgentAvailability {
+        loading: false,
+        installed: AiAgent::ALL.map(|agent| installed.contains(&agent)),
+    }
+}
+
+/// Whether the agent of `choice` is installed. `None` (no agent) is always
+/// available; nothing else is while the agents are still being looked for.
+#[must_use]
+pub fn is_agent_available(choice: AgentChoice, availability: &AgentAvailability) -> bool {
+    let Some(agent) = agent_for_choice(choice) else {
+        return true;
+    };
+    !availability.loading
+        && AiAgent::ALL
+            .iter()
+            .zip(availability.installed)
+            .any(|(candidate, installed)| *candidate == agent && installed)
+}
+
+/// Whether the dialog should warn that the selected agent is not installed
+/// (known only once the agents have been looked for).
+#[must_use]
+pub fn is_selected_agent_missing(view_model: &SettingsViewModel) -> bool {
+    !view_model.agents.loading && !is_agent_available(view_model.agent, &view_model.agents)
 }
 
 /// Startup choice shown for a saved startup view.
@@ -109,6 +183,76 @@ mod tests {
         assert!(view_model.author_photos);
         let off = settings_view_model(UserSettings::default().with_author_photos(false));
         assert!(!off.author_photos);
+    }
+
+    #[test]
+    fn dialog_starts_with_saved_agent_and_unknown_availability() {
+        let view_model =
+            settings_view_model(UserSettings::default().with_ai_agent(Some(AiAgent::Gemini)));
+        assert_eq!(view_model.agent, AgentChoice::Gemini);
+        assert!(view_model.agents.loading);
+        assert!(!is_selected_agent_missing(&view_model));
+        let none = settings_view_model(UserSettings::default());
+        assert_eq!(none.agent, AgentChoice::None);
+    }
+
+    #[test]
+    fn agent_choices_map_to_matching_agents_both_ways() {
+        let pairs = [
+            (AgentChoice::None, None),
+            (AgentChoice::Claude, Some(AiAgent::Claude)),
+            (AgentChoice::Codex, Some(AiAgent::Codex)),
+            (AgentChoice::Gemini, Some(AiAgent::Gemini)),
+            (AgentChoice::Copilot, Some(AiAgent::Copilot)),
+            (AgentChoice::OpenCode, Some(AiAgent::OpenCode)),
+            (AgentChoice::Qwen, Some(AiAgent::Qwen)),
+            (AgentChoice::Amp, Some(AiAgent::Amp)),
+            (AgentChoice::Crush, Some(AiAgent::Crush)),
+            (AgentChoice::Hermes, Some(AiAgent::Hermes)),
+            (AgentChoice::Kimi, Some(AiAgent::Kimi)),
+            (AgentChoice::Cline, Some(AiAgent::Cline)),
+        ];
+        for (choice, agent) in pairs {
+            assert_eq!(agent_for_choice(choice), agent);
+            assert_eq!(agent_choice(agent), choice);
+        }
+    }
+
+    #[test]
+    fn availability_lists_installed_agents_in_display_order() {
+        let availability =
+            agent_availability(&[AiAgent::Codex, AiAgent::Qwen, AiAgent::Cline].into());
+        assert!(!availability.loading);
+        assert_eq!(
+            availability.installed,
+            [
+                false, true, false, false, false, true, false, false, false, false, true
+            ]
+        );
+    }
+
+    #[test]
+    fn only_installed_agents_or_none_can_be_selected() {
+        let availability = agent_availability(&[AiAgent::Claude].into());
+        assert!(is_agent_available(AgentChoice::None, &availability));
+        assert!(is_agent_available(AgentChoice::Claude, &availability));
+        assert!(!is_agent_available(AgentChoice::Codex, &availability));
+        let loading = AgentAvailability::default();
+        assert!(is_agent_available(AgentChoice::None, &loading));
+        assert!(!is_agent_available(AgentChoice::Claude, &loading));
+    }
+
+    #[test]
+    fn saved_agent_is_reported_missing_once_known_to_be_uninstalled() {
+        let mut view_model =
+            settings_view_model(UserSettings::default().with_ai_agent(Some(AiAgent::Copilot)));
+        view_model.agents = agent_availability(&[AiAgent::Claude].into());
+        assert!(is_selected_agent_missing(&view_model));
+        view_model.agents = agent_availability(&[AiAgent::Copilot].into());
+        assert!(!is_selected_agent_missing(&view_model));
+        view_model.agent = AgentChoice::None;
+        view_model.agents = agent_availability(&BTreeSet::new());
+        assert!(!is_selected_agent_missing(&view_model));
     }
 
     #[test]

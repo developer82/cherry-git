@@ -1,8 +1,10 @@
 //! Ports: capabilities the application requires from the outside world.
 
+pub mod agent_detector;
 pub mod app_cache;
 pub mod avatar_cache;
 pub mod avatar_provider;
+pub mod branch_checkout;
 pub mod clipboard;
 pub mod folder_picker;
 pub mod git_activity;

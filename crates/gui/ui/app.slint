@@ -4,8 +4,10 @@ import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
 import {
-    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, CacheKind, SizeUnit, CacheUsageData,
+    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, AgentChoice, CacheKind, SizeUnit, CacheUsageData,
 } from "dialogs/settings_dialog.slint";
+import { SwitchBranchDialog } from "dialogs/switch_branch_dialog.slint";
+import { ToastHost } from "components/toast_host.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
@@ -16,10 +18,12 @@ import {
     DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
     TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
     ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
+    BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
+    ToastIcon, ToastActionKind,
 } from "models.slint";
 
 export {
-    CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, SizeUnit, StartupChoice,
+    AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, SizeUnit, StartupChoice,
     TerminalBridge, Theme, ThemeChoice, ToolbarAction,
 }
 export {
@@ -29,6 +33,8 @@ export {
     DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
     TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
     ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
+    BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
+    ToastIcon, ToastActionKind,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -62,6 +68,16 @@ export component MainWindow inherits Window {
     in property <string> push-badge;
     in property <bool> terminal-open;
     in property <bool> agent-open;
+    // Branch menu rows and whether a branch switch is running.
+    in property <[BranchMenuRowData]> branch-rows;
+    in property <bool> switching-branch;
+
+    // Switch-branch dialog (uncommitted changes) state.
+    in property <bool> switch-prompt-open;
+    in property <SwitchBranchPromptData> switch-prompt;
+
+    // Toasts shown in the bottom end corner. Rust updates rows in place.
+    in property <[ToastData]> toasts;
 
     // Status bar state.
     in property <string> status-branch-name;
@@ -92,6 +108,11 @@ export component MainWindow inherits Window {
     in property <LanguageChoice> language-choice: LanguageChoice.english-us;
     in property <StartupChoice> startup-choice: StartupChoice.welcome-screen;
     in-out property <bool> author-photos: true;
+    // Settings dialog AI agent section.
+    in property <AgentChoice> agent-choice: AgentChoice.none;
+    in property <[bool]> agents-installed;
+    in property <bool> agents-loading: true;
+    in property <bool> agent-missing;
     // Settings dialog Storage section.
     in property <[CacheUsageData]> cache-usage;
     in property <bool> storage-loading;
@@ -119,6 +140,18 @@ export component MainWindow inherits Window {
     callback toolbar-action-requested(action: ToolbarAction);
     callback toggle-terminal-requested();
     callback toggle-agent-requested();
+    callback branch-search-changed(text: string);
+    callback branch-picked(index: int);
+
+    // Switch-branch dialog intents, handled in Rust.
+    callback switch-cancelled();
+    callback switch-confirmed();
+    callback stash-and-switch-confirmed();
+
+    // Toast intents, handled in Rust.
+    callback toast-close-requested(id: int);
+    callback toast-action-invoked(id: int, action: ToastActionKind);
+    callback toast-removed(id: int);
 
     // Settings intents, handled in Rust.
     callback settings-requested();
@@ -127,6 +160,7 @@ export component MainWindow inherits Window {
     callback language-choice-selected(choice: LanguageChoice);
     callback startup-choice-selected(choice: StartupChoice);
     callback author-photos-toggled(enabled: bool);
+    callback agent-choice-selected(choice: AgentChoice);
     callback clear-cache-requested(kind: CacheKind);
     callback clear-all-caches-requested();
 
@@ -185,7 +219,11 @@ export component MainWindow inherits Window {
             terminal-open: root.terminal-open;
             agent-open: root.agent-open;
             repository-open: root.repository-open;
+            branch-rows: root.branch-rows;
+            switching-branch: root.switching-branch;
             action(action) => { root.toolbar-action-requested(action); }
+            branch-search-changed(text) => { root.branch-search-changed(text); }
+            branch-picked(index) => { root.branch-picked(index); }
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
         }
@@ -240,6 +278,11 @@ export component MainWindow inherits Window {
             startup-selected(choice) => { root.startup-choice-selected(choice); }
             author-photos <=> root.author-photos;
             author-photos-toggled(enabled) => { root.author-photos-toggled(enabled); }
+            agent-choice: root.agent-choice;
+            agents-installed: root.agents-installed;
+            agents-loading: root.agents-loading;
+            agent-missing: root.agent-missing;
+            agent-selected(choice) => { root.agent-choice-selected(choice); }
             cache-usage: root.cache-usage;
             storage-loading: root.storage-loading;
             storage-failed: root.storage-failed;
@@ -247,6 +290,33 @@ export component MainWindow inherits Window {
             clear-cache-requested(kind) => { root.clear-cache-requested(kind); }
             clear-all-caches-requested => { root.clear-all-caches-requested(); }
             close => { root.settings-close-requested(); }
+        }
+
+        // Asks what to do with uncommitted changes before switching
+        // branches. Leaves the title bar uncovered, like the settings.
+        SwitchBranchDialog {
+            open: root.switch-prompt-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            prompt: root.switch-prompt;
+            cancel => { root.switch-cancelled(); }
+            switch => { root.switch-confirmed(); }
+            stash-and-switch => { root.stash-and-switch-confirmed(); }
+        }
+
+        // Above everything else, clear of the status bar.
+        ToastHost {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            toasts: root.toasts;
+            bottom-inset: Theme.status-bar-height;
+            close-requested(id) => { root.toast-close-requested(id); }
+            action-invoked(id, action) => { root.toast-action-invoked(id, action); }
+            removed(id) => { root.toast-removed(id); }
         }
     }
 }

@@ -69,3 +69,7 @@ cross-platform, and must not block the UI thread.
 - The `language` key (`en-US` | `he`, see ADR 0005) was added this way
   without bumping `version`: it is optional, so older files still load.
 - Save failures are not yet surfaced in the UI (log only).
+- The `ai_agent` key (`none` | `claude` | `codex` | `gemini` | `copilot` |
+  `opencode` | `qwen` | `amp` | `crush` | `hermes` | `kimi` | `cline`, see
+  ADR 0009) was added the same way, also without a
+  version bump; missing or unknown values load as `none`.

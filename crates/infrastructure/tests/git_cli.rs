@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use cherry_git_application::{GitError, GitRepository};
+use cherry_git_application::{BranchCheckout, GitError, GitRepository};
 use cherry_git_domain::{ChangeKind, ChangeTarget, DiffLineKind, Head, UpstreamState};
 use cherry_git_infrastructure::GitCli;
 use tempfile::TempDir;
@@ -452,4 +452,114 @@ fn user_name_lookup_reports_a_missing_git() {
         .configured_user_name()
         .unwrap_err();
     assert!(matches!(error, GitError::GitNotFound));
+}
+
+// ── Branch checkout ──────────────────────────────────────────────────────
+
+/// Repository on `main` with `shared.txt` and a branch `dev` that changes
+/// `shared.txt` and adds `dev.txt`. The identity is set locally so `GitCli`
+/// (which uses the user's configuration) can stash.
+fn branches_fixture() -> (TempDir, PathBuf) {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    git(&root, &["config", "user.name", "Ann Lee"]);
+    git(&root, &["config", "user.email", "ann@example.com"]);
+    write(&root, "shared.txt", "one\n");
+    write(&root, "notes.txt", "notes\n");
+    commit_all(&root, "first");
+    git(&root, &["switch", "-q", "-c", "dev"]);
+    write(&root, "shared.txt", "two\n");
+    write(&root, "dev.txt", "dev\n");
+    commit_all(&root, "dev work");
+    git(&root, &["switch", "-q", "main"]);
+    (dir, root)
+}
+
+#[test]
+fn switches_to_a_local_branch() {
+    let (_dir, root) = branches_fixture();
+    let cli = GitCli::new();
+    assert!(cli.changed_paths(&root).unwrap().is_empty());
+    cli.switch_to(&root, "dev").unwrap();
+    assert_eq!(cli.current_branch(&root).unwrap().as_deref(), Some("dev"));
+}
+
+#[test]
+fn changes_touching_the_target_are_found() {
+    let (_dir, root) = branches_fixture();
+    let cli = GitCli::new();
+    write(&root, "shared.txt", "local edit\n");
+    write(&root, "notes.txt", "more notes\n");
+    write(&root, "new.txt", "untracked\n");
+    assert_eq!(
+        cli.changed_paths(&root).unwrap(),
+        vec!["new.txt", "notes.txt", "shared.txt"]
+    );
+    let mut differing = cli
+        .paths_differing_from_head(&root, "refs/heads/dev")
+        .unwrap();
+    differing.sort();
+    assert_eq!(differing, vec!["dev.txt", "shared.txt"]);
+    // git refuses the plain switch: the conflicting edit would be lost.
+    let error = cli.switch_to(&root, "dev").unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }));
+    assert_eq!(cli.current_branch(&root).unwrap().as_deref(), Some("main"));
+}
+
+#[test]
+fn unrelated_changes_are_carried_over() {
+    let (_dir, root) = branches_fixture();
+    let cli = GitCli::new();
+    write(&root, "notes.txt", "more notes\n");
+    cli.switch_to(&root, "dev").unwrap();
+    assert_eq!(cli.current_branch(&root).unwrap().as_deref(), Some("dev"));
+    assert_eq!(cli.changed_paths(&root).unwrap(), vec!["notes.txt"]);
+}
+
+#[test]
+fn stashing_clears_all_changes_and_allows_the_switch() {
+    let (_dir, root) = branches_fixture();
+    let cli = GitCli::new();
+    write(&root, "shared.txt", "local edit\n");
+    write(&root, "new.txt", "untracked\n");
+    cli.stash_all(&root, "Before switching to dev").unwrap();
+    assert!(cli.changed_paths(&root).unwrap().is_empty());
+    cli.switch_to(&root, "dev").unwrap();
+    let stashes = git(&root, &["stash", "list", "--format=%s"]);
+    assert!(stashes.contains("Before switching to dev"), "{stashes}");
+}
+
+#[test]
+fn remote_branch_gets_a_tracking_local_branch() {
+    let (_origin_dir, origin) = branches_fixture();
+    let clone_dir = TempDir::new().unwrap();
+    let clone = canonical(&clone_dir).join("clone");
+    git(
+        &canonical(&clone_dir),
+        &["clone", "-q", origin.to_str().unwrap(), "clone"],
+    );
+    let cli = GitCli::new();
+    cli.create_tracking(&clone, "origin/dev", "dev").unwrap();
+    assert_eq!(cli.current_branch(&clone).unwrap().as_deref(), Some("dev"));
+    assert_eq!(
+        git(&clone, &["rev-parse", "--abbrev-ref", "dev@{upstream}"]),
+        "origin/dev"
+    );
+}
+
+#[test]
+fn unborn_head_compares_with_every_target_file() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    write(&root, "a.txt", "a\n");
+    commit_all(&root, "first");
+    git(&root, &["switch", "-q", "--orphan", "empty"]);
+    let cli = GitCli::new();
+    assert_eq!(
+        cli.paths_differing_from_head(&root, "refs/heads/main")
+            .unwrap(),
+        vec!["a.txt"]
+    );
 }

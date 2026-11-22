@@ -3,6 +3,9 @@ import { DirectionalRow } from "directional_row.slint";
 import { ToolbarButton } from "toolbar_button.slint";
 import { BranchSelector } from "branch_selector.slint";
 import { SearchField } from "search_field.slint";
+import { BranchMenu } from "branch_menu.slint";
+import { Locale } from "../themes/locale.slint";
+import { BranchMenuRowData } from "../models.slint";
 
 // Repository actions offered by the toolbar.
 export enum ToolbarAction { switch-branch, fetch, pull, push, create-branch, merge, rebase, stash, pop }
@@ -37,11 +40,19 @@ export component Toolbar inherits Rectangle {
     in property <bool> agent-open;
     // Whether a repository is open; repository actions are disabled otherwise.
     in property <bool> repository-open: true;
+    // Rows of the branch menu (filtered by Rust as the search changes).
+    in property <[BranchMenuRowData]> branch-rows;
+    // A branch switch is running; the branch chip is disabled meanwhile.
+    in property <bool> switching-branch;
 
     // User asked for a repository action.
     callback action(action: ToolbarAction);
     callback toggle-terminal();
     callback toggle-agent();
+    // The branch menu's search text changed.
+    callback branch-search-changed(text: string);
+    // User picked the branch at `index` in `branch-rows`.
+    callback branch-picked(index: int);
 
     height: Theme.toolbar-height;
     background: Theme.bg1;
@@ -63,10 +74,45 @@ export component Toolbar inherits Rectangle {
         padding-bottom: 1px;
         spacing: Theme.spacing-small;
 
-        BranchSelector {
-            enabled: root.repository-open;
+        chip := BranchSelector {
+            enabled: root.repository-open && !root.switching-branch;
+            busy: root.switching-branch;
             branch-name: root.branch-name;
-            clicked => { root.action(ToolbarAction.switch-branch); }
+            // Rust resets the menu rows (no search), then the menu opens.
+            clicked => {
+                root.action(ToolbarAction.switch-branch);
+                branch-menu.show();
+            }
+
+            branch-menu := PopupWindow {
+                // Under the chip, aligned with its reading-start edge.
+                x: Locale.rtl ? chip.width - Theme.branch-menu-width : 0px;
+                y: chip.height + 4px;
+                width: Theme.branch-menu-width;
+                // The default policy closes on the press, before a row's
+                // `clicked` (on release) could run.
+                close-policy: close-on-click-outside;
+
+                // Recreated each time the menu opens, so it always fades in
+                // and its search starts empty.
+                BranchMenu {
+                    private property <float> appear: 0;
+                    animate appear { duration: Theme.menu-appear-duration; easing: ease-out; }
+                    init => {
+                        self.appear = 1;
+                        self.focus();
+                    }
+                    opacity: self.appear;
+                    rows: root.branch-rows;
+                    search-changed(text) => { root.branch-search-changed(text); }
+                    picked(index) => {
+                        // Report first: closing the popup destroys the row.
+                        root.branch-picked(index);
+                        branch-menu.close();
+                    }
+                    close-requested => { branch-menu.close(); }
+                }
+            }
         }
 
         // Gap after the branch chip (6px margin in the design).

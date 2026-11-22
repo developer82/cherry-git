@@ -158,6 +158,8 @@ export global Theme {
     out property <length> welcome-version-gap: 48px;
     // Hover and focus highlight fade on links and rows.
     out property <duration> hover-duration: 120ms;
+    // A dropdown's list fading in when it opens.
+    out property <duration> menu-appear-duration: 150ms;
     // An author's photo cross-fading in over their initials.
     out property <duration> avatar-photo-fade-duration: 200ms;
     // Dialog present/dismiss animation (modeled on iOS alerts): the card
@@ -167,6 +169,22 @@ export global Theme {
     out property <float> dialog-present-scale: 1.2;
     // Preferred width of the settings dialog card.
     out property <length> settings-dialog-width: 480px;
+    // Preferred width of the switch-branch confirmation dialog card.
+    out property <length> switch-dialog-width: 420px;
+    // Toolbar branch menu: width, tallest list height, and row height.
+    out property <length> branch-menu-width: 320px;
+    out property <length> branch-menu-list-max-height: 320px;
+    out property <length> menu-row-height: 30px;
+    // Toasts in the bottom end corner: card width, space between cards
+    // and to the window edges, slide distance while entering and leaving,
+    // and timing. Dismissable toasts close after `toast-auto-dismiss`
+    // (paused while hovered).
+    out property <length> toast-width: 340px;
+    out property <length> toast-spacing: 10px;
+    out property <length> toast-slide-distance: 16px;
+    out property <duration> toast-enter-duration: 220ms;
+    out property <duration> toast-exit-duration: 180ms;
+    out property <duration> toast-auto-dismiss: 5s;
     out property <length> toolbar-height: 50px;
     out property <length> status-bar-height: 26px;
     // Height of toolbar buttons and the filter field.
@@ -263,4 +281,28 @@ export global Theme {
     out property <length> window-min-height: 420px;
     out property <length> window-preferred-width: 1240px;
     out property <length> window-preferred-height: 760px;
+
+    // Std-widget control look (Fluent style, values from Slint 1.19), so
+    // custom controls such as `Dropdown` match the standard `ComboBox`.
+    out property <brush> control-background: Palette.control-background;
+    out property <brush> control-foreground: Palette.control-foreground;
+    out property <color> control-hover: themed(#ffffff14, #f9f9f980);
+    out property <color> control-pressed: themed(#ffffff0a, #0000000f);
+    out property <brush> control-border: @linear-gradient(180deg,
+        themed(#ffffff17, #0000000f) 0%, themed(#00000012, #0000000f) 90%,
+        themed(#00000012, #00000029) 100%);
+    out property <color> control-text-secondary: themed(#ffffffc9, #00000099);
+    out property <color> control-text-disabled: themed(#ffffff5e, #0000005e);
+    out property <color> control-item-selected: themed(#ffffff0f, #0000000a);
+    out property <color> control-item-pressed: themed(#ffffff0a, #00000005);
+    out property <color> control-focus-outer: themed(#ffffff, #000000e6);
+    out property <color> control-focus-inner: themed(#000000b3, #ffffff);
+    out property <brush> control-menu-background: Palette.alternate-background;
+    out property <color> control-menu-stroke: themed(#00000033, #0000000f);
+    out property <color> control-menu-shadow: themed(#00000042, #00000024);
+    out property <brush> control-accent: Palette.accent-background;
+    out property <length> control-height: 32px;
+    out property <length> control-item-height: 40px;
+    out property <length> control-radius: 3px;
+    out property <duration> control-border-duration: 200ms;
 }

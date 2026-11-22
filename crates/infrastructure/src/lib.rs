@@ -3,6 +3,7 @@
 //! Platform-specific code belongs under a `platform` module with
 //! `#[cfg(target_os = ...)]` submodules (see AGENTS.md §6).
 
+pub mod agents;
 pub mod avatars;
 pub mod cache;
 pub mod clipboard;
@@ -15,6 +16,7 @@ pub mod persistence;
 pub mod platform;
 pub mod terminal;
 
+pub use agents::CliAgentDetector;
 pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use clipboard::SystemClipboard;

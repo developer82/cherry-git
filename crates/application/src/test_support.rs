@@ -10,6 +10,7 @@ use cherry_git_domain::{
 };
 
 use crate::ports::app_cache::{AppCache, AppCacheError, CacheCategory};
+use crate::ports::branch_checkout::BranchCheckout;
 use crate::ports::git_repository::{GitError, GitRepository};
 use crate::ports::recent_repositories_store::{
     RecentRepositoriesStore, RecentRepositoriesStoreError,
@@ -218,5 +219,65 @@ impl AppCache for FakeAppCache {
         self.check()?;
         self.cleared.lock().unwrap().push("all");
         Ok(())
+    }
+}
+
+/// Fake branch checkout recording calls; one operation can be made to fail.
+#[derive(Default)]
+pub(crate) struct FakeCheckout {
+    /// Returned by `changed_paths`.
+    pub changed: Vec<String>,
+    /// Returned by `paths_differing_from_head`.
+    pub differing: Vec<String>,
+    /// Operation that fails: `status`, `diff`, `switch`, `track`, or `stash`.
+    pub fail: Option<&'static str>,
+    /// Calls made, e.g. `switch dev` (`changed_paths` is not recorded).
+    pub calls: Mutex<Vec<String>>,
+}
+
+impl FakeCheckout {
+    /// Recorded calls, in order.
+    pub(crate) fn calls(&self) -> Vec<String> {
+        self.calls.lock().unwrap().clone()
+    }
+
+    fn record(&self, operation: &'static str, call: String) -> Result<(), GitError> {
+        self.calls.lock().unwrap().push(call);
+        self.check(operation)
+    }
+
+    fn check(&self, operation: &'static str) -> Result<(), GitError> {
+        if self.fail == Some(operation) {
+            Err(GitError::CommandFailed {
+                command: operation.to_owned(),
+                message: "refused".to_owned(),
+            })
+        } else {
+            Ok(())
+        }
+    }
+}
+
+impl BranchCheckout for FakeCheckout {
+    fn changed_paths(&self, _: &Path) -> Result<Vec<String>, GitError> {
+        self.check("status")?;
+        Ok(self.changed.clone())
+    }
+
+    fn paths_differing_from_head(&self, _: &Path, target: &str) -> Result<Vec<String>, GitError> {
+        self.record("diff", format!("diff {target}"))?;
+        Ok(self.differing.clone())
+    }
+
+    fn switch_to(&self, _: &Path, name: &str) -> Result<(), GitError> {
+        self.record("switch", format!("switch {name}"))
+    }
+
+    fn create_tracking(&self, _: &Path, remote: &str, local: &str) -> Result<(), GitError> {
+        self.record("track", format!("track {remote} {local}"))
+    }
+
+    fn stash_all(&self, _: &Path, message: &str) -> Result<(), GitError> {
+        self.record("stash", format!("stash {message}"))
     }
 }

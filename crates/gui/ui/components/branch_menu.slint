@@ -1,0 +1,176 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { MenuRow } from "menu_row.slint";
+import { SearchField } from "search_field.slint";
+import { BranchMenuRowData, BranchMenuRowKind } from "../models.slint";
+
+// Section title or note row of the branch menu.
+component BranchMenuNote inherits Rectangle {
+    in property <BranchMenuRowKind> kind;
+
+    private property <bool> title: root.kind == BranchMenuRowKind.local-header
+        || root.kind == BranchMenuRowKind.remote-header;
+
+    min-height: Theme.menu-row-height;
+    max-height: Theme.menu-row-height;
+
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
+
+        Text {
+            horizontal-alignment: Locale.text-start;
+            horizontal-stretch: 1;
+            text: root.kind == BranchMenuRowKind.local-header ? @tr("Local branches").to-uppercase()
+                : root.kind == BranchMenuRowKind.remote-header ? @tr("Remote branches").to-uppercase()
+                : root.kind == BranchMenuRowKind.no-matches ? @tr("No matching branches")
+                : @tr("No branches yet");
+            font-size: root.title ? 10.5px : Theme.font-size-small;
+            letter-spacing: root.title ? 0.7px : 0px;
+            color: Theme.fg3;
+            // Titles sit just above their rows.
+            vertical-alignment: root.title ? bottom : center;
+        }
+    }
+}
+
+// Contents of the toolbar's branch menu: a search field, then local and
+// remote branches (the checked-out one checked). Holds no logic: Rust
+// filters `rows` when `search-changed` reports new text.
+//
+// Keyboard: typing searches; Up/Down move between branches, Return picks
+// the highlighted (or first) branch, Escape closes.
+export component BranchMenu inherits Rectangle {
+    in property <[BranchMenuRowData]> rows;
+
+    // The search text changed.
+    callback search-changed(text: string);
+    // User picked the branch at `index` in `rows`.
+    callback picked(index: int);
+    // User asked to close the menu (Escape).
+    callback close-requested();
+
+    // Row under the keyboard, or -1.
+    private property <int> highlighted-index: -1;
+    private property <length> list-height: min(
+        root.rows.length * Theme.menu-row-height, Theme.branch-menu-list-max-height);
+
+    function is-branch(index: int) -> bool {
+        return index >= 0 && index < root.rows.length
+            && (root.rows[index].kind == BranchMenuRowKind.local
+                || root.rows[index].kind == BranchMenuRowKind.remote);
+    }
+
+    // The next branch row from `from` in `step` (+1 / -1) direction, or
+    // `from` when there is none. Titles are never adjacent, so skipping one
+    // row is enough.
+    function step-from(from: int, step: int) -> int {
+        if root.is-branch(from + step) { return from + step; }
+        if root.is-branch(from + 2 * step) { return from + 2 * step; }
+        return from;
+    }
+
+    // Scrolls the list so row `index` is fully visible.
+    function reveal(index: int) {
+        if index * Theme.menu-row-height < -list.content-y {
+            list.content-y = -index * Theme.menu-row-height;
+        } else if (index + 1) * Theme.menu-row-height > -list.content-y + list.visible-height {
+            list.content-y = -((index + 1) * Theme.menu-row-height - list.visible-height);
+        }
+    }
+
+    function move(step: int) {
+        root.highlighted-index = root.step-from(
+            root.highlighted-index < 0 && step > 0 ? -1 : root.highlighted-index, step);
+        root.reveal(root.highlighted-index);
+    }
+
+    function pick-highlighted() {
+        if root.is-branch(root.highlighted-index) {
+            root.picked(root.highlighted-index);
+        } else if root.is-branch(root.step-from(-1, 1)) {
+            root.picked(root.step-from(-1, 1));
+        }
+    }
+
+    width: Theme.branch-menu-width;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: Theme.line2;
+    background: Theme.raise;
+    drop-shadow-offset-y: 12px;
+    drop-shadow-blur: 32px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: groupbox;
+    accessible-label: @tr("Branch menu");
+    forward-focus: search;
+
+    keys := FocusScope {
+        // Keyboard handling only; must not swallow clicks.
+        focus-on-click: false;
+        // Sees keys before the search field, which would otherwise take
+        // Return and the arrows.
+        capture-key-pressed(event) => {
+            if event.text == Key.DownArrow {
+                root.move(1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.move(-1);
+                return accept;
+            }
+            if event.text == Key.Return {
+                root.pick-highlighted();
+                return accept;
+            }
+            if event.text == Key.Escape {
+                root.close-requested();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding: 5px;
+            spacing: 5px;
+
+            search := SearchField {
+                placeholder: @tr("Find a branch");
+                changed text => {
+                    root.highlighted-index = -1;
+                    list.content-y = 0;
+                    root.search-changed(self.text);
+                }
+            }
+
+            list := ListView {
+                min-height: root.list-height;
+                max-height: root.list-height;
+
+                for row[index] in root.rows: Rectangle {
+                    height: Theme.menu-row-height;
+
+                    if row.kind == BranchMenuRowKind.local || row.kind == BranchMenuRowKind.remote: MenuRow {
+                        icon: row.kind == BranchMenuRowKind.remote
+                            ? @image-url("../resources/icons/cloud.svg")
+                            : @image-url("../resources/icons/check.svg");
+                        show-icon: row.current || row.kind == BranchMenuRowKind.remote;
+                        accent-icon: row.current;
+                        label: row.label;
+                        mono-label: true;
+                        meta: row.meta;
+                        checkable: true;
+                        checked: row.current;
+                        highlighted: index == root.highlighted-index;
+                        clicked => { root.picked(index); }
+                    }
+                    if row.kind != BranchMenuRowKind.local && row.kind != BranchMenuRowKind.remote: BranchMenuNote {
+                        kind: row.kind;
+                    }
+                }
+            }
+        }
+    }
+}

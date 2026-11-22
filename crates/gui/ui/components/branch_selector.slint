@@ -2,13 +2,15 @@ import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "directional_row.slint";
 import { Locale } from "../themes/locale.slint";
 
-// Chip showing the checked-out branch; clicking it will open the branch
-// switcher.
+// Chip showing the checked-out branch; clicking it opens the branch menu.
 export component BranchSelector inherits Rectangle {
     // Name of the checked-out branch.
     in property <string> branch-name;
     // Whether the control reacts to input; disabled controls are dimmed.
     in property <bool> enabled: true;
+    // A branch switch is running: the overline says so (the chip is
+    // disabled by its owner meanwhile).
+    in property <bool> busy;
 
     callback clicked();
 
@@ -26,6 +28,7 @@ export component BranchSelector inherits Rectangle {
     accessible-role: button;
     accessible-enabled: root.enabled;
     accessible-label: @tr("Branch: {}", root.branch-name);
+    accessible-expandable: true;
     accessible-action-default => {
         if root.enabled {
             root.clicked();
@@ -54,7 +57,7 @@ export component BranchSelector inherits Rectangle {
             Text {
                 horizontal-alignment: Locale.text-start;
                 height: 11.5px;
-                text: @tr("BRANCH");
+                text: root.busy ? @tr("SWITCHING…") : @tr("BRANCH");
                 font-size: Theme.font-size-overline;
                 letter-spacing: 0.6px;
                 color: Theme.fg3;

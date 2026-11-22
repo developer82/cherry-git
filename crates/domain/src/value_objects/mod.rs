@@ -1,6 +1,8 @@
 //! Immutable value objects that enforce their own invariants.
 
+pub mod ai_agent;
 pub mod avatar_photo;
+pub mod branch_target;
 pub mod day_period;
 pub mod language;
 pub mod startup_view;

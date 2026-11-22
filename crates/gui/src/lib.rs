@@ -3,9 +3,11 @@
 //! Depends on `application` and `domain` only — never on concrete
 //! infrastructure. Business logic stays in the application layer.
 
+mod agent_detection;
 mod app;
 mod avatar_loader;
 mod bindings;
+mod branch_switch_controller;
 mod greeting;
 pub mod presenters;
 mod repository_controller;
@@ -14,6 +16,7 @@ mod settings_writer;
 mod state;
 mod storage_controller;
 mod terminal_controller;
+mod toast_controller;
 pub mod view_models;
 
 pub use app::{ActivationListener, ActivationSource, GuiError, GuiServices, run};

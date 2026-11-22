@@ -1,6 +1,7 @@
 //! UI-friendly models, free of Slint and domain types.
 
 pub mod agent;
+pub mod branch_menu;
 pub mod commit_detail;
 pub mod history;
 pub mod settings;
@@ -9,16 +10,20 @@ pub mod status_bar;
 pub mod storage;
 pub mod terminal;
 pub mod title_bar;
+pub mod toast;
 pub mod toolbar;
 pub mod window_frame;
 
 pub use agent::{AgentViewModel, ChatMessage, ChatRole};
+pub use branch_menu::{BranchMenuRow, BranchMenuRowKind, BranchMenuViewModel};
 pub use commit_detail::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
 pub use history::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
     RefKind,
 };
-pub use settings::{LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice};
+pub use settings::{
+    AgentAvailability, AgentChoice, LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice,
+};
 pub use sidebar::{
     RecentRepositoryItem, RepositoryErrorKind, RepositoryErrorView, SidebarItem, SidebarItemKind,
     SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem,
@@ -31,5 +36,6 @@ pub use terminal::{
     TerminalRunView, TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
 };
 pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
+pub use toast::{ToastActionKind, ToastIcon, ToastMessage, ToastViewModel};
 pub use toolbar::{ToolbarAction, ToolbarViewModel};
 pub use window_frame::WindowFrame;

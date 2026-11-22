@@ -98,10 +98,14 @@ cargo install slint-tr-extractor --version 1.19.0 --locked   # once; match the S
 cd crates/gui
 slint-tr-extractor $(find ui -name '*.slint' | sort) \
     --package-name cherry-git-gui --package-version 0.1.0 -o translations/cherry-git-gui.pot
+msgcat --no-wrap -o translations/cherry-git-gui.pot translations/cherry-git-gui.pot
 for po in translations/*/LC_MESSAGES/cherry-git-gui.po; do
-    msgmerge --update --backup=none "$po" translations/cherry-git-gui.pot
+    msgmerge --update --no-wrap --backup=none "$po" translations/cherry-git-gui.pot
 done
 ```
+
+Keep every field on one line (`--no-wrap`): the catalog tests read single-line
+fields only.
 
 Then translate the new or fuzzy entries in every catalog (remove the
 `fuzzy` flags). Each catalog keeps its own `Plural-Forms` header (Chinese:

@@ -1,0 +1,104 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
+
+// One entry of a popup menu (repository menu, branch menu): icon, label,
+// optional meta text at the reading end. Disabled entries are muted and
+// ignore input.
+export component MenuRow inherits Rectangle {
+    in property <image> icon;
+    // Accent-colored icon (the check mark of the current entry).
+    in property <bool> accent-icon;
+    // Whether the icon is drawn (rows keep its space either way).
+    in property <bool> show-icon: true;
+    in property <string> label;
+    // Label in the monospace font (branch names).
+    in property <bool> mono-label;
+    // Short secondary text in mono, e.g. a branch name; may be empty.
+    in property <string> meta;
+    in property <bool> enabled: true;
+    // Checkable entry and its state.
+    in property <bool> checkable;
+    in property <bool> checked;
+    // Highlighted by keyboard navigation of the owning menu.
+    in property <bool> highlighted;
+
+    callback clicked();
+
+    private property <bool> lit: root.enabled && (touch.has-hover || focus.has-focus || root.highlighted);
+
+    // Fixed height as constraints (also honored by flexbox rows).
+    min-height: Theme.menu-row-height;
+    max-height: Theme.menu-row-height;
+    border-radius: Theme.radius-medium;
+    background: root.lit ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.meta == "" ? root.label : root.label + ", " + root.meta;
+    accessible-enabled: root.enabled;
+    accessible-checkable: root.checkable;
+    accessible-checked: root.checked;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
+        spacing: 8px;
+
+        Image {
+            cross-axis-self-alignment: center;
+            width: 16px;
+            height: 16px;
+            source: root.icon;
+            opacity: root.show-icon ? 1 : 0;
+            colorize: root.accent-icon ? Theme.acc : root.enabled ? Theme.fg2 : Theme.fg4;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-alignment: Locale.text-start;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.label;
+            font-family: root.mono-label ? Theme.font-family-mono : "";
+            font-size: root.mono-label ? Theme.font-size-small : Theme.font-size-control;
+            color: !root.enabled ? Theme.fg4 : root.accent-icon ? Theme.fg : Theme.fg2;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        if root.meta != "": Text {
+            horizontal-alignment: Locale.text-start;
+            max-width: 110px;
+            text: root.meta;
+            font-family: Theme.font-family-mono;
+            font-size: 10.5px;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}

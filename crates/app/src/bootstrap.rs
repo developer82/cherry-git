@@ -5,10 +5,11 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    ClearCache, Clipboard, CurrentDayPeriod, GitActivityFeed, GitRepository, LoadCacheUsage,
-    LoadChangeDetails, LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadSettings,
-    LoadUserDisplayName, OpenRepository, OpenTerminal, RecentRepositoriesStore, ResolveAvatar,
-    SaveSettings, SettingsStore, WallClock,
+    BranchCheckout, ClearCache, Clipboard, CurrentDayPeriod, DetectInstalledAgents,
+    GitActivityFeed, GitRepository, LoadCacheUsage, LoadChangeDetails, LoadFileDiff,
+    LoadRecentBranches, LoadRecentRepositories, LoadSettings, LoadUserDisplayName, OpenRepository,
+    OpenTerminal, PrepareBranchSwitch, RecentRepositoriesStore, ResolveAvatar, SaveSettings,
+    SettingsStore, SwitchBranch, WallClock,
 };
 use cherry_git_domain::{RecentRepositories, UserSettings};
 use cherry_git_gui::{
@@ -20,10 +21,10 @@ use cherry_git_infrastructure::filesystem::{
 };
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
-    AppCacheDirectory, GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
-    PtyTerminalLauncher, RfdFolderPicker, SystemClipboard, SystemLocalClock, SystemUserIdentity,
-    SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient,
-    avatar_providers,
+    AppCacheDirectory, CliAgentDetector, GitCli, InMemoryRecentRepositoriesStore,
+    InMemorySettingsStore, PtyTerminalLauncher, RfdFolderPicker, SystemClipboard, SystemLocalClock,
+    SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore,
+    UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -52,6 +53,8 @@ pub struct Services {
     pub storage: StorageServices,
     /// Terminal sessions, clipboard, and the Git output feed.
     pub terminal: TerminalServices,
+    /// Finds the installed AI agents.
+    pub detect_agents: DetectInstalledAgents,
 }
 
 impl Services {
@@ -67,6 +70,7 @@ impl Services {
             resolve_avatar: self.resolve_avatar,
             storage: self.storage,
             terminal: self.terminal,
+            detect_agents: self.detect_agents,
         }
     }
 }
@@ -79,17 +83,19 @@ pub fn build_services() -> Services {
     let git_activity = Arc::new(GitActivityFeed::default());
     let git_cli = || GitCli::new().with_activity(Arc::clone(&git_activity) as _);
     let git: Arc<dyn GitRepository> = Arc::new(git_cli());
+    let checkout: Arc<dyn BranchCheckout> = Arc::new(git_cli());
     let cache = app_cache_directory(cache_dir_path());
     let clipboard: Arc<dyn Clipboard> = Arc::new(SystemClipboard::new());
     Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
         save_settings: SaveSettings::new(settings_store),
         load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
-        repositories: repository_services(git, recent_store, Arc::clone(&clipboard)),
+        repositories: repository_services(git, checkout, recent_store, Arc::clone(&clipboard)),
         greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),
         terminal: terminal_services(git_activity, clipboard),
+        detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
     }
 }
 
@@ -150,11 +156,12 @@ pub fn greeting_services(git: GitCli) -> GreetingServices {
     }
 }
 
-/// Repository use cases backed by `git` and `recent_store`, copying to
-/// `clipboard`.
+/// Repository use cases backed by `git`, `checkout`, and `recent_store`,
+/// copying to `clipboard`.
 #[must_use]
 pub fn repository_services(
     git: Arc<dyn GitRepository>,
+    checkout: Arc<dyn BranchCheckout>,
     recent_store: Arc<dyn RecentRepositoriesStore>,
     clipboard: Arc<dyn Clipboard>,
 ) -> RepositoryServices {
@@ -163,6 +170,8 @@ pub fn repository_services(
         load_recent_branches: LoadRecentBranches::new(Arc::clone(&git)),
         load_change_details: LoadChangeDetails::new(Arc::clone(&git)),
         load_file_diff: LoadFileDiff::new(git),
+        prepare_branch_switch: PrepareBranchSwitch::new(Arc::clone(&checkout)),
+        switch_branch: SwitchBranch::new(checkout),
         clipboard,
     }
 }
@@ -396,6 +405,7 @@ mod tests {
         assert!(status.success());
         let recent = recent_repositories_store(None);
         let services = repository_services(
+            Arc::new(GitCli::new()),
             Arc::new(GitCli::new()),
             Arc::clone(&recent),
             Arc::new(SystemClipboard::new()),

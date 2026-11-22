@@ -10,30 +10,38 @@
 //! UI-thread title bar and settings dialog callbacks. Authors' photos are
 //! looked up on the `avatar-worker` pool (see [`AvatarLoader`]); the
 //! settings dialog's Storage section is driven by [`StorageController`],
-//! and the bottom panel (terminal, Git output) by [`TerminalController`].
+//! installed AI agents are looked for on the `agent-detector` thread (see
+//! [`AgentDetection`]), and the bottom panel (terminal, Git output) by
+//! [`TerminalController`].
 
 use std::cell::{Cell, RefCell};
 use std::rc::Rc;
 use std::time::SystemTime;
 
-use cherry_git_application::{FolderPicker, ResolveAvatar, SaveSettings};
-use cherry_git_domain::{Language, RecentRepositories, StartupView, ThemePreference, UserSettings};
+use cherry_git_application::{DetectInstalledAgents, FolderPicker, ResolveAvatar, SaveSettings};
+use cherry_git_domain::{
+    AiAgent, Language, RecentRepositories, StartupView, SwitchMode, ThemePreference, UserSettings,
+};
 use slint::ComponentHandle;
 use thiserror::Error;
 
+use crate::agent_detection::AgentDetection;
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
-    apply_agent, apply_app_version, apply_language, apply_settings, apply_title_bar, apply_toolbar,
-    apply_window_frame, cache_kind_from_slint, language_choice_from_slint, layout_from_slint,
-    perform_window_action, section_kind_from_slint, startup_choice_from_slint,
-    terminal_tab_from_slint, theme_choice_from_slint, toolbar_action_from_slint,
+    agent_choice_from_slint, apply_agent, apply_app_version, apply_language, apply_settings,
+    apply_title_bar, apply_toolbar, apply_window_frame, cache_kind_from_slint,
+    language_choice_from_slint, layout_from_slint, perform_window_action, section_kind_from_slint,
+    startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
+    toolbar_action_from_slint,
 };
+use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::greeting::{GreetingServices, wire_greeting};
 use crate::presenters::{
-    close_settings, handle_action, initial_theme, initial_title_bar, initial_toolbar,
-    language_choice, language_for_choice, mock_agent, open_settings, preference_for_choice,
-    select_layout, settings_view_model, startup_choice, startup_for_choice, theme_choice,
-    theme_preference, toggle_agent, toggle_terminal, toggle_theme,
+    agent_availability, agent_choice, agent_for_choice, close_settings, handle_action,
+    initial_theme, initial_title_bar, initial_toolbar, is_agent_available, language_choice,
+    language_for_choice, mock_agent, open_settings, preference_for_choice, select_layout,
+    settings_view_model, startup_choice, startup_for_choice, theme_choice, theme_preference,
+    toggle_agent, toggle_terminal, toggle_theme,
 };
 use crate::repository_controller::{
     ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
@@ -43,7 +51,9 @@ use crate::settings_writer::SettingsWriter;
 use crate::state::repository::RepositoryState;
 use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
+use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{MainWindow, TerminalBridge, Theme};
+use crate::view_models::ToolbarAction;
 use crate::view_models::{
     SettingsViewModel, ThemeMode, TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
 };
@@ -81,6 +91,8 @@ pub struct GuiServices {
     pub resolve_avatar: ResolveAvatar,
     /// Cache size and clearing use cases (run on a worker thread).
     pub storage: StorageServices,
+    /// Finds the installed AI agents (run on a worker thread).
+    pub detect_agents: DetectInstalledAgents,
     /// Terminal sessions, clipboard, and the Git output feed.
     pub terminal: TerminalServices,
 }
@@ -109,6 +121,8 @@ pub fn run(
     let avatar_pool = Rc::new(
         RepositoryWorker::spawn_pool("avatar-worker", AVATAR_WORKERS).map_err(GuiError::Worker)?,
     );
+    let agent_worker =
+        Rc::new(RepositoryWorker::spawn_pool("agent-detector", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
@@ -134,6 +148,8 @@ pub fn run(
         Rc::clone(&spawn),
         settings.author_photos,
     );
+    let prepare_branch_switch = services.repositories.prepare_branch_switch.clone();
+    let switch_branch = services.repositories.switch_branch.clone();
     let controller = RepositoryController::new(ControllerParts {
         window: window.as_weak(),
         services: services.repositories,
@@ -142,11 +158,24 @@ pub fn run(
         spawn: Rc::clone(&spawn),
         clock: Rc::new(SystemTime::now),
         state: RepositoryState::new(recent),
-        toolbar,
+        toolbar: Rc::clone(&toolbar),
         title_bar: Rc::clone(&ui_settings.title_bar),
         avatars: Rc::clone(&avatars),
     });
     wire_repository(&window, &controller);
+    let toasts = ToastController::new(&window);
+    wire_toasts(&window, &toasts);
+    let branch_switch = BranchSwitchController::new(BranchSwitchParts {
+        window: window.as_weak(),
+        prepare: prepare_branch_switch,
+        switch: switch_branch,
+        repository: Rc::clone(&controller),
+        toasts,
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        toolbar,
+    });
+    wire_branch_switch(&window, &branch_switch);
     let repository_terminal = Rc::clone(&terminal);
     controller.set_repository_listener(Box::new(move |root| {
         repository_terminal.set_repository(root);
@@ -158,11 +187,19 @@ pub fn run(
         StorageParts {
             services: services.storage,
             worker: Rc::clone(&worker),
-            spawn,
+            spawn: Rc::clone(&spawn),
             controller: Rc::clone(&controller),
             avatars: Rc::clone(&avatars),
         },
     );
+    let agents = AgentDetection::new(
+        services.detect_agents,
+        Rc::clone(&agent_worker),
+        spawn,
+        agents_listener(&window, &ui_settings),
+    );
+    wire_ai_agent(&window, &ui_settings, &agents);
+    agents.refresh();
     controller.start(settings.startup == StartupView::LatestRepository);
     wire_activation(&window, activation, refresh_greeting);
 
@@ -179,6 +216,8 @@ pub fn run(
     // saved (cache files are replaced atomically), so do not wait for them.
     avatars.cancel_pending();
     avatar_pool.detach();
+    // Detection only reads; a login shell it started ends on its own.
+    agent_worker.detach();
     result.map_err(GuiError::from)
 }
 
@@ -230,6 +269,34 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
     });
 }
 
+/// Connects the branch menu and the switch-branch dialog. Takes over the
+/// toolbar's action callback: Switch branch fills the menu, other actions
+/// are handled as before.
+fn wire_branch_switch(window: &MainWindow, controller: &Rc<BranchSwitchController>) {
+    let menu = Rc::clone(controller);
+    window.on_toolbar_action_requested(move |action| match toolbar_action_from_slint(action) {
+        ToolbarAction::SwitchBranch => menu.menu_opened(),
+        other => handle_action(other),
+    });
+
+    let search = Rc::clone(controller);
+    window.on_branch_search_changed(move |text| search.search_changed(&text));
+
+    let pick = Rc::clone(controller);
+    window.on_branch_picked(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            pick.picked(index);
+        }
+    });
+
+    let cancel = Rc::clone(controller);
+    window.on_switch_cancelled(move || cancel.cancelled());
+    let plain = Rc::clone(controller);
+    window.on_switch_confirmed(move || plain.confirmed(SwitchMode::Plain));
+    let stash = Rc::clone(controller);
+    window.on_stash_and_switch_confirmed(move || stash.confirmed(SwitchMode::StashFirst));
+}
+
 /// UI-thread state shared by the title bar and the settings dialog. Both
 /// show and change the theme, so they are updated together; the dialog also
 /// changes the interface language.
@@ -240,8 +307,8 @@ struct UiSettings {
     /// The user's current settings, as last saved.
     settings: Cell<UserSettings>,
     writer: Rc<SettingsWriter>,
-    /// Called after the settings dialog opens.
-    opened: RefCell<Option<Box<dyn Fn()>>>,
+    /// Called, in order, after the settings dialog opens.
+    opened: RefCell<Vec<Box<dyn Fn()>>>,
 }
 
 impl UiSettings {
@@ -300,6 +367,13 @@ impl UiSettings {
         self.update_dialog(window, |dialog| dialog.author_photos = enabled);
         self.settings
             .set(self.settings.get().with_author_photos(enabled));
+        self.writer.save(self.settings.get());
+    }
+
+    /// Shows `agent` in the settings dialog and saves it in the background.
+    fn set_ai_agent(&self, window: &MainWindow, agent: Option<AiAgent>) {
+        self.update_dialog(window, |dialog| dialog.agent = agent_choice(agent));
+        self.settings.set(self.settings.get().with_ai_agent(agent));
         self.writer.save(self.settings.get());
     }
 
@@ -384,7 +458,7 @@ fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
         if let Some(window) = weak.upgrade() {
             open_state.update_dialog(&window, open_settings);
         }
-        if let Some(opened) = open_state.opened.borrow().as_ref() {
+        for opened in open_state.opened.borrow().iter() {
             opened();
         }
     });
@@ -449,6 +523,48 @@ fn wire_author_photos(
     });
 }
 
+/// Shows newly detected agents in the settings dialog. Holds the shared
+/// state weakly: the detection is itself owned through that state.
+fn agents_listener(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+) -> crate::agent_detection::DetectedListener {
+    let weak = window.as_weak();
+    let state = Rc::downgrade(state);
+    Box::new(move |installed| {
+        if let (Some(window), Some(state)) = (weak.upgrade(), state.upgrade()) {
+            state.update_dialog(&window, |dialog| {
+                dialog.agents = agent_availability(installed);
+            });
+        }
+    })
+}
+
+/// Connects the AI agent dropdown: installed agents are looked for again
+/// each time the settings dialog opens; picking an installed agent (or
+/// none) saves it.
+fn wire_ai_agent(window: &MainWindow, state: &Rc<UiSettings>, agents: &Rc<AgentDetection>) {
+    let opened = Rc::clone(agents);
+    state
+        .opened
+        .borrow_mut()
+        .push(Box::new(move || opened.refresh()));
+
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    window.on_agent_choice_selected(move |choice| {
+        let Some(window) = weak.upgrade() else { return };
+        let choice = agent_choice_from_slint(choice);
+        let availability = state.dialog.borrow().agents;
+        if is_agent_available(choice, &availability) {
+            state.set_ai_agent(&window, agent_for_choice(choice));
+        } else {
+            // Not installed: keep (and show again) the current choice.
+            state.update_dialog(&window, |_| {});
+        }
+    });
+}
+
 /// What the Storage section needs besides the window and settings.
 struct StorageParts {
     services: StorageServices,
@@ -481,7 +597,10 @@ fn wire_storage(window: &MainWindow, state: &UiSettings, parts: StorageParts) {
     );
 
     let opened = Rc::clone(&storage);
-    *state.opened.borrow_mut() = Some(Box::new(move || opened.refresh()));
+    state
+        .opened
+        .borrow_mut()
+        .push(Box::new(move || opened.refresh()));
 
     let clear = Rc::clone(&storage);
     window.on_clear_cache_requested(move |kind| clear.clear(Some(cache_kind_from_slint(kind))));
@@ -596,6 +715,7 @@ mod tests {
         FakePicker, FixtureGit, immediate_spawner, no_avatars, services,
     };
     use crate::settings_writer::tests::recording_writer;
+    use slint::Model;
     use slint::{ModelRc, SharedString, VecModel};
     use std::sync::Arc;
     use std::sync::atomic::AtomicU8;
@@ -2901,5 +3021,571 @@ mod tests {
                 })
                 .expect("language dropdown");
         assert_eq!(dropdown.accessible_value().as_deref(), Some("Русский"));
+    }
+
+    // ── AI agent ────────────────────────────────────────────────────────
+
+    /// Agent detector reporting a fixed set of installed agents.
+    struct FixedAgents(std::collections::BTreeSet<AiAgent>);
+
+    impl cherry_git_application::AgentDetector for FixedAgents {
+        fn installed_agents(&self) -> std::collections::BTreeSet<AiAgent> {
+            self.0.clone()
+        }
+    }
+
+    /// A settings window whose agent detection reports `installed`, already
+    /// run once (as at startup).
+    fn agent_window(
+        settings: UserSettings,
+        installed: &[AiAgent],
+    ) -> (MainWindow, Rc<SettingsWriter>, Arc<RecordingStore>) {
+        let (window, writer, store) = settings_window(settings);
+        let ui_settings = wire_settings(&window, settings, Rc::clone(&writer));
+        let agents = AgentDetection::new(
+            DetectInstalledAgents::new(Arc::new(FixedAgents(installed.iter().copied().collect()))),
+            Rc::new(RepositoryWorker::inline()),
+            immediate_spawner(),
+            agents_listener(&window, &ui_settings),
+        );
+        wire_ai_agent(&window, &ui_settings, &agents);
+        agents.refresh();
+        (window, writer, store)
+    }
+
+    fn agent_dropdown(window: &MainWindow) -> i_slint_backend_testing::ElementHandle {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, "AI agent")
+            .find(|element| {
+                element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Combobox)
+            })
+            .expect("AI agent dropdown")
+    }
+
+    fn click_element(window: &MainWindow, element: &i_slint_backend_testing::ElementHandle) {
+        let position = element.absolute_position();
+        let size = element.size();
+        click_at(
+            window,
+            slint::LogicalPosition::new(
+                position.x + size.width / 2.0,
+                position.y + size.height / 2.0,
+            ),
+        );
+    }
+
+    /// Clicks (press and release) the row labelled `label` in the open AI
+    /// agent list. The testing backend reports positions inside a popup
+    /// relative to the popup, which opens 4px above the dropdown's top.
+    fn click_agent_row(window: &MainWindow, label: &str) {
+        let origin = agent_dropdown(window).absolute_position();
+        let row = find(window, label).unwrap_or_else(|| panic!("no row labelled {label:?}"));
+        let position = row.absolute_position();
+        let size = row.size();
+        click_at(
+            window,
+            slint::LogicalPosition::new(
+                origin.x + position.x + size.width / 2.0,
+                origin.y - 4.0 + position.y + size.height / 2.0,
+            ),
+        );
+    }
+
+    /// Opens the AI agent dropdown's list.
+    fn open_agent_list(window: &MainWindow) {
+        open_dialog(window);
+        click_element(window, &agent_dropdown(window));
+        advance(window, 200);
+    }
+
+    #[test]
+    fn agent_dropdown_starts_at_none_with_installed_agents_enabled() {
+        let (window, _, _) = agent_window(UserSettings::default(), &[AiAgent::Claude]);
+        assert!(!window.get_agents_loading());
+        assert!(!window.get_agent_missing());
+        let installed: Vec<bool> = slint::Model::iter(&window.get_agents_installed()).collect();
+        let mut expected = [false; AiAgent::ALL.len()];
+        expected[0] = true;
+        assert_eq!(installed, expected);
+
+        open_agent_list(&window);
+        assert_eq!(
+            agent_dropdown(&window).accessible_value().as_deref(),
+            Some("None")
+        );
+        let claude = find(&window, "Claude").expect("Claude listed");
+        assert_eq!(claude.accessible_enabled(), Some(true));
+        let codex = find(&window, "Codex, Not installed").expect("Codex listed as not installed");
+        assert_eq!(codex.accessible_enabled(), Some(false));
+    }
+
+    #[test]
+    fn picking_an_installed_agent_shows_and_saves_it() {
+        let (window, writer, store) =
+            agent_window(UserSettings::default(), &[AiAgent::Claude, AiAgent::Qwen]);
+        open_agent_list(&window);
+        // A real mouse click (press + release) on the row.
+        click_agent_row(&window, "Qwen");
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::Qwen);
+        assert_eq!(
+            agent_dropdown(&window).accessible_value().as_deref(),
+            Some("Qwen")
+        );
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.ai_agent),
+            Some(Some(AiAgent::Qwen))
+        );
+    }
+
+    #[test]
+    fn agents_that_are_not_installed_cannot_be_picked() {
+        let (window, writer, store) = agent_window(UserSettings::default(), &[AiAgent::Claude]);
+        open_agent_list(&window);
+        click_agent_row(&window, "Gemini, Not installed");
+        assert!(
+            find(&window, "Gemini, Not installed").is_some(),
+            "clicking a disabled row keeps the list open"
+        );
+        activate(&window, "Gemini, Not installed");
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::None);
+        // Even if the UI asked for it, the choice is refused.
+        window.invoke_agent_choice_selected(crate::ui::AgentChoice::Gemini);
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::None);
+        assert_eq!(last_saved(&writer, &store), None);
+    }
+
+    /// The open AI agent list (the popup's menu surface).
+    fn agent_list(window: &MainWindow) -> i_slint_backend_testing::ElementHandle {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, "AI agent")
+            .find(|element| {
+                element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::List)
+            })
+            .expect("open agent list")
+    }
+
+    /// Whether the row labelled `label` lies entirely inside the open list
+    /// (rows scrolled out of view may not be reported at all).
+    fn row_in_view(window: &MainWindow, label: &str) -> bool {
+        let list = agent_list(window);
+        let Some(row) = find(window, label) else {
+            return false;
+        };
+        let top = list.absolute_position().y;
+        let bottom = top + list.size().height;
+        let row_top = row.absolute_position().y;
+        row_top >= top - 0.5 && row_top + row.size().height <= bottom + 0.5
+    }
+
+    #[test]
+    fn agent_list_shows_eight_rows_and_scrolls_the_rest() {
+        let (window, _, _) = agent_window(UserSettings::default(), &[AiAgent::Claude]);
+        open_agent_list(&window);
+        // Eight 40px rows plus 4px padding above and below.
+        assert!((agent_list(&window).size().height - (8.0 * 40.0 + 8.0)).abs() <= 0.5);
+        // Rows on the menu surface get its background and receive clicks.
+        assert!(row_in_view(&window, "None"));
+        assert!(row_in_view(&window, "Amp, Not installed"));
+        assert!(!row_in_view(&window, "Cline, Not installed"));
+    }
+
+    #[test]
+    fn keyboard_reaches_and_scrolls_to_agents_below_the_fold() {
+        let (window, writer, store) = agent_window(UserSettings::default(), &[AiAgent::Cline]);
+        open_dialog(&window);
+        click_element(&window, &agent_dropdown(&window));
+        // None → Cline, the last agent; every agent in between is skipped.
+        press_key(&window, slint::platform::Key::DownArrow);
+        assert!(
+            row_in_view(&window, "Cline"),
+            "highlighted row scrolled into view"
+        );
+        press_key(&window, slint::platform::Key::Return);
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::Cline);
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.ai_agent),
+            Some(Some(AiAgent::Cline))
+        );
+    }
+
+    #[test]
+    fn keyboard_skips_agents_that_are_not_installed() {
+        let (window, writer, store) =
+            agent_window(UserSettings::default(), &[AiAgent::Gemini, AiAgent::Qwen]);
+        open_dialog(&window);
+        let dropdown = agent_dropdown(&window);
+        click_element(&window, &dropdown);
+        // None → Gemini (Claude and Codex are skipped) → Qwen.
+        press_key(&window, slint::platform::Key::DownArrow);
+        press_key(&window, slint::platform::Key::DownArrow);
+        press_key(&window, slint::platform::Key::Return);
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::Qwen);
+        click_element(&window, &agent_dropdown(&window));
+        press_key(&window, slint::platform::Key::UpArrow);
+        press_key(&window, slint::platform::Key::Return);
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::Gemini);
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.ai_agent),
+            Some(Some(AiAgent::Gemini))
+        );
+    }
+
+    #[test]
+    fn no_agent_can_be_picked_while_detection_is_pending() {
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let agents = AgentDetection::new(
+            DetectInstalledAgents::new(Arc::new(FixedAgents([AiAgent::Claude].into()))),
+            Rc::new(RepositoryWorker::inline()),
+            Rc::new(|_| {}),
+            agents_listener(&window, &ui_settings),
+        );
+        wire_ai_agent(&window, &ui_settings, &agents);
+        assert!(window.get_agents_loading());
+        window.invoke_agent_choice_selected(crate::ui::AgentChoice::Claude);
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::None);
+        // Turning agent work off is always possible.
+        window.invoke_agent_choice_selected(crate::ui::AgentChoice::None);
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.ai_agent),
+            Some(None)
+        );
+    }
+
+    #[test]
+    fn saved_agent_that_is_no_longer_installed_is_kept_and_flagged() {
+        let (window, _, _) = agent_window(
+            UserSettings::default().with_ai_agent(Some(AiAgent::Copilot)),
+            &[AiAgent::Codex],
+        );
+        assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::Copilot);
+        assert!(window.get_agent_missing());
+        open_dialog(&window);
+        assert!(has_label(
+            &window,
+            "The selected agent is not installed. Install it or choose another agent."
+        ));
+    }
+
+    /// Agent detector counting its runs; reports Codex from the second on.
+    #[derive(Default)]
+    struct CountingAgents(std::sync::atomic::AtomicUsize);
+
+    impl cherry_git_application::AgentDetector for CountingAgents {
+        fn installed_agents(&self) -> std::collections::BTreeSet<AiAgent> {
+            let run = self.0.fetch_add(1, std::sync::atomic::Ordering::SeqCst);
+            if run == 0 {
+                std::collections::BTreeSet::new()
+            } else {
+                [AiAgent::Codex].into()
+            }
+        }
+    }
+
+    #[test]
+    fn opening_the_settings_detects_agents_again() {
+        let (window, writer, _) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), writer);
+        let detector = Arc::new(CountingAgents::default());
+        let agents = AgentDetection::new(
+            DetectInstalledAgents::new(Arc::clone(&detector) as _),
+            Rc::new(RepositoryWorker::inline()),
+            immediate_spawner(),
+            agents_listener(&window, &ui_settings),
+        );
+        wire_ai_agent(&window, &ui_settings, &agents);
+        agents.refresh();
+        assert!(!slint::Model::iter(&window.get_agents_installed()).any(|installed| installed));
+        window.invoke_settings_requested();
+        assert_eq!(detector.0.load(std::sync::atomic::Ordering::SeqCst), 2);
+        let installed: Vec<bool> = slint::Model::iter(&window.get_agents_installed()).collect();
+        let mut expected = [false; AiAgent::ALL.len()];
+        expected[1] = true;
+        assert_eq!(installed, expected);
+    }
+
+    // ── Branch menu, switch-branch dialog, and toasts ───────────────────
+
+    /// A shown window with the fixture repository open and branch switching
+    /// wired to `checkout`.
+    fn branch_window(
+        checkout: crate::repository_controller::tests::FixtureCheckout,
+    ) -> (
+        MainWindow,
+        Arc<crate::repository_controller::tests::FixtureCheckout>,
+    ) {
+        use crate::repository_controller::tests::services_with;
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _) = recording_writer();
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
+        let toolbar = wire_toolbar(&window, |_| {});
+        let checkout = Arc::new(checkout);
+        let services = services_with(Arc::new(FixtureGit::default()), Arc::clone(&checkout));
+        let controller = RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services.clone(),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar: Rc::clone(&toolbar),
+            title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: no_avatars(),
+        });
+        wire_repository(&window, &controller);
+        let toasts = ToastController::new(&window);
+        wire_toasts(&window, &toasts);
+        let branch_switch = BranchSwitchController::new(BranchSwitchParts {
+            window: window.as_weak(),
+            prepare: services.prepare_branch_switch,
+            switch: services.switch_branch,
+            repository: Rc::clone(&controller),
+            toasts,
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            toolbar,
+        });
+        wire_branch_switch(&window, &branch_switch);
+        controller.open(fixture_snapshot().root);
+        apply_window_frame(&window, FRAMELESS);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        (window, checkout)
+    }
+
+    fn open_branch_menu(window: &MainWindow) {
+        click_at(window, center_of(window, "Branch: main"));
+    }
+
+    /// The branch menu row labelled `label` (the sidebar has rows with the
+    /// same labels, but they are not checkable).
+    fn menu_item(
+        window: &MainWindow,
+        label: &str,
+    ) -> Option<i_slint_backend_testing::ElementHandle> {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+            .find(|element| element.accessible_checkable() == Some(true))
+    }
+
+    /// Picks the branch menu row labelled `label`.
+    fn pick_branch(window: &MainWindow, label: &str) {
+        menu_item(window, label)
+            .unwrap_or_else(|| panic!("no branch menu row {label:?}"))
+            .invoke_accessible_default_action();
+    }
+
+    #[test]
+    fn branch_chip_opens_the_menu_with_local_and_remote_branches() {
+        let (window, _) = branch_window(Default::default());
+        open_branch_menu(&window);
+        assert!(find(&window, "Branch menu").is_some());
+        assert!(find(&window, "Find a branch").is_some(), "search field");
+        let main = menu_item(&window, "main, ↑1").expect("current branch with ahead count");
+        assert_eq!(main.accessible_checked(), Some(true));
+        let feature = menu_item(&window, "feature/agent-panel, ↑3 ↓1").expect("local branch");
+        assert_eq!(feature.accessible_checked(), Some(false));
+        assert!(
+            menu_item(&window, "origin/develop").is_some(),
+            "remote branch"
+        );
+    }
+
+    #[test]
+    fn typing_in_the_branch_menu_filters_and_return_picks() {
+        let (window, checkout) = branch_window(Default::default());
+        open_branch_menu(&window);
+        for key in "devel".chars() {
+            type_text(&window, &key.to_string());
+        }
+        assert!(menu_item(&window, "origin/develop").is_some());
+        assert!(
+            menu_item(&window, "feature/agent-panel, ↑3 ↓1").is_none(),
+            "filtered out"
+        );
+        type_text(&window, "\n");
+        assert_eq!(checkout.calls(), ["track origin/develop develop"]);
+        assert!(find(&window, "Branch menu").is_none(), "menu closed");
+    }
+
+    #[test]
+    fn arrow_keys_move_between_branches_skipping_titles() {
+        let (window, checkout) = branch_window(Default::default());
+        open_branch_menu(&window);
+        // Down twice: feature/agent-panel, then fix/rebase-conflict.
+        type_text(
+            &window,
+            &char::from(slint::platform::Key::DownArrow).to_string(),
+        );
+        type_text(
+            &window,
+            &char::from(slint::platform::Key::DownArrow).to_string(),
+        );
+        type_text(
+            &window,
+            &char::from(slint::platform::Key::UpArrow).to_string(),
+        );
+        type_text(
+            &window,
+            &char::from(slint::platform::Key::Return).to_string(),
+        );
+        assert_eq!(checkout.calls(), ["switch feature/agent-panel"]);
+    }
+
+    #[test]
+    fn escape_closes_the_branch_menu() {
+        let (window, checkout) = branch_window(Default::default());
+        open_branch_menu(&window);
+        type_text(
+            &window,
+            &char::from(slint::platform::Key::Escape).to_string(),
+        );
+        assert!(find(&window, "Branch menu").is_none());
+        assert!(checkout.calls().is_empty());
+    }
+
+    #[test]
+    fn switching_shows_a_success_toast_that_fades_away() {
+        let (window, _) = branch_window(Default::default());
+        open_branch_menu(&window);
+        pick_branch(&window, "feature/agent-panel, ↑3 ↓1");
+        assert!(find(&window, "Switched to feature/agent-panel").is_some());
+        // Still shown just before the auto-dismiss time.
+        advance(&window, 4_900);
+        assert_eq!(window.get_toasts().row_count(), 1);
+        assert!(!window.get_toasts().row_data(0).unwrap().leaving);
+        // Then it leaves, and is removed once the exit animation ends.
+        advance(&window, 200);
+        assert!(window.get_toasts().row_data(0).unwrap().leaving);
+        advance(&window, 200);
+        assert_eq!(window.get_toasts().row_count(), 0);
+        assert!(find(&window, "Switched to feature/agent-panel").is_none());
+    }
+
+    #[test]
+    fn failed_switch_toast_waits_for_an_action() {
+        let checkout = crate::repository_controller::tests::FixtureCheckout::default();
+        *checkout.fail.lock().unwrap() = Some("switch");
+        let (window, checkout) = branch_window(checkout);
+        open_branch_menu(&window);
+        pick_branch(&window, "fix/rebase-conflict");
+        assert!(find(&window, "Couldn't switch branch").is_some());
+        assert!(
+            find(&window, "Close notification").is_none(),
+            "no close button"
+        );
+        advance(&window, 20_000);
+        assert_eq!(window.get_toasts().row_count(), 1, "never auto-dismissed");
+        *checkout.fail.lock().unwrap() = None;
+        activate(&window, "Retry");
+        assert_eq!(
+            checkout.calls(),
+            ["switch fix/rebase-conflict", "switch fix/rebase-conflict"]
+        );
+        assert!(find(&window, "Switched to fix/rebase-conflict").is_some());
+    }
+
+    #[test]
+    fn error_toast_without_actions_closes_with_its_button() {
+        let checkout = crate::repository_controller::tests::FixtureCheckout::default();
+        *checkout.fail.lock().unwrap() = Some("status");
+        let (window, _) = branch_window(checkout);
+        open_branch_menu(&window);
+        pick_branch(&window, "origin/develop");
+        assert!(find(&window, "Couldn't check your changes").is_some());
+        advance(&window, 20_000);
+        assert_eq!(window.get_toasts().row_count(), 1, "stays until closed");
+        activate(&window, "Close notification");
+        // The exit timer starts on the next timer update.
+        advance(&window, 16);
+        advance(&window, 300);
+        assert_eq!(window.get_toasts().row_count(), 0);
+    }
+
+    #[test]
+    fn uncommitted_changes_open_the_dialog_with_its_choices() {
+        let checkout = crate::repository_controller::tests::FixtureCheckout {
+            changed: vec!["src/app.rs".into()],
+            differing: vec!["src/app.rs".into()],
+            ..Default::default()
+        };
+        let (window, checkout) = branch_window(checkout);
+        open_branch_menu(&window);
+        pick_branch(&window, "release/2.4");
+        assert!(window.get_switch_prompt_open());
+        assert!(find(&window, "Uncommitted changes").is_some());
+        let explanation = "1 changed file would be overwritten by release/2.4. Stash your \
+                           changes to switch, or cancel and commit them first.";
+        assert!(
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, explanation)
+                .next()
+                .is_some(),
+            "count and branch filled in"
+        );
+        assert!(
+            find(&window, "Switch").is_none(),
+            "blocked: no plain switch"
+        );
+        assert!(find(&window, "Cancel").is_some());
+        activate(&window, "Stash & switch");
+        assert!(!window.get_switch_prompt_open());
+        assert_eq!(
+            checkout.calls(),
+            ["diff refs/heads/release/2.4", "stash", "switch release/2.4"]
+        );
+        assert!(find(&window, "Stashed your changes and switched to release/2.4").is_some());
+    }
+
+    #[test]
+    fn carried_over_changes_can_switch_and_escape_cancels() {
+        let checkout = crate::repository_controller::tests::FixtureCheckout {
+            changed: vec!["notes.md".into()],
+            ..Default::default()
+        };
+        let (window, checkout) = branch_window(checkout);
+        open_branch_menu(&window);
+        pick_branch(&window, "release/2.4");
+        assert!(find(&window, "Switch").is_some());
+        type_text(
+            &window,
+            &char::from(slint::platform::Key::Escape).to_string(),
+        );
+        assert!(!window.get_switch_prompt_open());
+        open_branch_menu(&window);
+        pick_branch(&window, "release/2.4");
+        activate(&window, "Switch");
+        assert_eq!(
+            checkout.calls(),
+            [
+                "diff refs/heads/release/2.4",
+                "diff refs/heads/release/2.4",
+                "switch release/2.4"
+            ]
+        );
+    }
+
+    #[test]
+    fn toasts_sit_in_the_bottom_end_corner_and_mirror_in_hebrew() {
+        let (window, _) = branch_window(Default::default());
+        open_branch_menu(&window);
+        pick_branch(&window, "feature/agent-panel, ↑3 ↓1");
+        advance(&window, 400);
+        let label = "Switched to feature/agent-panel";
+        let (left, top, width, height) = bounds(&window, label);
+        assert!((left + width - (1240.0 - 10.0)).abs() < 0.5, "end edge");
+        assert!(
+            top + height <= 760.0 - 26.0 - 10.0 + 0.5,
+            "above status bar"
+        );
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        let toast =
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&window, "Toast")
+                .next()
+                .expect("toast");
+        assert!(
+            (toast.absolute_position().x - 10.0).abs() < 0.5,
+            "start edge in RTL"
+        );
     }
 }

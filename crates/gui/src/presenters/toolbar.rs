@@ -21,6 +21,7 @@ pub fn initial_toolbar() -> ToolbarViewModel {
         unpushed_commits: 0,
         terminal_open: true,
         agent_open: true,
+        switching_branch: false,
     }
 }
 

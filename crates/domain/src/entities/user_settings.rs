@@ -1,5 +1,6 @@
 //! The [`UserSettings`] entity.
 
+use crate::value_objects::ai_agent::AiAgent;
 use crate::value_objects::language::Language;
 use crate::value_objects::startup_view::StartupView;
 use crate::value_objects::theme_preference::ThemePreference;
@@ -16,6 +17,9 @@ pub struct UserSettings {
     /// Whether commit authors' profile photos are looked up online (by
     /// email address) and shown instead of initials.
     pub author_photos: bool,
+    /// AI agent used for background work on repositories; `None` until the
+    /// user picks one (agent work is then off).
+    pub ai_agent: Option<AiAgent>,
 }
 
 impl Default for UserSettings {
@@ -25,6 +29,7 @@ impl Default for UserSettings {
             language: Language::default(),
             startup: StartupView::default(),
             author_photos: true,
+            ai_agent: None,
         }
     }
 }
@@ -55,6 +60,14 @@ impl UserSettings {
     #[must_use]
     pub fn with_author_photos(mut self, enabled: bool) -> Self {
         self.author_photos = enabled;
+        self
+    }
+
+    /// Returns a copy of these settings with `agent` as the AI agent
+    /// (`None` turns agent work off).
+    #[must_use]
+    pub fn with_ai_agent(mut self, agent: Option<AiAgent>) -> Self {
+        self.ai_agent = agent;
         self
     }
 }
@@ -90,6 +103,21 @@ mod tests {
             .with_author_photos(false);
         assert!(!settings.author_photos);
         assert_eq!(settings.theme, ThemePreference::Dark);
+    }
+
+    #[test]
+    fn default_settings_have_no_ai_agent() {
+        assert_eq!(UserSettings::default().ai_agent, None);
+    }
+
+    #[test]
+    fn with_ai_agent_replaces_only_the_ai_agent() {
+        let settings = UserSettings::default()
+            .with_language(Language::Hindi)
+            .with_ai_agent(Some(AiAgent::Codex));
+        assert_eq!(settings.ai_agent, Some(AiAgent::Codex));
+        assert_eq!(settings.language, Language::Hindi);
+        assert_eq!(settings.with_ai_agent(None).ai_agent, None);
     }
 
     #[test]

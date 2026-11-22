@@ -1,9 +1,11 @@
 //! Git access through the git command-line client installed on the system.
 //!
-//! [`GitCli`] implements the application's [`GitRepository`] port by
+//! [`GitCli`] implements the application's [`GitRepository`] and
+//! [`BranchCheckout`](cherry_git_application::BranchCheckout) ports by
 //! running `git` with machine-readable output options and parsing the
 //! result (see [`parse`]).
 
+mod checkout;
 mod parse;
 mod runner;
 

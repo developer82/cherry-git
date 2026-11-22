@@ -1,0 +1,57 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { Toast } from "toast.slint";
+import { ToastTexts } from "toast_texts.slint";
+import { ToastData, ToastIcon, ToastActionKind } from "../models.slint";
+
+// Shows `toasts` stacked in the bottom end corner (bottom right, bottom
+// left in right-to-left languages), newest at the bottom. Covers its parent
+// but only takes input on the cards themselves.
+export component ToastHost {
+    in property <[ToastData]> toasts;
+    // Space kept free at the bottom (e.g. the status bar).
+    in property <length> bottom-inset;
+
+    // The user (or the auto-dismiss timer) asked to close toast `id`.
+    callback close-requested(id: int);
+    // The user picked `action` on toast `id`.
+    callback action-invoked(id: int, action: ToastActionKind);
+    // Toast `id` finished its exit animation.
+    callback removed(id: int);
+
+    pure function icon(kind: ToastIcon) -> image {
+        return kind == ToastIcon.success ? @image-url("../resources/icons/check_circle.svg")
+            : kind == ToastIcon.warning ? @image-url("../resources/icons/warning.svg")
+            : kind == ToastIcon.error ? @image-url("../resources/icons/error.svg")
+            : @image-url("../resources/icons/info.svg");
+    }
+
+    pure function icon-color(kind: ToastIcon) -> color {
+        return kind == ToastIcon.success ? Theme.green
+            : kind == ToastIcon.warning ? Theme.amber
+            : kind == ToastIcon.error ? Theme.red
+            : Theme.acc;
+    }
+
+    stack := VerticalLayout {
+        x: Locale.rtl ? Theme.toast-spacing : root.width - self.width - Theme.toast-spacing;
+        y: root.height - self.height - root.bottom-inset - Theme.toast-spacing;
+        width: Theme.toast-width;
+        height: self.preferred-height;
+        spacing: Theme.toast-spacing;
+
+        for toast in root.toasts: Toast {
+            header: ToastTexts.header(toast.message);
+            body: ToastTexts.body(toast.message, toast.arg);
+            has-icon: toast.icon != ToastIcon.none;
+            icon: root.icon(toast.icon);
+            icon-color: root.icon-color(toast.icon);
+            dismissable: toast.auto-dismiss;
+            actions: toast.actions;
+            leaving: toast.leaving;
+            close-requested => { root.close-requested(toast.id); }
+            action(kind) => { root.action-invoked(toast.id, kind); }
+            exit-finished => { root.removed(toast.id); }
+        }
+    }
+}

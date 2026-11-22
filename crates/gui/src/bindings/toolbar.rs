@@ -14,6 +14,7 @@ pub(crate) struct ToolbarProperties {
     pub push_badge: SharedString,
     pub terminal_open: bool,
     pub agent_open: bool,
+    pub switching_branch: bool,
 }
 
 impl From<&ToolbarViewModel> for ToolbarProperties {
@@ -26,6 +27,7 @@ impl From<&ToolbarViewModel> for ToolbarProperties {
                 .into(),
             terminal_open: view_model.terminal_open,
             agent_open: view_model.agent_open,
+            switching_branch: view_model.switching_branch,
         }
     }
 }
@@ -53,6 +55,7 @@ pub(crate) fn apply_toolbar(window: &MainWindow, view_model: &ToolbarViewModel) 
     window.set_push_badge(properties.push_badge);
     window.set_terminal_open(properties.terminal_open);
     window.set_agent_open(properties.agent_open);
+    window.set_switching_branch(properties.switching_branch);
 }
 
 #[cfg(test)]
@@ -66,6 +69,7 @@ mod tests {
             unpushed_commits,
             terminal_open: true,
             agent_open: false,
+            switching_branch: true,
         }
     }
 
@@ -77,6 +81,7 @@ mod tests {
         assert_eq!(properties.push_badge, "3");
         assert!(properties.terminal_open);
         assert!(!properties.agent_open);
+        assert!(properties.switching_branch);
     }
 
     #[test]

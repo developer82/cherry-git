@@ -95,5 +95,6 @@ installed on the computer for all Git work. Reading a repository can be slow
   2,000 commits are truncated (pagination is follow-up work).
 - The `rfd` adapter shows a real dialog and is not covered by automated
   tests; the folder-picking workflow is tested through the port with a fake.
-- Opening, details, and diffs are read-only; write operations (fetch, pull,
-  push, commit, …) remain follow-up work.
+- Opening, details, and diffs are read-only. Branch switching and stashing
+  were added through a separate write port (see ADR 0010); other write
+  operations (fetch, pull, push, commit, …) remain follow-up work.

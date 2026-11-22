@@ -8,10 +8,12 @@
 //! language = "he"     # "en-US" | "es" | "zh-CN" | "hi" | "ru" | "he"
 //! startup = "welcome" # "welcome" | "latest-repository"
 //! author_photos = true  # look up commit authors' photos online
+//! ai_agent = "claude"   # "none" | "claude" | "codex" | "gemini" | "copilot" | "opencode" | "qwen"
+//!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
 //! ```
 //!
 //! Missing keys take their defaults and unknown values fall back to the
-//! default (`"system"` theme, `"en-US"` language), so hand-edited, older, or
+//! default (`"system"` theme, `"en-US"` language, `"none"` AI agent), so hand-edited, older, or
 //! newer files still load. `language`, `startup`, and `author_photos` were
 //! added without a version bump: they are optional, so files written before
 //! they existed load unchanged (`author_photos` defaults to `true`).
@@ -22,7 +24,7 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
-use cherry_git_domain::{Language, StartupView, ThemePreference, UserSettings};
+use cherry_git_domain::{AiAgent, Language, StartupView, ThemePreference, UserSettings};
 use serde::{Deserialize, Serialize};
 
 use super::atomic_file::write_atomically;
@@ -43,6 +45,8 @@ struct SettingsFile {
     startup: StartupEntry,
     #[serde(default = "default_author_photos")]
     author_photos: bool,
+    #[serde(default)]
+    ai_agent: AiAgentEntry,
 }
 
 fn default_author_photos() -> bool {
@@ -93,6 +97,66 @@ enum StartupEntry {
     #[default]
     #[serde(other)]
     Welcome,
+}
+
+/// On-disk AI agent value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum AiAgentEntry {
+    Claude,
+    Codex,
+    Gemini,
+    Copilot,
+    OpenCode,
+    Qwen,
+    Amp,
+    Crush,
+    Hermes,
+    Kimi,
+    Cline,
+    /// No agent; also catches unknown values (`#[serde(other)]` must be the
+    /// last variant).
+    #[default]
+    #[serde(other)]
+    None,
+}
+
+impl From<Option<AiAgent>> for AiAgentEntry {
+    fn from(agent: Option<AiAgent>) -> Self {
+        match agent {
+            None => Self::None,
+            Some(AiAgent::Claude) => Self::Claude,
+            Some(AiAgent::Codex) => Self::Codex,
+            Some(AiAgent::Gemini) => Self::Gemini,
+            Some(AiAgent::Copilot) => Self::Copilot,
+            Some(AiAgent::OpenCode) => Self::OpenCode,
+            Some(AiAgent::Qwen) => Self::Qwen,
+            Some(AiAgent::Amp) => Self::Amp,
+            Some(AiAgent::Crush) => Self::Crush,
+            Some(AiAgent::Hermes) => Self::Hermes,
+            Some(AiAgent::Kimi) => Self::Kimi,
+            Some(AiAgent::Cline) => Self::Cline,
+        }
+    }
+}
+
+impl From<AiAgentEntry> for Option<AiAgent> {
+    fn from(entry: AiAgentEntry) -> Self {
+        match entry {
+            AiAgentEntry::None => None,
+            AiAgentEntry::Claude => Some(AiAgent::Claude),
+            AiAgentEntry::Codex => Some(AiAgent::Codex),
+            AiAgentEntry::Gemini => Some(AiAgent::Gemini),
+            AiAgentEntry::Copilot => Some(AiAgent::Copilot),
+            AiAgentEntry::OpenCode => Some(AiAgent::OpenCode),
+            AiAgentEntry::Qwen => Some(AiAgent::Qwen),
+            AiAgentEntry::Amp => Some(AiAgent::Amp),
+            AiAgentEntry::Crush => Some(AiAgent::Crush),
+            AiAgentEntry::Hermes => Some(AiAgent::Hermes),
+            AiAgentEntry::Kimi => Some(AiAgent::Kimi),
+            AiAgentEntry::Cline => Some(AiAgent::Cline),
+        }
+    }
 }
 
 impl From<StartupView> for StartupEntry {
@@ -152,6 +216,7 @@ impl From<&UserSettings> for SettingsFile {
             language: settings.language.into(),
             startup: settings.startup.into(),
             author_photos: settings.author_photos,
+            ai_agent: settings.ai_agent.into(),
         }
     }
 }
@@ -168,6 +233,7 @@ impl From<SettingsFile> for UserSettings {
             language: file.language.into(),
             startup: file.startup.into(),
             author_photos: file.author_photos,
+            ai_agent: file.ai_agent.into(),
         }
     }
 }
@@ -275,6 +341,33 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(older.author_photos);
+    }
+
+    #[test]
+    fn every_ai_agent_choice_round_trips_in_lowercase() {
+        let choices = std::iter::once(None).chain(AiAgent::ALL.into_iter().map(Some));
+        for agent in choices {
+            let dir = TempDir::new().unwrap();
+            let store = store_in(&dir);
+            let saved = UserSettings::default().with_ai_agent(agent);
+            store.save(&saved).unwrap();
+            assert_eq!(store.load().unwrap(), Some(saved));
+        }
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store
+            .save(&UserSettings::default().with_ai_agent(Some(AiAgent::OpenCode)))
+            .unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("ai_agent = \"opencode\""), "{text}");
+    }
+
+    #[test]
+    fn missing_or_unknown_ai_agent_loads_as_none() {
+        let older = load_text("version = 1\ntheme = \"dark\"\n").unwrap();
+        assert_eq!(older.map(|s| s.ai_agent), Some(None));
+        let unknown = load_text("ai_agent = \"hal9000\"\n").unwrap();
+        assert_eq!(unknown.map(|s| s.ai_agent), Some(None));
     }
 
     #[test]

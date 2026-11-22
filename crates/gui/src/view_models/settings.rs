@@ -1,5 +1,7 @@
 //! View model for the settings dialog.
 
+use cherry_git_domain::AiAgent;
+
 /// Color theme choice offered in the settings dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ThemeChoice {
@@ -40,6 +42,57 @@ pub enum StartupChoice {
     LatestRepository,
 }
 
+/// AI agent choice offered in the settings dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AgentChoice {
+    /// No agent: agent work is off.
+    #[default]
+    None,
+    /// Claude Code.
+    Claude,
+    /// Codex CLI.
+    Codex,
+    /// Gemini CLI.
+    Gemini,
+    /// GitHub Copilot CLI.
+    Copilot,
+    /// OpenCode.
+    OpenCode,
+    /// Qwen Code.
+    Qwen,
+    /// Amp.
+    Amp,
+    /// Crush.
+    Crush,
+    /// Hermes Agent.
+    Hermes,
+    /// Kimi CLI.
+    Kimi,
+    /// Cline CLI.
+    Cline,
+}
+
+/// Which AI agents can be picked.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct AgentAvailability {
+    /// The installed agents are still being looked for; none can be picked
+    /// yet.
+    pub loading: bool,
+    /// Whether each agent is installed, in the order of
+    /// [`AiAgent::ALL`].
+    pub installed: [bool; AiAgent::ALL.len()],
+}
+
+impl Default for AgentAvailability {
+    /// Not yet known.
+    fn default() -> Self {
+        Self {
+            loading: true,
+            installed: [false; AiAgent::ALL.len()],
+        }
+    }
+}
+
 /// What the settings dialog should display. Presentation state only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SettingsViewModel {
@@ -53,4 +106,8 @@ pub struct SettingsViewModel {
     pub startup: StartupChoice,
     /// Whether authors' photos are looked up and shown.
     pub author_photos: bool,
+    /// Selected AI agent.
+    pub agent: AgentChoice,
+    /// Which AI agents are installed.
+    pub agents: AgentAvailability,
 }

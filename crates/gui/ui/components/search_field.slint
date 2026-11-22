@@ -21,6 +21,7 @@ export component SearchField inherits Rectangle {
     border-width: 1px;
     border-color: input.has-focus ? Theme.acc-line : Theme.line;
     background: Theme.raise;
+    forward-focus: input;
 
     // Paddings include the 1px border; children are centered vertically.
     DirectionalRow {

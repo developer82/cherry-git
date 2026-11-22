@@ -249,3 +249,55 @@ export struct AgentData {
     // Context chip text, e.g. "5d02e7a · main".
     context: string,
 }
+
+// ── Branch menu ──────────────────────────────────────────────────────────
+
+// What a branch menu row shows. Titles and notes pick their text with @tr.
+export enum BranchMenuRowKind { local-header, remote-header, local, remote, no-matches, no-branches }
+
+export struct BranchMenuRowData {
+    kind: BranchMenuRowKind,
+    // Branch name (empty for titles and notes).
+    label: string,
+    // Short secondary text, e.g. ahead/behind arrows; may be empty.
+    meta: string,
+    // Whether this is the checked-out branch.
+    current: bool,
+}
+
+// Uncommitted changes found before switching branches; shown in the
+// switch-branch dialog.
+export struct SwitchBranchPromptData {
+    // Branch being switched to.
+    branch: string,
+    // Number of changed files.
+    changed-files: int,
+    // Changed files the target branch also changes (a plain switch is not
+    // possible while there are any); at most a few are listed.
+    blocked-files: [string],
+    // Number of blocked files, including those not listed.
+    blocked-count: int,
+}
+
+// ── Toasts ───────────────────────────────────────────────────────────────
+
+// Which text a toast shows; texts are picked with @tr in `toast_texts.slint`.
+export enum ToastMessage { branch-switched, branch-switched-after-stash, branch-switch-failed, branch-check-failed }
+
+export enum ToastIcon { none, info, success, warning, error }
+
+export enum ToastActionKind { retry, dismiss }
+
+export struct ToastData {
+    id: int,
+    message: ToastMessage,
+    // Value inserted into the text, e.g. a branch name.
+    arg: string,
+    icon: ToastIcon,
+    // Closes on its own after `Theme.toast-auto-dismiss`.
+    auto-dismiss: bool,
+    // Buttons; the toast stays until one is picked.
+    actions: [ToastActionKind],
+    // Playing the exit animation; removed afterwards.
+    leaving: bool,
+}
