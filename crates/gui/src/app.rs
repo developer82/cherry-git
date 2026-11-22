@@ -28,20 +28,25 @@ use thiserror::Error;
 use crate::agent_detection::AgentDetection;
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
-    agent_choice_from_slint, apply_agent, apply_app_version, apply_language, apply_settings,
-    apply_title_bar, apply_toolbar, apply_window_frame, cache_kind_from_slint,
-    language_choice_from_slint, layout_from_slint, perform_window_action, section_kind_from_slint,
-    startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
-    toolbar_action_from_slint,
+    agent_choice_from_slint, apply_agent, apply_app_version, apply_credential, apply_language,
+    apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, cache_kind_from_slint,
+    hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
+    perform_window_action, section_kind_from_slint, startup_choice_from_slint,
+    terminal_tab_from_slint, theme_choice_from_slint, toolbar_action_from_slint,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
+use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
+use crate::credential_prompt::GuiCredentialPrompt;
 use crate::greeting::{GreetingServices, wire_greeting};
+use crate::operation_controller::{
+    Confirmations, OperationController, OperationParts, OperationServices,
+};
 use crate::presenters::{
-    agent_availability, agent_choice, agent_for_choice, close_settings, handle_action,
-    initial_theme, initial_title_bar, initial_toolbar, is_agent_available, language_choice,
-    language_for_choice, mock_agent, open_settings, preference_for_choice, select_layout,
-    settings_view_model, startup_choice, startup_for_choice, theme_choice, theme_preference,
-    toggle_agent, toggle_terminal, toggle_theme,
+    agent_availability, agent_choice, agent_for_choice, close_settings, initial_theme,
+    initial_title_bar, initial_toolbar, is_agent_available, language_choice, language_for_choice,
+    mock_agent, open_settings, preference_for_choice, select_layout, settings_view_model,
+    startup_choice, startup_for_choice, theme_choice, theme_preference, toggle_agent,
+    toggle_terminal, toggle_theme,
 };
 use crate::repository_controller::{
     ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
@@ -95,6 +100,13 @@ pub struct GuiServices {
     pub detect_agents: DetectInstalledAgents,
     /// Terminal sessions, clipboard, and the Git output feed.
     pub terminal: TerminalServices,
+    /// The toolbar's repository operations (run on the operation worker).
+    pub operations: OperationServices,
+    /// Conflict resolution and finishing operations (operation worker).
+    pub conflicts: ConflictServices,
+    /// Asks the user for credentials git or ssh need; attached to the
+    /// window while it is open.
+    pub credential_prompt: std::sync::Arc<GuiCredentialPrompt>,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -123,6 +135,10 @@ pub fn run(
     );
     let agent_worker =
         Rc::new(RepositoryWorker::spawn_pool("agent-detector", 1).map_err(GuiError::Worker)?);
+    // Repository-changing operations run apart from the reads, so the
+    // history stays responsive during a long fetch or push.
+    let operation_worker =
+        Rc::new(RepositoryWorker::spawn_pool("operation-worker", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
@@ -170,12 +186,39 @@ pub fn run(
         prepare: prepare_branch_switch,
         switch: switch_branch,
         repository: Rc::clone(&controller),
-        toasts,
+        toasts: Rc::clone(&toasts),
         worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        toolbar: Rc::clone(&toolbar),
+    });
+    let confirmations = Confirmations::new(window.as_weak());
+    let conflicts = ConflictController::new(ConflictParts {
+        window: window.as_weak(),
+        services: services.conflicts,
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+        confirmations: Rc::clone(&confirmations),
+        worker: Rc::clone(&operation_worker),
+        spawn: Rc::clone(&spawn),
+    });
+    let operations = OperationController::new(OperationParts {
+        window: window.as_weak(),
+        services: services.operations,
+        repository: Rc::clone(&controller),
+        conflicts: Rc::clone(&conflicts),
+        confirmations: Rc::clone(&confirmations),
+        toasts,
+        worker: Rc::clone(&operation_worker),
         spawn: Rc::clone(&spawn),
         toolbar,
     });
-    wire_branch_switch(&window, &branch_switch);
+    wire_branch_switch(&window, &branch_switch, &operations);
+    wire_operations(&window, &operations, &confirmations);
+    wire_conflicts(&window, &conflicts);
+    let banner = Rc::clone(&conflicts);
+    controller.add_render_listener(Box::new(move || banner.render_banner()));
+    services.credential_prompt.attach(&window);
+    wire_credentials(&window, &services.credential_prompt);
     let repository_terminal = Rc::clone(&terminal);
     controller.set_repository_listener(Box::new(move |root| {
         repository_terminal.set_repository(root);
@@ -205,6 +248,9 @@ pub fn run(
 
     let result = window.run();
 
+    // Answers a credential prompt still waiting, so git can stop.
+    services.credential_prompt.detach();
+
     // Write any settings still queued and finish repository work before the
     // process exits.
     settings_writer.finish();
@@ -212,6 +258,9 @@ pub fn run(
     // unused result is dropped.
     terminal.finish();
     worker.finish();
+    // A network operation may wait on a remote; it holds nothing that must
+    // be saved, so do not wait for it.
+    operation_worker.detach();
     // Photo lookups may wait on the network; they hold nothing that must be
     // saved (cache files are replaced atomically), so do not wait for them.
     avatars.cancel_pending();
@@ -271,12 +320,17 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
 
 /// Connects the branch menu and the switch-branch dialog. Takes over the
 /// toolbar's action callback: Switch branch fills the menu, other actions
-/// are handled as before.
-fn wire_branch_switch(window: &MainWindow, controller: &Rc<BranchSwitchController>) {
+/// go to the operation controller.
+fn wire_branch_switch(
+    window: &MainWindow,
+    controller: &Rc<BranchSwitchController>,
+    operations: &Rc<OperationController>,
+) {
     let menu = Rc::clone(controller);
+    let actions = Rc::clone(operations);
     window.on_toolbar_action_requested(move |action| match toolbar_action_from_slint(action) {
         ToolbarAction::SwitchBranch => menu.menu_opened(),
-        other => handle_action(other),
+        other => actions.action(other),
     });
 
     let search = Rc::clone(controller);
@@ -295,6 +349,95 @@ fn wire_branch_switch(window: &MainWindow, controller: &Rc<BranchSwitchControlle
     window.on_switch_confirmed(move || plain.confirmed(SwitchMode::Plain));
     let stash = Rc::clone(controller);
     window.on_stash_and_switch_confirmed(move || stash.confirmed(SwitchMode::StashFirst));
+}
+
+/// Connects the operation dialogs and confirmations.
+fn wire_operations(
+    window: &MainWindow,
+    operations: &Rc<OperationController>,
+    confirmations: &Rc<Confirmations>,
+) {
+    let controller = Rc::clone(operations);
+    window.on_create_branch_name_edited(move |text| controller.branch_name_edited(&text));
+    let controller = Rc::clone(operations);
+    window.on_create_branch_confirmed(move |name, base, switch| {
+        if let Ok(base) = usize::try_from(base) {
+            controller.create_branch_confirmed(&name, base, switch);
+        }
+    });
+    let controller = Rc::clone(operations);
+    window.on_stash_confirmed(move |message, untracked| {
+        controller.stash_confirmed(message.into(), untracked);
+    });
+    let controller = Rc::clone(operations);
+    window.on_integrate_confirmed(move |branch, mode, autostash| {
+        if let Ok(branch) = usize::try_from(branch) {
+            controller.integrate_confirmed(branch, merge_mode_from_slint(mode), autostash);
+        }
+    });
+    let controller = Rc::clone(operations);
+    window.on_operation_dialog_cancelled(move || controller.dialog_cancelled());
+    let confirm = Rc::clone(confirmations);
+    window.on_confirm_accepted(move || confirm.accept());
+}
+
+/// Connects the credential dialog: the answer goes back to the waiting git
+/// command and the dialog closes (clearing the typed secret).
+fn wire_credentials(window: &MainWindow, prompt: &std::sync::Arc<GuiCredentialPrompt>) {
+    let weak = window.as_weak();
+    let submitted = std::sync::Arc::clone(prompt);
+    window.on_credential_submitted(move |answer| {
+        if let Some(window) = weak.upgrade() {
+            apply_credential(&window, None);
+        }
+        submitted.answer(Some(answer.into()));
+    });
+    let weak = window.as_weak();
+    let cancelled = std::sync::Arc::clone(prompt);
+    window.on_credential_cancelled(move || {
+        if let Some(window) = weak.upgrade() {
+            apply_credential(&window, None);
+        }
+        cancelled.answer(None);
+    });
+}
+
+/// Connects the banner and the conflict resolver.
+fn wire_conflicts(window: &MainWindow, conflicts: &Rc<ConflictController>) {
+    let controller = Rc::clone(conflicts);
+    window.on_banner_resolve_requested(move || controller.open());
+    let controller = Rc::clone(conflicts);
+    window.on_banner_continue_requested(move || controller.continue_operation());
+    let controller = Rc::clone(conflicts);
+    window.on_banner_abort_requested(move || controller.abort_requested());
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_file_selected(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.file_selected(index);
+        }
+    });
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_hunk_chosen(move |index, choice| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.hunk_chosen(index, hunk_choice_from_slint(choice));
+        }
+    });
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_all_chosen(move |choice| {
+        controller.all_chosen(hunk_choice_from_slint(choice));
+    });
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_result_edited(move |text| controller.result_edited(text.into()));
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_reset_edits(move || controller.reset_edits());
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_mark_resolved(move || controller.mark_resolved());
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_side_chosen(move |current, delete| {
+        controller.side_chosen(current, delete);
+    });
+    let controller = Rc::clone(conflicts);
+    window.on_resolver_closed(move || controller.close());
 }
 
 /// UI-thread state shared by the title bar and the settings dialog. Both
@@ -620,9 +763,7 @@ fn wire_toolbar(
     let state = Rc::new(RefCell::new(initial_toolbar()));
     apply_toolbar(window, &state.borrow());
 
-    window.on_toolbar_action_requested(|action| {
-        handle_action(toolbar_action_from_slint(action));
-    });
+    // Repository actions are connected by `wire_branch_switch`.
 
     let weak = window.as_weak();
     let terminal_state = Rc::clone(&state);
@@ -941,6 +1082,54 @@ mod tests {
         let initial = theme.get_dark();
         click_at(&window, center_of(&window, "Toggle theme"));
         assert_eq!(theme.get_dark(), !initial);
+    }
+
+    /// Height of the element with the given accessible label.
+    fn height_of(window: &MainWindow, label: &str) -> Option<f32> {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+            .next()
+            .map(|element| element.size().height)
+    }
+
+    #[test]
+    fn operation_banner_slides_open_and_closed() {
+        use crate::ui::{OperationBannerData, OperationKindData};
+
+        let window = shown_window(FRAMELESS);
+        let open = OperationBannerData {
+            kind: OperationKindData::Merge,
+            step: 0,
+            total: 0,
+            conflicted: 2,
+        };
+        window.set_operation_banner(open.clone());
+        advance(&window, 100);
+        let midway = height_of(&window, "Merge in progress").expect("banner shown");
+        assert!(midway > 0.0 && midway < 40.0, "midway height {midway}");
+        advance(&window, 300);
+        assert_eq!(height_of(&window, "Merge in progress"), Some(40.0));
+        // Closing keeps the text while it slides away, then hides it.
+        window.set_operation_banner(OperationBannerData {
+            kind: OperationKindData::None,
+            ..open
+        });
+        advance(&window, 100);
+        let closing = height_of(&window, "Merge in progress").expect("still closing");
+        assert!(closing > 0.0 && closing < 40.0, "closing height {closing}");
+        advance(&window, 300);
+        assert_eq!(height_of(&window, "Merge in progress"), None);
+    }
+
+    #[test]
+    fn modal_dialogs_fade_in_and_leave_the_accessibility_tree() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Stash changes").is_none());
+        window.set_stash_open(true);
+        advance(&window, 50);
+        assert!(find(&window, "Stash changes").is_some());
+        window.set_stash_open(false);
+        advance(&window, 500);
+        assert!(find(&window, "Stash changes").is_none());
     }
 
     #[test]
@@ -3416,12 +3605,34 @@ mod tests {
             prepare: services.prepare_branch_switch,
             switch: services.switch_branch,
             repository: Rc::clone(&controller),
-            toasts,
+            toasts: Rc::clone(&toasts),
             worker: Rc::new(RepositoryWorker::inline()),
             spawn: immediate_spawner(),
-            toolbar,
+            toolbar: Rc::clone(&toolbar),
         });
-        wire_branch_switch(&window, &branch_switch);
+        let fake = crate::operation_controller::tests::FixtureOperations::new();
+        let confirmations = Confirmations::new(window.as_weak());
+        let conflicts = ConflictController::new(ConflictParts {
+            window: window.as_weak(),
+            services: crate::operation_controller::tests::conflict_services(&fake),
+            repository: Rc::clone(&controller),
+            toasts: Rc::clone(&toasts),
+            confirmations: Rc::clone(&confirmations),
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+        });
+        let operations = OperationController::new(OperationParts {
+            window: window.as_weak(),
+            services: crate::operation_controller::tests::operation_services(&fake),
+            repository: Rc::clone(&controller),
+            conflicts,
+            confirmations,
+            toasts: Rc::clone(&toasts),
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            toolbar: Rc::clone(&toolbar),
+        });
+        wire_branch_switch(&window, &branch_switch, &operations);
         controller.open(fixture_snapshot().root);
         apply_window_frame(&window, FRAMELESS);
         window.show().unwrap();

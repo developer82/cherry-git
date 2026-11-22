@@ -1,13 +1,13 @@
 //! Runs the git executable.
 
-use std::ffi::OsStr;
-use std::io;
+use std::ffi::{OsStr, OsString};
+use std::io::{self, Read};
 use std::path::{Path, PathBuf};
-use std::process::{Command, Stdio};
+use std::process::{Child, Command, Stdio};
 use std::sync::Arc;
-use std::time::Instant;
+use std::time::{Duration, Instant};
 
-use cherry_git_application::{GitActivityObserver, GitCommandRecord, GitError};
+use cherry_git_application::{CancellationToken, GitActivityObserver, GitCommandRecord, GitError};
 
 use crate::platform;
 
@@ -61,6 +61,18 @@ impl std::fmt::Debug for GitRunner {
 /// Most characters of error output kept in an activity record.
 const MAX_RECORDED_ERROR_CHARS: usize = 2_000;
 
+/// How often a cancellable command checks its token.
+const CANCEL_POLL_INTERVAL: Duration = Duration::from_millis(50);
+
+/// Extra settings for one command.
+#[derive(Debug, Default, Clone, Copy)]
+pub(crate) struct RunOptions<'a> {
+    /// Environment variables added for this command.
+    pub env: &'a [(&'a str, OsString)],
+    /// Stops git when cancelled.
+    pub cancel: Option<&'a CancellationToken>,
+}
+
 impl GitRunner {
     pub fn new(program: PathBuf) -> Self {
         Self {
@@ -86,9 +98,24 @@ impl GitRunner {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
+        self.run_raw_with(dir, args, RunOptions::default())
+    }
+
+    /// As [`Self::run_raw`], with extra environment variables and optional
+    /// cancellation ([`GitError::Cancelled`] once git was stopped).
+    pub fn run_raw_with<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        options: RunOptions<'_>,
+    ) -> Result<GitOutput, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
         let args: Vec<S> = args.into_iter().collect();
         let started = Instant::now();
-        let result = self.spawn(dir, &args);
+        let result = self.spawn(dir, &args, options);
         if let Some(activity) = &self.activity {
             let (exit_code, error_output) = match &result {
                 Ok(output) => (output.code, output.stderr.clone()),
@@ -110,7 +137,12 @@ impl GitRunner {
         result
     }
 
-    fn spawn<S: AsRef<OsStr>>(&self, dir: &Path, args: &[S]) -> Result<GitOutput, GitError> {
+    fn spawn<S: AsRef<OsStr>>(
+        &self,
+        dir: &Path,
+        args: &[S],
+        options: RunOptions<'_>,
+    ) -> Result<GitOutput, GitError> {
         let mut command = Command::new(&self.program);
         command
             .arg("-C")
@@ -130,16 +162,28 @@ impl GitRunner {
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("GIT_OPTIONAL_LOCKS", "0")
             .stdin(Stdio::null());
+        for (key, value) in options.env {
+            command.env(key, value);
+        }
         platform::configure_background_command(&mut command);
-        let output = command.output().map_err(|error| match error.kind() {
+        let start_error = |error: io::Error| match error.kind() {
             io::ErrorKind::NotFound => GitError::GitNotFound,
             _ => GitError::Io(error),
-        })?;
-        Ok(GitOutput {
-            code: output.status.code(),
-            stdout: output.stdout,
-            stderr: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
-        })
+        };
+        let Some(cancel) = options.cancel else {
+            let output = command.output().map_err(start_error)?;
+            return Ok(GitOutput {
+                code: output.status.code(),
+                stdout: output.stdout,
+                stderr: String::from_utf8_lossy(&output.stderr).trim().to_owned(),
+            });
+        };
+        let child = command
+            .stdout(Stdio::piped())
+            .stderr(Stdio::piped())
+            .spawn()
+            .map_err(start_error)?;
+        wait_cancellable(child, cancel)
     }
 
     /// Runs `git <args>` in `dir` and returns its standard output.
@@ -153,8 +197,22 @@ impl GitRunner {
         I: IntoIterator<Item = S>,
         S: AsRef<OsStr>,
     {
+        self.run_with(dir, args, RunOptions::default())
+    }
+
+    /// As [`Self::run`], with [`RunOptions`].
+    pub fn run_with<I, S>(
+        &self,
+        dir: &Path,
+        args: I,
+        options: RunOptions<'_>,
+    ) -> Result<GitOutput, GitError>
+    where
+        I: IntoIterator<Item = S>,
+        S: AsRef<OsStr>,
+    {
         let args: Vec<S> = args.into_iter().collect();
-        let output = self.run_raw(dir, &args)?;
+        let output = self.run_raw_with(dir, &args, options)?;
         if output.success() {
             Ok(output)
         } else {
@@ -164,6 +222,57 @@ impl GitRunner {
             })
         }
     }
+}
+
+/// Waits for `child`, reading its output on helper threads (so a full pipe
+/// never blocks it), and kills it when `cancel` is cancelled.
+fn wait_cancellable(mut child: Child, cancel: &CancellationToken) -> Result<GitOutput, GitError> {
+    let reader = |pipe: Option<Box<dyn Read + Send>>| {
+        std::thread::spawn(move || {
+            let mut buffer = Vec::new();
+            if let Some(mut pipe) = pipe {
+                // A read error leaves what was read so far.
+                let _ = pipe.read_to_end(&mut buffer);
+            }
+            buffer
+        })
+    };
+    let stdout = reader(
+        child
+            .stdout
+            .take()
+            .map(|pipe| Box::new(pipe) as Box<dyn Read + Send>),
+    );
+    let stderr = reader(
+        child
+            .stderr
+            .take()
+            .map(|pipe| Box::new(pipe) as Box<dyn Read + Send>),
+    );
+    let status = loop {
+        if cancel.is_cancelled() {
+            // Killing fails only if git already exited; wait reaps it.
+            let _ = child.kill();
+            let _ = child.wait();
+            let _ = (stdout.join(), stderr.join());
+            return Err(GitError::Cancelled);
+        }
+        match child.try_wait() {
+            Ok(Some(status)) => break status,
+            Ok(None) => std::thread::sleep(CANCEL_POLL_INTERVAL),
+            Err(error) => {
+                let _ = child.kill();
+                return Err(GitError::Io(error));
+            }
+        }
+    };
+    let stdout = stdout.join().unwrap_or_default();
+    let stderr = stderr.join().unwrap_or_default();
+    Ok(GitOutput {
+        code: status.code(),
+        stdout,
+        stderr: String::from_utf8_lossy(&stderr).trim().to_owned(),
+    })
 }
 
 /// The git subcommand of `args` (the first argument), for error messages.
@@ -221,6 +330,82 @@ mod tests {
         assert_eq!(records[0].exit_code, None);
         assert_eq!(records[0].error_output, GitError::GitNotFound.to_string());
         assert!(format!("{runner:?}").contains("activity: true"));
+    }
+
+    #[test]
+    fn extra_environment_reaches_git() {
+        let runner = GitRunner::new(PathBuf::from("git"));
+        let env = [("GIT_CONFIG_PARAMETERS", OsString::from("'cherry.test=yes'"))];
+        let options = RunOptions {
+            env: &env,
+            cancel: None,
+        };
+        let output = runner
+            .run_with(Path::new("."), ["config", "--get", "cherry.test"], options)
+            .unwrap();
+        assert_eq!(output.text().trim(), "yes");
+    }
+
+    #[test]
+    fn cancellable_commands_return_their_output() {
+        let runner = GitRunner::new(PathBuf::from("git"));
+        let token = CancellationToken::new();
+        let options = RunOptions {
+            env: &[],
+            cancel: Some(&token),
+        };
+        let output = runner
+            .run_raw_with(Path::new("."), ["--version"], options)
+            .unwrap();
+        assert!(output.success());
+        assert!(output.text().starts_with("git version"));
+    }
+
+    #[test]
+    fn cancelled_commands_are_stopped() {
+        let runner = GitRunner::new(PathBuf::from("git"));
+        let token = CancellationToken::new();
+        token.cancel();
+        let options = RunOptions {
+            env: &[],
+            cancel: Some(&token),
+        };
+        // `git var GIT_EDITOR` would finish quickly; the token is checked
+        // before waiting, so git is killed right away either way.
+        let error = runner
+            .run_raw_with(Path::new("."), ["--version"], options)
+            .unwrap_err();
+        assert!(matches!(error, GitError::Cancelled));
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn cancelling_stops_a_running_command() {
+        let directory = tempfile::tempdir().unwrap();
+        // A "git" that never finishes on its own.
+        let script = directory.path().join("slow-git");
+        std::fs::write(&script, "#!/bin/sh\nexec sleep 30\n").unwrap();
+        let mut permissions = std::fs::metadata(&script).unwrap().permissions();
+        std::os::unix::fs::PermissionsExt::set_mode(&mut permissions, 0o755);
+        std::fs::set_permissions(&script, permissions).unwrap();
+        let runner = GitRunner::new(script);
+        let token = CancellationToken::new();
+        let canceller = token.clone();
+        let started = Instant::now();
+        let thread = std::thread::spawn(move || {
+            std::thread::sleep(Duration::from_millis(100));
+            canceller.cancel();
+        });
+        let options = RunOptions {
+            env: &[],
+            cancel: Some(&token),
+        };
+        let error = runner
+            .run_raw_with(directory.path(), ["fetch"], options)
+            .unwrap_err();
+        thread.join().unwrap();
+        assert!(matches!(error, GitError::Cancelled));
+        assert!(started.elapsed() < Duration::from_secs(10));
     }
 
     #[test]

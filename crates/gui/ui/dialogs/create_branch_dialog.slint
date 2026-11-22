@@ -1,0 +1,106 @@
+import { LineEdit, CheckBox } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { Dropdown } from "../components/dropdown.slint";
+import { ModalFrame, DialogTitle, FieldLabel } from "../components/modal_frame.slint";
+import { CreateBranchData, BranchNameProblem } from "../models.slint";
+
+// Asks for a new branch's name and starting point, and whether to switch
+// to it. Rust checks the name as it is typed (`name-edited`) and reports
+// the problem, if any, in `data.problem`.
+export component CreateBranchDialog inherits ModalFrame {
+    in property <CreateBranchData> data;
+    // Reset by Rust each time the dialog opens.
+    in-out property <string> name;
+    in-out property <int> base-index;
+    in-out property <bool> switch-to-branch: true;
+
+    callback name-edited(text: string);
+    callback create(name: string, base-index: int, switch-to-branch: bool);
+
+    private property <bool> valid: root.data.problem == BranchNameProblem.none;
+    private property <string> problem-text:
+        root.data.problem == BranchNameProblem.invalid-character ? @tr("Names can't contain spaces or any of ~ ^ : ? * [ \\")
+        : root.data.problem == BranchNameProblem.starts-with-dash ? @tr("Names can't start with -")
+        : root.data.problem == BranchNameProblem.invalid-sequence ? @tr("Names can't contain .., @{{ or //")
+        : root.data.problem == BranchNameProblem.invalid-component ? @tr("Names can't start with a dot, end with / or ., or end with .lock")
+        : root.data.problem == BranchNameProblem.exists ? @tr("A branch with this name already exists")
+        : "";
+
+    label: @tr("New branch");
+    card-width: Theme.operation-dialog-width;
+    opened => { name-input.focus(); }
+    confirm => { root.submit(); }
+
+    function submit() {
+        if root.valid {
+            root.create(root.name, root.base-index, root.switch-to-branch);
+        }
+    }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/add.svg");
+        text: @tr("New branch");
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Name"); }
+
+        name-input := LineEdit {
+            text <=> root.name;
+            placeholder-text: @tr("feature/my-change");
+            accessible-label: @tr("Branch name");
+            edited(text) => { root.name-edited(text); }
+            accepted => { root.submit(); }
+        }
+
+        if root.problem-text != "": Text {
+            text: root.problem-text;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.red;
+            wrap: word-wrap;
+        }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Start from"); }
+
+        Dropdown {
+            label: @tr("Start from");
+            items: root.data.bases;
+            current-index: root.base-index;
+            selected(index) => { root.base-index = index; }
+        }
+    }
+
+    CheckBox {
+        text: @tr("Switch to the new branch");
+        checked <=> root.switch-to-branch;
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { root.cancel(); }
+        }
+
+        PillButton {
+            label: @tr("Create branch");
+            variant: PillVariant.solid;
+            enabled: root.valid;
+            clicked => { root.submit(); }
+        }
+    }
+}

@@ -96,5 +96,6 @@ installed on the computer for all Git work. Reading a repository can be slow
 - The `rfd` adapter shows a real dialog and is not covered by automated
   tests; the folder-picking workflow is tested through the port with a fake.
 - Opening, details, and diffs are read-only. Branch switching and stashing
-  were added through a separate write port (see ADR 0010); other write
-  operations (fetch, pull, push, commit, …) remain follow-up work.
+  were added through a separate write port (see ADR 0010); fetch, pull,
+  push, branches, merge, rebase, stash, and conflict resolution through
+  further ports (see ADR 0011). Committing remains follow-up work.

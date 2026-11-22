@@ -1,0 +1,123 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { PillButton, PillVariant } from "pill_button.slint";
+import { OperationBannerData, OperationKindData } from "../models.slint";
+
+// Translated names of unfinished operations.
+export global OperationTexts {
+    // Lower-case name used inside sentences ("Abort the merge?").
+    public pure function name(kind: OperationKindData) -> string {
+        return kind == OperationKindData.merge ? @tr("merge")
+            : kind == OperationKindData.rebase ? @tr("rebase")
+            : kind == OperationKindData.cherry-pick ? @tr("cherry-pick")
+            : kind == OperationKindData.revert ? @tr("revert")
+            : @tr("stash apply");
+    }
+
+    // Banner heading.
+    public pure function heading(data: OperationBannerData) -> string {
+        return data.kind == OperationKindData.merge ? @tr("Merge in progress")
+            : data.kind == OperationKindData.rebase && data.total > 0 ? @tr("Rebase in progress (commit {} of {})", data.step, data.total)
+            : data.kind == OperationKindData.rebase ? @tr("Rebase in progress")
+            : data.kind == OperationKindData.cherry-pick ? @tr("Cherry-pick in progress")
+            : data.kind == OperationKindData.revert ? @tr("Revert in progress")
+            : @tr("Applying a stash");
+    }
+}
+
+// Strip under the toolbar while a merge, rebase, cherry-pick, revert, or
+// stash apply is unfinished: what is going on, how many files still
+// conflict, and the ways forward. Slides open and closed.
+export component OperationBanner inherits Rectangle {
+    in property <OperationBannerData> data;
+    // Whether the conflict resolver is showing (Resolve is hidden then).
+    in property <bool> resolver-open;
+    // Continue / Abort are running.
+    in property <bool> busy;
+
+    callback resolve();
+    callback continue-operation();
+    callback abort();
+
+    private property <bool> shown: root.data.kind != OperationKindData.none;
+    private property <bool> conflicts: root.data.conflicted > 0;
+    // Keeps the last text while the banner closes.
+    private property <OperationBannerData> last: root.data;
+    changed data => {
+        if self.data.kind != OperationKindData.none {
+            self.last = self.data;
+        }
+    }
+
+    private property <float> progress: root.shown ? 1 : 0;
+    animate progress { duration: Theme.banner-duration; easing: ease-in-out; }
+
+    // Fixed size as constraints.
+    min-height: Theme.banner-height * root.progress;
+    max-height: Theme.banner-height * root.progress;
+    clip: true;
+    background: Theme.amber.with-alpha(0.12);
+    visible: root.progress > 0;
+    accessible-role: groupbox;
+    accessible-label: OperationTexts.heading(root.last);
+
+    DirectionalRow {
+        cross-axis-alignment: center;
+        y: (root.height - Theme.banner-height) / 2;
+        height: Theme.banner-height;
+        padding-start: Theme.spacing-medium;
+        padding-end: Theme.spacing-medium;
+        spacing: Theme.spacing-small;
+
+        Image {
+            min-width: 16px;
+            max-width: 16px;
+            min-height: 16px;
+            max-height: 16px;
+            source: @image-url("../resources/icons/warning.svg");
+            colorize: Theme.amber;
+            accessible-role: none;
+        }
+
+        Text {
+            text: OperationTexts.heading(root.last);
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-control;
+            font-weight: 600;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.conflicts
+                ? @tr("{n} file still conflicts" | "{n} files still conflict" % root.last.conflicted)
+                : @tr("All conflicts are resolved");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-control;
+            color: Theme.fg2;
+            vertical-alignment: center;
+            overflow: elide;
+        }
+
+        if root.conflicts && !root.resolver-open: PillButton {
+            label: @tr("Resolve conflicts");
+            enabled: !root.busy;
+            clicked => { root.resolve(); }
+        }
+
+        PillButton {
+            label: @tr("Abort");
+            enabled: !root.busy;
+            clicked => { root.abort(); }
+        }
+
+        if !root.conflicts: PillButton {
+            label: @tr("Continue");
+            variant: PillVariant.solid;
+            enabled: !root.busy;
+            clicked => { root.continue-operation(); }
+        }
+    }
+}

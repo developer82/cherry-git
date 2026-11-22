@@ -14,6 +14,7 @@ cherry-git-domain.workspace = true
 cherry-git-shared.workspace = true
 chrono.workspace = true
 dirs.workspace = true
+getrandom.workspace = true
 image.workspace = true
 portable-pty.workspace = true
 rfd.workspace = true

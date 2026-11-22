@@ -407,9 +407,12 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
         working_tree: WorkingTreeStatus {
             changed: FIXTURE_CHANGED_FILES,
             staged: FIXTURE_STAGED_FILES,
+            ..WorkingTreeStatus::default()
         },
         last_fetch: None,
         remote_url: Some("git@github.com:orbit/orbit-api.git".to_owned()),
+        remotes: vec!["origin".to_owned()],
+        operation: None,
     }
 }
 

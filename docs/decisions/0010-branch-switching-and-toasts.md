@@ -77,8 +77,8 @@ files; animated elements must not be rebuilt when their model changes.
 
 ## Consequences
 
-- The toolbar's other actions are still placeholders; their results can use
-  the same toast system.
+- The toolbar's other actions were added later with the same toast system
+  (see ADR 0011).
 - Remote names containing `/` are not supported when deriving the local
   branch name (`origin/feature/x` → `feature/x`).
 - The stash created by **Stash & switch** is named "Before switching to

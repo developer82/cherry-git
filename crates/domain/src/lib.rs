@@ -11,6 +11,10 @@ pub mod value_objects;
 pub use entities::change_details::{
     ChangeDetails, ChangeKind, ChangeTarget, DiffLine, DiffLineKind, FileChange,
 };
+pub use entities::conflict::{
+    ConflictDocument, ConflictHunk, ConflictKind, ConflictParseError, ConflictSegment,
+    ConflictedFile, HunkChoice,
+};
 pub use entities::recent_repositories::{
     MAX_RECENT_REPOSITORIES, RecentRepositories, repository_display_name,
 };
@@ -29,9 +33,13 @@ pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit
 pub use services::terminal_input::{KeyModifiers, TerminalKey, encode_key, encode_paste};
 pub use value_objects::ai_agent::AiAgent;
 pub use value_objects::avatar_photo::AvatarPhoto;
+pub use value_objects::branch_name::{BranchName, BranchNameError};
 pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
 pub use value_objects::language::{Language, TextDirection};
+pub use value_objects::operations::{
+    ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,
+};
 pub use value_objects::startup_view::StartupView;
 pub use value_objects::terminal_screen::{
     CellStyle, CursorPosition, StyledRun, TerminalColor, TerminalRow, TerminalScreen,

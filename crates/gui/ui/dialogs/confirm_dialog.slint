@@ -1,0 +1,57 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame, DialogTitle, DialogText } from "../components/modal_frame.slint";
+import { ConfirmData, ConfirmKind, OperationKindData } from "../models.slint";
+import { OperationTexts } from "../components/operation_banner.slint";
+
+// Asks the user to confirm a risky or surprising step: force pushing,
+// pulling with uncommitted changes (stashed around the pull), or aborting
+// an unfinished operation.
+export component ConfirmDialog inherits ModalFrame {
+    in property <ConfirmData> data;
+
+    callback accepted();
+
+    label: root.title;
+    card-width: Theme.operation-dialog-width;
+    confirm => { root.accepted(); }
+
+    private property <string> title: root.data.kind == ConfirmKind.force-push ? @tr("Force push {}?", root.data.arg)
+        : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Pull with uncommitted changes?")
+        : @tr("Abort the {}?", OperationTexts.name(root.data.operation));
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/warning.svg");
+        icon-color: Theme.amber;
+        text: root.title;
+    }
+
+    DialogText {
+        text: root.data.kind == ConfirmKind.force-push
+            ? @tr("The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any.")
+            : root.data.kind == ConfirmKind.pull-with-changes
+            ? @tr("Your {} changed files will be stashed before pulling and restored afterwards.", root.data.arg)
+            : @tr("The repository goes back to where it was before. Conflicts you resolved are lost.");
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { root.cancel(); }
+        }
+
+        PillButton {
+            label: root.data.kind == ConfirmKind.force-push ? @tr("Force push")
+                : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Stash & pull")
+                : @tr("Abort");
+            variant: PillVariant.solid;
+            clicked => { root.accepted(); }
+        }
+    }
+}

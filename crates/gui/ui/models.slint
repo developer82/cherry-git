@@ -1,3 +1,5 @@
+import { DropdownItem } from "components/dropdown.slint";
+export { DropdownItem }
 // Data passed from Rust to the main window body (sidebar, history, inspector,
 // terminal, agent). Plain presentation data, filled in by Rust bindings.
 //
@@ -282,11 +284,25 @@ export struct SwitchBranchPromptData {
 // ── Toasts ───────────────────────────────────────────────────────────────
 
 // Which text a toast shows; texts are picked with @tr in `toast_texts.slint`.
-export enum ToastMessage { branch-switched, branch-switched-after-stash, branch-switch-failed, branch-check-failed }
+export enum ToastMessage {
+    branch-switched, branch-switched-after-stash, branch-switch-failed, branch-check-failed,
+    // Progress of a network operation (with a Cancel action).
+    fetching, pulling, pushing,
+    fetched, fetch-failed,
+    pull-up-to-date, pulled, pull-diverged, pull-failed,
+    pushed, push-rejected, push-failed, no-push-remote,
+    authentication-failed, cancelled,
+    branch-created, branch-created-and-switched, branch-create-failed,
+    merged, merge-squashed, merge-failed,
+    rebased, rebase-failed, up-to-date,
+    stashed, stash-failed, stash-popped, pop-failed,
+    conflicts-found, conflicts-finished, continue-failed, aborted, abort-failed,
+    resolve-failed,
+}
 
 export enum ToastIcon { none, info, success, warning, error }
 
-export enum ToastActionKind { retry, dismiss }
+export enum ToastActionKind { retry, dismiss, cancel, merge, rebase, pull, force-push }
 
 export struct ToastData {
     id: int,
@@ -300,4 +316,119 @@ export struct ToastData {
     actions: [ToastActionKind],
     // Playing the exit animation; removed afterwards.
     leaving: bool,
+}
+
+// ── Repository operations ────────────────────────────────────────────────
+
+// Which toolbar repository actions can be clicked now.
+export struct ToolbarActionsData {
+    fetch: bool,
+    pull: bool,
+    push: bool,
+    create-branch: bool,
+    merge: bool,
+    rebase: bool,
+    stash: bool,
+    pop: bool,
+}
+
+// An unfinished operation (`none` when there is none).
+export enum OperationKindData { none, merge, rebase, cherry-pick, revert, stash-apply }
+
+// Banner under the toolbar while an operation is unfinished.
+export struct OperationBannerData {
+    kind: OperationKindData,
+    // Rebase progress (0 when unknown).
+    step: int,
+    total: int,
+    // Files still conflicted.
+    conflicted: int,
+}
+
+// Why a new branch name cannot be used.
+export enum BranchNameProblem {
+    none, empty, invalid-character, starts-with-dash, invalid-sequence, invalid-component, exists,
+}
+
+// Create-branch dialog.
+export struct CreateBranchData {
+    // Starting points; the first is the checked-out commit.
+    bases: [DropdownItem],
+    problem: BranchNameProblem,
+}
+
+// Stash dialog.
+export struct StashDialogData {
+    changed-files: int,
+    untracked-files: int,
+}
+
+// How a branch is merged.
+export enum MergeModeChoice { fast-forward-if-possible, no-fast-forward, fast-forward-only, squash }
+
+// Merge / rebase dialog.
+export struct IntegrateDialogData {
+    rebase: bool,
+    current-branch: string,
+    branches: [DropdownItem],
+    // Uncommitted changes; non-zero requires stashing them around it.
+    changed-files: int,
+}
+
+// What a confirmation dialog asks.
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation }
+
+export struct ConfirmData {
+    kind: ConfirmKind,
+    // Branch (force push) or changed-file count (pull), as text.
+    arg: string,
+    // The operation to abort.
+    operation: OperationKindData,
+}
+
+// What the credential dialog asks for.
+export enum CredentialKindData { username, password, passphrase, confirm }
+
+export struct CredentialData {
+    kind: CredentialKindData,
+    // Prompt written by git or ssh, shown as is.
+    prompt: string,
+}
+
+// ── Conflict resolver ────────────────────────────────────────────────────
+
+export enum ConflictKindData { content, deleted-by-us, deleted-by-them, binary }
+
+export struct ConflictFileRowData {
+    path: string,
+    kind: ConflictKindData,
+    resolved: bool,
+    selected: bool,
+}
+
+export enum HunkChoiceData { unresolved, ours, theirs, ours-then-theirs, theirs-then-ours }
+
+export struct ConflictHunkData {
+    ours: string,
+    theirs: string,
+    choice: HunkChoiceData,
+}
+
+export struct ConflictResolverData {
+    operation: OperationKindData,
+    ours-label: string,
+    theirs-label: string,
+    // Whether a file is shown, and how it conflicts.
+    has-file: bool,
+    file-kind: ConflictKindData,
+    // Reading or resolving.
+    busy: bool,
+    // The result was edited by hand (hunk buttons are off).
+    edited: bool,
+    // The result still has conflict markers.
+    markers-left: bool,
+    can-mark-resolved: bool,
+    resolved-count: int,
+    total-count: int,
+    all-resolved: bool,
 }

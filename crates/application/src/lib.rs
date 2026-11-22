@@ -13,23 +13,32 @@ pub mod state;
 #[cfg(test)]
 mod test_support;
 
+pub use commands::branch_operations::{CreateBranch, Merge, Rebase};
 pub use commands::clear_cache::{CacheScope, ClearCache};
+pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::open_terminal::OpenTerminal;
 pub use commands::save_settings::SaveSettings;
+pub use commands::stash::{PopStash, StashChanges};
 pub use commands::switch_branch::{SwitchBranch, SwitchOutcome};
+pub use commands::sync::{Fetch, Pull, PullOutcome, Push, PushOutcome};
 pub use errors::ApplicationError;
 pub use ports::agent_detector::AgentDetector;
 pub use ports::app_cache::{AppCache, AppCacheError, CacheCategory, CacheUsage};
 pub use ports::avatar_cache::{AvatarCache, AvatarCacheError, CachedAvatar, CachedAvatarEntry};
 pub use ports::avatar_provider::{AvatarLookup, AvatarProvider, AvatarRequest};
 pub use ports::branch_checkout::BranchCheckout;
+pub use ports::cancellation::CancellationToken;
 pub use ports::clipboard::{Clipboard, ClipboardError};
+pub use ports::conflict_resolution::ConflictResolution;
+pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
 pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
 pub use ports::git_activity::{GitActivityObserver, GitCommandRecord};
 pub use ports::git_repository::{GitError, GitRepository};
 pub use ports::local_clock::LocalClock;
 pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentRepositoriesStoreError};
+pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
+pub use ports::repository_operations::{IntegrationResult, RepositoryOperations};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
 pub use ports::terminal::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
@@ -38,6 +47,7 @@ pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;
 pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
+pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
 pub use queries::greeting::{CurrentDayPeriod, LoadUserDisplayName};
 pub use queries::installed_agents::DetectInstalledAgents;
 pub use queries::load_settings::LoadSettings;

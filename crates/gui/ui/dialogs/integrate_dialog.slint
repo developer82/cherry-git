@@ -1,0 +1,117 @@
+import { CheckBox } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { Dropdown } from "../components/dropdown.slint";
+import { ModalFrame, DialogTitle, DialogText, DialogWarning, FieldLabel } from "../components/modal_frame.slint";
+import { IntegrateDialogData, MergeModeChoice } from "../models.slint";
+
+// Merges a branch into the checked-out one, or rebases the checked-out
+// branch onto another (`data.rebase`). With uncommitted changes the user
+// must agree to stash them around the operation.
+export component IntegrateDialog inherits ModalFrame {
+    in property <IntegrateDialogData> data;
+    // Reset by Rust each time the dialog opens.
+    in-out property <int> branch-index;
+    in-out property <int> mode-index;
+    in-out property <bool> autostash;
+
+    callback integrate(branch-index: int, mode: MergeModeChoice, autostash: bool);
+
+    private property <bool> dirty: root.data.changed-files > 0;
+    private property <bool> ready: root.branch-index >= 0
+        && root.branch-index < root.data.branches.length
+        && (!root.dirty || root.autostash);
+    private property <[MergeModeChoice]> modes: [
+        MergeModeChoice.fast-forward-if-possible, MergeModeChoice.no-fast-forward,
+        MergeModeChoice.fast-forward-only, MergeModeChoice.squash,
+    ];
+
+    label: root.data.rebase ? @tr("Rebase") : @tr("Merge");
+    card-width: Theme.operation-dialog-width;
+    confirm => { root.submit(); }
+
+    function submit() {
+        if root.ready {
+            root.integrate(root.branch-index, root.modes[root.mode-index], root.autostash);
+        }
+    }
+
+    DialogTitle {
+        icon: root.data.rebase ? @image-url("../resources/icons/alt_route.svg") : @image-url("../resources/icons/merge.svg");
+        text: root.data.rebase ? @tr("Rebase {}", root.data.current-branch) : @tr("Merge into {}", root.data.current-branch);
+    }
+
+    DialogText {
+        text: root.data.rebase
+            ? @tr("Replay the commits of {} on top of another branch.", root.data.current-branch)
+            : @tr("Bring the commits of another branch into {}.", root.data.current-branch);
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: root.data.rebase ? @tr("Onto") : @tr("Branch to merge"); }
+
+        Dropdown {
+            label: root.data.rebase ? @tr("Onto") : @tr("Branch to merge");
+            items: root.data.branches;
+            current-index: root.branch-index;
+            selected(index) => { root.branch-index = index; }
+        }
+    }
+
+    if !root.data.rebase: VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("How"); }
+
+        Dropdown {
+            label: @tr("How");
+            items: [
+                { label: @tr("Fast-forward if possible"), enabled: true },
+                { label: @tr("Always create a merge commit"), enabled: true },
+                { label: @tr("Fast-forward only"), enabled: true },
+                { label: @tr("Squash into staged changes"), enabled: true },
+            ];
+            current-index: root.mode-index;
+            selected(index) => { root.mode-index = index; }
+        }
+
+        DialogText {
+            font-size: Theme.font-size-small;
+            text: root.mode-index == 1 ? @tr("Records the merge as its own commit, even when the history could simply move forward.")
+                : root.mode-index == 2 ? @tr("Only moves the branch forward; stops if both branches have new commits.")
+                : root.mode-index == 3 ? @tr("Stages all the changes without committing, so you can commit them as one.")
+                : @tr("Moves the branch forward when it can, otherwise creates a merge commit.");
+        }
+    }
+
+    if root.dirty: DialogWarning {
+        text: @tr("You have {n} uncommitted change. It must be stashed during the operation and restored afterwards." | "You have {n} uncommitted changes. They must be stashed during the operation and restored afterwards." % root.data.changed-files);
+    }
+
+    if root.dirty || root.data.rebase: CheckBox {
+        text: @tr("Stash my changes and restore them afterwards");
+        checked <=> root.autostash;
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { root.cancel(); }
+        }
+
+        PillButton {
+            label: root.data.rebase ? @tr("Rebase") : @tr("Merge");
+            variant: PillVariant.solid;
+            enabled: root.ready;
+            clicked => { root.submit(); }
+        }
+    }
+}

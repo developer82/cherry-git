@@ -2,6 +2,7 @@ import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame } from "../components/modal_frame.slint";
 import { SwitchBranchPromptData } from "../models.slint";
 
 // Modal asking what to do with uncommitted changes before switching
@@ -9,11 +10,9 @@ import { SwitchBranchPromptData } from "../models.slint";
 // git would not refuse), or stash them and switch.
 //
 // Escape, a click on the dimmed area, and Cancel all cancel.
-export component SwitchBranchDialog {
-    in property <bool> open;
+export component SwitchBranchDialog inherits ModalFrame {
     in property <SwitchBranchPromptData> prompt;
 
-    callback cancel();
     // Switch, carrying the changes over.
     callback switch();
     // Stash all changes, then switch.
@@ -21,153 +20,93 @@ export component SwitchBranchDialog {
 
     private property <bool> blocked: root.prompt.blocked-count > 0;
 
-    // Presentation progress: 0 = dismissed, 1 = fully presented.
-    private property <float> appear: root.open ? 1 : 0;
-    animate appear {
-        duration: root.open ? Theme.dialog-present-duration : Theme.dialog-dismiss-duration;
-        easing: root.open ? cubic-bezier(0.2, 0.9, 0.25, 1) : ease-out;
+    label: @tr("Uncommitted changes");
+    confirm => { root.stash-and-switch(); }
+
+    DirectionalRow {
+        spacing: Theme.spacing-small + 2px;
+
+        Image {
+            cross-axis-self-alignment: center;
+            min-width: 20px;
+            max-width: 20px;
+            min-height: 20px;
+            max-height: 20px;
+            source: @image-url("../resources/icons/warning.svg");
+            colorize: Theme.amber;
+            accessible-role: none;
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("Uncommitted changes");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-heading;
+            font-weight: 600;
+            color: Theme.fg;
+            vertical-alignment: center;
+        }
     }
 
-    // Exists while presented or still fading out (see `SettingsDialog`).
-    if root.appear > 0 || root.open: Rectangle {
-        init => {
-            keys.focus();
+    Text {
+        text: root.blocked
+            ? @tr("{n} changed file would be overwritten by {}. Stash your changes to switch, or cancel and commit them first." | "{n} changed files would be overwritten by {}. Stash your changes to switch, or cancel and commit them first." % root.prompt.blocked-count, root.prompt.branch)
+            : @tr("You have {n} changed file. You can take it to {} or stash it first." | "You have {n} changed files. You can take them to {} or stash them first." % root.prompt.changed-files, root.prompt.branch);
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-control;
+        color: Theme.fg2;
+        wrap: word-wrap;
+    }
+
+    if root.blocked: Rectangle {
+        background: Theme.inset;
+        border-radius: Theme.radius-medium;
+        border-width: 1px;
+        border-color: Theme.line;
+
+        VerticalLayout {
+            padding: Theme.spacing-small + 2px;
+            spacing: 2px;
+
+            for file in root.prompt.blocked-files: Text {
+                text: file;
+                // File paths stay left to right.
+                horizontal-alignment: left;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg2;
+                overflow: elide;
+            }
+
+            if root.prompt.blocked-count > root.prompt.blocked-files.length: Text {
+                text: @tr("and {} more", root.prompt.blocked-count - root.prompt.blocked-files.length);
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { root.cancel(); }
         }
 
-        Rectangle {
-            background: Theme.scrim;
-            opacity: root.appear;
+        if !root.blocked: PillButton {
+            label: @tr("Switch");
+            clicked => { root.switch(); }
         }
 
-        keys := FocusScope {
-            focus-on-click: false;
-            key-pressed(event) => {
-                if event.text == Key.Escape {
-                    root.cancel();
-                    return accept;
-                }
-                reject
-            }
-
-            TouchArea {
-                clicked => { root.cancel(); }
-            }
-
-            Rectangle {
-                width: min(Theme.switch-dialog-width, root.width - 2 * Theme.spacing-large);
-                height: content.preferred-height;
-                x: (root.width - self.width) / 2;
-                y: (root.height - self.height) / 2;
-                background: Theme.raise;
-                border-radius: Theme.radius-window;
-                border-width: 1px;
-                border-color: Theme.line;
-                drop-shadow-blur: 24px;
-                drop-shadow-offset-y: 8px;
-                drop-shadow-color: Theme.shadow;
-                opacity: root.appear;
-                transform-scale: root.open
-                    ? Theme.dialog-present-scale - (Theme.dialog-present-scale - 1) * root.appear
-                    : 1;
-
-                accessible-role: groupbox;
-                accessible-label: @tr("Uncommitted changes");
-
-                // Swallows clicks so only the dimmed area cancels.
-                TouchArea { }
-
-                content := VerticalLayout {
-                    padding: Theme.spacing-large - 4px;
-                    spacing: Theme.spacing-medium;
-
-                    DirectionalRow {
-                        spacing: Theme.spacing-small + 2px;
-
-                        Image {
-                            cross-axis-self-alignment: center;
-                            min-width: 20px;
-                            max-width: 20px;
-                            min-height: 20px;
-                            max-height: 20px;
-                            source: @image-url("../resources/icons/warning.svg");
-                            colorize: Theme.amber;
-                            accessible-role: none;
-                        }
-
-                        Text {
-                            horizontal-stretch: 1;
-                            text: @tr("Uncommitted changes");
-                            horizontal-alignment: Locale.text-start;
-                            font-size: Theme.font-size-heading;
-                            font-weight: 600;
-                            color: Theme.fg;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    Text {
-                        text: root.blocked
-                            ? @tr("{n} changed file would be overwritten by {}. Stash your changes to switch, or cancel and commit them first." | "{n} changed files would be overwritten by {}. Stash your changes to switch, or cancel and commit them first." % root.prompt.blocked-count, root.prompt.branch)
-                            : @tr("You have {n} changed file. You can take it to {} or stash it first." | "You have {n} changed files. You can take them to {} or stash them first." % root.prompt.changed-files, root.prompt.branch);
-                        horizontal-alignment: Locale.text-start;
-                        font-size: Theme.font-size-control;
-                        color: Theme.fg2;
-                        wrap: word-wrap;
-                    }
-
-                    if root.blocked: Rectangle {
-                        background: Theme.inset;
-                        border-radius: Theme.radius-medium;
-                        border-width: 1px;
-                        border-color: Theme.line;
-
-                        VerticalLayout {
-                            padding: Theme.spacing-small + 2px;
-                            spacing: 2px;
-
-                            for file in root.prompt.blocked-files: Text {
-                                text: file;
-                                // File paths stay left to right.
-                                horizontal-alignment: left;
-                                font-family: Theme.font-family-mono;
-                                font-size: Theme.font-size-caption;
-                                color: Theme.fg2;
-                                overflow: elide;
-                            }
-
-                            if root.prompt.blocked-count > root.prompt.blocked-files.length: Text {
-                                text: @tr("and {} more", root.prompt.blocked-count - root.prompt.blocked-files.length);
-                                horizontal-alignment: Locale.text-start;
-                                font-size: Theme.font-size-caption;
-                                color: Theme.fg3;
-                            }
-                        }
-                    }
-
-                    DirectionalRow {
-                        padding-top: Theme.spacing-small;
-                        spacing: Theme.spacing-small;
-
-                        Rectangle { horizontal-stretch: 1; }
-
-                        PillButton {
-                            label: @tr("Cancel");
-                            clicked => { root.cancel(); }
-                        }
-
-                        if !root.blocked: PillButton {
-                            label: @tr("Switch");
-                            clicked => { root.switch(); }
-                        }
-
-                        PillButton {
-                            label: @tr("Stash & switch");
-                            variant: PillVariant.solid;
-                            clicked => { root.stash-and-switch(); }
-                        }
-                    }
-                }
-            }
+        PillButton {
+            label: @tr("Stash & switch");
+            variant: PillVariant.solid;
+            clicked => { root.stash-and-switch(); }
         }
     }
 }

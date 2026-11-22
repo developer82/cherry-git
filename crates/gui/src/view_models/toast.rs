@@ -15,6 +15,74 @@ pub enum ToastMessage {
     BranchSwitchFailed,
     /// The uncommitted changes could not be checked before switching to `arg`.
     BranchCheckFailed,
+    /// A network fetch is running (offers Cancel).
+    Fetching,
+    /// A pull into branch `arg` is running (offers Cancel).
+    Pulling,
+    /// A push of branch `arg` is running (offers Cancel).
+    Pushing,
+    /// Fetched from every remote.
+    Fetched,
+    /// git could not fetch.
+    FetchFailed,
+    /// Branch `arg` was already up to date.
+    PullUpToDate,
+    /// Pulled new commits into branch `arg`.
+    Pulled,
+    /// Branch `arg` and its upstream diverged (offers Merge and Rebase).
+    PullDiverged,
+    /// git could not pull into branch `arg`.
+    PullFailed,
+    /// Pushed branch `arg`.
+    Pushed,
+    /// The remote rejected the push of `arg` (offers Pull and Force push).
+    PushRejected,
+    /// git could not push branch `arg`.
+    PushFailed,
+    /// No remote to push branch `arg` to.
+    NoPushRemote,
+    /// The remote refused the credentials.
+    AuthenticationFailed,
+    /// The operation was cancelled.
+    Cancelled,
+    /// Created branch `arg`.
+    BranchCreated,
+    /// Created branch `arg` and switched to it.
+    BranchCreatedAndSwitched,
+    /// git could not create branch `arg`.
+    BranchCreateFailed,
+    /// Merged `arg`.
+    Merged,
+    /// Staged the squashed changes of `arg`.
+    MergeSquashed,
+    /// git could not merge `arg`.
+    MergeFailed,
+    /// Rebased onto `arg`.
+    Rebased,
+    /// git could not rebase onto `arg`.
+    RebaseFailed,
+    /// Already up to date with `arg`.
+    UpToDate,
+    /// Stashed the changes.
+    Stashed,
+    /// git could not stash the changes.
+    StashFailed,
+    /// Applied and dropped the latest stash.
+    StashPopped,
+    /// git could not apply the latest stash.
+    PopFailed,
+    /// An operation stopped with conflicts.
+    ConflictsFound,
+    /// The operation finished after its conflicts were resolved.
+    ConflictsFinished,
+    /// git could not continue the operation.
+    ContinueFailed,
+    /// The unfinished operation was aborted.
+    Aborted,
+    /// git could not abort the operation.
+    AbortFailed,
+    /// The resolution of file `arg` could not be saved.
+    ResolveFailed,
 }
 
 /// Icon shown at the reading start of a toast.
@@ -39,6 +107,16 @@ pub enum ToastActionKind {
     Retry,
     /// Close the toast without doing anything.
     Dismiss,
+    /// Stop the running operation.
+    Cancel,
+    /// Merge (e.g. after a pull found diverged branches).
+    Merge,
+    /// Rebase (e.g. after a pull found diverged branches).
+    Rebase,
+    /// Pull (e.g. after a rejected push).
+    Pull,
+    /// Force push, after confirmation.
+    ForcePush,
 }
 
 /// One toast notification.

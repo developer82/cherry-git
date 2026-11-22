@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-22 05:36+0000\n"
+"POT-Creation-Date: 2026-11-22 19:42+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:187
+#: ui/app.slint:265
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -296,6 +296,87 @@ msgstr "助手"
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "调整助手面板大小"
+
+#: ui/components/operation_banner.slint:11
+msgctxt "OperationTexts"
+msgid "merge"
+msgstr "合并"
+
+#: ui/components/operation_banner.slint:12
+msgctxt "OperationTexts"
+msgid "rebase"
+msgstr "变基"
+
+#: ui/components/operation_banner.slint:13
+msgctxt "OperationTexts"
+msgid "cherry-pick"
+msgstr "拣选"
+
+#: ui/components/operation_banner.slint:14
+msgctxt "OperationTexts"
+msgid "revert"
+msgstr "还原"
+
+#: ui/components/operation_banner.slint:15
+msgctxt "OperationTexts"
+msgid "stash apply"
+msgstr "贮藏应用"
+
+#: ui/components/operation_banner.slint:20
+msgctxt "OperationTexts"
+msgid "Merge in progress"
+msgstr "正在合并"
+
+#: ui/components/operation_banner.slint:21
+msgctxt "OperationTexts"
+msgid "Rebase in progress (commit {} of {})"
+msgstr "正在变基（第 {} 个提交，共 {} 个）"
+
+#: ui/components/operation_banner.slint:22
+msgctxt "OperationTexts"
+msgid "Rebase in progress"
+msgstr "正在变基"
+
+#: ui/components/operation_banner.slint:23
+msgctxt "OperationTexts"
+msgid "Cherry-pick in progress"
+msgstr "正在拣选"
+
+#: ui/components/operation_banner.slint:24
+msgctxt "OperationTexts"
+msgid "Revert in progress"
+msgstr "正在还原"
+
+#: ui/components/operation_banner.slint:25
+msgctxt "OperationTexts"
+msgid "Applying a stash"
+msgstr "正在应用贮藏"
+
+#: ui/components/operation_banner.slint:95
+msgctxt "OperationBanner"
+msgid "{n} file still conflicts"
+msgid_plural "{n} files still conflict"
+msgstr[0] "仍有 {n} 个文件存在冲突"
+
+#: ui/components/operation_banner.slint:96
+msgctxt "OperationBanner"
+msgid "All conflicts are resolved"
+msgstr "所有冲突均已解决"
+
+#: ui/components/operation_banner.slint:105
+msgctxt "OperationBanner"
+msgid "Resolve conflicts"
+msgstr "解决冲突"
+
+#: ui/components/operation_banner.slint:111
+msgctxt "OperationBanner"
+msgid "Abort"
+msgstr "中止"
+
+#: ui/components/operation_banner.slint:117
+msgctxt "OperationBanner"
+msgid "Continue"
+msgstr "继续"
 
 #: ui/components/sidebar/repository_menu.slint:26
 msgctxt "RepositoryMenu"
@@ -601,92 +682,367 @@ msgctxt "ToastTexts"
 msgid "Couldn't check your changes"
 msgstr "无法检查你的更改"
 
+#: ui/components/toast_texts.slint:10
+msgctxt "ToastTexts"
+msgid "Couldn't fetch"
+msgstr "无法获取"
+
+#: ui/components/toast_texts.slint:11
+msgctxt "ToastTexts"
+msgid "Branches have diverged"
+msgstr "分支已分叉"
+
+#: ui/components/toast_texts.slint:12
+msgctxt "ToastTexts"
+msgid "Couldn't pull"
+msgstr "无法拉取"
+
+#: ui/components/toast_texts.slint:13
+msgctxt "ToastTexts"
+msgid "Push rejected"
+msgstr "推送被拒绝"
+
+#: ui/components/toast_texts.slint:14
+msgctxt "ToastTexts"
+msgid "Couldn't push"
+msgstr "无法推送"
+
 #: ui/components/toast_texts.slint:15
+msgctxt "ToastTexts"
+msgid "Nowhere to push"
+msgstr "无处可推送"
+
+#: ui/components/toast_texts.slint:16
+msgctxt "ToastTexts"
+msgid "Couldn't sign in"
+msgstr "无法登录"
+
+#: ui/components/toast_texts.slint:17
+msgctxt "ToastTexts"
+msgid "Couldn't create branch"
+msgstr "无法创建分支"
+
+#: ui/components/toast_texts.slint:18
+msgctxt "ToastTexts"
+msgid "Couldn't merge"
+msgstr "无法合并"
+
+#: ui/components/toast_texts.slint:19
+msgctxt "ToastTexts"
+msgid "Couldn't rebase"
+msgstr "无法变基"
+
+#: ui/components/toast_texts.slint:20
+msgctxt "ToastTexts"
+msgid "Couldn't stash"
+msgstr "无法贮藏"
+
+#: ui/components/toast_texts.slint:21
+msgctxt "ToastTexts"
+msgid "Couldn't apply the stash"
+msgstr "无法应用贮藏"
+
+#: ui/components/toast_texts.slint:22
+msgctxt "ToastTexts"
+msgid "Conflicts to resolve"
+msgstr "有冲突需要解决"
+
+#: ui/components/toast_texts.slint:23
+msgctxt "ToastTexts"
+msgid "Couldn't continue"
+msgstr "无法继续"
+
+#: ui/components/toast_texts.slint:24
+msgctxt "ToastTexts"
+msgid "Couldn't abort"
+msgstr "无法中止"
+
+#: ui/components/toast_texts.slint:25
+msgctxt "ToastTexts"
+msgid "Couldn't resolve the file"
+msgstr "无法解决该文件"
+
+#: ui/components/toast_texts.slint:31
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "已切换到 {}"
 
-#: ui/components/toast_texts.slint:16
+#: ui/components/toast_texts.slint:32
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "已贮藏你的更改并切换到 {}"
 
-#: ui/components/toast_texts.slint:17
+#: ui/components/toast_texts.slint:33
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git 无法切换到 {}。请确保没有其他程序正在使用该仓库，然后重试。"
 
-#: ui/components/toast_texts.slint:18
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git 无法读取未提交的更改，因此没有切换到 {}。"
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:35
+msgctxt "ToastTexts"
+msgid "Fetching from all remotes…"
+msgstr "正在从所有远程仓库获取…"
+
+#: ui/components/toast_texts.slint:36
+msgctxt "ToastTexts"
+msgid "Pulling into {}…"
+msgstr "正在拉取到 {}…"
+
+#: ui/components/toast_texts.slint:37
+msgctxt "ToastTexts"
+msgid "Pushing {}…"
+msgstr "正在推送 {}…"
+
+#: ui/components/toast_texts.slint:38
+msgctxt "ToastTexts"
+msgid "Fetched from all remotes"
+msgstr "已从所有远程仓库获取"
+
+#: ui/components/toast_texts.slint:39
+msgctxt "ToastTexts"
+msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
+msgstr "Git 无法从远程仓库获取。请检查网络连接后重试。"
+
+#: ui/components/toast_texts.slint:40
+msgctxt "ToastTexts"
+msgid "{} is already up to date"
+msgstr "{} 已是最新"
+
+#: ui/components/toast_texts.slint:41
+msgctxt "ToastTexts"
+msgid "Pulled the latest changes into {}"
+msgstr "已将最新更改拉取到 {}"
+
+#: ui/components/toast_texts.slint:42
+msgctxt "ToastTexts"
+msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
+msgstr "{} 和其上游分支都有新的提交。请合并或变基以整合它们。"
+
+#: ui/components/toast_texts.slint:43
+msgctxt "ToastTexts"
+msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
+msgstr "Git 无法拉取到 {}。请检查网络连接和未提交的更改后重试。"
+
+#: ui/components/toast_texts.slint:44
+msgctxt "ToastTexts"
+msgid "Pushed {}"
+msgstr "已推送 {}"
+
+#: ui/components/toast_texts.slint:45
+msgctxt "ToastTexts"
+msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
+msgstr "远程仓库中有 {} 没有的提交。请先拉取，或强制推送以替换它们。"
+
+#: ui/components/toast_texts.slint:46
+msgctxt "ToastTexts"
+msgid "Git couldn't push {}. Check your connection, then try again."
+msgstr "Git 无法推送 {}。请检查网络连接后重试。"
+
+#: ui/components/toast_texts.slint:47
+msgctxt "ToastTexts"
+msgid "This repository has no remote to push {} to."
+msgstr "此仓库没有可推送 {} 的远程仓库。"
+
+#: ui/components/toast_texts.slint:48
+msgctxt "ToastTexts"
+msgid "The remote didn't accept your credentials. Check them, then try again."
+msgstr "远程仓库不接受你的凭据。请检查后重试。"
+
+#: ui/components/toast_texts.slint:49
+msgctxt "ToastTexts"
+msgid "Cancelled"
+msgstr "已取消"
+
+#: ui/components/toast_texts.slint:50
+msgctxt "ToastTexts"
+msgid "Created branch {}"
+msgstr "已创建分支 {}"
+
+#: ui/components/toast_texts.slint:51
+msgctxt "ToastTexts"
+msgid "Created branch {} and switched to it"
+msgstr "已创建分支 {} 并切换到该分支"
+
+#: ui/components/toast_texts.slint:52
+msgctxt "ToastTexts"
+msgid "Git couldn't create {}."
+msgstr "Git 无法创建 {}。"
+
+#: ui/components/toast_texts.slint:53
+msgctxt "ToastTexts"
+msgid "Merged {}"
+msgstr "已合并 {}"
+
+#: ui/components/toast_texts.slint:54
+msgctxt "ToastTexts"
+msgid "Staged the changes of {}. Review them and commit."
+msgstr "已暂存 {} 的更改。请检查后提交。"
+
+#: ui/components/toast_texts.slint:55
+msgctxt "ToastTexts"
+msgid "Git couldn't merge {}."
+msgstr "Git 无法合并 {}。"
+
+#: ui/components/toast_texts.slint:56
+msgctxt "ToastTexts"
+msgid "Rebased onto {}"
+msgstr "已变基到 {}"
+
+#: ui/components/toast_texts.slint:57
+msgctxt "ToastTexts"
+msgid "Git couldn't rebase onto {}."
+msgstr "Git 无法变基到 {}。"
+
+#: ui/components/toast_texts.slint:58
+msgctxt "ToastTexts"
+msgid "Already up to date with {}"
+msgstr "已与 {} 保持同步"
+
+#: ui/components/toast_texts.slint:59
+msgctxt "ToastTexts"
+msgid "Stashed your changes"
+msgstr "已贮藏你的更改"
+
+#: ui/components/toast_texts.slint:60
+msgctxt "ToastTexts"
+msgid "Git couldn't stash your changes."
+msgstr "Git 无法贮藏你的更改。"
+
+#: ui/components/toast_texts.slint:61
+msgctxt "ToastTexts"
+msgid "Applied and removed the latest stash"
+msgstr "已应用并删除最新的贮藏"
+
+#: ui/components/toast_texts.slint:62
+msgctxt "ToastTexts"
+msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
+msgstr "Git 无法应用最新的贮藏。请先提交或贮藏你的更改，然后重试。"
+
+#: ui/components/toast_texts.slint:63
+msgctxt "ToastTexts"
+msgid "Some files conflict. Resolve them, then continue."
+msgstr "部分文件存在冲突。请解决后继续。"
+
+#: ui/components/toast_texts.slint:64
+msgctxt "ToastTexts"
+msgid "All conflicts are resolved and the operation is complete"
+msgstr "所有冲突均已解决，操作已完成"
+
+#: ui/components/toast_texts.slint:65
+msgctxt "ToastTexts"
+msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
+msgstr "Git 无法继续。请确保所有冲突均已解决后重试。"
+
+#: ui/components/toast_texts.slint:66
+msgctxt "ToastTexts"
+msgid "Aborted. The repository is back to where it was before."
+msgstr "已中止。仓库已恢复到之前的状态。"
+
+#: ui/components/toast_texts.slint:67
+msgctxt "ToastTexts"
+msgid "Git couldn't abort the operation."
+msgstr "Git 无法中止该操作。"
+
+#: ui/components/toast_texts.slint:68
+msgctxt "ToastTexts"
+msgid "Git couldn't save the resolution of {}."
+msgstr "Git 无法保存 {} 的解决结果。"
+
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "重试"
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:74
+msgctxt "ToastTexts"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/components/toast_texts.slint:75
+msgctxt "ToastTexts"
+msgid "Merge"
+msgstr "合并"
+
+#: ui/components/toast_texts.slint:76
+msgctxt "ToastTexts"
+msgid "Rebase"
+msgstr "变基"
+
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Pull"
+msgstr "拉取"
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Force push…"
+msgstr "强制推送…"
+
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "关闭"
 
-#: ui/components/toolbar.slint:127
+#: ui/components/toolbar.slint:132
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr "获取"
 
-#: ui/components/toolbar.slint:134
+#: ui/components/toolbar.slint:140
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/components/toolbar.slint:141
+#: ui/components/toolbar.slint:148
 msgctxt "Toolbar"
 msgid "Push"
 msgstr "推送"
 
-#: ui/components/toolbar.slint:157
+#: ui/components/toolbar.slint:165
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/components/toolbar.slint:164
+#: ui/components/toolbar.slint:173
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr "合并"
 
-#: ui/components/toolbar.slint:171
+#: ui/components/toolbar.slint:181
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr "变基"
 
-#: ui/components/toolbar.slint:186
+#: ui/components/toolbar.slint:197
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr "贮藏"
 
-#: ui/components/toolbar.slint:193
+#: ui/components/toolbar.slint:205
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr "弹出"
 
-#: ui/components/toolbar.slint:209
+#: ui/components/toolbar.slint:222
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr "筛选提交、作者、SHA"
 
-#: ui/components/toolbar.slint:210
+#: ui/components/toolbar.slint:223
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr "Ctrl+K"
 
-#: ui/components/toolbar.slint:220
+#: ui/components/toolbar.slint:233
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr "终端"
 
-#: ui/components/toolbar.slint:228
+#: ui/components/toolbar.slint:241
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr "助手"
@@ -705,6 +1061,282 @@ msgstr "最小化窗口"
 msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "最大化窗口"
+
+#: ui/dialogs/confirm_dialog.slint:20
+msgctxt "ConfirmDialog"
+msgid "Force push {}?"
+msgstr "强制推送 {}？"
+
+#: ui/dialogs/confirm_dialog.slint:21
+msgctxt "ConfirmDialog"
+msgid "Pull with uncommitted changes?"
+msgstr "在有未提交更改时拉取？"
+
+#: ui/dialogs/confirm_dialog.slint:22
+msgctxt "ConfirmDialog"
+msgid "Abort the {}?"
+msgstr "中止{}？"
+
+#: ui/dialogs/confirm_dialog.slint:32
+msgctxt "ConfirmDialog"
+msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
+msgstr "远程分支将被你的分支替换。自你上次获取以来他人推送的提交会受到保护：如有此类提交，推送将停止。"
+
+#: ui/dialogs/confirm_dialog.slint:34
+msgctxt "ConfirmDialog"
+msgid "Your {} changed files will be stashed before pulling and restored afterwards."
+msgstr "你的 {} 个已更改文件将在拉取前贮藏，并在之后恢复。"
+
+#: ui/dialogs/confirm_dialog.slint:35
+msgctxt "ConfirmDialog"
+msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
+msgstr "仓库将恢复到之前的状态。你已解决的冲突将丢失。"
+
+#: ui/dialogs/confirm_dialog.slint:45
+msgctxt "ConfirmDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/dialogs/confirm_dialog.slint:50
+msgctxt "ConfirmDialog"
+msgid "Force push"
+msgstr "强制推送"
+
+#: ui/dialogs/confirm_dialog.slint:51
+msgctxt "ConfirmDialog"
+msgid "Stash & pull"
+msgstr "贮藏并拉取"
+
+#: ui/dialogs/confirm_dialog.slint:52
+msgctxt "ConfirmDialog"
+msgid "Abort"
+msgstr "中止"
+
+#: ui/dialogs/create_branch_dialog.slint:25
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain spaces or any of ~ ^ : ? * [ \\"
+msgstr "名称不能包含空格或 ~ ^ : ? * [ \\ 中的任何字符"
+
+#: ui/dialogs/create_branch_dialog.slint:26
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with -"
+msgstr "名称不能以 - 开头"
+
+#: ui/dialogs/create_branch_dialog.slint:27
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain .., @{{ or //"
+msgstr "名称不能包含 ..、@{{ 或 //"
+
+#: ui/dialogs/create_branch_dialog.slint:28
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with a dot, end with / or ., or end with .lock"
+msgstr "名称不能以点开头，也不能以 /、. 或 .lock 结尾"
+
+#: ui/dialogs/create_branch_dialog.slint:29
+msgctxt "CreateBranchDialog"
+msgid "A branch with this name already exists"
+msgstr "已存在同名分支"
+
+#: ui/dialogs/create_branch_dialog.slint:32
+msgctxt "CreateBranchDialog"
+msgid "New branch"
+msgstr "新建分支"
+
+#: ui/dialogs/create_branch_dialog.slint:51
+msgctxt "CreateBranchDialog"
+msgid "Name"
+msgstr "名称"
+
+#: ui/dialogs/create_branch_dialog.slint:55
+msgctxt "CreateBranchDialog"
+msgid "feature/my-change"
+msgstr "feature/my-change"
+
+#: ui/dialogs/create_branch_dialog.slint:56
+msgctxt "CreateBranchDialog"
+msgid "Branch name"
+msgstr "分支名称"
+
+#: ui/dialogs/create_branch_dialog.slint:73
+msgctxt "CreateBranchDialog"
+msgid "Start from"
+msgstr "起点"
+
+#: ui/dialogs/create_branch_dialog.slint:84
+msgctxt "CreateBranchDialog"
+msgid "Switch to the new branch"
+msgstr "切换到新分支"
+
+#: ui/dialogs/create_branch_dialog.slint:95
+msgctxt "CreateBranchDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/dialogs/create_branch_dialog.slint:100
+msgctxt "CreateBranchDialog"
+msgid "Create branch"
+msgstr "创建分支"
+
+#: ui/dialogs/credential_dialog.slint:19
+msgctxt "CredentialDialog"
+msgid "Sign in"
+msgstr "登录"
+
+#: ui/dialogs/credential_dialog.slint:20
+msgctxt "CredentialDialog"
+msgid "Unlock SSH key"
+msgstr "解锁 SSH 密钥"
+
+#: ui/dialogs/credential_dialog.slint:21
+msgctxt "CredentialDialog"
+msgid "Trust this host?"
+msgstr "信任此主机？"
+
+#: ui/dialogs/credential_dialog.slint:22
+msgctxt "CredentialDialog"
+msgid "Password required"
+msgstr "需要密码"
+
+#: ui/dialogs/credential_dialog.slint:39
+msgctxt "CredentialDialog"
+msgid "Git needs your user name for this remote."
+msgstr "Git 需要你在此远程仓库的用户名。"
+
+#: ui/dialogs/credential_dialog.slint:40
+msgctxt "CredentialDialog"
+msgid "SSH needs the passphrase of your key."
+msgstr "SSH 需要你的密钥密码。"
+
+#: ui/dialogs/credential_dialog.slint:41
+msgctxt "CredentialDialog"
+msgid "SSH hasn't connected to this host before. Check its fingerprint before trusting it."
+msgstr "SSH 之前未连接过此主机。信任前请核对其指纹。"
+
+#: ui/dialogs/credential_dialog.slint:42
+msgctxt "CredentialDialog"
+msgid "Git needs your password or access token for this remote."
+msgstr "Git 需要你在此远程仓库的密码或访问令牌。"
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Don't trust"
+msgstr "不信任"
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Trust"
+msgstr "信任"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Continue"
+msgstr "继续"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Rebase"
+msgstr "变基"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Merge"
+msgstr "合并"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Rebase {}"
+msgstr "变基 {}"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Merge into {}"
+msgstr "合并到 {}"
+
+#: ui/dialogs/integrate_dialog.slint:47
+msgctxt "IntegrateDialog"
+msgid "Replay the commits of {} on top of another branch."
+msgstr "在另一个分支之上重放 {} 的提交。"
+
+#: ui/dialogs/integrate_dialog.slint:48
+msgctxt "IntegrateDialog"
+msgid "Bring the commits of another branch into {}."
+msgstr "将另一个分支的提交并入 {}。"
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Onto"
+msgstr "目标分支"
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Branch to merge"
+msgstr "要合并的分支"
+
+#: ui/dialogs/integrate_dialog.slint:67 ui/dialogs/integrate_dialog.slint:70
+msgctxt "IntegrateDialog"
+msgid "How"
+msgstr "方式"
+
+#: ui/dialogs/integrate_dialog.slint:72
+msgctxt "IntegrateDialog"
+msgid "Fast-forward if possible"
+msgstr "尽可能快进"
+
+#: ui/dialogs/integrate_dialog.slint:73
+msgctxt "IntegrateDialog"
+msgid "Always create a merge commit"
+msgstr "始终创建合并提交"
+
+#: ui/dialogs/integrate_dialog.slint:74
+msgctxt "IntegrateDialog"
+msgid "Fast-forward only"
+msgstr "仅快进"
+
+#: ui/dialogs/integrate_dialog.slint:75
+msgctxt "IntegrateDialog"
+msgid "Squash into staged changes"
+msgstr "压缩为暂存的更改"
+
+#: ui/dialogs/integrate_dialog.slint:83
+msgctxt "IntegrateDialog"
+msgid "Records the merge as its own commit, even when the history could simply move forward."
+msgstr "将合并记录为单独的提交，即使历史可以直接前进。"
+
+#: ui/dialogs/integrate_dialog.slint:84
+msgctxt "IntegrateDialog"
+msgid "Only moves the branch forward; stops if both branches have new commits."
+msgstr "仅将分支向前移动；如果两个分支都有新提交则停止。"
+
+#: ui/dialogs/integrate_dialog.slint:85
+msgctxt "IntegrateDialog"
+msgid "Stages all the changes without committing, so you can commit them as one."
+msgstr "暂存所有更改但不提交，以便你将它们作为一个提交。"
+
+#: ui/dialogs/integrate_dialog.slint:86
+msgctxt "IntegrateDialog"
+msgid "Moves the branch forward when it can, otherwise creates a merge commit."
+msgstr "能快进时快进，否则创建合并提交。"
+
+#: ui/dialogs/integrate_dialog.slint:91
+msgctxt "IntegrateDialog"
+msgid "You have {n} uncommitted change. It must be stashed during the operation and restored afterwards."
+msgid_plural "You have {n} uncommitted changes. They must be stashed during the operation and restored afterwards."
+msgstr[0] "你有 {n} 个未提交的更改。操作期间必须将其贮藏，并在之后恢复。"
+
+#: ui/dialogs/integrate_dialog.slint:95
+msgctxt "IntegrateDialog"
+msgid "Stash my changes and restore them afterwards"
+msgstr "贮藏我的更改并在之后恢复"
+
+#: ui/dialogs/integrate_dialog.slint:106
+msgctxt "IntegrateDialog"
+msgid "Cancel"
+msgstr "取消"
 
 #: ui/dialogs/settings_dialog.slint:234
 msgctxt "SettingsDialog"
@@ -931,42 +1563,285 @@ msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "全部清除"
 
-#: ui/dialogs/switch_branch_dialog.slint:74
+#: ui/dialogs/stash_dialog.slint:18 ui/dialogs/stash_dialog.slint:25
+msgctxt "StashDialog"
+msgid "Stash changes"
+msgstr "贮藏更改"
+
+#: ui/dialogs/stash_dialog.slint:29
+msgctxt "StashDialog"
+msgid "Put {n} changed file aside and restore a clean working tree."
+msgid_plural "Put {n} changed files aside and restore a clean working tree."
+msgstr[0] "将 {n} 个已更改的文件放到一边，恢复干净的工作区。"
+
+#: ui/dialogs/stash_dialog.slint:35
+msgctxt "StashDialog"
+msgid "Message (optional)"
+msgstr "说明（可选）"
+
+#: ui/dialogs/stash_dialog.slint:39
+msgctxt "StashDialog"
+msgid "What you were working on"
+msgstr "你正在处理的内容"
+
+#: ui/dialogs/stash_dialog.slint:40
+msgctxt "StashDialog"
+msgid "Stash message"
+msgstr "贮藏说明"
+
+#: ui/dialogs/stash_dialog.slint:46
+msgctxt "StashDialog"
+msgid "Include {n} untracked file"
+msgid_plural "Include {n} untracked files"
+msgstr[0] "包括 {n} 个未跟踪的文件"
+
+#: ui/dialogs/stash_dialog.slint:57
+msgctxt "StashDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/dialogs/stash_dialog.slint:62
+msgctxt "StashDialog"
+msgid "Stash"
+msgstr "贮藏"
+
+#: ui/dialogs/switch_branch_dialog.slint:23
 msgctxt "SwitchBranchDialog"
 msgid "Uncommitted changes"
 msgstr "未提交的更改"
 
-#: ui/dialogs/switch_branch_dialog.slint:110
+#: ui/dialogs/switch_branch_dialog.slint:53
 msgctxt "SwitchBranchDialog"
 msgid "{n} changed file would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
 msgid_plural "{n} changed files would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
 msgstr[0] "{n} 个已更改的文件会被 {} 覆盖。请贮藏更改后再切换，或取消并先提交这些更改。"
 
-#: ui/dialogs/switch_branch_dialog.slint:111
+#: ui/dialogs/switch_branch_dialog.slint:54
 msgctxt "SwitchBranchDialog"
 msgid "You have {n} changed file. You can take it to {} or stash it first."
 msgid_plural "You have {n} changed files. You can take them to {} or stash them first."
 msgstr[0] "你有 {n} 个已更改的文件。可以将其带到 {}，也可以先贮藏。"
 
-#: ui/dialogs/switch_branch_dialog.slint:139
+#: ui/dialogs/switch_branch_dialog.slint:82
 msgctxt "SwitchBranchDialog"
 msgid "and {} more"
 msgstr "以及另外 {} 个"
 
-#: ui/dialogs/switch_branch_dialog.slint:154
+#: ui/dialogs/switch_branch_dialog.slint:97
 msgctxt "SwitchBranchDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/switch_branch_dialog.slint:159
+#: ui/dialogs/switch_branch_dialog.slint:102
 msgctxt "SwitchBranchDialog"
 msgid "Switch"
 msgstr "切换"
 
-#: ui/dialogs/switch_branch_dialog.slint:164
+#: ui/dialogs/switch_branch_dialog.slint:107
 msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "贮藏并切换"
+
+#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+msgctxt "HunkCard"
+msgid "Conflict {}"
+msgstr "冲突 {}"
+
+#: ui/screens/conflict_resolver.slint:104
+msgctxt "HunkCard"
+msgid "Keeping current"
+msgstr "保留当前"
+
+#: ui/screens/conflict_resolver.slint:105
+msgctxt "HunkCard"
+msgid "Keeping incoming"
+msgstr "保留传入"
+
+#: ui/screens/conflict_resolver.slint:106
+msgctxt "HunkCard"
+msgid "Keeping both, current first"
+msgstr "两者都保留，当前在前"
+
+#: ui/screens/conflict_resolver.slint:107
+msgctxt "HunkCard"
+msgid "Keeping both, incoming first"
+msgstr "两者都保留，传入在前"
+
+#: ui/screens/conflict_resolver.slint:108
+msgctxt "HunkCard"
+msgid "Not resolved"
+msgstr "未解决"
+
+#: ui/screens/conflict_resolver.slint:121
+msgctxt "HunkCard"
+msgid "Current: {}"
+msgstr "当前：{}"
+
+#: ui/screens/conflict_resolver.slint:129
+msgctxt "HunkCard"
+msgid "Incoming: {}"
+msgstr "传入：{}"
+
+#: ui/screens/conflict_resolver.slint:140
+msgctxt "HunkCard"
+msgid "Current"
+msgstr "当前"
+
+#: ui/screens/conflict_resolver.slint:146
+msgctxt "HunkCard"
+msgid "Incoming"
+msgstr "传入"
+
+#: ui/screens/conflict_resolver.slint:152
+msgctxt "HunkCard"
+msgid "Both, current first"
+msgstr "两者，当前在前"
+
+#: ui/screens/conflict_resolver.slint:158
+msgctxt "HunkCard"
+msgid "Both, incoming first"
+msgstr "两者，传入在前"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Resolved"
+msgstr "已解决"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Conflicted"
+msgstr "有冲突"
+
+#: ui/screens/conflict_resolver.slint:218
+msgctxt "FileRow"
+msgid "Deleted in current, changed in incoming"
+msgstr "当前中已删除，传入中已更改"
+
+#: ui/screens/conflict_resolver.slint:219
+msgctxt "FileRow"
+msgid "Changed in current, deleted in incoming"
+msgstr "当前中已更改，传入中已删除"
+
+#: ui/screens/conflict_resolver.slint:220
+msgctxt "FileRow"
+msgid "Binary or large file"
+msgstr "二进制或大文件"
+
+#: ui/screens/conflict_resolver.slint:221
+msgctxt "FileRow"
+msgid "Changed on both sides"
+msgstr "两边都有更改"
+
+#: ui/screens/conflict_resolver.slint:265
+msgctxt "ConflictResolver"
+msgid "Resolve conflicts"
+msgstr "解决冲突"
+
+#: ui/screens/conflict_resolver.slint:290
+msgctxt "ConflictResolver"
+msgid "{} of {} files resolved"
+msgstr "已解决 {}/{} 个文件"
+
+#: ui/screens/conflict_resolver.slint:298
+msgctxt "ConflictResolver"
+msgid "Back to history"
+msgstr "返回历史记录"
+
+#: ui/screens/conflict_resolver.slint:303
+msgctxt "ConflictResolver"
+msgid "Abort"
+msgstr "中止"
+
+#: ui/screens/conflict_resolver.slint:309
+msgctxt "ConflictResolver"
+msgid "Continue"
+msgstr "继续"
+
+#: ui/screens/conflict_resolver.slint:367
+msgctxt "ConflictResolver"
+msgid "Every file is resolved. Continue to finish."
+msgstr "所有文件均已解决。继续以完成操作。"
+
+#: ui/screens/conflict_resolver.slint:368
+msgctxt "ConflictResolver"
+msgid "Choose a file to resolve its conflicts."
+msgstr "选择一个文件以解决其冲突。"
+
+#: ui/screens/conflict_resolver.slint:375
+msgctxt "ConflictResolver"
+msgid "Loading…"
+msgstr "正在加载…"
+
+#: ui/screens/conflict_resolver.slint:384
+msgctxt "ConflictResolver"
+msgid "{n} conflict"
+msgid_plural "{n} conflicts"
+msgstr[0] "{n} 个冲突"
+
+#: ui/screens/conflict_resolver.slint:392
+msgctxt "ConflictResolver"
+msgid "All current"
+msgstr "全部当前"
+
+#: ui/screens/conflict_resolver.slint:398
+msgctxt "ConflictResolver"
+msgid "All incoming"
+msgstr "全部传入"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result (edited by hand)"
+msgstr "结果（手动编辑）"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result"
+msgstr "结果"
+
+#: ui/screens/conflict_resolver.slint:433
+msgctxt "ConflictResolver"
+msgid "Reset to choices"
+msgstr "重置为所选内容"
+
+#: ui/screens/conflict_resolver.slint:451
+msgctxt "ConflictResolver"
+msgid "The result still contains conflict markers."
+msgstr "结果中仍包含冲突标记。"
+
+#: ui/screens/conflict_resolver.slint:461
+msgctxt "ConflictResolver"
+msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
+msgstr "当前方删除了此文件，传入方更改了它。请保留传入版本或删除该文件。"
+
+#: ui/screens/conflict_resolver.slint:462
+msgctxt "ConflictResolver"
+msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
+msgstr "传入方删除了此文件，当前方更改了它。请保留当前版本或删除该文件。"
+
+#: ui/screens/conflict_resolver.slint:463
+msgctxt "ConflictResolver"
+msgid "This file can't be shown as text. Choose which version to keep."
+msgstr "此文件无法以文本显示。请选择要保留的版本。"
+
+#: ui/screens/conflict_resolver.slint:474
+msgctxt "ConflictResolver"
+msgid "Keep current file"
+msgstr "保留当前文件"
+
+#: ui/screens/conflict_resolver.slint:479
+msgctxt "ConflictResolver"
+msgid "Keep incoming file"
+msgstr "保留传入文件"
+
+#: ui/screens/conflict_resolver.slint:484
+msgctxt "ConflictResolver"
+msgid "Delete file"
+msgstr "删除文件"
+
+#: ui/screens/conflict_resolver.slint:489
+msgctxt "ConflictResolver"
+msgid "Mark resolved"
+msgstr "标记为已解决"
 
 #: ui/screens/history_view.slint:38
 msgctxt "CommitRowView"
@@ -989,62 +1864,62 @@ msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "提交历史"
 
-#: ui/screens/history_view.slint:253
+#: ui/screens/history_view.slint:269
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "图形"
 
-#: ui/screens/history_view.slint:257
+#: ui/screens/history_view.slint:273
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "描述"
 
-#: ui/screens/history_view.slint:261
+#: ui/screens/history_view.slint:277
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "作者"
 
-#: ui/screens/history_view.slint:265
+#: ui/screens/history_view.slint:281
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "日期"
 
-#: ui/screens/history_view.slint:269
+#: ui/screens/history_view.slint:285
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/history_view.slint:301
+#: ui/screens/history_view.slint:317
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "调整“图形”列宽度"
 
-#: ui/screens/history_view.slint:312
+#: ui/screens/history_view.slint:328
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "调整“作者”列宽度"
 
-#: ui/screens/history_view.slint:323
+#: ui/screens/history_view.slint:339
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "调整“日期”列宽度"
 
-#: ui/screens/history_view.slint:334
+#: ui/screens/history_view.slint:350
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "调整“提交”列宽度"
 
-#: ui/screens/main_screen.slint:53
+#: ui/screens/main_screen.slint:58
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:183
+#: ui/screens/main_screen.slint:193
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:199
+#: ui/screens/main_screen.slint:209
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

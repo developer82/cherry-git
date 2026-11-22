@@ -5,7 +5,7 @@ import { BranchSelector } from "branch_selector.slint";
 import { SearchField } from "search_field.slint";
 import { BranchMenu } from "branch_menu.slint";
 import { Locale } from "../themes/locale.slint";
-import { BranchMenuRowData } from "../models.slint";
+import { BranchMenuRowData, ToolbarActionsData } from "../models.slint";
 
 // Repository actions offered by the toolbar.
 export enum ToolbarAction { switch-branch, fetch, pull, push, create-branch, merge, rebase, stash, pop }
@@ -44,6 +44,11 @@ export component Toolbar inherits Rectangle {
     in property <[BranchMenuRowData]> branch-rows;
     // A branch switch is running; the branch chip is disabled meanwhile.
     in property <bool> switching-branch;
+    // Which repository actions can be clicked now.
+    in property <ToolbarActionsData> actions;
+    // An action is running (`running-action`); its button shows busy.
+    in property <bool> action-running;
+    in property <ToolbarAction> running-action;
 
     // User asked for a repository action.
     callback action(action: ToolbarAction);
@@ -75,7 +80,7 @@ export component Toolbar inherits Rectangle {
         spacing: Theme.spacing-small;
 
         chip := BranchSelector {
-            enabled: root.repository-open && !root.switching-branch;
+            enabled: root.repository-open && !root.switching-branch && !root.action-running;
             busy: root.switching-branch;
             branch-name: root.branch-name;
             // Rust resets the menu rows (no search), then the menu opens.
@@ -126,14 +131,16 @@ export component Toolbar inherits Rectangle {
                 icon: @image-url("../resources/icons/sync.svg");
                 label: @tr("Fetch");
                 show-label: !root.compact;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.fetch;
+                busy: root.action-running && root.running-action == ToolbarAction.fetch;
                 clicked => { root.action(ToolbarAction.fetch); }
             }
             ToolbarButton {
                 icon: @image-url("../resources/icons/arrow_downward.svg");
                 label: @tr("Pull");
                 show-label: !root.compact;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.pull;
+                busy: root.action-running && root.running-action == ToolbarAction.pull;
                 clicked => { root.action(ToolbarAction.pull); }
             }
             ToolbarButton {
@@ -141,7 +148,8 @@ export component Toolbar inherits Rectangle {
                 label: @tr("Push");
                 show-label: !root.compact;
                 badge: root.push-badge;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.push;
+                busy: root.action-running && root.running-action == ToolbarAction.push;
                 clicked => { root.action(ToolbarAction.push); }
             }
         }
@@ -156,21 +164,24 @@ export component Toolbar inherits Rectangle {
                 icon: @image-url("../resources/icons/add.svg");
                 label: @tr("Branch");
                 show-label: !root.compact;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.create-branch;
+                busy: root.action-running && root.running-action == ToolbarAction.create-branch;
                 clicked => { root.action(ToolbarAction.create-branch); }
             }
             ToolbarButton {
                 icon: @image-url("../resources/icons/merge.svg");
                 label: @tr("Merge");
                 show-label: !root.compact;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.merge;
+                busy: root.action-running && root.running-action == ToolbarAction.merge;
                 clicked => { root.action(ToolbarAction.merge); }
             }
             ToolbarButton {
                 icon: @image-url("../resources/icons/alt_route.svg");
                 label: @tr("Rebase");
                 show-label: !root.compact;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.rebase;
+                busy: root.action-running && root.running-action == ToolbarAction.rebase;
                 clicked => { root.action(ToolbarAction.rebase); }
             }
         }
@@ -185,14 +196,16 @@ export component Toolbar inherits Rectangle {
                 icon: @image-url("../resources/icons/inventory_2.svg");
                 label: @tr("Stash");
                 show-label: !root.compact;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.stash;
+                busy: root.action-running && root.running-action == ToolbarAction.stash;
                 clicked => { root.action(ToolbarAction.stash); }
             }
             ToolbarButton {
                 icon: @image-url("../resources/icons/unarchive.svg");
                 label: @tr("Pop");
                 show-label: !root.compact;
-                enabled: root.repository-open;
+                enabled: root.repository-open && root.actions.pop;
+                busy: root.action-running && root.running-action == ToolbarAction.pop;
                 clicked => { root.action(ToolbarAction.pop); }
             }
         }

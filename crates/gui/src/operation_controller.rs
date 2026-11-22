@@ -1,0 +1,1544 @@
+//! The toolbar's repository operations: fetch, pull, push, new branch,
+//! merge, rebase, stash, and pop.
+//!
+//! Flow: a toolbar click either opens a dialog (new branch, merge, rebase,
+//! stash; pull with uncommitted changes asks first) or starts the
+//! operation. Operations run one at a time on the operation worker, so
+//! history browsing (on the repository worker) stays responsive; network
+//! operations show a progress toast with Cancel. The outcome is shown as a
+//! toast (with follow-up actions where useful, e.g. Merge / Rebase after a
+//! diverged pull, Pull / Force push after a rejected push), conflicts open
+//! the resolver, and the repository is reloaded.
+//!
+//! Thread ownership: the [`OperationController`], [`Confirmations`], and
+//! their state live on the UI thread; no borrow is held across work or UI
+//! callbacks.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+
+use cherry_git_application::{
+    ApplicationError, CancellationToken, CreateBranch, Fetch, GitError, IntegrationResult, Merge,
+    PopStash, Pull, PullOutcome, Push, PushOutcome, Rebase, StashChanges,
+};
+use cherry_git_domain::{BranchName, MergeMode, PullStrategy};
+
+use crate::bindings::{
+    apply_branch_name_problem, apply_confirm, apply_create_branch, apply_integrate_dialog,
+    apply_stash_dialog, apply_toolbar,
+};
+use crate::conflict_controller::ConflictController;
+use crate::presenters::{
+    branch_name_problem, checked_out_branch, present_create_branch, present_integrate_dialog,
+    present_stash_dialog,
+};
+use crate::repository_controller::{LocalSpawner, RepositoryController};
+use crate::repository_worker::RepositoryWorker;
+use crate::toast_controller::{ToastActionHandler, ToastController};
+use crate::ui::MainWindow;
+use crate::view_models::{
+    BranchBase, ConfirmKind, IntegrateKind, ToastActionKind, ToastIcon, ToastMessage,
+    ToastViewModel, ToolbarAction, ToolbarViewModel,
+};
+
+/// Use cases behind the toolbar's operations (run on the operation worker).
+#[derive(Clone)]
+pub struct OperationServices {
+    /// Fetches all remotes.
+    pub fetch: Fetch,
+    /// Pulls the checked-out branch.
+    pub pull: Pull,
+    /// Pushes the checked-out branch.
+    pub push: Push,
+    /// Creates a branch.
+    pub create_branch: CreateBranch,
+    /// Merges a branch.
+    pub merge: Merge,
+    /// Rebases the checked-out branch.
+    pub rebase: Rebase,
+    /// Stashes changes.
+    pub stash: StashChanges,
+    /// Pops the latest stash.
+    pub pop_stash: PopStash,
+}
+
+/// The confirmation dialog and what runs when the user confirms. Shared by
+/// the operation and conflict controllers (UI thread only).
+pub(crate) struct Confirmations {
+    window: slint::Weak<MainWindow>,
+    pending: RefCell<Option<Box<dyn FnOnce()>>>,
+}
+
+impl Confirmations {
+    pub(crate) fn new(window: slint::Weak<MainWindow>) -> Rc<Self> {
+        Rc::new(Self {
+            window,
+            pending: RefCell::default(),
+        })
+    }
+
+    /// Asks `kind`; `action` runs if the user confirms.
+    pub(crate) fn ask(&self, kind: ConfirmKind, action: Box<dyn FnOnce()>) {
+        *self.pending.borrow_mut() = Some(action);
+        if let Some(window) = self.window.upgrade() {
+            apply_confirm(&window, Some(&kind));
+        }
+    }
+
+    /// The user confirmed.
+    pub(crate) fn accept(&self) {
+        let action = self.pending.borrow_mut().take();
+        self.close();
+        if let Some(action) = action {
+            action();
+        }
+    }
+
+    /// The user cancelled (or another dialog was cancelled).
+    pub(crate) fn cancel(&self) {
+        self.pending.borrow_mut().take();
+        self.close();
+    }
+
+    fn close(&self) {
+        if let Some(window) = self.window.upgrade() {
+            apply_confirm(&window, None);
+        }
+    }
+}
+
+/// Construction parameters for [`OperationController`].
+pub(crate) struct OperationParts {
+    pub window: slint::Weak<MainWindow>,
+    pub services: OperationServices,
+    pub repository: Rc<RepositoryController>,
+    pub conflicts: Rc<ConflictController>,
+    pub confirmations: Rc<Confirmations>,
+    pub toasts: Rc<ToastController>,
+    /// Runs operations, apart from the repository reads.
+    pub worker: Rc<RepositoryWorker>,
+    pub spawn: LocalSpawner,
+    /// Shared with the toolbar callbacks and the repository controller.
+    pub toolbar: Rc<RefCell<ToolbarViewModel>>,
+}
+
+/// A dialog waiting for the user.
+enum OpenDialog {
+    CreateBranch {
+        root: PathBuf,
+        bases: Vec<BranchBase>,
+    },
+    Stash {
+        root: PathBuf,
+    },
+    Integrate {
+        root: PathBuf,
+        kind: IntegrateKind,
+        branches: Vec<String>,
+    },
+}
+
+/// How an operation ended, as a toast.
+struct Report {
+    message: ToastMessage,
+    arg: String,
+    icon: ToastIcon,
+    actions: Vec<ToastActionKind>,
+    on_action: Option<ToastActionHandler>,
+}
+
+impl Report {
+    fn new(message: ToastMessage, arg: impl Into<String>, icon: ToastIcon) -> Self {
+        Self {
+            message,
+            arg: arg.into(),
+            icon,
+            actions: Vec::new(),
+            on_action: None,
+        }
+    }
+
+    fn with_actions(mut self, actions: Vec<ToastActionKind>, handler: ToastActionHandler) -> Self {
+        self.actions = actions;
+        self.on_action = Some(handler);
+        self
+    }
+}
+
+/// What a finished operation leads to.
+enum Next {
+    /// Show a toast.
+    Report(Report),
+    /// Show a toast and open the conflict resolver.
+    Conflicts,
+}
+
+/// An operation's work, run on the worker.
+type Job<T> = Box<dyn FnOnce(&CancellationToken) -> Result<T, ApplicationError> + Send>;
+
+/// UI-thread handle for the toolbar's operations; see the module
+/// documentation.
+pub(crate) struct OperationController {
+    parts: OperationParts,
+    dialog: RefCell<Option<OpenDialog>>,
+}
+
+impl OperationController {
+    pub(crate) fn new(parts: OperationParts) -> Rc<Self> {
+        Rc::new(Self {
+            parts,
+            dialog: RefCell::default(),
+        })
+    }
+
+    /// The open repository's root, checked-out branch (`None` when
+    /// detached), and number of changed files.
+    fn repository(&self) -> Option<(PathBuf, Option<String>, u32)> {
+        self.parts.repository.with_snapshot(|snapshot| {
+            snapshot.map(|snapshot| {
+                (
+                    snapshot.root.clone(),
+                    checked_out_branch(snapshot),
+                    snapshot.working_tree.changed,
+                )
+            })
+        })
+    }
+
+    /// The user clicked toolbar `action` (other than the branch switcher).
+    pub(crate) fn action(self: &Rc<Self>, action: ToolbarAction) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        let Some((root, branch, changed)) = self.repository() else {
+            return;
+        };
+        match action {
+            ToolbarAction::SwitchBranch => {}
+            ToolbarAction::Fetch => self.fetch(root),
+            ToolbarAction::Pull => {
+                let Some(branch) = branch else { return };
+                if changed > 0 {
+                    let this = Rc::clone(self);
+                    self.parts.confirmations.ask(
+                        ConfirmKind::PullWithChanges {
+                            changed_files: changed,
+                        },
+                        Box::new(move || this.pull(root, branch, None, true)),
+                    );
+                } else {
+                    self.pull(root, branch, None, false);
+                }
+            }
+            ToolbarAction::Push => {
+                if let Some(branch) = branch {
+                    self.push(root, branch, false);
+                }
+            }
+            ToolbarAction::Pop => self.pop(root),
+            ToolbarAction::CreateBranch => self.open_create_branch(root),
+            ToolbarAction::Stash => self.open_stash(root),
+            ToolbarAction::Merge => self.open_integrate(root, IntegrateKind::Merge),
+            ToolbarAction::Rebase => {
+                if branch.is_some() {
+                    self.open_integrate(root, IntegrateKind::Rebase);
+                }
+            }
+        }
+    }
+
+    // ── dialogs ──
+
+    fn open_create_branch(&self, root: PathBuf) {
+        let selected = self.parts.repository.selected_commit();
+        let Some(dialog) = self.parts.repository.with_snapshot(|snapshot| {
+            snapshot.map(|snapshot| present_create_branch(snapshot, selected.as_deref()))
+        }) else {
+            return;
+        };
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_create_branch(&window, Some(&dialog));
+        }
+        *self.dialog.borrow_mut() = Some(OpenDialog::CreateBranch {
+            root,
+            bases: dialog.bases,
+        });
+    }
+
+    fn open_stash(&self, root: PathBuf) {
+        let Some(dialog) = self
+            .parts
+            .repository
+            .with_snapshot(|snapshot| snapshot.map(present_stash_dialog))
+        else {
+            return;
+        };
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_stash_dialog(&window, Some(&dialog));
+        }
+        *self.dialog.borrow_mut() = Some(OpenDialog::Stash { root });
+    }
+
+    fn open_integrate(&self, root: PathBuf, kind: IntegrateKind) {
+        let Some(dialog) = self.parts.repository.with_snapshot(|snapshot| {
+            snapshot.map(|snapshot| present_integrate_dialog(kind, snapshot))
+        }) else {
+            return;
+        };
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_integrate_dialog(&window, Some(&dialog));
+        }
+        *self.dialog.borrow_mut() = Some(OpenDialog::Integrate {
+            root,
+            kind,
+            branches: dialog.branches,
+        });
+    }
+
+    /// Closes every operation dialog (and a pending confirmation).
+    pub(crate) fn dialog_cancelled(&self) {
+        self.dialog.borrow_mut().take();
+        self.close_dialogs();
+        self.parts.confirmations.cancel();
+    }
+
+    fn close_dialogs(&self) {
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_create_branch(&window, None);
+            apply_stash_dialog(&window, None);
+            apply_integrate_dialog(&window, None);
+        }
+    }
+
+    /// The new branch's name changed: shows what is wrong with it.
+    pub(crate) fn branch_name_edited(&self, text: &str) {
+        let problem = self
+            .parts
+            .repository
+            .with_snapshot(|snapshot| branch_name_problem(text, snapshot));
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_branch_name_problem(&window, problem);
+        }
+    }
+
+    /// Create branch was confirmed.
+    pub(crate) fn create_branch_confirmed(self: &Rc<Self>, name: &str, base: usize, switch: bool) {
+        let Ok(name) = BranchName::parse(name) else {
+            return;
+        };
+        let Some(OpenDialog::CreateBranch { root, bases }) = self.dialog.borrow_mut().take() else {
+            return;
+        };
+        self.close_dialogs();
+        let Some(base) = bases.into_iter().nth(base) else {
+            return;
+        };
+        let command = self.parts.services.create_branch.clone();
+        let label = name.to_string();
+        let job_root = root.clone();
+        self.run(
+            ToolbarAction::CreateBranch,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &name, &base.revision, switch)),
+            Box::new(move |result| match result {
+                Ok(()) => Next::Report(Report::new(
+                    if switch {
+                        ToastMessage::BranchCreatedAndSwitched
+                    } else {
+                        ToastMessage::BranchCreated
+                    },
+                    label,
+                    ToastIcon::Success,
+                )),
+                Err(error) => failure(&error, ToastMessage::BranchCreateFailed, label, None),
+            }),
+        );
+    }
+
+    /// Stash was confirmed.
+    pub(crate) fn stash_confirmed(self: &Rc<Self>, message: String, include_untracked: bool) {
+        let Some(OpenDialog::Stash { root }) = self.dialog.borrow_mut().take() else {
+            return;
+        };
+        self.close_dialogs();
+        let command = self.parts.services.stash.clone();
+        let job_root = root.clone();
+        self.run(
+            ToolbarAction::Stash,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &message, include_untracked)),
+            Box::new(|result| match result {
+                Ok(()) => Next::Report(Report::new(ToastMessage::Stashed, "", ToastIcon::Success)),
+                Err(error) => failure(&error, ToastMessage::StashFailed, String::new(), None),
+            }),
+        );
+    }
+
+    /// Merge or rebase was confirmed.
+    pub(crate) fn integrate_confirmed(
+        self: &Rc<Self>,
+        branch: usize,
+        mode: MergeMode,
+        autostash: bool,
+    ) {
+        let Some(OpenDialog::Integrate {
+            root,
+            kind,
+            branches,
+        }) = self.dialog.borrow_mut().take()
+        else {
+            return;
+        };
+        self.close_dialogs();
+        let Some(branch) = branches.into_iter().nth(branch) else {
+            return;
+        };
+        match kind {
+            IntegrateKind::Merge => self.merge(root, branch, mode, autostash),
+            IntegrateKind::Rebase => self.rebase(root, branch, autostash),
+        }
+    }
+
+    // ── operations ──
+
+    fn fetch(self: &Rc<Self>, root: PathBuf) {
+        let command = self.parts.services.fetch.clone();
+        let job_root = root.clone();
+        let retry = self.retry(root.clone(), |this, root| this.fetch(root));
+        self.run(
+            ToolbarAction::Fetch,
+            root,
+            Some((ToastMessage::Fetching, String::new())),
+            Box::new(move |cancel| command.execute(&job_root, cancel)),
+            Box::new(move |result| match result {
+                Ok(()) => Next::Report(Report::new(ToastMessage::Fetched, "", ToastIcon::Success)),
+                Err(error) => failure(
+                    &error,
+                    ToastMessage::FetchFailed,
+                    String::new(),
+                    Some(retry),
+                ),
+            }),
+        );
+    }
+
+    fn pull(
+        self: &Rc<Self>,
+        root: PathBuf,
+        branch: String,
+        strategy: Option<PullStrategy>,
+        autostash: bool,
+    ) {
+        let command = self.parts.services.pull.clone();
+        let job_root = root.clone();
+        let weak = Rc::downgrade(self);
+        let (retry_root, retry_branch) = (root.clone(), branch.clone());
+        let retry = self.retry(root.clone(), move |this, _| {
+            this.pull(
+                retry_root.clone(),
+                retry_branch.clone(),
+                strategy,
+                autostash,
+            );
+        });
+        let label = branch.clone();
+        self.run(
+            ToolbarAction::Pull,
+            root.clone(),
+            Some((ToastMessage::Pulling, branch.clone())),
+            Box::new(move |cancel| command.execute(&job_root, strategy, autostash, cancel)),
+            Box::new(move |result| match result {
+                Ok(PullOutcome::UpToDate) => Next::Report(Report::new(
+                    ToastMessage::PullUpToDate,
+                    label,
+                    ToastIcon::Success,
+                )),
+                Ok(PullOutcome::Updated) => {
+                    Next::Report(Report::new(ToastMessage::Pulled, label, ToastIcon::Success))
+                }
+                Ok(PullOutcome::Conflicts) => Next::Conflicts,
+                Ok(PullOutcome::Diverged) => Next::Report(
+                    Report::new(ToastMessage::PullDiverged, label, ToastIcon::Warning)
+                        .with_actions(
+                            vec![
+                                ToastActionKind::Merge,
+                                ToastActionKind::Rebase,
+                                ToastActionKind::Dismiss,
+                            ],
+                            Box::new(move |action| {
+                                let strategy = match action {
+                                    ToastActionKind::Merge => PullStrategy::Merge,
+                                    ToastActionKind::Rebase => PullStrategy::Rebase,
+                                    _ => return,
+                                };
+                                if let Some(this) = weak.upgrade() {
+                                    this.pull(
+                                        root.clone(),
+                                        branch.clone(),
+                                        Some(strategy),
+                                        autostash,
+                                    );
+                                }
+                            }),
+                        ),
+                ),
+                Err(error) => failure(&error, ToastMessage::PullFailed, label, Some(retry)),
+            }),
+        );
+    }
+
+    fn push(self: &Rc<Self>, root: PathBuf, branch: String, force: bool) {
+        let command = self.parts.services.push.clone();
+        let job_root = root.clone();
+        let job_branch = branch.clone();
+        let weak = Rc::downgrade(self);
+        let (retry_root, retry_branch) = (root.clone(), branch.clone());
+        let retry = self.retry(root.clone(), move |this, _| {
+            this.push(retry_root.clone(), retry_branch.clone(), force);
+        });
+        let label = branch.clone();
+        self.run(
+            ToolbarAction::Push,
+            root.clone(),
+            Some((ToastMessage::Pushing, branch.clone())),
+            Box::new(move |cancel| command.execute(&job_root, &job_branch, force, cancel)),
+            Box::new(move |result| match result {
+                Ok(PushOutcome::Pushed(_)) => {
+                    Next::Report(Report::new(ToastMessage::Pushed, label, ToastIcon::Success))
+                }
+                Ok(PushOutcome::Rejected) => Next::Report(
+                    Report::new(ToastMessage::PushRejected, label, ToastIcon::Warning)
+                        .with_actions(
+                            vec![
+                                ToastActionKind::Pull,
+                                ToastActionKind::ForcePush,
+                                ToastActionKind::Dismiss,
+                            ],
+                            Box::new(move |action| {
+                                let Some(this) = weak.upgrade() else { return };
+                                match action {
+                                    ToastActionKind::Pull => this.action(ToolbarAction::Pull),
+                                    ToastActionKind::ForcePush => {
+                                        let confirmed = Rc::clone(&this);
+                                        let (root, branch) = (root.clone(), branch.clone());
+                                        this.parts.confirmations.ask(
+                                            ConfirmKind::ForcePush {
+                                                branch: branch.clone(),
+                                            },
+                                            Box::new(move || confirmed.push(root, branch, true)),
+                                        );
+                                    }
+                                    _ => {}
+                                }
+                            }),
+                        ),
+                ),
+                Err(error) => failure(&error, ToastMessage::PushFailed, label, Some(retry)),
+            }),
+        );
+    }
+
+    fn merge(self: &Rc<Self>, root: PathBuf, branch: String, mode: MergeMode, autostash: bool) {
+        let command = self.parts.services.merge.clone();
+        let job_root = root.clone();
+        let job_branch = branch.clone();
+        self.run(
+            ToolbarAction::Merge,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &job_branch, mode, autostash)),
+            Box::new(move |result| match result {
+                Ok(IntegrationResult::Completed) => Next::Report(Report::new(
+                    if mode == MergeMode::Squash {
+                        ToastMessage::MergeSquashed
+                    } else {
+                        ToastMessage::Merged
+                    },
+                    branch,
+                    ToastIcon::Success,
+                )),
+                Ok(IntegrationResult::UpToDate) => {
+                    Next::Report(Report::new(ToastMessage::UpToDate, branch, ToastIcon::Info))
+                }
+                Ok(IntegrationResult::Conflicts) => Next::Conflicts,
+                Err(error) => failure(&error, ToastMessage::MergeFailed, branch, None),
+            }),
+        );
+    }
+
+    fn rebase(self: &Rc<Self>, root: PathBuf, onto: String, autostash: bool) {
+        let command = self.parts.services.rebase.clone();
+        let job_root = root.clone();
+        let job_onto = onto.clone();
+        self.run(
+            ToolbarAction::Rebase,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &job_onto, autostash)),
+            Box::new(move |result| match result {
+                Ok(IntegrationResult::Completed) => {
+                    Next::Report(Report::new(ToastMessage::Rebased, onto, ToastIcon::Success))
+                }
+                Ok(IntegrationResult::UpToDate) => {
+                    Next::Report(Report::new(ToastMessage::UpToDate, onto, ToastIcon::Info))
+                }
+                Ok(IntegrationResult::Conflicts) => Next::Conflicts,
+                Err(error) => failure(&error, ToastMessage::RebaseFailed, onto, None),
+            }),
+        );
+    }
+
+    fn pop(self: &Rc<Self>, root: PathBuf) {
+        let command = self.parts.services.pop_stash.clone();
+        let job_root = root.clone();
+        let conflicts = Rc::clone(&self.parts.conflicts);
+        self.run(
+            ToolbarAction::Pop,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root)),
+            Box::new(move |result| match result {
+                Ok(IntegrationResult::Conflicts) => {
+                    conflicts.stash_conflicted();
+                    Next::Conflicts
+                }
+                Ok(_) => Next::Report(Report::new(
+                    ToastMessage::StashPopped,
+                    "",
+                    ToastIcon::Success,
+                )),
+                Err(error) => failure(&error, ToastMessage::PopFailed, String::new(), None),
+            }),
+        );
+    }
+
+    /// A toast handler running `again` on Retry.
+    fn retry(
+        self: &Rc<Self>,
+        root: PathBuf,
+        again: impl Fn(&Rc<Self>, PathBuf) + 'static,
+    ) -> ToastActionHandler {
+        let weak = Rc::downgrade(self);
+        Box::new(move |action| {
+            if action == ToastActionKind::Retry
+                && let Some(this) = weak.upgrade()
+            {
+                again(&this, root.clone());
+            }
+        })
+    }
+
+    fn set_running(&self, running: Option<ToolbarAction>) {
+        let mut toolbar = self.parts.toolbar.borrow_mut();
+        toolbar.running = running;
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_toolbar(&window, &toolbar);
+        }
+    }
+
+    /// Runs `job` for `action` on the worker, showing `progress` (with
+    /// Cancel) meanwhile; then reports what `finish` makes of the result
+    /// and reloads the repository at `root`.
+    fn run<T: Send + 'static>(
+        self: &Rc<Self>,
+        action: ToolbarAction,
+        root: PathBuf,
+        progress: Option<(ToastMessage, String)>,
+        job: Job<T>,
+        finish: Box<dyn FnOnce(Result<T, ApplicationError>) -> Next>,
+    ) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        self.set_running(Some(action));
+        let token = CancellationToken::new();
+        let progress_toast = progress.map(|(message, arg)| {
+            let canceller = token.clone();
+            self.parts.toasts.show(
+                ToastViewModel::new(message, arg, ToastIcon::Info)
+                    .with_actions(vec![ToastActionKind::Cancel]),
+                Some(Box::new(move |action| {
+                    if action == ToastActionKind::Cancel {
+                        canceller.cancel();
+                    }
+                })),
+            )
+        });
+        let result = self.parts.worker.run(move || job(&token));
+        let this = Rc::clone(self);
+        (self.parts.spawn)(Box::pin(async move {
+            let outcome = result.await;
+            if let Some(id) = progress_toast {
+                this.parts.toasts.close(id);
+            }
+            this.set_running(None);
+            let Some(outcome) = outcome else { return };
+            match finish(outcome) {
+                Next::Report(report) => {
+                    let toast = ToastViewModel::new(report.message, report.arg, report.icon);
+                    let toast = if report.actions.is_empty() {
+                        toast.dismissable()
+                    } else {
+                        toast.with_actions(report.actions)
+                    };
+                    this.parts.toasts.show(toast, report.on_action);
+                }
+                Next::Conflicts => {
+                    this.parts.toasts.show(
+                        ToastViewModel::new(ToastMessage::ConflictsFound, "", ToastIcon::Warning)
+                            .dismissable(),
+                        None,
+                    );
+                    this.parts.conflicts.open();
+                }
+            }
+            this.parts.repository.open(root);
+        }));
+    }
+}
+
+/// The toast for a failed operation: cancelled, refused credentials, no
+/// remote, or `message` (offering Retry when `retry` is given).
+fn failure(
+    error: &ApplicationError,
+    message: ToastMessage,
+    arg: String,
+    retry: Option<ToastActionHandler>,
+) -> Next {
+    tracing::warn!(
+        error = error as &dyn std::error::Error,
+        ?message,
+        "operation failed"
+    );
+    let (message, icon) = match error {
+        ApplicationError::Repository(GitError::Cancelled) => {
+            return Next::Report(Report::new(ToastMessage::Cancelled, "", ToastIcon::Info));
+        }
+        ApplicationError::Repository(GitError::AuthenticationFailed { .. }) => {
+            (ToastMessage::AuthenticationFailed, ToastIcon::Error)
+        }
+        ApplicationError::NoPushRemote => {
+            return Next::Report(Report::new(
+                ToastMessage::NoPushRemote,
+                arg,
+                ToastIcon::Error,
+            ));
+        }
+        _ => (message, ToastIcon::Error),
+    };
+    let report = Report::new(message, arg, icon);
+    Next::Report(match retry {
+        Some(handler) => report.with_actions(
+            vec![ToastActionKind::Retry, ToastActionKind::Dismiss],
+            handler,
+        ),
+        None => report,
+    })
+}
+
+#[cfg(test)]
+pub(crate) mod tests {
+    use std::collections::VecDeque;
+    use std::path::Path;
+    use std::sync::{Arc, Mutex};
+
+    use cherry_git_application::{
+        AbortOperation, ConflictResolution, FinishConflicts, LoadConflictFile, LoadConflicts,
+        PullConfig, PushConfig, PushDestination, RemoteSync, RepositoryOperations, ResolveConflict,
+    };
+    use cherry_git_domain::{
+        ConflictKind, ConflictSide, ConflictedFile, InProgressOperation, RepositorySnapshot,
+    };
+
+    use super::*;
+    use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
+    use crate::presenters::fixtures::fixture_snapshot;
+    use crate::presenters::initial_toolbar;
+    use crate::repository_controller::ControllerParts;
+    use crate::repository_controller::tests::{
+        FixtureGit, immediate_spawner, parts_with_services, services,
+    };
+    use crate::toast_controller::tests::window;
+
+    /// Fake remote sync, operations, and conflicts. Results are queued per
+    /// call name (`pull`, `merge`, …); without one, a call succeeds.
+    #[derive(Default)]
+    pub(crate) struct FixtureOperations {
+        pub calls: Mutex<Vec<String>>,
+        pub integration: Mutex<VecDeque<Result<IntegrationResult, GitError>>>,
+        pub failures: Mutex<Vec<(&'static str, GitError)>>,
+        pub conflicted: Mutex<Vec<ConflictedFile>>,
+        pub conflict_text: Mutex<String>,
+        pub remotes: Vec<String>,
+        /// `fetch_all` waits until cancelled.
+        pub wait_for_cancel: bool,
+    }
+
+    impl FixtureOperations {
+        pub(crate) fn new() -> Arc<Self> {
+            Arc::new(Self {
+                remotes: vec!["origin".into()],
+                ..Self::default()
+            })
+        }
+
+        pub(crate) fn calls(&self) -> Vec<String> {
+            self.calls.lock().unwrap().clone()
+        }
+
+        pub(crate) fn fail(&self, call: &'static str, error: GitError) {
+            self.failures.lock().unwrap().push((call, error));
+        }
+
+        pub(crate) fn queue(&self, result: Result<IntegrationResult, GitError>) {
+            self.integration.lock().unwrap().push_back(result);
+        }
+
+        fn record(&self, name: &'static str, call: String) -> Result<(), GitError> {
+            self.calls.lock().unwrap().push(call);
+            let mut failures = self.failures.lock().unwrap();
+            match failures.iter().position(|(failing, _)| *failing == name) {
+                Some(index) => Err(failures.remove(index).1),
+                None => Ok(()),
+            }
+        }
+
+        fn integration(&self) -> Result<IntegrationResult, GitError> {
+            self.integration
+                .lock()
+                .unwrap()
+                .pop_front()
+                .unwrap_or(Ok(IntegrationResult::Completed))
+        }
+    }
+
+    impl RemoteSync for FixtureOperations {
+        fn fetch_all(&self, _: &Path, cancel: &CancellationToken) -> Result<(), GitError> {
+            self.record("fetch", "fetch".into())?;
+            while self.wait_for_cancel && !cancel.is_cancelled() {
+                std::thread::yield_now();
+            }
+            if cancel.is_cancelled() {
+                return Err(GitError::Cancelled);
+            }
+            Ok(())
+        }
+
+        fn pull_config(&self, _: &Path) -> Result<PullConfig, GitError> {
+            Ok(PullConfig::default())
+        }
+
+        fn pull(
+            &self,
+            _: &Path,
+            strategy: PullStrategy,
+            autostash: bool,
+            _: &CancellationToken,
+        ) -> Result<IntegrationResult, GitError> {
+            self.record("pull", format!("pull {strategy:?} {autostash}"))?;
+            self.integration()
+        }
+
+        fn push_config(&self, _: &Path, _: &str) -> Result<PushConfig, GitError> {
+            Ok(PushConfig {
+                remotes: self.remotes.clone(),
+                ..PushConfig::default()
+            })
+        }
+
+        fn push(
+            &self,
+            _: &Path,
+            destination: &PushDestination,
+            force: bool,
+            _: &CancellationToken,
+        ) -> Result<(), GitError> {
+            self.record("push", format!("push {} {force}", destination.branch))
+        }
+    }
+
+    impl RepositoryOperations for FixtureOperations {
+        fn create_branch(
+            &self,
+            _: &Path,
+            name: &BranchName,
+            base: &str,
+            switch: bool,
+        ) -> Result<(), GitError> {
+            self.record("branch", format!("branch {name} {base} {switch}"))
+        }
+
+        fn merge(
+            &self,
+            _: &Path,
+            branch: &str,
+            mode: MergeMode,
+            autostash: bool,
+        ) -> Result<IntegrationResult, GitError> {
+            self.record("merge", format!("merge {branch} {mode:?} {autostash}"))?;
+            self.integration()
+        }
+
+        fn rebase(
+            &self,
+            _: &Path,
+            onto: &str,
+            autostash: bool,
+        ) -> Result<IntegrationResult, GitError> {
+            self.record("rebase", format!("rebase {onto} {autostash}"))?;
+            self.integration()
+        }
+
+        fn stash_push(
+            &self,
+            _: &Path,
+            message: Option<&str>,
+            untracked: bool,
+        ) -> Result<(), GitError> {
+            self.record("stash", format!("stash {message:?} {untracked}"))
+        }
+
+        fn stash_pop(&self, _: &Path) -> Result<IntegrationResult, GitError> {
+            self.record("pop", "pop".into())?;
+            self.integration()
+        }
+
+        fn stash_drop(&self, _: &Path) -> Result<(), GitError> {
+            self.record("drop", "drop".into())
+        }
+
+        fn unstage_all(&self, _: &Path) -> Result<(), GitError> {
+            self.record("unstage", "unstage".into())
+        }
+
+        fn in_progress(&self, _: &Path) -> Result<Option<InProgressOperation>, GitError> {
+            Ok(None)
+        }
+
+        fn continue_operation(
+            &self,
+            _: &Path,
+            operation: &InProgressOperation,
+        ) -> Result<IntegrationResult, GitError> {
+            self.record("continue", format!("continue {operation:?}"))?;
+            self.integration()
+        }
+
+        fn abort_operation(
+            &self,
+            _: &Path,
+            operation: &InProgressOperation,
+        ) -> Result<(), GitError> {
+            self.record("abort", format!("abort {operation:?}"))
+        }
+    }
+
+    impl ConflictResolution for FixtureOperations {
+        fn conflicted_files(&self, _: &Path) -> Result<Vec<ConflictedFile>, GitError> {
+            self.record("conflicts", "conflicts".into())?;
+            Ok(self.conflicted.lock().unwrap().clone())
+        }
+
+        fn read_conflict(&self, _: &Path, path: &str) -> Result<String, GitError> {
+            self.record("read", format!("read {path}"))?;
+            Ok(self.conflict_text.lock().unwrap().clone())
+        }
+
+        fn resolve_with_text(&self, _: &Path, path: &str, text: &str) -> Result<(), GitError> {
+            self.record("resolve", format!("resolve {path} {text:?}"))?;
+            self.conflicted
+                .lock()
+                .unwrap()
+                .retain(|file| file.path != path);
+            Ok(())
+        }
+
+        fn resolve_with_side(
+            &self,
+            _: &Path,
+            path: &str,
+            side: ConflictSide,
+        ) -> Result<(), GitError> {
+            self.record("resolve", format!("resolve {path} {side:?}"))?;
+            self.conflicted
+                .lock()
+                .unwrap()
+                .retain(|file| file.path != path);
+            Ok(())
+        }
+    }
+
+    pub(crate) fn operation_services(fake: &Arc<FixtureOperations>) -> OperationServices {
+        OperationServices {
+            fetch: Fetch::new(Arc::clone(fake) as _),
+            pull: Pull::new(Arc::clone(fake) as _),
+            push: Push::new(Arc::clone(fake) as _),
+            create_branch: CreateBranch::new(Arc::clone(fake) as _),
+            merge: Merge::new(Arc::clone(fake) as _),
+            rebase: Rebase::new(Arc::clone(fake) as _),
+            stash: StashChanges::new(Arc::clone(fake) as _),
+            pop_stash: PopStash::new(Arc::clone(fake) as _),
+        }
+    }
+
+    pub(crate) fn conflict_services(fake: &Arc<FixtureOperations>) -> ConflictServices {
+        ConflictServices {
+            load_conflicts: LoadConflicts::new(Arc::clone(fake) as _),
+            load_conflict_file: LoadConflictFile::new(Arc::clone(fake) as _),
+            resolve: ResolveConflict::new(Arc::clone(fake) as _),
+            finish: FinishConflicts::new(Arc::clone(fake) as _),
+            abort: AbortOperation::new(Arc::clone(fake) as _),
+        }
+    }
+
+    pub(crate) struct Harness {
+        pub window: MainWindow,
+        pub git: Arc<FixtureGit>,
+        pub fake: Arc<FixtureOperations>,
+        pub toasts: Rc<ToastController>,
+        pub toolbar: Rc<RefCell<ToolbarViewModel>>,
+        pub repository: Rc<RepositoryController>,
+        pub confirmations: Rc<Confirmations>,
+        pub conflicts: Rc<ConflictController>,
+        pub operations: Rc<OperationController>,
+    }
+
+    /// Everything wired to fakes, with `snapshot` (or the fixture) open.
+    pub(crate) fn harness_with(snapshot: Option<RepositorySnapshot>) -> Harness {
+        let window = window();
+        let git = Arc::new(FixtureGit::default());
+        *git.snapshot.lock().unwrap() = snapshot;
+        let fake = FixtureOperations::new();
+        let toolbar = Rc::new(RefCell::new(initial_toolbar()));
+        let repository_services = services(Arc::clone(&git));
+        let repository = RepositoryController::new(ControllerParts {
+            toolbar: Rc::clone(&toolbar),
+            ..parts_with_services(&window, repository_services)
+        });
+        repository.open(fixture_snapshot().root);
+        let toasts = ToastController::new(&window);
+        let confirmations = Confirmations::new(slint::ComponentHandle::as_weak(&window));
+        let conflicts = ConflictController::new(ConflictParts {
+            window: slint::ComponentHandle::as_weak(&window),
+            services: conflict_services(&fake),
+            repository: Rc::clone(&repository),
+            toasts: Rc::clone(&toasts),
+            confirmations: Rc::clone(&confirmations),
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+        });
+        let banner = Rc::clone(&conflicts);
+        repository.add_render_listener(Box::new(move || banner.render_banner()));
+        let operations = OperationController::new(OperationParts {
+            window: slint::ComponentHandle::as_weak(&window),
+            services: operation_services(&fake),
+            repository: Rc::clone(&repository),
+            conflicts: Rc::clone(&conflicts),
+            confirmations: Rc::clone(&confirmations),
+            toasts: Rc::clone(&toasts),
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            toolbar: Rc::clone(&toolbar),
+        });
+        Harness {
+            window,
+            git,
+            fake,
+            toasts,
+            toolbar,
+            repository,
+            confirmations,
+            conflicts,
+            operations,
+        }
+    }
+
+    /// Futures kept by a spawner instead of being run.
+    type ParkedFutures = Rc<RefCell<Vec<std::pin::Pin<Box<dyn std::future::Future<Output = ()>>>>>>;
+
+    pub(crate) fn harness() -> Harness {
+        harness_with(None)
+    }
+
+    pub(crate) fn toasts(harness: &Harness) -> Vec<(ToastMessage, String, Vec<ToastActionKind>)> {
+        harness
+            .toasts
+            .toasts()
+            .into_iter()
+            .filter(|toast| !toast.leaving)
+            .map(|toast| (toast.message, toast.arg, toast.actions))
+            .collect()
+    }
+
+    fn last_toast(harness: &Harness) -> (ToastMessage, String, Vec<ToastActionKind>) {
+        toasts(harness).pop().expect("a toast")
+    }
+
+    /// Picks `action` on the newest toast.
+    pub(crate) fn pick(harness: &Harness, action: ToastActionKind) {
+        let toast = harness
+            .toasts
+            .toasts()
+            .into_iter()
+            .rfind(|toast| !toast.leaving)
+            .expect("a toast");
+        harness.toasts.invoke(toast.id, action);
+    }
+
+    #[test]
+    fn fetch_reports_success_and_reloads() {
+        let harness = harness();
+        harness.operations.action(ToolbarAction::Fetch);
+        assert_eq!(harness.fake.calls(), vec!["fetch"]);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Fetched);
+        assert_eq!(harness.toolbar.borrow().running, None);
+        // The progress toast was closed.
+        assert!(
+            !toasts(&harness)
+                .iter()
+                .any(|(message, ..)| *message == ToastMessage::Fetching)
+        );
+    }
+
+    #[test]
+    fn failed_fetch_offers_retry() {
+        let harness = harness();
+        harness.fake.fail(
+            "fetch",
+            GitError::CommandFailed {
+                command: "fetch".into(),
+                message: "offline".into(),
+            },
+        );
+        harness.operations.action(ToolbarAction::Fetch);
+        let (message, _, actions) = last_toast(&harness);
+        assert_eq!(message, ToastMessage::FetchFailed);
+        assert_eq!(
+            actions,
+            vec![ToastActionKind::Retry, ToastActionKind::Dismiss]
+        );
+        pick(&harness, ToastActionKind::Retry);
+        assert_eq!(harness.fake.calls(), vec!["fetch", "fetch"]);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Fetched);
+    }
+
+    #[test]
+    fn authentication_and_cancellation_have_their_own_toasts() {
+        let harness = harness();
+        harness.fake.fail(
+            "fetch",
+            GitError::AuthenticationFailed {
+                message: "denied".into(),
+            },
+        );
+        harness.operations.action(ToolbarAction::Fetch);
+        assert_eq!(last_toast(&harness).0, ToastMessage::AuthenticationFailed);
+        harness.fake.fail("fetch", GitError::Cancelled);
+        harness.operations.action(ToolbarAction::Fetch);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Cancelled);
+    }
+
+    #[test]
+    fn progress_toast_cancels_the_running_operation() {
+        let harness = harness();
+        // A spawner that keeps the future so the operation stays running.
+        let parked: ParkedFutures = Rc::default();
+        let queue = Rc::clone(&parked);
+        let fake = Arc::new(FixtureOperations {
+            wait_for_cancel: true,
+            ..FixtureOperations::default()
+        });
+        let operations = OperationController::new(OperationParts {
+            window: slint::ComponentHandle::as_weak(&harness.window),
+            services: operation_services(&fake),
+            repository: Rc::clone(&harness.repository),
+            conflicts: Rc::clone(&harness.conflicts),
+            confirmations: Rc::clone(&harness.confirmations),
+            toasts: Rc::clone(&harness.toasts),
+            worker: Rc::new(RepositoryWorker::spawn().unwrap()),
+            spawn: Rc::new(move |future| queue.borrow_mut().push(future)),
+            toolbar: Rc::clone(&harness.toolbar),
+        });
+        operations.action(ToolbarAction::Fetch);
+        assert_eq!(harness.toolbar.borrow().running, Some(ToolbarAction::Fetch));
+        // A second click while running does nothing.
+        operations.action(ToolbarAction::Push);
+        let (message, _, actions) = last_toast(&harness);
+        assert_eq!(message, ToastMessage::Fetching);
+        assert_eq!(actions, vec![ToastActionKind::Cancel]);
+        pick(&harness, ToastActionKind::Cancel);
+        let future = parked.borrow_mut().pop().unwrap();
+        crate::repository_worker::tests::block_on(future);
+        assert_eq!(harness.toolbar.borrow().running, None);
+        assert_eq!(fake.calls(), vec!["fetch"]);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Cancelled);
+    }
+
+    #[test]
+    fn pull_reports_up_to_date_and_updates() {
+        let harness = harness_with(Some(clean_snapshot()));
+        harness.fake.queue(Ok(IntegrationResult::UpToDate));
+        harness.operations.action(ToolbarAction::Pull);
+        assert_eq!(last_toast(&harness).0, ToastMessage::PullUpToDate);
+        harness.operations.action(ToolbarAction::Pull);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Pulled);
+        assert_eq!(
+            harness.fake.calls(),
+            vec!["pull FastForwardOnly false", "pull FastForwardOnly false"]
+        );
+    }
+
+    fn clean_snapshot() -> RepositorySnapshot {
+        let mut snapshot = fixture_snapshot();
+        snapshot.working_tree = cherry_git_domain::WorkingTreeStatus::default();
+        snapshot
+    }
+
+    #[test]
+    fn pull_with_changes_asks_first_and_stashes_around_it() {
+        let harness = harness();
+        harness.operations.action(ToolbarAction::Pull);
+        assert!(harness.window.get_confirm_open());
+        assert!(harness.fake.calls().is_empty());
+        harness.confirmations.accept();
+        assert!(!harness.window.get_confirm_open());
+        assert_eq!(harness.fake.calls(), vec!["pull FastForwardOnly true"]);
+        harness.operations.action(ToolbarAction::Pull);
+        harness.operations.dialog_cancelled();
+        assert_eq!(harness.fake.calls().len(), 1);
+    }
+
+    #[test]
+    fn diverged_pull_offers_merge_or_rebase() {
+        let harness = harness_with(Some(clean_snapshot()));
+        harness.fake.queue(Err(GitError::Diverged));
+        harness.operations.action(ToolbarAction::Pull);
+        let (message, branch, actions) = last_toast(&harness);
+        assert_eq!(
+            (message, branch.as_str()),
+            (ToastMessage::PullDiverged, "main")
+        );
+        assert_eq!(
+            actions,
+            vec![
+                ToastActionKind::Merge,
+                ToastActionKind::Rebase,
+                ToastActionKind::Dismiss
+            ]
+        );
+        pick(&harness, ToastActionKind::Rebase);
+        assert_eq!(harness.fake.calls().last().unwrap(), "pull Rebase false");
+        harness.fake.queue(Err(GitError::Diverged));
+        harness.operations.action(ToolbarAction::Pull);
+        pick(&harness, ToastActionKind::Merge);
+        assert_eq!(harness.fake.calls().last().unwrap(), "pull Merge false");
+        harness.fake.queue(Err(GitError::Diverged));
+        harness.operations.action(ToolbarAction::Pull);
+        pick(&harness, ToastActionKind::Dismiss);
+        assert_eq!(harness.fake.calls().len(), 5);
+    }
+
+    #[test]
+    fn failed_pull_can_be_retried() {
+        let harness = harness_with(Some(clean_snapshot()));
+        harness.fake.fail("pull", GitError::GitNotFound);
+        harness.operations.action(ToolbarAction::Pull);
+        assert_eq!(last_toast(&harness).0, ToastMessage::PullFailed);
+        pick(&harness, ToastActionKind::Retry);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Pulled);
+    }
+
+    #[test]
+    fn push_reports_success() {
+        let harness = harness();
+        harness.operations.action(ToolbarAction::Push);
+        assert_eq!(harness.fake.calls(), vec!["push main false"]);
+        let (message, branch, _) = last_toast(&harness);
+        assert_eq!((message, branch.as_str()), (ToastMessage::Pushed, "main"));
+    }
+
+    #[test]
+    fn rejected_push_offers_pull_or_confirmed_force_push() {
+        let harness = harness_with(Some(clean_snapshot()));
+        harness.fake.fail(
+            "push",
+            GitError::Rejected {
+                message: "fetch first".into(),
+            },
+        );
+        harness.operations.action(ToolbarAction::Push);
+        let (message, _, actions) = last_toast(&harness);
+        assert_eq!(message, ToastMessage::PushRejected);
+        assert_eq!(
+            actions,
+            vec![
+                ToastActionKind::Pull,
+                ToastActionKind::ForcePush,
+                ToastActionKind::Dismiss
+            ]
+        );
+        pick(&harness, ToastActionKind::ForcePush);
+        assert!(harness.window.get_confirm_open());
+        harness.confirmations.accept();
+        assert_eq!(harness.fake.calls().last().unwrap(), "push main true");
+        harness.fake.fail(
+            "push",
+            GitError::Rejected {
+                message: "x".into(),
+            },
+        );
+        harness.operations.action(ToolbarAction::Push);
+        pick(&harness, ToastActionKind::Pull);
+        assert_eq!(
+            harness.fake.calls().last().unwrap(),
+            "pull FastForwardOnly false"
+        );
+    }
+
+    #[test]
+    fn push_without_remote_says_so() {
+        let harness = harness();
+        let fake = Arc::new(FixtureOperations::default());
+        let operations = OperationController::new(OperationParts {
+            window: slint::ComponentHandle::as_weak(&harness.window),
+            services: operation_services(&fake),
+            repository: Rc::clone(&harness.repository),
+            conflicts: Rc::clone(&harness.conflicts),
+            confirmations: Rc::clone(&harness.confirmations),
+            toasts: Rc::clone(&harness.toasts),
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            toolbar: Rc::clone(&harness.toolbar),
+        });
+        operations.action(ToolbarAction::Push);
+        assert_eq!(last_toast(&harness).0, ToastMessage::NoPushRemote);
+        assert!(fake.calls().is_empty());
+    }
+
+    #[test]
+    fn create_branch_dialog_validates_and_creates() {
+        let harness = harness();
+        harness.operations.action(ToolbarAction::CreateBranch);
+        assert!(harness.window.get_create_branch_open());
+        harness.operations.branch_name_edited("main");
+        assert_eq!(
+            harness.window.get_create_branch().problem,
+            crate::ui::BranchNameProblem::Exists
+        );
+        harness.operations.branch_name_edited("feature/new");
+        assert_eq!(
+            harness.window.get_create_branch().problem,
+            crate::ui::BranchNameProblem::None
+        );
+        // Invalid names are ignored even if confirmed.
+        harness
+            .operations
+            .create_branch_confirmed("bad name", 0, true);
+        assert!(harness.fake.calls().is_empty());
+        harness
+            .operations
+            .create_branch_confirmed("feature/new", 1, true);
+        assert!(!harness.window.get_create_branch_open());
+        assert_eq!(
+            harness.fake.calls(),
+            vec!["branch feature/new feature/agent-panel true"]
+        );
+        let (message, name, _) = last_toast(&harness);
+        assert_eq!(
+            (message, name.as_str()),
+            (ToastMessage::BranchCreatedAndSwitched, "feature/new")
+        );
+        harness.operations.action(ToolbarAction::CreateBranch);
+        harness
+            .operations
+            .create_branch_confirmed("other", 0, false);
+        assert_eq!(
+            harness.fake.calls().last().unwrap(),
+            "branch other HEAD false"
+        );
+        assert_eq!(last_toast(&harness).0, ToastMessage::BranchCreated);
+        harness.fake.fail("branch", GitError::GitNotFound);
+        harness.operations.action(ToolbarAction::CreateBranch);
+        harness
+            .operations
+            .create_branch_confirmed("third", 0, false);
+        assert_eq!(last_toast(&harness).0, ToastMessage::BranchCreateFailed);
+        // Without an open dialog nothing happens.
+        harness
+            .operations
+            .create_branch_confirmed("fourth", 0, false);
+        assert_eq!(harness.fake.calls().len(), 3);
+    }
+
+    #[test]
+    fn stash_dialog_stashes_with_the_message() {
+        let harness = harness();
+        harness.operations.action(ToolbarAction::Stash);
+        assert!(harness.window.get_stash_open());
+        harness.operations.stash_confirmed("wip".into(), false);
+        assert!(!harness.window.get_stash_open());
+        assert_eq!(harness.fake.calls(), vec!["stash Some(\"wip\") false"]);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Stashed);
+        harness.fake.fail("stash", GitError::GitNotFound);
+        harness.operations.action(ToolbarAction::Stash);
+        harness.operations.stash_confirmed(String::new(), true);
+        assert_eq!(last_toast(&harness).0, ToastMessage::StashFailed);
+    }
+
+    #[test]
+    fn merge_dialog_reports_each_outcome() {
+        let harness = harness();
+        let merge = |mode, result| {
+            harness.fake.queue(result);
+            harness.operations.action(ToolbarAction::Merge);
+            assert!(harness.window.get_integrate_open());
+            assert!(!harness.window.get_integrate().rebase);
+            harness.operations.integrate_confirmed(0, mode, true);
+            last_toast(&harness).0
+        };
+        assert_eq!(
+            merge(MergeMode::NoFastForward, Ok(IntegrationResult::Completed)),
+            ToastMessage::Merged
+        );
+        assert_eq!(
+            merge(MergeMode::Squash, Ok(IntegrationResult::Completed)),
+            ToastMessage::MergeSquashed
+        );
+        assert_eq!(
+            merge(MergeMode::default(), Ok(IntegrationResult::UpToDate)),
+            ToastMessage::UpToDate
+        );
+        assert_eq!(
+            merge(MergeMode::default(), Err(GitError::GitNotFound)),
+            ToastMessage::MergeFailed
+        );
+        assert_eq!(
+            harness.fake.calls()[0],
+            "merge feature/agent-panel NoFastForward true"
+        );
+    }
+
+    #[test]
+    fn rebase_dialog_reports_each_outcome() {
+        let harness = harness();
+        let rebase = |result| {
+            harness.fake.queue(result);
+            harness.operations.action(ToolbarAction::Rebase);
+            assert!(harness.window.get_integrate().rebase);
+            harness
+                .operations
+                .integrate_confirmed(0, MergeMode::default(), false);
+            last_toast(&harness).0
+        };
+        assert_eq!(
+            rebase(Ok(IntegrationResult::Completed)),
+            ToastMessage::Rebased
+        );
+        assert_eq!(
+            rebase(Ok(IntegrationResult::UpToDate)),
+            ToastMessage::UpToDate
+        );
+        assert_eq!(
+            rebase(Err(GitError::GitNotFound)),
+            ToastMessage::RebaseFailed
+        );
+        // An out-of-range branch closes the dialog without running.
+        harness.operations.action(ToolbarAction::Rebase);
+        harness
+            .operations
+            .integrate_confirmed(99, MergeMode::default(), false);
+        assert!(!harness.window.get_integrate_open());
+        assert_eq!(harness.fake.calls().len(), 3);
+    }
+
+    #[test]
+    fn conflicting_merge_opens_the_resolver() {
+        let harness = harness();
+        *harness.fake.conflicted.lock().unwrap() = vec![ConflictedFile {
+            path: "a.txt".into(),
+            kind: ConflictKind::Content,
+        }];
+        *harness.fake.conflict_text.lock().unwrap() =
+            "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n".into();
+        harness.fake.queue(Ok(IntegrationResult::Conflicts));
+        harness.operations.action(ToolbarAction::Merge);
+        harness
+            .operations
+            .integrate_confirmed(0, MergeMode::default(), false);
+        assert_eq!(last_toast(&harness).0, ToastMessage::ConflictsFound);
+        assert!(harness.conflicts.is_open());
+        assert!(harness.window.get_resolver_open());
+        assert_eq!(crate::bindings::resolver_hunk_count(&harness.window), 1);
+    }
+
+    #[test]
+    fn pop_reports_success_conflicts_and_failure() {
+        let harness = harness();
+        harness.operations.action(ToolbarAction::Pop);
+        assert_eq!(last_toast(&harness).0, ToastMessage::StashPopped);
+        harness.fake.queue(Ok(IntegrationResult::Conflicts));
+        harness.operations.action(ToolbarAction::Pop);
+        assert!(harness.conflicts.is_open());
+        harness.fake.fail("pop", GitError::GitNotFound);
+        harness.operations.action(ToolbarAction::Pop);
+        assert_eq!(last_toast(&harness).0, ToastMessage::PopFailed);
+    }
+
+    #[test]
+    fn nothing_runs_without_a_repository_or_while_running() {
+        let window = window();
+        let git = Arc::new(FixtureGit::default());
+        let repository = RepositoryController::new(parts_with_services(&window, services(git)));
+        let toasts = ToastController::new(&window);
+        let confirmations = Confirmations::new(slint::ComponentHandle::as_weak(&window));
+        let fake = FixtureOperations::new();
+        let conflicts = ConflictController::new(ConflictParts {
+            window: slint::ComponentHandle::as_weak(&window),
+            services: conflict_services(&fake),
+            repository: Rc::clone(&repository),
+            toasts: Rc::clone(&toasts),
+            confirmations: Rc::clone(&confirmations),
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+        });
+        let toolbar = Rc::new(RefCell::new(initial_toolbar()));
+        let operations = OperationController::new(OperationParts {
+            window: slint::ComponentHandle::as_weak(&window),
+            services: operation_services(&fake),
+            repository,
+            conflicts,
+            confirmations,
+            toasts,
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            toolbar: Rc::clone(&toolbar),
+        });
+        for action in [
+            ToolbarAction::Fetch,
+            ToolbarAction::CreateBranch,
+            ToolbarAction::SwitchBranch,
+        ] {
+            operations.action(action);
+        }
+        assert!(fake.calls().is_empty());
+        toolbar.borrow_mut().running = Some(ToolbarAction::Pull);
+        operations.action(ToolbarAction::Fetch);
+        assert!(fake.calls().is_empty());
+    }
+
+    #[test]
+    fn detached_head_cannot_pull_push_or_rebase() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.head = cherry_git_domain::Head::Detached("5d02e7a".into());
+        let harness = harness_with(Some(snapshot));
+        harness.operations.action(ToolbarAction::Pull);
+        harness.operations.action(ToolbarAction::Push);
+        harness.operations.action(ToolbarAction::Rebase);
+        assert!(harness.fake.calls().is_empty());
+        assert!(!harness.window.get_integrate_open());
+        assert!(!harness.window.get_confirm_open());
+    }
+}

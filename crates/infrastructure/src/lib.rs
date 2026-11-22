@@ -4,6 +4,7 @@
 //! `#[cfg(target_os = ...)]` submodules (see AGENTS.md §6).
 
 pub mod agents;
+pub mod askpass;
 pub mod avatars;
 pub mod cache;
 pub mod clipboard;
@@ -17,6 +18,7 @@ pub mod platform;
 pub mod terminal;
 
 pub use agents::CliAgentDetector;
+pub use askpass::{AskpassEnvironment, AskpassServer};
 pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use clipboard::SystemClipboard;

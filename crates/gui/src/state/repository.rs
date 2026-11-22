@@ -156,6 +156,16 @@ impl RepositoryState {
         }
     }
 
+    /// Full id of the commit in the selected history row, if a commit (not
+    /// the working tree) is selected.
+    #[must_use]
+    pub fn selected_commit(&self) -> Option<&str> {
+        match self.targets.get(self.selected_row?)? {
+            ChangeTarget::Commit(id) => Some(id),
+            ChangeTarget::WorkingTree => None,
+        }
+    }
+
     /// Abbreviated id of the commit in history row `index`, as the table
     /// shows it, or `None` for the working-tree row or a missing row.
     #[must_use]

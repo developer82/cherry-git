@@ -1,5 +1,7 @@
 //! View model for the main toolbar.
 
+use super::operations::ToolbarActionStates;
+
 /// Repository action requested from the toolbar.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ToolbarAction {
@@ -38,4 +40,8 @@ pub struct ToolbarViewModel {
     pub agent_open: bool,
     /// Whether a branch switch is running (the branch chip is disabled).
     pub switching_branch: bool,
+    /// Which repository actions can be used.
+    pub actions: ToolbarActionStates,
+    /// The action running now, shown busy; others are disabled meanwhile.
+    pub running: Option<ToolbarAction>,
 }

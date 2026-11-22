@@ -1,0 +1,67 @@
+import { LineEdit, CheckBox } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame, DialogTitle, DialogText, FieldLabel } from "../components/modal_frame.slint";
+import { StashDialogData } from "../models.slint";
+
+// Stashes the uncommitted changes with an optional message, with or
+// without untracked files.
+export component StashDialog inherits ModalFrame {
+    in property <StashDialogData> data;
+    // Reset by Rust each time the dialog opens.
+    in-out property <string> message;
+    in-out property <bool> include-untracked: true;
+
+    callback stash(message: string, include-untracked: bool);
+
+    label: @tr("Stash changes");
+    card-width: Theme.operation-dialog-width;
+    opened => { message-input.focus(); }
+    confirm => { root.stash(root.message, root.include-untracked); }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/inventory_2.svg");
+        text: @tr("Stash changes");
+    }
+
+    DialogText {
+        text: @tr("Put {n} changed file aside and restore a clean working tree." | "Put {n} changed files aside and restore a clean working tree." % root.data.changed-files);
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Message (optional)"); }
+
+        message-input := LineEdit {
+            text <=> root.message;
+            placeholder-text: @tr("What you were working on");
+            accessible-label: @tr("Stash message");
+            accepted => { root.stash(root.message, root.include-untracked); }
+        }
+    }
+
+    if root.data.untracked-files > 0: CheckBox {
+        text: @tr("Include {n} untracked file" | "Include {n} untracked files" % root.data.untracked-files);
+        checked <=> root.include-untracked;
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { root.cancel(); }
+        }
+
+        PillButton {
+            label: @tr("Stash");
+            variant: PillVariant.solid;
+            clicked => { root.stash(root.message, root.include-untracked); }
+        }
+    }
+}

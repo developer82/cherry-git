@@ -1,0 +1,627 @@
+//! Integration tests for `GitCli`'s repository-changing operations (fetch,
+//! pull, push, branches, merge, rebase, stash, conflicts) against real
+//! repositories and a local bare remote in temporary directories.
+
+use std::fs;
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
+use cherry_git_application::{
+    CancellationToken, ConflictResolution, Fetch, GitError, GitRepository, IntegrationResult, Pull,
+    PullOutcome, Push, PushOutcome, RemoteSync, RepositoryOperations,
+};
+use cherry_git_domain::{
+    BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice, InProgressOperation,
+    MergeMode, PullStrategy,
+};
+use cherry_git_infrastructure::GitCli;
+use std::sync::Arc;
+use tempfile::TempDir;
+
+/// Settings that make test repositories independent of the user's own git
+/// configuration where it matters (identity, signing, hooks, pull and
+/// conflict style).
+const LOCAL_CONFIG: &[(&str, &str)] = &[
+    ("user.name", "Ann Lee"),
+    ("user.email", "ann@example.com"),
+    ("commit.gpgsign", "false"),
+    ("tag.gpgsign", "false"),
+    ("core.hooksPath", "no-hooks"),
+    ("merge.conflictStyle", "merge"),
+    ("pull.rebase", "false"),
+    ("rebase.autoStash", "false"),
+    ("merge.autoStash", "false"),
+    ("core.autocrlf", "false"),
+];
+
+/// Runs git in `dir` without user/system config; returns trimmed output.
+fn git(dir: &Path, args: &[&str]) -> String {
+    let output = Command::new("git")
+        .arg("-C")
+        .arg(dir)
+        .args(args)
+        .env("GIT_CONFIG_GLOBAL", null_device())
+        .env("GIT_CONFIG_NOSYSTEM", "1")
+        .env("GIT_AUTHOR_NAME", "Ann Lee")
+        .env("GIT_AUTHOR_EMAIL", "ann@example.com")
+        .env("GIT_COMMITTER_NAME", "Ann Lee")
+        .env("GIT_COMMITTER_EMAIL", "ann@example.com")
+        .output()
+        .expect("git runs");
+    assert!(
+        output.status.success(),
+        "git {args:?} failed: {}",
+        String::from_utf8_lossy(&output.stderr)
+    );
+    String::from_utf8(output.stdout).unwrap().trim().to_owned()
+}
+
+fn null_device() -> &'static str {
+    if cfg!(windows) { "NUL" } else { "/dev/null" }
+}
+
+fn write(dir: &Path, name: &str, content: &str) {
+    fs::write(dir.join(name), content).unwrap();
+}
+
+fn read(dir: &Path, name: &str) -> String {
+    fs::read_to_string(dir.join(name)).unwrap()
+}
+
+fn commit(dir: &Path, name: &str, content: &str, message: &str) {
+    write(dir, name, content);
+    git(dir, &["add", "-A"]);
+    git(dir, &["commit", "-q", "-m", message]);
+}
+
+fn head(dir: &Path) -> String {
+    git(dir, &["rev-parse", "HEAD"])
+}
+
+fn configure(dir: &Path) {
+    for (key, value) in LOCAL_CONFIG {
+        git(dir, &["config", key, value]);
+    }
+}
+
+/// A bare remote and two clones of it (`a`, the one under test, and `b`,
+/// another user), on `main` with one commit adding `a.txt`.
+struct Remote {
+    _dir: TempDir,
+    bare: PathBuf,
+    a: PathBuf,
+    b: PathBuf,
+}
+
+fn remote() -> Remote {
+    let dir = TempDir::new().unwrap();
+    let base = fs::canonicalize(dir.path()).unwrap();
+    let bare = base.join("remote.git");
+    let seed = base.join("seed");
+    fs::create_dir_all(&seed).unwrap();
+    git(&base, &["init", "-q", "--bare", "-b", "main", "remote.git"]);
+    git(&seed, &["init", "-q", "-b", "main"]);
+    configure(&seed);
+    commit(&seed, "a.txt", "one\ntwo\nthree\n", "first");
+    git(&seed, &["remote", "add", "origin", bare.to_str().unwrap()]);
+    git(&seed, &["push", "-q", "-u", "origin", "main"]);
+    let clone = |name: &str| {
+        git(&base, &["clone", "-q", bare.to_str().unwrap(), name]);
+        let path = base.join(name);
+        configure(&path);
+        path
+    };
+    let a = clone("a");
+    let b = clone("b");
+    Remote {
+        _dir: dir,
+        bare,
+        a,
+        b,
+    }
+}
+
+/// A repository without remote on `main` (`a.txt`) with branch `feature`
+/// changing `a.txt` differently from a later `main` commit.
+fn diverged() -> (TempDir, PathBuf) {
+    let dir = TempDir::new().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    git(&root, &["init", "-q", "-b", "main"]);
+    configure(&root);
+    commit(&root, "a.txt", "one\ntwo\nthree\n", "first");
+    git(&root, &["switch", "-q", "-c", "feature"]);
+    commit(&root, "a.txt", "one\nFEATURE\nthree\n", "feature change");
+    git(&root, &["switch", "-q", "main"]);
+    commit(&root, "a.txt", "one\nMAIN\nthree\n", "main change");
+    (dir, root)
+}
+
+fn token() -> CancellationToken {
+    CancellationToken::new()
+}
+
+fn cli() -> Arc<GitCli> {
+    Arc::new(GitCli::new())
+}
+
+// ── fetch, pull, push ──
+
+#[test]
+fn fetch_brings_new_branches_and_prunes_deleted_ones() {
+    let remote = remote();
+    git(
+        &remote.b,
+        &["push", "-q", "origin", "main:refs/heads/topic"],
+    );
+    Fetch::new(cli()).execute(&remote.a, &token()).unwrap();
+    assert!(git(&remote.a, &["branch", "-r"]).contains("origin/topic"));
+    git(&remote.b, &["push", "-q", "origin", "--delete", "topic"]);
+    Fetch::new(cli()).execute(&remote.a, &token()).unwrap();
+    assert!(!git(&remote.a, &["branch", "-r"]).contains("origin/topic"));
+}
+
+#[test]
+fn fetch_from_a_missing_remote_fails() {
+    let remote = remote();
+    fs::remove_dir_all(&remote.bare).unwrap();
+    let error = cli().fetch_all(&remote.a, &token()).unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }), "{error:?}");
+}
+
+#[test]
+fn pull_fast_forwards_then_is_up_to_date() {
+    let remote = remote();
+    commit(&remote.b, "b.txt", "b\n", "from b");
+    git(&remote.b, &["push", "-q"]);
+    let pull = Pull::new(cli());
+    let strategy = Some(PullStrategy::FastForwardOnly);
+    assert_eq!(
+        pull.execute(&remote.a, strategy, false, &token()).unwrap(),
+        PullOutcome::Updated
+    );
+    assert_eq!(head(&remote.a), head(&remote.b));
+    assert_eq!(
+        pull.execute(&remote.a, strategy, false, &token()).unwrap(),
+        PullOutcome::UpToDate
+    );
+}
+
+#[test]
+fn diverged_pull_is_reported_then_merges_on_request() {
+    let remote = remote();
+    commit(&remote.b, "b.txt", "b\n", "from b");
+    git(&remote.b, &["push", "-q"]);
+    commit(&remote.a, "c.txt", "c\n", "from a");
+    let pull = Pull::new(cli());
+    let outcome = pull
+        .execute(
+            &remote.a,
+            Some(PullStrategy::FastForwardOnly),
+            false,
+            &token(),
+        )
+        .unwrap();
+    assert_eq!(outcome, PullOutcome::Diverged);
+    let outcome = pull
+        .execute(&remote.a, Some(PullStrategy::Merge), false, &token())
+        .unwrap();
+    assert_eq!(outcome, PullOutcome::Updated);
+    assert_eq!(git(&remote.a, &["rev-list", "--count", "HEAD^@"]), "3");
+}
+
+#[test]
+fn pull_with_rebase_keeps_history_linear() {
+    let remote = remote();
+    commit(&remote.b, "b.txt", "b\n", "from b");
+    git(&remote.b, &["push", "-q"]);
+    commit(&remote.a, "c.txt", "c\n", "from a");
+    let outcome = Pull::new(cli())
+        .execute(&remote.a, Some(PullStrategy::Rebase), false, &token())
+        .unwrap();
+    assert_eq!(outcome, PullOutcome::Updated);
+    assert_eq!(
+        git(&remote.a, &["rev-list", "--merges", "--count", "HEAD"]),
+        "0"
+    );
+    assert_eq!(git(&remote.a, &["rev-parse", "HEAD~1"]), head(&remote.b));
+}
+
+#[test]
+fn conflicting_pull_stops_in_a_merge_that_can_be_aborted() {
+    let remote = remote();
+    commit(&remote.b, "a.txt", "one\nB\nthree\n", "b edit");
+    git(&remote.b, &["push", "-q"]);
+    commit(&remote.a, "a.txt", "one\nA\nthree\n", "a edit");
+    let before = head(&remote.a);
+    let git_cli = cli();
+    let outcome = Pull::new(git_cli.clone())
+        .execute(&remote.a, Some(PullStrategy::Merge), false, &token())
+        .unwrap();
+    assert_eq!(outcome, PullOutcome::Conflicts);
+    assert_eq!(
+        git_cli.in_progress(&remote.a).unwrap(),
+        Some(InProgressOperation::Merge)
+    );
+    let snapshot = git_cli.snapshot(&remote.a, 10).unwrap();
+    assert_eq!(snapshot.operation, Some(InProgressOperation::Merge));
+    assert_eq!(snapshot.working_tree.conflicted, 1);
+    assert_eq!(snapshot.remotes, ["origin"]);
+    git_cli
+        .abort_operation(&remote.a, &InProgressOperation::Merge)
+        .unwrap();
+    assert_eq!(head(&remote.a), before);
+    assert_eq!(git_cli.in_progress(&remote.a).unwrap(), None);
+}
+
+#[test]
+fn pull_config_reads_local_settings() {
+    let remote = remote();
+    let config = cli().pull_config(&remote.a).unwrap();
+    assert_eq!(config.rebase.as_deref(), Some("false"));
+    git(&remote.a, &["config", "pull.ff", "only"]);
+    assert_eq!(
+        cli()
+            .pull_config(&remote.a)
+            .unwrap()
+            .fast_forward
+            .as_deref(),
+        Some("only")
+    );
+}
+
+#[test]
+fn first_push_sets_the_upstream() {
+    let remote = remote();
+    git(&remote.a, &["switch", "-q", "-c", "feature"]);
+    commit(&remote.a, "f.txt", "f\n", "feature");
+    let outcome = Push::new(cli())
+        .execute(&remote.a, "feature", false, &token())
+        .unwrap();
+    let PushOutcome::Pushed(destination) = outcome else {
+        panic!("not pushed: {outcome:?}");
+    };
+    assert!(destination.set_upstream);
+    assert_eq!(destination.remote, "origin");
+    assert_eq!(
+        git(&remote.a, &["config", "branch.feature.merge"]),
+        "refs/heads/feature"
+    );
+    assert_eq!(
+        git(&remote.bare, &["rev-parse", "refs/heads/feature"]),
+        head(&remote.a)
+    );
+}
+
+#[test]
+fn push_to_the_upstream_does_not_set_it_again() {
+    let remote = remote();
+    commit(&remote.a, "c.txt", "c\n", "more");
+    let outcome = Push::new(cli())
+        .execute(&remote.a, "main", false, &token())
+        .unwrap();
+    assert!(matches!(outcome, PushOutcome::Pushed(destination) if !destination.set_upstream));
+    assert_eq!(git(&remote.bare, &["rev-parse", "main"]), head(&remote.a));
+}
+
+#[test]
+fn push_behind_the_remote_is_rejected_and_force_needs_integration() {
+    let remote = remote();
+    commit(&remote.b, "b.txt", "b\n", "from b");
+    git(&remote.b, &["push", "-q"]);
+    commit(&remote.a, "c.txt", "c\n", "from a");
+    let push = Push::new(cli());
+    assert_eq!(
+        push.execute(&remote.a, "main", false, &token()).unwrap(),
+        PushOutcome::Rejected
+    );
+    // Not fetched: the lease is stale, so a force push is refused too.
+    assert_eq!(
+        push.execute(&remote.a, "main", true, &token()).unwrap(),
+        PushOutcome::Rejected
+    );
+    assert_eq!(git(&remote.bare, &["rev-parse", "main"]), head(&remote.b));
+}
+
+#[test]
+fn force_push_replaces_rewritten_history() {
+    let remote = remote();
+    commit(&remote.a, "c.txt", "c\n", "from a");
+    git(&remote.a, &["push", "-q"]);
+    git(&remote.a, &["commit", "-q", "--amend", "-m", "reworded"]);
+    let push = Push::new(cli());
+    assert_eq!(
+        push.execute(&remote.a, "main", false, &token()).unwrap(),
+        PushOutcome::Rejected
+    );
+    assert!(matches!(
+        push.execute(&remote.a, "main", true, &token()).unwrap(),
+        PushOutcome::Pushed(_)
+    ));
+    assert_eq!(git(&remote.bare, &["rev-parse", "main"]), head(&remote.a));
+}
+
+// ── branches, merge, rebase ──
+
+#[test]
+fn creates_branches_with_and_without_switching() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let name = BranchName::parse("from-feature").unwrap();
+    git_cli
+        .create_branch(&root, &name, "feature", false)
+        .unwrap();
+    assert_eq!(
+        git_cli.current_branch(&root).unwrap().as_deref(),
+        Some("main")
+    );
+    assert_eq!(
+        git(&root, &["rev-parse", "from-feature"]),
+        git(&root, &["rev-parse", "feature"])
+    );
+    let name = BranchName::parse("work").unwrap();
+    git_cli.create_branch(&root, &name, "HEAD~1", true).unwrap();
+    assert_eq!(
+        git_cli.current_branch(&root).unwrap().as_deref(),
+        Some("work")
+    );
+    let error = git_cli
+        .create_branch(&root, &name, "main", false)
+        .unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }));
+}
+
+#[test]
+fn fast_forward_and_no_fast_forward_merges() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    git(&root, &["switch", "-q", "-c", "ahead"]);
+    commit(&root, "x.txt", "x\n", "ahead");
+    git(&root, &["switch", "-q", "main"]);
+    let merge = |branch: &str, mode| git_cli.merge(&root, branch, mode, false);
+    assert_eq!(
+        merge("ahead", MergeMode::FastForwardOnly).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert_eq!(head(&root), git(&root, &["rev-parse", "ahead"]));
+    assert_eq!(
+        merge("ahead", MergeMode::FastForwardIfPossible).unwrap(),
+        IntegrationResult::UpToDate
+    );
+    // `feature` diverged: fast-forward only is refused.
+    assert!(merge("feature", MergeMode::FastForwardOnly).is_err());
+    git(&root, &["switch", "-q", "-c", "side", "HEAD~1"]);
+    commit(&root, "y.txt", "y\n", "side");
+    git(&root, &["switch", "-q", "main"]);
+    assert_eq!(
+        merge("side", MergeMode::NoFastForward).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert_eq!(
+        git(&root, &["rev-list", "--count", "--merges", "-1", "HEAD"]),
+        "1"
+    );
+}
+
+#[test]
+fn squash_merge_stages_without_committing() {
+    let (_dir, root) = diverged();
+    git(&root, &["switch", "-q", "-c", "side", "HEAD~1"]);
+    commit(&root, "y.txt", "y\n", "side");
+    git(&root, &["switch", "-q", "main"]);
+    let before = head(&root);
+    let result = cli()
+        .merge(&root, "side", MergeMode::Squash, false)
+        .unwrap();
+    assert_eq!(result, IntegrationResult::Completed);
+    assert_eq!(head(&root), before);
+    assert_eq!(git(&root, &["diff", "--cached", "--name-only"]), "y.txt");
+}
+
+#[test]
+fn merge_with_autostash_keeps_uncommitted_changes() {
+    let (_dir, root) = diverged();
+    git(&root, &["switch", "-q", "-c", "side", "HEAD~1"]);
+    commit(&root, "y.txt", "y\n", "side");
+    git(&root, &["switch", "-q", "main"]);
+    write(&root, "a.txt", "one\nMAIN\nthree\nlocal\n");
+    let result = cli()
+        .merge(&root, "side", MergeMode::NoFastForward, true)
+        .unwrap();
+    assert_eq!(result, IntegrationResult::Completed);
+    assert!(read(&root, "a.txt").ends_with("local\n"));
+}
+
+#[test]
+fn merge_conflict_is_resolved_with_hunks_and_committed() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let result = git_cli
+        .merge(&root, "feature", MergeMode::default(), false)
+        .unwrap();
+    assert_eq!(result, IntegrationResult::Conflicts);
+    let files = git_cli.conflicted_files(&root).unwrap();
+    assert_eq!(files.len(), 1);
+    assert_eq!(files[0].path, "a.txt");
+    assert_eq!(files[0].kind, ConflictKind::Content);
+    let text = git_cli.read_conflict(&root, "a.txt").unwrap();
+    let document = ConflictDocument::parse(&text).unwrap();
+    let resolved = document.render(&[HunkChoice::OursThenTheirs]).unwrap();
+    assert_eq!(resolved, "one\nMAIN\nFEATURE\nthree\n");
+    git_cli
+        .resolve_with_text(&root, "a.txt", &resolved)
+        .unwrap();
+    assert!(git_cli.conflicted_files(&root).unwrap().is_empty());
+    let result = git_cli
+        .continue_operation(&root, &InProgressOperation::Merge)
+        .unwrap();
+    assert_eq!(result, IntegrationResult::Completed);
+    assert_eq!(
+        git(&root, &["rev-list", "--count", "--merges", "-1", "HEAD"]),
+        "1"
+    );
+    assert_eq!(git_cli.in_progress(&root).unwrap(), None);
+}
+
+#[test]
+fn rebase_conflict_continues_with_a_chosen_side() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    git(&root, &["switch", "-q", "feature"]);
+    let result = git_cli.rebase(&root, "main", false).unwrap();
+    assert_eq!(result, IntegrationResult::Conflicts);
+    let operation = git_cli.in_progress(&root).unwrap().unwrap();
+    assert_eq!(operation, InProgressOperation::Rebase { step: 1, total: 1 });
+    // During a rebase, "theirs" is the commit being applied.
+    git_cli
+        .resolve_with_side(&root, "a.txt", ConflictSide::Theirs)
+        .unwrap();
+    assert_eq!(read(&root, "a.txt"), "one\nFEATURE\nthree\n");
+    let result = git_cli.continue_operation(&root, &operation).unwrap();
+    assert_eq!(result, IntegrationResult::Completed);
+    assert_eq!(
+        git(&root, &["rev-parse", "HEAD~1"]),
+        git(&root, &["rev-parse", "main"])
+    );
+    assert_eq!(git_cli.in_progress(&root).unwrap(), None);
+}
+
+#[test]
+fn rebase_continue_skips_a_commit_the_resolution_emptied() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    git(&root, &["switch", "-q", "feature"]);
+    git_cli.rebase(&root, "main", false).unwrap();
+    git_cli
+        .resolve_with_side(&root, "a.txt", ConflictSide::Ours)
+        .unwrap();
+    let operation = git_cli.in_progress(&root).unwrap().unwrap();
+    let result = git_cli.continue_operation(&root, &operation).unwrap();
+    assert_eq!(result, IntegrationResult::Completed);
+    assert_eq!(head(&root), git(&root, &["rev-parse", "main"]));
+}
+
+#[test]
+fn rebase_can_be_aborted_and_up_to_date_rebase_changes_nothing() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    git(&root, &["switch", "-q", "feature"]);
+    let before = head(&root);
+    git_cli.rebase(&root, "main", false).unwrap();
+    let operation = git_cli.in_progress(&root).unwrap().unwrap();
+    git_cli.abort_operation(&root, &operation).unwrap();
+    assert_eq!(head(&root), before);
+    assert_eq!(
+        git_cli.rebase(&root, "feature~1", false).unwrap(),
+        IntegrationResult::UpToDate
+    );
+}
+
+#[test]
+fn modify_delete_conflict_is_resolved_by_deleting() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    git(&root, &["switch", "-q", "-c", "remover", "HEAD~1"]);
+    git(&root, &["rm", "-q", "a.txt"]);
+    git(&root, &["commit", "-q", "-m", "remove a"]);
+    git(&root, &["switch", "-q", "main"]);
+    let result = git_cli
+        .merge(&root, "remover", MergeMode::default(), false)
+        .unwrap();
+    assert_eq!(result, IntegrationResult::Conflicts);
+    let files = git_cli.conflicted_files(&root).unwrap();
+    assert_eq!(files[0].kind, ConflictKind::DeletedByThem);
+    git_cli
+        .resolve_with_side(&root, "a.txt", ConflictSide::Theirs)
+        .unwrap();
+    assert!(!root.join("a.txt").exists());
+    assert!(git_cli.conflicted_files(&root).unwrap().is_empty());
+}
+
+#[test]
+fn binary_conflicts_are_whole_file_conflicts() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    git(&root, &["switch", "-q", "-c", "bin1", "HEAD~1"]);
+    commit(&root, "b.bin", "x\0one", "bin one");
+    git(&root, &["switch", "-q", "main"]);
+    commit(&root, "b.bin", "x\0two", "bin two");
+    git_cli
+        .merge(&root, "bin1", MergeMode::default(), false)
+        .unwrap();
+    let files = git_cli.conflicted_files(&root).unwrap();
+    let binary = files.iter().find(|file| file.path == "b.bin").unwrap();
+    assert_eq!(binary.kind, ConflictKind::Binary);
+    git_cli
+        .resolve_with_side(&root, "b.bin", ConflictSide::Ours)
+        .unwrap();
+    assert_eq!(fs::read(root.join("b.bin")).unwrap(), b"x\0two");
+}
+
+// ── stash ──
+
+#[test]
+fn stash_with_untracked_files_and_pop() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    write(&root, "a.txt", "changed\n");
+    write(&root, "new.txt", "new\n");
+    git_cli.stash_push(&root, Some("wip"), true).unwrap();
+    assert_eq!(git(&root, &["status", "--porcelain"]), "");
+    assert!(git(&root, &["stash", "list"]).contains("wip"));
+    assert_eq!(
+        git_cli.stash_pop(&root).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert_eq!(read(&root, "new.txt"), "new\n");
+    assert_eq!(git(&root, &["stash", "list"]), "");
+}
+
+#[test]
+fn stash_without_untracked_leaves_them() {
+    let (_dir, root) = diverged();
+    write(&root, "a.txt", "changed\n");
+    write(&root, "new.txt", "new\n");
+    cli().stash_push(&root, None, false).unwrap();
+    assert_eq!(git(&root, &["status", "--porcelain"]), "?? new.txt");
+}
+
+#[test]
+fn conflicting_pop_keeps_the_stash_and_can_be_finished_or_aborted() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    write(&root, "a.txt", "one\nSTASHED\nthree\n");
+    git_cli.stash_push(&root, None, true).unwrap();
+    commit(&root, "a.txt", "one\nCOMMITTED\nthree\n", "conflicting");
+    assert_eq!(
+        git_cli.stash_pop(&root).unwrap(),
+        IntegrationResult::Conflicts
+    );
+    assert_eq!(
+        git_cli.in_progress(&root).unwrap(),
+        Some(InProgressOperation::StashApply)
+    );
+    git_cli
+        .abort_operation(&root, &InProgressOperation::StashApply)
+        .unwrap();
+    assert_eq!(read(&root, "a.txt"), "one\nCOMMITTED\nthree\n");
+    assert_eq!(git(&root, &["stash", "list"]).lines().count(), 1);
+    // Pop again, resolve, finish: unstage and drop.
+    assert_eq!(
+        git_cli.stash_pop(&root).unwrap(),
+        IntegrationResult::Conflicts
+    );
+    git_cli
+        .resolve_with_side(&root, "a.txt", ConflictSide::Theirs)
+        .unwrap();
+    git_cli.unstage_all(&root).unwrap();
+    git_cli.stash_drop(&root).unwrap();
+    assert_eq!(read(&root, "a.txt"), "one\nSTASHED\nthree\n");
+    assert_eq!(git(&root, &["stash", "list"]), "");
+    assert_eq!(git(&root, &["status", "--porcelain"]), "M a.txt");
+}
+
+#[test]
+fn pop_without_stash_fails() {
+    let (_dir, root) = diverged();
+    assert!(cli().stash_pop(&root).is_err());
+}

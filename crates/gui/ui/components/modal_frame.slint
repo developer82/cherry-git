@@ -1,0 +1,187 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
+
+// Shared shell of a small modal dialog: dims what is behind it, centers a
+// card, presents and dismisses it with a fade and scale, and cancels on
+// Escape or a click on the dimmed area. The dialog's content goes inside.
+//
+// The frame is visible only while the dialog is presented or still fading
+// out; hidden, its content leaves the accessibility tree and gets no input.
+// (Slint does not allow `@children` inside a conditional element.)
+export component ModalFrame {
+    in property <bool> open;
+    // Card width before shrinking to fit narrow windows.
+    in property <length> card-width: Theme.switch-dialog-width;
+    // Accessible name of the card.
+    in property <string> label;
+
+    // Escape, or a click outside the card.
+    callback cancel();
+    // Enter pressed while no control handled it.
+    callback confirm();
+    // The dialog was just presented (keyboard focus is on the frame); a
+    // dialog with a text field focuses it here.
+    callback opened();
+
+    // Presentation progress: 0 = dismissed, 1 = fully presented.
+    private property <float> appear: root.open ? 1 : 0;
+    animate appear {
+        duration: root.open ? Theme.dialog-present-duration : Theme.dialog-dismiss-duration;
+        easing: root.open ? cubic-bezier(0.2, 0.9, 0.25, 1) : ease-out;
+    }
+
+    changed open => {
+        if self.open {
+            keys.focus();
+            root.opened();
+        } else {
+            keys.clear-focus();
+        }
+    }
+
+    Rectangle {
+        visible: root.appear > 0 || root.open;
+
+        Rectangle {
+            background: Theme.scrim;
+            opacity: root.appear;
+        }
+
+        keys := FocusScope {
+            focus-on-click: false;
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    root.cancel();
+                    return accept;
+                }
+                if event.text == Key.Return {
+                    root.confirm();
+                    return accept;
+                }
+                reject
+            }
+
+            TouchArea {
+                clicked => { root.cancel(); }
+            }
+
+            Rectangle {
+                width: min(root.card-width, root.width - 2 * Theme.spacing-large);
+                height: min(content.preferred-height, root.height - 2 * Theme.spacing-large);
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                background: Theme.raise;
+                border-radius: Theme.radius-window;
+                border-width: 1px;
+                border-color: Theme.line;
+                drop-shadow-blur: 24px;
+                drop-shadow-offset-y: 8px;
+                drop-shadow-color: Theme.shadow;
+                opacity: root.appear;
+                transform-scale: root.open
+                    ? Theme.dialog-present-scale - (Theme.dialog-present-scale - 1) * root.appear
+                    : 1;
+                clip: true;
+
+                accessible-role: groupbox;
+                accessible-label: root.label;
+
+                // Swallows clicks so only the dimmed area cancels.
+                TouchArea { }
+
+                content := VerticalLayout {
+                    padding: Theme.spacing-large - 4px;
+                    spacing: Theme.spacing-medium;
+
+                    @children
+                }
+            }
+        }
+    }
+}
+
+// Title row of a dialog: an icon and the heading.
+export component DialogTitle inherits DirectionalRow {
+    in property <image> icon;
+    in property <color> icon-color: Theme.fg2;
+    in property <string> text;
+
+    spacing: Theme.spacing-small + 2px;
+
+    Image {
+        cross-axis-self-alignment: center;
+        min-width: 20px;
+        max-width: 20px;
+        min-height: 20px;
+        max-height: 20px;
+        source: root.icon;
+        colorize: root.icon-color;
+        accessible-role: none;
+    }
+
+    Text {
+        horizontal-stretch: 1;
+        text: root.text;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-heading;
+        font-weight: 600;
+        color: Theme.fg;
+        vertical-alignment: center;
+        accessible-role: AccessibleRole.text;
+    }
+}
+
+// Explanatory text in a dialog.
+export component DialogText inherits Text {
+    horizontal-alignment: Locale.text-start;
+    font-size: Theme.font-size-control;
+    color: Theme.fg2;
+    wrap: word-wrap;
+}
+
+// Small caption above a dialog field.
+export component FieldLabel inherits Text {
+    horizontal-alignment: Locale.text-start;
+    font-size: Theme.font-size-caption;
+    font-weight: 600;
+    color: Theme.fg3;
+}
+
+// Warning line (icon and text) in a dialog.
+export component DialogWarning inherits Rectangle {
+    in property <string> text;
+
+    background: Theme.inset;
+    border-radius: Theme.radius-medium;
+    border-width: 1px;
+    border-color: Theme.line;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    DirectionalRow {
+        padding: Theme.spacing-small + 2px;
+        spacing: Theme.spacing-small;
+
+        Image {
+            cross-axis-self-alignment: start;
+            min-width: 16px;
+            max-width: 16px;
+            min-height: 16px;
+            max-height: 16px;
+            source: @image-url("../resources/icons/warning.svg");
+            colorize: Theme.amber;
+            accessible-role: none;
+        }
+
+        Text {
+            horizontal-stretch: 1;
+            text: root.text;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.fg2;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+    }
+}

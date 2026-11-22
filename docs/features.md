@@ -43,21 +43,62 @@ other Mac apps.
 
 ### Toolbar
 
-The 50px bar under the title bar holds repository actions. Apart from the
-branch selector, the actions are **not implemented yet**: clicking them only
-writes a log entry. Without an
-open repository the branch selector and the repository actions are disabled
-(dimmed, and reported as unavailable to screen readers).
+The 50px bar under the title bar holds repository actions. Without an open
+repository the branch selector and the repository actions are disabled
+(dimmed, and reported as unavailable to screen readers). Each action is also
+disabled while it cannot do anything (see below), while another operation
+or a branch switch runs, and while a merge, rebase, or stash apply is
+unfinished (only Fetch stays available then; see
+[Unfinished operations](#unfinished-operations-and-conflicts)).
+
+Operations run one at a time in the background; the history and commit
+details stay usable meanwhile. The running action's icon turns into a
+spinning sync icon. Every operation reports its result in a
+[toast](#notifications-toasts) and the repository is reloaded afterwards.
 
 - **Branch selector** — shows the checked-out branch of the open repository
   (the abbreviated commit id when `HEAD` is detached). Click it to open the
   [branch menu](#branch-menu). While a switch runs it reads "Switching…" and
   is disabled.
-- **Fetch**, **Pull**, **Push** — Push shows a badge with the number of
-  commits the checked-out branch is ahead of its upstream; the badge is
-  hidden when there is nothing to push or no upstream.
-- **Branch** (create), **Merge**, **Rebase**.
-- **Stash**, **Pop**.
+- **Fetch** — fetches every remote (`git fetch --all --prune --tags`):
+  remote branches deleted on the server disappear, and new tags arrive.
+  Needs a remote. A toast shows progress with **Cancel**, which stops git.
+- **Pull** — brings the upstream's new commits into the checked-out branch.
+  Needs a branch with an upstream. Your `pull.rebase` / `pull.ff` git
+  settings decide how; when you set neither, Cherry Git only fast-forwards,
+  and if both sides have new commits a toast offers **Merge** or **Rebase**.
+  With uncommitted changes a dialog first asks to stash them during the pull
+  (they are restored afterwards). Progress toast with Cancel.
+- **Push** — pushes the checked-out branch. Shows a badge with the number of
+  commits ahead of the upstream (hidden when there is nothing to push or no
+  upstream). Without an upstream, the branch is pushed under the same name
+  to the push remote (`branch.<name>.pushRemote`, then `remote.pushDefault`,
+  then the branch's remote, then `origin`, then the only remote) and becomes
+  the upstream. If the remote has commits you don't have, a toast offers
+  **Pull** or **Force push…**; force pushing asks for confirmation and uses
+  `--force-with-lease --force-if-includes`, so it stops instead of
+  overwriting commits you have not fetched and integrated. Progress toast
+  with Cancel.
+- **Branch** — opens the New branch dialog: a name (checked while you type:
+  git's naming rules, and no existing local branch of that name), a starting
+  point (the checked-out commit by default, any local or remote branch, or
+  the commit selected in the history), and **Switch to the new branch** (on
+  by default).
+- **Merge** — opens a dialog to pick the branch to merge into the checked-out
+  one and how: fast-forward if possible (default), always create a merge
+  commit, fast-forward only, or squash (stages the changes without
+  committing, so you can commit them as one).
+- **Rebase** — opens a dialog to pick the branch to rebase the checked-out
+  branch onto, with **Stash my changes and restore them afterwards**.
+  With uncommitted changes, both Merge and Rebase warn and only continue once
+  you agree to stash them around the operation (git `--autostash`).
+- **Stash** — opens a dialog with an optional message and **Include N
+  untracked files** (on by default; shown when there are untracked files).
+  Needs uncommitted changes.
+- **Pop** — applies and removes the latest stash. Needs a stash. If applying
+  conflicts, git keeps the stash and the conflict resolver opens; once all
+  files are resolved Cherry Git finishes the pop (the changes stay
+  unstaged, as after a clean pop, and the stash is removed).
 - **Filter field** — "Filter commits, authors, SHAs". You can type in it, but
   it does not filter anything yet. The shortcut hint shows ⌘K on macOS and
   Ctrl+K elsewhere; the shortcut itself is not wired yet.
@@ -103,12 +144,76 @@ Picking a branch switches to it:
   - **Stash & switch** — stash all changes, including untracked files (as
     "Before switching to <branch>"), then switch. The stash is not applied
     again automatically; use the stash list.
-  Escape or a click outside the dialog cancels.
+  Escape or a click outside the dialog cancels; Enter picks Stash & switch.
+  The operation dialogs ([toolbar](#toolbar)) work the same way: Escape or a
+  click outside cancels, Enter confirms.
 
 The result is shown as a [toast](#notifications-toasts), and the repository
 is reloaded so the sidebar, history, toolbar, and status bar show the new
 branch. The history scrolls to the selected row (the new branch's commit, or
 the uncommitted changes) when it is out of view.
+
+### Credentials
+
+When git or ssh needs something to reach a remote, Cherry Git asks in a
+dialog instead of a terminal: a user name, a password or access token
+(hidden while typed), the passphrase of an SSH key, or whether to trust an
+SSH host seen for the first time (with the fingerprint ssh shows). The
+prompt text from git or ssh is shown as is. Cancel (or no answer within 5
+minutes) makes git report a failed sign-in, shown as a toast with Retry.
+
+Your credential helper (macOS Keychain, Git Credential Manager, libsecret)
+and ssh-agent are used first, so most remotes never ask; credentials
+entered in the dialog are offered to the credential helper as git normally
+does. Cherry Git never stores or logs them.
+
+How it works: network git commands run with Cherry Git itself as
+`GIT_ASKPASS` / `SSH_ASKPASS`; that helper forwards the question to the
+running app over a local connection protected by a random secret.
+
+### Unfinished operations and conflicts
+
+While a merge, rebase, cherry-pick, revert, or stash apply is unfinished —
+usually because files conflict — a banner slides open under the toolbar:
+"Merge in progress" (or "Rebase in progress (commit 2 of 5)" …), how many
+files still conflict, and the ways forward:
+
+- **Resolve conflicts** opens the conflict resolver.
+- **Continue** (once no file conflicts) finishes the operation: commits the
+  merge or applies the rebase's next commit (which may conflict again; the
+  resolver then reopens). A rebase commit whose changes the resolution
+  dropped entirely is skipped.
+- **Abort** asks for confirmation, then returns the repository to where it
+  was before (resolutions are lost).
+
+The banner also appears for operations started outside Cherry Git (for
+example in the terminal) and closes when they end.
+
+#### Conflict resolver
+
+The resolver takes the place of the history. The conflicted files are listed
+at the reading start, each marked resolved or conflicted (icon and text) with
+how it conflicts. The selected file shows:
+
+- **Content conflicts**: one card per conflict with the **Current** side (the
+  checked-out branch; during a rebase, the branch rebased onto) and the
+  **Incoming** side next to each other, and buttons to keep Current,
+  Incoming, or both in either order. **All current** / **All incoming**
+  choose for every conflict. Below, the **Result** editor shows the file
+  with the choices applied (undecided conflicts keep their markers). You can
+  edit the result by hand; the conflict buttons are then locked until
+  **Reset to choices**. A warning shows while the result still contains
+  conflict markers. **Mark resolved** saves the result and stages the file
+  (`git add`).
+- **Deleted on one side, changed on the other**: keep the changed version or
+  delete the file.
+- **Binary files, files over 2 MB, or not UTF-8 text**: keep the current or
+  the incoming version.
+
+After a file is resolved the next conflicted one opens. **Continue** and
+**Abort** work as in the banner; **Back to history** hides the resolver
+(the operation stays unfinished). Code and paths stay left to right in
+right-to-left languages.
 
 ### Notifications (toasts)
 
@@ -123,7 +228,10 @@ alone.
   hovering over one keeps it open.
 - Toasts **with buttons** stay until you pick one. When switching fails,
   the toast offers **Retry** (checks your changes again and retries) and
-  **Dismiss**.
+  **Dismiss**. Failed fetches, pulls, and pushes offer Retry too; a diverged
+  pull offers Merge / Rebase; a rejected push offers Pull / Force push.
+- Fetch, Pull, and Push show a progress toast with **Cancel** while they
+  run; it closes when they finish.
 - At most four toasts show at once; older ones without buttons make room.
 
 ### Status bar

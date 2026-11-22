@@ -4,6 +4,8 @@
 use std::path::PathBuf;
 use std::time::SystemTime;
 
+use crate::value_objects::operations::InProgressOperation;
+
 /// What `HEAD` points at.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum Head {
@@ -130,6 +132,10 @@ pub struct WorkingTreeStatus {
     pub changed: u32,
     /// Files with staged changes.
     pub staged: u32,
+    /// Untracked files (included in `changed`).
+    pub untracked: u32,
+    /// Files with unresolved conflicts (included in `changed`).
+    pub conflicted: u32,
 }
 
 impl WorkingTreeStatus {
@@ -172,6 +178,10 @@ pub struct RepositorySnapshot {
     pub last_fetch: Option<SystemTime>,
     /// URL of the main remote (`origin`, or the first remote), if any.
     pub remote_url: Option<String>,
+    /// Names of the configured remotes.
+    pub remotes: Vec<String>,
+    /// A merge, rebase, or stash apply left unfinished, if any.
+    pub operation: Option<InProgressOperation>,
 }
 
 #[cfg(test)]
@@ -191,7 +201,7 @@ mod tests {
         assert!(
             !WorkingTreeStatus {
                 changed: 1,
-                staged: 0
+                ..WorkingTreeStatus::default()
             }
             .is_clean()
         );

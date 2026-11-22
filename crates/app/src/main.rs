@@ -6,10 +6,19 @@
 use std::process::ExitCode;
 
 use cherry_git::{bootstrap, lifecycle};
+use cherry_git_infrastructure::askpass;
 
 fn main() -> ExitCode {
+    // Started by git or ssh to ask for credentials: forward the prompt to
+    // the running app and exit, before any logging or UI.
+    if askpass::is_askpass_invocation() {
+        let prompt = std::env::args().nth(1).unwrap_or_default();
+        return askpass::client::run(&prompt);
+    }
     bootstrap::init_logging();
-    let services = bootstrap::build_services();
+    let mut services = bootstrap::build_services();
+    // Kept alive until the window closes.
+    let askpass_server = services.askpass.take();
     // A tiny synchronous read: the saved theme must apply before the first
     // frame to avoid flashing the wrong color scheme.
     let settings = bootstrap::initial_settings(&services.load_settings);
@@ -18,11 +27,13 @@ fn main() -> ExitCode {
         Ok(frame) => frame,
         Err(error) => return lifecycle::exit_code(Err(error)),
     };
-    lifecycle::exit_code(cherry_git_gui::run(
+    let result = cherry_git_gui::run(
         settings,
         recent,
         services.into_gui_services(),
         frame,
         bootstrap::window_activation_source(),
-    ))
+    );
+    drop(askpass_server);
+    lifecycle::exit_code(result)
 }

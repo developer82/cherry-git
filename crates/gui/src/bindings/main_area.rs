@@ -67,7 +67,10 @@ pub(super) fn model<T: Clone + 'static, U>(items: &[U], convert: impl Fn(&U) -> 
 /// `current` with the rows of `next` when `current` is a [`VecModel`] with
 /// the same number of rows (existing row views are kept and updated);
 /// otherwise `next`.
-fn update_in_place<T: Clone + 'static>(current: ModelRc<T>, next: ModelRc<T>) -> ModelRc<T> {
+pub(super) fn update_in_place<T: Clone + 'static>(
+    current: ModelRc<T>,
+    next: ModelRc<T>,
+) -> ModelRc<T> {
     let Some(rows) = current.as_any().downcast_ref::<VecModel<T>>() else {
         return next;
     };

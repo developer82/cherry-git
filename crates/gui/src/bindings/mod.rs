@@ -4,6 +4,7 @@
 mod branch_menu;
 mod locale;
 mod main_area;
+mod operations;
 mod settings;
 mod status_bar;
 mod storage;
@@ -18,6 +19,13 @@ pub(crate) use branch_menu::{SwitchPrompt, apply_branch_menu, apply_switch_promp
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{
     apply_agent, apply_author_photo, apply_repository_views, reveal_commit, section_kind_from_slint,
+};
+#[cfg(test)]
+pub(crate) use operations::resolver_hunk_count;
+pub(crate) use operations::{
+    apply_banner, apply_branch_name_problem, apply_confirm, apply_create_branch, apply_credential,
+    apply_integrate_dialog, apply_resolver, apply_stash_dialog, hunk_choice_from_slint,
+    merge_mode_from_slint,
 };
 pub(crate) use settings::{
     agent_choice_from_slint, apply_settings, language_choice_from_slint, startup_choice_from_slint,

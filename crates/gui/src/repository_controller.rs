@@ -82,10 +82,15 @@ pub(crate) struct RepositoryController {
     detail_email: RefCell<String>,
     /// Told the open repository's root (or `None`) on every render.
     repository_listener: RefCell<Option<RepositoryListener>>,
+    render_listeners: RefCell<Vec<RenderListener>>,
 }
 
 /// Receives the open repository's root, or `None` when none is open.
 pub(crate) type RepositoryListener = Box<dyn Fn(Option<&std::path::Path>)>;
+
+/// Called after each render, with no state borrowed (it may read the
+/// snapshot with [`RepositoryController::with_snapshot`]).
+pub(crate) type RenderListener = Box<dyn Fn()>;
 
 /// Construction parameters for [`RepositoryController`].
 pub(crate) struct ControllerParts {
@@ -118,6 +123,7 @@ impl RepositoryController {
             row_emails: RefCell::default(),
             detail_email: RefCell::default(),
             repository_listener: RefCell::default(),
+            render_listeners: RefCell::default(),
         });
         let weak = Rc::downgrade(&controller);
         controller
@@ -239,6 +245,11 @@ impl RepositoryController {
         read: impl FnOnce(Option<&RepositorySnapshot>) -> R,
     ) -> R {
         read(self.state.borrow().snapshot())
+    }
+
+    /// Full id of the commit selected in the history, if any.
+    pub(crate) fn selected_commit(&self) -> Option<String> {
+        self.state.borrow().selected_commit().map(str::to_owned)
     }
 
     /// Shows or hides the items of sidebar section `kind`.
@@ -411,6 +422,15 @@ impl RepositoryController {
         if let Some(listener) = self.repository_listener.borrow().as_ref() {
             listener(root.as_deref());
         }
+        for listener in self.render_listeners.borrow().iter() {
+            listener();
+        }
+    }
+
+    /// Adds a function called after every render, and calls it now.
+    pub(crate) fn add_render_listener(&self, listener: RenderListener) {
+        listener();
+        self.render_listeners.borrow_mut().push(listener);
     }
 
     /// Sets the function told the open repository after each render
@@ -450,6 +470,8 @@ pub(crate) mod tests {
     #[derive(Default)]
     pub(crate) struct FixtureGit {
         pub diffs_requested: Mutex<Vec<String>>,
+        /// Returned by `snapshot` instead of the fixture when set.
+        pub snapshot: Mutex<Option<RepositorySnapshot>>,
     }
 
     impl GitRepository for FixtureGit {
@@ -464,7 +486,12 @@ pub(crate) mod tests {
         }
 
         fn snapshot(&self, _: &Path, _: usize) -> Result<RepositorySnapshot, GitError> {
-            Ok(fixture_snapshot())
+            Ok(self
+                .snapshot
+                .lock()
+                .unwrap()
+                .clone()
+                .unwrap_or_else(fixture_snapshot))
         }
 
         fn current_branch(&self, root: &Path) -> Result<Option<String>, GitError> {

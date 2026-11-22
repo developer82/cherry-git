@@ -2,9 +2,9 @@
 
 use slint::SharedString;
 
-use crate::presenters::push_badge;
-use crate::ui::{MainWindow, ToolbarAction as SlintToolbarAction};
-use crate::view_models::{ToolbarAction, ToolbarViewModel};
+use crate::presenters::{enabled_actions, push_badge};
+use crate::ui::{MainWindow, ToolbarAction as SlintToolbarAction, ToolbarActionsData};
+use crate::view_models::{ToolbarAction, ToolbarActionStates, ToolbarViewModel};
 
 /// Slint property values derived from a [`ToolbarViewModel`].
 #[derive(Debug, Clone, PartialEq)]
@@ -15,6 +15,38 @@ pub(crate) struct ToolbarProperties {
     pub terminal_open: bool,
     pub agent_open: bool,
     pub switching_branch: bool,
+    pub actions: ToolbarActionsData,
+    pub action_running: bool,
+    pub running_action: SlintToolbarAction,
+}
+
+/// Slint flags for `states`.
+fn actions_data(states: ToolbarActionStates) -> ToolbarActionsData {
+    ToolbarActionsData {
+        fetch: states.fetch,
+        pull: states.pull,
+        push: states.push,
+        create_branch: states.create_branch,
+        merge: states.merge,
+        rebase: states.rebase,
+        stash: states.stash,
+        pop: states.pop,
+    }
+}
+
+/// Converts a view-model action into the Slint type.
+pub(crate) fn toolbar_action_to_slint(action: ToolbarAction) -> SlintToolbarAction {
+    match action {
+        ToolbarAction::SwitchBranch => SlintToolbarAction::SwitchBranch,
+        ToolbarAction::Fetch => SlintToolbarAction::Fetch,
+        ToolbarAction::Pull => SlintToolbarAction::Pull,
+        ToolbarAction::Push => SlintToolbarAction::Push,
+        ToolbarAction::CreateBranch => SlintToolbarAction::CreateBranch,
+        ToolbarAction::Merge => SlintToolbarAction::Merge,
+        ToolbarAction::Rebase => SlintToolbarAction::Rebase,
+        ToolbarAction::Stash => SlintToolbarAction::Stash,
+        ToolbarAction::Pop => SlintToolbarAction::Pop,
+    }
 }
 
 impl From<&ToolbarViewModel> for ToolbarProperties {
@@ -28,6 +60,11 @@ impl From<&ToolbarViewModel> for ToolbarProperties {
             terminal_open: view_model.terminal_open,
             agent_open: view_model.agent_open,
             switching_branch: view_model.switching_branch,
+            actions: actions_data(enabled_actions(view_model)),
+            action_running: view_model.running.is_some(),
+            running_action: view_model
+                .running
+                .map_or(SlintToolbarAction::Fetch, toolbar_action_to_slint),
         }
     }
 }
@@ -56,6 +93,9 @@ pub(crate) fn apply_toolbar(window: &MainWindow, view_model: &ToolbarViewModel) 
     window.set_terminal_open(properties.terminal_open);
     window.set_agent_open(properties.agent_open);
     window.set_switching_branch(properties.switching_branch);
+    window.set_toolbar_actions(properties.actions);
+    window.set_action_running(properties.action_running);
+    window.set_running_action(properties.running_action);
 }
 
 #[cfg(test)]
@@ -70,6 +110,11 @@ mod tests {
             terminal_open: true,
             agent_open: false,
             switching_branch: true,
+            actions: ToolbarActionStates {
+                push: true,
+                ..ToolbarActionStates::default()
+            },
+            running: None,
         }
     }
 
@@ -82,6 +127,22 @@ mod tests {
         assert!(properties.terminal_open);
         assert!(!properties.agent_open);
         assert!(properties.switching_branch);
+        // A branch switch disables every action.
+        assert!(!properties.actions.push);
+        assert!(!properties.action_running);
+    }
+
+    #[test]
+    fn running_action_is_marked_and_actions_follow_states() {
+        let mut model = view_model(0);
+        model.switching_branch = false;
+        let properties = ToolbarProperties::from(&model);
+        assert!(properties.actions.push && !properties.actions.fetch);
+        model.running = Some(ToolbarAction::Push);
+        let properties = ToolbarProperties::from(&model);
+        assert!(properties.action_running);
+        assert_eq!(properties.running_action, SlintToolbarAction::Push);
+        assert!(!properties.actions.push);
     }
 
     #[test]
@@ -110,6 +171,7 @@ mod tests {
         ];
         for (slint_action, action) in pairs {
             assert_eq!(toolbar_action_from_slint(slint_action), action);
+            assert_eq!(toolbar_action_to_slint(action), slint_action);
         }
     }
 }

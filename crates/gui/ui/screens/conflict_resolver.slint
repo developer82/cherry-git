@@ -1,0 +1,498 @@
+import { ScrollView, TextEdit } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { DialogText, DialogWarning, FieldLabel } from "../components/modal_frame.slint";
+import {
+    ConflictResolverData, ConflictFileRowData, ConflictHunkData, ConflictKindData, HunkChoiceData,
+    OperationKindData,
+} from "../models.slint";
+
+// Monospace text block of one conflict side. Code stays left to right.
+component CodeBlock inherits Rectangle {
+    in property <string> caption;
+    in property <string> code;
+    in property <bool> chosen;
+
+    background: Theme.inset;
+    border-radius: Theme.radius-medium;
+    border-width: 1px;
+    border-color: root.chosen ? Theme.acc-line : Theme.line;
+    animate border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.caption;
+    accessible-description: root.code;
+
+    VerticalLayout {
+        padding: Theme.spacing-small;
+        spacing: 4px;
+
+        Text {
+            text: root.caption;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            font-weight: 600;
+            color: root.chosen ? Theme.acc-text : Theme.fg3;
+            overflow: elide;
+            accessible-role: none;
+        }
+
+        Text {
+            // An empty side (lines removed) shows a dash.
+            text: root.code == "" ? "—" : root.code;
+            horizontal-alignment: left;
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg;
+            overflow: clip;
+            accessible-role: none;
+        }
+    }
+}
+
+// One conflict: both sides and the four ways to combine them.
+component HunkCard inherits Rectangle {
+    in property <int> number;
+    in property <ConflictHunkData> hunk;
+    in property <string> ours-label;
+    in property <string> theirs-label;
+    // Choices are locked after a hand edit of the result.
+    in property <bool> locked;
+
+    callback chosen(choice: HunkChoiceData);
+
+    private property <bool> decided: root.hunk.choice != HunkChoiceData.unresolved;
+
+    border-radius: Theme.radius-large;
+    border-width: 1px;
+    border-color: root.decided ? Theme.line : Theme.amber;
+    animate border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+    background: Theme.raise;
+    accessible-role: groupbox;
+    accessible-label: @tr("Conflict {}", root.number);
+
+    VerticalLayout {
+        padding: Theme.spacing-small + 2px;
+        spacing: Theme.spacing-small;
+
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+
+            Image {
+                cross-axis-self-alignment: center;
+                min-width: 14px;
+                max-width: 14px;
+                min-height: 14px;
+                max-height: 14px;
+                source: root.decided ? @image-url("../resources/icons/check_circle.svg") : @image-url("../resources/icons/warning.svg");
+                colorize: root.decided ? Theme.green : Theme.amber;
+                accessible-role: none;
+            }
+
+            Text {
+                horizontal-stretch: 1;
+                text: @tr("Conflict {}", root.number);
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                font-weight: 600;
+                color: Theme.fg;
+            }
+
+            // The state in words, not only by color and icon.
+            Text {
+                text: root.hunk.choice == HunkChoiceData.ours ? @tr("Keeping current")
+                    : root.hunk.choice == HunkChoiceData.theirs ? @tr("Keeping incoming")
+                    : root.hunk.choice == HunkChoiceData.ours-then-theirs ? @tr("Keeping both, current first")
+                    : root.hunk.choice == HunkChoiceData.theirs-then-ours ? @tr("Keeping both, incoming first")
+                    : @tr("Not resolved");
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                color: Theme.fg3;
+            }
+        }
+
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+
+            CodeBlock {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                caption: @tr("Current: {}", root.ours-label);
+                code: root.hunk.ours;
+                chosen: root.hunk.choice != HunkChoiceData.unresolved && root.hunk.choice != HunkChoiceData.theirs;
+            }
+
+            CodeBlock {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                caption: @tr("Incoming: {}", root.theirs-label);
+                code: root.hunk.theirs;
+                chosen: root.hunk.choice != HunkChoiceData.unresolved && root.hunk.choice != HunkChoiceData.ours;
+            }
+        }
+
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+            flex-wrap: FlexboxLayoutWrap.wrap;
+
+            PillButton {
+                label: @tr("Current");
+                variant: root.hunk.choice == HunkChoiceData.ours ? PillVariant.solid : PillVariant.outline;
+                enabled: !root.locked;
+                clicked => { root.chosen(HunkChoiceData.ours); }
+            }
+            PillButton {
+                label: @tr("Incoming");
+                variant: root.hunk.choice == HunkChoiceData.theirs ? PillVariant.solid : PillVariant.outline;
+                enabled: !root.locked;
+                clicked => { root.chosen(HunkChoiceData.theirs); }
+            }
+            PillButton {
+                label: @tr("Both, current first");
+                variant: root.hunk.choice == HunkChoiceData.ours-then-theirs ? PillVariant.solid : PillVariant.outline;
+                enabled: !root.locked;
+                clicked => { root.chosen(HunkChoiceData.ours-then-theirs); }
+            }
+            PillButton {
+                label: @tr("Both, incoming first");
+                variant: root.hunk.choice == HunkChoiceData.theirs-then-ours ? PillVariant.solid : PillVariant.outline;
+                enabled: !root.locked;
+                clicked => { root.chosen(HunkChoiceData.theirs-then-ours); }
+            }
+        }
+    }
+}
+
+// One row of the conflicted-file list.
+component FileRow inherits Rectangle {
+    in property <ConflictFileRowData> file;
+
+    callback clicked();
+
+    min-height: Theme.menu-row-height + 8px;
+    max-height: Theme.menu-row-height + 8px;
+    border-radius: Theme.radius-medium;
+    background: root.file.selected ? Theme.acc-soft : touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; }
+    accessible-role: list-item;
+    accessible-label: root.file.path;
+    accessible-description: root.file.resolved ? @tr("Resolved") : @tr("Conflicted");
+    accessible-item-selected: root.file.selected;
+    accessible-action-default => { root.clicked(); }
+
+    DirectionalRow {
+        cross-axis-alignment: center;
+        padding-start: Theme.spacing-small;
+        padding-end: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Image {
+            min-width: 14px;
+            max-width: 14px;
+            min-height: 14px;
+            max-height: 14px;
+            source: root.file.resolved ? @image-url("../resources/icons/check_circle.svg") : @image-url("../resources/icons/warning.svg");
+            colorize: root.file.resolved ? Theme.green : Theme.amber;
+            accessible-role: none;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+
+            Text {
+                text: root.file.path;
+                // Paths stay left to right.
+                horizontal-alignment: left;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-small;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+
+            Text {
+                text: root.file.resolved ? @tr("Resolved")
+                    : root.file.kind == ConflictKindData.deleted-by-us ? @tr("Deleted in current, changed in incoming")
+                    : root.file.kind == ConflictKindData.deleted-by-them ? @tr("Changed in current, deleted in incoming")
+                    : root.file.kind == ConflictKindData.binary ? @tr("Binary or large file")
+                    : @tr("Changed on both sides");
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+}
+
+// Full-area view for resolving conflicts file by file: the conflicted
+// files at the reading start, the selected file's conflicts with both
+// sides, and the editable result. Mark resolved saves the result and
+// stages the file; Continue finishes the operation once all are resolved.
+export component ConflictResolver inherits Rectangle {
+    in property <ConflictResolverData> data;
+    in property <[ConflictFileRowData]> files;
+    in property <[ConflictHunkData]> hunks;
+    // Result text; Rust sets it when choices change, the user may edit it.
+    in-out property <string> result;
+
+    callback file-selected(index: int);
+    callback hunk-chosen(index: int, choice: HunkChoiceData);
+    callback all-chosen(choice: HunkChoiceData);
+    callback result-edited(text: string);
+    callback reset-edits();
+    callback mark-resolved();
+    // Keep the current (`true`) or incoming (`false`) version of the whole
+    // file, or delete it (`delete`).
+    callback side-chosen(current: bool, delete: bool);
+    callback close();
+    callback continue-operation();
+    callback abort();
+
+    private property <bool> has-hunks: root.data.has-file && root.hunks.length > 0;
+
+    background: Theme.bg;
+    accessible-role: groupbox;
+    accessible-label: @tr("Resolve conflicts");
+
+    VerticalLayout {
+        // Header.
+        Rectangle {
+            min-height: Theme.pane-header-height + 8px;
+            max-height: Theme.pane-header-height + 8px;
+            background: Theme.bg1;
+
+            DirectionalRow {
+                cross-axis-alignment: center;
+                padding-start: Theme.spacing-medium;
+                padding-end: Theme.spacing-medium;
+                spacing: Theme.spacing-small;
+
+                Text {
+                    text: @tr("Resolve conflicts");
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-heading;
+                    font-weight: 600;
+                    color: Theme.fg;
+                }
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("{} of {} files resolved", root.data.resolved-count, root.data.total-count);
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-control;
+                    color: Theme.fg2;
+                    overflow: elide;
+                }
+
+                PillButton {
+                    label: @tr("Back to history");
+                    clicked => { root.close(); }
+                }
+
+                PillButton {
+                    label: @tr("Abort");
+                    enabled: !root.data.busy;
+                    clicked => { root.abort(); }
+                }
+
+                PillButton {
+                    label: @tr("Continue");
+                    variant: PillVariant.solid;
+                    enabled: root.data.all-resolved && !root.data.busy;
+                    clicked => { root.continue-operation(); }
+                }
+            }
+
+            Rectangle {
+                y: parent.height - 1px;
+                height: 1px;
+                background: Theme.line;
+            }
+        }
+
+        // Absolute positions mirrored with `Locale.rtl` instead of a
+        // `DirectionalRow`: wrapped text in a flexbox row is a binding loop.
+        Rectangle {
+            vertical-stretch: 1;
+
+            // Conflicted files.
+            Rectangle {
+                x: Locale.rtl ? parent.width - self.width : 0px;
+                width: Theme.resolver-file-list-width;
+                background: Theme.bg1;
+
+                ScrollView {
+                    VerticalLayout {
+                        padding: Theme.spacing-small;
+                        spacing: 2px;
+                        alignment: start;
+
+                        for file[index] in root.files: FileRow {
+                            file: file;
+                            clicked => { root.file-selected(index); }
+                        }
+                    }
+                }
+
+                // Divider at the reading end.
+                Rectangle {
+                    x: Locale.rtl ? 0px : parent.width - 1px;
+                    width: 1px;
+                    background: Theme.line;
+                }
+            }
+
+            // The selected file.
+            VerticalLayout {
+                x: Locale.rtl ? 0px : Theme.resolver-file-list-width;
+                width: parent.width - Theme.resolver-file-list-width;
+                padding: Theme.spacing-medium;
+                spacing: Theme.spacing-small;
+
+                if !root.data.has-file: DialogText {
+                    vertical-stretch: 1;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                    text: root.data.all-resolved
+                        ? @tr("Every file is resolved. Continue to finish.")
+                        : @tr("Choose a file to resolve its conflicts.");
+                }
+
+                if root.data.has-file && root.data.busy && !root.has-hunks: DialogText {
+                    vertical-stretch: 1;
+                    vertical-alignment: center;
+                    horizontal-alignment: center;
+                    text: @tr("Loading…");
+                }
+
+                if root.has-hunks: DirectionalRow {
+                    cross-axis-alignment: center;
+                    spacing: Theme.spacing-small;
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: @tr("{n} conflict" | "{n} conflicts" % root.hunks.length);
+                        horizontal-alignment: Locale.text-start;
+                        font-size: Theme.font-size-control;
+                        font-weight: 600;
+                        color: Theme.fg;
+                    }
+
+                    PillButton {
+                        label: @tr("All current");
+                        enabled: !root.data.edited && !root.data.busy;
+                        clicked => { root.all-chosen(HunkChoiceData.ours); }
+                    }
+
+                    PillButton {
+                        label: @tr("All incoming");
+                        enabled: !root.data.edited && !root.data.busy;
+                        clicked => { root.all-chosen(HunkChoiceData.theirs); }
+                    }
+                }
+
+                if root.has-hunks: ScrollView {
+                    vertical-stretch: 1;
+                    min-height: 120px;
+
+                    VerticalLayout {
+                        spacing: Theme.spacing-small;
+                        alignment: start;
+
+                        for hunk[index] in root.hunks: HunkCard {
+                            number: index + 1;
+                            hunk: hunk;
+                            ours-label: root.data.ours-label;
+                            theirs-label: root.data.theirs-label;
+                            locked: root.data.edited || root.data.busy;
+                            chosen(choice) => { root.hunk-chosen(index, choice); }
+                        }
+                    }
+                }
+
+                if root.has-hunks: DirectionalRow {
+                    cross-axis-alignment: center;
+                    spacing: Theme.spacing-small;
+
+                    FieldLabel {
+                        horizontal-stretch: 1;
+                        text: root.data.edited ? @tr("Result (edited by hand)") : @tr("Result");
+                    }
+
+                    if root.data.edited: PillButton {
+                        label: @tr("Reset to choices");
+                        clicked => { root.reset-edits(); }
+                    }
+                }
+
+                // The merged text: code, so it stays left to right.
+                if root.has-hunks: TextEdit {
+                    vertical-stretch: 1;
+                    min-height: Theme.resolver-result-min-height;
+                    text <=> root.result;
+                    font-size: Theme.font-size-caption;
+                    wrap: no-wrap;
+                    enabled: !root.data.busy;
+                    accessible-label: @tr("Result");
+                    edited(text) => { root.result-edited(text); }
+                }
+
+                if root.has-hunks && root.data.markers-left: DialogWarning {
+                    text: @tr("The result still contains conflict markers.");
+                }
+
+                if root.data.has-file && !root.has-hunks && !root.data.busy: VerticalLayout {
+                    vertical-stretch: 1;
+                    alignment: center;
+                    spacing: Theme.spacing-small;
+
+                    DialogText {
+                        horizontal-alignment: center;
+                        text: root.data.file-kind == ConflictKindData.deleted-by-us ? @tr("The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file.")
+                            : root.data.file-kind == ConflictKindData.deleted-by-them ? @tr("The incoming side deleted this file; the current side changed it. Keep the current version or delete the file.")
+                            : @tr("This file can't be shown as text. Choose which version to keep.");
+                    }
+                }
+
+                if root.data.has-file && !root.data.busy: DirectionalRow {
+                    spacing: Theme.spacing-small;
+                    flex-wrap: FlexboxLayoutWrap.wrap;
+
+                    Rectangle { horizontal-stretch: 1; }
+
+                    if root.data.file-kind != ConflictKindData.deleted-by-us: PillButton {
+                        label: @tr("Keep current file");
+                        clicked => { root.side-chosen(true, false); }
+                    }
+
+                    if root.data.file-kind != ConflictKindData.deleted-by-them: PillButton {
+                        label: @tr("Keep incoming file");
+                        clicked => { root.side-chosen(false, false); }
+                    }
+
+                    if root.data.file-kind == ConflictKindData.deleted-by-us || root.data.file-kind == ConflictKindData.deleted-by-them: PillButton {
+                        label: @tr("Delete file");
+                        clicked => { root.side-chosen(false, true); }
+                    }
+
+                    if root.has-hunks: PillButton {
+                        label: @tr("Mark resolved");
+                        variant: PillVariant.solid;
+                        enabled: root.data.can-mark-resolved;
+                        clicked => { root.mark-resolved(); }
+                    }
+                }
+            }
+        }
+    }
+}

@@ -7,6 +7,13 @@ import {
     SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, AgentChoice, CacheKind, SizeUnit, CacheUsageData,
 } from "dialogs/settings_dialog.slint";
 import { SwitchBranchDialog } from "dialogs/switch_branch_dialog.slint";
+import { CreateBranchDialog } from "dialogs/create_branch_dialog.slint";
+import { StashDialog } from "dialogs/stash_dialog.slint";
+import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
+import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
+import { CredentialDialog } from "dialogs/credential_dialog.slint";
+import { OperationBanner } from "components/operation_banner.slint";
+import { ConflictResolver } from "screens/conflict_resolver.slint";
 import { ToastHost } from "components/toast_host.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
@@ -19,7 +26,10 @@ import {
     TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
     ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
     BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
-    ToastIcon, ToastActionKind,
+    ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
+    BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
+    ConfirmKind, ConfirmData, CredentialKindData, CredentialData, ConflictKindData,
+    ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
 } from "models.slint";
 
 export {
@@ -34,7 +44,10 @@ export {
     TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
     ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
     BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
-    ToastIcon, ToastActionKind,
+    ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
+    BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
+    ConfirmKind, ConfirmData, CredentialKindData, CredentialData, ConflictKindData,
+    ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -71,6 +84,43 @@ export component MainWindow inherits Window {
     // Branch menu rows and whether a branch switch is running.
     in property <[BranchMenuRowData]> branch-rows;
     in property <bool> switching-branch;
+
+    // Repository actions the toolbar offers, and the one running.
+    in property <ToolbarActionsData> toolbar-actions;
+    in property <bool> action-running;
+    in property <ToolbarAction> running-action;
+
+    // Unfinished operation banner (`kind: none` hides it).
+    in property <OperationBannerData> operation-banner;
+    in property <bool> operation-busy;
+
+    // Operation dialogs. Text fields are in-out so Rust can reset them.
+    in property <bool> create-branch-open;
+    in property <CreateBranchData> create-branch;
+    in-out property <string> create-branch-name;
+    in-out property <int> create-branch-base;
+    in-out property <bool> create-branch-switch: true;
+    in property <bool> stash-open;
+    in property <StashDialogData> stash-dialog;
+    in-out property <string> stash-message;
+    in-out property <bool> stash-include-untracked: true;
+    in property <bool> integrate-open;
+    in property <IntegrateDialogData> integrate;
+    in-out property <int> integrate-branch;
+    in-out property <int> integrate-mode;
+    in-out property <bool> integrate-autostash;
+    in property <bool> confirm-open;
+    in property <ConfirmData> confirm;
+    in property <bool> credential-open;
+    in property <CredentialData> credential;
+    in-out property <string> credential-answer;
+
+    // Conflict resolver.
+    in property <bool> resolver-open;
+    in property <ConflictResolverData> resolver;
+    in property <[ConflictFileRowData]> resolver-files;
+    in property <[ConflictHunkData]> resolver-hunks;
+    in-out property <string> resolver-result;
 
     // Switch-branch dialog (uncommitted changes) state.
     in property <bool> switch-prompt-open;
@@ -147,6 +197,29 @@ export component MainWindow inherits Window {
     callback switch-cancelled();
     callback switch-confirmed();
     callback stash-and-switch-confirmed();
+
+    // Operation intents, handled in Rust.
+    callback banner-resolve-requested();
+    callback banner-continue-requested();
+    callback banner-abort-requested();
+    callback create-branch-name-edited(text: string);
+    callback create-branch-confirmed(name: string, base-index: int, switch-to-branch: bool);
+    callback stash-confirmed(message: string, include-untracked: bool);
+    callback integrate-confirmed(branch-index: int, mode: MergeModeChoice, autostash: bool);
+    callback confirm-accepted();
+    callback operation-dialog-cancelled();
+    callback credential-submitted(answer: string);
+    callback credential-cancelled();
+
+    // Conflict resolver intents, handled in Rust.
+    callback resolver-file-selected(index: int);
+    callback resolver-hunk-chosen(index: int, choice: HunkChoiceData);
+    callback resolver-all-chosen(choice: HunkChoiceData);
+    callback resolver-result-edited(text: string);
+    callback resolver-reset-edits();
+    callback resolver-mark-resolved();
+    callback resolver-side-chosen(current: bool, delete: bool);
+    callback resolver-closed();
 
     // Toast intents, handled in Rust.
     callback toast-close-requested(id: int);
@@ -226,6 +299,9 @@ export component MainWindow inherits Window {
             repository-open: root.repository-open;
             branch-rows: root.branch-rows;
             switching-branch: root.switching-branch;
+            actions: root.toolbar-actions;
+            action-running: root.action-running;
+            running-action: root.running-action;
             action(action) => { root.toolbar-action-requested(action); }
             branch-search-changed(text) => { root.branch-search-changed(text); }
             branch-picked(index) => { root.branch-picked(index); }
@@ -233,8 +309,21 @@ export component MainWindow inherits Window {
             toggle-agent => { root.toggle-agent-requested(); }
         }
 
-        main-screen := MainScreen {
+        OperationBanner {
+            data: root.operation-banner;
+            resolver-open: root.resolver-open;
+            busy: root.operation-busy;
+            resolve => { root.banner-resolve-requested(); }
+            continue-operation => { root.banner-continue-requested(); }
+            abort => { root.banner-abort-requested(); }
+        }
+
+        // The resolver covers the main screen while open.
+        Rectangle {
             vertical-stretch: 1;
+
+        main-screen := MainScreen {
+            visible: !root.resolver-open;
             layout-mode: root.layout-mode;
             terminal-open: root.terminal-open;
             agent-open: root.agent-open;
@@ -254,6 +343,24 @@ export component MainWindow inherits Window {
             commit-selected(index) => { root.commit-selected(index); }
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
             file-selected(index) => { root.file-selected(index); }
+        }
+
+        if root.resolver-open: ConflictResolver {
+            data: root.resolver;
+            files: root.resolver-files;
+            hunks: root.resolver-hunks;
+            result <=> root.resolver-result;
+            file-selected(index) => { root.resolver-file-selected(index); }
+            hunk-chosen(index, choice) => { root.resolver-hunk-chosen(index, choice); }
+            all-chosen(choice) => { root.resolver-all-chosen(choice); }
+            result-edited(text) => { root.resolver-result-edited(text); }
+            reset-edits => { root.resolver-reset-edits(); }
+            mark-resolved => { root.resolver-mark-resolved(); }
+            side-chosen(current, delete) => { root.resolver-side-chosen(current, delete); }
+            close => { root.resolver-closed(); }
+            continue-operation => { root.banner-continue-requested(); }
+            abort => { root.banner-abort-requested(); }
+        }
         }
 
         StatusBar {
@@ -309,6 +416,73 @@ export component MainWindow inherits Window {
             cancel => { root.switch-cancelled(); }
             switch => { root.switch-confirmed(); }
             stash-and-switch => { root.stash-and-switch-confirmed(); }
+        }
+
+        // Operation dialogs, placed like the settings.
+        CreateBranchDialog {
+            open: root.create-branch-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            data: root.create-branch;
+            name <=> root.create-branch-name;
+            base-index <=> root.create-branch-base;
+            switch-to-branch <=> root.create-branch-switch;
+            name-edited(text) => { root.create-branch-name-edited(text); }
+            create(name, base, switch-to) => { root.create-branch-confirmed(name, base, switch-to); }
+            cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        StashDialog {
+            open: root.stash-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            data: root.stash-dialog;
+            message <=> root.stash-message;
+            include-untracked <=> root.stash-include-untracked;
+            stash(message, untracked) => { root.stash-confirmed(message, untracked); }
+            cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        IntegrateDialog {
+            open: root.integrate-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            data: root.integrate;
+            branch-index <=> root.integrate-branch;
+            mode-index <=> root.integrate-mode;
+            autostash <=> root.integrate-autostash;
+            integrate(branch, mode, autostash) => { root.integrate-confirmed(branch, mode, autostash); }
+            cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        ConfirmDialog {
+            open: root.confirm-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            data: root.confirm;
+            accepted => { root.confirm-accepted(); }
+            cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        // Above the other dialogs: git may ask while one is open.
+        CredentialDialog {
+            open: root.credential-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            data: root.credential;
+            answer <=> root.credential-answer;
+            submitted(answer) => { root.credential-submitted(answer); }
+            cancel => { root.credential-cancelled(); }
         }
 
         // Above everything else, clear of the status bar.

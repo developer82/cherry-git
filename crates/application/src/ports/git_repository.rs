@@ -37,6 +37,26 @@ pub enum GitError {
     /// git could not be started or its output could not be read.
     #[error("could not run git")]
     Io(#[source] std::io::Error),
+    /// The operation was cancelled and git was stopped.
+    #[error("git was cancelled")]
+    Cancelled,
+    /// The remote refused the credentials, or none were available.
+    #[error("authentication failed: {message}")]
+    AuthenticationFailed {
+        /// What git wrote to its error output (trimmed).
+        message: String,
+    },
+    /// The remote rejected a push because it has commits the local branch
+    /// lacks.
+    #[error("push rejected: {message}")]
+    Rejected {
+        /// What git wrote to its error output (trimmed).
+        message: String,
+    },
+    /// The local and upstream branches diverged, so a fast-forward is
+    /// impossible.
+    #[error("branches have diverged")]
+    Diverged,
 }
 
 /// Read access to git repositories.

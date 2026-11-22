@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-22 05:36+0000\n"
+"POT-Creation-Date: 2026-11-22 19:42+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:187
+#: ui/app.slint:265
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -298,6 +298,89 @@ msgstr "Агент"
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "Изменить размер панели агента"
+
+#: ui/components/operation_banner.slint:11
+msgctxt "OperationTexts"
+msgid "merge"
+msgstr "слияние"
+
+#: ui/components/operation_banner.slint:12
+msgctxt "OperationTexts"
+msgid "rebase"
+msgstr "rebase"
+
+#: ui/components/operation_banner.slint:13
+msgctxt "OperationTexts"
+msgid "cherry-pick"
+msgstr "cherry-pick"
+
+#: ui/components/operation_banner.slint:14
+msgctxt "OperationTexts"
+msgid "revert"
+msgstr "отмену коммита"
+
+#: ui/components/operation_banner.slint:15
+msgctxt "OperationTexts"
+msgid "stash apply"
+msgstr "применение отложенных изменений"
+
+#: ui/components/operation_banner.slint:20
+msgctxt "OperationTexts"
+msgid "Merge in progress"
+msgstr "Идёт слияние"
+
+#: ui/components/operation_banner.slint:21
+msgctxt "OperationTexts"
+msgid "Rebase in progress (commit {} of {})"
+msgstr "Идёт rebase (коммит {} из {})"
+
+#: ui/components/operation_banner.slint:22
+msgctxt "OperationTexts"
+msgid "Rebase in progress"
+msgstr "Идёт rebase"
+
+#: ui/components/operation_banner.slint:23
+msgctxt "OperationTexts"
+msgid "Cherry-pick in progress"
+msgstr "Идёт cherry-pick"
+
+#: ui/components/operation_banner.slint:24
+msgctxt "OperationTexts"
+msgid "Revert in progress"
+msgstr "Идёт отмена коммита"
+
+#: ui/components/operation_banner.slint:25
+msgctxt "OperationTexts"
+msgid "Applying a stash"
+msgstr "Применяются отложенные изменения"
+
+#: ui/components/operation_banner.slint:95
+msgctxt "OperationBanner"
+msgid "{n} file still conflicts"
+msgid_plural "{n} files still conflict"
+msgstr[0] "В {n} файле ещё есть конфликт"
+msgstr[1] "В {n} файлах ещё есть конфликты"
+msgstr[2] "В {n} файлах ещё есть конфликты"
+
+#: ui/components/operation_banner.slint:96
+msgctxt "OperationBanner"
+msgid "All conflicts are resolved"
+msgstr "Все конфликты разрешены"
+
+#: ui/components/operation_banner.slint:105
+msgctxt "OperationBanner"
+msgid "Resolve conflicts"
+msgstr "Разрешить конфликты"
+
+#: ui/components/operation_banner.slint:111
+msgctxt "OperationBanner"
+msgid "Abort"
+msgstr "Прервать"
+
+#: ui/components/operation_banner.slint:117
+msgctxt "OperationBanner"
+msgid "Continue"
+msgstr "Продолжить"
 
 #: ui/components/sidebar/repository_menu.slint:26
 msgctxt "RepositoryMenu"
@@ -611,92 +694,367 @@ msgctxt "ToastTexts"
 msgid "Couldn't check your changes"
 msgstr "Не удалось проверить изменения"
 
+#: ui/components/toast_texts.slint:10
+msgctxt "ToastTexts"
+msgid "Couldn't fetch"
+msgstr "Не удалось выполнить fetch"
+
+#: ui/components/toast_texts.slint:11
+msgctxt "ToastTexts"
+msgid "Branches have diverged"
+msgstr "Ветки разошлись"
+
+#: ui/components/toast_texts.slint:12
+msgctxt "ToastTexts"
+msgid "Couldn't pull"
+msgstr "Не удалось выполнить pull"
+
+#: ui/components/toast_texts.slint:13
+msgctxt "ToastTexts"
+msgid "Push rejected"
+msgstr "Push отклонён"
+
+#: ui/components/toast_texts.slint:14
+msgctxt "ToastTexts"
+msgid "Couldn't push"
+msgstr "Не удалось выполнить push"
+
 #: ui/components/toast_texts.slint:15
+msgctxt "ToastTexts"
+msgid "Nowhere to push"
+msgstr "Некуда выполнить push"
+
+#: ui/components/toast_texts.slint:16
+msgctxt "ToastTexts"
+msgid "Couldn't sign in"
+msgstr "Не удалось войти"
+
+#: ui/components/toast_texts.slint:17
+msgctxt "ToastTexts"
+msgid "Couldn't create branch"
+msgstr "Не удалось создать ветку"
+
+#: ui/components/toast_texts.slint:18
+msgctxt "ToastTexts"
+msgid "Couldn't merge"
+msgstr "Не удалось выполнить слияние"
+
+#: ui/components/toast_texts.slint:19
+msgctxt "ToastTexts"
+msgid "Couldn't rebase"
+msgstr "Не удалось выполнить rebase"
+
+#: ui/components/toast_texts.slint:20
+msgctxt "ToastTexts"
+msgid "Couldn't stash"
+msgstr "Не удалось отложить изменения"
+
+#: ui/components/toast_texts.slint:21
+msgctxt "ToastTexts"
+msgid "Couldn't apply the stash"
+msgstr "Не удалось применить отложенные изменения"
+
+#: ui/components/toast_texts.slint:22
+msgctxt "ToastTexts"
+msgid "Conflicts to resolve"
+msgstr "Нужно разрешить конфликты"
+
+#: ui/components/toast_texts.slint:23
+msgctxt "ToastTexts"
+msgid "Couldn't continue"
+msgstr "Не удалось продолжить"
+
+#: ui/components/toast_texts.slint:24
+msgctxt "ToastTexts"
+msgid "Couldn't abort"
+msgstr "Не удалось прервать"
+
+#: ui/components/toast_texts.slint:25
+msgctxt "ToastTexts"
+msgid "Couldn't resolve the file"
+msgstr "Не удалось разрешить файл"
+
+#: ui/components/toast_texts.slint:31
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "Выполнено переключение на {}"
 
-#: ui/components/toast_texts.slint:16
+#: ui/components/toast_texts.slint:32
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "Изменения отложены, выполнено переключение на {}"
 
-#: ui/components/toast_texts.slint:17
+#: ui/components/toast_texts.slint:33
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git не удалось переключиться на {}. Убедитесь, что репозиторий не используется другой программой, и повторите попытку."
 
-#: ui/components/toast_texts.slint:18
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git не удалось прочитать незафиксированные изменения, поэтому переключение на {} не выполнено."
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:35
+msgctxt "ToastTexts"
+msgid "Fetching from all remotes…"
+msgstr "Выполняется fetch всех удалённых репозиториев…"
+
+#: ui/components/toast_texts.slint:36
+msgctxt "ToastTexts"
+msgid "Pulling into {}…"
+msgstr "Выполняется pull в {}…"
+
+#: ui/components/toast_texts.slint:37
+msgctxt "ToastTexts"
+msgid "Pushing {}…"
+msgstr "Выполняется push {}…"
+
+#: ui/components/toast_texts.slint:38
+msgctxt "ToastTexts"
+msgid "Fetched from all remotes"
+msgstr "Fetch всех удалённых репозиториев выполнен"
+
+#: ui/components/toast_texts.slint:39
+msgctxt "ToastTexts"
+msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
+msgstr "Git не удалось выполнить fetch удалённых репозиториев. Проверьте подключение и повторите попытку."
+
+#: ui/components/toast_texts.slint:40
+msgctxt "ToastTexts"
+msgid "{} is already up to date"
+msgstr "{} уже в актуальном состоянии"
+
+#: ui/components/toast_texts.slint:41
+msgctxt "ToastTexts"
+msgid "Pulled the latest changes into {}"
+msgstr "Последние изменения загружены в {}"
+
+#: ui/components/toast_texts.slint:42
+msgctxt "ToastTexts"
+msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
+msgstr "В {} и в её upstream-ветке есть новые коммиты. Выполните слияние или rebase, чтобы объединить их."
+
+#: ui/components/toast_texts.slint:43
+msgctxt "ToastTexts"
+msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
+msgstr "Git не удалось выполнить pull в {}. Проверьте подключение и незафиксированные изменения и повторите попытку."
+
+#: ui/components/toast_texts.slint:44
+msgctxt "ToastTexts"
+msgid "Pushed {}"
+msgstr "Выполнен push {}"
+
+#: ui/components/toast_texts.slint:45
+msgctxt "ToastTexts"
+msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
+msgstr "В удалённом репозитории есть коммиты, которых нет в {}. Сначала выполните pull или принудительный push, чтобы заменить их."
+
+#: ui/components/toast_texts.slint:46
+msgctxt "ToastTexts"
+msgid "Git couldn't push {}. Check your connection, then try again."
+msgstr "Git не удалось выполнить push {}. Проверьте подключение и повторите попытку."
+
+#: ui/components/toast_texts.slint:47
+msgctxt "ToastTexts"
+msgid "This repository has no remote to push {} to."
+msgstr "В этом репозитории нет удалённого репозитория для push {}."
+
+#: ui/components/toast_texts.slint:48
+msgctxt "ToastTexts"
+msgid "The remote didn't accept your credentials. Check them, then try again."
+msgstr "Удалённый репозиторий не принял ваши учётные данные. Проверьте их и повторите попытку."
+
+#: ui/components/toast_texts.slint:49
+msgctxt "ToastTexts"
+msgid "Cancelled"
+msgstr "Отменено"
+
+#: ui/components/toast_texts.slint:50
+msgctxt "ToastTexts"
+msgid "Created branch {}"
+msgstr "Создана ветка {}"
+
+#: ui/components/toast_texts.slint:51
+msgctxt "ToastTexts"
+msgid "Created branch {} and switched to it"
+msgstr "Создана ветка {}, выполнено переключение на неё"
+
+#: ui/components/toast_texts.slint:52
+msgctxt "ToastTexts"
+msgid "Git couldn't create {}."
+msgstr "Git не удалось создать {}."
+
+#: ui/components/toast_texts.slint:53
+msgctxt "ToastTexts"
+msgid "Merged {}"
+msgstr "{} слита"
+
+#: ui/components/toast_texts.slint:54
+msgctxt "ToastTexts"
+msgid "Staged the changes of {}. Review them and commit."
+msgstr "Изменения из {} добавлены в индекс. Проверьте их и сделайте коммит."
+
+#: ui/components/toast_texts.slint:55
+msgctxt "ToastTexts"
+msgid "Git couldn't merge {}."
+msgstr "Git не удалось слить {}."
+
+#: ui/components/toast_texts.slint:56
+msgctxt "ToastTexts"
+msgid "Rebased onto {}"
+msgstr "Выполнен rebase на {}"
+
+#: ui/components/toast_texts.slint:57
+msgctxt "ToastTexts"
+msgid "Git couldn't rebase onto {}."
+msgstr "Git не удалось выполнить rebase на {}."
+
+#: ui/components/toast_texts.slint:58
+msgctxt "ToastTexts"
+msgid "Already up to date with {}"
+msgstr "Уже соответствует {}"
+
+#: ui/components/toast_texts.slint:59
+msgctxt "ToastTexts"
+msgid "Stashed your changes"
+msgstr "Ваши изменения отложены"
+
+#: ui/components/toast_texts.slint:60
+msgctxt "ToastTexts"
+msgid "Git couldn't stash your changes."
+msgstr "Git не удалось отложить ваши изменения."
+
+#: ui/components/toast_texts.slint:61
+msgctxt "ToastTexts"
+msgid "Applied and removed the latest stash"
+msgstr "Последние отложенные изменения применены и удалены"
+
+#: ui/components/toast_texts.slint:62
+msgctxt "ToastTexts"
+msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
+msgstr "Git не удалось применить последние отложенные изменения. Сначала зафиксируйте или отложите свои изменения и повторите попытку."
+
+#: ui/components/toast_texts.slint:63
+msgctxt "ToastTexts"
+msgid "Some files conflict. Resolve them, then continue."
+msgstr "В некоторых файлах есть конфликты. Разрешите их и продолжите."
+
+#: ui/components/toast_texts.slint:64
+msgctxt "ToastTexts"
+msgid "All conflicts are resolved and the operation is complete"
+msgstr "Все конфликты разрешены, операция завершена"
+
+#: ui/components/toast_texts.slint:65
+msgctxt "ToastTexts"
+msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
+msgstr "Git не удалось продолжить. Убедитесь, что все конфликты разрешены, и повторите попытку."
+
+#: ui/components/toast_texts.slint:66
+msgctxt "ToastTexts"
+msgid "Aborted. The repository is back to where it was before."
+msgstr "Прервано. Репозиторий возвращён в прежнее состояние."
+
+#: ui/components/toast_texts.slint:67
+msgctxt "ToastTexts"
+msgid "Git couldn't abort the operation."
+msgstr "Git не удалось прервать операцию."
+
+#: ui/components/toast_texts.slint:68
+msgctxt "ToastTexts"
+msgid "Git couldn't save the resolution of {}."
+msgstr "Git не удалось сохранить разрешение {}."
+
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "Повторить"
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:74
+msgctxt "ToastTexts"
+msgid "Cancel"
+msgstr "Отмена"
+
+#: ui/components/toast_texts.slint:75
+msgctxt "ToastTexts"
+msgid "Merge"
+msgstr "Слить"
+
+#: ui/components/toast_texts.slint:76
+msgctxt "ToastTexts"
+msgid "Rebase"
+msgstr "Rebase"
+
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Pull"
+msgstr "Pull"
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Force push…"
+msgstr "Принудительный push…"
+
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "Закрыть"
 
-#: ui/components/toolbar.slint:127
+#: ui/components/toolbar.slint:132
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr "Fetch"
 
-#: ui/components/toolbar.slint:134
+#: ui/components/toolbar.slint:140
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/components/toolbar.slint:141
+#: ui/components/toolbar.slint:148
 msgctxt "Toolbar"
 msgid "Push"
 msgstr "Push"
 
-#: ui/components/toolbar.slint:157
+#: ui/components/toolbar.slint:165
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr "Ветка"
 
-#: ui/components/toolbar.slint:164
+#: ui/components/toolbar.slint:173
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr "Слить"
 
-#: ui/components/toolbar.slint:171
+#: ui/components/toolbar.slint:181
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toolbar.slint:186
+#: ui/components/toolbar.slint:197
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr "Stash"
 
-#: ui/components/toolbar.slint:193
+#: ui/components/toolbar.slint:205
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr "Pop"
 
-#: ui/components/toolbar.slint:209
+#: ui/components/toolbar.slint:222
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr "Фильтр: коммиты, авторы, SHA"
 
-#: ui/components/toolbar.slint:210
+#: ui/components/toolbar.slint:223
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr "Ctrl+K"
 
-#: ui/components/toolbar.slint:220
+#: ui/components/toolbar.slint:233
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr "Терминал"
 
-#: ui/components/toolbar.slint:228
+#: ui/components/toolbar.slint:241
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr "Агент"
@@ -715,6 +1073,284 @@ msgstr "Свернуть окно"
 msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "Развернуть окно"
+
+#: ui/dialogs/confirm_dialog.slint:20
+msgctxt "ConfirmDialog"
+msgid "Force push {}?"
+msgstr "Выполнить принудительный push {}?"
+
+#: ui/dialogs/confirm_dialog.slint:21
+msgctxt "ConfirmDialog"
+msgid "Pull with uncommitted changes?"
+msgstr "Выполнить pull с незафиксированными изменениями?"
+
+#: ui/dialogs/confirm_dialog.slint:22
+msgctxt "ConfirmDialog"
+msgid "Abort the {}?"
+msgstr "Прервать {}?"
+
+#: ui/dialogs/confirm_dialog.slint:32
+msgctxt "ConfirmDialog"
+msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
+msgstr "Удалённая ветка будет заменена вашей. Коммиты, отправленные другими после вашего последнего fetch, не пострадают: при их наличии push остановится."
+
+#: ui/dialogs/confirm_dialog.slint:34
+msgctxt "ConfirmDialog"
+msgid "Your {} changed files will be stashed before pulling and restored afterwards."
+msgstr "Изменённые файлы ({}) будут отложены перед pull и восстановлены после него."
+
+#: ui/dialogs/confirm_dialog.slint:35
+msgctxt "ConfirmDialog"
+msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
+msgstr "Репозиторий вернётся в прежнее состояние. Разрешённые вами конфликты будут потеряны."
+
+#: ui/dialogs/confirm_dialog.slint:45
+msgctxt "ConfirmDialog"
+msgid "Cancel"
+msgstr "Отмена"
+
+#: ui/dialogs/confirm_dialog.slint:50
+msgctxt "ConfirmDialog"
+msgid "Force push"
+msgstr "Принудительный push"
+
+#: ui/dialogs/confirm_dialog.slint:51
+msgctxt "ConfirmDialog"
+msgid "Stash & pull"
+msgstr "Отложить и выполнить pull"
+
+#: ui/dialogs/confirm_dialog.slint:52
+msgctxt "ConfirmDialog"
+msgid "Abort"
+msgstr "Прервать"
+
+#: ui/dialogs/create_branch_dialog.slint:25
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain spaces or any of ~ ^ : ? * [ \\"
+msgstr "Имена не могут содержать пробелы и символы ~ ^ : ? * [ \\"
+
+#: ui/dialogs/create_branch_dialog.slint:26
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with -"
+msgstr "Имена не могут начинаться с -"
+
+#: ui/dialogs/create_branch_dialog.slint:27
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain .., @{{ or //"
+msgstr "Имена не могут содержать .., @{{ или //"
+
+#: ui/dialogs/create_branch_dialog.slint:28
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with a dot, end with / or ., or end with .lock"
+msgstr "Имена не могут начинаться с точки или оканчиваться на /, . или .lock"
+
+#: ui/dialogs/create_branch_dialog.slint:29
+msgctxt "CreateBranchDialog"
+msgid "A branch with this name already exists"
+msgstr "Ветка с таким именем уже существует"
+
+#: ui/dialogs/create_branch_dialog.slint:32
+msgctxt "CreateBranchDialog"
+msgid "New branch"
+msgstr "Новая ветка"
+
+#: ui/dialogs/create_branch_dialog.slint:51
+msgctxt "CreateBranchDialog"
+msgid "Name"
+msgstr "Имя"
+
+#: ui/dialogs/create_branch_dialog.slint:55
+msgctxt "CreateBranchDialog"
+msgid "feature/my-change"
+msgstr "feature/my-change"
+
+#: ui/dialogs/create_branch_dialog.slint:56
+msgctxt "CreateBranchDialog"
+msgid "Branch name"
+msgstr "Имя ветки"
+
+#: ui/dialogs/create_branch_dialog.slint:73
+msgctxt "CreateBranchDialog"
+msgid "Start from"
+msgstr "Начать с"
+
+#: ui/dialogs/create_branch_dialog.slint:84
+msgctxt "CreateBranchDialog"
+msgid "Switch to the new branch"
+msgstr "Переключиться на новую ветку"
+
+#: ui/dialogs/create_branch_dialog.slint:95
+msgctxt "CreateBranchDialog"
+msgid "Cancel"
+msgstr "Отмена"
+
+#: ui/dialogs/create_branch_dialog.slint:100
+msgctxt "CreateBranchDialog"
+msgid "Create branch"
+msgstr "Создать ветку"
+
+#: ui/dialogs/credential_dialog.slint:19
+msgctxt "CredentialDialog"
+msgid "Sign in"
+msgstr "Вход"
+
+#: ui/dialogs/credential_dialog.slint:20
+msgctxt "CredentialDialog"
+msgid "Unlock SSH key"
+msgstr "Разблокировать SSH-ключ"
+
+#: ui/dialogs/credential_dialog.slint:21
+msgctxt "CredentialDialog"
+msgid "Trust this host?"
+msgstr "Доверять этому хосту?"
+
+#: ui/dialogs/credential_dialog.slint:22
+msgctxt "CredentialDialog"
+msgid "Password required"
+msgstr "Требуется пароль"
+
+#: ui/dialogs/credential_dialog.slint:39
+msgctxt "CredentialDialog"
+msgid "Git needs your user name for this remote."
+msgstr "Git требуется ваше имя пользователя для этого удалённого репозитория."
+
+#: ui/dialogs/credential_dialog.slint:40
+msgctxt "CredentialDialog"
+msgid "SSH needs the passphrase of your key."
+msgstr "SSH требуется парольная фраза вашего ключа."
+
+#: ui/dialogs/credential_dialog.slint:41
+msgctxt "CredentialDialog"
+msgid "SSH hasn't connected to this host before. Check its fingerprint before trusting it."
+msgstr "SSH ещё не подключался к этому хосту. Проверьте его отпечаток, прежде чем доверять ему."
+
+#: ui/dialogs/credential_dialog.slint:42
+msgctxt "CredentialDialog"
+msgid "Git needs your password or access token for this remote."
+msgstr "Git требуется ваш пароль или токен доступа для этого удалённого репозитория."
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Don't trust"
+msgstr "Не доверять"
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Cancel"
+msgstr "Отмена"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Trust"
+msgstr "Доверять"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Continue"
+msgstr "Продолжить"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Rebase"
+msgstr "Rebase"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Merge"
+msgstr "Слить"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Rebase {}"
+msgstr "Rebase {}"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Merge into {}"
+msgstr "Слить в {}"
+
+#: ui/dialogs/integrate_dialog.slint:47
+msgctxt "IntegrateDialog"
+msgid "Replay the commits of {} on top of another branch."
+msgstr "Повторно применить коммиты {} поверх другой ветки."
+
+#: ui/dialogs/integrate_dialog.slint:48
+msgctxt "IntegrateDialog"
+msgid "Bring the commits of another branch into {}."
+msgstr "Перенести коммиты другой ветки в {}."
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Onto"
+msgstr "На ветку"
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Branch to merge"
+msgstr "Ветка для слияния"
+
+#: ui/dialogs/integrate_dialog.slint:67 ui/dialogs/integrate_dialog.slint:70
+msgctxt "IntegrateDialog"
+msgid "How"
+msgstr "Способ"
+
+#: ui/dialogs/integrate_dialog.slint:72
+msgctxt "IntegrateDialog"
+msgid "Fast-forward if possible"
+msgstr "Перемотка вперёд, если возможно"
+
+#: ui/dialogs/integrate_dialog.slint:73
+msgctxt "IntegrateDialog"
+msgid "Always create a merge commit"
+msgstr "Всегда создавать коммит слияния"
+
+#: ui/dialogs/integrate_dialog.slint:74
+msgctxt "IntegrateDialog"
+msgid "Fast-forward only"
+msgstr "Только перемотка вперёд"
+
+#: ui/dialogs/integrate_dialog.slint:75
+msgctxt "IntegrateDialog"
+msgid "Squash into staged changes"
+msgstr "Объединить в индексированные изменения"
+
+#: ui/dialogs/integrate_dialog.slint:83
+msgctxt "IntegrateDialog"
+msgid "Records the merge as its own commit, even when the history could simply move forward."
+msgstr "Записывает слияние отдельным коммитом, даже если историю можно просто перемотать вперёд."
+
+#: ui/dialogs/integrate_dialog.slint:84
+msgctxt "IntegrateDialog"
+msgid "Only moves the branch forward; stops if both branches have new commits."
+msgstr "Только перемещает ветку вперёд; останавливается, если в обеих ветках есть новые коммиты."
+
+#: ui/dialogs/integrate_dialog.slint:85
+msgctxt "IntegrateDialog"
+msgid "Stages all the changes without committing, so you can commit them as one."
+msgstr "Добавляет все изменения в индекс без коммита, чтобы вы зафиксировали их одним коммитом."
+
+#: ui/dialogs/integrate_dialog.slint:86
+msgctxt "IntegrateDialog"
+msgid "Moves the branch forward when it can, otherwise creates a merge commit."
+msgstr "Перематывает ветку вперёд, когда это возможно, иначе создаёт коммит слияния."
+
+#: ui/dialogs/integrate_dialog.slint:91
+msgctxt "IntegrateDialog"
+msgid "You have {n} uncommitted change. It must be stashed during the operation and restored afterwards."
+msgid_plural "You have {n} uncommitted changes. They must be stashed during the operation and restored afterwards."
+msgstr[0] "У вас {n} незафиксированное изменение. Его нужно отложить на время операции и восстановить после."
+msgstr[1] "У вас {n} незафиксированных изменения. Их нужно отложить на время операции и восстановить после."
+msgstr[2] "У вас {n} незафиксированных изменений. Их нужно отложить на время операции и восстановить после."
+
+#: ui/dialogs/integrate_dialog.slint:95
+msgctxt "IntegrateDialog"
+msgid "Stash my changes and restore them afterwards"
+msgstr "Отложить мои изменения и восстановить их после"
+
+#: ui/dialogs/integrate_dialog.slint:106
+msgctxt "IntegrateDialog"
+msgid "Cancel"
+msgstr "Отмена"
 
 #: ui/dialogs/settings_dialog.slint:234
 msgctxt "SettingsDialog"
@@ -941,12 +1577,58 @@ msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "Очистить всё"
 
-#: ui/dialogs/switch_branch_dialog.slint:74
+#: ui/dialogs/stash_dialog.slint:18 ui/dialogs/stash_dialog.slint:25
+msgctxt "StashDialog"
+msgid "Stash changes"
+msgstr "Отложить изменения"
+
+#: ui/dialogs/stash_dialog.slint:29
+msgctxt "StashDialog"
+msgid "Put {n} changed file aside and restore a clean working tree."
+msgid_plural "Put {n} changed files aside and restore a clean working tree."
+msgstr[0] "Отложить {n} изменённый файл и вернуть рабочий каталог в чистое состояние."
+msgstr[1] "Отложить {n} изменённых файла и вернуть рабочий каталог в чистое состояние."
+msgstr[2] "Отложить {n} изменённых файлов и вернуть рабочий каталог в чистое состояние."
+
+#: ui/dialogs/stash_dialog.slint:35
+msgctxt "StashDialog"
+msgid "Message (optional)"
+msgstr "Сообщение (необязательно)"
+
+#: ui/dialogs/stash_dialog.slint:39
+msgctxt "StashDialog"
+msgid "What you were working on"
+msgstr "Над чем вы работали"
+
+#: ui/dialogs/stash_dialog.slint:40
+msgctxt "StashDialog"
+msgid "Stash message"
+msgstr "Сообщение для отложенных изменений"
+
+#: ui/dialogs/stash_dialog.slint:46
+msgctxt "StashDialog"
+msgid "Include {n} untracked file"
+msgid_plural "Include {n} untracked files"
+msgstr[0] "Включить {n} неотслеживаемый файл"
+msgstr[1] "Включить {n} неотслеживаемых файла"
+msgstr[2] "Включить {n} неотслеживаемых файлов"
+
+#: ui/dialogs/stash_dialog.slint:57
+msgctxt "StashDialog"
+msgid "Cancel"
+msgstr "Отмена"
+
+#: ui/dialogs/stash_dialog.slint:62
+msgctxt "StashDialog"
+msgid "Stash"
+msgstr "Отложить"
+
+#: ui/dialogs/switch_branch_dialog.slint:23
 msgctxt "SwitchBranchDialog"
 msgid "Uncommitted changes"
 msgstr "Незафиксированные изменения"
 
-#: ui/dialogs/switch_branch_dialog.slint:110
+#: ui/dialogs/switch_branch_dialog.slint:53
 msgctxt "SwitchBranchDialog"
 msgid "{n} changed file would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
 msgid_plural "{n} changed files would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
@@ -954,7 +1636,7 @@ msgstr[0] "Ветка {} перезапишет {n} изменённый фай�
 msgstr[1] "Ветка {} перезапишет {n} изменённых файла. Отложите изменения, чтобы переключиться, или отмените и сначала зафиксируйте их."
 msgstr[2] "Ветка {} перезапишет {n} изменённых файлов. Отложите изменения, чтобы переключиться, или отмените и сначала зафиксируйте их."
 
-#: ui/dialogs/switch_branch_dialog.slint:111
+#: ui/dialogs/switch_branch_dialog.slint:54
 msgctxt "SwitchBranchDialog"
 msgid "You have {n} changed file. You can take it to {} or stash it first."
 msgid_plural "You have {n} changed files. You can take them to {} or stash them first."
@@ -962,25 +1644,228 @@ msgstr[0] "У вас {n} изменённый файл. Можно перене�
 msgstr[1] "У вас {n} изменённых файла. Можно перенести их в {} или сначала отложить."
 msgstr[2] "У вас {n} изменённых файлов. Можно перенести их в {} или сначала отложить."
 
-#: ui/dialogs/switch_branch_dialog.slint:139
+#: ui/dialogs/switch_branch_dialog.slint:82
 msgctxt "SwitchBranchDialog"
 msgid "and {} more"
 msgstr "и ещё {}"
 
-#: ui/dialogs/switch_branch_dialog.slint:154
+#: ui/dialogs/switch_branch_dialog.slint:97
 msgctxt "SwitchBranchDialog"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/dialogs/switch_branch_dialog.slint:159
+#: ui/dialogs/switch_branch_dialog.slint:102
 msgctxt "SwitchBranchDialog"
 msgid "Switch"
 msgstr "Переключить"
 
-#: ui/dialogs/switch_branch_dialog.slint:164
+#: ui/dialogs/switch_branch_dialog.slint:107
 msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "Отложить и переключить"
+
+#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+msgctxt "HunkCard"
+msgid "Conflict {}"
+msgstr "Конфликт {}"
+
+#: ui/screens/conflict_resolver.slint:104
+msgctxt "HunkCard"
+msgid "Keeping current"
+msgstr "Оставлена текущая версия"
+
+#: ui/screens/conflict_resolver.slint:105
+msgctxt "HunkCard"
+msgid "Keeping incoming"
+msgstr "Оставлена входящая версия"
+
+#: ui/screens/conflict_resolver.slint:106
+msgctxt "HunkCard"
+msgid "Keeping both, current first"
+msgstr "Оставлены обе, сначала текущая"
+
+#: ui/screens/conflict_resolver.slint:107
+msgctxt "HunkCard"
+msgid "Keeping both, incoming first"
+msgstr "Оставлены обе, сначала входящая"
+
+#: ui/screens/conflict_resolver.slint:108
+msgctxt "HunkCard"
+msgid "Not resolved"
+msgstr "Не разрешён"
+
+#: ui/screens/conflict_resolver.slint:121
+msgctxt "HunkCard"
+msgid "Current: {}"
+msgstr "Текущая: {}"
+
+#: ui/screens/conflict_resolver.slint:129
+msgctxt "HunkCard"
+msgid "Incoming: {}"
+msgstr "Входящая: {}"
+
+#: ui/screens/conflict_resolver.slint:140
+msgctxt "HunkCard"
+msgid "Current"
+msgstr "Текущая"
+
+#: ui/screens/conflict_resolver.slint:146
+msgctxt "HunkCard"
+msgid "Incoming"
+msgstr "Входящая"
+
+#: ui/screens/conflict_resolver.slint:152
+msgctxt "HunkCard"
+msgid "Both, current first"
+msgstr "Обе, сначала текущая"
+
+#: ui/screens/conflict_resolver.slint:158
+msgctxt "HunkCard"
+msgid "Both, incoming first"
+msgstr "Обе, сначала входящая"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Resolved"
+msgstr "Разрешён"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Conflicted"
+msgstr "Конфликт"
+
+#: ui/screens/conflict_resolver.slint:218
+msgctxt "FileRow"
+msgid "Deleted in current, changed in incoming"
+msgstr "Удалён в текущей, изменён во входящей"
+
+#: ui/screens/conflict_resolver.slint:219
+msgctxt "FileRow"
+msgid "Changed in current, deleted in incoming"
+msgstr "Изменён в текущей, удалён во входящей"
+
+#: ui/screens/conflict_resolver.slint:220
+msgctxt "FileRow"
+msgid "Binary or large file"
+msgstr "Двоичный или большой файл"
+
+#: ui/screens/conflict_resolver.slint:221
+msgctxt "FileRow"
+msgid "Changed on both sides"
+msgstr "Изменён с обеих сторон"
+
+#: ui/screens/conflict_resolver.slint:265
+msgctxt "ConflictResolver"
+msgid "Resolve conflicts"
+msgstr "Разрешить конфликты"
+
+#: ui/screens/conflict_resolver.slint:290
+msgctxt "ConflictResolver"
+msgid "{} of {} files resolved"
+msgstr "Разрешено файлов: {} из {}"
+
+#: ui/screens/conflict_resolver.slint:298
+msgctxt "ConflictResolver"
+msgid "Back to history"
+msgstr "Назад к истории"
+
+#: ui/screens/conflict_resolver.slint:303
+msgctxt "ConflictResolver"
+msgid "Abort"
+msgstr "Прервать"
+
+#: ui/screens/conflict_resolver.slint:309
+msgctxt "ConflictResolver"
+msgid "Continue"
+msgstr "Продолжить"
+
+#: ui/screens/conflict_resolver.slint:367
+msgctxt "ConflictResolver"
+msgid "Every file is resolved. Continue to finish."
+msgstr "Все файлы разрешены. Продолжите, чтобы завершить."
+
+#: ui/screens/conflict_resolver.slint:368
+msgctxt "ConflictResolver"
+msgid "Choose a file to resolve its conflicts."
+msgstr "Выберите файл, чтобы разрешить его конфликты."
+
+#: ui/screens/conflict_resolver.slint:375
+msgctxt "ConflictResolver"
+msgid "Loading…"
+msgstr "Загрузка…"
+
+#: ui/screens/conflict_resolver.slint:384
+msgctxt "ConflictResolver"
+msgid "{n} conflict"
+msgid_plural "{n} conflicts"
+msgstr[0] "{n} конфликт"
+msgstr[1] "{n} конфликта"
+msgstr[2] "{n} конфликтов"
+
+#: ui/screens/conflict_resolver.slint:392
+msgctxt "ConflictResolver"
+msgid "All current"
+msgstr "Все текущие"
+
+#: ui/screens/conflict_resolver.slint:398
+msgctxt "ConflictResolver"
+msgid "All incoming"
+msgstr "Все входящие"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result (edited by hand)"
+msgstr "Результат (изменён вручную)"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result"
+msgstr "Результат"
+
+#: ui/screens/conflict_resolver.slint:433
+msgctxt "ConflictResolver"
+msgid "Reset to choices"
+msgstr "Вернуть выбранные варианты"
+
+#: ui/screens/conflict_resolver.slint:451
+msgctxt "ConflictResolver"
+msgid "The result still contains conflict markers."
+msgstr "Результат всё ещё содержит маркеры конфликтов."
+
+#: ui/screens/conflict_resolver.slint:461
+msgctxt "ConflictResolver"
+msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
+msgstr "Текущая сторона удалила этот файл, входящая — изменила. Оставьте входящую версию или удалите файл."
+
+#: ui/screens/conflict_resolver.slint:462
+msgctxt "ConflictResolver"
+msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
+msgstr "Входящая сторона удалила этот файл, текущая — изменила. Оставьте текущую версию или удалите файл."
+
+#: ui/screens/conflict_resolver.slint:463
+msgctxt "ConflictResolver"
+msgid "This file can't be shown as text. Choose which version to keep."
+msgstr "Этот файл нельзя показать как текст. Выберите, какую версию оставить."
+
+#: ui/screens/conflict_resolver.slint:474
+msgctxt "ConflictResolver"
+msgid "Keep current file"
+msgstr "Оставить текущий файл"
+
+#: ui/screens/conflict_resolver.slint:479
+msgctxt "ConflictResolver"
+msgid "Keep incoming file"
+msgstr "Оставить входящий файл"
+
+#: ui/screens/conflict_resolver.slint:484
+msgctxt "ConflictResolver"
+msgid "Delete file"
+msgstr "Удалить файл"
+
+#: ui/screens/conflict_resolver.slint:489
+msgctxt "ConflictResolver"
+msgid "Mark resolved"
+msgstr "Отметить как разрешённый"
 
 #: ui/screens/history_view.slint:38
 msgctxt "CommitRowView"
@@ -1005,62 +1890,62 @@ msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "История коммитов"
 
-#: ui/screens/history_view.slint:253
+#: ui/screens/history_view.slint:269
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Граф"
 
-#: ui/screens/history_view.slint:257
+#: ui/screens/history_view.slint:273
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Описание"
 
-#: ui/screens/history_view.slint:261
+#: ui/screens/history_view.slint:277
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Автор"
 
-#: ui/screens/history_view.slint:265
+#: ui/screens/history_view.slint:281
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Дата"
 
-#: ui/screens/history_view.slint:269
+#: ui/screens/history_view.slint:285
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Коммит"
 
-#: ui/screens/history_view.slint:301
+#: ui/screens/history_view.slint:317
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "Изменить ширину столбца «Граф»"
 
-#: ui/screens/history_view.slint:312
+#: ui/screens/history_view.slint:328
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "Изменить ширину столбца «Автор»"
 
-#: ui/screens/history_view.slint:323
+#: ui/screens/history_view.slint:339
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "Изменить ширину столбца «Дата»"
 
-#: ui/screens/history_view.slint:334
+#: ui/screens/history_view.slint:350
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "Изменить ширину столбца «Коммит»"
 
-#: ui/screens/main_screen.slint:53
+#: ui/screens/main_screen.slint:58
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Изменить размер панели терминала"
 
-#: ui/screens/main_screen.slint:183
+#: ui/screens/main_screen.slint:193
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
-#: ui/screens/main_screen.slint:199
+#: ui/screens/main_screen.slint:209
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Изменить размер инспектора"

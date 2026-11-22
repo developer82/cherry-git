@@ -1,12 +1,12 @@
 //! Toolbar presenter.
 //!
-//! The branch and unpushed-commit count come from the open repository.
-//! Repository actions (fetch, pull, …) are not implemented yet and are only
-//! logged.
+//! The branch, unpushed-commit count, and available actions come from the
+//! open repository; the operation controller marks the running action.
 
 use cherry_git_domain::{Head, RepositorySnapshot};
 
-use crate::view_models::{ToolbarAction, ToolbarViewModel};
+use crate::presenters::operations::action_states;
+use crate::view_models::{ToolbarActionStates, ToolbarViewModel};
 
 /// Length of the abbreviated commit id shown for a detached `HEAD`.
 const SHORT_ID_LENGTH: usize = 7;
@@ -22,6 +22,8 @@ pub fn initial_toolbar() -> ToolbarViewModel {
         terminal_open: true,
         agent_open: true,
         switching_branch: false,
+        actions: ToolbarActionStates::default(),
+        running: None,
     }
 }
 
@@ -35,6 +37,18 @@ pub fn show_repository(view_model: &mut ToolbarViewModel, snapshot: Option<&Repo
     view_model.unpushed_commits = snapshot
         .and_then(|snapshot| snapshot.upstream)
         .map_or(0, |upstream| upstream.ahead);
+    view_model.actions = action_states(snapshot);
+}
+
+/// The actions that can be clicked now: the available ones, unless an
+/// action or a branch switch is running.
+#[must_use]
+pub fn enabled_actions(view_model: &ToolbarViewModel) -> ToolbarActionStates {
+    if view_model.running.is_some() || view_model.switching_branch {
+        ToolbarActionStates::default()
+    } else {
+        view_model.actions
+    }
 }
 
 /// What to show as the checked-out branch: its name, or the abbreviated
@@ -64,16 +78,11 @@ pub fn push_badge(unpushed_commits: u32) -> Option<String> {
     (unpushed_commits > 0).then(|| unpushed_commits.to_string())
 }
 
-/// Handles a toolbar action. Repository operations do not exist yet, so the
-/// request is only logged.
-pub fn handle_action(action: ToolbarAction) {
-    tracing::info!(?action, "toolbar action not implemented yet");
-}
-
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::presenters::fixtures::fixture_snapshot;
+    use crate::view_models::ToolbarAction;
 
     #[test]
     fn initial_toolbar_has_no_repository_and_opens_panels() {
@@ -141,7 +150,14 @@ mod tests {
     }
 
     #[test]
-    fn actions_are_only_logged() {
-        handle_action(ToolbarAction::Push);
+    fn running_work_disables_every_action() {
+        let mut view_model = initial_toolbar();
+        show_repository(&mut view_model, Some(&fixture_snapshot()));
+        assert!(enabled_actions(&view_model).fetch);
+        view_model.running = Some(ToolbarAction::Fetch);
+        assert_eq!(enabled_actions(&view_model), ToolbarActionStates::default());
+        view_model.running = None;
+        view_model.switching_branch = true;
+        assert_eq!(enabled_actions(&view_model), ToolbarActionStates::default());
     }
 }

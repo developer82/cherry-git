@@ -7,6 +7,22 @@ export global ToastTexts {
     public pure function header(message: ToastMessage) -> string {
         return message == ToastMessage.branch-switch-failed ? @tr("Couldn't switch branch")
             : message == ToastMessage.branch-check-failed ? @tr("Couldn't check your changes")
+            : message == ToastMessage.fetch-failed ? @tr("Couldn't fetch")
+            : message == ToastMessage.pull-diverged ? @tr("Branches have diverged")
+            : message == ToastMessage.pull-failed ? @tr("Couldn't pull")
+            : message == ToastMessage.push-rejected ? @tr("Push rejected")
+            : message == ToastMessage.push-failed ? @tr("Couldn't push")
+            : message == ToastMessage.no-push-remote ? @tr("Nowhere to push")
+            : message == ToastMessage.authentication-failed ? @tr("Couldn't sign in")
+            : message == ToastMessage.branch-create-failed ? @tr("Couldn't create branch")
+            : message == ToastMessage.merge-failed ? @tr("Couldn't merge")
+            : message == ToastMessage.rebase-failed ? @tr("Couldn't rebase")
+            : message == ToastMessage.stash-failed ? @tr("Couldn't stash")
+            : message == ToastMessage.pop-failed ? @tr("Couldn't apply the stash")
+            : message == ToastMessage.conflicts-found ? @tr("Conflicts to resolve")
+            : message == ToastMessage.continue-failed ? @tr("Couldn't continue")
+            : message == ToastMessage.abort-failed ? @tr("Couldn't abort")
+            : message == ToastMessage.resolve-failed ? @tr("Couldn't resolve the file")
             : "";
     }
 
@@ -15,11 +31,51 @@ export global ToastTexts {
         return message == ToastMessage.branch-switched ? @tr("Switched to {}", arg)
             : message == ToastMessage.branch-switched-after-stash ? @tr("Stashed your changes and switched to {}", arg)
             : message == ToastMessage.branch-switch-failed ? @tr("Git couldn't switch to {}. Make sure no other program is using the repository, then try again.", arg)
-            : @tr("Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}.", arg);
+            : message == ToastMessage.branch-check-failed ? @tr("Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}.", arg)
+            : message == ToastMessage.fetching ? @tr("Fetching from all remotes…")
+            : message == ToastMessage.pulling ? @tr("Pulling into {}…", arg)
+            : message == ToastMessage.pushing ? @tr("Pushing {}…", arg)
+            : message == ToastMessage.fetched ? @tr("Fetched from all remotes")
+            : message == ToastMessage.fetch-failed ? @tr("Git couldn't fetch from the remotes. Check your connection, then try again.")
+            : message == ToastMessage.pull-up-to-date ? @tr("{} is already up to date", arg)
+            : message == ToastMessage.pulled ? @tr("Pulled the latest changes into {}", arg)
+            : message == ToastMessage.pull-diverged ? @tr("{} and its upstream both have new commits. Merge or rebase to combine them.", arg)
+            : message == ToastMessage.pull-failed ? @tr("Git couldn't pull into {}. Check your connection and uncommitted changes, then try again.", arg)
+            : message == ToastMessage.pushed ? @tr("Pushed {}", arg)
+            : message == ToastMessage.push-rejected ? @tr("The remote has commits that {} doesn't have. Pull them first, or force push to replace them.", arg)
+            : message == ToastMessage.push-failed ? @tr("Git couldn't push {}. Check your connection, then try again.", arg)
+            : message == ToastMessage.no-push-remote ? @tr("This repository has no remote to push {} to.", arg)
+            : message == ToastMessage.authentication-failed ? @tr("The remote didn't accept your credentials. Check them, then try again.")
+            : message == ToastMessage.cancelled ? @tr("Cancelled")
+            : message == ToastMessage.branch-created ? @tr("Created branch {}", arg)
+            : message == ToastMessage.branch-created-and-switched ? @tr("Created branch {} and switched to it", arg)
+            : message == ToastMessage.branch-create-failed ? @tr("Git couldn't create {}.", arg)
+            : message == ToastMessage.merged ? @tr("Merged {}", arg)
+            : message == ToastMessage.merge-squashed ? @tr("Staged the changes of {}. Review them and commit.", arg)
+            : message == ToastMessage.merge-failed ? @tr("Git couldn't merge {}.", arg)
+            : message == ToastMessage.rebased ? @tr("Rebased onto {}", arg)
+            : message == ToastMessage.rebase-failed ? @tr("Git couldn't rebase onto {}.", arg)
+            : message == ToastMessage.up-to-date ? @tr("Already up to date with {}", arg)
+            : message == ToastMessage.stashed ? @tr("Stashed your changes")
+            : message == ToastMessage.stash-failed ? @tr("Git couldn't stash your changes.")
+            : message == ToastMessage.stash-popped ? @tr("Applied and removed the latest stash")
+            : message == ToastMessage.pop-failed ? @tr("Git couldn't apply the latest stash. Commit or stash your changes first, then try again.")
+            : message == ToastMessage.conflicts-found ? @tr("Some files conflict. Resolve them, then continue.")
+            : message == ToastMessage.conflicts-finished ? @tr("All conflicts are resolved and the operation is complete")
+            : message == ToastMessage.continue-failed ? @tr("Git couldn't continue. Make sure every conflict is resolved, then try again.")
+            : message == ToastMessage.aborted ? @tr("Aborted. The repository is back to where it was before.")
+            : message == ToastMessage.abort-failed ? @tr("Git couldn't abort the operation.")
+            : @tr("Git couldn't save the resolution of {}.", arg);
     }
 
     // Label of a toast button.
     public pure function action(kind: ToastActionKind) -> string {
-        return kind == ToastActionKind.retry ? @tr("Retry") : @tr("Dismiss");
+        return kind == ToastActionKind.retry ? @tr("Retry")
+            : kind == ToastActionKind.cancel ? @tr("Cancel")
+            : kind == ToastActionKind.merge ? @tr("Merge")
+            : kind == ToastActionKind.rebase ? @tr("Rebase")
+            : kind == ToastActionKind.pull ? @tr("Pull")
+            : kind == ToastActionKind.force-push ? @tr("Force push…")
+            : @tr("Dismiss");
     }
 }

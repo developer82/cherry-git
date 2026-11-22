@@ -3,9 +3,11 @@
 pub mod agent;
 pub mod branch_menu;
 pub mod commit_detail;
+pub mod conflicts;
 #[cfg(test)]
 pub mod fixtures;
 pub mod history;
+pub mod operations;
 pub mod settings;
 pub mod sidebar;
 pub mod status_bar;
@@ -17,7 +19,13 @@ pub mod toolbar;
 pub use agent::mock_agent;
 pub use branch_menu::present_branch_menu;
 pub use commit_detail::present_change_details;
+pub(crate) use conflicts::present_resolver;
+pub use conflicts::{conflict_file_kind, hunk_choice, hunk_choice_view};
 pub use history::{default_selection, present_repository_history, select_row};
+pub use operations::{
+    action_states, branch_name_problem, checked_out_branch, operation_kind, present_banner,
+    present_create_branch, present_integrate_dialog, present_stash_dialog,
+};
 pub use settings::{
     agent_availability, agent_choice, agent_for_choice, close_settings, is_agent_available,
     is_selected_agent_missing, language_choice, language_for_choice, open_settings,
@@ -31,5 +39,6 @@ pub use title_bar::{
     initial_theme, initial_title_bar, select_layout, theme_preference, toggle_theme,
 };
 pub use toolbar::{
-    handle_action, initial_toolbar, push_badge, show_repository, toggle_agent, toggle_terminal,
+    branch_label, enabled_actions, initial_toolbar, push_badge, show_repository, toggle_agent,
+    toggle_terminal,
 };

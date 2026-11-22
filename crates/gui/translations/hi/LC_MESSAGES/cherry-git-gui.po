@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-22 05:36+0000\n"
+"POT-Creation-Date: 2026-11-22 19:42+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:187
+#: ui/app.slint:265
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -297,6 +297,88 @@ msgstr "एजेंट"
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "एजेंट पैनल का आकार बदलें"
+
+#: ui/components/operation_banner.slint:11
+msgctxt "OperationTexts"
+msgid "merge"
+msgstr "मर्ज"
+
+#: ui/components/operation_banner.slint:12
+msgctxt "OperationTexts"
+msgid "rebase"
+msgstr "रीबेस"
+
+#: ui/components/operation_banner.slint:13
+msgctxt "OperationTexts"
+msgid "cherry-pick"
+msgstr "चेरी-पिक"
+
+#: ui/components/operation_banner.slint:14
+msgctxt "OperationTexts"
+msgid "revert"
+msgstr "रिवर्ट"
+
+#: ui/components/operation_banner.slint:15
+msgctxt "OperationTexts"
+msgid "stash apply"
+msgstr "स्टैश लागू करना"
+
+#: ui/components/operation_banner.slint:20
+msgctxt "OperationTexts"
+msgid "Merge in progress"
+msgstr "मर्ज जारी है"
+
+#: ui/components/operation_banner.slint:21
+msgctxt "OperationTexts"
+msgid "Rebase in progress (commit {} of {})"
+msgstr "रीबेस जारी है (कमिट {} / {})"
+
+#: ui/components/operation_banner.slint:22
+msgctxt "OperationTexts"
+msgid "Rebase in progress"
+msgstr "रीबेस जारी है"
+
+#: ui/components/operation_banner.slint:23
+msgctxt "OperationTexts"
+msgid "Cherry-pick in progress"
+msgstr "चेरी-पिक जारी है"
+
+#: ui/components/operation_banner.slint:24
+msgctxt "OperationTexts"
+msgid "Revert in progress"
+msgstr "रिवर्ट जारी है"
+
+#: ui/components/operation_banner.slint:25
+msgctxt "OperationTexts"
+msgid "Applying a stash"
+msgstr "स्टैश लागू हो रहा है"
+
+#: ui/components/operation_banner.slint:95
+msgctxt "OperationBanner"
+msgid "{n} file still conflicts"
+msgid_plural "{n} files still conflict"
+msgstr[0] "{n} फ़ाइल में अब भी टकराव है"
+msgstr[1] "{n} फ़ाइलों में अब भी टकराव है"
+
+#: ui/components/operation_banner.slint:96
+msgctxt "OperationBanner"
+msgid "All conflicts are resolved"
+msgstr "सभी टकराव सुलझ गए हैं"
+
+#: ui/components/operation_banner.slint:105
+msgctxt "OperationBanner"
+msgid "Resolve conflicts"
+msgstr "टकराव सुलझाएँ"
+
+#: ui/components/operation_banner.slint:111
+msgctxt "OperationBanner"
+msgid "Abort"
+msgstr "रद्द करें"
+
+#: ui/components/operation_banner.slint:117
+msgctxt "OperationBanner"
+msgid "Continue"
+msgstr "जारी रखें"
 
 #: ui/components/sidebar/repository_menu.slint:26
 msgctxt "RepositoryMenu"
@@ -606,92 +688,367 @@ msgctxt "ToastTexts"
 msgid "Couldn't check your changes"
 msgstr "आपके बदलाव जाँचे नहीं जा सके"
 
+#: ui/components/toast_texts.slint:10
+msgctxt "ToastTexts"
+msgid "Couldn't fetch"
+msgstr "फ़ेच नहीं हो सका"
+
+#: ui/components/toast_texts.slint:11
+msgctxt "ToastTexts"
+msgid "Branches have diverged"
+msgstr "ब्रांच अलग हो गई हैं"
+
+#: ui/components/toast_texts.slint:12
+msgctxt "ToastTexts"
+msgid "Couldn't pull"
+msgstr "पुल नहीं हो सका"
+
+#: ui/components/toast_texts.slint:13
+msgctxt "ToastTexts"
+msgid "Push rejected"
+msgstr "पुश अस्वीकार हुआ"
+
+#: ui/components/toast_texts.slint:14
+msgctxt "ToastTexts"
+msgid "Couldn't push"
+msgstr "पुश नहीं हो सका"
+
 #: ui/components/toast_texts.slint:15
+msgctxt "ToastTexts"
+msgid "Nowhere to push"
+msgstr "पुश करने की कोई जगह नहीं"
+
+#: ui/components/toast_texts.slint:16
+msgctxt "ToastTexts"
+msgid "Couldn't sign in"
+msgstr "साइन इन नहीं हो सका"
+
+#: ui/components/toast_texts.slint:17
+msgctxt "ToastTexts"
+msgid "Couldn't create branch"
+msgstr "ब्रांच नहीं बन सकी"
+
+#: ui/components/toast_texts.slint:18
+msgctxt "ToastTexts"
+msgid "Couldn't merge"
+msgstr "मर्ज नहीं हो सका"
+
+#: ui/components/toast_texts.slint:19
+msgctxt "ToastTexts"
+msgid "Couldn't rebase"
+msgstr "रीबेस नहीं हो सका"
+
+#: ui/components/toast_texts.slint:20
+msgctxt "ToastTexts"
+msgid "Couldn't stash"
+msgstr "स्टैश नहीं हो सका"
+
+#: ui/components/toast_texts.slint:21
+msgctxt "ToastTexts"
+msgid "Couldn't apply the stash"
+msgstr "स्टैश लागू नहीं हो सका"
+
+#: ui/components/toast_texts.slint:22
+msgctxt "ToastTexts"
+msgid "Conflicts to resolve"
+msgstr "सुलझाने के लिए टकराव"
+
+#: ui/components/toast_texts.slint:23
+msgctxt "ToastTexts"
+msgid "Couldn't continue"
+msgstr "जारी नहीं रखा जा सका"
+
+#: ui/components/toast_texts.slint:24
+msgctxt "ToastTexts"
+msgid "Couldn't abort"
+msgstr "रद्द नहीं हो सका"
+
+#: ui/components/toast_texts.slint:25
+msgctxt "ToastTexts"
+msgid "Couldn't resolve the file"
+msgstr "फ़ाइल सुलझाई नहीं जा सकी"
+
+#: ui/components/toast_texts.slint:31
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "{} पर बदला गया"
 
-#: ui/components/toast_texts.slint:16
+#: ui/components/toast_texts.slint:32
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "आपके बदलाव स्टैश किए गए और {} पर बदला गया"
 
-#: ui/components/toast_texts.slint:17
+#: ui/components/toast_texts.slint:33
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git {} पर नहीं बदल सका। पक्का करें कि कोई दूसरा प्रोग्राम रिपॉज़िटरी का उपयोग नहीं कर रहा है, फिर दोबारा कोशिश करें।"
 
-#: ui/components/toast_texts.slint:18
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git बिना कमिट के बदलाव नहीं पढ़ सका, इसलिए {} पर नहीं बदला गया।"
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:35
+msgctxt "ToastTexts"
+msgid "Fetching from all remotes…"
+msgstr "सभी रिमोट से फ़ेच हो रहा है…"
+
+#: ui/components/toast_texts.slint:36
+msgctxt "ToastTexts"
+msgid "Pulling into {}…"
+msgstr "{} में पुल हो रहा है…"
+
+#: ui/components/toast_texts.slint:37
+msgctxt "ToastTexts"
+msgid "Pushing {}…"
+msgstr "{} पुश हो रहा है…"
+
+#: ui/components/toast_texts.slint:38
+msgctxt "ToastTexts"
+msgid "Fetched from all remotes"
+msgstr "सभी रिमोट से फ़ेच हो गया"
+
+#: ui/components/toast_texts.slint:39
+msgctxt "ToastTexts"
+msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
+msgstr "Git रिमोट से फ़ेच नहीं कर सका। अपना कनेक्शन जाँचें, फिर से कोशिश करें।"
+
+#: ui/components/toast_texts.slint:40
+msgctxt "ToastTexts"
+msgid "{} is already up to date"
+msgstr "{} पहले से अप-टू-डेट है"
+
+#: ui/components/toast_texts.slint:41
+msgctxt "ToastTexts"
+msgid "Pulled the latest changes into {}"
+msgstr "नवीनतम बदलाव {} में पुल किए गए"
+
+#: ui/components/toast_texts.slint:42
+msgctxt "ToastTexts"
+msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
+msgstr "{} और उसकी अपस्ट्रीम दोनों में नए कमिट हैं। उन्हें जोड़ने के लिए मर्ज या रीबेस करें।"
+
+#: ui/components/toast_texts.slint:43
+msgctxt "ToastTexts"
+msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
+msgstr "Git {} में पुल नहीं कर सका। अपना कनेक्शन और बिना कमिट के बदलाव जाँचें, फिर से कोशिश करें।"
+
+#: ui/components/toast_texts.slint:44
+msgctxt "ToastTexts"
+msgid "Pushed {}"
+msgstr "{} पुश किया गया"
+
+#: ui/components/toast_texts.slint:45
+msgctxt "ToastTexts"
+msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
+msgstr "रिमोट में ऐसे कमिट हैं जो {} में नहीं हैं। पहले उन्हें पुल करें, या उन्हें बदलने के लिए फ़ोर्स पुश करें।"
+
+#: ui/components/toast_texts.slint:46
+msgctxt "ToastTexts"
+msgid "Git couldn't push {}. Check your connection, then try again."
+msgstr "Git {} को पुश नहीं कर सका। अपना कनेक्शन जाँचें, फिर से कोशिश करें।"
+
+#: ui/components/toast_texts.slint:47
+msgctxt "ToastTexts"
+msgid "This repository has no remote to push {} to."
+msgstr "इस रिपॉज़िटरी में {} को पुश करने के लिए कोई रिमोट नहीं है।"
+
+#: ui/components/toast_texts.slint:48
+msgctxt "ToastTexts"
+msgid "The remote didn't accept your credentials. Check them, then try again."
+msgstr "रिमोट ने आपके क्रेडेंशियल स्वीकार नहीं किए। उन्हें जाँचें, फिर से कोशिश करें।"
+
+#: ui/components/toast_texts.slint:49
+msgctxt "ToastTexts"
+msgid "Cancelled"
+msgstr "रद्द किया गया"
+
+#: ui/components/toast_texts.slint:50
+msgctxt "ToastTexts"
+msgid "Created branch {}"
+msgstr "ब्रांच {} बनाई गई"
+
+#: ui/components/toast_texts.slint:51
+msgctxt "ToastTexts"
+msgid "Created branch {} and switched to it"
+msgstr "ब्रांच {} बनाई गई और उस पर जाया गया"
+
+#: ui/components/toast_texts.slint:52
+msgctxt "ToastTexts"
+msgid "Git couldn't create {}."
+msgstr "Git {} नहीं बना सका।"
+
+#: ui/components/toast_texts.slint:53
+msgctxt "ToastTexts"
+msgid "Merged {}"
+msgstr "{} मर्ज किया गया"
+
+#: ui/components/toast_texts.slint:54
+msgctxt "ToastTexts"
+msgid "Staged the changes of {}. Review them and commit."
+msgstr "{} के बदलाव स्टेज किए गए। उनकी समीक्षा करें और कमिट करें।"
+
+#: ui/components/toast_texts.slint:55
+msgctxt "ToastTexts"
+msgid "Git couldn't merge {}."
+msgstr "Git {} को मर्ज नहीं कर सका।"
+
+#: ui/components/toast_texts.slint:56
+msgctxt "ToastTexts"
+msgid "Rebased onto {}"
+msgstr "{} पर रीबेस किया गया"
+
+#: ui/components/toast_texts.slint:57
+msgctxt "ToastTexts"
+msgid "Git couldn't rebase onto {}."
+msgstr "Git {} पर रीबेस नहीं कर सका।"
+
+#: ui/components/toast_texts.slint:58
+msgctxt "ToastTexts"
+msgid "Already up to date with {}"
+msgstr "{} के साथ पहले से अप-टू-डेट"
+
+#: ui/components/toast_texts.slint:59
+msgctxt "ToastTexts"
+msgid "Stashed your changes"
+msgstr "आपके बदलाव स्टैश किए गए"
+
+#: ui/components/toast_texts.slint:60
+msgctxt "ToastTexts"
+msgid "Git couldn't stash your changes."
+msgstr "Git आपके बदलाव स्टैश नहीं कर सका।"
+
+#: ui/components/toast_texts.slint:61
+msgctxt "ToastTexts"
+msgid "Applied and removed the latest stash"
+msgstr "नवीनतम स्टैश लागू करके हटाया गया"
+
+#: ui/components/toast_texts.slint:62
+msgctxt "ToastTexts"
+msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
+msgstr "Git नवीनतम स्टैश लागू नहीं कर सका। पहले अपने बदलाव कमिट या स्टैश करें, फिर से कोशिश करें।"
+
+#: ui/components/toast_texts.slint:63
+msgctxt "ToastTexts"
+msgid "Some files conflict. Resolve them, then continue."
+msgstr "कुछ फ़ाइलों में टकराव है। उन्हें सुलझाएँ, फिर जारी रखें।"
+
+#: ui/components/toast_texts.slint:64
+msgctxt "ToastTexts"
+msgid "All conflicts are resolved and the operation is complete"
+msgstr "सभी टकराव सुलझ गए और कार्रवाई पूरी हुई"
+
+#: ui/components/toast_texts.slint:65
+msgctxt "ToastTexts"
+msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
+msgstr "Git जारी नहीं रख सका। पक्का करें कि हर टकराव सुलझ गया है, फिर से कोशिश करें।"
+
+#: ui/components/toast_texts.slint:66
+msgctxt "ToastTexts"
+msgid "Aborted. The repository is back to where it was before."
+msgstr "रद्द किया गया। रिपॉज़िटरी पहले वाली स्थिति में लौट आई।"
+
+#: ui/components/toast_texts.slint:67
+msgctxt "ToastTexts"
+msgid "Git couldn't abort the operation."
+msgstr "Git कार्रवाई रद्द नहीं कर सका।"
+
+#: ui/components/toast_texts.slint:68
+msgctxt "ToastTexts"
+msgid "Git couldn't save the resolution of {}."
+msgstr "Git {} का समाधान सहेज नहीं सका।"
+
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "फिर से कोशिश करें"
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:74
+msgctxt "ToastTexts"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ui/components/toast_texts.slint:75
+msgctxt "ToastTexts"
+msgid "Merge"
+msgstr "मर्ज"
+
+#: ui/components/toast_texts.slint:76
+msgctxt "ToastTexts"
+msgid "Rebase"
+msgstr "रीबेस"
+
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Pull"
+msgstr "पुल"
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Force push…"
+msgstr "फ़ोर्स पुश…"
+
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "हटाएँ"
 
-#: ui/components/toolbar.slint:127
+#: ui/components/toolbar.slint:132
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr "फ़ेच"
 
-#: ui/components/toolbar.slint:134
+#: ui/components/toolbar.slint:140
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr "पुल"
 
-#: ui/components/toolbar.slint:141
+#: ui/components/toolbar.slint:148
 msgctxt "Toolbar"
 msgid "Push"
 msgstr "पुश"
 
-#: ui/components/toolbar.slint:157
+#: ui/components/toolbar.slint:165
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr "ब्रांच"
 
-#: ui/components/toolbar.slint:164
+#: ui/components/toolbar.slint:173
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr "मर्ज"
 
-#: ui/components/toolbar.slint:171
+#: ui/components/toolbar.slint:181
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr "रीबेस"
 
-#: ui/components/toolbar.slint:186
+#: ui/components/toolbar.slint:197
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr "स्टैश"
 
-#: ui/components/toolbar.slint:193
+#: ui/components/toolbar.slint:205
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr "पॉप"
 
-#: ui/components/toolbar.slint:209
+#: ui/components/toolbar.slint:222
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr "कमिट, लेखक, SHA फ़िल्टर करें"
 
-#: ui/components/toolbar.slint:210
+#: ui/components/toolbar.slint:223
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr "Ctrl+K"
 
-#: ui/components/toolbar.slint:220
+#: ui/components/toolbar.slint:233
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr "टर्मिनल"
 
-#: ui/components/toolbar.slint:228
+#: ui/components/toolbar.slint:241
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr "एजेंट"
@@ -710,6 +1067,283 @@ msgstr "विंडो छोटी करें"
 msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "विंडो बड़ी करें"
+
+#: ui/dialogs/confirm_dialog.slint:20
+msgctxt "ConfirmDialog"
+msgid "Force push {}?"
+msgstr "{} को फ़ोर्स पुश करें?"
+
+#: ui/dialogs/confirm_dialog.slint:21
+msgctxt "ConfirmDialog"
+msgid "Pull with uncommitted changes?"
+msgstr "बिना कमिट के बदलावों के साथ पुल करें?"
+
+#: ui/dialogs/confirm_dialog.slint:22
+msgctxt "ConfirmDialog"
+msgid "Abort the {}?"
+msgstr "{} रद्द करें?"
+
+#: ui/dialogs/confirm_dialog.slint:32
+msgctxt "ConfirmDialog"
+msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
+msgstr "रिमोट ब्रांच आपकी ब्रांच से बदल दी जाएगी। आपके पिछले फ़ेच के बाद दूसरों के पुश किए गए कमिट सुरक्षित रहते हैं: ऐसे कमिट होने पर पुश रुक जाता है।"
+
+#: ui/dialogs/confirm_dialog.slint:34
+msgctxt "ConfirmDialog"
+msgid "Your {} changed files will be stashed before pulling and restored afterwards."
+msgstr "आपकी {} बदली गई फ़ाइलें पुल से पहले स्टैश की जाएँगी और बाद में वापस लाई जाएँगी।"
+
+#: ui/dialogs/confirm_dialog.slint:35
+msgctxt "ConfirmDialog"
+msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
+msgstr "रिपॉज़िटरी पहले वाली स्थिति में लौट जाएगी। आपके सुलझाए गए टकराव खो जाएँगे।"
+
+#: ui/dialogs/confirm_dialog.slint:45
+msgctxt "ConfirmDialog"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ui/dialogs/confirm_dialog.slint:50
+msgctxt "ConfirmDialog"
+msgid "Force push"
+msgstr "फ़ोर्स पुश"
+
+#: ui/dialogs/confirm_dialog.slint:51
+msgctxt "ConfirmDialog"
+msgid "Stash & pull"
+msgstr "स्टैश करें और पुल करें"
+
+#: ui/dialogs/confirm_dialog.slint:52
+msgctxt "ConfirmDialog"
+msgid "Abort"
+msgstr "रद्द करें"
+
+#: ui/dialogs/create_branch_dialog.slint:25
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain spaces or any of ~ ^ : ? * [ \\"
+msgstr "नामों में स्पेस या ~ ^ : ? * [ \\ में से कोई नहीं हो सकता"
+
+#: ui/dialogs/create_branch_dialog.slint:26
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with -"
+msgstr "नाम - से शुरू नहीं हो सकते"
+
+#: ui/dialogs/create_branch_dialog.slint:27
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain .., @{{ or //"
+msgstr "नामों में .., @{{ या // नहीं हो सकते"
+
+#: ui/dialogs/create_branch_dialog.slint:28
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with a dot, end with / or ., or end with .lock"
+msgstr "नाम बिंदु से शुरू नहीं हो सकते, और / या . या .lock पर खत्म नहीं हो सकते"
+
+#: ui/dialogs/create_branch_dialog.slint:29
+msgctxt "CreateBranchDialog"
+msgid "A branch with this name already exists"
+msgstr "इस नाम की ब्रांच पहले से मौजूद है"
+
+#: ui/dialogs/create_branch_dialog.slint:32
+msgctxt "CreateBranchDialog"
+msgid "New branch"
+msgstr "नई ब्रांच"
+
+#: ui/dialogs/create_branch_dialog.slint:51
+msgctxt "CreateBranchDialog"
+msgid "Name"
+msgstr "नाम"
+
+#: ui/dialogs/create_branch_dialog.slint:55
+msgctxt "CreateBranchDialog"
+msgid "feature/my-change"
+msgstr "feature/my-change"
+
+#: ui/dialogs/create_branch_dialog.slint:56
+msgctxt "CreateBranchDialog"
+msgid "Branch name"
+msgstr "ब्रांच का नाम"
+
+#: ui/dialogs/create_branch_dialog.slint:73
+msgctxt "CreateBranchDialog"
+msgid "Start from"
+msgstr "कहाँ से शुरू करें"
+
+#: ui/dialogs/create_branch_dialog.slint:84
+msgctxt "CreateBranchDialog"
+msgid "Switch to the new branch"
+msgstr "नई ब्रांच पर जाएँ"
+
+#: ui/dialogs/create_branch_dialog.slint:95
+msgctxt "CreateBranchDialog"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ui/dialogs/create_branch_dialog.slint:100
+msgctxt "CreateBranchDialog"
+msgid "Create branch"
+msgstr "ब्रांच बनाएँ"
+
+#: ui/dialogs/credential_dialog.slint:19
+msgctxt "CredentialDialog"
+msgid "Sign in"
+msgstr "साइन इन करें"
+
+#: ui/dialogs/credential_dialog.slint:20
+msgctxt "CredentialDialog"
+msgid "Unlock SSH key"
+msgstr "SSH कुंजी अनलॉक करें"
+
+#: ui/dialogs/credential_dialog.slint:21
+msgctxt "CredentialDialog"
+msgid "Trust this host?"
+msgstr "इस होस्ट पर भरोसा करें?"
+
+#: ui/dialogs/credential_dialog.slint:22
+msgctxt "CredentialDialog"
+msgid "Password required"
+msgstr "पासवर्ड चाहिए"
+
+#: ui/dialogs/credential_dialog.slint:39
+msgctxt "CredentialDialog"
+msgid "Git needs your user name for this remote."
+msgstr "Git को इस रिमोट के लिए आपका यूज़र नाम चाहिए।"
+
+#: ui/dialogs/credential_dialog.slint:40
+msgctxt "CredentialDialog"
+msgid "SSH needs the passphrase of your key."
+msgstr "SSH को आपकी कुंजी का पासफ़्रेज़ चाहिए।"
+
+#: ui/dialogs/credential_dialog.slint:41
+msgctxt "CredentialDialog"
+msgid "SSH hasn't connected to this host before. Check its fingerprint before trusting it."
+msgstr "SSH पहले इस होस्ट से नहीं जुड़ा है। भरोसा करने से पहले उसका फ़िंगरप्रिंट जाँचें।"
+
+#: ui/dialogs/credential_dialog.slint:42
+msgctxt "CredentialDialog"
+msgid "Git needs your password or access token for this remote."
+msgstr "Git को इस रिमोट के लिए आपका पासवर्ड या एक्सेस टोकन चाहिए।"
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Don't trust"
+msgstr "भरोसा न करें"
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Trust"
+msgstr "भरोसा करें"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Continue"
+msgstr "जारी रखें"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Rebase"
+msgstr "रीबेस"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Merge"
+msgstr "मर्ज"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Rebase {}"
+msgstr "{} रीबेस करें"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Merge into {}"
+msgstr "{} में मर्ज करें"
+
+#: ui/dialogs/integrate_dialog.slint:47
+msgctxt "IntegrateDialog"
+msgid "Replay the commits of {} on top of another branch."
+msgstr "{} के कमिट को किसी दूसरी ब्रांच के ऊपर दोबारा लागू करें।"
+
+#: ui/dialogs/integrate_dialog.slint:48
+msgctxt "IntegrateDialog"
+msgid "Bring the commits of another branch into {}."
+msgstr "किसी दूसरी ब्रांच के कमिट {} में लाएँ।"
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Onto"
+msgstr "किस पर"
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Branch to merge"
+msgstr "मर्ज करने की ब्रांच"
+
+#: ui/dialogs/integrate_dialog.slint:67 ui/dialogs/integrate_dialog.slint:70
+msgctxt "IntegrateDialog"
+msgid "How"
+msgstr "कैसे"
+
+#: ui/dialogs/integrate_dialog.slint:72
+msgctxt "IntegrateDialog"
+msgid "Fast-forward if possible"
+msgstr "संभव हो तो फ़ास्ट-फ़ॉरवर्ड"
+
+#: ui/dialogs/integrate_dialog.slint:73
+msgctxt "IntegrateDialog"
+msgid "Always create a merge commit"
+msgstr "हमेशा मर्ज कमिट बनाएँ"
+
+#: ui/dialogs/integrate_dialog.slint:74
+msgctxt "IntegrateDialog"
+msgid "Fast-forward only"
+msgstr "केवल फ़ास्ट-फ़ॉरवर्ड"
+
+#: ui/dialogs/integrate_dialog.slint:75
+msgctxt "IntegrateDialog"
+msgid "Squash into staged changes"
+msgstr "स्टेज किए गए बदलावों में स्क्वैश करें"
+
+#: ui/dialogs/integrate_dialog.slint:83
+msgctxt "IntegrateDialog"
+msgid "Records the merge as its own commit, even when the history could simply move forward."
+msgstr "मर्ज को उसके अपने कमिट के रूप में दर्ज करता है, भले ही इतिहास सीधे आगे बढ़ सकता हो।"
+
+#: ui/dialogs/integrate_dialog.slint:84
+msgctxt "IntegrateDialog"
+msgid "Only moves the branch forward; stops if both branches have new commits."
+msgstr "केवल ब्रांच को आगे बढ़ाता है; दोनों ब्रांच में नए कमिट होने पर रुक जाता है।"
+
+#: ui/dialogs/integrate_dialog.slint:85
+msgctxt "IntegrateDialog"
+msgid "Stages all the changes without committing, so you can commit them as one."
+msgstr "सभी बदलाव बिना कमिट किए स्टेज करता है, ताकि आप उन्हें एक साथ कमिट कर सकें।"
+
+#: ui/dialogs/integrate_dialog.slint:86
+msgctxt "IntegrateDialog"
+msgid "Moves the branch forward when it can, otherwise creates a merge commit."
+msgstr "संभव होने पर ब्रांच को आगे बढ़ाता है, वरना मर्ज कमिट बनाता है।"
+
+#: ui/dialogs/integrate_dialog.slint:91
+msgctxt "IntegrateDialog"
+msgid "You have {n} uncommitted change. It must be stashed during the operation and restored afterwards."
+msgid_plural "You have {n} uncommitted changes. They must be stashed during the operation and restored afterwards."
+msgstr[0] "आपका {n} बदलाव बिना कमिट के है। कार्रवाई के दौरान इसे स्टैश करके बाद में वापस लाना होगा।"
+msgstr[1] "आपके {n} बदलाव बिना कमिट के हैं। कार्रवाई के दौरान इन्हें स्टैश करके बाद में वापस लाना होगा।"
+
+#: ui/dialogs/integrate_dialog.slint:95
+msgctxt "IntegrateDialog"
+msgid "Stash my changes and restore them afterwards"
+msgstr "मेरे बदलाव स्टैश करें और बाद में वापस लाएँ"
+
+#: ui/dialogs/integrate_dialog.slint:106
+msgctxt "IntegrateDialog"
+msgid "Cancel"
+msgstr "रद्द करें"
 
 #: ui/dialogs/settings_dialog.slint:234
 msgctxt "SettingsDialog"
@@ -936,44 +1570,290 @@ msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "सब साफ़ करें"
 
-#: ui/dialogs/switch_branch_dialog.slint:74
+#: ui/dialogs/stash_dialog.slint:18 ui/dialogs/stash_dialog.slint:25
+msgctxt "StashDialog"
+msgid "Stash changes"
+msgstr "बदलाव स्टैश करें"
+
+#: ui/dialogs/stash_dialog.slint:29
+msgctxt "StashDialog"
+msgid "Put {n} changed file aside and restore a clean working tree."
+msgid_plural "Put {n} changed files aside and restore a clean working tree."
+msgstr[0] "{n} बदली गई फ़ाइल को अलग रखें और वर्किंग ट्री को साफ़ करें।"
+msgstr[1] "{n} बदली गई फ़ाइलों को अलग रखें और वर्किंग ट्री को साफ़ करें।"
+
+#: ui/dialogs/stash_dialog.slint:35
+msgctxt "StashDialog"
+msgid "Message (optional)"
+msgstr "संदेश (वैकल्पिक)"
+
+#: ui/dialogs/stash_dialog.slint:39
+msgctxt "StashDialog"
+msgid "What you were working on"
+msgstr "आप किस पर काम कर रहे थे"
+
+#: ui/dialogs/stash_dialog.slint:40
+msgctxt "StashDialog"
+msgid "Stash message"
+msgstr "स्टैश संदेश"
+
+#: ui/dialogs/stash_dialog.slint:46
+msgctxt "StashDialog"
+msgid "Include {n} untracked file"
+msgid_plural "Include {n} untracked files"
+msgstr[0] "{n} अनट्रैक फ़ाइल शामिल करें"
+msgstr[1] "{n} अनट्रैक फ़ाइलें शामिल करें"
+
+#: ui/dialogs/stash_dialog.slint:57
+msgctxt "StashDialog"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ui/dialogs/stash_dialog.slint:62
+msgctxt "StashDialog"
+msgid "Stash"
+msgstr "स्टैश"
+
+#: ui/dialogs/switch_branch_dialog.slint:23
 msgctxt "SwitchBranchDialog"
 msgid "Uncommitted changes"
 msgstr "बिना कमिट के बदलाव"
 
-#: ui/dialogs/switch_branch_dialog.slint:110
+#: ui/dialogs/switch_branch_dialog.slint:53
 msgctxt "SwitchBranchDialog"
 msgid "{n} changed file would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
 msgid_plural "{n} changed files would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
 msgstr[0] "{} से {n} बदली गई फ़ाइल ओवरराइट हो जाएगी। बदलने के लिए अपने बदलाव स्टैश करें, या रद्द करके पहले उन्हें कमिट करें।"
 msgstr[1] "{} से {n} बदली गई फ़ाइलें ओवरराइट हो जाएँगी। बदलने के लिए अपने बदलाव स्टैश करें, या रद्द करके पहले उन्हें कमिट करें।"
 
-#: ui/dialogs/switch_branch_dialog.slint:111
+#: ui/dialogs/switch_branch_dialog.slint:54
 msgctxt "SwitchBranchDialog"
 msgid "You have {n} changed file. You can take it to {} or stash it first."
 msgid_plural "You have {n} changed files. You can take them to {} or stash them first."
 msgstr[0] "आपकी {n} फ़ाइल बदली गई है। आप इसे {} पर ले जा सकते हैं या पहले स्टैश कर सकते हैं।"
 msgstr[1] "आपकी {n} फ़ाइलें बदली गई हैं। आप इन्हें {} पर ले जा सकते हैं या पहले स्टैश कर सकते हैं।"
 
-#: ui/dialogs/switch_branch_dialog.slint:139
+#: ui/dialogs/switch_branch_dialog.slint:82
 msgctxt "SwitchBranchDialog"
 msgid "and {} more"
 msgstr "और {} अन्य"
 
-#: ui/dialogs/switch_branch_dialog.slint:154
+#: ui/dialogs/switch_branch_dialog.slint:97
 msgctxt "SwitchBranchDialog"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/dialogs/switch_branch_dialog.slint:159
+#: ui/dialogs/switch_branch_dialog.slint:102
 msgctxt "SwitchBranchDialog"
 msgid "Switch"
 msgstr "बदलें"
 
-#: ui/dialogs/switch_branch_dialog.slint:164
+#: ui/dialogs/switch_branch_dialog.slint:107
 msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "स्टैश करें और बदलें"
+
+#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+msgctxt "HunkCard"
+msgid "Conflict {}"
+msgstr "टकराव {}"
+
+#: ui/screens/conflict_resolver.slint:104
+msgctxt "HunkCard"
+msgid "Keeping current"
+msgstr "मौजूदा रखा जा रहा है"
+
+#: ui/screens/conflict_resolver.slint:105
+msgctxt "HunkCard"
+msgid "Keeping incoming"
+msgstr "आने वाला रखा जा रहा है"
+
+#: ui/screens/conflict_resolver.slint:106
+msgctxt "HunkCard"
+msgid "Keeping both, current first"
+msgstr "दोनों रखे जा रहे हैं, पहले मौजूदा"
+
+#: ui/screens/conflict_resolver.slint:107
+msgctxt "HunkCard"
+msgid "Keeping both, incoming first"
+msgstr "दोनों रखे जा रहे हैं, पहले आने वाला"
+
+#: ui/screens/conflict_resolver.slint:108
+msgctxt "HunkCard"
+msgid "Not resolved"
+msgstr "नहीं सुलझा"
+
+#: ui/screens/conflict_resolver.slint:121
+msgctxt "HunkCard"
+msgid "Current: {}"
+msgstr "मौजूदा: {}"
+
+#: ui/screens/conflict_resolver.slint:129
+msgctxt "HunkCard"
+msgid "Incoming: {}"
+msgstr "आने वाला: {}"
+
+#: ui/screens/conflict_resolver.slint:140
+msgctxt "HunkCard"
+msgid "Current"
+msgstr "मौजूदा"
+
+#: ui/screens/conflict_resolver.slint:146
+msgctxt "HunkCard"
+msgid "Incoming"
+msgstr "आने वाला"
+
+#: ui/screens/conflict_resolver.slint:152
+msgctxt "HunkCard"
+msgid "Both, current first"
+msgstr "दोनों, पहले मौजूदा"
+
+#: ui/screens/conflict_resolver.slint:158
+msgctxt "HunkCard"
+msgid "Both, incoming first"
+msgstr "दोनों, पहले आने वाला"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Resolved"
+msgstr "सुलझा हुआ"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Conflicted"
+msgstr "टकराव वाला"
+
+#: ui/screens/conflict_resolver.slint:218
+msgctxt "FileRow"
+msgid "Deleted in current, changed in incoming"
+msgstr "मौजूदा में हटाया गया, आने वाले में बदला गया"
+
+#: ui/screens/conflict_resolver.slint:219
+msgctxt "FileRow"
+msgid "Changed in current, deleted in incoming"
+msgstr "मौजूदा में बदला गया, आने वाले में हटाया गया"
+
+#: ui/screens/conflict_resolver.slint:220
+msgctxt "FileRow"
+msgid "Binary or large file"
+msgstr "बाइनरी या बड़ी फ़ाइल"
+
+#: ui/screens/conflict_resolver.slint:221
+msgctxt "FileRow"
+msgid "Changed on both sides"
+msgstr "दोनों तरफ़ बदला गया"
+
+#: ui/screens/conflict_resolver.slint:265
+msgctxt "ConflictResolver"
+msgid "Resolve conflicts"
+msgstr "टकराव सुलझाएँ"
+
+#: ui/screens/conflict_resolver.slint:290
+msgctxt "ConflictResolver"
+msgid "{} of {} files resolved"
+msgstr "{} / {} फ़ाइलें सुलझीं"
+
+#: ui/screens/conflict_resolver.slint:298
+msgctxt "ConflictResolver"
+msgid "Back to history"
+msgstr "इतिहास पर वापस जाएँ"
+
+#: ui/screens/conflict_resolver.slint:303
+msgctxt "ConflictResolver"
+msgid "Abort"
+msgstr "रद्द करें"
+
+#: ui/screens/conflict_resolver.slint:309
+msgctxt "ConflictResolver"
+msgid "Continue"
+msgstr "जारी रखें"
+
+#: ui/screens/conflict_resolver.slint:367
+msgctxt "ConflictResolver"
+msgid "Every file is resolved. Continue to finish."
+msgstr "हर फ़ाइल सुलझ गई है। पूरा करने के लिए जारी रखें।"
+
+#: ui/screens/conflict_resolver.slint:368
+msgctxt "ConflictResolver"
+msgid "Choose a file to resolve its conflicts."
+msgstr "टकराव सुलझाने के लिए कोई फ़ाइल चुनें।"
+
+#: ui/screens/conflict_resolver.slint:375
+msgctxt "ConflictResolver"
+msgid "Loading…"
+msgstr "लोड हो रहा है…"
+
+#: ui/screens/conflict_resolver.slint:384
+msgctxt "ConflictResolver"
+msgid "{n} conflict"
+msgid_plural "{n} conflicts"
+msgstr[0] "{n} टकराव"
+msgstr[1] "{n} टकराव"
+
+#: ui/screens/conflict_resolver.slint:392
+msgctxt "ConflictResolver"
+msgid "All current"
+msgstr "सब मौजूदा"
+
+#: ui/screens/conflict_resolver.slint:398
+msgctxt "ConflictResolver"
+msgid "All incoming"
+msgstr "सब आने वाले"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result (edited by hand)"
+msgstr "परिणाम (हाथ से संपादित)"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result"
+msgstr "परिणाम"
+
+#: ui/screens/conflict_resolver.slint:433
+msgctxt "ConflictResolver"
+msgid "Reset to choices"
+msgstr "चुनावों पर रीसेट करें"
+
+#: ui/screens/conflict_resolver.slint:451
+msgctxt "ConflictResolver"
+msgid "The result still contains conflict markers."
+msgstr "परिणाम में अब भी टकराव चिह्न हैं।"
+
+#: ui/screens/conflict_resolver.slint:461
+msgctxt "ConflictResolver"
+msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
+msgstr "मौजूदा पक्ष ने यह फ़ाइल हटाई; आने वाले पक्ष ने इसे बदला। आने वाला संस्करण रखें या फ़ाइल हटाएँ।"
+
+#: ui/screens/conflict_resolver.slint:462
+msgctxt "ConflictResolver"
+msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
+msgstr "आने वाले पक्ष ने यह फ़ाइल हटाई; मौजूदा पक्ष ने इसे बदला। मौजूदा संस्करण रखें या फ़ाइल हटाएँ।"
+
+#: ui/screens/conflict_resolver.slint:463
+msgctxt "ConflictResolver"
+msgid "This file can't be shown as text. Choose which version to keep."
+msgstr "यह फ़ाइल टेक्स्ट के रूप में नहीं दिखाई जा सकती। चुनें कि कौन-सा संस्करण रखना है।"
+
+#: ui/screens/conflict_resolver.slint:474
+msgctxt "ConflictResolver"
+msgid "Keep current file"
+msgstr "मौजूदा फ़ाइल रखें"
+
+#: ui/screens/conflict_resolver.slint:479
+msgctxt "ConflictResolver"
+msgid "Keep incoming file"
+msgstr "आने वाली फ़ाइल रखें"
+
+#: ui/screens/conflict_resolver.slint:484
+msgctxt "ConflictResolver"
+msgid "Delete file"
+msgstr "फ़ाइल हटाएँ"
+
+#: ui/screens/conflict_resolver.slint:489
+msgctxt "ConflictResolver"
+msgid "Mark resolved"
+msgstr "सुलझा हुआ चिह्नित करें"
 
 #: ui/screens/history_view.slint:38
 msgctxt "CommitRowView"
@@ -997,62 +1877,62 @@ msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "कमिट इतिहास"
 
-#: ui/screens/history_view.slint:253
+#: ui/screens/history_view.slint:269
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "ग्राफ़"
 
-#: ui/screens/history_view.slint:257
+#: ui/screens/history_view.slint:273
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "विवरण"
 
-#: ui/screens/history_view.slint:261
+#: ui/screens/history_view.slint:277
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "लेखक"
 
-#: ui/screens/history_view.slint:265
+#: ui/screens/history_view.slint:281
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "तारीख"
 
-#: ui/screens/history_view.slint:269
+#: ui/screens/history_view.slint:285
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "कमिट"
 
-#: ui/screens/history_view.slint:301
+#: ui/screens/history_view.slint:317
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "ग्राफ़ कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:312
+#: ui/screens/history_view.slint:328
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "लेखक कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:323
+#: ui/screens/history_view.slint:339
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "तारीख कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:334
+#: ui/screens/history_view.slint:350
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "कमिट कॉलम का आकार बदलें"
 
-#: ui/screens/main_screen.slint:53
+#: ui/screens/main_screen.slint:58
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:183
+#: ui/screens/main_screen.slint:193
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:199
+#: ui/screens/main_screen.slint:209
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"

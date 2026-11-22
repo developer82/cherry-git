@@ -11,9 +11,12 @@ See [AGENTS.md](agents.md) for development rules and
 - Rust 1.95+ (toolchain pinned to 1.96.0 in `rust-toolchain.toml`; rustup picks it up automatically).
 - Linux only: `libfontconfig1-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev`
   (Debian/Ubuntu names).
-- Runtime: [Git](https://git-scm.com/) on the `PATH` (Cherry Git runs the
-  `git` command for all repository access; the integration tests in
-  `crates/infrastructure/tests/` need it too).
+- Runtime: [Git](https://git-scm.com/) 2.30 or later on the `PATH` (Cherry
+  Git runs the `git` command for all repository access; the integration tests
+  in `crates/infrastructure/tests/` need it too). Force push uses
+  `--force-if-includes` (2.30) and merge with stashing uses `--autostash`
+  (2.27). Credential prompts reuse the `cherry-git` executable as git's
+  `GIT_ASKPASS` / `SSH_ASKPASS` helper (OpenSSH 8.4+ for `SSH_ASKPASS_REQUIRE`).
 - Linux runtime: the "Open repository…" folder chooser uses the XDG desktop
   portal (`xdg-desktop-portal` plus a backend such as
   `xdg-desktop-portal-gtk` or `-kde`).

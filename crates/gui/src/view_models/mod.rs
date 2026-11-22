@@ -3,7 +3,9 @@
 pub mod agent;
 pub mod branch_menu;
 pub mod commit_detail;
+pub mod conflicts;
 pub mod history;
+pub mod operations;
 pub mod settings;
 pub mod sidebar;
 pub mod status_bar;
@@ -17,9 +19,17 @@ pub mod window_frame;
 pub use agent::{AgentViewModel, ChatMessage, ChatRole};
 pub use branch_menu::{BranchMenuRow, BranchMenuRowKind, BranchMenuViewModel};
 pub use commit_detail::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
+pub use conflicts::{
+    ConflictFileKind, ConflictFileRow, ConflictHunkView, ConflictResolverViewModel, HunkChoiceView,
+};
 pub use history::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
     RefKind,
+};
+pub use operations::{
+    BranchBase, BranchNameProblem, ConfirmKind, CreateBranchViewModel, CredentialPromptKind,
+    CredentialViewModel, IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel,
+    OperationKind, StashDialogViewModel, ToolbarActionStates,
 };
 pub use settings::{
     AgentAvailability, AgentChoice, LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice,

@@ -5,26 +5,28 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    BranchCheckout, ClearCache, Clipboard, CurrentDayPeriod, DetectInstalledAgents,
-    GitActivityFeed, GitRepository, LoadCacheUsage, LoadChangeDetails, LoadFileDiff,
-    LoadRecentBranches, LoadRecentRepositories, LoadSettings, LoadUserDisplayName, OpenRepository,
-    OpenTerminal, PrepareBranchSwitch, RecentRepositoriesStore, ResolveAvatar, SaveSettings,
-    SettingsStore, SwitchBranch, WallClock,
+    AbortOperation, BranchCheckout, ClearCache, Clipboard, ConflictResolution, CreateBranch,
+    CurrentDayPeriod, DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed,
+    GitRepository, LoadCacheUsage, LoadChangeDetails, LoadConflictFile, LoadConflicts,
+    LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadSettings, LoadUserDisplayName,
+    Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull, Push, Rebase,
+    RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict,
+    SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
 };
 use cherry_git_domain::{RecentRepositories, UserSettings};
 use cherry_git_gui::{
-    ActivationSource, GreetingServices, GuiServices, RepositoryServices, StorageServices,
-    TerminalServices, WindowFrame,
+    ActivationSource, ConflictServices, GreetingServices, GuiCredentialPrompt, GuiServices,
+    OperationServices, RepositoryServices, StorageServices, TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, recent_repositories_file_path, settings_file_path,
 };
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
-    AppCacheDirectory, CliAgentDetector, GitCli, InMemoryRecentRepositoriesStore,
-    InMemorySettingsStore, PtyTerminalLauncher, RfdFolderPicker, SystemClipboard, SystemLocalClock,
-    SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore,
-    UreqHttpClient, avatar_providers,
+    AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, GitCli,
+    InMemoryRecentRepositoriesStore, InMemorySettingsStore, PtyTerminalLauncher, RfdFolderPicker,
+    SystemClipboard, SystemLocalClock, SystemUserIdentity, SystemWallClock,
+    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -55,6 +57,16 @@ pub struct Services {
     pub terminal: TerminalServices,
     /// Finds the installed AI agents.
     pub detect_agents: DetectInstalledAgents,
+    /// The toolbar's repository operations.
+    pub operations: OperationServices,
+    /// Conflict resolution and finishing operations.
+    pub conflicts: ConflictServices,
+    /// The in-app credential prompt (answered in the window).
+    pub credential_prompt: Arc<GuiCredentialPrompt>,
+    /// Serves credential prompts to git's askpass helper; must stay alive
+    /// while the window is open. `None` if it could not start (git then
+    /// relies on credential helpers and ssh-agent only).
+    pub askpass: Option<AskpassServer>,
 }
 
 impl Services {
@@ -71,6 +83,9 @@ impl Services {
             storage: self.storage,
             terminal: self.terminal,
             detect_agents: self.detect_agents,
+            operations: self.operations,
+            conflicts: self.conflicts,
+            credential_prompt: self.credential_prompt,
         }
     }
 }
@@ -81,7 +96,15 @@ pub fn build_services() -> Services {
     let settings_store = settings_store(settings_file_path());
     let recent_store = recent_repositories_store(recent_repositories_file_path());
     let git_activity = Arc::new(GitActivityFeed::default());
-    let git_cli = || GitCli::new().with_activity(Arc::clone(&git_activity) as _);
+    let credential_prompt = GuiCredentialPrompt::new();
+    let (askpass, askpass_environment) = start_askpass(&credential_prompt);
+    let git_cli = || {
+        let git = GitCli::new().with_activity(Arc::clone(&git_activity) as _);
+        match &askpass_environment {
+            Some(environment) => git.with_askpass(environment.clone()),
+            None => git,
+        }
+    };
     let git: Arc<dyn GitRepository> = Arc::new(git_cli());
     let checkout: Arc<dyn BranchCheckout> = Arc::new(git_cli());
     let cache = app_cache_directory(cache_dir_path());
@@ -94,8 +117,65 @@ pub fn build_services() -> Services {
         greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),
-        terminal: terminal_services(git_activity, clipboard),
+        terminal: terminal_services(Arc::clone(&git_activity), clipboard),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
+        operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
+        conflicts: conflict_services(Arc::new(git_cli()), Arc::new(git_cli())),
+        credential_prompt,
+        askpass,
+    }
+}
+
+/// Starts the askpass server answering through `prompt`, with this
+/// executable as the helper git runs. Failing is not fatal: credential
+/// helpers and ssh-agent keep working.
+fn start_askpass(
+    prompt: &Arc<GuiCredentialPrompt>,
+) -> (Option<AskpassServer>, Option<AskpassEnvironment>) {
+    let started = std::env::current_exe()
+        .and_then(|program| AskpassServer::start(Arc::clone(prompt) as _, program));
+    match started {
+        Ok((server, environment)) => (Some(server), Some(environment)),
+        Err(error) => {
+            tracing::warn!(
+                error = &error as &dyn std::error::Error,
+                "credential prompts unavailable"
+            );
+            (None, None)
+        }
+    }
+}
+
+/// The toolbar's operations backed by `remote` and `operations`.
+#[must_use]
+pub fn operation_services(
+    remote: Arc<dyn RemoteSync>,
+    operations: Arc<dyn RepositoryOperations>,
+) -> OperationServices {
+    OperationServices {
+        fetch: Fetch::new(Arc::clone(&remote)),
+        pull: Pull::new(Arc::clone(&remote)),
+        push: Push::new(remote),
+        create_branch: CreateBranch::new(Arc::clone(&operations)),
+        merge: Merge::new(Arc::clone(&operations)),
+        rebase: Rebase::new(Arc::clone(&operations)),
+        stash: StashChanges::new(Arc::clone(&operations)),
+        pop_stash: PopStash::new(operations),
+    }
+}
+
+/// Conflict use cases backed by `conflicts` and `operations`.
+#[must_use]
+pub fn conflict_services(
+    conflicts: Arc<dyn ConflictResolution>,
+    operations: Arc<dyn RepositoryOperations>,
+) -> ConflictServices {
+    ConflictServices {
+        load_conflicts: LoadConflicts::new(Arc::clone(&conflicts)),
+        load_conflict_file: LoadConflictFile::new(Arc::clone(&conflicts)),
+        resolve: ResolveConflict::new(conflicts),
+        finish: FinishConflicts::new(Arc::clone(&operations)),
+        abort: AbortOperation::new(operations),
     }
 }
 
@@ -285,6 +365,32 @@ mod tests {
     use cherry_git_domain::ThemePreference;
 
     use super::*;
+
+    #[test]
+    fn askpass_server_starts_with_this_executable_as_helper() {
+        let prompt = GuiCredentialPrompt::new();
+        let (server, environment) = start_askpass(&prompt);
+        let environment = environment.expect("askpass environment");
+        assert!(server.is_some());
+        assert_eq!(environment.program, std::env::current_exe().unwrap());
+        assert!(environment.endpoint.starts_with("127.0.0.1:"));
+    }
+
+    #[test]
+    fn operation_and_conflict_services_run_git() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let git = Arc::new(GitCli::with_program("cherry-git-no-such-git-binary"));
+        let operations = operation_services(Arc::clone(&git) as _, Arc::clone(&git) as _);
+        let token = cherry_git_application::CancellationToken::new();
+        let error = operations.fetch.execute(dir.path(), &token).unwrap_err();
+        assert!(matches!(
+            error.git_error(),
+            Some(cherry_git_application::GitError::GitNotFound)
+        ));
+        assert!(operations.pop_stash.execute(dir.path()).is_err());
+        let conflicts = conflict_services(Arc::clone(&git) as _, git as _);
+        assert!(conflicts.load_conflicts.execute(dir.path()).is_err());
+    }
 
     #[test]
     fn settings_persist_to_file_between_store_instances() {

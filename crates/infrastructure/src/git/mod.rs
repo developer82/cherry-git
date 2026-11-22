@@ -6,26 +6,37 @@
 //! result (see [`parse`]).
 
 mod checkout;
+mod classify;
+mod conflicts;
+mod operations;
 mod parse;
+mod remote;
 mod runner;
 
+use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use std::sync::Arc;
 
-use cherry_git_application::{GitActivityObserver, GitError, GitRepository};
+use cherry_git_application::{
+    CancellationToken, GitActivityObserver, GitError, GitRepository, IntegrationResult,
+    RepositoryOperations,
+};
 use cherry_git_domain::{
     ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, RepositorySnapshot, Submodule,
 };
 
+use crate::askpass::AskpassEnvironment;
 use crate::platform;
 use parse::{LOG_DATE, LOG_FORMAT, ParseError, REFS_FORMAT};
-use runner::{GitOutput, GitRunner};
+use runner::{GitOutput, GitRunner, RunOptions};
 
-/// Reads repositories by running the `git` executable.
+/// Reads and changes repositories by running the `git` executable.
 #[derive(Debug, Clone)]
 pub struct GitCli {
     runner: GitRunner,
+    /// How network commands reach the app for credentials, if they can.
+    askpass: Option<AskpassEnvironment>,
 }
 
 impl Default for GitCli {
@@ -46,7 +57,16 @@ impl GitCli {
     pub fn with_program(program: impl Into<PathBuf>) -> Self {
         Self {
             runner: GitRunner::new(program.into()),
+            askpass: None,
         }
+    }
+
+    /// Lets network commands ask the user for credentials through the
+    /// askpass helper described by `askpass`.
+    #[must_use]
+    pub fn with_askpass(mut self, askpass: AskpassEnvironment) -> Self {
+        self.askpass = Some(askpass);
+        self
     }
 
     /// Reports every git command this adapter runs to `observer` (for the
@@ -59,6 +79,94 @@ impl GitCli {
 
     fn text(&self, root: &Path, args: &[&str]) -> Result<String, GitError> {
         self.runner.run(root, args).map(|output| output.text())
+    }
+
+    /// Environment for commands that change the repository: English
+    /// messages (so failures can be classified), no editors (git must not
+    /// wait for one), and for network commands the askpass helper.
+    fn operation_env(&self, network: bool) -> Vec<(&'static str, OsString)> {
+        let mut env = vec![
+            ("LANGUAGE", OsString::from("en")),
+            ("GIT_EDITOR", OsString::from("true")),
+            ("GIT_SEQUENCE_EDITOR", OsString::from("true")),
+            ("GIT_MERGE_AUTOEDIT", OsString::from("no")),
+        ];
+        if network && let Some(askpass) = &self.askpass {
+            env.extend(askpass.variables());
+        }
+        env
+    }
+
+    /// Runs a repository-changing command (see [`Self::operation_env`]) and
+    /// returns its output whatever the exit code.
+    fn run_operation(
+        &self,
+        root: &Path,
+        args: &[&str],
+        network: bool,
+        cancel: Option<&CancellationToken>,
+    ) -> Result<GitOutput, GitError> {
+        let env = self.operation_env(network);
+        self.runner
+            .run_raw_with(root, args, RunOptions { env: &env, cancel })
+    }
+
+    /// Id of the `HEAD` commit, if there is one.
+    fn head_id(&self, root: &Path) -> Option<String> {
+        let output = self
+            .runner
+            .run_raw(root, ["rev-parse", "--verify", "--quiet", "HEAD"])
+            .ok()?;
+        output.success().then(|| output.text().trim().to_owned())
+    }
+
+    /// The result of an operation git finished successfully: conflicts if
+    /// re-applying autostashed changes left some, up to date when `HEAD`
+    /// did not move from `before`, otherwise completed.
+    fn success_result(
+        &self,
+        root: &Path,
+        before: Option<&str>,
+    ) -> Result<IntegrationResult, GitError> {
+        if self.has_conflicts(root)? {
+            return Ok(IntegrationResult::Conflicts);
+        }
+        Ok(if self.head_id(root).as_deref() == before {
+            IntegrationResult::UpToDate
+        } else {
+            IntegrationResult::Completed
+        })
+    }
+
+    /// Whether any file has unresolved conflicts.
+    fn has_conflicts(&self, root: &Path) -> Result<bool, GitError> {
+        Ok(!self.text(root, &["ls-files", "-u", "-z", "--"])?.is_empty())
+    }
+
+    /// A configuration value as git uses it in `root`, or `None` when unset.
+    fn config_value(&self, root: &Path, key: &str) -> Result<Option<String>, GitError> {
+        let args = ["config", "--get", key];
+        let output = self.runner.run_raw(root, args)?;
+        match output.code {
+            Some(0) => Ok(parse::parse_config_value(&output.text())),
+            // Exit code 1: the key is not set.
+            Some(1) => Ok(None),
+            _ => Err(GitError::CommandFailed {
+                command: runner::subcommand(&args),
+                message: output.stderr,
+            }),
+        }
+    }
+
+    /// Names of the configured remotes.
+    fn remotes(&self, root: &Path) -> Result<Vec<String>, GitError> {
+        Ok(self
+            .text(root, &["remote"])?
+            .lines()
+            .map(str::trim)
+            .filter(|name| !name.is_empty())
+            .map(str::to_owned)
+            .collect())
     }
 
     fn status(&self, root: &Path) -> Result<parse::Status, GitError> {
@@ -145,8 +253,8 @@ impl GitCli {
 
     /// URL of `origin`, or of the first remote when there is no `origin`;
     /// `None` without remotes (or if git fails: the URL is optional).
-    fn remote_url(&self, root: &Path) -> Option<String> {
-        let remotes = self.text(root, &["remote"]).ok()?;
+    fn remote_url(&self, root: &Path, remotes: &[String]) -> Option<String> {
+        let remotes = remotes.join("\n");
         let remote = parse::main_remote(&remotes)?;
         let url = self.text(root, &["remote", "get-url", "--", remote]).ok()?;
         let url = url.trim();
@@ -267,17 +375,7 @@ impl GitCli {
     ///
     /// As [`Self::configured_user_name`].
     pub fn user_name_in(&self, dir: &Path) -> Result<Option<String>, GitError> {
-        let args = ["config", "--get", "user.name"];
-        let output = self.runner.run_raw(dir, args)?;
-        match output.code {
-            Some(0) => Ok(parse::parse_config_value(&output.text())),
-            // Exit code 1: the key is not set.
-            Some(1) => Ok(None),
-            _ => Err(GitError::CommandFailed {
-                command: runner::subcommand(&args),
-                message: output.stderr,
-            }),
-        }
+        self.config_value(dir, "user.name")
     }
 }
 
@@ -322,6 +420,8 @@ impl GitRepository for GitCli {
             parse::parse_stashes(&self.text(root, &["stash", "list", "-z", "--format=%s"])?);
         let worktrees =
             parse::parse_worktrees(&self.text(root, &["worktree", "list", "--porcelain"])?);
+        let remotes = self.remotes(root)?;
+        let operation = self.in_progress(root)?;
         Ok(RepositorySnapshot {
             root: root.to_owned(),
             head: status.head,
@@ -336,7 +436,9 @@ impl GitRepository for GitCli {
             commits,
             working_tree: status.working_tree,
             last_fetch: self.last_fetch(root),
-            remote_url: self.remote_url(root),
+            remote_url: self.remote_url(root, &remotes),
+            remotes,
+            operation,
         })
     }
 

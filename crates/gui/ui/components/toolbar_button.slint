@@ -22,6 +22,9 @@ export component ToolbarButton inherits Rectangle {
     in property <bool> active;
     // Whether the control reacts to input; disabled controls are dimmed.
     in property <bool> enabled: true;
+    // The button's action is running: the icon turns into a spinning sync
+    // icon (motion, not only color, shows the state).
+    in property <bool> busy;
 
     callback clicked();
 
@@ -40,7 +43,9 @@ export component ToolbarButton inherits Rectangle {
     border-color: root.on ? Theme.acc-line : Theme.line2;
     background: root.on ? Theme.acc-soft : root.highlighted ? Theme.hover : transparent;
 
-    opacity: root.enabled ? 1 : 0.4;
+    // Busy buttons stay fully visible although they ignore input.
+    opacity: root.enabled || root.busy ? 1 : 0.4;
+    animate opacity { duration: Theme.hover-duration; }
     accessible-role: button;
     accessible-enabled: root.enabled;
     accessible-label: root.badge == "" ? root.label : root.label + " (" + root.badge + ")";
@@ -60,10 +65,14 @@ export component ToolbarButton inherits Rectangle {
         spacing: Theme.spacing-small;
 
         Image {
-            source: root.icon;
+            source: root.busy ? @image-url("../resources/icons/sync.svg") : root.icon;
             width: 18px;
             height: 18px;
-            colorize: root.foreground;
+            colorize: root.busy ? Theme.acc-text : root.foreground;
+            // One turn per `Theme.spinner-period`.
+            transform-rotation: root.busy
+                ? Math.mod(animation-tick() / 1ms, Theme.spinner-period / 1ms) / (Theme.spinner-period / 1ms) * -360deg
+                : 0deg;
             accessible-role: none;
         }
 

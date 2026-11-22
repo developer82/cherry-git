@@ -5,16 +5,21 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use cherry_git_domain::{
-    ChangeDetails, ChangeTarget, DiffLine, Head, RecentRepositories, RepositorySnapshot,
+    BranchName, ChangeDetails, ChangeTarget, ConflictSide, ConflictedFile, DiffLine, Head,
+    InProgressOperation, MergeMode, PullStrategy, RecentRepositories, RepositorySnapshot,
     WorkingTreeStatus,
 };
 
 use crate::ports::app_cache::{AppCache, AppCacheError, CacheCategory};
 use crate::ports::branch_checkout::BranchCheckout;
+use crate::ports::cancellation::CancellationToken;
+use crate::ports::conflict_resolution::ConflictResolution;
 use crate::ports::git_repository::{GitError, GitRepository};
 use crate::ports::recent_repositories_store::{
     RecentRepositoriesStore, RecentRepositoriesStoreError,
 };
+use crate::ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
+use crate::ports::repository_operations::{IntegrationResult, RepositoryOperations};
 
 /// A minimal snapshot of the repository at `root` on branch `main`.
 pub(crate) fn snapshot(root: &Path) -> RepositorySnapshot {
@@ -33,6 +38,8 @@ pub(crate) fn snapshot(root: &Path) -> RepositorySnapshot {
         working_tree: WorkingTreeStatus::default(),
         last_fetch: None,
         remote_url: None,
+        remotes: vec![],
+        operation: None,
     }
 }
 
@@ -279,5 +286,196 @@ impl BranchCheckout for FakeCheckout {
 
     fn stash_all(&self, _: &Path, message: &str) -> Result<(), GitError> {
         self.record("stash", format!("stash {message}"))
+    }
+}
+
+/// Fake remote sync, repository operations, and conflict resolution,
+/// recording calls. One operation can be made to fail with a chosen error.
+#[derive(Default)]
+pub(crate) struct FakeOperations {
+    /// Returned by `pull_config`.
+    pub pull_config: PullConfig,
+    /// Returned by `push_config`.
+    pub push_config: PushConfig,
+    /// Result of pull, merge, rebase, pop, and continue (default
+    /// `Completed`).
+    pub integration: Mutex<Option<Result<IntegrationResult, GitError>>>,
+    /// Returned by `conflicted_files`.
+    pub conflicted: Vec<ConflictedFile>,
+    /// Returned by `read_conflict`.
+    pub conflict_text: Mutex<String>,
+    /// Operation that fails, and how.
+    pub fail: Option<(&'static str, Mutex<Option<GitError>>)>,
+    /// Calls made (queries such as `pull_config` are not recorded).
+    pub calls: Mutex<Vec<String>>,
+}
+
+impl FakeOperations {
+    /// A fake whose `operation` fails with `error` (once).
+    pub(crate) fn failing(operation: &'static str, error: GitError) -> Self {
+        Self {
+            fail: Some((operation, Mutex::new(Some(error)))),
+            ..Self::default()
+        }
+    }
+
+    /// Recorded calls, in order.
+    pub(crate) fn calls(&self) -> Vec<String> {
+        self.calls.lock().unwrap().clone()
+    }
+
+    fn check(&self, operation: &'static str) -> Result<(), GitError> {
+        match &self.fail {
+            Some((failing, error)) if *failing == operation => Err(error
+                .lock()
+                .unwrap()
+                .take()
+                .unwrap_or(GitError::GitNotFound)),
+            _ => Ok(()),
+        }
+    }
+
+    fn record(&self, operation: &'static str, call: String) -> Result<(), GitError> {
+        self.calls.lock().unwrap().push(call);
+        self.check(operation)
+    }
+
+    fn integration(&self) -> Result<IntegrationResult, GitError> {
+        self.integration
+            .lock()
+            .unwrap()
+            .take()
+            .unwrap_or(Ok(IntegrationResult::Completed))
+    }
+}
+
+impl RemoteSync for FakeOperations {
+    fn fetch_all(&self, _: &Path, _: &CancellationToken) -> Result<(), GitError> {
+        self.record("fetch", "fetch".into())
+    }
+
+    fn pull_config(&self, _: &Path) -> Result<PullConfig, GitError> {
+        self.check("config")?;
+        Ok(self.pull_config.clone())
+    }
+
+    fn pull(
+        &self,
+        _: &Path,
+        strategy: PullStrategy,
+        autostash: bool,
+        _: &CancellationToken,
+    ) -> Result<IntegrationResult, GitError> {
+        self.record("pull", format!("pull {strategy:?} {autostash}"))?;
+        self.integration()
+    }
+
+    fn push_config(&self, _: &Path, _: &str) -> Result<PushConfig, GitError> {
+        Ok(self.push_config.clone())
+    }
+
+    fn push(
+        &self,
+        _: &Path,
+        destination: &PushDestination,
+        force: bool,
+        _: &CancellationToken,
+    ) -> Result<(), GitError> {
+        let PushDestination {
+            remote,
+            branch,
+            set_upstream,
+        } = destination;
+        self.record(
+            "push",
+            format!("push {remote} {branch} {set_upstream} {force}"),
+        )
+    }
+}
+
+impl RepositoryOperations for FakeOperations {
+    fn create_branch(
+        &self,
+        _: &Path,
+        name: &BranchName,
+        base: &str,
+        switch: bool,
+    ) -> Result<(), GitError> {
+        self.record("branch", format!("branch {name} {base} {switch}"))
+    }
+
+    fn merge(
+        &self,
+        _: &Path,
+        branch: &str,
+        mode: MergeMode,
+        autostash: bool,
+    ) -> Result<IntegrationResult, GitError> {
+        self.record("merge", format!("merge {branch} {mode:?} {autostash}"))?;
+        self.integration()
+    }
+
+    fn rebase(&self, _: &Path, onto: &str, autostash: bool) -> Result<IntegrationResult, GitError> {
+        self.record("rebase", format!("rebase {onto} {autostash}"))?;
+        self.integration()
+    }
+
+    fn stash_push(
+        &self,
+        _: &Path,
+        message: Option<&str>,
+        include_untracked: bool,
+    ) -> Result<(), GitError> {
+        self.record("stash", format!("stash {message:?} {include_untracked}"))
+    }
+
+    fn stash_pop(&self, _: &Path) -> Result<IntegrationResult, GitError> {
+        self.record("pop", "pop".into())?;
+        self.integration()
+    }
+
+    fn stash_drop(&self, _: &Path) -> Result<(), GitError> {
+        self.record("drop", "drop".into())
+    }
+
+    fn unstage_all(&self, _: &Path) -> Result<(), GitError> {
+        self.record("unstage", "unstage".into())
+    }
+
+    fn in_progress(&self, _: &Path) -> Result<Option<InProgressOperation>, GitError> {
+        Ok(None)
+    }
+
+    fn continue_operation(
+        &self,
+        _: &Path,
+        operation: &InProgressOperation,
+    ) -> Result<IntegrationResult, GitError> {
+        self.record("continue", format!("continue {operation:?}"))?;
+        self.integration()
+    }
+
+    fn abort_operation(&self, _: &Path, operation: &InProgressOperation) -> Result<(), GitError> {
+        self.record("abort", format!("abort {operation:?}"))
+    }
+}
+
+impl ConflictResolution for FakeOperations {
+    fn conflicted_files(&self, _: &Path) -> Result<Vec<ConflictedFile>, GitError> {
+        self.check("conflicts")?;
+        Ok(self.conflicted.clone())
+    }
+
+    fn read_conflict(&self, _: &Path, _: &str) -> Result<String, GitError> {
+        self.check("read")?;
+        Ok(self.conflict_text.lock().unwrap().clone())
+    }
+
+    fn resolve_with_text(&self, _: &Path, path: &str, _: &str) -> Result<(), GitError> {
+        self.record("resolve", format!("resolve {path} text"))
+    }
+
+    fn resolve_with_side(&self, _: &Path, path: &str, side: ConflictSide) -> Result<(), GitError> {
+        self.record("resolve", format!("resolve {path} {side:?}"))
     }
 }

@@ -17,8 +17,7 @@
   and fade back to color on hover.
 - Toolbar under the title bar with branch selector, Fetch / Pull / Push,
   Branch / Merge / Rebase, Stash / Pop, a commit filter field, and Terminal /
-  Agent toggles (actions are placeholders for now). Buttons collapse to icons
-  in narrow windows.
+  Agent toggles. Buttons collapse to icons in narrow windows.
 - Status bar at the bottom of the window showing the branch, ahead/behind
   counts, changed and staged files, keyboard hints, and agent status
   (placeholder data for now).
@@ -110,3 +109,28 @@
 - Notifications (toasts) in the bottom corner of the window report results
   and errors; informational ones close on their own, others offer actions
   such as Retry.
+- Toolbar repository operations, run in the background with a busy
+  indicator and result toasts:
+  - Fetch all remotes (prunes deleted branches, fetches tags), with Cancel.
+  - Pull following your `pull.rebase` / `pull.ff` settings (fast-forward
+    only when unset, then Merge or Rebase on request); uncommitted changes
+    can be stashed around the pull. Cancel while it runs.
+  - Push, setting the upstream on the first push; a rejected push offers
+    Pull or a confirmed, safe force push (`--force-with-lease
+    --force-if-includes`). Cancel while it runs.
+  - New branch dialog with live name checking, a choice of starting point
+    (current commit, any branch, or the commit selected in the history), and
+    switching to it.
+  - Merge dialog (fast-forward if possible, always a merge commit,
+    fast-forward only, or squash) and Rebase dialog; uncommitted changes are
+    stashed around the operation on request.
+  - Stash dialog (message, untracked files) and Pop of the latest stash.
+- Sign-in prompts inside the app for HTTPS user names, passwords and tokens,
+  SSH key passphrases, and new SSH host keys (after your credential helper
+  and ssh-agent).
+- Banner for unfinished merges, rebases, cherry-picks, reverts, and stash
+  applies, with Resolve conflicts, Continue, and Abort.
+- Conflict resolver: list of conflicted files, current and incoming sides of
+  each conflict side by side, keep one side or both (in either order) per
+  conflict or for all, editable result, whole-file choices for deleted and
+  binary files, Mark resolved, then Continue.

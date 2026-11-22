@@ -2,6 +2,7 @@
 
 pub mod cache_usage;
 pub mod change_details;
+pub mod conflicts;
 pub mod greeting;
 pub mod installed_agents;
 pub mod load_settings;

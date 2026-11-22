@@ -75,7 +75,14 @@ pub(crate) fn parse_status(output: &str) -> Result<Status, ParseError> {
                     records.next();
                 }
             }
-            "u" | "?" => working_tree.changed += 1,
+            "u" => {
+                working_tree.changed += 1;
+                working_tree.conflicted += 1;
+            }
+            "?" => {
+                working_tree.changed += 1;
+                working_tree.untracked += 1;
+            }
             _ => {}
         }
     }
@@ -551,7 +558,9 @@ mod tests {
             status.working_tree,
             WorkingTreeStatus {
                 changed: 5,
-                staged: 2
+                staged: 2,
+                untracked: 1,
+                conflicted: 1,
             }
         );
     }

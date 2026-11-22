@@ -2,9 +2,11 @@
 
 pub mod ai_agent;
 pub mod avatar_photo;
+pub mod branch_name;
 pub mod branch_target;
 pub mod day_period;
 pub mod language;
+pub mod operations;
 pub mod startup_view;
 pub mod terminal_screen;
 pub mod terminal_size;

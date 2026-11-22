@@ -17,6 +17,40 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::BranchSwitchedAfterStash => SlintToastMessage::BranchSwitchedAfterStash,
             ToastMessage::BranchSwitchFailed => SlintToastMessage::BranchSwitchFailed,
             ToastMessage::BranchCheckFailed => SlintToastMessage::BranchCheckFailed,
+            ToastMessage::Fetching => SlintToastMessage::Fetching,
+            ToastMessage::Pulling => SlintToastMessage::Pulling,
+            ToastMessage::Pushing => SlintToastMessage::Pushing,
+            ToastMessage::Fetched => SlintToastMessage::Fetched,
+            ToastMessage::FetchFailed => SlintToastMessage::FetchFailed,
+            ToastMessage::PullUpToDate => SlintToastMessage::PullUpToDate,
+            ToastMessage::Pulled => SlintToastMessage::Pulled,
+            ToastMessage::PullDiverged => SlintToastMessage::PullDiverged,
+            ToastMessage::PullFailed => SlintToastMessage::PullFailed,
+            ToastMessage::Pushed => SlintToastMessage::Pushed,
+            ToastMessage::PushRejected => SlintToastMessage::PushRejected,
+            ToastMessage::PushFailed => SlintToastMessage::PushFailed,
+            ToastMessage::NoPushRemote => SlintToastMessage::NoPushRemote,
+            ToastMessage::AuthenticationFailed => SlintToastMessage::AuthenticationFailed,
+            ToastMessage::Cancelled => SlintToastMessage::Cancelled,
+            ToastMessage::BranchCreated => SlintToastMessage::BranchCreated,
+            ToastMessage::BranchCreatedAndSwitched => SlintToastMessage::BranchCreatedAndSwitched,
+            ToastMessage::BranchCreateFailed => SlintToastMessage::BranchCreateFailed,
+            ToastMessage::Merged => SlintToastMessage::Merged,
+            ToastMessage::MergeSquashed => SlintToastMessage::MergeSquashed,
+            ToastMessage::MergeFailed => SlintToastMessage::MergeFailed,
+            ToastMessage::Rebased => SlintToastMessage::Rebased,
+            ToastMessage::RebaseFailed => SlintToastMessage::RebaseFailed,
+            ToastMessage::UpToDate => SlintToastMessage::UpToDate,
+            ToastMessage::Stashed => SlintToastMessage::Stashed,
+            ToastMessage::StashFailed => SlintToastMessage::StashFailed,
+            ToastMessage::StashPopped => SlintToastMessage::StashPopped,
+            ToastMessage::PopFailed => SlintToastMessage::PopFailed,
+            ToastMessage::ConflictsFound => SlintToastMessage::ConflictsFound,
+            ToastMessage::ConflictsFinished => SlintToastMessage::ConflictsFinished,
+            ToastMessage::ContinueFailed => SlintToastMessage::ContinueFailed,
+            ToastMessage::Aborted => SlintToastMessage::Aborted,
+            ToastMessage::AbortFailed => SlintToastMessage::AbortFailed,
+            ToastMessage::ResolveFailed => SlintToastMessage::ResolveFailed,
         },
         arg: toast.arg.as_str().into(),
         icon: match toast.icon {
@@ -31,13 +65,23 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             toast
                 .actions
                 .iter()
-                .map(|action| match action {
-                    ToastActionKind::Retry => SlintToastActionKind::Retry,
-                    ToastActionKind::Dismiss => SlintToastActionKind::Dismiss,
-                })
+                .map(|action| toast_action_to_slint(*action))
                 .collect::<Vec<_>>(),
         )),
         leaving: toast.leaving,
+    }
+}
+
+/// Converts a view-model action into the Slint type.
+fn toast_action_to_slint(action: ToastActionKind) -> SlintToastActionKind {
+    match action {
+        ToastActionKind::Retry => SlintToastActionKind::Retry,
+        ToastActionKind::Dismiss => SlintToastActionKind::Dismiss,
+        ToastActionKind::Cancel => SlintToastActionKind::Cancel,
+        ToastActionKind::Merge => SlintToastActionKind::Merge,
+        ToastActionKind::Rebase => SlintToastActionKind::Rebase,
+        ToastActionKind::Pull => SlintToastActionKind::Pull,
+        ToastActionKind::ForcePush => SlintToastActionKind::ForcePush,
     }
 }
 
@@ -46,6 +90,11 @@ pub(crate) fn toast_action_from_slint(action: SlintToastActionKind) -> ToastActi
     match action {
         SlintToastActionKind::Retry => ToastActionKind::Retry,
         SlintToastActionKind::Dismiss => ToastActionKind::Dismiss,
+        SlintToastActionKind::Cancel => ToastActionKind::Cancel,
+        SlintToastActionKind::Merge => ToastActionKind::Merge,
+        SlintToastActionKind::Rebase => ToastActionKind::Rebase,
+        SlintToastActionKind::Pull => ToastActionKind::Pull,
+        SlintToastActionKind::ForcePush => ToastActionKind::ForcePush,
     }
 }
 
@@ -89,6 +138,67 @@ mod tests {
                 ToastMessage::BranchCheckFailed,
                 SlintToastMessage::BranchCheckFailed,
             ),
+            (ToastMessage::Fetching, SlintToastMessage::Fetching),
+            (ToastMessage::Pulling, SlintToastMessage::Pulling),
+            (ToastMessage::Pushing, SlintToastMessage::Pushing),
+            (ToastMessage::Fetched, SlintToastMessage::Fetched),
+            (ToastMessage::FetchFailed, SlintToastMessage::FetchFailed),
+            (ToastMessage::PullUpToDate, SlintToastMessage::PullUpToDate),
+            (ToastMessage::Pulled, SlintToastMessage::Pulled),
+            (ToastMessage::PullDiverged, SlintToastMessage::PullDiverged),
+            (ToastMessage::PullFailed, SlintToastMessage::PullFailed),
+            (ToastMessage::Pushed, SlintToastMessage::Pushed),
+            (ToastMessage::PushRejected, SlintToastMessage::PushRejected),
+            (ToastMessage::PushFailed, SlintToastMessage::PushFailed),
+            (ToastMessage::NoPushRemote, SlintToastMessage::NoPushRemote),
+            (
+                ToastMessage::AuthenticationFailed,
+                SlintToastMessage::AuthenticationFailed,
+            ),
+            (ToastMessage::Cancelled, SlintToastMessage::Cancelled),
+            (
+                ToastMessage::BranchCreated,
+                SlintToastMessage::BranchCreated,
+            ),
+            (
+                ToastMessage::BranchCreatedAndSwitched,
+                SlintToastMessage::BranchCreatedAndSwitched,
+            ),
+            (
+                ToastMessage::BranchCreateFailed,
+                SlintToastMessage::BranchCreateFailed,
+            ),
+            (ToastMessage::Merged, SlintToastMessage::Merged),
+            (
+                ToastMessage::MergeSquashed,
+                SlintToastMessage::MergeSquashed,
+            ),
+            (ToastMessage::MergeFailed, SlintToastMessage::MergeFailed),
+            (ToastMessage::Rebased, SlintToastMessage::Rebased),
+            (ToastMessage::RebaseFailed, SlintToastMessage::RebaseFailed),
+            (ToastMessage::UpToDate, SlintToastMessage::UpToDate),
+            (ToastMessage::Stashed, SlintToastMessage::Stashed),
+            (ToastMessage::StashFailed, SlintToastMessage::StashFailed),
+            (ToastMessage::StashPopped, SlintToastMessage::StashPopped),
+            (ToastMessage::PopFailed, SlintToastMessage::PopFailed),
+            (
+                ToastMessage::ConflictsFound,
+                SlintToastMessage::ConflictsFound,
+            ),
+            (
+                ToastMessage::ConflictsFinished,
+                SlintToastMessage::ConflictsFinished,
+            ),
+            (
+                ToastMessage::ContinueFailed,
+                SlintToastMessage::ContinueFailed,
+            ),
+            (ToastMessage::Aborted, SlintToastMessage::Aborted),
+            (ToastMessage::AbortFailed, SlintToastMessage::AbortFailed),
+            (
+                ToastMessage::ResolveFailed,
+                SlintToastMessage::ResolveFailed,
+            ),
         ];
         for (message, expected) in messages {
             let data = toast_data(&ToastViewModel::new(message, "", ToastIcon::None));
@@ -106,6 +216,24 @@ mod tests {
             );
             assert_eq!(data.icon, expected);
             assert!(data.auto_dismiss);
+        }
+    }
+
+    #[test]
+    fn every_action_maps_both_ways() {
+        for action in [
+            ToastActionKind::Retry,
+            ToastActionKind::Dismiss,
+            ToastActionKind::Cancel,
+            ToastActionKind::Merge,
+            ToastActionKind::Rebase,
+            ToastActionKind::Pull,
+            ToastActionKind::ForcePush,
+        ] {
+            assert_eq!(
+                toast_action_from_slint(toast_action_to_slint(action)),
+                action
+            );
         }
     }
 

@@ -32,6 +32,11 @@ pub enum ApplicationError {
     #[error("repository could not be read")]
     Repository(#[from] GitError),
 
+    /// No remote fits to push to (none configured, or several and none
+    /// chosen by configuration or named `origin`).
+    #[error("no remote to push to")]
+    NoPushRemote,
+
     /// Data from a port violated a domain invariant.
     #[error("invalid domain data")]
     InvalidData(#[from] DomainError),

@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-22 05:36+0000\n"
+"POT-Creation-Date: 2026-11-22 19:42+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:187
+#: ui/app.slint:265
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -297,6 +297,88 @@ msgstr "סוכן"
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "שינוי גודל לוח הסוכן"
+
+#: ui/components/operation_banner.slint:11
+msgctxt "OperationTexts"
+msgid "merge"
+msgstr "מיזוג"
+
+#: ui/components/operation_banner.slint:12
+msgctxt "OperationTexts"
+msgid "rebase"
+msgstr "rebase"
+
+#: ui/components/operation_banner.slint:13
+msgctxt "OperationTexts"
+msgid "cherry-pick"
+msgstr "cherry-pick"
+
+#: ui/components/operation_banner.slint:14
+msgctxt "OperationTexts"
+msgid "revert"
+msgstr "ביטול הקומיט"
+
+#: ui/components/operation_banner.slint:15
+msgctxt "OperationTexts"
+msgid "stash apply"
+msgstr "החלת השמירה הזמנית"
+
+#: ui/components/operation_banner.slint:20
+msgctxt "OperationTexts"
+msgid "Merge in progress"
+msgstr "מיזוג בתהליך"
+
+#: ui/components/operation_banner.slint:21
+msgctxt "OperationTexts"
+msgid "Rebase in progress (commit {} of {})"
+msgstr "Rebase בתהליך (קומיט {} מתוך {})"
+
+#: ui/components/operation_banner.slint:22
+msgctxt "OperationTexts"
+msgid "Rebase in progress"
+msgstr "Rebase בתהליך"
+
+#: ui/components/operation_banner.slint:23
+msgctxt "OperationTexts"
+msgid "Cherry-pick in progress"
+msgstr "Cherry-pick בתהליך"
+
+#: ui/components/operation_banner.slint:24
+msgctxt "OperationTexts"
+msgid "Revert in progress"
+msgstr "ביטול קומיט בתהליך"
+
+#: ui/components/operation_banner.slint:25
+msgctxt "OperationTexts"
+msgid "Applying a stash"
+msgstr "מחילים שמירה זמנית"
+
+#: ui/components/operation_banner.slint:95
+msgctxt "OperationBanner"
+msgid "{n} file still conflicts"
+msgid_plural "{n} files still conflict"
+msgstr[0] "בקובץ {n} עדיין יש קונפליקט"
+msgstr[1] "ב-{n} קבצים עדיין יש קונפליקטים"
+
+#: ui/components/operation_banner.slint:96
+msgctxt "OperationBanner"
+msgid "All conflicts are resolved"
+msgstr "כל הקונפליקטים נפתרו"
+
+#: ui/components/operation_banner.slint:105
+msgctxt "OperationBanner"
+msgid "Resolve conflicts"
+msgstr "פתרון קונפליקטים"
+
+#: ui/components/operation_banner.slint:111
+msgctxt "OperationBanner"
+msgid "Abort"
+msgstr "ביטול הפעולה"
+
+#: ui/components/operation_banner.slint:117
+msgctxt "OperationBanner"
+msgid "Continue"
+msgstr "המשך"
 
 #: ui/components/sidebar/repository_menu.slint:26
 msgctxt "RepositoryMenu"
@@ -606,92 +688,367 @@ msgctxt "ToastTexts"
 msgid "Couldn't check your changes"
 msgstr "לא ניתן היה לבדוק את השינויים"
 
+#: ui/components/toast_texts.slint:10
+msgctxt "ToastTexts"
+msgid "Couldn't fetch"
+msgstr "לא ניתן היה לאחזר"
+
+#: ui/components/toast_texts.slint:11
+msgctxt "ToastTexts"
+msgid "Branches have diverged"
+msgstr "הענפים התפצלו"
+
+#: ui/components/toast_texts.slint:12
+msgctxt "ToastTexts"
+msgid "Couldn't pull"
+msgstr "לא ניתן היה למשוך"
+
+#: ui/components/toast_texts.slint:13
+msgctxt "ToastTexts"
+msgid "Push rejected"
+msgstr "הדחיפה נדחתה"
+
+#: ui/components/toast_texts.slint:14
+msgctxt "ToastTexts"
+msgid "Couldn't push"
+msgstr "לא ניתן היה לדחוף"
+
 #: ui/components/toast_texts.slint:15
+msgctxt "ToastTexts"
+msgid "Nowhere to push"
+msgstr "אין לאן לדחוף"
+
+#: ui/components/toast_texts.slint:16
+msgctxt "ToastTexts"
+msgid "Couldn't sign in"
+msgstr "לא ניתן היה להתחבר"
+
+#: ui/components/toast_texts.slint:17
+msgctxt "ToastTexts"
+msgid "Couldn't create branch"
+msgstr "לא ניתן היה ליצור ענף"
+
+#: ui/components/toast_texts.slint:18
+msgctxt "ToastTexts"
+msgid "Couldn't merge"
+msgstr "לא ניתן היה למזג"
+
+#: ui/components/toast_texts.slint:19
+msgctxt "ToastTexts"
+msgid "Couldn't rebase"
+msgstr "לא ניתן היה לבצע rebase"
+
+#: ui/components/toast_texts.slint:20
+msgctxt "ToastTexts"
+msgid "Couldn't stash"
+msgstr "לא ניתן היה לשמור זמנית"
+
+#: ui/components/toast_texts.slint:21
+msgctxt "ToastTexts"
+msgid "Couldn't apply the stash"
+msgstr "לא ניתן היה להחיל את השמירה הזמנית"
+
+#: ui/components/toast_texts.slint:22
+msgctxt "ToastTexts"
+msgid "Conflicts to resolve"
+msgstr "יש קונפליקטים לפתור"
+
+#: ui/components/toast_texts.slint:23
+msgctxt "ToastTexts"
+msgid "Couldn't continue"
+msgstr "לא ניתן היה להמשיך"
+
+#: ui/components/toast_texts.slint:24
+msgctxt "ToastTexts"
+msgid "Couldn't abort"
+msgstr "לא ניתן היה לבטל"
+
+#: ui/components/toast_texts.slint:25
+msgctxt "ToastTexts"
+msgid "Couldn't resolve the file"
+msgstr "לא ניתן היה לפתור את הקובץ"
+
+#: ui/components/toast_texts.slint:31
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "הענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:16
+#: ui/components/toast_texts.slint:32
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "השינויים נשמרו שמירה זמנית והענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:17
+#: ui/components/toast_texts.slint:33
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "‏Git לא הצליח לעבור אל {}. יש לוודא שאף תוכנה אחרת לא משתמשת במאגר, ואז לנסות שוב."
 
-#: ui/components/toast_texts.slint:18
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "‏Cherry Git לא הצליח לקרוא את השינויים שטרם נשמרו בקומיט, ולכן לא עבר אל {}."
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:35
+msgctxt "ToastTexts"
+msgid "Fetching from all remotes…"
+msgstr "מאחזרים מכל המאגרים המרוחקים…"
+
+#: ui/components/toast_texts.slint:36
+msgctxt "ToastTexts"
+msgid "Pulling into {}…"
+msgstr "מושכים אל {}…"
+
+#: ui/components/toast_texts.slint:37
+msgctxt "ToastTexts"
+msgid "Pushing {}…"
+msgstr "דוחפים את {}…"
+
+#: ui/components/toast_texts.slint:38
+msgctxt "ToastTexts"
+msgid "Fetched from all remotes"
+msgstr "האחזור מכל המאגרים המרוחקים הושלם"
+
+#: ui/components/toast_texts.slint:39
+msgctxt "ToastTexts"
+msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
+msgstr "Git לא הצליח לאחזר מהמאגרים המרוחקים. בדקו את החיבור ונסו שוב."
+
+#: ui/components/toast_texts.slint:40
+msgctxt "ToastTexts"
+msgid "{} is already up to date"
+msgstr "{} כבר מעודכן"
+
+#: ui/components/toast_texts.slint:41
+msgctxt "ToastTexts"
+msgid "Pulled the latest changes into {}"
+msgstr "השינויים האחרונים נמשכו אל {}"
+
+#: ui/components/toast_texts.slint:42
+msgctxt "ToastTexts"
+msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
+msgstr "גם ב-{} וגם בענף ה-upstream שלו יש קומיטים חדשים. מזגו או בצעו rebase כדי לשלב אותם."
+
+#: ui/components/toast_texts.slint:43
+msgctxt "ToastTexts"
+msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
+msgstr "Git לא הצליח למשוך אל {}. בדקו את החיבור ואת השינויים שטרם נשמרו בקומיט ונסו שוב."
+
+#: ui/components/toast_texts.slint:44
+msgctxt "ToastTexts"
+msgid "Pushed {}"
+msgstr "{} נדחף"
+
+#: ui/components/toast_texts.slint:45
+msgctxt "ToastTexts"
+msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
+msgstr "במאגר המרוחק יש קומיטים שאין ב-{}. משכו אותם קודם, או בצעו דחיפה בכפייה כדי להחליף אותם."
+
+#: ui/components/toast_texts.slint:46
+msgctxt "ToastTexts"
+msgid "Git couldn't push {}. Check your connection, then try again."
+msgstr "Git לא הצליח לדחוף את {}. בדקו את החיבור ונסו שוב."
+
+#: ui/components/toast_texts.slint:47
+msgctxt "ToastTexts"
+msgid "This repository has no remote to push {} to."
+msgstr "למאגר הזה אין מאגר מרוחק שאליו אפשר לדחוף את {}."
+
+#: ui/components/toast_texts.slint:48
+msgctxt "ToastTexts"
+msgid "The remote didn't accept your credentials. Check them, then try again."
+msgstr "המאגר המרוחק לא קיבל את פרטי ההתחברות שלך. בדקו אותם ונסו שוב."
+
+#: ui/components/toast_texts.slint:49
+msgctxt "ToastTexts"
+msgid "Cancelled"
+msgstr "בוטל"
+
+#: ui/components/toast_texts.slint:50
+msgctxt "ToastTexts"
+msgid "Created branch {}"
+msgstr "הענף {} נוצר"
+
+#: ui/components/toast_texts.slint:51
+msgctxt "ToastTexts"
+msgid "Created branch {} and switched to it"
+msgstr "הענף {} נוצר והוחלף אליו"
+
+#: ui/components/toast_texts.slint:52
+msgctxt "ToastTexts"
+msgid "Git couldn't create {}."
+msgstr "Git לא הצליח ליצור את {}."
+
+#: ui/components/toast_texts.slint:53
+msgctxt "ToastTexts"
+msgid "Merged {}"
+msgstr "{} מוזג"
+
+#: ui/components/toast_texts.slint:54
+msgctxt "ToastTexts"
+msgid "Staged the changes of {}. Review them and commit."
+msgstr "השינויים של {} הוכנו לקומיט. סקרו אותם ובצעו קומיט."
+
+#: ui/components/toast_texts.slint:55
+msgctxt "ToastTexts"
+msgid "Git couldn't merge {}."
+msgstr "Git לא הצליח למזג את {}."
+
+#: ui/components/toast_texts.slint:56
+msgctxt "ToastTexts"
+msgid "Rebased onto {}"
+msgstr "בוצע rebase על {}"
+
+#: ui/components/toast_texts.slint:57
+msgctxt "ToastTexts"
+msgid "Git couldn't rebase onto {}."
+msgstr "Git לא הצליח לבצע rebase על {}."
+
+#: ui/components/toast_texts.slint:58
+msgctxt "ToastTexts"
+msgid "Already up to date with {}"
+msgstr "כבר מעודכן ביחס ל-{}"
+
+#: ui/components/toast_texts.slint:59
+msgctxt "ToastTexts"
+msgid "Stashed your changes"
+msgstr "השינויים שלך נשמרו זמנית"
+
+#: ui/components/toast_texts.slint:60
+msgctxt "ToastTexts"
+msgid "Git couldn't stash your changes."
+msgstr "Git לא הצליח לשמור זמנית את השינויים שלך."
+
+#: ui/components/toast_texts.slint:61
+msgctxt "ToastTexts"
+msgid "Applied and removed the latest stash"
+msgstr "השמירה הזמנית האחרונה הוחלה והוסרה"
+
+#: ui/components/toast_texts.slint:62
+msgctxt "ToastTexts"
+msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
+msgstr "Git לא הצליח להחיל את השמירה הזמנית האחרונה. בצעו קודם קומיט או שמירה זמנית של השינויים ונסו שוב."
+
+#: ui/components/toast_texts.slint:63
+msgctxt "ToastTexts"
+msgid "Some files conflict. Resolve them, then continue."
+msgstr "בחלק מהקבצים יש קונפליקטים. פתרו אותם ואז המשיכו."
+
+#: ui/components/toast_texts.slint:64
+msgctxt "ToastTexts"
+msgid "All conflicts are resolved and the operation is complete"
+msgstr "כל הקונפליקטים נפתרו והפעולה הושלמה"
+
+#: ui/components/toast_texts.slint:65
+msgctxt "ToastTexts"
+msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
+msgstr "Git לא הצליח להמשיך. ודאו שכל הקונפליקטים נפתרו ונסו שוב."
+
+#: ui/components/toast_texts.slint:66
+msgctxt "ToastTexts"
+msgid "Aborted. The repository is back to where it was before."
+msgstr "הפעולה בוטלה. המאגר חזר למצבו הקודם."
+
+#: ui/components/toast_texts.slint:67
+msgctxt "ToastTexts"
+msgid "Git couldn't abort the operation."
+msgstr "Git לא הצליח לבטל את הפעולה."
+
+#: ui/components/toast_texts.slint:68
+msgctxt "ToastTexts"
+msgid "Git couldn't save the resolution of {}."
+msgstr "Git לא הצליח לשמור את הפתרון של {}."
+
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "ניסיון חוזר"
 
-#: ui/components/toast_texts.slint:23
+#: ui/components/toast_texts.slint:74
+msgctxt "ToastTexts"
+msgid "Cancel"
+msgstr "ביטול"
+
+#: ui/components/toast_texts.slint:75
+msgctxt "ToastTexts"
+msgid "Merge"
+msgstr "מיזוג"
+
+#: ui/components/toast_texts.slint:76
+msgctxt "ToastTexts"
+msgid "Rebase"
+msgstr "Rebase"
+
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Pull"
+msgstr "משיכה"
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Force push…"
+msgstr "דחיפה בכפייה…"
+
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "סגירה"
 
-#: ui/components/toolbar.slint:127
+#: ui/components/toolbar.slint:132
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr "אחזור"
 
-#: ui/components/toolbar.slint:134
+#: ui/components/toolbar.slint:140
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/components/toolbar.slint:141
+#: ui/components/toolbar.slint:148
 msgctxt "Toolbar"
 msgid "Push"
 msgstr "דחיפה"
 
-#: ui/components/toolbar.slint:157
+#: ui/components/toolbar.slint:165
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr "ענף"
 
-#: ui/components/toolbar.slint:164
+#: ui/components/toolbar.slint:173
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr "מיזוג"
 
-#: ui/components/toolbar.slint:171
+#: ui/components/toolbar.slint:181
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toolbar.slint:186
+#: ui/components/toolbar.slint:197
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr "שמירה זמנית"
 
-#: ui/components/toolbar.slint:193
+#: ui/components/toolbar.slint:205
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr "שחזור"
 
-#: ui/components/toolbar.slint:209
+#: ui/components/toolbar.slint:222
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr "סינון קומיטים, מחברים, SHA"
 
-#: ui/components/toolbar.slint:210
+#: ui/components/toolbar.slint:223
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr "Ctrl+K"
 
-#: ui/components/toolbar.slint:220
+#: ui/components/toolbar.slint:233
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr "מסוף"
 
-#: ui/components/toolbar.slint:228
+#: ui/components/toolbar.slint:241
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr "סוכן"
@@ -710,6 +1067,283 @@ msgstr "מזעור החלון"
 msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "הגדלת החלון"
+
+#: ui/dialogs/confirm_dialog.slint:20
+msgctxt "ConfirmDialog"
+msgid "Force push {}?"
+msgstr "לדחוף את {} בכפייה?"
+
+#: ui/dialogs/confirm_dialog.slint:21
+msgctxt "ConfirmDialog"
+msgid "Pull with uncommitted changes?"
+msgstr "למשוך כשיש שינויים שטרם נשמרו בקומיט?"
+
+#: ui/dialogs/confirm_dialog.slint:22
+msgctxt "ConfirmDialog"
+msgid "Abort the {}?"
+msgstr "לבטל את ה{}?"
+
+#: ui/dialogs/confirm_dialog.slint:32
+msgctxt "ConfirmDialog"
+msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
+msgstr "הענף המרוחק יוחלף בענף שלך. קומיטים שאחרים דחפו מאז האחזור האחרון שלך נשמרים: אם יש כאלה, הדחיפה נעצרת."
+
+#: ui/dialogs/confirm_dialog.slint:34
+msgctxt "ConfirmDialog"
+msgid "Your {} changed files will be stashed before pulling and restored afterwards."
+msgstr "{} הקבצים ששינית יישמרו זמנית לפני המשיכה וישוחזרו אחריה."
+
+#: ui/dialogs/confirm_dialog.slint:35
+msgctxt "ConfirmDialog"
+msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
+msgstr "המאגר יחזור למצבו הקודם. קונפליקטים שפתרת יאבדו."
+
+#: ui/dialogs/confirm_dialog.slint:45
+msgctxt "ConfirmDialog"
+msgid "Cancel"
+msgstr "ביטול"
+
+#: ui/dialogs/confirm_dialog.slint:50
+msgctxt "ConfirmDialog"
+msgid "Force push"
+msgstr "דחיפה בכפייה"
+
+#: ui/dialogs/confirm_dialog.slint:51
+msgctxt "ConfirmDialog"
+msgid "Stash & pull"
+msgstr "שמירה זמנית ומשיכה"
+
+#: ui/dialogs/confirm_dialog.slint:52
+msgctxt "ConfirmDialog"
+msgid "Abort"
+msgstr "ביטול הפעולה"
+
+#: ui/dialogs/create_branch_dialog.slint:25
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain spaces or any of ~ ^ : ? * [ \\"
+msgstr "שמות לא יכולים להכיל רווחים או את התווים ~ ^ : ? * [ \\"
+
+#: ui/dialogs/create_branch_dialog.slint:26
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with -"
+msgstr "שמות לא יכולים להתחיל ב-‎-"
+
+#: ui/dialogs/create_branch_dialog.slint:27
+msgctxt "CreateBranchDialog"
+msgid "Names can't contain .., @{{ or //"
+msgstr "שמות לא יכולים להכיל ‎.., @{{ או //"
+
+#: ui/dialogs/create_branch_dialog.slint:28
+msgctxt "CreateBranchDialog"
+msgid "Names can't start with a dot, end with / or ., or end with .lock"
+msgstr "שמות לא יכולים להתחיל בנקודה או להסתיים ב-/‎, ב-. או ב-.lock"
+
+#: ui/dialogs/create_branch_dialog.slint:29
+msgctxt "CreateBranchDialog"
+msgid "A branch with this name already exists"
+msgstr "כבר קיים ענף בשם הזה"
+
+#: ui/dialogs/create_branch_dialog.slint:32
+msgctxt "CreateBranchDialog"
+msgid "New branch"
+msgstr "ענף חדש"
+
+#: ui/dialogs/create_branch_dialog.slint:51
+msgctxt "CreateBranchDialog"
+msgid "Name"
+msgstr "שם"
+
+#: ui/dialogs/create_branch_dialog.slint:55
+msgctxt "CreateBranchDialog"
+msgid "feature/my-change"
+msgstr "feature/my-change"
+
+#: ui/dialogs/create_branch_dialog.slint:56
+msgctxt "CreateBranchDialog"
+msgid "Branch name"
+msgstr "שם הענף"
+
+#: ui/dialogs/create_branch_dialog.slint:73
+msgctxt "CreateBranchDialog"
+msgid "Start from"
+msgstr "התחלה מ־"
+
+#: ui/dialogs/create_branch_dialog.slint:84
+msgctxt "CreateBranchDialog"
+msgid "Switch to the new branch"
+msgstr "מעבר לענף החדש"
+
+#: ui/dialogs/create_branch_dialog.slint:95
+msgctxt "CreateBranchDialog"
+msgid "Cancel"
+msgstr "ביטול"
+
+#: ui/dialogs/create_branch_dialog.slint:100
+msgctxt "CreateBranchDialog"
+msgid "Create branch"
+msgstr "יצירת ענף"
+
+#: ui/dialogs/credential_dialog.slint:19
+msgctxt "CredentialDialog"
+msgid "Sign in"
+msgstr "התחברות"
+
+#: ui/dialogs/credential_dialog.slint:20
+msgctxt "CredentialDialog"
+msgid "Unlock SSH key"
+msgstr "פתיחת מפתח SSH"
+
+#: ui/dialogs/credential_dialog.slint:21
+msgctxt "CredentialDialog"
+msgid "Trust this host?"
+msgstr "לסמוך על המארח הזה?"
+
+#: ui/dialogs/credential_dialog.slint:22
+msgctxt "CredentialDialog"
+msgid "Password required"
+msgstr "נדרשת סיסמה"
+
+#: ui/dialogs/credential_dialog.slint:39
+msgctxt "CredentialDialog"
+msgid "Git needs your user name for this remote."
+msgstr "Git צריך את שם המשתמש שלך עבור המאגר המרוחק הזה."
+
+#: ui/dialogs/credential_dialog.slint:40
+msgctxt "CredentialDialog"
+msgid "SSH needs the passphrase of your key."
+msgstr "SSH צריך את משפט הסיסמה של המפתח שלך."
+
+#: ui/dialogs/credential_dialog.slint:41
+msgctxt "CredentialDialog"
+msgid "SSH hasn't connected to this host before. Check its fingerprint before trusting it."
+msgstr "SSH לא התחבר למארח הזה בעבר. בדקו את טביעת האצבע שלו לפני שתסמכו עליו."
+
+#: ui/dialogs/credential_dialog.slint:42
+msgctxt "CredentialDialog"
+msgid "Git needs your password or access token for this remote."
+msgstr "Git צריך את הסיסמה או אסימון הגישה שלך עבור המאגר המרוחק הזה."
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Don't trust"
+msgstr "לא לסמוך"
+
+#: ui/dialogs/credential_dialog.slint:83
+msgctxt "CredentialDialog"
+msgid "Cancel"
+msgstr "ביטול"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Trust"
+msgstr "לסמוך"
+
+#: ui/dialogs/credential_dialog.slint:88
+msgctxt "CredentialDialog"
+msgid "Continue"
+msgstr "המשך"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Rebase"
+msgstr "Rebase"
+
+#: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
+msgctxt "IntegrateDialog"
+msgid "Merge"
+msgstr "מיזוג"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Rebase {}"
+msgstr "Rebase של {}"
+
+#: ui/dialogs/integrate_dialog.slint:42
+msgctxt "IntegrateDialog"
+msgid "Merge into {}"
+msgstr "מיזוג אל {}"
+
+#: ui/dialogs/integrate_dialog.slint:47
+msgctxt "IntegrateDialog"
+msgid "Replay the commits of {} on top of another branch."
+msgstr "החלה מחדש של הקומיטים של {} מעל ענף אחר."
+
+#: ui/dialogs/integrate_dialog.slint:48
+msgctxt "IntegrateDialog"
+msgid "Bring the commits of another branch into {}."
+msgstr "הבאת הקומיטים של ענף אחר אל {}."
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Onto"
+msgstr "על גבי"
+
+#: ui/dialogs/integrate_dialog.slint:54 ui/dialogs/integrate_dialog.slint:57
+msgctxt "IntegrateDialog"
+msgid "Branch to merge"
+msgstr "ענף למיזוג"
+
+#: ui/dialogs/integrate_dialog.slint:67 ui/dialogs/integrate_dialog.slint:70
+msgctxt "IntegrateDialog"
+msgid "How"
+msgstr "אופן"
+
+#: ui/dialogs/integrate_dialog.slint:72
+msgctxt "IntegrateDialog"
+msgid "Fast-forward if possible"
+msgstr "הרצה קדימה אם אפשר"
+
+#: ui/dialogs/integrate_dialog.slint:73
+msgctxt "IntegrateDialog"
+msgid "Always create a merge commit"
+msgstr "תמיד ליצור קומיט מיזוג"
+
+#: ui/dialogs/integrate_dialog.slint:74
+msgctxt "IntegrateDialog"
+msgid "Fast-forward only"
+msgstr "הרצה קדימה בלבד"
+
+#: ui/dialogs/integrate_dialog.slint:75
+msgctxt "IntegrateDialog"
+msgid "Squash into staged changes"
+msgstr "איחוד לשינויים שהוכנו לקומיט"
+
+#: ui/dialogs/integrate_dialog.slint:83
+msgctxt "IntegrateDialog"
+msgid "Records the merge as its own commit, even when the history could simply move forward."
+msgstr "רושם את המיזוג כקומיט נפרד, גם כשההיסטוריה יכלה פשוט להתקדם."
+
+#: ui/dialogs/integrate_dialog.slint:84
+msgctxt "IntegrateDialog"
+msgid "Only moves the branch forward; stops if both branches have new commits."
+msgstr "רק מקדם את הענף; נעצר אם בשני הענפים יש קומיטים חדשים."
+
+#: ui/dialogs/integrate_dialog.slint:85
+msgctxt "IntegrateDialog"
+msgid "Stages all the changes without committing, so you can commit them as one."
+msgstr "מכין את כל השינויים לקומיט בלי לבצע אותו, כדי שתוכלו לבצע את כולם כקומיט אחד."
+
+#: ui/dialogs/integrate_dialog.slint:86
+msgctxt "IntegrateDialog"
+msgid "Moves the branch forward when it can, otherwise creates a merge commit."
+msgstr "מקדם את הענף כשאפשר, ואחרת יוצר קומיט מיזוג."
+
+#: ui/dialogs/integrate_dialog.slint:91
+msgctxt "IntegrateDialog"
+msgid "You have {n} uncommitted change. It must be stashed during the operation and restored afterwards."
+msgid_plural "You have {n} uncommitted changes. They must be stashed during the operation and restored afterwards."
+msgstr[0] "יש לך שינוי {n} שטרם נשמר בקומיט. יש לשמור אותו זמנית במהלך הפעולה ולשחזר אותו אחריה."
+msgstr[1] "יש לך {n} שינויים שטרם נשמרו בקומיט. יש לשמור אותם זמנית במהלך הפעולה ולשחזר אותם אחריה."
+
+#: ui/dialogs/integrate_dialog.slint:95
+msgctxt "IntegrateDialog"
+msgid "Stash my changes and restore them afterwards"
+msgstr "לשמור זמנית את השינויים שלי ולשחזר אותם אחר כך"
+
+#: ui/dialogs/integrate_dialog.slint:106
+msgctxt "IntegrateDialog"
+msgid "Cancel"
+msgstr "ביטול"
 
 #: ui/dialogs/settings_dialog.slint:234
 msgctxt "SettingsDialog"
@@ -936,44 +1570,290 @@ msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "ניקוי הכול"
 
-#: ui/dialogs/switch_branch_dialog.slint:74
+#: ui/dialogs/stash_dialog.slint:18 ui/dialogs/stash_dialog.slint:25
+msgctxt "StashDialog"
+msgid "Stash changes"
+msgstr "שמירה זמנית של שינויים"
+
+#: ui/dialogs/stash_dialog.slint:29
+msgctxt "StashDialog"
+msgid "Put {n} changed file aside and restore a clean working tree."
+msgid_plural "Put {n} changed files aside and restore a clean working tree."
+msgstr[0] "להניח בצד קובץ {n} ששונה ולהחזיר את עץ העבודה למצב נקי."
+msgstr[1] "להניח בצד {n} קבצים ששונו ולהחזיר את עץ העבודה למצב נקי."
+
+#: ui/dialogs/stash_dialog.slint:35
+msgctxt "StashDialog"
+msgid "Message (optional)"
+msgstr "הודעה (אופציונלי)"
+
+#: ui/dialogs/stash_dialog.slint:39
+msgctxt "StashDialog"
+msgid "What you were working on"
+msgstr "על מה עבדת"
+
+#: ui/dialogs/stash_dialog.slint:40
+msgctxt "StashDialog"
+msgid "Stash message"
+msgstr "הודעת השמירה הזמנית"
+
+#: ui/dialogs/stash_dialog.slint:46
+msgctxt "StashDialog"
+msgid "Include {n} untracked file"
+msgid_plural "Include {n} untracked files"
+msgstr[0] "לכלול קובץ {n} שאינו במעקב"
+msgstr[1] "לכלול {n} קבצים שאינם במעקב"
+
+#: ui/dialogs/stash_dialog.slint:57
+msgctxt "StashDialog"
+msgid "Cancel"
+msgstr "ביטול"
+
+#: ui/dialogs/stash_dialog.slint:62
+msgctxt "StashDialog"
+msgid "Stash"
+msgstr "שמירה זמנית"
+
+#: ui/dialogs/switch_branch_dialog.slint:23
 msgctxt "SwitchBranchDialog"
 msgid "Uncommitted changes"
 msgstr "שינויים שטרם נשמרו בקומיט"
 
-#: ui/dialogs/switch_branch_dialog.slint:110
+#: ui/dialogs/switch_branch_dialog.slint:53
 msgctxt "SwitchBranchDialog"
 msgid "{n} changed file would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
 msgid_plural "{n} changed files would be overwritten by {}. Stash your changes to switch, or cancel and commit them first."
 msgstr[0] "קובץ אחד ששונה יידרס על ידי {}. כדי להחליף, יש לשמור את השינויים שמירה זמנית, או לבטל ולבצע להם קומיט קודם."
 msgstr[1] "{n} קבצים ששונו יידרסו על ידי {}. כדי להחליף, יש לשמור את השינויים שמירה זמנית, או לבטל ולבצע להם קומיט קודם."
 
-#: ui/dialogs/switch_branch_dialog.slint:111
+#: ui/dialogs/switch_branch_dialog.slint:54
 msgctxt "SwitchBranchDialog"
 msgid "You have {n} changed file. You can take it to {} or stash it first."
 msgid_plural "You have {n} changed files. You can take them to {} or stash them first."
 msgstr[0] "יש לך קובץ אחד ששונה. אפשר להעביר אותו אל {} או לשמור אותו שמירה זמנית קודם."
 msgstr[1] "יש לך {n} קבצים ששונו. אפשר להעביר אותם אל {} או לשמור אותם שמירה זמנית קודם."
 
-#: ui/dialogs/switch_branch_dialog.slint:139
+#: ui/dialogs/switch_branch_dialog.slint:82
 msgctxt "SwitchBranchDialog"
 msgid "and {} more"
 msgstr "ועוד {}"
 
-#: ui/dialogs/switch_branch_dialog.slint:154
+#: ui/dialogs/switch_branch_dialog.slint:97
 msgctxt "SwitchBranchDialog"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/dialogs/switch_branch_dialog.slint:159
+#: ui/dialogs/switch_branch_dialog.slint:102
 msgctxt "SwitchBranchDialog"
 msgid "Switch"
 msgstr "החלפה"
 
-#: ui/dialogs/switch_branch_dialog.slint:164
+#: ui/dialogs/switch_branch_dialog.slint:107
 msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "שמירה זמנית והחלפה"
+
+#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+msgctxt "HunkCard"
+msgid "Conflict {}"
+msgstr "קונפליקט {}"
+
+#: ui/screens/conflict_resolver.slint:104
+msgctxt "HunkCard"
+msgid "Keeping current"
+msgstr "שומרים את הנוכחי"
+
+#: ui/screens/conflict_resolver.slint:105
+msgctxt "HunkCard"
+msgid "Keeping incoming"
+msgstr "שומרים את הנכנס"
+
+#: ui/screens/conflict_resolver.slint:106
+msgctxt "HunkCard"
+msgid "Keeping both, current first"
+msgstr "שומרים את שניהם, הנוכחי קודם"
+
+#: ui/screens/conflict_resolver.slint:107
+msgctxt "HunkCard"
+msgid "Keeping both, incoming first"
+msgstr "שומרים את שניהם, הנכנס קודם"
+
+#: ui/screens/conflict_resolver.slint:108
+msgctxt "HunkCard"
+msgid "Not resolved"
+msgstr "לא נפתר"
+
+#: ui/screens/conflict_resolver.slint:121
+msgctxt "HunkCard"
+msgid "Current: {}"
+msgstr "נוכחי: {}"
+
+#: ui/screens/conflict_resolver.slint:129
+msgctxt "HunkCard"
+msgid "Incoming: {}"
+msgstr "נכנס: {}"
+
+#: ui/screens/conflict_resolver.slint:140
+msgctxt "HunkCard"
+msgid "Current"
+msgstr "נוכחי"
+
+#: ui/screens/conflict_resolver.slint:146
+msgctxt "HunkCard"
+msgid "Incoming"
+msgstr "נכנס"
+
+#: ui/screens/conflict_resolver.slint:152
+msgctxt "HunkCard"
+msgid "Both, current first"
+msgstr "שניהם, הנוכחי קודם"
+
+#: ui/screens/conflict_resolver.slint:158
+msgctxt "HunkCard"
+msgid "Both, incoming first"
+msgstr "שניהם, הנכנס קודם"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Resolved"
+msgstr "נפתר"
+
+#: ui/screens/conflict_resolver.slint:180
+msgctxt "FileRow"
+msgid "Conflicted"
+msgstr "בקונפליקט"
+
+#: ui/screens/conflict_resolver.slint:218
+msgctxt "FileRow"
+msgid "Deleted in current, changed in incoming"
+msgstr "נמחק בנוכחי, שונה בנכנס"
+
+#: ui/screens/conflict_resolver.slint:219
+msgctxt "FileRow"
+msgid "Changed in current, deleted in incoming"
+msgstr "שונה בנוכחי, נמחק בנכנס"
+
+#: ui/screens/conflict_resolver.slint:220
+msgctxt "FileRow"
+msgid "Binary or large file"
+msgstr "קובץ בינארי או גדול"
+
+#: ui/screens/conflict_resolver.slint:221
+msgctxt "FileRow"
+msgid "Changed on both sides"
+msgstr "שונה בשני הצדדים"
+
+#: ui/screens/conflict_resolver.slint:265
+msgctxt "ConflictResolver"
+msgid "Resolve conflicts"
+msgstr "פתרון קונפליקטים"
+
+#: ui/screens/conflict_resolver.slint:290
+msgctxt "ConflictResolver"
+msgid "{} of {} files resolved"
+msgstr "{} מתוך {} קבצים נפתרו"
+
+#: ui/screens/conflict_resolver.slint:298
+msgctxt "ConflictResolver"
+msgid "Back to history"
+msgstr "חזרה להיסטוריה"
+
+#: ui/screens/conflict_resolver.slint:303
+msgctxt "ConflictResolver"
+msgid "Abort"
+msgstr "ביטול הפעולה"
+
+#: ui/screens/conflict_resolver.slint:309
+msgctxt "ConflictResolver"
+msgid "Continue"
+msgstr "המשך"
+
+#: ui/screens/conflict_resolver.slint:367
+msgctxt "ConflictResolver"
+msgid "Every file is resolved. Continue to finish."
+msgstr "כל הקבצים נפתרו. המשיכו כדי לסיים."
+
+#: ui/screens/conflict_resolver.slint:368
+msgctxt "ConflictResolver"
+msgid "Choose a file to resolve its conflicts."
+msgstr "בחרו קובץ כדי לפתור את הקונפליקטים שלו."
+
+#: ui/screens/conflict_resolver.slint:375
+msgctxt "ConflictResolver"
+msgid "Loading…"
+msgstr "טוען…"
+
+#: ui/screens/conflict_resolver.slint:384
+msgctxt "ConflictResolver"
+msgid "{n} conflict"
+msgid_plural "{n} conflicts"
+msgstr[0] "קונפליקט {n}"
+msgstr[1] "{n} קונפליקטים"
+
+#: ui/screens/conflict_resolver.slint:392
+msgctxt "ConflictResolver"
+msgid "All current"
+msgstr "הכול נוכחי"
+
+#: ui/screens/conflict_resolver.slint:398
+msgctxt "ConflictResolver"
+msgid "All incoming"
+msgstr "הכול נכנס"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result (edited by hand)"
+msgstr "תוצאה (נערכה ידנית)"
+
+#: ui/screens/conflict_resolver.slint:429
+msgctxt "ConflictResolver"
+msgid "Result"
+msgstr "תוצאה"
+
+#: ui/screens/conflict_resolver.slint:433
+msgctxt "ConflictResolver"
+msgid "Reset to choices"
+msgstr "איפוס לבחירות"
+
+#: ui/screens/conflict_resolver.slint:451
+msgctxt "ConflictResolver"
+msgid "The result still contains conflict markers."
+msgstr "התוצאה עדיין מכילה סימוני קונפליקט."
+
+#: ui/screens/conflict_resolver.slint:461
+msgctxt "ConflictResolver"
+msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
+msgstr "הצד הנוכחי מחק את הקובץ הזה, והצד הנכנס שינה אותו. שמרו את הגרסה הנכנסת או מחקו את הקובץ."
+
+#: ui/screens/conflict_resolver.slint:462
+msgctxt "ConflictResolver"
+msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
+msgstr "הצד הנכנס מחק את הקובץ הזה, והצד הנוכחי שינה אותו. שמרו את הגרסה הנוכחית או מחקו את הקובץ."
+
+#: ui/screens/conflict_resolver.slint:463
+msgctxt "ConflictResolver"
+msgid "This file can't be shown as text. Choose which version to keep."
+msgstr "אי אפשר להציג את הקובץ הזה כטקסט. בחרו איזו גרסה לשמור."
+
+#: ui/screens/conflict_resolver.slint:474
+msgctxt "ConflictResolver"
+msgid "Keep current file"
+msgstr "שמירת הקובץ הנוכחי"
+
+#: ui/screens/conflict_resolver.slint:479
+msgctxt "ConflictResolver"
+msgid "Keep incoming file"
+msgstr "שמירת הקובץ הנכנס"
+
+#: ui/screens/conflict_resolver.slint:484
+msgctxt "ConflictResolver"
+msgid "Delete file"
+msgstr "מחיקת הקובץ"
+
+#: ui/screens/conflict_resolver.slint:489
+msgctxt "ConflictResolver"
+msgid "Mark resolved"
+msgstr "סימון כנפתר"
 
 #: ui/screens/history_view.slint:38
 msgctxt "CommitRowView"
@@ -997,62 +1877,62 @@ msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "היסטוריית קומיטים"
 
-#: ui/screens/history_view.slint:253
+#: ui/screens/history_view.slint:269
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "גרף"
 
-#: ui/screens/history_view.slint:257
+#: ui/screens/history_view.slint:273
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "תיאור"
 
-#: ui/screens/history_view.slint:261
+#: ui/screens/history_view.slint:277
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "מחבר"
 
-#: ui/screens/history_view.slint:265
+#: ui/screens/history_view.slint:281
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "תאריך"
 
-#: ui/screens/history_view.slint:269
+#: ui/screens/history_view.slint:285
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "קומיט"
 
-#: ui/screens/history_view.slint:301
+#: ui/screens/history_view.slint:317
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "שינוי גודל עמודת הגרף"
 
-#: ui/screens/history_view.slint:312
+#: ui/screens/history_view.slint:328
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "שינוי גודל עמודת המחבר"
 
-#: ui/screens/history_view.slint:323
+#: ui/screens/history_view.slint:339
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "שינוי גודל עמודת התאריך"
 
-#: ui/screens/history_view.slint:334
+#: ui/screens/history_view.slint:350
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "שינוי גודל עמודת הקומיט"
 
-#: ui/screens/main_screen.slint:53
+#: ui/screens/main_screen.slint:58
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:183
+#: ui/screens/main_screen.slint:193
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:199
+#: ui/screens/main_screen.slint:209
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"

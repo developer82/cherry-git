@@ -66,6 +66,9 @@ vt100 = "0.18"
 # Clipboard text for pasting into the terminal (infrastructure only); already
 # in the dependency graph through Slint. Text only: no image support needed.
 arboard = { version = "3.6", default-features = false }
+# Secret token for the askpass helper connection (infrastructure only);
+# already in the dependency graph.
+getrandom = "0.3"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]

@@ -23,7 +23,7 @@ fn nul_paths(output: &str) -> Vec<String> {
 }
 
 /// Rejects names git would read as an option.
-fn check_name(command: &str, name: &str) -> Result<(), GitError> {
+pub(crate) fn check_name(command: &str, name: &str) -> Result<(), GitError> {
     if name.is_empty() || name.starts_with('-') {
         return Err(GitError::CommandFailed {
             command: command.to_owned(),
