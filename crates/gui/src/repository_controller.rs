@@ -25,7 +25,7 @@ use cherry_git_domain::RepositorySnapshot;
 
 use crate::avatar_loader::{AvatarLoader, history_requests};
 use crate::bindings::{
-    apply_author_photo, apply_repository_views, apply_status_bar, apply_toolbar,
+    apply_author_photo, apply_repository_views, apply_status_bar, apply_toolbar, reveal_commit,
 };
 use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
@@ -159,6 +159,10 @@ impl RepositoryController {
             let Some(result) = result.await else { return };
             let request = this.state.borrow_mut().finish_open(generation, result);
             this.render();
+            // The selected row (the checked-out commit, or the uncommitted
+            // changes) may be scrolled out of view, e.g. after switching
+            // branches.
+            this.reveal_selection();
             this.request_avatars();
             if let Some(request) = request {
                 this.load_details(request);
@@ -358,6 +362,14 @@ impl RepositoryController {
                 &self.row_emails.borrow(),
                 &self.detail_email.borrow(),
             );
+        }
+    }
+
+    /// Scrolls the history so the selected row is in view.
+    fn reveal_selection(&self) {
+        let selected = self.state.borrow().selected_row();
+        if let (Some(window), Some(index)) = (self.window.upgrade(), selected) {
+            reveal_commit(&window, index);
         }
     }
 

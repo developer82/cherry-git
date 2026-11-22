@@ -33,8 +33,13 @@ component MainContent inherits Rectangle {
 
     background: Theme.bg;
 
+    // Scrolls the history so row `index` is in view.
+    public function reveal-commit(index: int) {
+        history.reveal-row(index);
+    }
+
     VerticalLayout {
-        HistoryView {
+        history := HistoryView {
             vertical-stretch: 1;
             min-height: Theme.history-min-height;
             rows: root.commits;
@@ -93,6 +98,11 @@ export component MainScreen inherits Rectangle {
     // Copy chosen in the context menu of history row `index`.
     callback commit-copy-requested(index: int);
     callback file-selected(index: int);
+
+    // Scrolls the history so row `index` is in view.
+    public function reveal-commit(index: int) {
+        content.reveal-commit(index);
+    }
 
     // Without a repository the Welcome screen replaces the history and the
     // inspector; the sidebar stays.

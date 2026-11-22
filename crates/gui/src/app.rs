@@ -706,6 +706,7 @@ mod tests {
     use cherry_git_domain::ThemePreference;
 
     use super::*;
+    use crate::bindings::reveal_commit;
     use crate::greeting::tests::{FakeClock, greeting_services};
     use crate::presenters::fixtures::{
         FIXTURE_BRANCH, FIXTURE_CHANGED_FILES, FIXTURE_REPO_NAME, FIXTURE_SELECTED_ROW,
@@ -1284,6 +1285,81 @@ mod tests {
         .expect("another commit row");
         assert_eq!(other.accessible_item_selected(), Some(false));
         assert!(find(&window, "Uncommitted changes · 3 files").is_some());
+    }
+
+    /// Label of the fixture's last history row (row 18).
+    const LAST_ROW: &str = "Commit c0ffee1: Persist window layout between sessions";
+    const LAST_ROW_INDEX: usize = 18;
+
+    /// The fixture window at its minimum height, where the history shows
+    /// only some of its rows.
+    fn short_window() -> MainWindow {
+        let window = shown_window(FRAMELESS);
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 420.0));
+        window
+    }
+
+    /// Whether the row labelled `label` lies within the history's rows area
+    /// (below the column headers).
+    fn history_row_in_view(window: &MainWindow, label: &str) -> bool {
+        let (_, history_y, _, history_height) = bounds(window, "Commit history");
+        let rows_top = history_y + 30.0;
+        let rows_bottom = history_y + history_height;
+        find(window, label).is_some_and(|row| {
+            let top = row.absolute_position().y;
+            top >= rows_top - 0.5 && top + row.size().height <= rows_bottom + 0.5
+        })
+    }
+
+    #[test]
+    fn revealing_a_history_row_scrolls_it_into_the_middle() {
+        let window = short_window();
+        assert!(
+            !history_row_in_view(&window, LAST_ROW),
+            "last row starts out of view"
+        );
+        let first = "Uncommitted changes · 3 files";
+        assert!(history_row_in_view(&window, first));
+
+        reveal_commit(&window, LAST_ROW_INDEX);
+        assert!(
+            history_row_in_view(&window, LAST_ROW),
+            "revealed row is in view"
+        );
+        assert!(!history_row_in_view(&window, first), "the list scrolled");
+
+        // A row already in view is left where it is.
+        let (_, top_before, _, _) = bounds(&window, LAST_ROW);
+        reveal_commit(&window, LAST_ROW_INDEX - 1);
+        assert_eq!(bounds(&window, LAST_ROW).1, top_before);
+
+        // Rows past the end change nothing.
+        reveal_commit(&window, 500);
+        assert_eq!(bounds(&window, LAST_ROW).1, top_before);
+    }
+
+    #[test]
+    fn reopening_the_repository_scrolls_to_the_selected_row() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _) = recording_writer();
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
+        let controller = wire_fixture_repository(&window, &ui_settings);
+        apply_window_frame(&window, FRAMELESS);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 420.0));
+        reveal_commit(&window, LAST_ROW_INDEX);
+        let first = "Uncommitted changes · 3 files";
+        assert!(!history_row_in_view(&window, first));
+
+        // As after switching branches: the repository reloads and selects
+        // the uncommitted changes (row 0), which come back into view.
+        controller.open(fixture_snapshot().root);
+        assert!(history_row_in_view(&window, first));
     }
 
     #[test]

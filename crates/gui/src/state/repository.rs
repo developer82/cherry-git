@@ -86,6 +86,12 @@ impl RepositoryState {
         self.snapshot.as_ref()
     }
 
+    /// The selected history row, if any.
+    #[must_use]
+    pub fn selected_row(&self) -> Option<usize> {
+        self.selected_row
+    }
+
     /// The recent repositories.
     pub fn recent(&self) -> &RecentRepositories {
         &self.recent

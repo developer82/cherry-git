@@ -184,6 +184,11 @@ export component MainWindow inherits Window {
         Palette.color-scheme = ColorScheme.unknown;
     }
 
+    // Scrolls the commit history so row `index` is in view.
+    public function reveal-commit(index: int) {
+        main-screen.reveal-commit(index);
+    }
+
     title: @tr("Cherry Git");
     icon: @image-url("../../../assets/icons/app-icon.svg");
     no-frame: !root.native-frame;
@@ -228,7 +233,7 @@ export component MainWindow inherits Window {
             toggle-agent => { root.toggle-agent-requested(); }
         }
 
-        MainScreen {
+        main-screen := MainScreen {
             vertical-stretch: 1;
             layout-mode: root.layout-mode;
             terminal-open: root.terminal-open;

@@ -233,6 +233,22 @@ export component HistoryView inherits Rectangle {
     accessible-role: list;
     accessible-label: @tr("Commit history");
 
+    // Scrolls the list so row `index` is in view, centering it when it was
+    // out of view (e.g. the checked-out commit after switching branches).
+    // A row already in view stays where it is.
+    public function reveal-row(index: int) {
+        if index < 0 || index >= root.rows.length {
+            return;
+        }
+        let top = index * Theme.commit-row-height;
+        let shown-top = -commit-list.content-y;
+        if top >= shown-top && top + Theme.commit-row-height <= shown-top + commit-list.visible-height {
+            return;
+        }
+        let max-offset = max(0px, root.rows.length * Theme.commit-row-height - commit-list.visible-height);
+        commit-list.content-y = -clamp(top - (commit-list.visible-height - Theme.commit-row-height) / 2, 0px, max-offset);
+    }
+
     // Positioned explicitly so the view's size does not come from its
     // content: the visible columns depend on the width.
     VerticalLayout {
@@ -277,7 +293,7 @@ export component HistoryView inherits Rectangle {
             }
         }
 
-        ListView {
+        commit-list := ListView {
             vertical-stretch: 1;
             for row[index] in root.rows: CommitRowView {
                 commit: row;

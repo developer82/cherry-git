@@ -107,7 +107,8 @@ Picking a branch switches to it:
 
 The result is shown as a [toast](#notifications-toasts), and the repository
 is reloaded so the sidebar, history, toolbar, and status bar show the new
-branch.
+branch. The history scrolls to the selected row (the new branch's commit, or
+the uncommitted changes) when it is out of view.
 
 ### Notifications (toasts)
 
@@ -237,8 +238,11 @@ A table of commits, newest first, with columns **Graph**, **Description**,
 - **Date** — the author date in local time (`YYYY-MM-DD HH:MM`).
 - Click a row to select it and show it in the [inspector](#inspector). When
   a repository opens, the uncommitted changes are selected (or the
-  checked-out commit when there are none). The selection is highlighted with
-  an accent background and a bar on its left edge.
+  checked-out commit when there are none), and the history scrolls to it if
+  it is out of view (centering it). This also happens after
+  [switching branches](#branch-menu), so the new branch's commit is in view.
+  The selection is highlighted with an accent background and a bar on its
+  left edge.
 - **Context menu** — right-click a commit row (or use the platform's
   context-menu gesture) to open its menu:
   - **Copy** — copies the commit's abbreviated SHA, as shown in the Commit

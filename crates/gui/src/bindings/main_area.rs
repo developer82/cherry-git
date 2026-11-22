@@ -43,6 +43,14 @@ pub(crate) fn apply_repository_views(
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
 }
 
+/// Scrolls the commit history so row `index` is in view. Must be called on
+/// the Slint event loop thread.
+pub(crate) fn reveal_commit(window: &MainWindow, index: usize) {
+    if let Ok(index) = i32::try_from(index) {
+        window.invoke_reveal_commit(index);
+    }
+}
+
 /// Applies the agent panel content. Must be called on the Slint event loop
 /// thread.
 pub(crate) fn apply_agent(window: &MainWindow, view_model: &AgentViewModel) {

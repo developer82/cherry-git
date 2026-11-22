@@ -105,7 +105,8 @@
   local and remote branches with a search field and keyboard navigation.
   Picking a remote branch creates a local tracking branch when needed. With
   uncommitted changes, a dialog lets you cancel, take the changes along (when
-  Git allows it), or stash them and switch.
+  Git allows it), or stash them and switch. After the switch the history
+  scrolls to the new branch's commit.
 - Notifications (toasts) in the bottom corner of the window report results
   and errors; informational ones close on their own, others offer actions
   such as Retry.

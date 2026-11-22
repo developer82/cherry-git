@@ -17,7 +17,7 @@ mod window_frame;
 pub(crate) use branch_menu::{SwitchPrompt, apply_branch_menu, apply_switch_prompt};
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{
-    apply_agent, apply_author_photo, apply_repository_views, section_kind_from_slint,
+    apply_agent, apply_author_photo, apply_repository_views, reveal_commit, section_kind_from_slint,
 };
 pub(crate) use settings::{
     agent_choice_from_slint, apply_settings, language_choice_from_slint, startup_choice_from_slint,
