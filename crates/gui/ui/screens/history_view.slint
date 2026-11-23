@@ -71,27 +71,33 @@ component CommitRowView inherits Rectangle {
             selected: root.commit.selected;
         }
 
-        DirectionalRow {
+        // Clipped so reference badges wider than a narrowed Description
+        // column are cut off instead of spilling over the Author column.
+        Rectangle {
             horizontal-stretch: 1;
             min-width: 0px;
-            padding-end: 8px;
-            spacing: 6px;
+            clip: true;
 
-            for badge in root.commit.refs: RefBadge {
-                cross-axis-self-alignment: center;
-                badge: badge;
-            }
-            Text {
-                horizontal-alignment: Locale.text-start;
-                horizontal-stretch: 1;
-                min-width: 0px;
-                text: root.message;
-                font-size: Theme.font-size-control;
-                font-italic: root.commit.working-tree;
-                color: root.commit.working-tree ? Theme.fg3 : Theme.fg;
-                vertical-alignment: center;
-                overflow: elide;
-                accessible-role: none;
+            DirectionalRow {
+                padding-end: 8px;
+                spacing: 6px;
+
+                for badge in root.commit.refs: RefBadge {
+                    cross-axis-self-alignment: center;
+                    badge: badge;
+                }
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: root.message;
+                    font-size: Theme.font-size-control;
+                    font-italic: root.commit.working-tree;
+                    color: root.commit.working-tree ? Theme.fg3 : Theme.fg;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
             }
         }
 
