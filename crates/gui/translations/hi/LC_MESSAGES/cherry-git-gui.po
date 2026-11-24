@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-22 19:42+0000\n"
+"POT-Creation-Date: 2026-11-24 05:56+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:265
+#: ui/app.slint:274
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -573,25 +573,175 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "{} आगे, {} पीछे"
 
-#: ui/components/terminal_view.slint:22
+#: ui/components/terminal_assist_card.slint:38
+msgctxt "TerminalAssistCard"
+msgid "Asking {0}… {1}s"
+msgstr "{0} से पूछा जा रहा है… {1} से."
+
+#: ui/components/terminal_assist_card.slint:40
+msgctxt "TerminalAssistCard"
+msgid "{0} wants to read files in this repository"
+msgstr "{0} इस रिपॉज़िटरी की फ़ाइलें पढ़ना चाहता है"
+
+#: ui/components/terminal_assist_card.slint:42
+msgctxt "TerminalAssistCard"
+msgid "Running step {0} of {1}…"
+msgstr "{1} में से चरण {0} चल रहा है…"
+
+#: ui/components/terminal_assist_card.slint:44
+msgctxt "TerminalAssistCard"
+msgid "Step {0} failed with exit code {1}. Later steps were not run."
+msgstr "चरण {0} निकास कोड {1} के साथ विफल हुआ। आगे के चरण नहीं चलाए गए।"
+
+#: ui/components/terminal_assist_card.slint:46
+msgctxt "TerminalAssistCard"
+msgid "Step {0} of {1}"
+msgstr "{1} में से चरण {0}"
+
+#: ui/components/terminal_assist_card.slint:51
+msgctxt "TerminalAssistCard"
+msgid "The AI agent is not installed."
+msgstr "AI एजेंट इंस्टॉल नहीं है।"
+
+#: ui/components/terminal_assist_card.slint:52
+msgctxt "TerminalAssistCard"
+msgid "The AI agent did not answer in time."
+msgstr "AI एजेंट ने समय पर जवाब नहीं दिया।"
+
+#: ui/components/terminal_assist_card.slint:53
+msgctxt "TerminalAssistCard"
+msgid "The AI agent failed."
+msgstr "AI एजेंट विफल रहा।"
+
+#: ui/components/terminal_assist_card.slint:54
+msgctxt "TerminalAssistCard"
+msgid "The AI agent gave no answer."
+msgstr "AI एजेंट ने कोई जवाब नहीं दिया।"
+
+#: ui/components/terminal_assist_card.slint:56
+msgctxt "TerminalAssistCard"
+msgid "The agent needs to read files, but file access is turned off in Settings."
+msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन सेटिंग्स में फ़ाइल पहुँच बंद है।"
+
+#: ui/components/terminal_assist_card.slint:58
+msgctxt "TerminalAssistCard"
+msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
+msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन उसे केवल पढ़ने तक सीमित नहीं किया जा सकता, इसलिए पहुँच नहीं दी जाती।"
+
+#: ui/components/terminal_assist_card.slint:62
+msgctxt "TerminalAssistCard"
+msgid "Destructive: deletes files"
+msgstr "विनाशकारी: फ़ाइलें हटाता है"
+
+#: ui/components/terminal_assist_card.slint:63
+msgctxt "TerminalAssistCard"
+msgid "Destructive: discards uncommitted changes"
+msgstr "विनाशकारी: बिना कमिट किए बदलाव हटा देता है"
+
+#: ui/components/terminal_assist_card.slint:64
+msgctxt "TerminalAssistCard"
+msgid "Destructive: rewrites history on the remote"
+msgstr "विनाशकारी: रिमोट पर इतिहास फिर से लिखता है"
+
+#: ui/components/terminal_assist_card.slint:65
+msgctxt "TerminalAssistCard"
+msgid "Destructive: deletes branches, tags, or stashes"
+msgstr "विनाशकारी: ब्रांच, टैग या स्टैश हटाता है"
+
+#: ui/components/terminal_assist_card.slint:66
+msgctxt "TerminalAssistCard"
+msgid "Destructive: changes disks or the system"
+msgstr "विनाशकारी: डिस्क या सिस्टम बदलता है"
+
+#: ui/components/terminal_assist_card.slint:157
+msgctxt "TerminalAssistCard"
+msgid "Request: {0}"
+msgstr "अनुरोध: {0}"
+
+#: ui/components/terminal_assist_card.slint:178
+msgctxt "TerminalAssistCard"
+msgid "Command: {0}"
+msgstr "कमांड: {0}"
+
+#: ui/components/terminal_assist_card.slint:207
+msgctxt "TerminalAssistCard"
+msgid "Press Enter again to run it."
+msgstr "चलाने के लिए फिर से Enter दबाएँ।"
+
+#: ui/components/terminal_assist_card.slint:232
+msgctxt "TerminalAssistCard"
+msgid "Allow once (Enter)"
+msgstr "एक बार अनुमति दें (Enter)"
+
+#: ui/components/terminal_assist_card.slint:237
+msgctxt "TerminalAssistCard"
+msgid "Auto-allow this session"
+msgstr "इस सत्र में स्वतः अनुमति दें"
+
+#: ui/components/terminal_assist_card.slint:241
+msgctxt "TerminalAssistCard"
+msgid "Run (Enter)"
+msgstr "चलाएँ (Enter)"
+
+#: ui/components/terminal_assist_card.slint:246
+msgctxt "TerminalAssistCard"
+msgid "Run anyway (Enter)"
+msgstr "फिर भी चलाएँ (Enter)"
+
+#: ui/components/terminal_assist_card.slint:246
+msgctxt "TerminalAssistCard"
+msgid "Run anyway"
+msgstr "फिर भी चलाएँ"
+
+#: ui/components/terminal_assist_card.slint:251
+msgctxt "TerminalAssistCard"
+msgid "Insert (Tab)"
+msgstr "डालें (Tab)"
+
+#: ui/components/terminal_assist_card.slint:255
+msgctxt "TerminalAssistCard"
+msgid "Copy"
+msgstr "कॉपी करें"
+
+#: ui/components/terminal_assist_card.slint:259
+msgctxt "TerminalAssistCard"
+msgid "Cancel (Esc)"
+msgstr "रद्द करें (Esc)"
+
+#: ui/components/terminal_assist_card.slint:260
+msgctxt "TerminalAssistCard"
+msgid "Deny (Esc)"
+msgstr "अस्वीकार करें (Esc)"
+
+#: ui/components/terminal_assist_card.slint:261
+msgctxt "TerminalAssistCard"
+msgid "Dismiss (Esc)"
+msgstr "बंद करें (Esc)"
+
+#: ui/components/terminal_view.slint:24
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr "शेल शुरू हो रहा है…"
 
-#: ui/components/terminal_view.slint:24
+#: ui/components/terminal_view.slint:26
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr "प्रक्रिया कोड {0} के साथ समाप्त हुई। फिर से शुरू करने के लिए Enter दबाएँ।"
 
-#: ui/components/terminal_view.slint:26
+#: ui/components/terminal_view.slint:28
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "शेल शुरू नहीं हो सका: {0}। फिर से कोशिश करने के लिए Enter दबाएँ।"
 
-#: ui/components/terminal_view.slint:55
+#: ui/components/terminal_view.slint:57
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "टर्मिनल स्क्रीन"
+
+#: ui/components/terminal_view.slint:153
+msgctxt "TerminalView"
+msgid "Type {0} to activate your AI agent"
+msgstr "अपने AI एजेंट को सक्रिय करने के लिए {0} लिखें"
 
 #: ui/components/title_bar.slint:81
 msgctxt "TitleBar"
@@ -1345,227 +1495,302 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/dialogs/settings_dialog.slint:234
+#: ui/dialogs/settings_dialog.slint:268
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "लेखकों की फ़ोटो"
 
-#: ui/dialogs/settings_dialog.slint:239
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "कैश की गई लेखक फ़ोटो हटाएँ"
 
-#: ui/dialogs/settings_dialog.slint:244
+#: ui/dialogs/settings_dialog.slint:278
 msgctxt "SettingsDialog"
 msgid "{} B"
 msgstr "{} B"
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "{} KB"
 msgstr "{} KB"
 
-#: ui/dialogs/settings_dialog.slint:246
+#: ui/dialogs/settings_dialog.slint:280
 msgctxt "SettingsDialog"
 msgid "{} MB"
 msgstr "{} MB"
 
-#: ui/dialogs/settings_dialog.slint:247
+#: ui/dialogs/settings_dialog.slint:281
 msgctxt "SettingsDialog"
 msgid "{} GB"
 msgstr "{} GB"
 
-#: ui/dialogs/settings_dialog.slint:252
+#: ui/dialogs/settings_dialog.slint:286
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "गणना हो रही है…"
 
-#: ui/dialogs/settings_dialog.slint:253
+#: ui/dialogs/settings_dialog.slint:287
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "आकार उपलब्ध नहीं"
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:353
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "सेटिंग्स डायलॉग"
 
-#: ui/dialogs/settings_dialog.slint:338
+#: ui/dialogs/settings_dialog.slint:372
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "सेटिंग्स"
 
-#: ui/dialogs/settings_dialog.slint:348
+#: ui/dialogs/settings_dialog.slint:382
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "सेटिंग्स बंद करें"
 
-#: ui/dialogs/settings_dialog.slint:355
+#: ui/dialogs/settings_dialog.slint:389
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "रूप-रंग"
 
-#: ui/dialogs/settings_dialog.slint:358 ui/dialogs/settings_dialog.slint:362
+#: ui/dialogs/settings_dialog.slint:392 ui/dialogs/settings_dialog.slint:396
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "थीम"
 
-#: ui/dialogs/settings_dialog.slint:359
+#: ui/dialogs/settings_dialog.slint:393
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "सिस्टम विकल्प आपके OS के रूप-रंग का पालन करता है।"
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:398
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "सिस्टम"
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:398
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "OS के हल्के या गहरे रूप-रंग का पालन करें"
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:399
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "हल्का"
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:399
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "हमेशा हल्की थीम इस्तेमाल करें"
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:400
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "गहरा"
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:400
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "हमेशा गहरी थीम इस्तेमाल करें"
 
-#: ui/dialogs/settings_dialog.slint:376
+#: ui/dialogs/settings_dialog.slint:410
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "स्टार्टअप"
 
-#: ui/dialogs/settings_dialog.slint:379 ui/dialogs/settings_dialog.slint:383
+#: ui/dialogs/settings_dialog.slint:413 ui/dialogs/settings_dialog.slint:417
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "शुरू होने पर"
 
-#: ui/dialogs/settings_dialog.slint:380
+#: ui/dialogs/settings_dialog.slint:414
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "खुलने पर Cherry Git क्या दिखाता है।"
 
-#: ui/dialogs/settings_dialog.slint:385
+#: ui/dialogs/settings_dialog.slint:419
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "स्वागत स्क्रीन"
 
-#: ui/dialogs/settings_dialog.slint:385
+#: ui/dialogs/settings_dialog.slint:419
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "स्वागत स्क्रीन से शुरू करें"
 
-#: ui/dialogs/settings_dialog.slint:386
+#: ui/dialogs/settings_dialog.slint:420
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "पिछली रिपॉज़िटरी"
 
-#: ui/dialogs/settings_dialog.slint:386
+#: ui/dialogs/settings_dialog.slint:420
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "सबसे हाल में उपयोग की गई रिपॉज़िटरी फिर से खोलें"
 
-#: ui/dialogs/settings_dialog.slint:395
+#: ui/dialogs/settings_dialog.slint:429
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "भाषा"
 
-#: ui/dialogs/settings_dialog.slint:398 ui/dialogs/settings_dialog.slint:404
+#: ui/dialogs/settings_dialog.slint:432 ui/dialogs/settings_dialog.slint:438
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "भाषा"
 
-#: ui/dialogs/settings_dialog.slint:399
+#: ui/dialogs/settings_dialog.slint:433
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "ऐप्लिकेशन इंटरफ़ेस की भाषा।"
 
-#: ui/dialogs/settings_dialog.slint:417
+#: ui/dialogs/settings_dialog.slint:451
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "AI एजेंट"
 
-#: ui/dialogs/settings_dialog.slint:420 ui/dialogs/settings_dialog.slint:426
+#: ui/dialogs/settings_dialog.slint:454 ui/dialogs/settings_dialog.slint:460
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr "AI एजेंट"
 
-#: ui/dialogs/settings_dialog.slint:421
+#: ui/dialogs/settings_dialog.slint:455
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr "जाँच की जा रही है कि कौन-से एजेंट इंस्टॉल हैं…"
 
-#: ui/dialogs/settings_dialog.slint:422
+#: ui/dialogs/settings_dialog.slint:456
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr "चुना गया एजेंट इंस्टॉल नहीं है। इसे इंस्टॉल करें या कोई दूसरा एजेंट चुनें।"
 
-#: ui/dialogs/settings_dialog.slint:423
+#: ui/dialogs/settings_dialog.slint:457
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr "वह एजेंट जिसे Cherry Git रिपॉज़िटरी पर बैकग्राउंड काम के लिए उपयोग करता है। केवल इंस्टॉल किए गए एजेंट चुने जा सकते हैं।"
 
-#: ui/dialogs/settings_dialog.slint:427
+#: ui/dialogs/settings_dialog.slint:461
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr "इंस्टॉल नहीं है"
 
-#: ui/dialogs/settings_dialog.slint:430
+#: ui/dialogs/settings_dialog.slint:464
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr "कोई नहीं"
 
-#: ui/dialogs/settings_dialog.slint:452
+#: ui/dialogs/settings_dialog.slint:486
+msgctxt "SettingsDialog"
+msgid "TERMINAL AI"
+msgstr "टर्मिनल AI"
+
+#: ui/dialogs/settings_dialog.slint:489 ui/dialogs/settings_dialog.slint:493
+msgctxt "SettingsDialog"
+msgid "Ask the agent from the terminal"
+msgstr "टर्मिनल से एजेंट से पूछें"
+
+#: ui/dialogs/settings_dialog.slint:490
+msgctxt "SettingsDialog"
+msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
+msgstr "अपने शेल के लिए कमांड पाने हेतु खाली टर्मिनल प्रॉम्प्ट पर {0} और अपना अनुरोध लिखें। कमांड आपकी स्वीकृति के बाद ही चलते हैं।"
+
+#: ui/dialogs/settings_dialog.slint:500 ui/dialogs/settings_dialog.slint:504
+msgctxt "SettingsDialog"
+msgid "Trigger character"
+msgstr "ट्रिगर वर्ण"
+
+#: ui/dialogs/settings_dialog.slint:501
+msgctxt "SettingsDialog"
+msgid "Typed first at the prompt, it turns the line into a request for the agent."
+msgstr "प्रॉम्प्ट पर सबसे पहले लिखने पर यह पंक्ति को एजेंट के लिए अनुरोध बना देता है।"
+
+#: ui/dialogs/settings_dialog.slint:515 ui/dialogs/settings_dialog.slint:519
+msgctxt "SettingsDialog"
+msgid "Repository file access"
+msgstr "रिपॉज़िटरी फ़ाइल पहुँच"
+
+#: ui/dialogs/settings_dialog.slint:516
+msgctxt "SettingsDialog"
+msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
+msgstr "क्या एजेंट जवाब देने के लिए रिपॉज़िटरी की फ़ाइलें पढ़ सकता है। वह स्वयं कभी फ़ाइलें नहीं बदलता या कमांड नहीं चलाता।"
+
+#: ui/dialogs/settings_dialog.slint:521
+msgctxt "SettingsDialog"
+msgid "Ask"
+msgstr "पूछें"
+
+#: ui/dialogs/settings_dialog.slint:521
+msgctxt "SettingsDialog"
+msgid "Ask the first time the agent needs to read files"
+msgstr "जब एजेंट को पहली बार फ़ाइलें पढ़नी हों तब पूछें"
+
+#: ui/dialogs/settings_dialog.slint:522
+msgctxt "SettingsDialog"
+msgid "Always"
+msgstr "हमेशा"
+
+#: ui/dialogs/settings_dialog.slint:522
+msgctxt "SettingsDialog"
+msgid "Let the agent read files without asking"
+msgstr "एजेंट को बिना पूछे फ़ाइलें पढ़ने दें"
+
+#: ui/dialogs/settings_dialog.slint:523
+msgctxt "SettingsDialog"
+msgid "Never"
+msgstr "कभी नहीं"
+
+#: ui/dialogs/settings_dialog.slint:523
+msgctxt "SettingsDialog"
+msgid "Never let the agent read files"
+msgstr "एजेंट को कभी फ़ाइलें न पढ़ने दें"
+
+#: ui/dialogs/settings_dialog.slint:532 ui/dialogs/settings_dialog.slint:536
+msgctxt "SettingsDialog"
+msgid "Hide secrets"
+msgstr "गोपनीय जानकारी छिपाएँ"
+
+#: ui/dialogs/settings_dialog.slint:533
+msgctxt "SettingsDialog"
+msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
+msgstr "एजेंट को भेजे गए टर्मिनल आउटपुट में पासवर्ड, टोकन और कुंजियाँ छिपाता है।"
+
+#: ui/dialogs/settings_dialog.slint:544
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "लेखकों की फ़ोटो"
 
-#: ui/dialogs/settings_dialog.slint:455 ui/dialogs/settings_dialog.slint:459
+#: ui/dialogs/settings_dialog.slint:547 ui/dialogs/settings_dialog.slint:551
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr "लेखकों की फ़ोटो दिखाएँ"
 
-#: ui/dialogs/settings_dialog.slint:456
+#: ui/dialogs/settings_dialog.slint:548
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr "कमिट लेखकों की फ़ोटो उनके ईमेल पते से ऑनलाइन खोजता है (GitHub, GitLab, Gravatar, Libravatar और वेबसाइट आइकन)। बंद होने पर केवल आद्याक्षर दिखते हैं।"
 
-#: ui/dialogs/settings_dialog.slint:467
+#: ui/dialogs/settings_dialog.slint:559
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "स्टोरेज"
 
-#: ui/dialogs/settings_dialog.slint:474
+#: ui/dialogs/settings_dialog.slint:566
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr "साफ़ करें"
 
-#: ui/dialogs/settings_dialog.slint:482
+#: ui/dialogs/settings_dialog.slint:574
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "सारा कैश डेटा"
 
-#: ui/dialogs/settings_dialog.slint:483
+#: ui/dialogs/settings_dialog.slint:575
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "Cherry Git अपने कैश फ़ोल्डर में जो कुछ भी रखता है। ज़रूरत पड़ने पर इसे फिर से डाउनलोड किया जाता है।"
 
-#: ui/dialogs/settings_dialog.slint:486
+#: ui/dialogs/settings_dialog.slint:578
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "सब साफ़ करें"
@@ -1867,57 +2092,57 @@ msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "कमिट {}: {}"
 
-#: ui/screens/history_view.slint:154
+#: ui/screens/history_view.slint:160
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "कॉपी करें"
 
-#: ui/screens/history_view.slint:234
+#: ui/screens/history_view.slint:240
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "कमिट इतिहास"
 
-#: ui/screens/history_view.slint:269
+#: ui/screens/history_view.slint:275
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "ग्राफ़"
 
-#: ui/screens/history_view.slint:273
+#: ui/screens/history_view.slint:279
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "विवरण"
 
-#: ui/screens/history_view.slint:277
+#: ui/screens/history_view.slint:283
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "लेखक"
 
-#: ui/screens/history_view.slint:281
+#: ui/screens/history_view.slint:287
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "तारीख"
 
-#: ui/screens/history_view.slint:285
+#: ui/screens/history_view.slint:291
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "कमिट"
 
-#: ui/screens/history_view.slint:317
+#: ui/screens/history_view.slint:323
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "ग्राफ़ कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:328
+#: ui/screens/history_view.slint:334
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "लेखक कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:339
+#: ui/screens/history_view.slint:345
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "तारीख कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:350
+#: ui/screens/history_view.slint:356
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "कमिट कॉलम का आकार बदलें"

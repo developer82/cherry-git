@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-22 19:42+0000\n"
+"POT-Creation-Date: 2026-11-24 05:56+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:265
+#: ui/app.slint:274
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -573,25 +573,175 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "{} לפני, {} מאחור"
 
-#: ui/components/terminal_view.slint:22
+#: ui/components/terminal_assist_card.slint:38
+msgctxt "TerminalAssistCard"
+msgid "Asking {0}… {1}s"
+msgstr "שואל את {0}… {1} שנ׳"
+
+#: ui/components/terminal_assist_card.slint:40
+msgctxt "TerminalAssistCard"
+msgid "{0} wants to read files in this repository"
+msgstr "{0} מבקש לקרוא קבצים במאגר הזה"
+
+#: ui/components/terminal_assist_card.slint:42
+msgctxt "TerminalAssistCard"
+msgid "Running step {0} of {1}…"
+msgstr "מריץ שלב {0} מתוך {1}…"
+
+#: ui/components/terminal_assist_card.slint:44
+msgctxt "TerminalAssistCard"
+msgid "Step {0} failed with exit code {1}. Later steps were not run."
+msgstr "שלב {0} נכשל עם קוד יציאה {1}. השלבים הבאים לא הורצו."
+
+#: ui/components/terminal_assist_card.slint:46
+msgctxt "TerminalAssistCard"
+msgid "Step {0} of {1}"
+msgstr "שלב {0} מתוך {1}"
+
+#: ui/components/terminal_assist_card.slint:51
+msgctxt "TerminalAssistCard"
+msgid "The AI agent is not installed."
+msgstr "סוכן הבינה המלאכותית אינו מותקן."
+
+#: ui/components/terminal_assist_card.slint:52
+msgctxt "TerminalAssistCard"
+msgid "The AI agent did not answer in time."
+msgstr "סוכן הבינה המלאכותית לא ענה בזמן."
+
+#: ui/components/terminal_assist_card.slint:53
+msgctxt "TerminalAssistCard"
+msgid "The AI agent failed."
+msgstr "סוכן הבינה המלאכותית נכשל."
+
+#: ui/components/terminal_assist_card.slint:54
+msgctxt "TerminalAssistCard"
+msgid "The AI agent gave no answer."
+msgstr "סוכן הבינה המלאכותית לא החזיר תשובה."
+
+#: ui/components/terminal_assist_card.slint:56
+msgctxt "TerminalAssistCard"
+msgid "The agent needs to read files, but file access is turned off in Settings."
+msgstr "הסוכן צריך לקרוא קבצים, אבל הגישה לקבצים כבויה בהגדרות."
+
+#: ui/components/terminal_assist_card.slint:58
+msgctxt "TerminalAssistCard"
+msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
+msgstr "הסוכן צריך לקרוא קבצים, אבל אי אפשר להגביל אותו לקריאה בלבד, ולכן לא מוצעת גישה."
+
+#: ui/components/terminal_assist_card.slint:62
+msgctxt "TerminalAssistCard"
+msgid "Destructive: deletes files"
+msgstr "הרסני: מוחק קבצים"
+
+#: ui/components/terminal_assist_card.slint:63
+msgctxt "TerminalAssistCard"
+msgid "Destructive: discards uncommitted changes"
+msgstr "הרסני: מבטל שינויים שלא נשמרו ב-commit"
+
+#: ui/components/terminal_assist_card.slint:64
+msgctxt "TerminalAssistCard"
+msgid "Destructive: rewrites history on the remote"
+msgstr "הרסני: משכתב את ההיסטוריה במאגר המרוחק"
+
+#: ui/components/terminal_assist_card.slint:65
+msgctxt "TerminalAssistCard"
+msgid "Destructive: deletes branches, tags, or stashes"
+msgstr "הרסני: מוחק ענפים, תגיות או מאגרי stash"
+
+#: ui/components/terminal_assist_card.slint:66
+msgctxt "TerminalAssistCard"
+msgid "Destructive: changes disks or the system"
+msgstr "הרסני: משנה דיסקים או את המערכת"
+
+#: ui/components/terminal_assist_card.slint:157
+msgctxt "TerminalAssistCard"
+msgid "Request: {0}"
+msgstr "בקשה: {0}"
+
+#: ui/components/terminal_assist_card.slint:178
+msgctxt "TerminalAssistCard"
+msgid "Command: {0}"
+msgstr "פקודה: {0}"
+
+#: ui/components/terminal_assist_card.slint:207
+msgctxt "TerminalAssistCard"
+msgid "Press Enter again to run it."
+msgstr "הקש Enter שוב כדי להריץ."
+
+#: ui/components/terminal_assist_card.slint:232
+msgctxt "TerminalAssistCard"
+msgid "Allow once (Enter)"
+msgstr "אפשר פעם אחת (Enter)"
+
+#: ui/components/terminal_assist_card.slint:237
+msgctxt "TerminalAssistCard"
+msgid "Auto-allow this session"
+msgstr "אפשר אוטומטית בהפעלה זו"
+
+#: ui/components/terminal_assist_card.slint:241
+msgctxt "TerminalAssistCard"
+msgid "Run (Enter)"
+msgstr "הרץ (Enter)"
+
+#: ui/components/terminal_assist_card.slint:246
+msgctxt "TerminalAssistCard"
+msgid "Run anyway (Enter)"
+msgstr "הרץ בכל זאת (Enter)"
+
+#: ui/components/terminal_assist_card.slint:246
+msgctxt "TerminalAssistCard"
+msgid "Run anyway"
+msgstr "הרץ בכל זאת"
+
+#: ui/components/terminal_assist_card.slint:251
+msgctxt "TerminalAssistCard"
+msgid "Insert (Tab)"
+msgstr "הוסף (Tab)"
+
+#: ui/components/terminal_assist_card.slint:255
+msgctxt "TerminalAssistCard"
+msgid "Copy"
+msgstr "העתק"
+
+#: ui/components/terminal_assist_card.slint:259
+msgctxt "TerminalAssistCard"
+msgid "Cancel (Esc)"
+msgstr "ביטול (Esc)"
+
+#: ui/components/terminal_assist_card.slint:260
+msgctxt "TerminalAssistCard"
+msgid "Deny (Esc)"
+msgstr "דחה (Esc)"
+
+#: ui/components/terminal_assist_card.slint:261
+msgctxt "TerminalAssistCard"
+msgid "Dismiss (Esc)"
+msgstr "סגור (Esc)"
+
+#: ui/components/terminal_view.slint:24
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr "מפעיל את המעטפת…"
 
-#: ui/components/terminal_view.slint:24
+#: ui/components/terminal_view.slint:26
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr "התהליך הסתיים עם הקוד {0}. יש ללחוץ Enter כדי להפעיל מחדש."
 
-#: ui/components/terminal_view.slint:26
+#: ui/components/terminal_view.slint:28
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "לא ניתן להפעיל את המעטפת: {0}. יש ללחוץ Enter כדי לנסות שוב."
 
-#: ui/components/terminal_view.slint:55
+#: ui/components/terminal_view.slint:57
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "מסך המסוף"
+
+#: ui/components/terminal_view.slint:153
+msgctxt "TerminalView"
+msgid "Type {0} to activate your AI agent"
+msgstr "הקלד {0} כדי להפעיל את סוכן הבינה המלאכותית"
 
 #: ui/components/title_bar.slint:81
 msgctxt "TitleBar"
@@ -1345,227 +1495,302 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/dialogs/settings_dialog.slint:234
+#: ui/dialogs/settings_dialog.slint:268
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "תמונות מחברים"
 
-#: ui/dialogs/settings_dialog.slint:239
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "מחיקת תמונות המחברים השמורות במטמון"
 
-#: ui/dialogs/settings_dialog.slint:244
+#: ui/dialogs/settings_dialog.slint:278
 msgctxt "SettingsDialog"
 msgid "{} B"
 msgstr "{} B"
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "{} KB"
 msgstr "{} KB"
 
-#: ui/dialogs/settings_dialog.slint:246
+#: ui/dialogs/settings_dialog.slint:280
 msgctxt "SettingsDialog"
 msgid "{} MB"
 msgstr "{} MB"
 
-#: ui/dialogs/settings_dialog.slint:247
+#: ui/dialogs/settings_dialog.slint:281
 msgctxt "SettingsDialog"
 msgid "{} GB"
 msgstr "{} GB"
 
-#: ui/dialogs/settings_dialog.slint:252
+#: ui/dialogs/settings_dialog.slint:286
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "מחשב…"
 
-#: ui/dialogs/settings_dialog.slint:253
+#: ui/dialogs/settings_dialog.slint:287
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "הגודל אינו זמין"
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:353
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "חלון הגדרות"
 
-#: ui/dialogs/settings_dialog.slint:338
+#: ui/dialogs/settings_dialog.slint:372
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "הגדרות"
 
-#: ui/dialogs/settings_dialog.slint:348
+#: ui/dialogs/settings_dialog.slint:382
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "סגירת ההגדרות"
 
-#: ui/dialogs/settings_dialog.slint:355
+#: ui/dialogs/settings_dialog.slint:389
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "מראה"
 
-#: ui/dialogs/settings_dialog.slint:358 ui/dialogs/settings_dialog.slint:362
+#: ui/dialogs/settings_dialog.slint:392 ui/dialogs/settings_dialog.slint:396
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "ערכת נושא"
 
-#: ui/dialogs/settings_dialog.slint:359
+#: ui/dialogs/settings_dialog.slint:393
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "האפשרות „מערכת” פועלת לפי מראה מערכת ההפעלה."
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:398
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "מערכת"
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:398
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "מעקב אחר המראה הבהיר או הכהה של מערכת ההפעלה"
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:399
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "בהיר"
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:399
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "תמיד להשתמש בערכת הנושא הבהירה"
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:400
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "כהה"
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:400
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "תמיד להשתמש בערכת הנושא הכהה"
 
-#: ui/dialogs/settings_dialog.slint:376
+#: ui/dialogs/settings_dialog.slint:410
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "הפעלה"
 
-#: ui/dialogs/settings_dialog.slint:379 ui/dialogs/settings_dialog.slint:383
+#: ui/dialogs/settings_dialog.slint:413 ui/dialogs/settings_dialog.slint:417
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "בהפעלה"
 
-#: ui/dialogs/settings_dialog.slint:380
+#: ui/dialogs/settings_dialog.slint:414
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "מה Cherry Git מציג כשהוא נפתח."
 
-#: ui/dialogs/settings_dialog.slint:385
+#: ui/dialogs/settings_dialog.slint:419
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "מסך פתיחה"
 
-#: ui/dialogs/settings_dialog.slint:385
+#: ui/dialogs/settings_dialog.slint:419
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "התחלה עם מסך הפתיחה"
 
-#: ui/dialogs/settings_dialog.slint:386
+#: ui/dialogs/settings_dialog.slint:420
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "המאגר האחרון"
 
-#: ui/dialogs/settings_dialog.slint:386
+#: ui/dialogs/settings_dialog.slint:420
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "פתיחה מחדש של המאגר האחרון שהיה בשימוש"
 
-#: ui/dialogs/settings_dialog.slint:395
+#: ui/dialogs/settings_dialog.slint:429
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "שפה"
 
-#: ui/dialogs/settings_dialog.slint:398 ui/dialogs/settings_dialog.slint:404
+#: ui/dialogs/settings_dialog.slint:432 ui/dialogs/settings_dialog.slint:438
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "שפה"
 
-#: ui/dialogs/settings_dialog.slint:399
+#: ui/dialogs/settings_dialog.slint:433
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "שפת הממשק של היישום."
 
-#: ui/dialogs/settings_dialog.slint:417
+#: ui/dialogs/settings_dialog.slint:451
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "סוכן AI"
 
-#: ui/dialogs/settings_dialog.slint:420 ui/dialogs/settings_dialog.slint:426
+#: ui/dialogs/settings_dialog.slint:454 ui/dialogs/settings_dialog.slint:460
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr "סוכן AI"
 
-#: ui/dialogs/settings_dialog.slint:421
+#: ui/dialogs/settings_dialog.slint:455
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr "בודק אילו סוכנים מותקנים…"
 
-#: ui/dialogs/settings_dialog.slint:422
+#: ui/dialogs/settings_dialog.slint:456
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr "הסוכן שנבחר אינו מותקן. התקינו אותו או בחרו סוכן אחר."
 
-#: ui/dialogs/settings_dialog.slint:423
+#: ui/dialogs/settings_dialog.slint:457
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr "הסוכן ש-Cherry Git משתמש בו לעבודת רקע במאגר. ניתן לבחור רק סוכנים מותקנים."
 
-#: ui/dialogs/settings_dialog.slint:427
+#: ui/dialogs/settings_dialog.slint:461
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr "לא מותקן"
 
-#: ui/dialogs/settings_dialog.slint:430
+#: ui/dialogs/settings_dialog.slint:464
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr "ללא"
 
-#: ui/dialogs/settings_dialog.slint:452
+#: ui/dialogs/settings_dialog.slint:486
+msgctxt "SettingsDialog"
+msgid "TERMINAL AI"
+msgstr "בינה מלאכותית במסוף"
+
+#: ui/dialogs/settings_dialog.slint:489 ui/dialogs/settings_dialog.slint:493
+msgctxt "SettingsDialog"
+msgid "Ask the agent from the terminal"
+msgstr "שאל את הסוכן מהמסוף"
+
+#: ui/dialogs/settings_dialog.slint:490
+msgctxt "SettingsDialog"
+msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
+msgstr "הקלד {0} ובקשה בשורת פקודה ריקה במסוף כדי לקבל פקודה למעטפת שלך. פקודות רצות רק אחרי שתאשר אותן."
+
+#: ui/dialogs/settings_dialog.slint:500 ui/dialogs/settings_dialog.slint:504
+msgctxt "SettingsDialog"
+msgid "Trigger character"
+msgstr "תו הפעלה"
+
+#: ui/dialogs/settings_dialog.slint:501
+msgctxt "SettingsDialog"
+msgid "Typed first at the prompt, it turns the line into a request for the agent."
+msgstr "כשמקלידים אותו ראשון בשורה, השורה הופכת לבקשה לסוכן."
+
+#: ui/dialogs/settings_dialog.slint:515 ui/dialogs/settings_dialog.slint:519
+msgctxt "SettingsDialog"
+msgid "Repository file access"
+msgstr "גישה לקבצי המאגר"
+
+#: ui/dialogs/settings_dialog.slint:516
+msgctxt "SettingsDialog"
+msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
+msgstr "האם הסוכן רשאי לקרוא קבצים במאגר כדי לענות. הוא אף פעם לא משנה קבצים או מריץ פקודות בעצמו."
+
+#: ui/dialogs/settings_dialog.slint:521
+msgctxt "SettingsDialog"
+msgid "Ask"
+msgstr "שאל"
+
+#: ui/dialogs/settings_dialog.slint:521
+msgctxt "SettingsDialog"
+msgid "Ask the first time the agent needs to read files"
+msgstr "שאל בפעם הראשונה שהסוכן צריך לקרוא קבצים"
+
+#: ui/dialogs/settings_dialog.slint:522
+msgctxt "SettingsDialog"
+msgid "Always"
+msgstr "תמיד"
+
+#: ui/dialogs/settings_dialog.slint:522
+msgctxt "SettingsDialog"
+msgid "Let the agent read files without asking"
+msgstr "אפשר לסוכן לקרוא קבצים בלי לשאול"
+
+#: ui/dialogs/settings_dialog.slint:523
+msgctxt "SettingsDialog"
+msgid "Never"
+msgstr "לעולם לא"
+
+#: ui/dialogs/settings_dialog.slint:523
+msgctxt "SettingsDialog"
+msgid "Never let the agent read files"
+msgstr "לעולם אל תאפשר לסוכן לקרוא קבצים"
+
+#: ui/dialogs/settings_dialog.slint:532 ui/dialogs/settings_dialog.slint:536
+msgctxt "SettingsDialog"
+msgid "Hide secrets"
+msgstr "הסתר סודות"
+
+#: ui/dialogs/settings_dialog.slint:533
+msgctxt "SettingsDialog"
+msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
+msgstr "מסתיר סיסמאות, אסימונים ומפתחות בפלט המסוף שנשלח לסוכן."
+
+#: ui/dialogs/settings_dialog.slint:544
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "תמונות מחברים"
 
-#: ui/dialogs/settings_dialog.slint:455 ui/dialogs/settings_dialog.slint:459
+#: ui/dialogs/settings_dialog.slint:547 ui/dialogs/settings_dialog.slint:551
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr "הצגת תמונות מחברים"
 
-#: ui/dialogs/settings_dialog.slint:456
+#: ui/dialogs/settings_dialog.slint:548
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr "מחפש באינטרנט תמונות של מחברי ה-commits לפי כתובת הדוא״ל (GitHub, GitLab, Gravatar, Libravatar וסמלי אתרים). כשהאפשרות כבויה מוצגים ראשי תיבות בלבד."
 
-#: ui/dialogs/settings_dialog.slint:467
+#: ui/dialogs/settings_dialog.slint:559
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "אחסון"
 
-#: ui/dialogs/settings_dialog.slint:474
+#: ui/dialogs/settings_dialog.slint:566
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr "ניקוי"
 
-#: ui/dialogs/settings_dialog.slint:482
+#: ui/dialogs/settings_dialog.slint:574
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "כל הנתונים במטמון"
 
-#: ui/dialogs/settings_dialog.slint:483
+#: ui/dialogs/settings_dialog.slint:575
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "כל מה ש-Cherry Git שומר בתיקיית המטמון שלו. הנתונים יורדו שוב בעת הצורך."
 
-#: ui/dialogs/settings_dialog.slint:486
+#: ui/dialogs/settings_dialog.slint:578
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "ניקוי הכול"
@@ -1867,57 +2092,57 @@ msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "קומיט {}: {}"
 
-#: ui/screens/history_view.slint:154
+#: ui/screens/history_view.slint:160
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "העתק"
 
-#: ui/screens/history_view.slint:234
+#: ui/screens/history_view.slint:240
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "היסטוריית קומיטים"
 
-#: ui/screens/history_view.slint:269
+#: ui/screens/history_view.slint:275
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "גרף"
 
-#: ui/screens/history_view.slint:273
+#: ui/screens/history_view.slint:279
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "תיאור"
 
-#: ui/screens/history_view.slint:277
+#: ui/screens/history_view.slint:283
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "מחבר"
 
-#: ui/screens/history_view.slint:281
+#: ui/screens/history_view.slint:287
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "תאריך"
 
-#: ui/screens/history_view.slint:285
+#: ui/screens/history_view.slint:291
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "קומיט"
 
-#: ui/screens/history_view.slint:317
+#: ui/screens/history_view.slint:323
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "שינוי גודל עמודת הגרף"
 
-#: ui/screens/history_view.slint:328
+#: ui/screens/history_view.slint:334
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "שינוי גודל עמודת המחבר"
 
-#: ui/screens/history_view.slint:339
+#: ui/screens/history_view.slint:345
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "שינוי גודל עמודת התאריך"
 
-#: ui/screens/history_view.slint:350
+#: ui/screens/history_view.slint:356
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "שינוי גודל עמודת הקומיט"

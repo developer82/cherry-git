@@ -157,6 +157,8 @@ pub struct TerminalShell {
     pub command: portable_pty::CommandBuilder,
     /// Short name for display, e.g. `zsh` or `pwsh`.
     pub name: String,
+    /// Path (or name) of the shell program.
+    pub program: String,
 }
 
 /// The user's shell for terminal sessions on this OS: on macOS and Linux
@@ -172,8 +174,13 @@ pub fn terminal_shell() -> TerminalShell {
 /// The user's default (login) shell as `portable-pty` starts it.
 fn default_terminal_shell() -> TerminalShell {
     let command = portable_pty::CommandBuilder::new_default_prog();
-    let name = shell_name(&command.get_shell());
-    TerminalShell { command, name }
+    let program = command.get_shell();
+    let name = shell_name(&program);
+    TerminalShell {
+        command,
+        name,
+        program,
+    }
 }
 
 /// Display name of the shell at `path`: its file name without extension.

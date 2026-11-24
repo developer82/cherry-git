@@ -2,10 +2,14 @@
 
 use std::collections::BTreeSet;
 
-use cherry_git_domain::{AiAgent, Language, StartupView, ThemePreference, UserSettings};
+use cherry_git_domain::{
+    AiAgent, AssistTrigger, Language, RepoAccess, StartupView, TerminalAssistSettings,
+    ThemePreference, UserSettings,
+};
 
 use crate::view_models::{
-    AgentAvailability, AgentChoice, LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice,
+    AgentAvailability, AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel,
+    StartupChoice, TerminalAssistChoices, ThemeChoice,
 };
 
 /// Builds the (closed) settings dialog for the saved settings.
@@ -19,7 +23,40 @@ pub fn settings_view_model(settings: UserSettings) -> SettingsViewModel {
         author_photos: settings.author_photos,
         agent: agent_choice(settings.ai_agent),
         agents: AgentAvailability::default(),
+        assist: assist_choices(settings.terminal_assist),
     }
+}
+
+/// The Terminal AI section for saved assist settings.
+#[must_use]
+pub fn assist_choices(settings: TerminalAssistSettings) -> TerminalAssistChoices {
+    TerminalAssistChoices {
+        enabled: settings.enabled,
+        trigger: settings.trigger.character(),
+        repo_access: match settings.repo_access {
+            RepoAccess::Ask => RepoAccessChoice::Ask,
+            RepoAccess::AlwaysRead => RepoAccessChoice::AlwaysRead,
+            RepoAccess::Never => RepoAccessChoice::Never,
+        },
+        redact_secrets: settings.redact_secrets,
+    }
+}
+
+/// The repository access setting for a choice.
+#[must_use]
+pub fn repo_access_for_choice(choice: RepoAccessChoice) -> RepoAccess {
+    match choice {
+        RepoAccessChoice::Ask => RepoAccess::Ask,
+        RepoAccessChoice::AlwaysRead => RepoAccess::AlwaysRead,
+        RepoAccessChoice::Never => RepoAccess::Never,
+    }
+}
+
+/// The trigger for text picked in the dialog; `None` when it is not a
+/// valid trigger.
+#[must_use]
+pub fn trigger_for_choice(text: &str) -> Option<AssistTrigger> {
+    AssistTrigger::parse(text)
 }
 
 /// AI agent choice shown for a saved agent.
@@ -317,5 +354,40 @@ mod tests {
             assert_eq!(startup_for_choice(choice), startup);
             assert_eq!(startup_choice(startup), choice);
         }
+    }
+
+    #[test]
+    fn assist_choices_follow_the_saved_settings() {
+        assert_eq!(
+            settings_view_model(UserSettings::default()).assist,
+            TerminalAssistChoices::default()
+        );
+        for (access, choice) in [
+            (RepoAccess::Ask, RepoAccessChoice::Ask),
+            (RepoAccess::AlwaysRead, RepoAccessChoice::AlwaysRead),
+            (RepoAccess::Never, RepoAccessChoice::Never),
+        ] {
+            let settings = TerminalAssistSettings {
+                enabled: false,
+                trigger: AssistTrigger::new('?').unwrap(),
+                repo_access: access,
+                redact_secrets: false,
+            };
+            let choices = assist_choices(settings);
+            assert_eq!(choices.repo_access, choice);
+            assert_eq!(repo_access_for_choice(choice), access);
+            assert_eq!(choices.trigger, '?');
+            assert!(!choices.enabled && !choices.redact_secrets);
+        }
+    }
+
+    #[test]
+    fn only_valid_triggers_are_accepted() {
+        assert_eq!(
+            trigger_for_choice("@").map(AssistTrigger::character),
+            Some('@')
+        );
+        assert_eq!(trigger_for_choice("a"), None);
+        assert_eq!(trigger_for_choice(""), None);
     }
 }

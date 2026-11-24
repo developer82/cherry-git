@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cherry_git_domain::{TerminalScreen, TerminalSize};
+use cherry_git_domain::{ShellKind, TerminalScreen, TerminalSize};
 use thiserror::Error;
 
 /// Failures starting or talking to a terminal session.
@@ -37,6 +37,12 @@ pub type TerminalChangeListener = Arc<dyn Fn() + Send + Sync>;
 pub trait TerminalLauncher: Send + Sync {
     /// Short name of the shell sessions run, e.g. `zsh`, for display.
     fn shell_name(&self) -> String;
+
+    /// Family of the shell sessions run (decides command syntax and whether
+    /// shell integration is available).
+    fn shell_kind(&self) -> ShellKind {
+        ShellKind::from_name(&self.shell_name())
+    }
 
     /// Starts the shell in a new pseudo-terminal. `on_change` is called
     /// whenever the session's screen changes or its shell exits.

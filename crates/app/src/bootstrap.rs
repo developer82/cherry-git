@@ -5,8 +5,8 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    AbortOperation, BranchCheckout, ClearCache, Clipboard, ConflictResolution, CreateBranch,
-    CurrentDayPeriod, DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed,
+    AbortOperation, AskTerminalAssist, BranchCheckout, ClearCache, Clipboard, ConflictResolution,
+    CreateBranch, CurrentDayPeriod, DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed,
     GitRepository, LoadCacheUsage, LoadChangeDetails, LoadConflictFile, LoadConflicts,
     LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadSettings, LoadUserDisplayName,
     Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull, Push, Rebase,
@@ -23,9 +23,9 @@ use cherry_git_infrastructure::filesystem::{
 };
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
-    AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, GitCli,
-    InMemoryRecentRepositoriesStore, InMemorySettingsStore, PtyTerminalLauncher, RfdFolderPicker,
-    SystemClipboard, SystemLocalClock, SystemUserIdentity, SystemWallClock,
+    AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
+    GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore, PtyTerminalLauncher,
+    RfdFolderPicker, SystemClipboard, SystemLocalClock, SystemUserIdentity, SystemWallClock,
     TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
@@ -108,6 +108,7 @@ pub fn build_services() -> Services {
     let git: Arc<dyn GitRepository> = Arc::new(git_cli());
     let checkout: Arc<dyn BranchCheckout> = Arc::new(git_cli());
     let cache = app_cache_directory(cache_dir_path());
+    let shell_integration = cache.root().join(SHELL_INTEGRATION_DIR);
     let clipboard: Arc<dyn Clipboard> = Arc::new(SystemClipboard::new());
     Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
@@ -117,7 +118,7 @@ pub fn build_services() -> Services {
         greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),
-        terminal: terminal_services(Arc::clone(&git_activity), clipboard),
+        terminal: terminal_services(Arc::clone(&git_activity), clipboard, shell_integration),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
         operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
         conflicts: conflict_services(Arc::new(git_cli()), Arc::new(git_cli())),
@@ -212,17 +213,24 @@ pub fn storage_services(cache: AppCacheDirectory) -> StorageServices {
     }
 }
 
-/// The user's shell in pseudo-terminals, `clipboard`, and the Git output
-/// feed `git_activity`.
+/// Folder (in the cache) for shell integration scripts.
+const SHELL_INTEGRATION_DIR: &str = "shell-integration";
+
+/// The user's shell in pseudo-terminals with shell integration (scripts in
+/// `shell_integration`), `clipboard`, the Git output feed `git_activity`,
+/// and terminal AI assist through the agents' command-line programs.
 #[must_use]
 pub fn terminal_services(
     git_activity: Arc<GitActivityFeed>,
     clipboard: Arc<dyn Clipboard>,
+    shell_integration: PathBuf,
 ) -> TerminalServices {
+    let launcher = PtyTerminalLauncher::new().with_shell_integration(shell_integration);
     TerminalServices {
-        open_terminal: OpenTerminal::new(Arc::new(PtyTerminalLauncher::new())),
+        open_terminal: OpenTerminal::new(Arc::new(launcher)),
         clipboard,
         git_activity,
+        ask_assist: AskTerminalAssist::new(Arc::new(CliTerminalAssistant::new())),
     }
 }
 
@@ -535,7 +543,12 @@ mod tests {
     fn terminal_services_share_the_git_activity_feed() {
         let feed = Arc::new(GitActivityFeed::default());
         let clipboard: Arc<dyn Clipboard> = Arc::new(SystemClipboard::new());
-        let terminal = terminal_services(Arc::clone(&feed), Arc::clone(&clipboard));
+        let scripts = tempfile::tempdir().unwrap();
+        let terminal = terminal_services(
+            Arc::clone(&feed),
+            Arc::clone(&clipboard),
+            scripts.path().to_owned(),
+        );
         assert!(Arc::ptr_eq(&terminal.git_activity, &feed));
         assert!(Arc::ptr_eq(&terminal.clipboard, &clipboard));
         assert!(!terminal.open_terminal.shell_name().is_empty());

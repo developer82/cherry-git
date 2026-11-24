@@ -11,6 +11,7 @@ pub mod sidebar;
 pub mod status_bar;
 pub mod storage;
 pub mod terminal;
+pub mod terminal_assist;
 pub mod title_bar;
 pub mod toast;
 pub mod toolbar;
@@ -32,7 +33,8 @@ pub use operations::{
     OperationKind, StashDialogViewModel, ToolbarActionStates,
 };
 pub use settings::{
-    AgentAvailability, AgentChoice, LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice,
+    AgentAvailability, AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel,
+    StartupChoice, TerminalAssistChoices, ThemeChoice,
 };
 pub use sidebar::{
     RecentRepositoryItem, RepositoryErrorKind, RepositoryErrorView, SidebarItem, SidebarItemKind,
@@ -44,6 +46,9 @@ pub use storage::{CacheKind, CacheUsageItem, DisplaySize, SizeUnit, StorageViewM
 pub use terminal::{
     TerminalColorView, TerminalCursorView, TerminalLine, TerminalLineKind, TerminalRowView,
     TerminalRunView, TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
+};
+pub use terminal_assist::{
+    AssistCardKind, AssistCardView, AssistErrorView, AssistHintView, AssistStepView, StepRiskView,
 };
 pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
 pub use toast::{ToastActionKind, ToastIcon, ToastMessage, ToastViewModel};

@@ -15,12 +15,13 @@
 //! [`TerminalController`].
 
 use std::cell::{Cell, RefCell};
-use std::rc::Rc;
+use std::rc::{Rc, Weak};
 use std::time::SystemTime;
 
 use cherry_git_application::{DetectInstalledAgents, FolderPicker, ResolveAvatar, SaveSettings};
 use cherry_git_domain::{
-    AiAgent, Language, RecentRepositories, StartupView, SwitchMode, ThemePreference, UserSettings,
+    AiAgent, Language, RecentRepositories, StartupView, SwitchMode, TerminalAssistSettings,
+    ThemePreference, UserSettings, describe_repository,
 };
 use slint::ComponentHandle;
 use thiserror::Error;
@@ -31,8 +32,9 @@ use crate::bindings::{
     agent_choice_from_slint, apply_agent, apply_app_version, apply_credential, apply_language,
     apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, cache_kind_from_slint,
     hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
-    perform_window_action, section_kind_from_slint, startup_choice_from_slint,
-    terminal_tab_from_slint, theme_choice_from_slint, toolbar_action_from_slint,
+    perform_window_action, repo_access_from_slint, section_kind_from_slint,
+    startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
+    toolbar_action_from_slint,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
@@ -42,11 +44,11 @@ use crate::operation_controller::{
     Confirmations, OperationController, OperationParts, OperationServices,
 };
 use crate::presenters::{
-    agent_availability, agent_choice, agent_for_choice, close_settings, initial_theme,
-    initial_title_bar, initial_toolbar, is_agent_available, language_choice, language_for_choice,
-    mock_agent, open_settings, preference_for_choice, select_layout, settings_view_model,
-    startup_choice, startup_for_choice, theme_choice, theme_preference, toggle_agent,
-    toggle_terminal, toggle_theme,
+    agent_availability, agent_choice, agent_for_choice, assist_choices, close_settings,
+    initial_theme, initial_title_bar, initial_toolbar, is_agent_available, language_choice,
+    language_for_choice, mock_agent, open_settings, preference_for_choice, repo_access_for_choice,
+    select_layout, settings_view_model, startup_choice, startup_for_choice, theme_choice,
+    theme_preference, toggle_agent, toggle_terminal, toggle_theme, trigger_for_choice,
 };
 use crate::repository_controller::{
     ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
@@ -135,6 +137,9 @@ pub fn run(
     );
     let agent_worker =
         Rc::new(RepositoryWorker::spawn_pool("agent-detector", 1).map_err(GuiError::Worker)?);
+    // Terminal AI assist requests may take up to a minute.
+    let assist_worker =
+        Rc::new(RepositoryWorker::spawn_pool("terminal-assist", 1).map_err(GuiError::Worker)?);
     // Repository-changing operations run apart from the reads, so the
     // history stays responsive during a long fetch or push.
     let operation_worker =
@@ -147,8 +152,10 @@ pub fn run(
         window.as_weak(),
         services.terminal,
         Rc::clone(&worker),
+        Rc::clone(&assist_worker),
         Rc::clone(&spawn),
     );
+    wire_terminal_assist(&window, &ui_settings, &terminal, settings);
     let toolbar_terminal = Rc::clone(&terminal);
     let toolbar = wire_toolbar(&window, move |open| {
         toolbar_terminal.set_panel_open(open, true);
@@ -219,6 +226,12 @@ pub fn run(
     controller.add_render_listener(Box::new(move || banner.render_banner()));
     services.credential_prompt.attach(&window);
     wire_credentials(&window, &services.credential_prompt);
+    let described = Rc::downgrade(&controller);
+    terminal.set_repository_describer(Box::new(move || {
+        described.upgrade().and_then(|controller| {
+            controller.with_snapshot(|snapshot| snapshot.map(describe_repository))
+        })
+    }));
     let repository_terminal = Rc::clone(&terminal);
     controller.set_repository_listener(Box::new(move |root| {
         repository_terminal.set_repository(root);
@@ -239,7 +252,7 @@ pub fn run(
         services.detect_agents,
         Rc::clone(&agent_worker),
         spawn,
-        agents_listener(&window, &ui_settings),
+        agents_listener(&window, &ui_settings, Some(&terminal)),
     );
     wire_ai_agent(&window, &ui_settings, &agents);
     agents.refresh();
@@ -267,6 +280,9 @@ pub fn run(
     avatar_pool.detach();
     // Detection only reads; a login shell it started ends on its own.
     agent_worker.detach();
+    // An agent request is cancelled by `terminal.finish()`; its process is
+    // killed by the worker, which holds nothing that must be saved.
+    assist_worker.detach();
     result.map_err(GuiError::from)
 }
 
@@ -440,6 +456,9 @@ fn wire_conflicts(window: &MainWindow, conflicts: &Rc<ConflictController>) {
     window.on_resolver_closed(move || controller.close());
 }
 
+/// Called with the settings after each change.
+type SettingsListener = Box<dyn Fn(&UserSettings)>;
+
 /// UI-thread state shared by the title bar and the settings dialog. Both
 /// show and change the theme, so they are updated together; the dialog also
 /// changes the interface language.
@@ -452,6 +471,8 @@ struct UiSettings {
     writer: Rc<SettingsWriter>,
     /// Called, in order, after the settings dialog opens.
     opened: RefCell<Vec<Box<dyn Fn()>>>,
+    /// Called, in order, with the settings after each change.
+    changed: RefCell<Vec<SettingsListener>>,
 }
 
 impl UiSettings {
@@ -477,7 +498,7 @@ impl UiSettings {
 
         self.settings
             .set(self.settings.get().with_theme(preference));
-        self.writer.save(self.settings.get());
+        self.saved();
     }
 
     /// Shows the whole window in `language` (translated strings and layout
@@ -493,7 +514,7 @@ impl UiSettings {
 
         self.settings
             .set(self.settings.get().with_language(language));
-        self.writer.save(self.settings.get());
+        self.saved();
     }
 
     /// Shows `startup` in the settings dialog and saves it in the background.
@@ -501,7 +522,7 @@ impl UiSettings {
         self.update_dialog(window, |dialog| dialog.startup = startup_choice(startup));
         self.settings
             .set(self.settings.get().with_startup_view(startup));
-        self.writer.save(self.settings.get());
+        self.saved();
     }
 
     /// Shows the author photos choice in the settings dialog and saves it
@@ -510,14 +531,43 @@ impl UiSettings {
         self.update_dialog(window, |dialog| dialog.author_photos = enabled);
         self.settings
             .set(self.settings.get().with_author_photos(enabled));
-        self.writer.save(self.settings.get());
+        self.saved();
     }
 
     /// Shows `agent` in the settings dialog and saves it in the background.
     fn set_ai_agent(&self, window: &MainWindow, agent: Option<AiAgent>) {
         self.update_dialog(window, |dialog| dialog.agent = agent_choice(agent));
         self.settings.set(self.settings.get().with_ai_agent(agent));
-        self.writer.save(self.settings.get());
+        self.saved();
+    }
+
+    /// Saves the current settings in the background and tells the change
+    /// listeners.
+    fn saved(&self) {
+        let settings = self.settings.get();
+        self.writer.save(settings);
+        for listener in self.changed.borrow().iter() {
+            listener(&settings);
+        }
+    }
+
+    /// Shows `assist` in the settings dialog and saves it in the background.
+    fn set_terminal_assist(&self, window: &MainWindow, assist: TerminalAssistSettings) {
+        self.update_dialog(window, |dialog| dialog.assist = assist_choices(assist));
+        self.settings
+            .set(self.settings.get().with_terminal_assist(assist));
+        self.saved();
+    }
+
+    /// Changes the terminal assist settings with `change`.
+    fn change_terminal_assist(
+        &self,
+        window: &MainWindow,
+        change: impl FnOnce(&mut TerminalAssistSettings),
+    ) {
+        let mut assist = self.settings.get().terminal_assist;
+        change(&mut assist);
+        self.set_terminal_assist(window, assist);
     }
 
     /// Applies `change` to the settings dialog and shows the result.
@@ -553,6 +603,7 @@ fn wire_settings(
         settings: Cell::new(settings),
         writer: settings_writer,
         opened: RefCell::default(),
+        changed: RefCell::default(),
     });
     apply_title_bar(window, &state.title_bar.borrow());
     apply_settings(window, &state.dialog.borrow());
@@ -671,10 +722,15 @@ fn wire_author_photos(
 fn agents_listener(
     window: &MainWindow,
     state: &Rc<UiSettings>,
+    terminal: Option<&Rc<TerminalController>>,
 ) -> crate::agent_detection::DetectedListener {
     let weak = window.as_weak();
     let state = Rc::downgrade(state);
+    let terminal = terminal.map(Rc::downgrade);
     Box::new(move |installed| {
+        if let Some(terminal) = terminal.as_ref().and_then(Weak::upgrade) {
+            terminal.set_installed_agents(installed);
+        }
         if let (Some(window), Some(state)) = (weak.upgrade(), state.upgrade()) {
             state.update_dialog(&window, |dialog| {
                 dialog.agents = agent_availability(installed);
@@ -809,6 +865,72 @@ fn wire_terminal(window: &MainWindow, terminal: &Rc<TerminalController>) {
     bridge.on_tab_selected(move |tab| controller.select_tab(terminal_tab_from_slint(tab)));
     let controller = Rc::clone(terminal);
     bridge.on_clear(move || controller.clear());
+    let controller = Rc::clone(terminal);
+    bridge.on_assist_run(move || controller.assist_run());
+    let controller = Rc::clone(terminal);
+    bridge.on_assist_run_anyway(move || controller.assist_run_anyway());
+    let controller = Rc::clone(terminal);
+    bridge.on_assist_insert(move || controller.assist_insert());
+    let controller = Rc::clone(terminal);
+    bridge.on_assist_copy(move || controller.assist_copy());
+    let controller = Rc::clone(terminal);
+    bridge.on_assist_dismiss(move || controller.assist_dismiss());
+    let controller = Rc::clone(terminal);
+    bridge.on_assist_allow(move |for_session| controller.assist_allow(for_session));
+}
+
+/// Gives the terminal the agent and assist preferences now and after each
+/// settings change.
+fn wire_terminal_assist(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    terminal: &Rc<TerminalController>,
+    settings: UserSettings,
+) {
+    let weak = window.as_weak();
+    let settings_state = Rc::clone(state);
+    window.on_assist_enabled_toggled(move |enabled| {
+        if let Some(window) = weak.upgrade() {
+            settings_state.change_terminal_assist(&window, |assist| assist.enabled = enabled);
+        }
+    });
+    let weak = window.as_weak();
+    let settings_state = Rc::clone(state);
+    window.on_assist_trigger_selected(move |text| {
+        let Some(window) = weak.upgrade() else { return };
+        match trigger_for_choice(&text) {
+            Some(trigger) => {
+                settings_state.change_terminal_assist(&window, |assist| assist.trigger = trigger);
+            }
+            // Keep (and show again) the current trigger.
+            None => settings_state.update_dialog(&window, |_| {}),
+        }
+    });
+    let weak = window.as_weak();
+    let settings_state = Rc::clone(state);
+    window.on_assist_repo_access_selected(move |choice| {
+        if let Some(window) = weak.upgrade() {
+            let access = repo_access_for_choice(repo_access_from_slint(choice));
+            settings_state.change_terminal_assist(&window, |assist| assist.repo_access = access);
+        }
+    });
+    let weak = window.as_weak();
+    let settings_state = Rc::clone(state);
+    window.on_assist_redact_toggled(move |enabled| {
+        if let Some(window) = weak.upgrade() {
+            settings_state.change_terminal_assist(&window, |assist| {
+                assist.redact_secrets = enabled;
+            });
+        }
+    });
+
+    terminal.set_assist_settings(settings.ai_agent, settings.terminal_assist);
+    let terminal = Rc::downgrade(terminal);
+    state.changed.borrow_mut().push(Box::new(move |settings| {
+        if let Some(terminal) = terminal.upgrade() {
+            terminal.set_assist_settings(settings.ai_agent, settings.terminal_assist);
+        }
+    }));
 }
 
 /// Mirrors OS window activation into the UI (inactive windows show grayed
@@ -1658,6 +1780,50 @@ mod tests {
                 ("\t".to_owned(), false, false, false, macos),
             ]
         );
+    }
+
+    #[test]
+    fn assist_card_animates_in_and_out_and_reports_buttons() {
+        use crate::ui::{AssistCardData, AssistCardKind};
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        let dismissed = Rc::new(Cell::new(0));
+        let count = Rc::clone(&dismissed);
+        bridge.on_assist_dismiss(move || count.set(count.get() + 1));
+        assert!(find(&window, "Dismiss (Esc)").is_none());
+
+        bridge.set_assist(AssistCardData {
+            kind: AssistCardKind::Info,
+            agent_name: "Claude".into(),
+            request: "what is HEAD".into(),
+            message: "The commit you are on.".into(),
+            ..AssistCardData::default()
+        });
+        advance(&window, 300);
+        assert!(find(&window, "Copy").is_some());
+        click_at(&window, center_of(&window, "Dismiss (Esc)"));
+        assert_eq!(dismissed.get(), 1);
+
+        // Hiding fades out with the last content, then leaves the tree.
+        bridge.set_assist(AssistCardData::default());
+        advance(&window, 60);
+        assert!(find(&window, "Dismiss (Esc)").is_some(), "still fading out");
+        advance(&window, 400);
+        assert!(find(&window, "Dismiss (Esc)").is_none());
+    }
+
+    #[test]
+    fn assist_hint_fades_in_at_the_prompt() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        let hint = "Type # to activate your AI agent";
+        assert!(find(&window, hint).is_none());
+        bridge.set_assist_hint_visible(true);
+        advance(&window, 300);
+        assert!(find(&window, hint).is_some());
+        bridge.set_assist_hint_visible(false);
+        advance(&window, 300);
+        assert!(find(&window, hint).is_none());
     }
 
     #[test]
@@ -3311,7 +3477,7 @@ mod tests {
             DetectInstalledAgents::new(Arc::new(FixedAgents(installed.iter().copied().collect()))),
             Rc::new(RepositoryWorker::inline()),
             immediate_spawner(),
-            agents_listener(&window, &ui_settings),
+            agents_listener(&window, &ui_settings, None),
         );
         wire_ai_agent(&window, &ui_settings, &agents);
         agents.refresh();
@@ -3501,7 +3667,7 @@ mod tests {
             DetectInstalledAgents::new(Arc::new(FixedAgents([AiAgent::Claude].into()))),
             Rc::new(RepositoryWorker::inline()),
             Rc::new(|_| {}),
-            agents_listener(&window, &ui_settings),
+            agents_listener(&window, &ui_settings, None),
         );
         wire_ai_agent(&window, &ui_settings, &agents);
         assert!(window.get_agents_loading());
@@ -3554,7 +3720,7 @@ mod tests {
             DetectInstalledAgents::new(Arc::clone(&detector) as _),
             Rc::new(RepositoryWorker::inline()),
             immediate_spawner(),
-            agents_listener(&window, &ui_settings),
+            agents_listener(&window, &ui_settings, None),
         );
         wire_ai_agent(&window, &ui_settings, &agents);
         agents.refresh();

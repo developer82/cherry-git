@@ -36,11 +36,12 @@ pub(super) fn terminal_shell() -> super::TerminalShell {
         .unwrap_or_default();
     for name in ["pwsh", "powershell"] {
         if let Some(program) = super::find_executable(&directories, &format!("{name}.exe")) {
-            let mut command = portable_pty::CommandBuilder::new(program);
+            let mut command = portable_pty::CommandBuilder::new(&program);
             command.arg("-NoLogo");
             return super::TerminalShell {
                 command,
                 name: name.to_owned(),
+                program: program.to_string_lossy().into_owned(),
             };
         }
     }

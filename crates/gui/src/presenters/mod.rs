@@ -13,6 +13,7 @@ pub mod sidebar;
 pub mod status_bar;
 pub mod storage;
 pub mod terminal;
+pub mod terminal_assist;
 pub mod title_bar;
 pub mod toolbar;
 
@@ -27,14 +28,17 @@ pub use operations::{
     present_create_branch, present_integrate_dialog, present_stash_dialog,
 };
 pub use settings::{
-    agent_availability, agent_choice, agent_for_choice, close_settings, is_agent_available,
-    is_selected_agent_missing, language_choice, language_for_choice, open_settings,
-    preference_for_choice, settings_view_model, startup_choice, startup_for_choice, theme_choice,
+    agent_availability, agent_choice, agent_for_choice, assist_choices, close_settings,
+    is_agent_available, is_selected_agent_missing, language_choice, language_for_choice,
+    open_settings, preference_for_choice, repo_access_for_choice, settings_view_model,
+    startup_choice, startup_for_choice, theme_choice, trigger_for_choice,
 };
 pub use sidebar::{ExpandedSections, SidebarInput, present_sidebar};
 pub use status_bar::present_status_bar;
 pub use storage::{clear_scope, loading_storage, present_storage, storage_failed};
 pub use terminal::{present_git_output, present_terminal_screen};
+pub use terminal_assist::agent_display_name;
+pub(crate) use terminal_assist::present_assist_card;
 pub use title_bar::{
     initial_theme, initial_title_bar, select_layout, theme_preference, toggle_theme,
 };

@@ -18,6 +18,7 @@ mod repository_worker;
 mod settings_writer;
 mod state;
 mod storage_controller;
+mod terminal_assist;
 mod terminal_controller;
 mod toast_controller;
 pub mod view_models;

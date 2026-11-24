@@ -231,6 +231,69 @@ export enum TerminalStatus {
     failed,
 }
 
+// ── Terminal AI assist ───────────────────────────────────────────────────
+
+// Which assist card the terminal shows.
+export enum AssistCardKind {
+    hidden,
+    // Waiting for the agent.
+    thinking,
+    // The agent asks to read repository files.
+    needs-access,
+    // A suggested step waits to be run.
+    step,
+    // A suggested step is running in the shell.
+    step-running,
+    // The previous step failed (`exit-code`); later steps are not offered.
+    step-failed,
+    // An informational answer (`message`).
+    info,
+    // The request failed (`error`, details in `message`).
+    error,
+}
+
+export enum AssistError {
+    none,
+    not-installed,
+    timed-out,
+    failed,
+    no-answer,
+    access-disabled,
+    access-unsupported,
+}
+
+// Why a suggested command may destroy data (shown with an icon and text).
+export enum StepRisk {
+    none,
+    deletes-files,
+    discards-changes,
+    force-push,
+    deletes-references,
+    system,
+}
+
+export struct AssistStepData {
+    command: string,
+    explanation: string,
+    risk: StepRisk,
+}
+
+export struct AssistCardData {
+    kind: AssistCardKind,
+    // Product name of the agent (not translated).
+    agent-name: string,
+    // What the user asked.
+    request: string,
+    message: string,
+    error: AssistError,
+    steps: [AssistStepData],
+    // Index of the step offered, running, or failed.
+    current-step: int,
+    // A destructive step waits for a second confirmation.
+    confirm-destructive: bool,
+    exit-code: int,
+}
+
 // ── Agent ────────────────────────────────────────────────────────────────
 
 export enum ChatRole { user, agent }

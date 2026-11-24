@@ -12,6 +12,7 @@
 //! snapshot, never while calling the change listener or doing I/O.
 
 use std::io::{Read, Write};
+use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::mpsc::{self, Sender};
 use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
@@ -20,25 +21,37 @@ use std::thread;
 use cherry_git_application::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
 };
-use cherry_git_domain::{TerminalScreen, TerminalSize};
+use cherry_git_domain::{ShellKind, TerminalScreen, TerminalSize};
 use portable_pty::{ChildKiller, MasterPty, PtySize, native_pty_system};
 
 use super::emulator::Vt100Screen;
+use super::shell_integration::integrated_command;
 use crate::platform;
 
 /// Size of each read from the pseudo-terminal.
 const READ_CHUNK: usize = 16 * 1024;
 
 /// Starts the user's shell (see [`platform::terminal_shell`]) in a new
-/// pseudo-terminal.
-#[derive(Debug, Default, Clone, Copy)]
-pub struct PtyTerminalLauncher;
+/// pseudo-terminal, with shell integration when it is enabled.
+#[derive(Debug, Default, Clone)]
+pub struct PtyTerminalLauncher {
+    /// Folder for shell integration scripts; `None`: no integration.
+    integration_directory: Option<PathBuf>,
+}
 
 impl PtyTerminalLauncher {
-    /// Creates the launcher.
+    /// Creates a launcher without shell integration.
     #[must_use]
     pub fn new() -> Self {
-        Self
+        Self::default()
+    }
+
+    /// Adds shell integration (OSC 133 prompt marks) to supported shells,
+    /// writing its scripts to `directory` (a per-user folder).
+    #[must_use]
+    pub fn with_shell_integration(mut self, directory: PathBuf) -> Self {
+        self.integration_directory = Some(directory);
+        self
     }
 }
 
@@ -53,55 +66,75 @@ impl TerminalLauncher for PtyTerminalLauncher {
         on_change: TerminalChangeListener,
     ) -> Result<Box<dyn TerminalSession>, TerminalError> {
         let shell = platform::terminal_shell();
-        let mut command = shell.command;
-        command.cwd(&launch.working_directory);
-        command.env("TERM", "xterm-256color");
-        command.env("COLORTERM", "truecolor");
-        command.env("TERM_PROGRAM", "CherryGit");
-        command.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
-
-        let pair = native_pty_system()
-            .openpty(pty_size(launch.size))
-            .map_err(spawn_error)?;
-        let mut child = pair.slave.spawn_command(command).map_err(spawn_error)?;
-        // The reader sees end-of-file only once no slave handle is open in
-        // this process.
-        drop(pair.slave);
-        let killer = child.clone_killer();
-        let reader = pair.master.try_clone_reader().map_err(spawn_error)?;
-        let writer = pair.master.take_writer().map_err(spawn_error)?;
-
-        let shared = Arc::new(Shared {
-            screen: Mutex::new(Vt100Screen::new(launch.size)),
-            changed: AtomicBool::new(false),
-            on_change,
+        let kind = ShellKind::from_name(&shell.name);
+        let integrated = self.integration_directory.as_deref().and_then(|directory| {
+            match integrated_command(&shell, kind, directory) {
+                Ok(command) => command,
+                Err(error) => {
+                    tracing::warn!(%error, "shell integration unavailable");
+                    None
+                }
+            }
         });
-        let input = spawn_writer(writer)?;
-        spawn_reader(reader, Arc::clone(&shared), input.clone())?;
-        let waiter_shared = Arc::clone(&shared);
-        thread::Builder::new()
-            .name("terminal-waiter".into())
-            .spawn(move || {
-                let code = match child.wait() {
-                    Ok(status) => status.exit_code(),
-                    Err(error) => {
-                        tracing::warn!(%error, "could not wait for the shell");
-                        1
-                    }
-                };
-                waiter_shared.screen().set_exit_code(code);
-                waiter_shared.mark_changed();
-            })
-            .map_err(TerminalError::Io)?;
-
+        let command = integrated.unwrap_or(shell.command);
+        let session = spawn_session(command, launch, on_change)?;
         tracing::info!(shell = %shell.name, "terminal session started");
-        Ok(Box::new(PtySession {
-            master: Some(pair.master),
-            killer: Some(killer),
-            input: Some(input),
-            shared,
-        }))
+        Ok(session)
     }
+}
+
+/// Runs `command` in a new pseudo-terminal as described by `launch`.
+fn spawn_session(
+    mut command: portable_pty::CommandBuilder,
+    launch: &TerminalLaunch,
+    on_change: TerminalChangeListener,
+) -> Result<Box<dyn TerminalSession>, TerminalError> {
+    command.cwd(&launch.working_directory);
+    command.env("TERM", "xterm-256color");
+    command.env("COLORTERM", "truecolor");
+    command.env("TERM_PROGRAM", "CherryGit");
+    command.env("TERM_PROGRAM_VERSION", env!("CARGO_PKG_VERSION"));
+
+    let pair = native_pty_system()
+        .openpty(pty_size(launch.size))
+        .map_err(spawn_error)?;
+    let mut child = pair.slave.spawn_command(command).map_err(spawn_error)?;
+    // The reader sees end-of-file only once no slave handle is open in
+    // this process.
+    drop(pair.slave);
+    let killer = child.clone_killer();
+    let reader = pair.master.try_clone_reader().map_err(spawn_error)?;
+    let writer = pair.master.take_writer().map_err(spawn_error)?;
+
+    let shared = Arc::new(Shared {
+        screen: Mutex::new(Vt100Screen::new(launch.size)),
+        changed: AtomicBool::new(false),
+        on_change,
+    });
+    let input = spawn_writer(writer)?;
+    spawn_reader(reader, Arc::clone(&shared), input.clone())?;
+    let waiter_shared = Arc::clone(&shared);
+    thread::Builder::new()
+        .name("terminal-waiter".into())
+        .spawn(move || {
+            let code = match child.wait() {
+                Ok(status) => status.exit_code(),
+                Err(error) => {
+                    tracing::warn!(%error, "could not wait for the shell");
+                    1
+                }
+            };
+            waiter_shared.screen().set_exit_code(code);
+            waiter_shared.mark_changed();
+        })
+        .map_err(TerminalError::Io)?;
+
+    Ok(Box::new(PtySession {
+        master: Some(pair.master),
+        killer: Some(killer),
+        input: Some(input),
+        shared,
+    }))
 }
 
 /// State shared between a session and its threads.
@@ -361,5 +394,87 @@ mod tests {
     #[test]
     fn shell_name_is_not_empty() {
         assert!(!PtyTerminalLauncher::new().shell_name().is_empty());
+    }
+
+    /// A session, its change counter, and folders to keep until it ends.
+    #[cfg(unix)]
+    type IntegratedSession = (
+        Box<dyn TerminalSession>,
+        Arc<Changes>,
+        Vec<tempfile::TempDir>,
+    );
+
+    /// A session of `program` with shell integration, isolated from the
+    /// user's startup files; `None` when the shell is not installed.
+    #[cfg(unix)]
+    fn integrated_session(program: &str, kind: ShellKind) -> Option<IntegratedSession> {
+        if !std::path::Path::new(program).exists() {
+            return None;
+        }
+        let scripts = tempfile::tempdir().unwrap();
+        let home = tempfile::tempdir().unwrap();
+        let shell = platform::TerminalShell {
+            command: portable_pty::CommandBuilder::new(program),
+            name: program.to_owned(),
+            program: program.to_owned(),
+        };
+        let mut command = integrated_command(&shell, kind, scripts.path())
+            .unwrap()
+            .unwrap();
+        command.env("HOME", home.path());
+        command.env_remove("CHERRY_GIT_USER_ZDOTDIR");
+        let changes = Arc::new(Changes::default());
+        let session = spawn_session(
+            command,
+            &TerminalLaunch {
+                working_directory: home.path().to_owned(),
+                size: TerminalSize::new(10, 80),
+            },
+            changes.listener(),
+        )
+        .unwrap();
+        Some((session, changes, vec![scripts, home]))
+    }
+
+    fn waiting_for_input(screen: &TerminalScreen) -> bool {
+        matches!(
+            screen.prompt.phase,
+            cherry_git_domain::PromptPhase::Input { start: Some(_) }
+        )
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn integrated_zsh_and_bash_report_prompts_and_exit_codes() {
+        let mut shells_run = 0;
+        for (program, kind) in [("/bin/zsh", ShellKind::Zsh), ("/bin/bash", ShellKind::Bash)] {
+            let Some((mut session, changes, _folders)) = integrated_session(program, kind) else {
+                continue;
+            };
+            let first = changes.wait_for(session.as_ref(), waiting_for_input);
+            assert_eq!(first.prompt.commands_finished, 0, "{program}");
+            session.write(b"false\r").unwrap();
+            let failed = changes.wait_for(session.as_ref(), |screen| {
+                screen.prompt.commands_finished >= 1 && waiting_for_input(screen)
+            });
+            assert_eq!(failed.prompt.last_exit_code, Some(1), "{program}");
+            assert!(failed.prompt.prompts_shown >= 2, "{program}");
+            session.write(b"echo cherry\r").unwrap();
+            let succeeded = changes.wait_for(session.as_ref(), |screen| {
+                screen.prompt.commands_finished >= 2 && waiting_for_input(screen)
+            });
+            assert_eq!(succeeded.prompt.last_exit_code, Some(0), "{program}");
+            // An empty line runs no command.
+            session.write(b"\r").unwrap();
+            let empty = changes.wait_for(session.as_ref(), |screen| {
+                screen.prompt.prompts_shown > succeeded.prompt.prompts_shown
+                    && waiting_for_input(screen)
+            });
+            assert_eq!(empty.prompt.commands_finished, 2, "{program}");
+            session.terminate();
+            shells_run += 1;
+        }
+        // Every supported Unix CI runner has bash.
+        assert!(shells_run >= 1);
     }
 }

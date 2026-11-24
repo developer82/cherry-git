@@ -7,11 +7,29 @@ use slint::{ModelRc, VecModel};
 use crate::presenters::is_selected_agent_missing;
 use crate::ui::{
     AgentChoice as SlintAgentChoice, LanguageChoice as SlintLanguageChoice, MainWindow,
-    StartupChoice as SlintStartupChoice, ThemeChoice as SlintThemeChoice,
+    RepoAccessChoice as SlintRepoAccessChoice, StartupChoice as SlintStartupChoice,
+    ThemeChoice as SlintThemeChoice,
 };
 use crate::view_models::{
-    AgentChoice, LanguageChoice, SettingsViewModel, StartupChoice, ThemeChoice,
+    AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel, StartupChoice, ThemeChoice,
 };
+
+fn repo_access_to_slint(choice: RepoAccessChoice) -> SlintRepoAccessChoice {
+    match choice {
+        RepoAccessChoice::Ask => SlintRepoAccessChoice::Ask,
+        RepoAccessChoice::AlwaysRead => SlintRepoAccessChoice::AlwaysRead,
+        RepoAccessChoice::Never => SlintRepoAccessChoice::Never,
+    }
+}
+
+/// Converts a file access choice picked in the UI into the view-model type.
+pub(crate) fn repo_access_from_slint(choice: SlintRepoAccessChoice) -> RepoAccessChoice {
+    match choice {
+        SlintRepoAccessChoice::Ask => RepoAccessChoice::Ask,
+        SlintRepoAccessChoice::AlwaysRead => RepoAccessChoice::AlwaysRead,
+        SlintRepoAccessChoice::Never => RepoAccessChoice::Never,
+    }
+}
 
 fn agent_choice_to_slint(choice: AgentChoice) -> SlintAgentChoice {
     match choice {
@@ -116,6 +134,10 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_agents_installed(ModelRc::from(Rc::new(VecModel::from(
         view_model.agents.installed.to_vec(),
     ))));
+    window.set_assist_enabled(view_model.assist.enabled);
+    window.set_assist_trigger(view_model.assist.trigger.to_string().into());
+    window.set_assist_repo_access(repo_access_to_slint(view_model.assist.repo_access));
+    window.set_assist_redact(view_model.assist.redact_secrets);
 }
 
 #[cfg(test)]
@@ -182,6 +204,17 @@ mod tests {
                 language_choice_from_slint(language_choice_to_slint(choice)),
                 choice
             );
+        }
+    }
+
+    #[test]
+    fn repo_access_round_trips_through_slint() {
+        for choice in [
+            RepoAccessChoice::Ask,
+            RepoAccessChoice::AlwaysRead,
+            RepoAccessChoice::Never,
+        ] {
+            assert_eq!(repo_access_from_slint(repo_access_to_slint(choice)), choice);
         }
     }
 }

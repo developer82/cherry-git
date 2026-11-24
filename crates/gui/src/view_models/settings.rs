@@ -93,6 +93,39 @@ impl Default for AgentAvailability {
     }
 }
 
+/// Repository file access choice for terminal AI assist.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum RepoAccessChoice {
+    /// Ask the first time the agent needs to read files.
+    #[default]
+    Ask,
+    AlwaysRead,
+    Never,
+}
+
+/// Terminal AI section of the settings dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct TerminalAssistChoices {
+    /// Assist is on.
+    pub enabled: bool,
+    /// The trigger character.
+    pub trigger: char,
+    pub repo_access: RepoAccessChoice,
+    /// Secrets are masked in terminal output sent to the agent.
+    pub redact_secrets: bool,
+}
+
+impl Default for TerminalAssistChoices {
+    fn default() -> Self {
+        Self {
+            enabled: true,
+            trigger: '#',
+            repo_access: RepoAccessChoice::Ask,
+            redact_secrets: true,
+        }
+    }
+}
+
 /// What the settings dialog should display. Presentation state only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SettingsViewModel {
@@ -110,4 +143,6 @@ pub struct SettingsViewModel {
     pub agent: AgentChoice,
     /// Which AI agents are installed.
     pub agents: AgentAvailability,
+    /// Terminal AI section.
+    pub assist: TerminalAssistChoices,
 }

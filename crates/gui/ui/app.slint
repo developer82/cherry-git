@@ -4,7 +4,7 @@ import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
 import {
-    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, AgentChoice, CacheKind, SizeUnit, CacheUsageData,
+    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, AgentChoice, RepoAccessChoice, CacheKind, SizeUnit, CacheUsageData,
 } from "dialogs/settings_dialog.slint";
 import { SwitchBranchDialog } from "dialogs/switch_branch_dialog.slint";
 import { CreateBranchDialog } from "dialogs/create_branch_dialog.slint";
@@ -33,8 +33,8 @@ import {
 } from "models.slint";
 
 export {
-    AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, SizeUnit, StartupChoice,
-    TerminalBridge, Theme, ThemeChoice, ToolbarAction,
+    AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
+    SizeUnit, StartupChoice, TerminalBridge, Theme, ThemeChoice, ToolbarAction,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -163,6 +163,11 @@ export component MainWindow inherits Window {
     in property <[bool]> agents-installed;
     in property <bool> agents-loading: true;
     in property <bool> agent-missing;
+    // Settings dialog Terminal AI section.
+    in-out property <bool> assist-enabled: true;
+    in property <string> assist-trigger: "#";
+    in property <RepoAccessChoice> assist-repo-access: RepoAccessChoice.ask;
+    in-out property <bool> assist-redact: true;
     // Settings dialog Storage section.
     in property <[CacheUsageData]> cache-usage;
     in property <bool> storage-loading;
@@ -234,6 +239,10 @@ export component MainWindow inherits Window {
     callback startup-choice-selected(choice: StartupChoice);
     callback author-photos-toggled(enabled: bool);
     callback agent-choice-selected(choice: AgentChoice);
+    callback assist-enabled-toggled(enabled: bool);
+    callback assist-trigger-selected(trigger: string);
+    callback assist-repo-access-selected(choice: RepoAccessChoice);
+    callback assist-redact-toggled(enabled: bool);
     callback clear-cache-requested(kind: CacheKind);
     callback clear-all-caches-requested();
 
@@ -395,6 +404,14 @@ export component MainWindow inherits Window {
             agents-loading: root.agents-loading;
             agent-missing: root.agent-missing;
             agent-selected(choice) => { root.agent-choice-selected(choice); }
+            assist-enabled <=> root.assist-enabled;
+            assist-enabled-toggled(enabled) => { root.assist-enabled-toggled(enabled); }
+            assist-trigger: root.assist-trigger;
+            assist-trigger-selected(trigger) => { root.assist-trigger-selected(trigger); }
+            assist-repo-access: root.assist-repo-access;
+            assist-repo-access-selected(choice) => { root.assist-repo-access-selected(choice); }
+            assist-redact <=> root.assist-redact;
+            assist-redact-toggled(enabled) => { root.assist-redact-toggled(enabled); }
             cache-usage: root.cache-usage;
             storage-loading: root.storage-loading;
             storage-failed: root.storage-failed;

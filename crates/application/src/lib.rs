@@ -13,6 +13,9 @@ pub mod state;
 #[cfg(test)]
 mod test_support;
 
+pub use commands::ask_terminal_assist::{
+    ASSIST_TIMEOUT, AskTerminalAssist, AssistOutcome, AssistRequest, MAX_OUTPUT_LINES,
+};
 pub use commands::branch_operations::{CreateBranch, Merge, Rebase};
 pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
@@ -42,6 +45,9 @@ pub use ports::repository_operations::{IntegrationResult, RepositoryOperations};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
 pub use ports::terminal::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
+};
+pub use ports::terminal_assistant::{
+    AgentError, AgentQuestion, AgentSandbox, TerminalAssistant, ToolAccess,
 };
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;

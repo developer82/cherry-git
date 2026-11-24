@@ -3,6 +3,7 @@
 use crate::value_objects::ai_agent::AiAgent;
 use crate::value_objects::language::Language;
 use crate::value_objects::startup_view::StartupView;
+use crate::value_objects::terminal_assist::TerminalAssistSettings;
 use crate::value_objects::theme_preference::ThemePreference;
 
 /// Per-user preferences that persist between application sessions.
@@ -20,6 +21,8 @@ pub struct UserSettings {
     /// AI agent used for background work on repositories; `None` until the
     /// user picks one (agent work is then off).
     pub ai_agent: Option<AiAgent>,
+    /// Terminal AI assist preferences.
+    pub terminal_assist: TerminalAssistSettings,
 }
 
 impl Default for UserSettings {
@@ -30,6 +33,7 @@ impl Default for UserSettings {
             startup: StartupView::default(),
             author_photos: true,
             ai_agent: None,
+            terminal_assist: TerminalAssistSettings::default(),
         }
     }
 }
@@ -68,6 +72,14 @@ impl UserSettings {
     #[must_use]
     pub fn with_ai_agent(mut self, agent: Option<AiAgent>) -> Self {
         self.ai_agent = agent;
+        self
+    }
+
+    /// Returns a copy of these settings with `assist` as the terminal AI
+    /// assist preferences.
+    #[must_use]
+    pub fn with_terminal_assist(mut self, assist: TerminalAssistSettings) -> Self {
+        self.terminal_assist = assist;
         self
     }
 }
@@ -118,6 +130,25 @@ mod tests {
         assert_eq!(settings.ai_agent, Some(AiAgent::Codex));
         assert_eq!(settings.language, Language::Hindi);
         assert_eq!(settings.with_ai_agent(None).ai_agent, None);
+    }
+
+    #[test]
+    fn with_terminal_assist_replaces_only_the_assist_settings() {
+        use crate::value_objects::terminal_assist::RepoAccess;
+        let assist = TerminalAssistSettings {
+            enabled: false,
+            repo_access: RepoAccess::Never,
+            ..TerminalAssistSettings::default()
+        };
+        let settings = UserSettings::default()
+            .with_ai_agent(Some(AiAgent::Claude))
+            .with_terminal_assist(assist);
+        assert_eq!(settings.terminal_assist, assist);
+        assert_eq!(settings.ai_agent, Some(AiAgent::Claude));
+        assert_eq!(
+            UserSettings::default().terminal_assist,
+            TerminalAssistSettings::default()
+        );
     }
 
     #[test]

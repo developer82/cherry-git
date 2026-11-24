@@ -7,6 +7,12 @@
 //! from other threads through a [`ChangeSignal`], which wakes one future on
 //! the UI thread; it then takes a snapshot and updates the window. No lock
 //! is held while the window is updated.
+//!
+//! Terminal AI assist (see the `assist` child module) asks the agent on the
+//! `terminal-assist` worker; its results come back to the UI thread the
+//! same way, through a future run with the local spawner.
+
+mod assist;
 
 use std::cell::RefCell;
 use std::future::Future;
@@ -17,12 +23,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Waker};
 
 use cherry_git_application::{
-    Clipboard, GitActivityFeed, OpenTerminal, TerminalChangeListener, TerminalError,
-    TerminalLaunch, TerminalSession,
+    AskTerminalAssist, CancellationToken, Clipboard, GitActivityFeed, OpenTerminal,
+    TerminalChangeListener, TerminalError, TerminalLaunch, TerminalSession,
 };
 use cherry_git_domain::{
-    KeyModifiers, TerminalKey, TerminalScreen, TerminalSize, encode_key, encode_paste,
-    repository_display_name,
+    KeyModifiers, PromptState, ShellKind, TerminalKey, TerminalScreen, TerminalSize, encode_key,
+    encode_paste, repository_display_name,
 };
 
 use crate::bindings::{
@@ -32,8 +38,11 @@ use crate::bindings::{
 use crate::presenters::{present_git_output, present_terminal_screen};
 use crate::repository_controller::LocalSpawner;
 use crate::repository_worker::RepositoryWorker;
+use crate::terminal_assist::AssistFlow;
 use crate::ui::MainWindow;
-use crate::view_models::{TerminalScreenViewModel, TerminalStatusView, TerminalTabView};
+use crate::view_models::{
+    AssistCardView, AssistHintView, TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
+};
 
 /// Most arrow-key presses one wheel movement sends to a full-screen program.
 const MAX_WHEEL_ARROWS: u32 = 10;
@@ -47,6 +56,8 @@ pub struct TerminalServices {
     pub clipboard: Arc<dyn Clipboard>,
     /// Git commands the application ran.
     pub git_activity: Arc<GitActivityFeed>,
+    /// Asks the AI agent about terminal requests (run on a worker).
+    pub ask_assist: AskTerminalAssist,
 }
 
 /// Terminal modes that affect input, from the latest snapshot.
@@ -82,6 +93,19 @@ struct State {
     modes: Modes,
     tab: TerminalTabView,
     git_version: Option<u64>,
+    /// Shell integration state from the latest snapshot.
+    prompt: PromptState,
+    /// `prompts_shown` when Enter last went to the shell: until a newer
+    /// prompt appears, a command may be running and reading input.
+    awaiting_prompt: Option<u64>,
+    /// Terminal AI assist.
+    assist: AssistFlow,
+    assist_config: assist::AssistConfig,
+    /// Cancels the agent request in flight.
+    assist_cancel: Option<CancellationToken>,
+    /// What the assist card and hint currently show.
+    assist_card: AssistCardView,
+    assist_hint: AssistHintView,
 }
 
 /// UI-thread handle for the bottom panel; see the module documentation.
@@ -90,8 +114,13 @@ pub(crate) struct TerminalController {
     services: TerminalServices,
     worker: Rc<RepositoryWorker>,
     spawn: LocalSpawner,
+    /// Runs agent requests (which may take a minute) apart from other work.
+    assist_worker: Rc<RepositoryWorker>,
     signal: ChangeSignal,
     shell_name: String,
+    shell_kind: ShellKind,
+    /// Describes the open repository for the agent.
+    describe_repository: RefCell<Option<assist::RepositoryDescriber>>,
     state: RefCell<State>,
 }
 
@@ -101,16 +130,21 @@ impl TerminalController {
         window: slint::Weak<MainWindow>,
         services: TerminalServices,
         worker: Rc<RepositoryWorker>,
+        assist_worker: Rc<RepositoryWorker>,
         spawn: LocalSpawner,
     ) -> Rc<Self> {
         let shell_name = services.open_terminal.shell_name();
+        let shell_kind = services.open_terminal.shell_kind();
         let controller = Rc::new(Self {
             window,
             services,
             worker,
             spawn,
+            assist_worker,
             signal: ChangeSignal::default(),
             shell_name,
+            shell_kind,
+            describe_repository: RefCell::new(None),
             state: RefCell::default(),
         });
         controller
@@ -173,6 +207,7 @@ impl TerminalController {
         if let Some(mut session) = old_session {
             session.terminate();
         }
+        self.reset_assist();
         self.show_screen(TerminalScreenViewModel::default());
         self.show_status();
         self.show_header();
@@ -262,6 +297,7 @@ impl TerminalController {
         if let Some(mut session) = old_session {
             session.terminate();
         }
+        self.reset_assist();
         self.start_session();
     }
 
@@ -281,6 +317,7 @@ impl TerminalController {
         }
         self.show_screen(view);
         self.show_status();
+        self.assist_screen_changed(&screen);
     }
 
     /// Shows the Git output if it changed.
@@ -319,6 +356,9 @@ impl TerminalController {
             }
             TerminalStatusView::Idle | TerminalStatusView::Starting => return,
         }
+        if !self.assist_key(&key, control || alt) {
+            return;
+        }
         if shift {
             let page = i32::from(self.state.borrow().size.rows().saturating_sub(1)).max(1);
             match key {
@@ -337,6 +377,10 @@ impl TerminalController {
         let application_cursor = self.state.borrow().modes.application_cursor;
         let bytes = encode_key(&key, modifiers, application_cursor);
         self.send(&bytes);
+        if key == TerminalKey::Enter {
+            let mut state = self.state.borrow_mut();
+            state.awaiting_prompt = Some(state.prompt.prompts_shown);
+        }
     }
 
     /// Sends `bytes` to the shell, returning the view to the live screen.
@@ -445,6 +489,9 @@ impl TerminalController {
 
     /// Ends the session (at shutdown).
     pub(crate) fn finish(&self) {
+        if let Some(cancel) = self.state.borrow_mut().assist_cancel.take() {
+            cancel.cancel();
+        }
         let session = self.state.borrow_mut().session.take();
         if let Some(mut session) = session {
             session.terminate();
@@ -603,8 +650,10 @@ mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use cherry_git_application::{
-        ClipboardError, GitActivityObserver, GitCommandRecord, TerminalLauncher,
+        AgentError, AgentQuestion, AgentSandbox, ClipboardError, GitActivityObserver,
+        GitCommandRecord, TerminalAssistant, TerminalLauncher, ToolAccess,
     };
+    use cherry_git_domain::AiAgent;
     use cherry_git_domain::{CellStyle, CursorPosition, StyledRun, TerminalRow};
     use slint::{ComponentHandle, Model};
 
@@ -708,6 +757,31 @@ mod tests {
         }
     }
 
+    /// Answers terminal assist questions with a fixed reply; records them.
+    #[derive(Default)]
+    struct FakeAssistant {
+        reply: Mutex<String>,
+        questions: Mutex<Vec<(String, ToolAccess)>>,
+    }
+
+    impl TerminalAssistant for FakeAssistant {
+        fn sandbox(&self, _agent: AiAgent) -> AgentSandbox {
+            AgentSandbox::ReadOnly
+        }
+
+        fn ask(
+            &self,
+            question: &AgentQuestion<'_>,
+            _cancel: &CancellationToken,
+        ) -> Result<String, AgentError> {
+            self.questions
+                .lock()
+                .unwrap()
+                .push((question.prompt.to_owned(), question.access));
+            Ok(self.reply.lock().unwrap().clone())
+        }
+    }
+
     type LocalFuture = Pin<Box<dyn Future<Output = ()>>>;
 
     /// Polls futures when spawned and again on `pump`, keeping pending ones.
@@ -739,6 +813,7 @@ mod tests {
         launcher: Arc<FakeLauncher>,
         feed: Arc<GitActivityFeed>,
         spawner: PollingSpawner,
+        assistant: Arc<FakeAssistant>,
         controller: Rc<TerminalController>,
         repository: tempfile::TempDir,
     }
@@ -749,13 +824,16 @@ mod tests {
         let launcher = Arc::new(FakeLauncher::default());
         let feed = Arc::new(GitActivityFeed::default());
         let spawner = PollingSpawner::default();
+        let assistant = Arc::new(FakeAssistant::default());
         let controller = TerminalController::new(
             window.as_weak(),
             TerminalServices {
                 open_terminal: OpenTerminal::new(launcher.clone()),
                 clipboard: Arc::new(FakeClipboard(clipboard)),
                 git_activity: Arc::clone(&feed),
+                ask_assist: AskTerminalAssist::new(Arc::clone(&assistant) as _),
             },
+            Rc::new(RepositoryWorker::inline()),
             Rc::new(RepositoryWorker::inline()),
             spawner.spawner(),
         );
@@ -764,6 +842,7 @@ mod tests {
             launcher,
             feed,
             spawner,
+            assistant,
             controller,
             repository: tempfile::tempdir().unwrap(),
         }
@@ -1233,5 +1312,291 @@ mod tests {
                 .poll(&mut context)
                 .is_ready()
         );
+    }
+
+    /// A screen at a shell prompt (`$ ` then `typed`), as integration
+    /// reports it, after `prompts` prompts.
+    fn prompt_screen(typed: &str, prompts: u64) -> TerminalScreen {
+        let line = format!("$ {typed}");
+        let width = u16::try_from(line.len()).unwrap();
+        TerminalScreen {
+            rows: vec![TerminalRow {
+                runs: vec![StyledRun {
+                    column: 0,
+                    width,
+                    text: line,
+                    style: CellStyle::default(),
+                }],
+            }],
+            cursor: Some(CursorPosition {
+                row: 0,
+                column: width,
+            }),
+            prompt: PromptState {
+                phase: cherry_git_domain::PromptPhase::Input {
+                    start: Some(CursorPosition { row: 0, column: 2 }),
+                },
+                prompts_shown: prompts,
+                commands_finished: prompts.saturating_sub(1),
+                last_exit_code: Some(0),
+            },
+            ..TerminalScreen::default()
+        }
+    }
+
+    impl Fixture {
+        /// A running session with Claude selected and installed.
+        fn assisted(&self) -> Arc<Mutex<SessionLog>> {
+            self.controller.set_assist_settings(
+                Some(AiAgent::Claude),
+                cherry_git_domain::TerminalAssistSettings::default(),
+            );
+            self.controller
+                .set_installed_agents(&[AiAgent::Claude].into());
+            let session = self.running();
+            self.show(&session, prompt_screen("", 1));
+            session
+        }
+
+        fn show(&self, session: &Arc<Mutex<SessionLog>>, screen: TerminalScreen) {
+            session.lock().unwrap().screen = screen;
+            self.changed();
+        }
+    }
+
+    fn written(session: &Arc<Mutex<SessionLog>>) -> Vec<u8> {
+        std::mem::take(&mut session.lock().unwrap().writes).concat()
+    }
+
+    #[test]
+    fn the_hint_shows_at_an_empty_prompt_only_when_assist_is_available() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.show(&session, prompt_screen("", 1));
+        assert!(
+            !fixture.bridge().get_assist_hint_visible(),
+            "no agent chosen"
+        );
+
+        fixture.controller.set_assist_settings(
+            Some(AiAgent::Claude),
+            cherry_git_domain::TerminalAssistSettings::default(),
+        );
+        assert!(
+            !fixture.bridge().get_assist_hint_visible(),
+            "not detected yet"
+        );
+        fixture
+            .controller
+            .set_installed_agents(&[AiAgent::Claude].into());
+        assert!(fixture.bridge().get_assist_hint_visible());
+        assert_eq!(fixture.bridge().get_assist_hint_column(), 2);
+        assert_eq!(fixture.bridge().get_assist_trigger(), "#");
+
+        fixture.show(&session, prompt_screen("git", 1));
+        assert!(!fixture.bridge().get_assist_hint_visible(), "text typed");
+
+        fixture.show(&session, prompt_screen("", 1));
+        fixture.controller.set_assist_settings(
+            Some(AiAgent::Claude),
+            cherry_git_domain::TerminalAssistSettings {
+                enabled: false,
+                ..cherry_git_domain::TerminalAssistSettings::default()
+            },
+        );
+        assert!(!fixture.bridge().get_assist_hint_visible(), "turned off");
+    }
+
+    #[test]
+    fn a_trigger_line_asks_the_agent_and_its_command_runs_after_approval() {
+        let fixture = fixture();
+        *fixture.assistant.reply.lock().unwrap() =
+            "COMMAND: git branch -a\nEXPLAIN: List all branches".into();
+        let session = fixture.assisted();
+        fixture.show(&session, prompt_screen("# list branches", 1));
+        fixture.key("\n");
+
+        // Enter was swallowed and the line erased: End, then one Backspace
+        // per character.
+        let mut erase = encode_key(&TerminalKey::End, KeyModifiers::default(), false);
+        for _ in "# list branches".chars() {
+            erase.extend(encode_key(
+                &TerminalKey::Backspace,
+                KeyModifiers::default(),
+                false,
+            ));
+        }
+        assert_eq!(written(&session), erase);
+        let (prompt, access) = fixture.assistant.questions.lock().unwrap()[0].clone();
+        assert!(prompt.ends_with("Request: list branches\n"));
+        assert!(prompt.contains("Shell: zsh"));
+        assert_eq!(access, ToolAccess::None);
+
+        let card = fixture.bridge().get_assist();
+        assert_eq!(card.kind, crate::ui::AssistCardKind::Step);
+        assert_eq!(card.agent_name, "Claude");
+        assert_eq!(card.steps.row_data(0).unwrap().command, "git branch -a");
+        assert!(!fixture.bridge().get_assist_hint_visible());
+
+        // Enter runs it.
+        fixture.key("\n");
+        assert_eq!(written(&session), b"git branch -a\r");
+        assert_eq!(
+            fixture.bridge().get_assist().kind,
+            crate::ui::AssistCardKind::StepRunning
+        );
+        // Its prompt comes back: the card closes.
+        fixture.show(&session, prompt_screen("", 2));
+        assert_eq!(
+            fixture.bridge().get_assist().kind,
+            crate::ui::AssistCardKind::Hidden
+        );
+        assert!(fixture.bridge().get_assist_hint_visible());
+    }
+
+    #[test]
+    fn trigger_lines_reach_the_shell_when_assist_is_unavailable() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.show(&session, prompt_screen("# note", 1));
+        fixture.key("\n");
+        assert_eq!(written(&session), b"\r", "no agent: a shell comment");
+    }
+
+    #[test]
+    fn ordinary_lines_reach_the_shell() {
+        let fixture = fixture();
+        let session = fixture.assisted();
+        fixture.show(&session, prompt_screen("git status", 1));
+        fixture.key("\n");
+        assert_eq!(written(&session), b"\r");
+        assert!(fixture.assistant.questions.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn lines_typed_while_a_command_runs_are_not_intercepted() {
+        let fixture = fixture();
+        let session = fixture.assisted();
+        fixture.key("\n");
+        written(&session);
+        // Same prompt count: the command started by Enter is still running.
+        fixture.show(&session, prompt_screen("# not for the agent", 1));
+        assert!(!fixture.bridge().get_assist_hint_visible());
+        fixture.key("\n");
+        assert_eq!(written(&session), b"\r");
+        assert!(fixture.assistant.questions.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn an_empty_request_only_clears_the_line() {
+        let fixture = fixture();
+        let session = fixture.assisted();
+        fixture.show(&session, prompt_screen("#", 1));
+        fixture.key("\n");
+        assert!(!written(&session).contains(&b'\r'));
+        assert!(fixture.assistant.questions.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn card_buttons_insert_copy_and_dismiss() {
+        let fixture = fixture();
+        *fixture.assistant.reply.lock().unwrap() = "COMMAND: git log -1".into();
+        let session = fixture.assisted();
+        fixture.show(&session, prompt_screen("# last commit", 1));
+        fixture.key("\n");
+        written(&session);
+
+        fixture.controller.assist_copy();
+        fixture.controller.assist_insert();
+        assert_eq!(written(&session), b"git log -1");
+        assert_eq!(
+            fixture.bridge().get_assist().kind,
+            crate::ui::AssistCardKind::Hidden
+        );
+
+        *fixture.assistant.reply.lock().unwrap() = "INFO: HEAD is your current commit.".into();
+        fixture.show(&session, prompt_screen("# what is HEAD", 2));
+        fixture.key("\n");
+        let card = fixture.bridge().get_assist();
+        assert_eq!(card.kind, crate::ui::AssistCardKind::Info);
+        assert_eq!(card.message, "HEAD is your current commit.");
+        // The previous exchange goes with the next request.
+        assert!(
+            fixture.assistant.questions.lock().unwrap()[1]
+                .0
+                .contains("Previous request: last commit")
+        );
+        fixture.controller.assist_dismiss();
+        assert_eq!(
+            fixture.bridge().get_assist().kind,
+            crate::ui::AssistCardKind::Hidden
+        );
+    }
+
+    #[test]
+    fn access_requests_rerun_with_read_access_when_allowed() {
+        let fixture = fixture();
+        *fixture.assistant.reply.lock().unwrap() = "NEEDS_ACCESS: read the Makefile".into();
+        let session = fixture.assisted();
+        fixture.show(&session, prompt_screen("# how do I build", 1));
+        fixture.key("\n");
+        let card = fixture.bridge().get_assist();
+        assert_eq!(card.kind, crate::ui::AssistCardKind::NeedsAccess);
+        assert_eq!(card.message, "read the Makefile");
+
+        *fixture.assistant.reply.lock().unwrap() = "COMMAND: make".into();
+        fixture.controller.assist_allow(true);
+        let questions = fixture.assistant.questions.lock().unwrap().clone();
+        assert_eq!(questions[1].1, ToolAccess::ReadOnly);
+        assert_eq!(
+            fixture.bridge().get_assist().kind,
+            crate::ui::AssistCardKind::Step
+        );
+        // A destructive suggestion asks twice; Run anyway runs it.
+        *fixture.assistant.reply.lock().unwrap() = "COMMAND: git clean -fdx".into();
+        fixture.key("\u{1b}");
+        fixture.show(&session, prompt_screen("# clean everything", 2));
+        fixture.key("\n");
+        assert!(
+            fixture
+                .bridge()
+                .get_assist()
+                .steps
+                .row_data(0)
+                .unwrap()
+                .risk
+                == crate::ui::StepRisk::DeletesFiles
+        );
+        written(&session);
+        fixture.key("\n");
+        assert!(fixture.bridge().get_assist().confirm_destructive);
+        assert_eq!(written(&session), b"");
+        fixture.controller.assist_run_anyway();
+        assert_eq!(written(&session), b"git clean -fdx\r");
+        // Session access carried over: no new question about access.
+        assert_eq!(
+            fixture.assistant.questions.lock().unwrap()[2].1,
+            ToolAccess::ReadOnly
+        );
+    }
+
+    #[test]
+    fn a_new_repository_forgets_the_assist_session() {
+        let fixture = fixture();
+        *fixture.assistant.reply.lock().unwrap() = "INFO: ok".into();
+        let session = fixture.assisted();
+        fixture.show(&session, prompt_screen("# hi", 1));
+        fixture.key("\n");
+        assert_eq!(
+            fixture.bridge().get_assist().kind,
+            crate::ui::AssistCardKind::Info
+        );
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        assert_eq!(
+            fixture.bridge().get_assist().kind,
+            crate::ui::AssistCardKind::Hidden
+        );
+        assert!(!fixture.bridge().get_assist_hint_visible());
     }
 }

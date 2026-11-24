@@ -28,14 +28,15 @@ pub(crate) use operations::{
     merge_mode_from_slint,
 };
 pub(crate) use settings::{
-    agent_choice_from_slint, apply_settings, language_choice_from_slint, startup_choice_from_slint,
-    theme_choice_from_slint,
+    agent_choice_from_slint, apply_settings, language_choice_from_slint, repo_access_from_slint,
+    startup_choice_from_slint, theme_choice_from_slint,
 };
 pub(crate) use status_bar::apply_status_bar;
 pub(crate) use storage::{apply_storage, cache_kind_from_slint};
 pub(crate) use terminal::{
-    apply_git_output, apply_terminal_autofocus, apply_terminal_header, apply_terminal_screen,
-    apply_terminal_status, apply_terminal_tab, terminal_tab_from_slint,
+    apply_assist_card, apply_assist_hint, apply_git_output, apply_terminal_autofocus,
+    apply_terminal_header, apply_terminal_screen, apply_terminal_status, apply_terminal_tab,
+    terminal_tab_from_slint,
 };
 pub(crate) use title_bar::{apply_title_bar, layout_from_slint, perform_window_action};
 pub(crate) use toast::{toast_action_from_slint, toast_data};

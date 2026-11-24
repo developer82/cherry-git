@@ -1,5 +1,6 @@
 //! State-changing commands.
 
+pub mod ask_terminal_assist;
 pub mod branch_operations;
 pub mod clear_cache;
 pub mod conflicts;

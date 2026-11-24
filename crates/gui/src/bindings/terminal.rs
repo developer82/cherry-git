@@ -7,11 +7,13 @@ use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
 
 use super::main_area::{model, slint_int};
 use crate::ui::{
-    MainWindow, TerminalBridge, TerminalColorData, TerminalColorKind as SlintColorKind,
-    TerminalLineData, TerminalLineKind as SlintLineKind, TerminalRowData, TerminalRunData,
-    TerminalStatus as SlintStatus, TerminalTab as SlintTab,
+    AssistCardData, AssistCardKind as SlintCardKind, AssistError as SlintAssistError,
+    AssistStepData, MainWindow, StepRisk as SlintStepRisk, TerminalBridge, TerminalColorData,
+    TerminalColorKind as SlintColorKind, TerminalLineData, TerminalLineKind as SlintLineKind,
+    TerminalRowData, TerminalRunData, TerminalStatus as SlintStatus, TerminalTab as SlintTab,
 };
 use crate::view_models::{
+    AssistCardKind, AssistCardView, AssistErrorView, AssistHintView, AssistStepView, StepRiskView,
     TerminalColorView, TerminalLine, TerminalLineKind, TerminalRowView, TerminalRunView,
     TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
 };
@@ -94,6 +96,68 @@ pub(crate) fn apply_git_output(window: &MainWindow, lines: &[TerminalLine]) {
     window
         .global::<TerminalBridge>()
         .set_git_lines(model(lines, line_data));
+}
+
+/// Shows the terminal AI assist card. Must be called on the Slint event
+/// loop thread.
+pub(crate) fn apply_assist_card(window: &MainWindow, card: &AssistCardView) {
+    window
+        .global::<TerminalBridge>()
+        .set_assist(AssistCardData {
+            kind: match card.kind {
+                AssistCardKind::Hidden => SlintCardKind::Hidden,
+                AssistCardKind::Thinking => SlintCardKind::Thinking,
+                AssistCardKind::NeedsAccess => SlintCardKind::NeedsAccess,
+                AssistCardKind::Step => SlintCardKind::Step,
+                AssistCardKind::StepRunning => SlintCardKind::StepRunning,
+                AssistCardKind::StepFailed => SlintCardKind::StepFailed,
+                AssistCardKind::Info => SlintCardKind::Info,
+                AssistCardKind::Error => SlintCardKind::Error,
+            },
+            agent_name: card.agent_name.as_str().into(),
+            request: card.request.as_str().into(),
+            message: card.message.as_str().into(),
+            error: match card.error {
+                AssistErrorView::None => SlintAssistError::None,
+                AssistErrorView::NotInstalled => SlintAssistError::NotInstalled,
+                AssistErrorView::TimedOut => SlintAssistError::TimedOut,
+                AssistErrorView::Failed => SlintAssistError::Failed,
+                AssistErrorView::NoAnswer => SlintAssistError::NoAnswer,
+                AssistErrorView::AccessDisabled => SlintAssistError::AccessDisabled,
+                AssistErrorView::AccessUnsupported => SlintAssistError::AccessUnsupported,
+            },
+            steps: model(&card.steps, step_data),
+            current_step: slint_int(card.current_step),
+            confirm_destructive: card.confirm_destructive,
+            exit_code: card.exit_code,
+        });
+}
+
+/// Shows or hides the prompt hint. Must be called on the Slint event loop
+/// thread.
+pub(crate) fn apply_assist_hint(window: &MainWindow, hint: &AssistHintView) {
+    let bridge = window.global::<TerminalBridge>();
+    if hint.visible {
+        bridge.set_assist_hint_row(i32::from(hint.row));
+        bridge.set_assist_hint_column(i32::from(hint.column));
+        bridge.set_assist_trigger(hint.trigger.as_str().into());
+    }
+    bridge.set_assist_hint_visible(hint.visible);
+}
+
+fn step_data(step: &AssistStepView) -> AssistStepData {
+    AssistStepData {
+        command: step.command.as_str().into(),
+        explanation: step.explanation.as_str().into(),
+        risk: match step.risk {
+            StepRiskView::None => SlintStepRisk::None,
+            StepRiskView::DeletesFiles => SlintStepRisk::DeletesFiles,
+            StepRiskView::DiscardsChanges => SlintStepRisk::DiscardsChanges,
+            StepRiskView::ForcePush => SlintStepRisk::ForcePush,
+            StepRiskView::DeletesReferences => SlintStepRisk::DeletesReferences,
+            StepRiskView::System => SlintStepRisk::System,
+        },
+    }
 }
 
 /// The panel tab for a Slint tab value.

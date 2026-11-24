@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-22 19:42+0000\n"
+"POT-Creation-Date: 2026-11-24 05:56+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:265
+#: ui/app.slint:274
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -567,25 +567,175 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "领先 {}，落后 {}"
 
-#: ui/components/terminal_view.slint:22
+#: ui/components/terminal_assist_card.slint:38
+msgctxt "TerminalAssistCard"
+msgid "Asking {0}… {1}s"
+msgstr "正在询问 {0}… {1} 秒"
+
+#: ui/components/terminal_assist_card.slint:40
+msgctxt "TerminalAssistCard"
+msgid "{0} wants to read files in this repository"
+msgstr "{0} 想要读取此仓库中的文件"
+
+#: ui/components/terminal_assist_card.slint:42
+msgctxt "TerminalAssistCard"
+msgid "Running step {0} of {1}…"
+msgstr "正在运行第 {0} 步，共 {1} 步…"
+
+#: ui/components/terminal_assist_card.slint:44
+msgctxt "TerminalAssistCard"
+msgid "Step {0} failed with exit code {1}. Later steps were not run."
+msgstr "第 {0} 步失败，退出代码为 {1}。后续步骤未运行。"
+
+#: ui/components/terminal_assist_card.slint:46
+msgctxt "TerminalAssistCard"
+msgid "Step {0} of {1}"
+msgstr "第 {0} 步，共 {1} 步"
+
+#: ui/components/terminal_assist_card.slint:51
+msgctxt "TerminalAssistCard"
+msgid "The AI agent is not installed."
+msgstr "未安装 AI 智能体。"
+
+#: ui/components/terminal_assist_card.slint:52
+msgctxt "TerminalAssistCard"
+msgid "The AI agent did not answer in time."
+msgstr "AI 智能体未能及时回答。"
+
+#: ui/components/terminal_assist_card.slint:53
+msgctxt "TerminalAssistCard"
+msgid "The AI agent failed."
+msgstr "AI 智能体运行失败。"
+
+#: ui/components/terminal_assist_card.slint:54
+msgctxt "TerminalAssistCard"
+msgid "The AI agent gave no answer."
+msgstr "AI 智能体没有给出回答。"
+
+#: ui/components/terminal_assist_card.slint:56
+msgctxt "TerminalAssistCard"
+msgid "The agent needs to read files, but file access is turned off in Settings."
+msgstr "智能体需要读取文件，但文件访问已在设置中关闭。"
+
+#: ui/components/terminal_assist_card.slint:58
+msgctxt "TerminalAssistCard"
+msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
+msgstr "智能体需要读取文件，但无法将其限制为只读，因此不提供访问。"
+
+#: ui/components/terminal_assist_card.slint:62
+msgctxt "TerminalAssistCard"
+msgid "Destructive: deletes files"
+msgstr "破坏性操作：会删除文件"
+
+#: ui/components/terminal_assist_card.slint:63
+msgctxt "TerminalAssistCard"
+msgid "Destructive: discards uncommitted changes"
+msgstr "破坏性操作：会丢弃未提交的更改"
+
+#: ui/components/terminal_assist_card.slint:64
+msgctxt "TerminalAssistCard"
+msgid "Destructive: rewrites history on the remote"
+msgstr "破坏性操作：会改写远程仓库的历史"
+
+#: ui/components/terminal_assist_card.slint:65
+msgctxt "TerminalAssistCard"
+msgid "Destructive: deletes branches, tags, or stashes"
+msgstr "破坏性操作：会删除分支、标签或储藏"
+
+#: ui/components/terminal_assist_card.slint:66
+msgctxt "TerminalAssistCard"
+msgid "Destructive: changes disks or the system"
+msgstr "破坏性操作：会更改磁盘或系统"
+
+#: ui/components/terminal_assist_card.slint:157
+msgctxt "TerminalAssistCard"
+msgid "Request: {0}"
+msgstr "请求：{0}"
+
+#: ui/components/terminal_assist_card.slint:178
+msgctxt "TerminalAssistCard"
+msgid "Command: {0}"
+msgstr "命令：{0}"
+
+#: ui/components/terminal_assist_card.slint:207
+msgctxt "TerminalAssistCard"
+msgid "Press Enter again to run it."
+msgstr "再次按 Enter 以运行。"
+
+#: ui/components/terminal_assist_card.slint:232
+msgctxt "TerminalAssistCard"
+msgid "Allow once (Enter)"
+msgstr "允许一次（Enter）"
+
+#: ui/components/terminal_assist_card.slint:237
+msgctxt "TerminalAssistCard"
+msgid "Auto-allow this session"
+msgstr "本次会话自动允许"
+
+#: ui/components/terminal_assist_card.slint:241
+msgctxt "TerminalAssistCard"
+msgid "Run (Enter)"
+msgstr "运行（Enter）"
+
+#: ui/components/terminal_assist_card.slint:246
+msgctxt "TerminalAssistCard"
+msgid "Run anyway (Enter)"
+msgstr "仍然运行（Enter）"
+
+#: ui/components/terminal_assist_card.slint:246
+msgctxt "TerminalAssistCard"
+msgid "Run anyway"
+msgstr "仍然运行"
+
+#: ui/components/terminal_assist_card.slint:251
+msgctxt "TerminalAssistCard"
+msgid "Insert (Tab)"
+msgstr "插入（Tab）"
+
+#: ui/components/terminal_assist_card.slint:255
+msgctxt "TerminalAssistCard"
+msgid "Copy"
+msgstr "复制"
+
+#: ui/components/terminal_assist_card.slint:259
+msgctxt "TerminalAssistCard"
+msgid "Cancel (Esc)"
+msgstr "取消（Esc）"
+
+#: ui/components/terminal_assist_card.slint:260
+msgctxt "TerminalAssistCard"
+msgid "Deny (Esc)"
+msgstr "拒绝（Esc）"
+
+#: ui/components/terminal_assist_card.slint:261
+msgctxt "TerminalAssistCard"
+msgid "Dismiss (Esc)"
+msgstr "关闭（Esc）"
+
+#: ui/components/terminal_view.slint:24
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr "正在启动 shell…"
 
-#: ui/components/terminal_view.slint:24
+#: ui/components/terminal_view.slint:26
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr "进程已退出，代码 {0}。按 Enter 重新启动。"
 
-#: ui/components/terminal_view.slint:26
+#: ui/components/terminal_view.slint:28
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "无法启动 shell：{0}。按 Enter 重试。"
 
-#: ui/components/terminal_view.slint:55
+#: ui/components/terminal_view.slint:57
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "终端屏幕"
+
+#: ui/components/terminal_view.slint:153
+msgctxt "TerminalView"
+msgid "Type {0} to activate your AI agent"
+msgstr "输入 {0} 以启用你的 AI 智能体"
 
 #: ui/components/title_bar.slint:81
 msgctxt "TitleBar"
@@ -1338,227 +1488,302 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/settings_dialog.slint:234
+#: ui/dialogs/settings_dialog.slint:268
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "作者头像"
 
-#: ui/dialogs/settings_dialog.slint:239
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "删除缓存的作者头像"
 
-#: ui/dialogs/settings_dialog.slint:244
+#: ui/dialogs/settings_dialog.slint:278
 msgctxt "SettingsDialog"
 msgid "{} B"
 msgstr "{} B"
 
-#: ui/dialogs/settings_dialog.slint:245
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "{} KB"
 msgstr "{} KB"
 
-#: ui/dialogs/settings_dialog.slint:246
+#: ui/dialogs/settings_dialog.slint:280
 msgctxt "SettingsDialog"
 msgid "{} MB"
 msgstr "{} MB"
 
-#: ui/dialogs/settings_dialog.slint:247
+#: ui/dialogs/settings_dialog.slint:281
 msgctxt "SettingsDialog"
 msgid "{} GB"
 msgstr "{} GB"
 
-#: ui/dialogs/settings_dialog.slint:252
+#: ui/dialogs/settings_dialog.slint:286
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "正在计算…"
 
-#: ui/dialogs/settings_dialog.slint:253
+#: ui/dialogs/settings_dialog.slint:287
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "无法获取大小"
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:353
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "设置对话框"
 
-#: ui/dialogs/settings_dialog.slint:338
+#: ui/dialogs/settings_dialog.slint:372
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "设置"
 
-#: ui/dialogs/settings_dialog.slint:348
+#: ui/dialogs/settings_dialog.slint:382
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "关闭设置"
 
-#: ui/dialogs/settings_dialog.slint:355
+#: ui/dialogs/settings_dialog.slint:389
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "外观"
 
-#: ui/dialogs/settings_dialog.slint:358 ui/dialogs/settings_dialog.slint:362
+#: ui/dialogs/settings_dialog.slint:392 ui/dialogs/settings_dialog.slint:396
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "主题"
 
-#: ui/dialogs/settings_dialog.slint:359
+#: ui/dialogs/settings_dialog.slint:393
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "“跟随系统”使用操作系统的外观。"
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:398
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "跟随系统"
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:398
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "跟随操作系统的浅色或深色外观"
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:399
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "浅色"
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:399
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "始终使用浅色主题"
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:400
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "深色"
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:400
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "始终使用深色主题"
 
-#: ui/dialogs/settings_dialog.slint:376
+#: ui/dialogs/settings_dialog.slint:410
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "启动"
 
-#: ui/dialogs/settings_dialog.slint:379 ui/dialogs/settings_dialog.slint:383
+#: ui/dialogs/settings_dialog.slint:413 ui/dialogs/settings_dialog.slint:417
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "启动时"
 
-#: ui/dialogs/settings_dialog.slint:380
+#: ui/dialogs/settings_dialog.slint:414
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "Cherry Git 打开时显示的内容。"
 
-#: ui/dialogs/settings_dialog.slint:385
+#: ui/dialogs/settings_dialog.slint:419
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "欢迎屏幕"
 
-#: ui/dialogs/settings_dialog.slint:385
+#: ui/dialogs/settings_dialog.slint:419
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "从欢迎屏幕开始"
 
-#: ui/dialogs/settings_dialog.slint:386
+#: ui/dialogs/settings_dialog.slint:420
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "上次使用的仓库"
 
-#: ui/dialogs/settings_dialog.slint:386
+#: ui/dialogs/settings_dialog.slint:420
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "重新打开最近使用的仓库"
 
-#: ui/dialogs/settings_dialog.slint:395
+#: ui/dialogs/settings_dialog.slint:429
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:398 ui/dialogs/settings_dialog.slint:404
+#: ui/dialogs/settings_dialog.slint:432 ui/dialogs/settings_dialog.slint:438
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:399
+#: ui/dialogs/settings_dialog.slint:433
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "应用程序界面的语言。"
 
-#: ui/dialogs/settings_dialog.slint:417
+#: ui/dialogs/settings_dialog.slint:451
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "AI 助手"
 
-#: ui/dialogs/settings_dialog.slint:420 ui/dialogs/settings_dialog.slint:426
+#: ui/dialogs/settings_dialog.slint:454 ui/dialogs/settings_dialog.slint:460
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr "AI 助手"
 
-#: ui/dialogs/settings_dialog.slint:421
+#: ui/dialogs/settings_dialog.slint:455
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr "正在检查已安装的助手…"
 
-#: ui/dialogs/settings_dialog.slint:422
+#: ui/dialogs/settings_dialog.slint:456
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr "所选助手未安装。请安装它或选择其他助手。"
 
-#: ui/dialogs/settings_dialog.slint:423
+#: ui/dialogs/settings_dialog.slint:457
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr "Cherry Git 在后台处理仓库时使用的助手。只能选择已安装的助手。"
 
-#: ui/dialogs/settings_dialog.slint:427
+#: ui/dialogs/settings_dialog.slint:461
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr "未安装"
 
-#: ui/dialogs/settings_dialog.slint:430
+#: ui/dialogs/settings_dialog.slint:464
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr "无"
 
-#: ui/dialogs/settings_dialog.slint:452
+#: ui/dialogs/settings_dialog.slint:486
+msgctxt "SettingsDialog"
+msgid "TERMINAL AI"
+msgstr "终端 AI"
+
+#: ui/dialogs/settings_dialog.slint:489 ui/dialogs/settings_dialog.slint:493
+msgctxt "SettingsDialog"
+msgid "Ask the agent from the terminal"
+msgstr "在终端中询问智能体"
+
+#: ui/dialogs/settings_dialog.slint:490
+msgctxt "SettingsDialog"
+msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
+msgstr "在空的终端提示符处输入 {0} 和请求，即可获得适用于你的 shell 的命令。命令只有在你批准后才会运行。"
+
+#: ui/dialogs/settings_dialog.slint:500 ui/dialogs/settings_dialog.slint:504
+msgctxt "SettingsDialog"
+msgid "Trigger character"
+msgstr "触发字符"
+
+#: ui/dialogs/settings_dialog.slint:501
+msgctxt "SettingsDialog"
+msgid "Typed first at the prompt, it turns the line into a request for the agent."
+msgstr "在提示符处首先输入它，即可将该行变为发给智能体的请求。"
+
+#: ui/dialogs/settings_dialog.slint:515 ui/dialogs/settings_dialog.slint:519
+msgctxt "SettingsDialog"
+msgid "Repository file access"
+msgstr "仓库文件访问"
+
+#: ui/dialogs/settings_dialog.slint:516
+msgctxt "SettingsDialog"
+msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
+msgstr "智能体回答时是否可以读取仓库中的文件。它从不自行修改文件或运行命令。"
+
+#: ui/dialogs/settings_dialog.slint:521
+msgctxt "SettingsDialog"
+msgid "Ask"
+msgstr "询问"
+
+#: ui/dialogs/settings_dialog.slint:521
+msgctxt "SettingsDialog"
+msgid "Ask the first time the agent needs to read files"
+msgstr "智能体首次需要读取文件时询问"
+
+#: ui/dialogs/settings_dialog.slint:522
+msgctxt "SettingsDialog"
+msgid "Always"
+msgstr "始终"
+
+#: ui/dialogs/settings_dialog.slint:522
+msgctxt "SettingsDialog"
+msgid "Let the agent read files without asking"
+msgstr "允许智能体直接读取文件，无需询问"
+
+#: ui/dialogs/settings_dialog.slint:523
+msgctxt "SettingsDialog"
+msgid "Never"
+msgstr "从不"
+
+#: ui/dialogs/settings_dialog.slint:523
+msgctxt "SettingsDialog"
+msgid "Never let the agent read files"
+msgstr "从不允许智能体读取文件"
+
+#: ui/dialogs/settings_dialog.slint:532 ui/dialogs/settings_dialog.slint:536
+msgctxt "SettingsDialog"
+msgid "Hide secrets"
+msgstr "隐藏机密信息"
+
+#: ui/dialogs/settings_dialog.slint:533
+msgctxt "SettingsDialog"
+msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
+msgstr "在发送给智能体的终端输出中遮盖密码、令牌和密钥。"
+
+#: ui/dialogs/settings_dialog.slint:544
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "作者头像"
 
-#: ui/dialogs/settings_dialog.slint:455 ui/dialogs/settings_dialog.slint:459
+#: ui/dialogs/settings_dialog.slint:547 ui/dialogs/settings_dialog.slint:551
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr "显示作者头像"
 
-#: ui/dialogs/settings_dialog.slint:456
+#: ui/dialogs/settings_dialog.slint:548
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr "按电子邮件地址在线查找提交作者的头像（GitHub、GitLab、Gravatar、Libravatar 和网站图标）。关闭后仅显示姓名首字母。"
 
-#: ui/dialogs/settings_dialog.slint:467
+#: ui/dialogs/settings_dialog.slint:559
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "存储"
 
-#: ui/dialogs/settings_dialog.slint:474
+#: ui/dialogs/settings_dialog.slint:566
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/dialogs/settings_dialog.slint:482
+#: ui/dialogs/settings_dialog.slint:574
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "所有缓存数据"
 
-#: ui/dialogs/settings_dialog.slint:483
+#: ui/dialogs/settings_dialog.slint:575
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "Cherry Git 在其缓存文件夹中保存的所有内容。需要时会重新下载。"
 
-#: ui/dialogs/settings_dialog.slint:486
+#: ui/dialogs/settings_dialog.slint:578
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "全部清除"
@@ -1854,57 +2079,57 @@ msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "提交 {}：{}"
 
-#: ui/screens/history_view.slint:154
+#: ui/screens/history_view.slint:160
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "复制"
 
-#: ui/screens/history_view.slint:234
+#: ui/screens/history_view.slint:240
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "提交历史"
 
-#: ui/screens/history_view.slint:269
+#: ui/screens/history_view.slint:275
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "图形"
 
-#: ui/screens/history_view.slint:273
+#: ui/screens/history_view.slint:279
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "描述"
 
-#: ui/screens/history_view.slint:277
+#: ui/screens/history_view.slint:283
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "作者"
 
-#: ui/screens/history_view.slint:281
+#: ui/screens/history_view.slint:287
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "日期"
 
-#: ui/screens/history_view.slint:285
+#: ui/screens/history_view.slint:291
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/history_view.slint:317
+#: ui/screens/history_view.slint:323
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "调整“图形”列宽度"
 
-#: ui/screens/history_view.slint:328
+#: ui/screens/history_view.slint:334
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "调整“作者”列宽度"
 
-#: ui/screens/history_view.slint:339
+#: ui/screens/history_view.slint:345
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "调整“日期”列宽度"
 
-#: ui/screens/history_view.slint:350
+#: ui/screens/history_view.slint:356
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "调整“提交”列宽度"

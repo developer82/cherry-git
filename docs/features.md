@@ -441,6 +441,86 @@ Limitations: selecting and copying terminal text, mouse support inside
 terminal programs, and multiple terminal sessions are not available yet.
 Terminal output always reads left to right, also in Hebrew.
 
+#### Terminal AI assist (`#`)
+
+Ask your AI agent for a command without leaving the terminal: type `#` and
+a request at an empty prompt, then press Enter.
+
+```text
+~/orbit-api (main) $ # undo my last commit but keep the changes
+```
+
+- **When it is offered** — an [AI agent](#settings) is selected and
+  installed, **Terminal AI → Ask the agent from the terminal** is on, and the
+  shell is zsh, bash, PowerShell (7 or Windows PowerShell), or cmd. Then an
+  empty prompt shows a dim hint, "Type # to activate your AI agent", which
+  disappears as soon as you type. In other shells (fish, nu, …), inside a
+  program that reads input, inside `ssh` or a nested shell, and in
+  full-screen programs, `#` is not intercepted and goes to the shell as
+  usual.
+- **How the line is recognized** — Cherry Git adds *shell integration* to
+  the shells above when it starts them: the shell marks where its prompt
+  ends and your typing begins (OSC 133 prompt marks, as VS Code, Ghostty, and
+  WezTerm do). Your own startup files (`.zshrc`, `.bash_profile`, PowerShell
+  profile, …) still run. On Enter, a line starting with the trigger is
+  erased from the prompt and sent to the agent instead of the shell.
+- **Waiting** — a card above the prompt shows "Asking Claude… 3s" with a
+  spinner. Esc (or the Cancel button) stops the agent. Typing anything else
+  cancels the request and goes to the shell. The agent has 60 seconds to
+  answer.
+- **Commands** — the card shows the suggested command (in your shell's
+  syntax) with a short explanation:
+  - **Run (Enter)** types it at the prompt and runs it.
+  - **Insert (Tab)** types it without running it, so you can edit it.
+  - **Copy** copies it; **Dismiss (Esc)** closes the card.
+  Nothing runs without your approval.
+- **Several steps** — when the agent needs more than one command, the card
+  shows "Step 1 of 3". After a step's prompt comes back, the next step is
+  offered (Enter runs it). If a step fails (non-zero exit code), the card says
+  "Step 2 failed with exit code 1. Later steps were not run." and stops.
+  (cmd does not report exit codes, so there every step counts as finished.)
+- **Destructive commands** — commands that delete files (`rm -rf`,
+  `git clean -f`, `Remove-Item -Recurse`, `del /s`), discard changes
+  (`git reset --hard`, `git checkout -- .`, `git restore`), rewrite remote
+  history (`git push --force`), delete branches, tags, or stashes, or change
+  disks or the system are marked with a warning icon and a short reason.
+  Enter then asks for a second Enter ("Press Enter again to run it."); the
+  **Run anyway** button runs it directly.
+- **Information** — when the answer is not a command ("what is a detached
+  HEAD?"), the card shows a short answer, with **Copy** and **Dismiss**.
+- **Reading files** — the agent first answers without access to the
+  repository. If it needs to read files, the card asks "Claude wants to read
+  files in this repository" with **Allow once (Enter)**, **Auto-allow this
+  session**, and **Deny (Esc)**; allowing asks again with read-only access.
+  The agent never changes files or runs commands itself. The default is set
+  in Settings (**Ask**, **Always**, or **Never**).
+- **What is sent** — the request, the shell and OS, the repository folder,
+  a short repository summary (branch, ahead/behind, changed files, remotes,
+  an unfinished merge or rebase), the visible terminal text (up to 50 lines;
+  passwords, tokens, and keys masked unless **Hide secrets** is off), and
+  the previous request and answer of this terminal session (so "# now for
+  all branches" works).
+- **Language** — explanations and answers come in the language of your
+  request; commands are never translated.
+- **Agents** — all eleven supported agents are run non-interactively with
+  their own command-line program. Claude, Codex, Gemini, Qwen, and Copilot
+  can be limited to reading files, so they can be given repository access.
+  OpenCode, Amp, Crush, Hermes, Kimi, and Cline cannot be limited reliably
+  when run this way: they always run in an empty temporary folder, are not
+  shown terminal output, and are never given repository access (the card
+  explains this when they ask).
+- **Errors** — "The AI agent is not installed.", "The AI agent did not
+  answer in time.", "The AI agent failed." (with the agent's last error
+  line, e.g. a sign-in problem), and "The AI agent gave no answer." are shown
+  in the card.
+
+Limitations: a right-aligned prompt (zsh `RPROMPT`) after the cursor is left
+out of the request by looking for a wide gap, so a request containing three
+spaces in a row after the cursor is cut there. Trailing spaces in a request
+are not counted when the line is erased. A user-defined bash `DEBUG` trap is
+replaced in Cherry Git's terminal. Shell integration on Windows (PowerShell
+and cmd) has not yet been verified on Windows itself.
+
 ### Inspector
 
 The right-hand column shows the selected commit and the agent:
@@ -658,6 +738,16 @@ scaling. Reopening while it fades out brings it straight back.
   installed agents, Return picks, Escape closes. **None**
   turns agent work off and can always be picked. See
   [AI agent detection](#ai-agent-detection).
+- **Terminal AI** — settings for [Terminal AI assist](#terminal-ai-assist-):
+  - **Ask the agent from the terminal** — a switch, on by default.
+  - **Trigger character** — `#` (the default), `?`, `@`, `!`, `%`, `~`, or
+    `:`. The hint and the request use the chosen character.
+  - **Repository file access** — **Ask** (the default; the card asks the
+    first time the agent needs to read files), **Always** (read without
+    asking), or **Never**.
+  - **Hide secrets** — a switch, on by default: masks passwords, tokens, and
+    keys in the terminal output sent to the agent.
+  All are saved immediately and apply to the open terminal at once.
 - **Author photos → Show author photos** — a switch, on by default. Off
   shows initials only and stops all photo lookups; on looks the open
   repository's authors up again. Saved immediately. See
@@ -785,6 +875,10 @@ Preferences are remembered between sessions. Currently saved:
 - **AI agent** — `none` (the default), `claude`, `codex`, `gemini`,
   `copilot`, `opencode`, `qwen`, `amp`, `crush`, `hermes`, `kimi`, or
   `cline`.
+- **Terminal AI** — a `[terminal_assist]` table: `enabled` (`true`),
+  `trigger` (`"#"`), `repo_access` (`"ask"`, `"always-read"`, or `"never"`),
+  and `redact_secrets` (`true`). Missing keys take these defaults; an invalid
+  trigger falls back to `#`.
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:
@@ -802,6 +896,12 @@ language = "he"
 startup = "latest-repository"
 author_photos = true
 ai_agent = "claude"
+
+[terminal_assist]
+enabled = true
+trigger = "#"
+repo_access = "ask"
+redact_secrets = true
 ```
 
 Behavior and limitations:

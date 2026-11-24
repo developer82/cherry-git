@@ -1,5 +1,5 @@
 import {
-    TerminalLineData, TerminalRowData, TerminalStatus, TerminalTab,
+    AssistCardData, TerminalLineData, TerminalRowData, TerminalStatus, TerminalTab,
 } from "../models.slint";
 
 // State and intents of the bottom panel's terminal, shared between Rust
@@ -48,4 +48,26 @@ export global TerminalBridge {
     callback tab-selected(tab: TerminalTab);
     // Clear the active tab (terminal screen and history, or Git output).
     callback clear();
+
+    // Terminal AI assist card (kind `hidden`: none).
+    in property <AssistCardData> assist;
+    // Dim hint at an empty prompt, starting at cell (`assist-hint-row`,
+    // `assist-hint-column`); `assist-trigger` is the trigger character.
+    in property <bool> assist-hint-visible;
+    in property <int> assist-hint-row;
+    in property <int> assist-hint-column;
+    in property <string> assist-trigger: "#";
+
+    // Run the offered step (a destructive one asks for confirmation first).
+    callback assist-run();
+    // Run the offered step even if it is destructive.
+    callback assist-run-anyway();
+    // Put the offered step at the prompt without running it.
+    callback assist-insert();
+    // Copy the offered command or the information text.
+    callback assist-copy();
+    // Close the card (cancels a request in flight).
+    callback assist-dismiss();
+    // Let the agent read files, for this request or the whole session.
+    callback assist-allow(for-session: bool);
 }

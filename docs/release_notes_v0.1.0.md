@@ -134,3 +134,16 @@
   each conflict side by side, keep one side or both (in either order) per
   conflict or for all, editable result, whole-file choices for deleted and
   binary files, Mark resolved, then Continue.
+- Terminal AI assist: type `#` and a request at an empty terminal prompt
+  (zsh, bash, PowerShell, or cmd) to ask your AI agent. It answers with a
+  command for your shell (or several steps) that runs only after you approve
+  it (Run, Insert to edit first, Copy, or Dismiss), or with a short answer.
+  Multi-step answers run one step at a time and stop when a step fails.
+  Destructive commands are flagged and need a second confirmation. An empty
+  prompt shows the hint "Type # to activate your AI agent".
+- The agent reads repository files only with your permission (ask, always,
+  or never; "Auto-allow this session"), never changes files or runs commands
+  itself, and gets the visible terminal output with passwords, tokens, and
+  keys masked.
+- New Settings section, Terminal AI: turn assist on or off, choose the
+  trigger character, set repository file access, and hide secrets.

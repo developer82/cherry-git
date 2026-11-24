@@ -1,0 +1,269 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { PillButton, PillVariant } from "pill_button.slint";
+import { AssistCardData, AssistCardKind, AssistError, StepRisk } from "../models.slint";
+import { TerminalBridge } from "terminal_bridge.slint";
+
+// Floating card over the bottom of the terminal showing terminal AI assist:
+// the agent thinking, a request to read files, suggested commands (one step
+// at a time), information, or an error. Shows `TerminalBridge.assist` and
+// reports button clicks to it; keys are handled by the terminal (Enter,
+// Tab, Esc), so the terminal keeps focus.
+//
+// The card slides and fades in and out. While it fades out it keeps the
+// last content it showed, then leaves the accessibility tree.
+export component TerminalAssistCard {
+    // Content shown: the live card, or the last one while fading out.
+    private property <AssistCardData> live: TerminalBridge.assist;
+    private property <AssistCardData> data;
+    private property <bool> open: TerminalBridge.assist.kind != AssistCardKind.hidden;
+    // Seconds spent waiting for the agent.
+    private property <int> elapsed;
+    private property <AssistCardKind> live-kind: TerminalBridge.assist.kind;
+
+    // 0 = hidden, 1 = shown.
+    private property <float> appear: root.open ? 1 : 0;
+    animate appear { duration: Theme.assist-card-appear-duration; easing: ease-in-out; }
+
+    private property <bool> has-step: root.data.current-step < root.data.steps.length;
+    private property <bool> step-kind: root.data.kind == AssistCardKind.step
+        || root.data.kind == AssistCardKind.step-running
+        || root.data.kind == AssistCardKind.step-failed;
+    private property <StepRisk> risk: root.has-step ? root.data.steps[root.data.current-step].risk : StepRisk.none;
+    private property <bool> destructive: root.step-kind && root.risk != StepRisk.none;
+
+    private property <string> title:
+        root.data.kind == AssistCardKind.thinking
+            ? @tr("Asking {0}… {1}s", root.data.agent-name, root.elapsed)
+        : root.data.kind == AssistCardKind.needs-access
+            ? @tr("{0} wants to read files in this repository", root.data.agent-name)
+        : root.data.kind == AssistCardKind.step-running
+            ? @tr("Running step {0} of {1}…", root.data.current-step + 1, root.data.steps.length)
+        : root.data.kind == AssistCardKind.step-failed
+            ? @tr("Step {0} failed with exit code {1}. Later steps were not run.", root.data.current-step + 1, root.data.exit-code)
+        : root.data.kind == AssistCardKind.step && root.data.steps.length > 1
+            ? @tr("Step {0} of {1}", root.data.current-step + 1, root.data.steps.length)
+        : root.data.kind == AssistCardKind.error ? root.error-text
+        : root.data.agent-name;
+
+    private property <string> error-text:
+        root.data.error == AssistError.not-installed ? @tr("The AI agent is not installed.")
+        : root.data.error == AssistError.timed-out ? @tr("The AI agent did not answer in time.")
+        : root.data.error == AssistError.failed ? @tr("The AI agent failed.")
+        : root.data.error == AssistError.no-answer ? @tr("The AI agent gave no answer.")
+        : root.data.error == AssistError.access-disabled
+            ? @tr("The agent needs to read files, but file access is turned off in Settings.")
+        : root.data.error == AssistError.access-unsupported
+            ? @tr("The agent needs to read files, but it cannot be limited to reading, so access is not offered.")
+        : "";
+
+    private property <string> risk-text:
+        root.risk == StepRisk.deletes-files ? @tr("Destructive: deletes files")
+        : root.risk == StepRisk.discards-changes ? @tr("Destructive: discards uncommitted changes")
+        : root.risk == StepRisk.force-push ? @tr("Destructive: rewrites history on the remote")
+        : root.risk == StepRisk.deletes-references ? @tr("Destructive: deletes branches, tags, or stashes")
+        : root.risk == StepRisk.system ? @tr("Destructive: changes disks or the system")
+        : "";
+
+    changed live => {
+        if root.live.kind != AssistCardKind.hidden {
+            root.data = root.live;
+        }
+    }
+    changed live-kind => {
+        if root.live-kind == AssistCardKind.thinking {
+            root.elapsed = 0;
+        }
+    }
+    init => {
+        root.data = root.live;
+    }
+
+    Timer {
+        interval: 1s;
+        running: root.open && root.data.kind == AssistCardKind.thinking;
+        triggered => { root.elapsed += 1; }
+    }
+
+    visible: root.appear > 0;
+    opacity: root.appear;
+    min-height: card.preferred-height;
+    max-height: card.preferred-height;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+
+    card := Rectangle {
+        y: (1 - root.appear) * Theme.assist-card-slide-distance;
+        height: root.height;
+        border-radius: Theme.radius-card;
+        border-width: 1px;
+        border-color: root.destructive ? Theme.amber : Theme.line2;
+        background: Theme.raise;
+        drop-shadow-offset-y: 6px;
+        drop-shadow-blur: 20px;
+        drop-shadow-color: Theme.shadow;
+
+        // Clicks on the card do not reach the terminal.
+        TouchArea { }
+
+        VerticalLayout {
+            padding: 10px;
+            spacing: 6px;
+
+            // Title row: status icon and title.
+            DirectionalRow {
+                spacing: Theme.spacing-small;
+                cross-axis-alignment: center;
+
+                Image {
+                    min-width: 16px;
+                    max-width: 16px;
+                    min-height: 16px;
+                    max-height: 16px;
+                    source: root.data.kind == AssistCardKind.thinking || root.data.kind == AssistCardKind.step-running
+                        ? @image-url("../resources/icons/sync.svg")
+                        : root.data.kind == AssistCardKind.error || root.data.kind == AssistCardKind.step-failed
+                            ? @image-url("../resources/icons/error.svg")
+                        : @image-url("../resources/icons/auto_awesome.svg");
+                    colorize: root.data.kind == AssistCardKind.error || root.data.kind == AssistCardKind.step-failed
+                        ? Theme.red : Theme.acc-text;
+                    // One turn per `Theme.spinner-period` while busy.
+                    transform-rotation: root.data.kind == AssistCardKind.thinking || root.data.kind == AssistCardKind.step-running
+                        ? Math.mod(animation-tick() / 1ms, Theme.spinner-period / 1ms) / (Theme.spinner-period / 1ms) * -360deg
+                        : 0deg;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.title;
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-control;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                    accessible-role: none;
+                }
+            }
+
+            // What was asked.
+            if root.data.request != "": Text {
+                text: TerminalBridge.assist-trigger + " " + root.data.request;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: text;
+                accessible-label: @tr("Request: {0}", root.data.request);
+            }
+
+            // The offered command; code reads left to right in every
+            // language.
+            if root.step-kind && root.has-step: Rectangle {
+                background: Theme.inset;
+                border-radius: Theme.radius-small;
+                min-height: command-text.preferred-height + 12px;
+
+                command-text := Text {
+                    x: 8px;
+                    width: parent.width - 16px;
+                    text: "$ " + root.data.steps[root.data.current-step].command;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-terminal;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                    horizontal-alignment: left;
+                    vertical-alignment: center;
+                    accessible-role: text;
+                    accessible-label: @tr("Command: {0}", root.data.steps[root.data.current-step].command);
+                }
+            }
+
+            if root.step-kind && root.has-step && root.data.steps[root.data.current-step].explanation != "": Text {
+                text: root.data.steps[root.data.current-step].explanation;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                color: Theme.fg2;
+                wrap: word-wrap;
+            }
+
+            // Destructive commands: icon and words (never color alone).
+            if root.destructive: DirectionalRow {
+                spacing: Theme.spacing-small;
+                cross-axis-alignment: center;
+
+                Image {
+                    min-width: 14px;
+                    max-width: 14px;
+                    min-height: 14px;
+                    max-height: 14px;
+                    source: @image-url("../resources/icons/warning.svg");
+                    colorize: Theme.amber;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.data.confirm-destructive
+                        ? root.risk-text + " " + @tr("Press Enter again to run it.")
+                        : root.risk-text;
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-small;
+                    font-weight: 600;
+                    color: Theme.amber;
+                    wrap: word-wrap;
+                }
+            }
+
+            // Information, the agent's reason, or an error detail.
+            if root.data.message != "" && !root.step-kind: Text {
+                text: root.data.message;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                color: root.data.kind == AssistCardKind.error ? Theme.fg3 : Theme.fg;
+                wrap: word-wrap;
+            }
+
+            // Actions; the keyboard equivalents are in the labels.
+            DirectionalRow {
+                spacing: Theme.spacing-small;
+                alignment: start;
+
+                if root.data.kind == AssistCardKind.needs-access: PillButton {
+                    label: @tr("Allow once (Enter)");
+                    variant: PillVariant.solid;
+                    clicked => { TerminalBridge.assist-allow(false); }
+                }
+                if root.data.kind == AssistCardKind.needs-access: PillButton {
+                    label: @tr("Auto-allow this session");
+                    clicked => { TerminalBridge.assist-allow(true); }
+                }
+                if root.data.kind == AssistCardKind.step && !root.destructive: PillButton {
+                    label: @tr("Run (Enter)");
+                    variant: PillVariant.solid;
+                    clicked => { TerminalBridge.assist-run(); }
+                }
+                if root.data.kind == AssistCardKind.step && root.destructive: PillButton {
+                    label: root.data.confirm-destructive ? @tr("Run anyway (Enter)") : @tr("Run anyway");
+                    variant: PillVariant.outline;
+                    clicked => { TerminalBridge.assist-run-anyway(); }
+                }
+                if root.data.kind == AssistCardKind.step: PillButton {
+                    label: @tr("Insert (Tab)");
+                    clicked => { TerminalBridge.assist-insert(); }
+                }
+                if root.data.kind == AssistCardKind.step || root.data.kind == AssistCardKind.info: PillButton {
+                    label: @tr("Copy");
+                    clicked => { TerminalBridge.assist-copy(); }
+                }
+                if root.data.kind != AssistCardKind.step-running: PillButton {
+                    label: root.data.kind == AssistCardKind.thinking ? @tr("Cancel (Esc)")
+                        : root.data.kind == AssistCardKind.needs-access ? @tr("Deny (Esc)")
+                        : @tr("Dismiss (Esc)");
+                    clicked => { TerminalBridge.assist-dismiss(); }
+                }
+                // Fills the rest of the row so buttons keep their size.
+                Rectangle { horizontal-stretch: 1; }
+            }
+        }
+    }
+}

@@ -3,5 +3,6 @@
 
 mod emulator;
 mod pty;
+mod shell_integration;
 
 pub use pty::PtyTerminalLauncher;

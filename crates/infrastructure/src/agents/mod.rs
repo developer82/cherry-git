@@ -8,6 +8,10 @@ use cherry_git_domain::AiAgent;
 
 use crate::platform;
 
+mod assistant;
+
+pub use assistant::CliTerminalAssistant;
+
 /// Name of the command-line program each agent installs.
 #[must_use]
 pub fn program_name(agent: AiAgent) -> &'static str {

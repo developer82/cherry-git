@@ -5,20 +5,135 @@
 use std::num::NonZeroU16;
 
 use cherry_git_domain::{
-    CellStyle, CursorPosition, StyledRun, TerminalColor, TerminalRow, TerminalScreen, TerminalSize,
+    CellStyle, CursorPosition, PromptPhase, PromptState, StyledRun, TerminalColor, TerminalRow,
+    TerminalScreen, TerminalSize,
 };
 
 /// Rows of history kept above the live screen.
 pub(crate) const SCROLLBACK_ROWS: usize = 5_000;
 
 /// Answers the queries programs send to the terminal (they wait for a
-/// reply), collecting the replies to be written back to the program.
+/// reply), collecting the replies to be written back to the program, and
+/// follows shell integration marks.
 #[derive(Default)]
 struct Replies {
     pending: Vec<u8>,
+    marks: PromptMarks,
+}
+
+/// Shell integration (OSC 133) state. Rows are counted from the first row
+/// the terminal ever had ("absolute" rows), so they stay right while
+/// output scrolls.
+#[derive(Debug, Default)]
+struct PromptMarks {
+    phase: MarkPhase,
+    prompts_shown: u64,
+    commands_finished: u64,
+    last_exit_code: Option<i32>,
+    /// Rows dropped from the top of a full history.
+    discarded_rows: usize,
+    /// Absolute row of the top visible live row, as of the last update.
+    top_row: usize,
+}
+
+#[derive(Debug, Default, Clone, Copy, PartialEq, Eq)]
+enum MarkPhase {
+    #[default]
+    Unknown,
+    Prompt,
+    /// Typed input starts at this absolute row and column; `None` once it
+    /// can no longer be located (the screen was cleared).
+    Input(Option<(usize, u16)>),
+    Running,
+}
+
+impl PromptMarks {
+    /// Handles OSC 133 `params` (`["133", "A"]`, `["133", "D", "0"]`, …).
+    fn handle(&mut self, screen: &mut vt100::Screen, params: &[&[u8]]) {
+        let Some((&[mark, ..], rest)) = params
+            .split_first()
+            .filter(|(first, _)| **first == b"133")
+            .and_then(|(_, rest)| rest.split_first())
+        else {
+            return;
+        };
+        match mark {
+            b'A' => {
+                self.phase = MarkPhase::Prompt;
+                self.prompts_shown += 1;
+            }
+            b'B' => {
+                self.update_top_row(screen);
+                let (row, column) = screen.cursor_position();
+                self.phase = MarkPhase::Input(Some((self.top_row + usize::from(row), column)));
+            }
+            b'C' => self.phase = MarkPhase::Running,
+            b'D' => {
+                self.commands_finished += 1;
+                self.last_exit_code = rest
+                    .first()
+                    .and_then(|code| std::str::from_utf8(code).ok())
+                    .and_then(|code| code.trim().parse().ok());
+            }
+            _ => {}
+        }
+    }
+
+    /// Recomputes the absolute row of the top visible live row.
+    fn update_top_row(&mut self, screen: &mut vt100::Screen) {
+        self.top_row = self.discarded_rows + history_rows(screen);
+    }
+
+    /// The domain view, for a screen whose top live row is `top_row` and
+    /// that is scrolled back `scrollback_offset` rows.
+    fn state(&self, rows: u16, scrollback_offset: usize) -> PromptState {
+        let phase = match self.phase {
+            MarkPhase::Unknown => PromptPhase::Unknown,
+            MarkPhase::Prompt => PromptPhase::Prompt,
+            MarkPhase::Running => PromptPhase::Running,
+            MarkPhase::Input(start) => PromptPhase::Input {
+                start: start
+                    .filter(|_| scrollback_offset == 0)
+                    .and_then(|(row, column)| {
+                        let visible = row.checked_sub(self.top_row)?;
+                        let visible = u16::try_from(visible).ok().filter(|row| *row < rows)?;
+                        Some(CursorPosition {
+                            row: visible,
+                            column,
+                        })
+                    }),
+            },
+        };
+        PromptState {
+            phase,
+            prompts_shown: self.prompts_shown,
+            commands_finished: self.commands_finished,
+            last_exit_code: self.last_exit_code,
+        }
+    }
+}
+
+/// Number of rows in the history above the live screen.
+fn history_rows(screen: &mut vt100::Screen) -> usize {
+    let view = screen.scrollback();
+    // Clamped to the history length by vt100.
+    screen.set_scrollback(usize::MAX);
+    let rows = screen.scrollback();
+    screen.set_scrollback(view);
+    rows
 }
 
 impl vt100::Callbacks for Replies {
+    fn unhandled_osc(&mut self, screen: &mut vt100::Screen, params: &[&[u8]]) {
+        self.marks.handle(screen, params);
+    }
+
+    fn on_scroll(&mut self, _contents: vt100::capture::RowContents<'_>, alternate_screen: bool) {
+        if !alternate_screen {
+            self.marks.discarded_rows += 1;
+        }
+    }
+
     fn unhandled_csi(
         &mut self,
         screen: &mut vt100::Screen,
@@ -69,6 +184,7 @@ impl Vt100Screen {
     /// (empty when there are none).
     pub fn feed(&mut self, bytes: &[u8]) -> Vec<u8> {
         self.parser.process(bytes);
+        self.update_top_row();
         std::mem::take(&mut self.parser.callbacks_mut().pending)
     }
 
@@ -76,6 +192,12 @@ impl Vt100Screen {
     pub fn resize(&mut self, size: TerminalSize) {
         let (rows, cols) = dimensions(size);
         self.parser.set_size(rows, cols);
+        self.update_top_row();
+    }
+
+    fn update_top_row(&mut self) {
+        let (screen, callbacks) = self.parser.screen_and_callbacks_mut();
+        callbacks.marks.update_top_row(screen);
     }
 
     /// Scrolls the view `rows` rows back into history (negative: towards
@@ -106,6 +228,13 @@ impl Vt100Screen {
         }
         self.parser.process(b"\x1b[H\x1b[2J");
         self.parser.screen_mut().clear_scrollback();
+        // Typed input can no longer be located; the shell redraws its
+        // prompt (with new marks).
+        let marks = &mut self.parser.callbacks_mut().marks;
+        if let MarkPhase::Input(_) = marks.phase {
+            marks.phase = MarkPhase::Input(None);
+        }
+        self.update_top_row();
     }
 
     /// Records that the shell exited with `code`.
@@ -133,6 +262,11 @@ impl Vt100Screen {
             mouse_reporting: screen.mouse_protocol_mode() != vt100::MouseProtocolMode::None,
             scrollback_offset,
             exit_code: self.exit_code,
+            prompt: self
+                .parser
+                .callbacks()
+                .marks
+                .state(rows.get(), scrollback_offset),
         }
     }
 }
@@ -394,5 +528,102 @@ mod tests {
         assert_eq!(screen.snapshot().exit_code, None);
         screen.set_exit_code(3);
         assert_eq!(screen.snapshot().exit_code, Some(3));
+    }
+
+    fn prompt(screen: &Vt100Screen) -> PromptState {
+        screen.snapshot().prompt
+    }
+
+    fn input_start(screen: &Vt100Screen) -> Option<(u16, u16)> {
+        match prompt(screen).phase {
+            PromptPhase::Input { start } => start.map(|start| (start.row, start.column)),
+            _ => None,
+        }
+    }
+
+    #[test]
+    fn without_marks_the_phase_is_unknown() {
+        let screen = screen_with(b"$ ");
+        assert_eq!(prompt(&screen), PromptState::default());
+        assert!(!prompt(&screen).is_integrated());
+    }
+
+    #[test]
+    fn prompt_marks_locate_the_typed_input() {
+        let screen = screen_with(b"\x1b]133;A\x07~/repo $ \x1b]133;B\x07");
+        assert!(prompt(&screen).is_integrated());
+        assert_eq!(prompt(&screen).prompts_shown, 1);
+        assert_eq!(input_start(&screen), Some((0, 9)));
+    }
+
+    #[test]
+    fn st_terminated_marks_are_understood() {
+        let screen = screen_with(b"\x1b]133;A\x1b\\C:\\>\x1b]133;B\x1b\\");
+        assert_eq!(input_start(&screen), Some((0, 4)));
+    }
+
+    #[test]
+    fn commands_run_and_finish_with_exit_codes() {
+        let mut screen = screen_with(b"\x1b]133;A\x07$ \x1b]133;B\x07");
+        screen.feed(b"false\r\n\x1b]133;C\x07");
+        assert_eq!(prompt(&screen).phase, PromptPhase::Running);
+        screen.feed(b"\x1b]133;D;1\x07\x1b]133;A\x07$ \x1b]133;B\x07");
+        let state = prompt(&screen);
+        assert_eq!(state.commands_finished, 1);
+        assert_eq!(state.last_exit_code, Some(1));
+        assert_eq!(state.prompts_shown, 2);
+        assert_eq!(input_start(&screen), Some((1, 2)));
+        // cmd reports no exit code.
+        screen.feed(b"\x1b]133;D\x07");
+        assert_eq!(prompt(&screen).commands_finished, 2);
+        assert_eq!(prompt(&screen).last_exit_code, None);
+    }
+
+    #[test]
+    fn the_input_start_follows_scrolling() {
+        // Four rows: the prompt on the last row, then output scrolls it up.
+        let mut screen = screen_with(b"\r\n\r\n\r\n\x1b]133;A\x07$ \x1b]133;B\x07");
+        assert_eq!(input_start(&screen), Some((3, 2)));
+        screen.feed(b"\r\n");
+        assert_eq!(input_start(&screen), Some((2, 2)));
+        screen.feed(b"\r\n\r\n\r\n");
+        // Scrolled off the top: no longer locatable.
+        assert_eq!(input_start(&screen), None);
+    }
+
+    #[test]
+    fn the_input_start_survives_a_full_history() {
+        let mut screen = Vt100Screen::new(TerminalSize::new(2, 10));
+        for _ in 0..SCROLLBACK_ROWS + 5 {
+            screen.feed(b"x\r\n");
+        }
+        screen.feed(b"\x1b]133;A\x07$ \x1b]133;B\x07");
+        assert_eq!(input_start(&screen), Some((1, 2)));
+        screen.feed(b"\r\n");
+        assert_eq!(input_start(&screen), Some((0, 2)));
+    }
+
+    #[test]
+    fn the_input_start_is_hidden_while_viewing_history() {
+        let mut screen = screen_with(b"a\r\nb\r\nc\r\nd\r\ne\r\n\x1b]133;A\x07$ \x1b]133;B\x07");
+        screen.scroll(1);
+        assert_eq!(prompt(&screen).phase, PromptPhase::Input { start: None });
+        screen.scroll_to_bottom();
+        assert!(input_start(&screen).is_some());
+    }
+
+    #[test]
+    fn clearing_forgets_the_input_start_until_the_next_prompt() {
+        let mut screen = screen_with(b"\x1b]133;A\x07$ \x1b]133;B\x07");
+        screen.clear();
+        assert_eq!(prompt(&screen).phase, PromptPhase::Input { start: None });
+        screen.feed(b"\x1b]133;A\x07$ \x1b]133;B\x07");
+        assert_eq!(input_start(&screen), Some((0, 2)));
+    }
+
+    #[test]
+    fn other_osc_sequences_are_ignored() {
+        let screen = screen_with(b"\x1b]7;file:///tmp\x07\x1b]133\x07\x1b]133;Z\x07");
+        assert_eq!(prompt(&screen), PromptState::default());
     }
 }

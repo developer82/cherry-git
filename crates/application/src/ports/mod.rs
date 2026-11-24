@@ -18,5 +18,6 @@ pub mod remote_sync;
 pub mod repository_operations;
 pub mod settings_store;
 pub mod terminal;
+pub mod terminal_assistant;
 pub mod user_identity;
 pub mod wall_clock;

@@ -129,11 +129,63 @@ pub struct TerminalScreen {
     pub scrollback_offset: usize,
     /// Exit code of the shell once it has exited.
     pub exit_code: Option<u32>,
+    /// What shell integration (semantic prompt marks) reported.
+    pub prompt: PromptState,
+}
+
+/// Where the shell is in its prompt / command cycle, as reported by shell
+/// integration marks (OSC 133).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum PromptPhase {
+    /// No mark was seen yet, or the shell stopped sending them.
+    #[default]
+    Unknown,
+    /// The shell is drawing its prompt.
+    Prompt,
+    /// The shell waits for the user to type a command. `start` is the cell
+    /// where typed input begins on the visible live screen, `None` when it
+    /// is out of view (scrolled away or the view is in history).
+    Input {
+        /// First cell of the typed input.
+        start: Option<CursorPosition>,
+    },
+    /// A command is running.
+    Running,
+}
+
+/// Shell integration state of a terminal session.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct PromptState {
+    /// Current phase.
+    pub phase: PromptPhase,
+    /// Number of prompts the shell has shown (start-of-prompt marks).
+    pub prompts_shown: u64,
+    /// Number of commands that finished (end-of-command marks).
+    pub commands_finished: u64,
+    /// Exit code of the last finished command, when the shell reported it.
+    pub last_exit_code: Option<i32>,
+}
+
+impl PromptState {
+    /// Whether shell integration marks were received in this session.
+    #[must_use]
+    pub fn is_integrated(&self) -> bool {
+        self.prompts_shown > 0
+    }
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn integration_is_reported_once_a_prompt_was_shown() {
+        let mut state = PromptState::default();
+        assert!(!state.is_integrated());
+        assert_eq!(state.phase, PromptPhase::Unknown);
+        state.prompts_shown = 1;
+        assert!(state.is_integrated());
+    }
 
     #[test]
     fn indexed_colors_map_to_ansi_cube_and_gray_ramp() {

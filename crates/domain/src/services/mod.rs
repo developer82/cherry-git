@@ -2,4 +2,5 @@
 
 pub mod avatar;
 pub mod commit_graph;
+pub mod terminal_assist;
 pub mod terminal_input;

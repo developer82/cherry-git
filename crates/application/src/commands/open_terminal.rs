@@ -2,6 +2,8 @@
 
 use std::sync::Arc;
 
+use cherry_git_domain::ShellKind;
+
 use crate::ports::terminal::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
 };
@@ -25,6 +27,12 @@ impl OpenTerminal {
     #[must_use]
     pub fn shell_name(&self) -> String {
         self.launcher.shell_name()
+    }
+
+    /// Family of the shell, e.g. [`ShellKind::Zsh`].
+    #[must_use]
+    pub fn shell_kind(&self) -> ShellKind {
+        self.launcher.shell_kind()
     }
 
     /// Starts a session as described by `launch`.
@@ -99,6 +107,13 @@ mod tests {
             working_directory: directory,
             size: TerminalSize::default(),
         }
+    }
+
+    #[test]
+    fn shell_kind_follows_the_shell_name() {
+        let command = OpenTerminal::new(Arc::new(RecordingLauncher::default()));
+        assert_eq!(command.shell_name(), "zsh");
+        assert_eq!(command.shell_kind(), ShellKind::Zsh);
     }
 
     #[test]

@@ -30,6 +30,13 @@ pub use services::avatar::{
     normalize_email,
 };
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
+pub use services::terminal_assist::answer::{AssistAnswer, MAX_STEPS, SuggestedStep, parse_answer};
+pub use services::terminal_assist::input::{assist_request, typed_input};
+pub use services::terminal_assist::prompt::{
+    AssistContext, AssistExchange, build_prompt, describe_repository,
+};
+pub use services::terminal_assist::redact::{REDACTED, redact_secrets};
+pub use services::terminal_assist::risk::{CommandRisk, DestructiveReason, classify_risk};
 pub use services::terminal_input::{KeyModifiers, TerminalKey, encode_key, encode_paste};
 pub use value_objects::ai_agent::AiAgent;
 pub use value_objects::avatar_photo::AvatarPhoto;
@@ -40,9 +47,14 @@ pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::operations::{
     ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,
 };
+pub use value_objects::shell_kind::ShellKind;
 pub use value_objects::startup_view::StartupView;
+pub use value_objects::terminal_assist::{
+    AssistTrigger, AssistTriggerError, RepoAccess, TerminalAssistSettings,
+};
 pub use value_objects::terminal_screen::{
-    CellStyle, CursorPosition, StyledRun, TerminalColor, TerminalRow, TerminalScreen,
+    CellStyle, CursorPosition, PromptPhase, PromptState, StyledRun, TerminalColor, TerminalRow,
+    TerminalScreen,
 };
 pub use value_objects::terminal_size::TerminalSize;
 pub use value_objects::theme_preference::ThemePreference;

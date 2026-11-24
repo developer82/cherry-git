@@ -97,6 +97,14 @@ export enum StartupChoice {
 
 // AI agent the user picked in the settings for background work on
 // repositories.
+// Whether the terminal AI agent may read repository files.
+export enum RepoAccessChoice {
+    // Ask the first time the agent needs to read files.
+    ask,
+    always-read,
+    never,
+}
+
 export enum AgentChoice {
     // No agent: agent work is off.
     none,
@@ -163,6 +171,13 @@ export component SettingsDialog inherits Rectangle {
     in property <bool> agents-loading;
     in property <bool> agent-missing;
 
+    // Terminal AI section: assist on or off, the trigger character, file
+    // access, and masking secrets in the output sent.
+    in-out property <bool> assist-enabled;
+    in property <string> assist-trigger;
+    in property <RepoAccessChoice> assist-repo-access;
+    in-out property <bool> assist-redact;
+
     // Storage section: space used per cache kind, while not `storage-loading`.
     in property <[CacheUsageData]> cache-usage;
     in property <bool> storage-loading;
@@ -179,6 +194,11 @@ export component SettingsDialog inherits Rectangle {
     callback startup-selected(choice: StartupChoice);
     // Emitted when the user picks an (installed) AI agent, or none.
     callback agent-selected(choice: AgentChoice);
+    // Emitted when the user changes the Terminal AI settings.
+    callback assist-enabled-toggled(enabled: bool);
+    callback assist-trigger-selected(trigger: string);
+    callback assist-repo-access-selected(choice: RepoAccessChoice);
+    callback assist-redact-toggled(enabled: bool);
     // Emitted when the user turns author photos on or off.
     callback author-photos-toggled(enabled: bool);
     // Emitted when the user asks to clear one kind of cached data.
@@ -196,6 +216,20 @@ export component SettingsDialog inherits Rectangle {
     private property <[LanguageChoice]> language-choices: [
         LanguageChoice.english-us, LanguageChoice.spanish, LanguageChoice.chinese-simplified,
         LanguageChoice.hindi, LanguageChoice.russian, LanguageChoice.hebrew,
+    ];
+    // Trigger characters offered, in list order.
+    private property <[string]> trigger-choices: ["#", "?", "@", "!", "%", "~", ":"];
+    private property <int> trigger-index: root.assist-trigger == "#" ? 0
+        : root.assist-trigger == "?" ? 1
+        : root.assist-trigger == "@" ? 2
+        : root.assist-trigger == "!" ? 3
+        : root.assist-trigger == "%" ? 4
+        : root.assist-trigger == "~" ? 5
+        : root.assist-trigger == ":" ? 6
+        : -1;
+    // File access choices in segment order.
+    private property <[RepoAccessChoice]> repo-access-choices: [
+        RepoAccessChoice.ask, RepoAccessChoice.always-read, RepoAccessChoice.never,
     ];
     // AI agent choices in list order.
     private property <[AgentChoice]> agent-choices: [
@@ -444,6 +478,64 @@ export component SettingsDialog inherits Rectangle {
                                     selected(index) => {
                                         root.agent-selected(root.agent-choices[index]);
                                     }
+                                }
+                            }
+                        }
+
+                        SettingsSection {
+                            title: @tr("TERMINAL AI");
+
+                            SettingRow {
+                                title: @tr("Ask the agent from the terminal");
+                                caption: @tr("Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them.", root.assist-trigger);
+
+                                Switch {
+                                    accessible-label: @tr("Ask the agent from the terminal");
+                                    checked <=> root.assist-enabled;
+                                    toggled => { root.assist-enabled-toggled(self.checked); }
+                                }
+                            }
+
+                            SettingRow {
+                                title: @tr("Trigger character");
+                                caption: @tr("Typed first at the prompt, it turns the line into a request for the agent.");
+
+                                ComboBox {
+                                    accessible-label: @tr("Trigger character");
+                                    enabled: root.assist-enabled;
+                                    model: root.trigger-choices;
+                                    current-index: root.trigger-index;
+                                    selected => {
+                                        root.assist-trigger-selected(root.trigger-choices[self.current-index]);
+                                    }
+                                }
+                            }
+
+                            SettingRow {
+                                title: @tr("Repository file access");
+                                caption: @tr("Whether the agent may read files in the repository to answer. It never changes files or runs commands itself.");
+
+                                SegmentedControl {
+                                    label: @tr("Repository file access");
+                                    items: [
+                                        { label: @tr("Ask"), description: @tr("Ask the first time the agent needs to read files") },
+                                        { label: @tr("Always"), description: @tr("Let the agent read files without asking") },
+                                        { label: @tr("Never"), description: @tr("Never let the agent read files") },
+                                    ];
+                                    selected-index: root.assist-repo-access == RepoAccessChoice.ask ? 0
+                                        : root.assist-repo-access == RepoAccessChoice.always-read ? 1 : 2;
+                                    selected(index) => { root.assist-repo-access-selected(root.repo-access-choices[index]); }
+                                }
+                            }
+
+                            SettingRow {
+                                title: @tr("Hide secrets");
+                                caption: @tr("Masks passwords, tokens, and keys in the terminal output sent to the agent.");
+
+                                Switch {
+                                    accessible-label: @tr("Hide secrets");
+                                    checked <=> root.assist-redact;
+                                    toggled => { root.assist-redact-toggled(self.checked); }
                                 }
                             }
                         }

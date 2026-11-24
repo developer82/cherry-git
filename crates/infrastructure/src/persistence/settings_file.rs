@@ -10,13 +10,21 @@
 //! author_photos = true  # look up commit authors' photos online
 //! ai_agent = "claude"   # "none" | "claude" | "codex" | "gemini" | "copilot" | "opencode" | "qwen"
 //!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
+//!
+//! [terminal_assist]
+//! enabled = true          # recognize the trigger at the shell prompt
+//! trigger = "#"           # one visible character, not a letter or digit
+//! repo_access = "ask"     # "ask" | "always-read" | "never"
+//! redact_secrets = true   # mask likely secrets in terminal output sent
 //! ```
 //!
 //! Missing keys take their defaults and unknown values fall back to the
 //! default (`"system"` theme, `"en-US"` language, `"none"` AI agent), so hand-edited, older, or
 //! newer files still load. `language`, `startup`, and `author_photos` were
 //! added without a version bump: they are optional, so files written before
-//! they existed load unchanged (`author_photos` defaults to `true`).
+//! they existed load unchanged (`author_photos` defaults to `true`). The
+//! `[terminal_assist]` table was added the same way; each of its keys is
+//! optional, and an invalid trigger falls back to `#`.
 
 use std::fs;
 use std::io;
@@ -24,7 +32,10 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
-use cherry_git_domain::{AiAgent, Language, StartupView, ThemePreference, UserSettings};
+use cherry_git_domain::{
+    AiAgent, AssistTrigger, Language, RepoAccess, StartupView, TerminalAssistSettings,
+    ThemePreference, UserSettings,
+};
 use serde::{Deserialize, Serialize};
 
 use super::atomic_file::write_atomically;
@@ -47,6 +58,82 @@ struct SettingsFile {
     author_photos: bool,
     #[serde(default)]
     ai_agent: AiAgentEntry,
+    /// A table, so it must come after the plain values.
+    #[serde(default)]
+    terminal_assist: TerminalAssistEntry,
+}
+
+/// On-disk terminal AI assist settings.
+#[derive(Debug, Serialize, Deserialize)]
+struct TerminalAssistEntry {
+    #[serde(default = "default_assist_enabled")]
+    enabled: bool,
+    #[serde(default = "default_trigger")]
+    trigger: String,
+    #[serde(default)]
+    repo_access: RepoAccessEntry,
+    #[serde(default = "default_redact_secrets")]
+    redact_secrets: bool,
+}
+
+impl Default for TerminalAssistEntry {
+    fn default() -> Self {
+        (&TerminalAssistSettings::default()).into()
+    }
+}
+
+fn default_assist_enabled() -> bool {
+    TerminalAssistSettings::default().enabled
+}
+
+fn default_trigger() -> String {
+    AssistTrigger::DEFAULT.character().to_string()
+}
+
+fn default_redact_secrets() -> bool {
+    TerminalAssistSettings::default().redact_secrets
+}
+
+/// On-disk repository access value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum RepoAccessEntry {
+    AlwaysRead,
+    Never,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(other)]
+    Ask,
+}
+
+impl From<&TerminalAssistSettings> for TerminalAssistEntry {
+    fn from(settings: &TerminalAssistSettings) -> Self {
+        Self {
+            enabled: settings.enabled,
+            trigger: settings.trigger.character().to_string(),
+            repo_access: match settings.repo_access {
+                RepoAccess::Ask => RepoAccessEntry::Ask,
+                RepoAccess::AlwaysRead => RepoAccessEntry::AlwaysRead,
+                RepoAccess::Never => RepoAccessEntry::Never,
+            },
+            redact_secrets: settings.redact_secrets,
+        }
+    }
+}
+
+impl From<TerminalAssistEntry> for TerminalAssistSettings {
+    fn from(entry: TerminalAssistEntry) -> Self {
+        Self {
+            enabled: entry.enabled,
+            trigger: AssistTrigger::parse(&entry.trigger).unwrap_or_default(),
+            repo_access: match entry.repo_access {
+                RepoAccessEntry::Ask => RepoAccess::Ask,
+                RepoAccessEntry::AlwaysRead => RepoAccess::AlwaysRead,
+                RepoAccessEntry::Never => RepoAccess::Never,
+            },
+            redact_secrets: entry.redact_secrets,
+        }
+    }
 }
 
 fn default_author_photos() -> bool {
@@ -217,6 +304,7 @@ impl From<&UserSettings> for SettingsFile {
             startup: settings.startup.into(),
             author_photos: settings.author_photos,
             ai_agent: settings.ai_agent.into(),
+            terminal_assist: (&settings.terminal_assist).into(),
         }
     }
 }
@@ -234,6 +322,7 @@ impl From<SettingsFile> for UserSettings {
             startup: file.startup.into(),
             author_photos: file.author_photos,
             ai_agent: file.ai_agent.into(),
+            terminal_assist: file.terminal_assist.into(),
         }
     }
 }
@@ -323,6 +412,47 @@ mod tests {
         let store = TomlSettingsStore::new(dir.path().join("settings.toml"));
         fs::write(store.path(), text).unwrap();
         store.load()
+    }
+
+    #[test]
+    fn terminal_assist_settings_round_trip() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        for repo_access in [RepoAccess::Ask, RepoAccess::AlwaysRead, RepoAccess::Never] {
+            let assist = TerminalAssistSettings {
+                enabled: false,
+                trigger: AssistTrigger::new('?').unwrap(),
+                repo_access,
+                redact_secrets: false,
+            };
+            let settings = UserSettings::default()
+                .with_ai_agent(Some(AiAgent::Claude))
+                .with_terminal_assist(assist);
+            store.save(&settings).unwrap();
+            assert_eq!(store.load().unwrap(), Some(settings));
+        }
+    }
+
+    #[test]
+    fn terminal_assist_settings_default_when_missing_or_invalid() {
+        let defaults = TerminalAssistSettings::default();
+        assert_eq!(
+            load_text("version = 1\n").unwrap().unwrap().terminal_assist,
+            defaults
+        );
+        let loaded = load_text(
+            "version = 1\n[terminal_assist]\ntrigger = \"ab\"\nrepo_access = \"sometimes\"\n",
+        )
+        .unwrap()
+        .unwrap()
+        .terminal_assist;
+        assert_eq!(loaded, defaults);
+        let partial = load_text("[terminal_assist]\nredact_secrets = false\n")
+            .unwrap()
+            .unwrap()
+            .terminal_assist;
+        assert!(!partial.redact_secrets);
+        assert!(partial.enabled);
     }
 
     #[test]

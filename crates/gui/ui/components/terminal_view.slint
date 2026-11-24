@@ -1,6 +1,8 @@
 import { Theme } from "../themes/theme.slint";
 import { TerminalColorData, TerminalColorKind, TerminalStatus } from "../models.slint";
 import { TerminalBridge } from "terminal_bridge.slint";
+import { TerminalAssistCard } from "terminal_assist_card.slint";
+import { Locale } from "../themes/locale.slint";
 
 // Interactive terminal: draws the session's character grid from
 // `TerminalBridge` and forwards keys, paste, wheel, and size changes to it.
@@ -141,6 +143,26 @@ export component TerminalView inherits Rectangle {
         }
     }
 
+    // Terminal AI assist hint after the cursor at an empty prompt. Placed
+    // on the terminal grid like terminal text (never mirrored).
+    hint := Text {
+        x: grid.x + (TerminalBridge.assist-hint-column + 1) * root.cell-width;
+        y: grid.y + TerminalBridge.assist-hint-row * root.cell-height;
+        width: max(0px, grid.width - (TerminalBridge.assist-hint-column + 1) * root.cell-width);
+        height: root.cell-height;
+        text: @tr("Type {0} to activate your AI agent", TerminalBridge.assist-trigger);
+        color: Theme.fg4;
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-terminal;
+        vertical-alignment: center;
+        horizontal-alignment: left;
+        overflow: elide;
+        opacity: TerminalBridge.assist-hint-visible ? 1 : 0;
+        animate opacity { duration: Theme.assist-hint-fade-duration; easing: ease-in-out; }
+        visible: self.opacity > 0;
+        accessible-role: text;
+    }
+
     blink := Timer {
         interval: Theme.terminal-cursor-blink-interval;
         running: root.has-focus && TerminalBridge.cursor-visible;
@@ -219,5 +241,14 @@ export component TerminalView inherits Rectangle {
         border-width: root.has-focus ? 1px : 0px;
         border-color: Theme.acc-line;
         animate border-width { duration: Theme.hover-duration; easing: ease-in-out; }
+    }
+
+    // Terminal AI assist card, floating over the bottom of the terminal
+    // (at the reading start edge). Last, so it is above the terminal's
+    // pointer area and receives clicks.
+    assist-card := TerminalAssistCard {
+        width: min(max(0px, parent.width - 20px), Theme.assist-card-max-width);
+        x: Locale.rtl ? parent.width - self.width - 10px : 10px;
+        y: parent.height - self.height - 8px - (root.status-text != "" ? root.cell-height : 0px);
     }
 }

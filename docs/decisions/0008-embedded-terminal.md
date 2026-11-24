@@ -70,3 +70,10 @@ tab should list the git commands the app itself runs.
 - Not yet supported: text selection and copy, mouse reporting to programs,
   multiple sessions. `vt100` resizes rows by truncating rather than
   reflowing them.
+
+## Update: shell integration (ADR 0012)
+
+Sessions of zsh, bash, PowerShell, and cmd now start with shell integration
+(OSC 133 prompt marks), which the emulator tracks through `vt100`'s
+`unhandled_osc` callback. `TerminalScreen.prompt` exposes the result. See
+ADR 0012.
