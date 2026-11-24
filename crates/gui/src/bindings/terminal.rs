@@ -145,6 +145,14 @@ pub(crate) fn apply_assist_hint(window: &MainWindow, hint: &AssistHintView) {
     bridge.set_assist_hint_visible(hint.visible);
 }
 
+/// Puts the assist box under view row `row` (`None`: the prompt line is
+/// not in view).
+pub(crate) fn apply_assist_row(window: &MainWindow, row: Option<u16>) {
+    window
+        .global::<TerminalBridge>()
+        .set_assist_row(row.map_or(-1, i32::from));
+}
+
 fn step_data(step: &AssistStepView) -> AssistStepData {
     AssistStepData {
         command: step.command.as_str().into(),

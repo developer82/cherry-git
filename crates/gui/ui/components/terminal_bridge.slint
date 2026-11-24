@@ -51,6 +51,9 @@ export global TerminalBridge {
 
     // Terminal AI assist card (kind `hidden`: none).
     in property <AssistCardData> assist;
+    // View row of the prompt line the assist box sits under (-1: not in
+    // view, e.g. scrolled back past it).
+    in property <int> assist-row: -1;
     // Dim hint at an empty prompt, starting at cell (`assist-hint-row`,
     // `assist-hint-column`); `assist-trigger` is the trigger character.
     in property <bool> assist-hint-visible;

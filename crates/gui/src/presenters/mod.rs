@@ -38,7 +38,7 @@ pub use status_bar::present_status_bar;
 pub use storage::{clear_scope, loading_storage, present_storage, storage_failed};
 pub use terminal::{present_git_output, present_terminal_screen};
 pub use terminal_assist::agent_display_name;
-pub(crate) use terminal_assist::present_assist_card;
+pub(crate) use terminal_assist::{AssistAnchor, assist_anchor, present_assist_card};
 pub use title_bar::{
     initial_theme, initial_title_bar, select_layout, theme_preference, toggle_theme,
 };

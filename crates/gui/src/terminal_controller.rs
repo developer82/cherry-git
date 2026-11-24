@@ -35,7 +35,7 @@ use crate::bindings::{
     apply_git_output, apply_terminal_autofocus, apply_terminal_header, apply_terminal_screen,
     apply_terminal_status, apply_terminal_tab,
 };
-use crate::presenters::{present_git_output, present_terminal_screen};
+use crate::presenters::{AssistAnchor, present_git_output, present_terminal_screen};
 use crate::repository_controller::LocalSpawner;
 use crate::repository_worker::RepositoryWorker;
 use crate::terminal_assist::AssistFlow;
@@ -106,6 +106,8 @@ struct State {
     /// What the assist card and hint currently show.
     assist_card: AssistCardView,
     assist_hint: AssistHintView,
+    /// The prompt line the assist box sits under.
+    assist_anchor: AssistAnchor,
 }
 
 /// UI-thread handle for the bottom panel; see the module documentation.
@@ -1408,6 +1410,39 @@ mod tests {
     }
 
     #[test]
+    fn the_assist_box_follows_the_prompt_line() {
+        let fixture = fixture();
+        assert_eq!(fixture.bridge().get_assist_row(), -1);
+        let session = fixture.running();
+        let mut screen = prompt_screen("", 1);
+        screen.rows.extend(vec![TerminalRow::default(); 5]);
+        fixture.show(&session, screen.clone());
+        assert_eq!(fixture.bridge().get_assist_row(), 0);
+
+        screen.cursor = Some(CursorPosition { row: 3, column: 2 });
+        fixture.show(&session, screen.clone());
+        assert_eq!(fixture.bridge().get_assist_row(), 3);
+
+        // A running command hides the cursor: the box stays.
+        screen.cursor = None;
+        fixture.show(&session, screen.clone());
+        assert_eq!(fixture.bridge().get_assist_row(), 3);
+
+        // Scrolled back, the prompt line moves down with the content.
+        screen.scrollback_offset = 2;
+        fixture.show(&session, screen.clone());
+        assert_eq!(fixture.bridge().get_assist_row(), 5);
+        screen.scrollback_offset = 3;
+        fixture.show(&session, screen.clone());
+        assert_eq!(fixture.bridge().get_assist_row(), -1, "out of view");
+
+        screen.scrollback_offset = 0;
+        screen.alternate_screen = true;
+        fixture.show(&session, screen);
+        assert_eq!(fixture.bridge().get_assist_row(), -1, "full-screen program");
+    }
+
+    #[test]
     fn a_trigger_line_asks_the_agent_and_its_command_runs_after_approval() {
         let fixture = fixture();
         *fixture.assistant.reply.lock().unwrap() =
@@ -1578,6 +1613,31 @@ mod tests {
             fixture.assistant.questions.lock().unwrap()[2].1,
             ToolAccess::ReadOnly
         );
+    }
+
+    #[test]
+    fn single_file_deletions_are_flagged_and_need_a_second_enter() {
+        let fixture = fixture();
+        let session = fixture.assisted();
+        for command in ["rm notes.txt", "git rm src/old.rs"] {
+            *fixture.assistant.reply.lock().unwrap() = format!("COMMAND: {command}");
+            fixture.show(&session, prompt_screen("# delete it", 1));
+            fixture.key("\n");
+            let card = fixture.bridge().get_assist();
+            assert_eq!(
+                card.steps.row_data(0).unwrap().risk,
+                crate::ui::StepRisk::DeletesFiles,
+                "{command}"
+            );
+            written(&session);
+            fixture.key("\n");
+            assert!(
+                fixture.bridge().get_assist().confirm_destructive,
+                "{command}"
+            );
+            assert_eq!(written(&session), b"", "{command}: not run yet");
+            fixture.key("\u{1b}");
+        }
     }
 
     #[test]

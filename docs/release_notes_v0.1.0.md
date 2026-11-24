@@ -141,6 +141,14 @@
   Multi-step answers run one step at a time and stop when a step fails.
   Destructive commands are flagged and need a second confirmation. An empty
   prompt shows the hint "Type # to activate your AI agent".
+- The assist box opens inline, right under the prompt line, like terminal
+  output: the terminal scrolls up to make room when the prompt is at the
+  bottom. Once the agent answers, the box shows just the command with Run,
+  Insert, Copy, and Dismiss on the right (or just the answer text);
+  destructive commands get a red box with a warning icon. Any file
+  deletion counts as destructive (`rm file`, `git rm`, `git clean`,
+  `find -delete`, …), along with discarding changes, deleting references,
+  and container removal.
 - The agent reads repository files only with your permission (ask, always,
   or never; "Auto-allow this session"), never changes files or runs commands
   itself, and gets the visible terminal output with passwords, tokens, and

@@ -286,11 +286,13 @@ export global Theme {
     out property <duration> terminal-cursor-blink-interval: 530ms;
     out property <duration> terminal-cursor-fade-duration: 100ms;
     out property <length> radius-card: 8px;
-    // Terminal AI assist: widest card, its slide-in / fade, and the prompt
-    // hint fade.
-    out property <length> assist-card-max-width: 560px;
-    out property <length> assist-card-slide-distance: 8px;
+    // Terminal AI assist: gap between the prompt line and the box under it,
+    // the box's fade and growth (and the terminal scrolling to make room),
+    // the destructive-command box fill and border, and the prompt hint fade.
+    out property <length> assist-box-gap: 4px;
     out property <duration> assist-card-appear-duration: 180ms;
+    out property <color> assist-danger-bg: themed(#f07f7724, #c536371a);
+    out property <color> assist-danger-line: themed(#f07f7780, #c5363766);
     out property <duration> assist-hint-fade-duration: 150ms;
 
     out property <length> window-min-width: 900px;

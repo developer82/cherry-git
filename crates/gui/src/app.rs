@@ -1792,6 +1792,7 @@ mod tests {
         bridge.on_assist_dismiss(move || count.set(count.get() + 1));
         assert!(find(&window, "Dismiss (Esc)").is_none());
 
+        bridge.set_assist_row(0);
         bridge.set_assist(AssistCardData {
             kind: AssistCardKind::Info,
             agent_name: "Claude".into(),
@@ -1810,6 +1811,207 @@ mod tests {
         assert!(find(&window, "Dismiss (Esc)").is_some(), "still fading out");
         advance(&window, 400);
         assert!(find(&window, "Dismiss (Esc)").is_none());
+    }
+
+    /// `count` terminal rows, each with its row number as text.
+    fn numbered_rows(bridge: &TerminalBridge, count: usize) {
+        let rows: Vec<_> = (0..count)
+            .map(|index| crate::ui::TerminalRowData {
+                runs: ModelRc::from(Rc::new(VecModel::from(vec![crate::ui::TerminalRunData {
+                    column: 0,
+                    width: 4,
+                    text: format!("r{index}").into(),
+                    ..Default::default()
+                }]))),
+            })
+            .collect();
+        bridge.set_rows(ModelRc::from(Rc::new(VecModel::from(rows))));
+    }
+
+    /// Top and bottom of terminal row `index` as drawn.
+    fn row_span(window: &MainWindow, index: usize) -> (f32, f32) {
+        let text = i_slint_backend_testing::ElementHandle::find_by_element_id(
+            window,
+            "TerminalView::run-text",
+        )
+        .nth(index)
+        .expect("row text");
+        let top = text.absolute_position().y;
+        (top, top + text.size().height)
+    }
+
+    /// An assist card offering `command` with `risk`.
+    fn step_card(command: &str, risk: crate::ui::StepRisk) -> crate::ui::AssistCardData {
+        use crate::ui::{AssistCardData, AssistCardKind, AssistStepData};
+        AssistCardData {
+            kind: AssistCardKind::Step,
+            agent_name: "Claude".into(),
+            request: "show status".into(),
+            steps: ModelRc::from(Rc::new(VecModel::from(vec![AssistStepData {
+                command: command.into(),
+                explanation: "Shows the working tree.".into(),
+                risk,
+            }]))),
+            ..AssistCardData::default()
+        }
+    }
+
+    #[test]
+    fn assist_box_sits_under_the_prompt_with_the_command_and_actions_on_one_row() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        numbered_rows(&bridge, 3);
+        bridge.set_assist_row(1);
+        bridge.set_assist(step_card("git status", crate::ui::StepRisk::None));
+        advance(&window, 300);
+
+        let (command_x, command_y, command_width, command_height) =
+            bounds(&window, "Command: git status");
+        let (_, prompt_bottom) = row_span(&window, 1);
+        let (_, row_two_bottom) = row_span(&window, 2);
+        assert!(command_y > prompt_bottom, "under the prompt line");
+        assert!(command_y < row_two_bottom + 20.0, "right under it");
+
+        // Command only: the request and explanation are not shown; the
+        // explanation is read to assistive technology with the box.
+        assert!(find(&window, "Request: show status").is_none());
+        assert!(find(&window, "Shows the working tree.").is_none());
+        let card = find(&window, "Claude").expect("assist box");
+        assert_eq!(
+            card.accessible_description().unwrap_or_default(),
+            "Shows the working tree."
+        );
+        let run = bounds(&window, "Run (Enter)");
+        assert!(run.0 >= command_x + command_width, "actions at the right");
+        let command_center = command_y + command_height / 2.0;
+        assert!(
+            (run.1 + run.3 / 2.0 - command_center).abs() < 2.0,
+            "same row"
+        );
+        for label in ["Insert (Tab)", "Copy", "Dismiss (Esc)"] {
+            assert!(find(&window, label).is_some(), "{label}");
+        }
+    }
+
+    #[test]
+    fn assist_box_shows_waiting_then_answers_as_text() {
+        use crate::ui::{AssistCardData, AssistCardKind};
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_assist_row(0);
+        bridge.set_assist(AssistCardData {
+            kind: AssistCardKind::Thinking,
+            agent_name: "Claude".into(),
+            request: "what is HEAD".into(),
+            ..AssistCardData::default()
+        });
+        advance(&window, 300);
+        assert!(find(&window, "Asking Claude… 0s").is_some());
+        assert!(find(&window, "Request: what is HEAD").is_some());
+        assert!(find(&window, "Cancel (Esc)").is_some());
+
+        bridge.set_assist(AssistCardData {
+            kind: AssistCardKind::Info,
+            agent_name: "Claude".into(),
+            request: "what is HEAD".into(),
+            message: "The commit you are on.".into(),
+            ..AssistCardData::default()
+        });
+        advance(&window, 300);
+        assert!(find(&window, "The commit you are on.").is_some());
+        assert!(find(&window, "Request: what is HEAD").is_none());
+        assert!(find(&window, "Run (Enter)").is_none());
+    }
+
+    #[test]
+    fn assist_box_scrolls_the_terminal_up_when_the_prompt_is_at_the_bottom() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        numbered_rows(&bridge, 1);
+        let (top, bottom) = row_span(&window, 0);
+        let (_, screen_y, _, screen_height) = bounds(&window, "Terminal screen");
+        // As many rows as fit; the prompt on the last one.
+        let rows = ((screen_height - 12.0) / (bottom - top)).floor() as usize;
+        numbered_rows(&bridge, rows);
+        bridge.set_assist_row(i32::try_from(rows - 1).unwrap());
+        // The last row drawn (rows scrolled out of view are not drawn).
+        let prompt = |window: &MainWindow| {
+            let text = i_slint_backend_testing::ElementHandle::find_by_element_id(
+                window,
+                "TerminalView::run-text",
+            )
+            .last()
+            .expect("prompt row");
+            let top = text.absolute_position().y;
+            (top, top + text.size().height)
+        };
+        let (start, _) = prompt(&window);
+
+        bridge.set_assist(step_card("git status", crate::ui::StepRisk::None));
+        advance(&window, 90);
+        let (midway, _) = prompt(&window);
+        advance(&window, 400);
+        let (scrolled, prompt_bottom) = prompt(&window);
+        assert!(
+            midway < start && scrolled < midway,
+            "{start} {midway} {scrolled}"
+        );
+        let (_, command_y, _, _) = bounds(&window, "Command: git status");
+        let (_, run_y, _, run_height) = bounds(&window, "Run (Enter)");
+        assert!(command_y > prompt_bottom, "still under the prompt line");
+        assert!(
+            run_y + run_height <= screen_y + screen_height,
+            "box in view"
+        );
+
+        // Dismissed: the content scrolls back down.
+        bridge.set_assist(crate::ui::AssistCardData::default());
+        advance(&window, 500);
+        assert!((prompt(&window).0 - start).abs() < 0.5);
+    }
+
+    #[test]
+    fn assist_box_marks_destructive_commands() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_assist_row(0);
+        bridge.set_assist(step_card("rm -rf build", crate::ui::StepRisk::DeletesFiles));
+        advance(&window, 300);
+        assert!(find(&window, "Run anyway").is_some());
+        assert!(find(&window, "Run (Enter)").is_none());
+        let card = find(&window, "Claude").expect("assist box");
+        let description = card.accessible_description().unwrap_or_default();
+        assert!(
+            description.contains("Destructive: deletes files"),
+            "{description}"
+        );
+    }
+
+    #[test]
+    fn assist_box_is_hidden_while_its_prompt_line_is_out_of_view() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_assist(step_card("git status", crate::ui::StepRisk::None));
+        advance(&window, 300);
+        assert!(find(&window, "Run (Enter)").is_none());
+        bridge.set_assist_row(0);
+        assert!(find(&window, "Run (Enter)").is_some());
+    }
+
+    #[test]
+    fn assist_box_actions_are_at_the_reading_end_in_hebrew() {
+        let window = shown_window(FRAMELESS);
+        apply_language(&window, Language::Hebrew);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_assist_row(0);
+        bridge.set_assist(step_card("git status", crate::ui::StepRisk::None));
+        advance(&window, 300);
+        let (command_x, ..) = bounds(&window, "פקודה: git status");
+        let (run_x, _, run_width, _) = bounds(&window, "הרץ (Enter)");
+        assert!(
+            run_x + run_width <= command_x,
+            "actions left of the command"
+        );
     }
 
     #[test]

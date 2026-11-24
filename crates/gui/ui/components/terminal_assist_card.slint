@@ -5,15 +5,21 @@ import { PillButton, PillVariant } from "pill_button.slint";
 import { AssistCardData, AssistCardKind, AssistError, StepRisk } from "../models.slint";
 import { TerminalBridge } from "terminal_bridge.slint";
 
-// Floating card over the bottom of the terminal showing terminal AI assist:
-// the agent thinking, a request to read files, suggested commands (one step
-// at a time), information, or an error. Shows `TerminalBridge.assist` and
-// reports button clicks to it; keys are handled by the terminal (Enter,
-// Tab, Esc), so the terminal keeps focus.
+// Terminal AI assist box, shown inline under the prompt line like terminal
+// output: the agent thinking, a request to read files, a suggested command
+// (one step at a time) with its actions at the reading end, information, or
+// an error. Shows `TerminalBridge.assist` and reports button clicks to it;
+// keys are handled by the terminal (Enter, Tab, Esc), so the terminal keeps
+// focus. The terminal view places it and scrolls its content to make room.
 //
-// The card slides and fades in and out. While it fades out it keeps the
-// last content it showed, then leaves the accessibility tree.
+// The box fades in and out (`reveal`). While it fades out it keeps the last
+// content it showed, then leaves the accessibility tree.
 export component TerminalAssistCard {
+    // Whether the prompt line the box sits under is in view.
+    in property <bool> anchored: true;
+    // Whether a card is shown (false as soon as it starts fading out).
+    out property <bool> showing: root.open;
+
     // Content shown: the live card, or the last one while fading out.
     private property <AssistCardData> live: TerminalBridge.assist;
     private property <AssistCardData> data;
@@ -22,7 +28,6 @@ export component TerminalAssistCard {
     private property <int> elapsed;
     private property <AssistCardKind> live-kind: TerminalBridge.assist.kind;
 
-    // 0 = hidden, 1 = shown.
     private property <float> appear: root.open ? 1 : 0;
     animate appear { duration: Theme.assist-card-appear-duration; easing: ease-in-out; }
 
@@ -30,8 +35,16 @@ export component TerminalAssistCard {
     private property <bool> step-kind: root.data.kind == AssistCardKind.step
         || root.data.kind == AssistCardKind.step-running
         || root.data.kind == AssistCardKind.step-failed;
+    // The box shows the command itself (offered or running).
+    private property <bool> shows-command: root.has-step
+        && (root.data.kind == AssistCardKind.step || root.data.kind == AssistCardKind.step-running);
+    private property <bool> busy: root.data.kind == AssistCardKind.thinking
+        || root.data.kind == AssistCardKind.step-running;
+    private property <bool> failed: root.data.kind == AssistCardKind.error
+        || root.data.kind == AssistCardKind.step-failed;
     private property <StepRisk> risk: root.has-step ? root.data.steps[root.data.current-step].risk : StepRisk.none;
     private property <bool> destructive: root.step-kind && root.risk != StepRisk.none;
+    private property <string> command: root.has-step ? root.data.steps[root.data.current-step].command : "";
 
     private property <string> title:
         root.data.kind == AssistCardKind.thinking
@@ -46,6 +59,12 @@ export component TerminalAssistCard {
             ? @tr("Step {0} of {1}", root.data.current-step + 1, root.data.steps.length)
         : root.data.kind == AssistCardKind.error ? root.error-text
         : root.data.agent-name;
+
+    // Main text of the box.
+    private property <string> body:
+        root.shows-command ? "$ " + root.command
+        : root.data.kind == AssistCardKind.info ? root.data.message
+        : root.title;
 
     private property <string> error-text:
         root.data.error == AssistError.not-installed ? @tr("The AI agent is not installed.")
@@ -65,6 +84,16 @@ export component TerminalAssistCard {
         : root.risk == StepRisk.deletes-references ? @tr("Destructive: deletes branches, tags, or stashes")
         : root.risk == StepRisk.system ? @tr("Destructive: changes disks or the system")
         : "";
+
+    // Read to assistive technology with the box: the destructive reason
+    // and the step's explanation, which the compact box does not show.
+    private property <string> description:
+        (root.destructive
+            ? (root.data.confirm-destructive ? root.risk-text + " " + @tr("Press Enter again to run it.") : root.risk-text)
+            : "")
+        + (root.shows-command && root.data.steps[root.data.current-step].explanation != ""
+            ? (root.destructive ? " " : "") + root.data.steps[root.data.current-step].explanation
+            : "");
 
     changed live => {
         if root.live.kind != AssistCardKind.hidden {
@@ -86,183 +115,181 @@ export component TerminalAssistCard {
         triggered => { root.elapsed += 1; }
     }
 
-    visible: root.appear > 0;
+    visible: root.anchored && root.appear > 0;
     opacity: root.appear;
-    min-height: card.preferred-height;
-    max-height: card.preferred-height;
+    preferred-height: box.preferred-height;
+    min-height: box.preferred-height;
+    max-height: box.preferred-height;
     accessible-role: groupbox;
     accessible-label: root.title;
+    accessible-description: root.description;
 
-    card := Rectangle {
-        y: (1 - root.appear) * Theme.assist-card-slide-distance;
+    box := Rectangle {
         height: root.height;
         border-radius: Theme.radius-card;
         border-width: 1px;
-        border-color: root.destructive ? Theme.amber : Theme.line2;
-        background: Theme.raise;
-        drop-shadow-offset-y: 6px;
-        drop-shadow-blur: 20px;
-        drop-shadow-color: Theme.shadow;
+        border-color: root.destructive ? Theme.assist-danger-line : Theme.line2;
+        background: root.destructive ? Theme.assist-danger-bg : Theme.raise;
+        animate border-color, background { duration: Theme.hover-duration; easing: ease-in-out; }
 
-        // Clicks on the card do not reach the terminal.
+        // Clicks on the box do not reach the terminal.
         TouchArea { }
 
         VerticalLayout {
-            padding: 10px;
+            padding: 8px;
             spacing: 6px;
 
-            // Title row: status icon and title.
-            DirectionalRow {
-                spacing: Theme.spacing-small;
-                cross-axis-alignment: center;
+            // One row: status (and step) at the reading start, actions at
+            // the reading end, and the text between them, wrapping. Placed by
+            // hand: wrapping text inside a flex row gets no height.
+            main := Rectangle {
+                property <length> gap: Theme.spacing-small;
+                property <length> text-x: Locale.rtl ? actions.width + self.gap : lead.width + self.gap;
+                property <length> text-width: max(0px, self.width - lead.width - actions.width - 2 * self.gap);
+                min-height: max(body.preferred-height, max(lead.preferred-height, actions.preferred-height));
 
-                Image {
-                    min-width: 16px;
-                    max-width: 16px;
-                    min-height: 16px;
-                    max-height: 16px;
-                    source: root.data.kind == AssistCardKind.thinking || root.data.kind == AssistCardKind.step-running
-                        ? @image-url("../resources/icons/sync.svg")
-                        : root.data.kind == AssistCardKind.error || root.data.kind == AssistCardKind.step-failed
-                            ? @image-url("../resources/icons/error.svg")
-                        : @image-url("../resources/icons/auto_awesome.svg");
-                    colorize: root.data.kind == AssistCardKind.error || root.data.kind == AssistCardKind.step-failed
-                        ? Theme.red : Theme.acc-text;
-                    // One turn per `Theme.spinner-period` while busy.
-                    transform-rotation: root.data.kind == AssistCardKind.thinking || root.data.kind == AssistCardKind.step-running
-                        ? Math.mod(animation-tick() / 1ms, Theme.spinner-period / 1ms) / (Theme.spinner-period / 1ms) * -360deg
-                        : 0deg;
-                    accessible-role: none;
+                lead := DirectionalRow {
+                    x: Locale.rtl ? parent.width - self.width : 0px;
+                    y: (parent.height - self.height) / 2;
+                    width: self.preferred-width;
+                    height: self.preferred-height;
+                    spacing: Theme.spacing-small;
+                    cross-axis-alignment: center;
+
+                    // Status: spinner while busy, error, warning for a
+                    // destructive command, the assist mark otherwise.
+                    Image {
+                        min-width: 16px;
+                        max-width: 16px;
+                        min-height: 16px;
+                        max-height: 16px;
+                        horizontal-stretch: 0;
+                        source: root.busy ? @image-url("../resources/icons/sync.svg")
+                            : root.failed ? @image-url("../resources/icons/error.svg")
+                            : root.destructive ? @image-url("../resources/icons/warning.svg")
+                            : @image-url("../resources/icons/auto_awesome.svg");
+                        colorize: root.failed || root.destructive ? Theme.red : Theme.acc-text;
+                        // One turn per `Theme.spinner-period` while busy.
+                        transform-rotation: root.busy
+                            ? Math.mod(animation-tick() / 1ms, Theme.spinner-period / 1ms) / (Theme.spinner-period / 1ms) * -360deg
+                            : 0deg;
+                        accessible-role: none;
+                    }
+
+                    // "Step 2 of 3" when the agent suggested several commands.
+                    if root.shows-command && root.data.steps.length > 1: Text {
+                        text: @tr("Step {0} of {1}", root.data.current-step + 1, root.data.steps.length);
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg3;
+                        accessible-role: none;
+                    }
+
                 }
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.title;
-                    horizontal-alignment: Locale.text-start;
-                    font-size: Theme.font-size-control;
-                    font-weight: 600;
-                    color: Theme.fg;
+
+                // The command (code reads left to right in every language),
+                // the answer, or what went wrong.
+                body := Text {
+                    x: parent.text-x;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.text-width;
+                    height: self.preferred-height;
+                    visible: root.data.kind != AssistCardKind.thinking;
+                    text: root.data.kind == AssistCardKind.thinking ? "" : root.body;
+                    font-family: root.shows-command ? Theme.font-family-mono : "";
+                    font-size: root.shows-command ? Theme.font-size-terminal : Theme.font-size-control;
+                    font-weight: root.data.kind == AssistCardKind.info || root.shows-command ? 400 : 600;
+                    color: root.data.kind == AssistCardKind.step-running ? Theme.fg3 : Theme.fg;
                     wrap: word-wrap;
-                    accessible-role: none;
-                }
-            }
-
-            // What was asked.
-            if root.data.request != "": Text {
-                text: TerminalBridge.assist-trigger + " " + root.data.request;
-                horizontal-alignment: Locale.text-start;
-                font-size: Theme.font-size-small;
-                color: Theme.fg3;
-                overflow: elide;
-                accessible-role: text;
-                accessible-label: @tr("Request: {0}", root.data.request);
-            }
-
-            // The offered command; code reads left to right in every
-            // language.
-            if root.step-kind && root.has-step: Rectangle {
-                background: Theme.inset;
-                border-radius: Theme.radius-small;
-                min-height: command-text.preferred-height + 12px;
-
-                command-text := Text {
-                    x: 8px;
-                    width: parent.width - 16px;
-                    text: "$ " + root.data.steps[root.data.current-step].command;
-                    font-family: Theme.font-family-mono;
-                    font-size: Theme.font-size-terminal;
-                    color: Theme.fg;
-                    wrap: word-wrap;
-                    horizontal-alignment: left;
+                    horizontal-alignment: root.shows-command ? TextHorizontalAlignment.left : Locale.text-start;
                     vertical-alignment: center;
                     accessible-role: text;
-                    accessible-label: @tr("Command: {0}", root.data.steps[root.data.current-step].command);
+                    accessible-label: root.shows-command ? @tr("Command: {0}", root.command) : self.text;
+                }
+
+                // Waiting: the title and what was asked.
+                if root.data.kind == AssistCardKind.thinking: DirectionalRow {
+                    x: parent.text-x;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.text-width;
+                    height: self.preferred-height;
+                    spacing: Theme.spacing-small;
+                    cross-axis-alignment: center;
+
+                    Text {
+                        horizontal-stretch: 0;
+                        text: root.title;
+                        font-size: Theme.font-size-control;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        accessible-role: none;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: TerminalBridge.assist-trigger + " " + root.data.request;
+                        horizontal-alignment: Locale.text-start;
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg3;
+                        overflow: elide;
+                        accessible-role: text;
+                        accessible-label: @tr("Request: {0}", root.data.request);
+                    }
+
+                }
+
+                // Actions at the reading end; the keyboard equivalents are
+                // in the labels.
+                actions := DirectionalRow {
+                    x: Locale.rtl ? 0px : parent.width - self.width;
+                    y: (parent.height - self.height) / 2;
+                    width: self.preferred-width;
+                    height: self.preferred-height;
+                    spacing: Theme.spacing-small;
+                    cross-axis-alignment: center;
+
+                    if root.data.kind == AssistCardKind.needs-access: PillButton {
+                        label: @tr("Allow once (Enter)");
+                        variant: PillVariant.solid;
+                        clicked => { TerminalBridge.assist-allow(false); }
+                    }
+                    if root.data.kind == AssistCardKind.needs-access: PillButton {
+                        label: @tr("Auto-allow this session");
+                        clicked => { TerminalBridge.assist-allow(true); }
+                    }
+                    if root.data.kind == AssistCardKind.step && !root.destructive: PillButton {
+                        label: @tr("Run (Enter)");
+                        variant: PillVariant.solid;
+                        clicked => { TerminalBridge.assist-run(); }
+                    }
+                    if root.data.kind == AssistCardKind.step && root.destructive: PillButton {
+                        label: root.data.confirm-destructive ? @tr("Run anyway (Enter)") : @tr("Run anyway");
+                        variant: PillVariant.outline;
+                        clicked => { TerminalBridge.assist-run-anyway(); }
+                    }
+                    if root.data.kind == AssistCardKind.step: PillButton {
+                        label: @tr("Insert (Tab)");
+                        clicked => { TerminalBridge.assist-insert(); }
+                    }
+                    if root.data.kind == AssistCardKind.step || root.data.kind == AssistCardKind.info: PillButton {
+                        label: @tr("Copy");
+                        clicked => { TerminalBridge.assist-copy(); }
+                    }
+                    if root.data.kind != AssistCardKind.step-running: PillButton {
+                        label: root.data.kind == AssistCardKind.thinking ? @tr("Cancel (Esc)")
+                            : root.data.kind == AssistCardKind.needs-access ? @tr("Deny (Esc)")
+                            : @tr("Dismiss (Esc)");
+                        clicked => { TerminalBridge.assist-dismiss(); }
+                    }
                 }
             }
 
-            if root.step-kind && root.has-step && root.data.steps[root.data.current-step].explanation != "": Text {
-                text: root.data.steps[root.data.current-step].explanation;
-                horizontal-alignment: Locale.text-start;
-                font-size: Theme.font-size-small;
-                color: Theme.fg2;
-                wrap: word-wrap;
-            }
-
-            // Destructive commands: icon and words (never color alone).
-            if root.destructive: DirectionalRow {
-                spacing: Theme.spacing-small;
-                cross-axis-alignment: center;
-
-                Image {
-                    min-width: 14px;
-                    max-width: 14px;
-                    min-height: 14px;
-                    max-height: 14px;
-                    source: @image-url("../resources/icons/warning.svg");
-                    colorize: Theme.amber;
-                    accessible-role: none;
-                }
-                Text {
-                    horizontal-stretch: 1;
-                    text: root.data.confirm-destructive
-                        ? root.risk-text + " " + @tr("Press Enter again to run it.")
-                        : root.risk-text;
-                    horizontal-alignment: Locale.text-start;
-                    font-size: Theme.font-size-small;
-                    font-weight: 600;
-                    color: Theme.amber;
-                    wrap: word-wrap;
-                }
-            }
-
-            // Information, the agent's reason, or an error detail.
-            if root.data.message != "" && !root.step-kind: Text {
+            // The agent's reason for reading files, or an error detail.
+            if (root.data.kind == AssistCardKind.needs-access || root.data.kind == AssistCardKind.error)
+                && root.data.message != "": Text {
                 text: root.data.message;
                 horizontal-alignment: Locale.text-start;
                 font-size: Theme.font-size-small;
-                color: root.data.kind == AssistCardKind.error ? Theme.fg3 : Theme.fg;
+                color: Theme.fg3;
                 wrap: word-wrap;
-            }
-
-            // Actions; the keyboard equivalents are in the labels.
-            DirectionalRow {
-                spacing: Theme.spacing-small;
-                alignment: start;
-
-                if root.data.kind == AssistCardKind.needs-access: PillButton {
-                    label: @tr("Allow once (Enter)");
-                    variant: PillVariant.solid;
-                    clicked => { TerminalBridge.assist-allow(false); }
-                }
-                if root.data.kind == AssistCardKind.needs-access: PillButton {
-                    label: @tr("Auto-allow this session");
-                    clicked => { TerminalBridge.assist-allow(true); }
-                }
-                if root.data.kind == AssistCardKind.step && !root.destructive: PillButton {
-                    label: @tr("Run (Enter)");
-                    variant: PillVariant.solid;
-                    clicked => { TerminalBridge.assist-run(); }
-                }
-                if root.data.kind == AssistCardKind.step && root.destructive: PillButton {
-                    label: root.data.confirm-destructive ? @tr("Run anyway (Enter)") : @tr("Run anyway");
-                    variant: PillVariant.outline;
-                    clicked => { TerminalBridge.assist-run-anyway(); }
-                }
-                if root.data.kind == AssistCardKind.step: PillButton {
-                    label: @tr("Insert (Tab)");
-                    clicked => { TerminalBridge.assist-insert(); }
-                }
-                if root.data.kind == AssistCardKind.step || root.data.kind == AssistCardKind.info: PillButton {
-                    label: @tr("Copy");
-                    clicked => { TerminalBridge.assist-copy(); }
-                }
-                if root.data.kind != AssistCardKind.step-running: PillButton {
-                    label: root.data.kind == AssistCardKind.thinking ? @tr("Cancel (Esc)")
-                        : root.data.kind == AssistCardKind.needs-access ? @tr("Deny (Esc)")
-                        : @tr("Dismiss (Esc)");
-                    clicked => { TerminalBridge.assist-dismiss(); }
-                }
-                // Fills the rest of the row so buttons keep their size.
-                Rectangle { horizontal-stretch: 1; }
             }
         }
     }

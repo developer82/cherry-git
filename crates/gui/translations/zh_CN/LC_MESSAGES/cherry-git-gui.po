@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-24 05:56+0000\n"
+"POT-Creation-Date: 2026-11-24 20:18+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -567,172 +567,172 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "领先 {}，落后 {}"
 
-#: ui/components/terminal_assist_card.slint:38
+#: ui/components/terminal_assist_card.slint:51
 msgctxt "TerminalAssistCard"
 msgid "Asking {0}… {1}s"
 msgstr "正在询问 {0}… {1} 秒"
 
-#: ui/components/terminal_assist_card.slint:40
+#: ui/components/terminal_assist_card.slint:53
 msgctxt "TerminalAssistCard"
 msgid "{0} wants to read files in this repository"
 msgstr "{0} 想要读取此仓库中的文件"
 
-#: ui/components/terminal_assist_card.slint:42
+#: ui/components/terminal_assist_card.slint:55
 msgctxt "TerminalAssistCard"
 msgid "Running step {0} of {1}…"
 msgstr "正在运行第 {0} 步，共 {1} 步…"
 
-#: ui/components/terminal_assist_card.slint:44
+#: ui/components/terminal_assist_card.slint:57
 msgctxt "TerminalAssistCard"
 msgid "Step {0} failed with exit code {1}. Later steps were not run."
 msgstr "第 {0} 步失败，退出代码为 {1}。后续步骤未运行。"
 
-#: ui/components/terminal_assist_card.slint:46
+#: ui/components/terminal_assist_card.slint:59
 msgctxt "TerminalAssistCard"
 msgid "Step {0} of {1}"
 msgstr "第 {0} 步，共 {1} 步"
 
-#: ui/components/terminal_assist_card.slint:51
+#: ui/components/terminal_assist_card.slint:70
 msgctxt "TerminalAssistCard"
 msgid "The AI agent is not installed."
 msgstr "未安装 AI 智能体。"
 
-#: ui/components/terminal_assist_card.slint:52
+#: ui/components/terminal_assist_card.slint:71
 msgctxt "TerminalAssistCard"
 msgid "The AI agent did not answer in time."
 msgstr "AI 智能体未能及时回答。"
 
-#: ui/components/terminal_assist_card.slint:53
+#: ui/components/terminal_assist_card.slint:72
 msgctxt "TerminalAssistCard"
 msgid "The AI agent failed."
 msgstr "AI 智能体运行失败。"
 
-#: ui/components/terminal_assist_card.slint:54
+#: ui/components/terminal_assist_card.slint:73
 msgctxt "TerminalAssistCard"
 msgid "The AI agent gave no answer."
 msgstr "AI 智能体没有给出回答。"
 
-#: ui/components/terminal_assist_card.slint:56
+#: ui/components/terminal_assist_card.slint:75
 msgctxt "TerminalAssistCard"
 msgid "The agent needs to read files, but file access is turned off in Settings."
 msgstr "智能体需要读取文件，但文件访问已在设置中关闭。"
 
-#: ui/components/terminal_assist_card.slint:58
+#: ui/components/terminal_assist_card.slint:77
 msgctxt "TerminalAssistCard"
 msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
 msgstr "智能体需要读取文件，但无法将其限制为只读，因此不提供访问。"
 
-#: ui/components/terminal_assist_card.slint:62
+#: ui/components/terminal_assist_card.slint:81
 msgctxt "TerminalAssistCard"
 msgid "Destructive: deletes files"
 msgstr "破坏性操作：会删除文件"
 
-#: ui/components/terminal_assist_card.slint:63
+#: ui/components/terminal_assist_card.slint:82
 msgctxt "TerminalAssistCard"
 msgid "Destructive: discards uncommitted changes"
 msgstr "破坏性操作：会丢弃未提交的更改"
 
-#: ui/components/terminal_assist_card.slint:64
+#: ui/components/terminal_assist_card.slint:83
 msgctxt "TerminalAssistCard"
 msgid "Destructive: rewrites history on the remote"
 msgstr "破坏性操作：会改写远程仓库的历史"
 
-#: ui/components/terminal_assist_card.slint:65
+#: ui/components/terminal_assist_card.slint:84
 msgctxt "TerminalAssistCard"
 msgid "Destructive: deletes branches, tags, or stashes"
 msgstr "破坏性操作：会删除分支、标签或储藏"
 
-#: ui/components/terminal_assist_card.slint:66
+#: ui/components/terminal_assist_card.slint:85
 msgctxt "TerminalAssistCard"
 msgid "Destructive: changes disks or the system"
 msgstr "破坏性操作：会更改磁盘或系统"
 
-#: ui/components/terminal_assist_card.slint:157
-msgctxt "TerminalAssistCard"
-msgid "Request: {0}"
-msgstr "请求：{0}"
-
-#: ui/components/terminal_assist_card.slint:178
-msgctxt "TerminalAssistCard"
-msgid "Command: {0}"
-msgstr "命令：{0}"
-
-#: ui/components/terminal_assist_card.slint:207
+#: ui/components/terminal_assist_card.slint:92
 msgctxt "TerminalAssistCard"
 msgid "Press Enter again to run it."
 msgstr "再次按 Enter 以运行。"
 
-#: ui/components/terminal_assist_card.slint:232
+#: ui/components/terminal_assist_card.slint:206
+msgctxt "TerminalAssistCard"
+msgid "Command: {0}"
+msgstr "命令：{0}"
+
+#: ui/components/terminal_assist_card.slint:234
+msgctxt "TerminalAssistCard"
+msgid "Request: {0}"
+msgstr "请求：{0}"
+
+#: ui/components/terminal_assist_card.slint:250
 msgctxt "TerminalAssistCard"
 msgid "Allow once (Enter)"
 msgstr "允许一次（Enter）"
 
-#: ui/components/terminal_assist_card.slint:237
+#: ui/components/terminal_assist_card.slint:255
 msgctxt "TerminalAssistCard"
 msgid "Auto-allow this session"
 msgstr "本次会话自动允许"
 
-#: ui/components/terminal_assist_card.slint:241
+#: ui/components/terminal_assist_card.slint:259
 msgctxt "TerminalAssistCard"
 msgid "Run (Enter)"
 msgstr "运行（Enter）"
 
-#: ui/components/terminal_assist_card.slint:246
+#: ui/components/terminal_assist_card.slint:264
 msgctxt "TerminalAssistCard"
 msgid "Run anyway (Enter)"
 msgstr "仍然运行（Enter）"
 
-#: ui/components/terminal_assist_card.slint:246
+#: ui/components/terminal_assist_card.slint:264
 msgctxt "TerminalAssistCard"
 msgid "Run anyway"
 msgstr "仍然运行"
 
-#: ui/components/terminal_assist_card.slint:251
+#: ui/components/terminal_assist_card.slint:269
 msgctxt "TerminalAssistCard"
 msgid "Insert (Tab)"
 msgstr "插入（Tab）"
 
-#: ui/components/terminal_assist_card.slint:255
+#: ui/components/terminal_assist_card.slint:273
 msgctxt "TerminalAssistCard"
 msgid "Copy"
 msgstr "复制"
 
-#: ui/components/terminal_assist_card.slint:259
+#: ui/components/terminal_assist_card.slint:277
 msgctxt "TerminalAssistCard"
 msgid "Cancel (Esc)"
 msgstr "取消（Esc）"
 
-#: ui/components/terminal_assist_card.slint:260
+#: ui/components/terminal_assist_card.slint:278
 msgctxt "TerminalAssistCard"
 msgid "Deny (Esc)"
 msgstr "拒绝（Esc）"
 
-#: ui/components/terminal_assist_card.slint:261
+#: ui/components/terminal_assist_card.slint:279
 msgctxt "TerminalAssistCard"
 msgid "Dismiss (Esc)"
 msgstr "关闭（Esc）"
 
-#: ui/components/terminal_view.slint:24
+#: ui/components/terminal_view.slint:37
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr "正在启动 shell…"
 
-#: ui/components/terminal_view.slint:26
+#: ui/components/terminal_view.slint:39
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr "进程已退出，代码 {0}。按 Enter 重新启动。"
 
-#: ui/components/terminal_view.slint:28
+#: ui/components/terminal_view.slint:41
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "无法启动 shell：{0}。按 Enter 重试。"
 
-#: ui/components/terminal_view.slint:57
+#: ui/components/terminal_view.slint:70
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "终端屏幕"
 
-#: ui/components/terminal_view.slint:153
+#: ui/components/terminal_view.slint:174
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "输入 {0} 以启用你的 AI 智能体"

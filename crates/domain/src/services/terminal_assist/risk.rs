@@ -44,21 +44,54 @@ fn segment_risk(words: &[&str]) -> Option<DestructiveReason> {
     let program = program.rsplit(['/', '\\']).next().unwrap_or(program);
     let program = program.strip_suffix(".exe").unwrap_or(program);
     match program {
-        "rm" | "remove-item" | "ri" | "del" | "erase" | "rd" | "rmdir" => {
-            file_deletion_risk(program, arguments)
-        }
+        // Deleting or overwriting files, however few: they do not go to a
+        // trash and cannot be brought back.
+        "rm" | "remove-item" | "ri" | "del" | "erase" | "rd" | "rmdir" | "unlink" | "shred"
+        | "srm" | "truncate" | "clear-content" | "clc" => Some(DestructiveReason::DeletesFiles),
+        "find" => find_risk(arguments),
+        // `xargs [options] command …` runs the command on every input line.
+        "xargs" => segment_risk(
+            &arguments[arguments
+                .iter()
+                .position(|argument| !argument.starts_with('-'))
+                .unwrap_or(arguments.len())..],
+        ),
         "git" => git_risk(arguments),
+        "docker" | "podman" => container_risk(arguments),
         "dd" if arguments.iter().any(|argument| argument.starts_with("of=")) => {
             Some(DestructiveReason::System)
         }
-        "format" | "diskpart" | "fdisk" | "parted" | "shutdown" | "reboot" | "format-volume"
-        | "clear-disk" => Some(DestructiveReason::System),
+        "format" | "diskpart" | "fdisk" | "parted" | "wipefs" | "shutdown" | "reboot" | "halt"
+        | "poweroff" | "format-volume" | "clear-disk" | "stop-computer" | "restart-computer" => {
+            Some(DestructiveReason::System)
+        }
         _ if program.starts_with("mkfs") => Some(DestructiveReason::System),
-        "chmod" | "chown" if has_flag(arguments, &["-r", "--recursive"]) => {
+        "chmod" | "chown" | "chgrp" if has_flag(arguments, &["-r", "--recursive"]) => {
             Some(DestructiveReason::System)
         }
         _ => None,
     }
+}
+
+/// `find … -delete`, or `find … -exec rm …` (any destructive command run
+/// on what it finds).
+fn find_risk(arguments: &[&str]) -> Option<DestructiveReason> {
+    if arguments.contains(&"-delete") {
+        return Some(DestructiveReason::DeletesFiles);
+    }
+    arguments
+        .iter()
+        .enumerate()
+        .filter(|(_, argument)| matches!(**argument, "-exec" | "-execdir" | "-ok" | "-okdir"))
+        .find_map(|(index, _)| segment_risk(&arguments[index + 1..]))
+}
+
+/// Removing containers, images, or volumes (their data is gone).
+fn container_risk(arguments: &[&str]) -> Option<DestructiveReason> {
+    let destructive = arguments
+        .iter()
+        .any(|argument| matches!(*argument, "rm" | "rmi" | "prune"));
+    destructive.then_some(DestructiveReason::DeletesFiles)
 }
 
 /// Drops `sudo`, `doas`, `env`, `time`, and `command` wrappers.
@@ -76,26 +109,6 @@ fn strip_prefix_commands<'a, 'b>(mut words: &'b [&'a str]) -> &'b [&'a str] {
     words
 }
 
-fn file_deletion_risk(program: &str, arguments: &[&str]) -> Option<DestructiveReason> {
-    let destructive = match program {
-        "rm" => {
-            arguments.iter().any(|argument| {
-                argument.starts_with('-')
-                    && !argument.starts_with("--")
-                    && (argument.contains('r') || argument.contains('f'))
-            }) || has_flag(arguments, &["--recursive", "--force"])
-        }
-        "remove-item" | "ri" => arguments
-            .iter()
-            .any(|argument| argument.starts_with("-r") || argument.starts_with("-fo")),
-        // cmd: del /s /q, rd /s.
-        _ => arguments
-            .iter()
-            .any(|argument| matches!(*argument, "/s" | "/q" | "/f")),
-    };
-    destructive.then_some(DestructiveReason::DeletesFiles)
-}
-
 fn git_risk(arguments: &[&str]) -> Option<DestructiveReason> {
     let arguments = skip_git_options(arguments);
     let (&subcommand, rest) = arguments.split_first()?;
@@ -103,14 +116,32 @@ fn git_risk(arguments: &[&str]) -> Option<DestructiveReason> {
         "reset" if has_flag(rest, &["--hard", "--merge", "--keep"]) => {
             Some(DestructiveReason::DiscardsChanges)
         }
+        // Anything but a dry run deletes untracked files.
         "clean"
-            if rest
+            if !rest
                 .iter()
-                .any(|argument| is_short_flag_with(argument, 'f'))
-                || has_flag(rest, &["--force"]) =>
+                .any(|argument| is_short_flag_with(argument, 'n'))
+                && !has_flag(rest, &["--dry-run"]) =>
         {
             Some(DestructiveReason::DeletesFiles)
         }
+        // `--cached` only stops tracking; otherwise the files are deleted.
+        "rm" if !has_flag(rest, &["--cached"]) => Some(DestructiveReason::DeletesFiles),
+        "worktree"
+            if rest
+                .first()
+                .is_some_and(|action| matches!(*action, "remove" | "prune")) =>
+        {
+            Some(DestructiveReason::DeletesFiles)
+        }
+        "switch" if has_flag(rest, &["-f", "--force", "--discard-changes"]) => {
+            Some(DestructiveReason::DiscardsChanges)
+        }
+        // Aborting a merge, rebase, … throws away its work in progress.
+        "merge" | "rebase" | "cherry-pick" | "revert" | "am" if has_flag(rest, &["--abort"]) => {
+            Some(DestructiveReason::DiscardsChanges)
+        }
+        "submodule" if rest.first() == Some(&"deinit") => Some(DestructiveReason::DiscardsChanges),
         "checkout"
             if rest.contains(&"--")
                 || rest.contains(&".")
@@ -137,7 +168,7 @@ fn git_risk(arguments: &[&str]) -> Option<DestructiveReason> {
             Some(DestructiveReason::ForcePush)
         }
         // The command is lowercased, so `-D` reads as `-d`.
-        "branch" if has_flag(rest, &["-d", "--delete"]) => {
+        "branch" if has_flag(rest, &["-d", "--delete", "-f", "--force"]) => {
             Some(DestructiveReason::DeletesReferences)
         }
         "tag" if has_flag(rest, &["-d", "--delete"]) => Some(DestructiveReason::DeletesReferences),
@@ -150,7 +181,21 @@ fn git_risk(arguments: &[&str]) -> Option<DestructiveReason> {
         }
         "filter-branch" | "filter-repo" => Some(DestructiveReason::ForcePush),
         "update-ref" if has_flag(rest, &["-d"]) => Some(DestructiveReason::DeletesReferences),
-        "reflog" if rest.first() == Some(&"expire") => Some(DestructiveReason::DeletesReferences),
+        "reflog"
+            if rest
+                .first()
+                .is_some_and(|action| matches!(*action, "expire" | "delete")) =>
+        {
+            Some(DestructiveReason::DeletesReferences)
+        }
+        "remote"
+            if rest
+                .first()
+                .is_some_and(|action| matches!(*action, "remove" | "rm" | "prune")) =>
+        {
+            Some(DestructiveReason::DeletesReferences)
+        }
+        "prune" => Some(DestructiveReason::DeletesReferences),
         "gc" if rest.iter().any(|argument| argument.starts_with("--prune")) => {
             Some(DestructiveReason::DeletesReferences)
         }
@@ -210,8 +255,17 @@ mod tests {
             "git restore --staged src/lib.rs",
             "git branch -a",
             "git stash list",
+            "git stash pop",
+            "git rm --cached secrets.env",
+            "git clean -n",
+            "git clean --dry-run -d",
+            "git branch -m old new",
+            "git merge feature",
+            "git rebase main",
+            "find . -name '*.rs'",
+            "xargs -0 echo",
+            "docker ps",
             "ls -la",
-            "rm notes.txt",
             "Get-ChildItem -Force",
             "dir /b",
             "chmod +x run.sh",
@@ -222,8 +276,25 @@ mod tests {
     }
 
     #[test]
-    fn recursive_or_forced_deletion_is_destructive() {
+    fn deleting_files_is_destructive() {
         for command in [
+            "rm notes.txt",
+            "rm -i a b",
+            "unlink old.txt",
+            "shred -u key.pem",
+            "truncate -s 0 app.log",
+            "Remove-Item notes.txt",
+            "del notes.txt",
+            "rmdir empty",
+            "Clear-Content app.log",
+            "find . -name '*.tmp' -delete",
+            "find . -name '*.o' -exec rm {} +",
+            "git ls-files -z | xargs -0 rm -f",
+            "git rm src/old.rs",
+            "git clean -d",
+            "git worktree remove ../wt",
+            "docker system prune -a",
+            "docker rm -f web",
             "rm -rf build",
             "rm -r build",
             "sudo rm -f /etc/hosts",
@@ -250,6 +321,11 @@ mod tests {
             "git checkout .",
             "git restore src/lib.rs",
             "git -C repo reset --hard",
+            "git switch -f main",
+            "git switch --discard-changes main",
+            "git merge --abort",
+            "git rebase --abort",
+            "git submodule deinit -f lib",
         ] {
             assert_eq!(
                 reason(command),
@@ -289,6 +365,10 @@ mod tests {
             "git reflog expire --all",
             "git gc --prune=now",
             "git update-ref -d refs/heads/x",
+            "git branch -f main HEAD~3",
+            "git remote remove upstream",
+            "git reflog delete HEAD@{1}",
+            "git prune",
         ] {
             assert_eq!(
                 reason(command),
@@ -307,6 +387,10 @@ mod tests {
             "shutdown -h now",
             "chmod -R 777 /",
             "Format-Volume -DriveLetter D",
+            "wipefs -a /dev/sdb",
+            "poweroff",
+            "Restart-Computer",
+            "chgrp -R staff /srv",
         ] {
             assert_eq!(
                 reason(command),

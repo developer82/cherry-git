@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-24 05:56+0000\n"
+"POT-Creation-Date: 2026-11-24 20:18+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -573,172 +573,172 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "{} आगे, {} पीछे"
 
-#: ui/components/terminal_assist_card.slint:38
+#: ui/components/terminal_assist_card.slint:51
 msgctxt "TerminalAssistCard"
 msgid "Asking {0}… {1}s"
 msgstr "{0} से पूछा जा रहा है… {1} से."
 
-#: ui/components/terminal_assist_card.slint:40
+#: ui/components/terminal_assist_card.slint:53
 msgctxt "TerminalAssistCard"
 msgid "{0} wants to read files in this repository"
 msgstr "{0} इस रिपॉज़िटरी की फ़ाइलें पढ़ना चाहता है"
 
-#: ui/components/terminal_assist_card.slint:42
+#: ui/components/terminal_assist_card.slint:55
 msgctxt "TerminalAssistCard"
 msgid "Running step {0} of {1}…"
 msgstr "{1} में से चरण {0} चल रहा है…"
 
-#: ui/components/terminal_assist_card.slint:44
+#: ui/components/terminal_assist_card.slint:57
 msgctxt "TerminalAssistCard"
 msgid "Step {0} failed with exit code {1}. Later steps were not run."
 msgstr "चरण {0} निकास कोड {1} के साथ विफल हुआ। आगे के चरण नहीं चलाए गए।"
 
-#: ui/components/terminal_assist_card.slint:46
+#: ui/components/terminal_assist_card.slint:59
 msgctxt "TerminalAssistCard"
 msgid "Step {0} of {1}"
 msgstr "{1} में से चरण {0}"
 
-#: ui/components/terminal_assist_card.slint:51
+#: ui/components/terminal_assist_card.slint:70
 msgctxt "TerminalAssistCard"
 msgid "The AI agent is not installed."
 msgstr "AI एजेंट इंस्टॉल नहीं है।"
 
-#: ui/components/terminal_assist_card.slint:52
+#: ui/components/terminal_assist_card.slint:71
 msgctxt "TerminalAssistCard"
 msgid "The AI agent did not answer in time."
 msgstr "AI एजेंट ने समय पर जवाब नहीं दिया।"
 
-#: ui/components/terminal_assist_card.slint:53
+#: ui/components/terminal_assist_card.slint:72
 msgctxt "TerminalAssistCard"
 msgid "The AI agent failed."
 msgstr "AI एजेंट विफल रहा।"
 
-#: ui/components/terminal_assist_card.slint:54
+#: ui/components/terminal_assist_card.slint:73
 msgctxt "TerminalAssistCard"
 msgid "The AI agent gave no answer."
 msgstr "AI एजेंट ने कोई जवाब नहीं दिया।"
 
-#: ui/components/terminal_assist_card.slint:56
+#: ui/components/terminal_assist_card.slint:75
 msgctxt "TerminalAssistCard"
 msgid "The agent needs to read files, but file access is turned off in Settings."
 msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन सेटिंग्स में फ़ाइल पहुँच बंद है।"
 
-#: ui/components/terminal_assist_card.slint:58
+#: ui/components/terminal_assist_card.slint:77
 msgctxt "TerminalAssistCard"
 msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
 msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन उसे केवल पढ़ने तक सीमित नहीं किया जा सकता, इसलिए पहुँच नहीं दी जाती।"
 
-#: ui/components/terminal_assist_card.slint:62
+#: ui/components/terminal_assist_card.slint:81
 msgctxt "TerminalAssistCard"
 msgid "Destructive: deletes files"
 msgstr "विनाशकारी: फ़ाइलें हटाता है"
 
-#: ui/components/terminal_assist_card.slint:63
+#: ui/components/terminal_assist_card.slint:82
 msgctxt "TerminalAssistCard"
 msgid "Destructive: discards uncommitted changes"
 msgstr "विनाशकारी: बिना कमिट किए बदलाव हटा देता है"
 
-#: ui/components/terminal_assist_card.slint:64
+#: ui/components/terminal_assist_card.slint:83
 msgctxt "TerminalAssistCard"
 msgid "Destructive: rewrites history on the remote"
 msgstr "विनाशकारी: रिमोट पर इतिहास फिर से लिखता है"
 
-#: ui/components/terminal_assist_card.slint:65
+#: ui/components/terminal_assist_card.slint:84
 msgctxt "TerminalAssistCard"
 msgid "Destructive: deletes branches, tags, or stashes"
 msgstr "विनाशकारी: ब्रांच, टैग या स्टैश हटाता है"
 
-#: ui/components/terminal_assist_card.slint:66
+#: ui/components/terminal_assist_card.slint:85
 msgctxt "TerminalAssistCard"
 msgid "Destructive: changes disks or the system"
 msgstr "विनाशकारी: डिस्क या सिस्टम बदलता है"
 
-#: ui/components/terminal_assist_card.slint:157
-msgctxt "TerminalAssistCard"
-msgid "Request: {0}"
-msgstr "अनुरोध: {0}"
-
-#: ui/components/terminal_assist_card.slint:178
-msgctxt "TerminalAssistCard"
-msgid "Command: {0}"
-msgstr "कमांड: {0}"
-
-#: ui/components/terminal_assist_card.slint:207
+#: ui/components/terminal_assist_card.slint:92
 msgctxt "TerminalAssistCard"
 msgid "Press Enter again to run it."
 msgstr "चलाने के लिए फिर से Enter दबाएँ।"
 
-#: ui/components/terminal_assist_card.slint:232
+#: ui/components/terminal_assist_card.slint:206
+msgctxt "TerminalAssistCard"
+msgid "Command: {0}"
+msgstr "कमांड: {0}"
+
+#: ui/components/terminal_assist_card.slint:234
+msgctxt "TerminalAssistCard"
+msgid "Request: {0}"
+msgstr "अनुरोध: {0}"
+
+#: ui/components/terminal_assist_card.slint:250
 msgctxt "TerminalAssistCard"
 msgid "Allow once (Enter)"
 msgstr "एक बार अनुमति दें (Enter)"
 
-#: ui/components/terminal_assist_card.slint:237
+#: ui/components/terminal_assist_card.slint:255
 msgctxt "TerminalAssistCard"
 msgid "Auto-allow this session"
 msgstr "इस सत्र में स्वतः अनुमति दें"
 
-#: ui/components/terminal_assist_card.slint:241
+#: ui/components/terminal_assist_card.slint:259
 msgctxt "TerminalAssistCard"
 msgid "Run (Enter)"
 msgstr "चलाएँ (Enter)"
 
-#: ui/components/terminal_assist_card.slint:246
+#: ui/components/terminal_assist_card.slint:264
 msgctxt "TerminalAssistCard"
 msgid "Run anyway (Enter)"
 msgstr "फिर भी चलाएँ (Enter)"
 
-#: ui/components/terminal_assist_card.slint:246
+#: ui/components/terminal_assist_card.slint:264
 msgctxt "TerminalAssistCard"
 msgid "Run anyway"
 msgstr "फिर भी चलाएँ"
 
-#: ui/components/terminal_assist_card.slint:251
+#: ui/components/terminal_assist_card.slint:269
 msgctxt "TerminalAssistCard"
 msgid "Insert (Tab)"
 msgstr "डालें (Tab)"
 
-#: ui/components/terminal_assist_card.slint:255
+#: ui/components/terminal_assist_card.slint:273
 msgctxt "TerminalAssistCard"
 msgid "Copy"
 msgstr "कॉपी करें"
 
-#: ui/components/terminal_assist_card.slint:259
+#: ui/components/terminal_assist_card.slint:277
 msgctxt "TerminalAssistCard"
 msgid "Cancel (Esc)"
 msgstr "रद्द करें (Esc)"
 
-#: ui/components/terminal_assist_card.slint:260
+#: ui/components/terminal_assist_card.slint:278
 msgctxt "TerminalAssistCard"
 msgid "Deny (Esc)"
 msgstr "अस्वीकार करें (Esc)"
 
-#: ui/components/terminal_assist_card.slint:261
+#: ui/components/terminal_assist_card.slint:279
 msgctxt "TerminalAssistCard"
 msgid "Dismiss (Esc)"
 msgstr "बंद करें (Esc)"
 
-#: ui/components/terminal_view.slint:24
+#: ui/components/terminal_view.slint:37
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr "शेल शुरू हो रहा है…"
 
-#: ui/components/terminal_view.slint:26
+#: ui/components/terminal_view.slint:39
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr "प्रक्रिया कोड {0} के साथ समाप्त हुई। फिर से शुरू करने के लिए Enter दबाएँ।"
 
-#: ui/components/terminal_view.slint:28
+#: ui/components/terminal_view.slint:41
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "शेल शुरू नहीं हो सका: {0}। फिर से कोशिश करने के लिए Enter दबाएँ।"
 
-#: ui/components/terminal_view.slint:57
+#: ui/components/terminal_view.slint:70
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "टर्मिनल स्क्रीन"
 
-#: ui/components/terminal_view.slint:153
+#: ui/components/terminal_view.slint:174
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "अपने AI एजेंट को सक्रिय करने के लिए {0} लिखें"

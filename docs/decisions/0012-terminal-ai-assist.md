@@ -71,6 +71,16 @@ Three problems:
   `PtyTerminalLauncher::with_shell_integration`. GUI: pure `AssistFlow`
   state machine (effects out), card and hint presenters, controller glue,
   a `terminal-assist` worker.
+- **Inline box.** The card is drawn in the terminal, right under the
+  prompt line (the controller tracks the prompt's view row: the live cursor
+  row, kept while a command hides the cursor, moved by scrollback, hidden
+  when out of view or on the alternate screen). When it does not fit below
+  the prompt, the drawn content scrolls up by the missing space, animated.
+  This is visual only: the PTY is not resized, so the shell never redraws
+  for it. Once the agent answers, the box shows only the command with its
+  actions at the reading end (title, request, and explanation are left to
+  the accessibility description); destructive commands get a red-tinted box
+  and a warning icon.
 - **Permission tiers.** The first request runs without file access. If the
   agent answers `NEEDS_ACCESS`, the user picks Allow once / Auto-allow this
   session / Deny; the setting `repo_access` (Ask / Always / Never) sets the
@@ -111,8 +121,12 @@ Three problems:
   values, bearer/basic credentials, URL passwords, private key blocks).
 - **Destructive commands.** `classify_risk` checks every part of a command
   chain (deletion, discarding changes, force push, deleting references,
-  disk/system changes). Flagged steps show an icon and a reason and need a
-  second Enter or the explicit "Run anyway" button.
+  disk/system changes), including commands run through `sudo`, `xargs`, or
+  `find -exec`. Any file deletion counts, even of a single file (`rm file`,
+  `git rm`, a non-dry-run `git clean`): deleted files skip the trash, so a
+  false alarm costs one extra Enter while a miss can lose work. Flagged
+  steps show a red box, an icon, and a reason (for screen readers) and need
+  a second Enter or the explicit "Run anyway" button.
 - **Steps.** A step is "running" from Run until a newer prompt mark; a
   non-zero exit code stops the sequence. Without an end mark (cmd) the
   status is unknown and does not count as a failure.

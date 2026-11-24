@@ -464,12 +464,19 @@ a request at an empty prompt, then press Enter.
   WezTerm do). Your own startup files (`.zshrc`, `.bash_profile`, PowerShell
   profile, …) still run. On Enter, a line starting with the trigger is
   erased from the prompt and sent to the agent instead of the shell.
-- **Waiting** — a card above the prompt shows "Asking Claude… 3s" with a
-  spinner. Esc (or the Cancel button) stops the agent. Typing anything else
+- **Where it shows** — the assist box opens inline, right under the prompt
+  line, as if it were terminal output. When the prompt is at the bottom of
+  the terminal, the content scrolls up to make room (smoothly), and back
+  down when the box closes. Scrolling back through history moves the box
+  with its prompt line; full-screen programs (pagers, editors) hide it.
+- **Waiting** — the box shows "Asking Claude… 3s" with a
+  spinner and your request. Esc (or the Cancel button) stops the agent. Typing anything else
   cancels the request and goes to the shell. The agent has 60 seconds to
   answer.
-- **Commands** — the card shows the suggested command (in your shell's
-  syntax) with a short explanation:
+- **Commands** — the box is replaced by the suggested command alone (in
+  your shell's syntax), with the actions on its right (on its left in
+  right-to-left languages). Screen readers also read the agent's short
+  explanation:
   - **Run (Enter)** types it at the prompt and runs it.
   - **Insert (Tab)** types it without running it, so you can edit it.
   - **Copy** copies it; **Dismiss (Esc)** closes the card.
@@ -479,15 +486,26 @@ a request at an empty prompt, then press Enter.
   offered (Enter runs it). If a step fails (non-zero exit code), the card says
   "Step 2 failed with exit code 1. Later steps were not run." and stops.
   (cmd does not report exit codes, so there every step counts as finished.)
-- **Destructive commands** — commands that delete files (`rm -rf`,
-  `git clean -f`, `Remove-Item -Recurse`, `del /s`), discard changes
-  (`git reset --hard`, `git checkout -- .`, `git restore`), rewrite remote
-  history (`git push --force`), delete branches, tags, or stashes, or change
-  disks or the system are marked with a warning icon and a short reason.
-  Enter then asks for a second Enter ("Press Enter again to run it."); the
-  **Run anyway** button runs it directly.
+- **Destructive commands** — commands that delete or overwrite files, even
+  a single one (`rm`, `unlink`, `shred`, `truncate`, `git rm` without
+  `--cached`, `git clean` unless it is a dry run, `git worktree remove`,
+  `find … -delete` or `-exec rm`, `xargs rm`, `Remove-Item`, `Clear-Content`,
+  `del`, `rd`, removing or pruning Docker/Podman containers, images, and
+  volumes), discard changes (`git reset --hard`, `git checkout -- .`,
+  `git restore`, `git switch -f`/`--discard-changes`, `--abort` of a merge,
+  rebase, cherry-pick, revert, or am, `git submodule deinit`), rewrite remote
+  history (`git push --force`, `git filter-branch`), delete branches, tags,
+  remotes, stashes, or reflog entries (`git branch -D`/`-f`, `git tag -d`,
+  `git remote remove`, `git stash drop`, `git prune`), or change disks or the
+  system (`dd of=`, `mkfs`, `wipefs`, `format`, shutdown/reboot, recursive
+  `chmod`/`chown`/`chgrp`) are shown in a red box with a warning icon (screen
+  readers announce the reason). Every part of a chain (`&&`, `;`, `|`) and
+  commands run through `sudo` are checked.
+  Enter then asks for a second Enter (the button changes to **Run anyway
+  (Enter)**); clicking **Run anyway** runs it directly.
 - **Information** — when the answer is not a command ("what is a detached
-  HEAD?"), the card shows a short answer, with **Copy** and **Dismiss**.
+  HEAD?"), the box shows just the answer text, with **Copy** and
+  **Dismiss**.
 - **Reading files** — the agent first answers without access to the
   repository. If it needs to read files, the card asks "Claude wants to read
   files in this repository" with **Allow once (Enter)**, **Auto-allow this

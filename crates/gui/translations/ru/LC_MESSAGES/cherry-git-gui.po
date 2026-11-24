@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-24 05:56+0000\n"
+"POT-Creation-Date: 2026-11-24 20:18+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -579,172 +579,172 @@ msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr "{} впереди, {} позади"
 
-#: ui/components/terminal_assist_card.slint:38
+#: ui/components/terminal_assist_card.slint:51
 msgctxt "TerminalAssistCard"
 msgid "Asking {0}… {1}s"
 msgstr "Запрос к {0}… {1} с"
 
-#: ui/components/terminal_assist_card.slint:40
+#: ui/components/terminal_assist_card.slint:53
 msgctxt "TerminalAssistCard"
 msgid "{0} wants to read files in this repository"
 msgstr "{0} хочет прочитать файлы в этом репозитории"
 
-#: ui/components/terminal_assist_card.slint:42
+#: ui/components/terminal_assist_card.slint:55
 msgctxt "TerminalAssistCard"
 msgid "Running step {0} of {1}…"
 msgstr "Выполняется шаг {0} из {1}…"
 
-#: ui/components/terminal_assist_card.slint:44
+#: ui/components/terminal_assist_card.slint:57
 msgctxt "TerminalAssistCard"
 msgid "Step {0} failed with exit code {1}. Later steps were not run."
 msgstr "Шаг {0} завершился с кодом {1}. Следующие шаги не выполнялись."
 
-#: ui/components/terminal_assist_card.slint:46
+#: ui/components/terminal_assist_card.slint:59
 msgctxt "TerminalAssistCard"
 msgid "Step {0} of {1}"
 msgstr "Шаг {0} из {1}"
 
-#: ui/components/terminal_assist_card.slint:51
+#: ui/components/terminal_assist_card.slint:70
 msgctxt "TerminalAssistCard"
 msgid "The AI agent is not installed."
 msgstr "ИИ-агент не установлен."
 
-#: ui/components/terminal_assist_card.slint:52
+#: ui/components/terminal_assist_card.slint:71
 msgctxt "TerminalAssistCard"
 msgid "The AI agent did not answer in time."
 msgstr "ИИ-агент не ответил вовремя."
 
-#: ui/components/terminal_assist_card.slint:53
+#: ui/components/terminal_assist_card.slint:72
 msgctxt "TerminalAssistCard"
 msgid "The AI agent failed."
 msgstr "Ошибка ИИ-агента."
 
-#: ui/components/terminal_assist_card.slint:54
+#: ui/components/terminal_assist_card.slint:73
 msgctxt "TerminalAssistCard"
 msgid "The AI agent gave no answer."
 msgstr "ИИ-агент не дал ответа."
 
-#: ui/components/terminal_assist_card.slint:56
+#: ui/components/terminal_assist_card.slint:75
 msgctxt "TerminalAssistCard"
 msgid "The agent needs to read files, but file access is turned off in Settings."
 msgstr "Агенту нужно прочитать файлы, но доступ к файлам отключён в настройках."
 
-#: ui/components/terminal_assist_card.slint:58
+#: ui/components/terminal_assist_card.slint:77
 msgctxt "TerminalAssistCard"
 msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
 msgstr "Агенту нужно прочитать файлы, но его нельзя ограничить только чтением, поэтому доступ не предлагается."
 
-#: ui/components/terminal_assist_card.slint:62
+#: ui/components/terminal_assist_card.slint:81
 msgctxt "TerminalAssistCard"
 msgid "Destructive: deletes files"
 msgstr "Опасно: удаляет файлы"
 
-#: ui/components/terminal_assist_card.slint:63
+#: ui/components/terminal_assist_card.slint:82
 msgctxt "TerminalAssistCard"
 msgid "Destructive: discards uncommitted changes"
 msgstr "Опасно: отменяет незафиксированные изменения"
 
-#: ui/components/terminal_assist_card.slint:64
+#: ui/components/terminal_assist_card.slint:83
 msgctxt "TerminalAssistCard"
 msgid "Destructive: rewrites history on the remote"
 msgstr "Опасно: переписывает историю на удалённом сервере"
 
-#: ui/components/terminal_assist_card.slint:65
+#: ui/components/terminal_assist_card.slint:84
 msgctxt "TerminalAssistCard"
 msgid "Destructive: deletes branches, tags, or stashes"
 msgstr "Опасно: удаляет ветки, теги или отложенные изменения"
 
-#: ui/components/terminal_assist_card.slint:66
+#: ui/components/terminal_assist_card.slint:85
 msgctxt "TerminalAssistCard"
 msgid "Destructive: changes disks or the system"
 msgstr "Опасно: изменяет диски или систему"
 
-#: ui/components/terminal_assist_card.slint:157
-msgctxt "TerminalAssistCard"
-msgid "Request: {0}"
-msgstr "Запрос: {0}"
-
-#: ui/components/terminal_assist_card.slint:178
-msgctxt "TerminalAssistCard"
-msgid "Command: {0}"
-msgstr "Команда: {0}"
-
-#: ui/components/terminal_assist_card.slint:207
+#: ui/components/terminal_assist_card.slint:92
 msgctxt "TerminalAssistCard"
 msgid "Press Enter again to run it."
 msgstr "Нажмите Enter ещё раз, чтобы выполнить."
 
-#: ui/components/terminal_assist_card.slint:232
+#: ui/components/terminal_assist_card.slint:206
+msgctxt "TerminalAssistCard"
+msgid "Command: {0}"
+msgstr "Команда: {0}"
+
+#: ui/components/terminal_assist_card.slint:234
+msgctxt "TerminalAssistCard"
+msgid "Request: {0}"
+msgstr "Запрос: {0}"
+
+#: ui/components/terminal_assist_card.slint:250
 msgctxt "TerminalAssistCard"
 msgid "Allow once (Enter)"
 msgstr "Разрешить один раз (Enter)"
 
-#: ui/components/terminal_assist_card.slint:237
+#: ui/components/terminal_assist_card.slint:255
 msgctxt "TerminalAssistCard"
 msgid "Auto-allow this session"
 msgstr "Разрешать в этом сеансе"
 
-#: ui/components/terminal_assist_card.slint:241
+#: ui/components/terminal_assist_card.slint:259
 msgctxt "TerminalAssistCard"
 msgid "Run (Enter)"
 msgstr "Выполнить (Enter)"
 
-#: ui/components/terminal_assist_card.slint:246
+#: ui/components/terminal_assist_card.slint:264
 msgctxt "TerminalAssistCard"
 msgid "Run anyway (Enter)"
 msgstr "Всё равно выполнить (Enter)"
 
-#: ui/components/terminal_assist_card.slint:246
+#: ui/components/terminal_assist_card.slint:264
 msgctxt "TerminalAssistCard"
 msgid "Run anyway"
 msgstr "Всё равно выполнить"
 
-#: ui/components/terminal_assist_card.slint:251
+#: ui/components/terminal_assist_card.slint:269
 msgctxt "TerminalAssistCard"
 msgid "Insert (Tab)"
 msgstr "Вставить (Tab)"
 
-#: ui/components/terminal_assist_card.slint:255
+#: ui/components/terminal_assist_card.slint:273
 msgctxt "TerminalAssistCard"
 msgid "Copy"
 msgstr "Копировать"
 
-#: ui/components/terminal_assist_card.slint:259
+#: ui/components/terminal_assist_card.slint:277
 msgctxt "TerminalAssistCard"
 msgid "Cancel (Esc)"
 msgstr "Отмена (Esc)"
 
-#: ui/components/terminal_assist_card.slint:260
+#: ui/components/terminal_assist_card.slint:278
 msgctxt "TerminalAssistCard"
 msgid "Deny (Esc)"
 msgstr "Запретить (Esc)"
 
-#: ui/components/terminal_assist_card.slint:261
+#: ui/components/terminal_assist_card.slint:279
 msgctxt "TerminalAssistCard"
 msgid "Dismiss (Esc)"
 msgstr "Закрыть (Esc)"
 
-#: ui/components/terminal_view.slint:24
+#: ui/components/terminal_view.slint:37
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr "Запуск оболочки…"
 
-#: ui/components/terminal_view.slint:26
+#: ui/components/terminal_view.slint:39
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr "Процесс завершился с кодом {0}. Нажмите Enter, чтобы перезапустить."
 
-#: ui/components/terminal_view.slint:28
+#: ui/components/terminal_view.slint:41
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "Не удалось запустить оболочку: {0}. Нажмите Enter, чтобы повторить попытку."
 
-#: ui/components/terminal_view.slint:57
+#: ui/components/terminal_view.slint:70
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "Экран терминала"
 
-#: ui/components/terminal_view.slint:153
+#: ui/components/terminal_view.slint:174
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "Введите {0}, чтобы вызвать ИИ-агента"

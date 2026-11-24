@@ -1,6 +1,6 @@
 //! Terminal AI assist state → [`AssistCardView`].
 
-use cherry_git_domain::{AiAgent, CommandRisk, DestructiveReason, SuggestedStep};
+use cherry_git_domain::{AiAgent, CommandRisk, DestructiveReason, SuggestedStep, TerminalScreen};
 
 use crate::terminal_assist::{AssistErrorKind, AssistPhase, StepStage};
 use crate::view_models::{
@@ -83,6 +83,34 @@ pub(crate) fn present_assist_card(phase: &AssistPhase, agent: Option<AiAgent>) -
             }
         }
     }
+}
+
+/// Where the assist box goes: under the prompt line, like terminal output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub(crate) struct AssistAnchor {
+    /// Row of the prompt line on the live screen, remembered while the
+    /// cursor is hidden (a command is running) or scrolled out of view.
+    pub live_row: Option<u16>,
+    /// Row of the prompt line in the view, or `None` when it is not visible
+    /// (scrolled out of view, or a full-screen program is running).
+    pub view_row: Option<u16>,
+}
+
+/// The anchor for `screen`, given the `previous` one.
+pub(crate) fn assist_anchor(screen: &TerminalScreen, previous: AssistAnchor) -> AssistAnchor {
+    let live_row = match screen.cursor {
+        Some(cursor) if screen.scrollback_offset == 0 => Some(cursor.row),
+        _ => previous.live_row,
+    };
+    let view_row = live_row
+        .filter(|_| !screen.alternate_screen)
+        .and_then(|row| {
+            let row = usize::from(row).checked_add(screen.scrollback_offset)?;
+            (row < screen.rows.len())
+                .then(|| u16::try_from(row).ok())
+                .flatten()
+        });
+    AssistAnchor { live_row, view_row }
 }
 
 fn step_view(step: &SuggestedStep) -> AssistStepView {
@@ -262,6 +290,69 @@ mod tests {
         assert_eq!(
             (failed.kind, failed.exit_code),
             (AssistCardKind::StepFailed, 2)
+        );
+    }
+
+    fn screen(cursor: Option<u16>, scrollback_offset: usize) -> TerminalScreen {
+        TerminalScreen {
+            rows: vec![cherry_git_domain::TerminalRow::default(); 10],
+            cursor: cursor.map(|row| cherry_git_domain::CursorPosition { row, column: 2 }),
+            scrollback_offset,
+            ..TerminalScreen::default()
+        }
+    }
+
+    #[test]
+    fn the_anchor_follows_the_live_cursor() {
+        let anchor = assist_anchor(&screen(Some(4), 0), AssistAnchor::default());
+        assert_eq!(
+            anchor,
+            AssistAnchor {
+                live_row: Some(4),
+                view_row: Some(4)
+            }
+        );
+        let moved = assist_anchor(&screen(Some(6), 0), anchor);
+        assert_eq!(moved.view_row, Some(6));
+    }
+
+    #[test]
+    fn a_hidden_cursor_keeps_the_last_row() {
+        let anchor = assist_anchor(&screen(Some(4), 0), AssistAnchor::default());
+        assert_eq!(assist_anchor(&screen(None, 0), anchor), anchor);
+    }
+
+    #[test]
+    fn scrolling_back_moves_the_anchor_down_until_it_leaves_the_view() {
+        let anchor = assist_anchor(&screen(Some(4), 0), AssistAnchor::default());
+        let back = assist_anchor(&screen(None, 3), anchor);
+        assert_eq!(
+            back,
+            AssistAnchor {
+                live_row: Some(4),
+                view_row: Some(7)
+            }
+        );
+        let gone = assist_anchor(&screen(None, 6), anchor);
+        assert_eq!(gone.view_row, None);
+        assert_eq!(gone.live_row, Some(4), "still remembered");
+        // A cursor shown while scrolled back is not the live row.
+        assert_eq!(assist_anchor(&screen(Some(9), 2), anchor).live_row, Some(4));
+    }
+
+    #[test]
+    fn no_anchor_without_a_cursor_or_on_the_alternate_screen() {
+        assert_eq!(
+            assist_anchor(&screen(None, 0), AssistAnchor::default()),
+            AssistAnchor::default()
+        );
+        let full_screen = TerminalScreen {
+            alternate_screen: true,
+            ..screen(Some(4), 0)
+        };
+        assert_eq!(
+            assist_anchor(&full_screen, AssistAnchor::default()).view_row,
+            None
         );
     }
 }

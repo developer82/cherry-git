@@ -20,6 +20,19 @@ export component TerminalView inherits Rectangle {
     // Wheel movement not yet turned into whole rows.
     private property <length> pending-scroll;
 
+    // Terminal AI assist box under the prompt line (grid coordinates). When
+    // it does not fit below, the terminal content scrolls up to make room,
+    // as if the box were output; the shell's size does not change.
+    private property <bool> assist-anchored: TerminalBridge.assist-row >= 0;
+    private property <length> assist-top: (TerminalBridge.assist-row + 1) * root.cell-height + Theme.assist-box-gap;
+    // Room the box takes under the prompt line; animated, so the terminal
+    // scrolls smoothly as the box opens, closes, or changes size.
+    private property <length> assist-space: root.assist-anchored && assist-card.showing
+        ? assist-card.preferred-height + Theme.assist-box-gap
+        : 0px;
+    animate assist-space { duration: Theme.assist-card-appear-duration; easing: ease-in-out; }
+    private property <length> assist-shift: max(0px, root.assist-top + root.assist-space - grid.height);
+
     private property <string> status-text:
         TerminalBridge.status == TerminalStatus.starting ? @tr("Starting shell…")
         : TerminalBridge.status == TerminalStatus.exited
@@ -81,6 +94,13 @@ export component TerminalView inherits Rectangle {
         y: 6px;
         width: max(0px, parent.width - 20px);
         height: max(0px, parent.height - 12px - (root.status-text != "" ? root.cell-height : 0px));
+        clip: true;
+
+        // Rows and cursor, scrolled up to make room for the assist box.
+        content := Rectangle {
+        y: -root.assist-shift;
+        width: parent.width;
+        height: parent.height;
 
         for row[index] in TerminalBridge.rows: Rectangle {
             x: 0px;
@@ -141,13 +161,14 @@ export component TerminalView inherits Rectangle {
                 accessible-role: none;
             }
         }
+        }
     }
 
     // Terminal AI assist hint after the cursor at an empty prompt. Placed
     // on the terminal grid like terminal text (never mirrored).
     hint := Text {
         x: grid.x + (TerminalBridge.assist-hint-column + 1) * root.cell-width;
-        y: grid.y + TerminalBridge.assist-hint-row * root.cell-height;
+        y: grid.y + TerminalBridge.assist-hint-row * root.cell-height - root.assist-shift;
         width: max(0px, grid.width - (TerminalBridge.assist-hint-column + 1) * root.cell-width);
         height: root.cell-height;
         text: @tr("Type {0} to activate your AI agent", TerminalBridge.assist-trigger);
@@ -243,12 +264,14 @@ export component TerminalView inherits Rectangle {
         animate border-width { duration: Theme.hover-duration; easing: ease-in-out; }
     }
 
-    // Terminal AI assist card, floating over the bottom of the terminal
-    // (at the reading start edge). Last, so it is above the terminal's
-    // pointer area and receives clicks.
+    // Terminal AI assist box under the prompt line, across the terminal
+    // (never mirrored, like terminal text). Last, so it is above the
+    // terminal's pointer area and receives clicks.
     assist-card := TerminalAssistCard {
-        width: min(max(0px, parent.width - 20px), Theme.assist-card-max-width);
-        x: Locale.rtl ? parent.width - self.width - 10px : 10px;
-        y: parent.height - self.height - 8px - (root.status-text != "" ? root.cell-height : 0px);
+        anchored: root.assist-anchored;
+        x: grid.x;
+        width: grid.width;
+        height: self.preferred-height;
+        y: grid.y + root.assist-top - root.assist-shift;
     }
 }

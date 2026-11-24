@@ -16,9 +16,9 @@ use cherry_git_domain::{
     TerminalScreen, assist_request, encode_key, encode_paste, typed_input,
 };
 
-use super::TerminalController;
-use crate::bindings::{apply_assist_card, apply_assist_hint};
-use crate::presenters::present_assist_card;
+use super::{AssistAnchor, TerminalController};
+use crate::bindings::{apply_assist_card, apply_assist_hint, apply_assist_row};
+use crate::presenters::{assist_anchor, present_assist_card};
 use crate::terminal_assist::{AssistEffect, AssistKey};
 use crate::view_models::AssistHintView;
 
@@ -336,7 +336,20 @@ impl TerminalController {
         if changed {
             self.show_assist();
         }
+        let anchor = assist_anchor(screen, self.state.borrow().assist_anchor);
+        self.show_anchor(anchor);
         self.show_hint(self.hint_for(screen));
+    }
+
+    /// Places the assist box under the prompt line of `anchor`.
+    fn show_anchor(&self, anchor: AssistAnchor) {
+        let previous = std::mem::replace(&mut self.state.borrow_mut().assist_anchor, anchor);
+        if previous.view_row == anchor.view_row {
+            return;
+        }
+        if let Some(window) = self.window.upgrade() {
+            apply_assist_row(&window, anchor.view_row);
+        }
     }
 
     /// Forgets the assist session (a new shell started or the repository
@@ -353,6 +366,7 @@ impl TerminalController {
             state.prompt = cherry_git_domain::PromptState::default();
         }
         self.show_assist();
+        self.show_anchor(AssistAnchor::default());
         self.show_hint(AssistHintView::default());
     }
 
