@@ -22,13 +22,14 @@ use std::time::SystemTime;
 
 use cherry_git_application::{
     AppCache, AppCacheError, AvatarCache, AvatarCacheError, CacheCategory, CachedAvatar,
-    CachedAvatarEntry,
+    CachedAvatarEntry, CancellationToken,
 };
 use cherry_git_domain::AvatarPhoto;
 use cherry_git_shared::constants::APP_ID;
 use image::{ImageFormat, RgbaImage};
 
 use crate::avatars::{AVATAR_SIZE, normalize_image, sha256_hex};
+use crate::filesystem::{WalkError, tree_size};
 use crate::persistence::write_atomically;
 
 /// Folder of the author photo cache inside the cache directory.
@@ -83,7 +84,11 @@ impl AppCacheDirectory {
 
 impl AppCache for AppCacheDirectory {
     fn size(&self, category: CacheCategory) -> Result<u64, AppCacheError> {
-        Ok(tree_size(&self.category_dir(category))?)
+        match tree_size(&self.category_dir(category), &CancellationToken::new()) {
+            Ok(bytes) => Ok(bytes),
+            Err(WalkError::Io(error)) => Err(error.into()),
+            Err(WalkError::Cancelled) => Err("cache size measurement cancelled".into()),
+        }
     }
 
     fn clear(&self, category: CacheCategory) -> Result<(), AppCacheError> {
@@ -100,24 +105,6 @@ impl AppCache for AppCacheDirectory {
         }
         Ok(remove_tree(&self.root)?)
     }
-}
-
-/// Total size of the files under `path`, without following symbolic
-/// links; 0 if it does not exist.
-fn tree_size(path: &Path) -> io::Result<u64> {
-    let metadata = match fs::symlink_metadata(path) {
-        Ok(metadata) => metadata,
-        Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(0),
-        Err(error) => return Err(error),
-    };
-    if !metadata.is_dir() {
-        return Ok(metadata.len());
-    }
-    let mut total = 0_u64;
-    for entry in fs::read_dir(path)? {
-        total = total.saturating_add(tree_size(&entry?.path())?);
-    }
-    Ok(total)
 }
 
 /// Deletes `path` and everything under it (symbolic links are removed,

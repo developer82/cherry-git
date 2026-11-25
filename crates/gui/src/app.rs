@@ -18,7 +18,9 @@ use std::cell::{Cell, RefCell};
 use std::rc::{Rc, Weak};
 use std::time::SystemTime;
 
-use cherry_git_application::{DetectInstalledAgents, FolderPicker, ResolveAvatar, SaveSettings};
+use cherry_git_application::{
+    DetectInstalledAgents, FolderPicker, LoadRepositorySize, ResolveAvatar, SaveSettings,
+};
 use cherry_git_domain::{
     AiAgent, Language, RecentRepositories, StartupView, SwitchMode, TerminalAssistSettings,
     ThemePreference, UserSettings, describe_repository,
@@ -53,6 +55,7 @@ use crate::presenters::{
 use crate::repository_controller::{
     ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
 };
+use crate::repository_size_controller::{RepositorySizeController, shown_metrics};
 use crate::repository_worker::RepositoryWorker;
 use crate::settings_writer::SettingsWriter;
 use crate::state::repository::RepositoryState;
@@ -98,6 +101,9 @@ pub struct GuiServices {
     pub resolve_avatar: ResolveAvatar,
     /// Cache size and clearing use cases (run on a worker thread).
     pub storage: StorageServices,
+    /// Measures the open repository's sizes for the status bar (run on
+    /// its own worker thread).
+    pub load_repository_size: LoadRepositorySize,
     /// Finds the installed AI agents (run on a worker thread).
     pub detect_agents: DetectInstalledAgents,
     /// Terminal sessions, clipboard, and the Git output feed.
@@ -144,6 +150,10 @@ pub fn run(
     // history stays responsive during a long fetch or push.
     let operation_worker =
         Rc::new(RepositoryWorker::spawn_pool("operation-worker", 1).map_err(GuiError::Worker)?);
+    // Walking a large working directory may take seconds; it runs apart
+    // from git work so neither waits for the other.
+    let size_worker =
+        Rc::new(RepositoryWorker::spawn_pool("disk-usage-worker", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
@@ -237,6 +247,14 @@ pub fn run(
         repository_terminal.set_repository(root);
     }));
     wire_author_photos(&window, &ui_settings, &controller, &avatars);
+    let repository_sizes = RepositorySizeController::new(
+        window.as_weak(),
+        services.load_repository_size,
+        Rc::clone(&size_worker),
+        Rc::clone(&spawn),
+        shown_metrics(&settings),
+    );
+    wire_repository_sizes(&window, &ui_settings, &controller, &repository_sizes);
     wire_storage(
         &window,
         &ui_settings,
@@ -271,6 +289,9 @@ pub fn run(
     // unused result is dropped.
     terminal.finish();
     worker.finish();
+    // A size measurement stops soon after it is cancelled.
+    repository_sizes.finish();
+    size_worker.finish();
     // A network operation may wait on a remote; it holds nothing that must
     // be saved, so do not wait for it.
     operation_worker.detach();
@@ -534,6 +555,22 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Applies `change` to the Status bar size switches, shows them in the
+    /// settings dialog, and saves them in the background.
+    fn set_status_sizes(
+        &self,
+        window: &MainWindow,
+        change: impl FnOnce(UserSettings) -> UserSettings,
+    ) {
+        let settings = change(self.settings.get());
+        self.update_dialog(window, |dialog| {
+            dialog.show_repository_size = settings.status_repository_size;
+            dialog.show_directory_size = settings.status_directory_size;
+        });
+        self.settings.set(settings);
+        self.saved();
+    }
+
     /// Shows `agent` in the settings dialog and saves it in the background.
     fn set_ai_agent(&self, window: &MainWindow, agent: Option<AiAgent>) {
         self.update_dialog(window, |dialog| dialog.agent = agent_choice(agent));
@@ -714,6 +751,52 @@ fn wire_author_photos(
         avatars.set_enabled(enabled);
         controller.render();
         controller.request_avatars();
+    });
+}
+
+/// Connects the status bar sizes: follows the open repository, measures
+/// again after each reload, and applies the settings' Status bar switches.
+fn wire_repository_sizes(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    controller: &Rc<RepositoryController>,
+    sizes: &Rc<RepositorySizeController>,
+) {
+    let weak_controller = Rc::downgrade(controller);
+    let shown = Rc::clone(sizes);
+    controller.add_render_listener(Box::new(move || {
+        let root = weak_controller
+            .upgrade()
+            .and_then(|controller| controller.repository_root());
+        shown.show_repository(root.as_deref());
+    }));
+    let reloaded = Rc::clone(sizes);
+    controller.add_opened_listener(Box::new(move || reloaded.refresh()));
+
+    let changed = Rc::downgrade(sizes);
+    state.changed.borrow_mut().push(Box::new(move |settings| {
+        if let Some(sizes) = changed.upgrade() {
+            sizes.set_metrics(shown_metrics(settings));
+        }
+    }));
+
+    let weak = window.as_weak();
+    let repository_state = Rc::clone(state);
+    window.on_show_repository_size_toggled(move |shown| {
+        if let Some(window) = weak.upgrade() {
+            repository_state.set_status_sizes(&window, |settings| {
+                settings.with_status_repository_size(shown)
+            });
+        }
+    });
+    let weak = window.as_weak();
+    let directory_state = Rc::clone(state);
+    window.on_show_directory_size_toggled(move |shown| {
+        if let Some(window) = weak.upgrade() {
+            directory_state.set_status_sizes(&window, |settings| {
+                settings.with_status_directory_size(shown)
+            });
+        }
     });
 }
 
@@ -1459,6 +1542,81 @@ mod tests {
                 "no element labelled {label:?}"
             );
         }
+    }
+
+    fn size_data(
+        state: crate::ui::SizeMetricState,
+        size: &str,
+        unit: crate::ui::SizeUnit,
+    ) -> crate::ui::SizeMetricData {
+        crate::ui::SizeMetricData {
+            state,
+            size: size.into(),
+            unit,
+        }
+    }
+
+    #[test]
+    fn status_bar_shows_sizes_only_when_not_hidden() {
+        use crate::ui::{SizeMetricState, SizeUnit};
+
+        let window = shown_window(FRAMELESS);
+        assert!(!has_label(&window, "Repository size: calculating"));
+        window.set_status_repository_size(size_data(
+            SizeMetricState::Calculating,
+            "",
+            SizeUnit::Bytes,
+        ));
+        window.set_status_directory_size(size_data(
+            SizeMetricState::Unavailable,
+            "",
+            SizeUnit::Bytes,
+        ));
+        assert!(has_label(&window, "Repository size: calculating"));
+        assert!(has_label(&window, "Directory size: unavailable"));
+
+        window.set_status_repository_size(size_data(
+            SizeMetricState::Known,
+            "42",
+            SizeUnit::Megabytes,
+        ));
+        window.set_status_directory_size(size_data(
+            SizeMetricState::Known,
+            "1.5",
+            SizeUnit::Terabytes,
+        ));
+        assert!(has_label(&window, "Repository size: 42 MB"));
+        assert!(has_label(&window, "Directory size: 1.5 TB"));
+        window.set_status_directory_size(size_data(SizeMetricState::Hidden, "", SizeUnit::Bytes));
+        assert!(!has_label(&window, "Directory size: 1.5 TB"));
+    }
+
+    #[test]
+    fn status_bar_with_sizes_fits_minimum_window_width() {
+        use crate::ui::{SizeMetricState, SizeUnit};
+
+        let window = shown_window(FRAMELESS);
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(900.0, 760.0));
+        window.set_status_repository_size(size_data(
+            SizeMetricState::Known,
+            "1023",
+            SizeUnit::Megabytes,
+        ));
+        window.set_status_directory_size(size_data(
+            SizeMetricState::Known,
+            "1023",
+            SizeUnit::Gigabytes,
+        ));
+        let agent = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "Agent ready",
+        )
+        .next()
+        .expect("agent status");
+        let right = agent.absolute_position().x + agent.size().width;
+        assert!(right <= 900.0 - 12.0 + 0.5, "agent status ends at {right}");
     }
 
     #[test]
@@ -2736,6 +2894,91 @@ mod tests {
             *self.cleared.lock().unwrap() += 1;
             Ok(())
         }
+    }
+
+    #[test]
+    fn status_bar_size_switches_save_and_follow_the_repository() {
+        use crate::repository_size_controller::tests::FakeDiskUsage;
+        use crate::ui::SizeMetricState;
+
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let controller = RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services(Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar: wire_toolbar(&window, |_| {}),
+            title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: crate::repository_controller::tests::no_avatars(),
+        });
+        let disk = Arc::new(FakeDiskUsage::with_sizes(2048, 4096));
+        let sizes = RepositorySizeController::new(
+            window.as_weak(),
+            LoadRepositorySize::new(Arc::clone(&disk) as _),
+            Rc::new(RepositoryWorker::inline()),
+            immediate_spawner(),
+            shown_metrics(&UserSettings::default()),
+        );
+        wire_repository_sizes(&window, &ui_settings, &controller, &sizes);
+        assert!(window.get_show_repository_size());
+        assert!(window.get_show_directory_size());
+        assert!(disk.calls().is_empty(), "nothing open yet");
+
+        // Opening measures each size once.
+        controller.open(fixture_snapshot().root);
+        let root = fixture_snapshot().root.display().to_string();
+        assert_eq!(
+            window.get_status_repository_size().state,
+            SizeMetricState::Known
+        );
+        assert_eq!(window.get_status_directory_size().size, "4.0");
+        let opened = disk.calls().len();
+        assert_eq!(
+            disk.calls(),
+            [format!("git {root}"), format!("directory {root}")]
+        );
+        // Selecting rows renders without measuring again.
+        controller.select_row(0);
+        assert_eq!(disk.calls().len(), opened);
+        // A reload measures again.
+        controller.open(fixture_snapshot().root);
+        assert!(disk.calls().len() > opened);
+
+        // Off: hidden and saved.
+        window.set_show_directory_size(false);
+        window.invoke_show_directory_size_toggled(false);
+        assert_eq!(
+            window.get_status_directory_size().state,
+            SizeMetricState::Hidden
+        );
+        assert!(!ui_settings.settings.get().status_directory_size);
+        window.set_show_repository_size(false);
+        window.invoke_show_repository_size_toggled(false);
+        assert_eq!(
+            window.get_status_repository_size().state,
+            SizeMetricState::Hidden
+        );
+        let measured = disk.calls().len();
+        controller.open(fixture_snapshot().root);
+        assert_eq!(
+            disk.calls().len(),
+            measured,
+            "hidden sizes are not measured"
+        );
+
+        // On again: measured at once.
+        window.set_show_repository_size(true);
+        window.invoke_show_repository_size_toggled(true);
+        assert_eq!(disk.calls().last(), Some(&format!("git {root}")));
+        assert_eq!(window.get_status_repository_size().size, "2.0");
+
+        let saved = last_saved(&writer, &store).unwrap();
+        assert!(saved.status_repository_size);
+        assert!(!saved.status_directory_size);
     }
 
     #[test]

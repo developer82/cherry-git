@@ -31,7 +31,7 @@ pub(crate) use settings::{
     agent_choice_from_slint, apply_settings, language_choice_from_slint, repo_access_from_slint,
     startup_choice_from_slint, theme_choice_from_slint,
 };
-pub(crate) use status_bar::apply_status_bar;
+pub(crate) use status_bar::{apply_repository_size, apply_status_bar};
 pub(crate) use storage::{apply_storage, cache_kind_from_slint};
 pub(crate) use terminal::{
     apply_assist_card, apply_assist_hint, apply_assist_row, apply_git_output,

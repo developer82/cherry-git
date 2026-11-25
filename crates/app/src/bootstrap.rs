@@ -8,10 +8,10 @@ use cherry_git_application::{
     AbortOperation, AskTerminalAssist, BranchCheckout, ClearCache, Clipboard, ConflictResolution,
     CreateBranch, CurrentDayPeriod, DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed,
     GitRepository, LoadCacheUsage, LoadChangeDetails, LoadConflictFile, LoadConflicts,
-    LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadSettings, LoadUserDisplayName,
-    Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull, Push, Rebase,
-    RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict,
-    SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
+    LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
+    LoadUserDisplayName, Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull,
+    Push, Rebase, RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar,
+    ResolveConflict, SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
 };
 use cherry_git_domain::{RecentRepositories, UserSettings};
 use cherry_git_gui::{
@@ -24,9 +24,10 @@ use cherry_git_infrastructure::filesystem::{
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
-    GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore, PtyTerminalLauncher,
-    RfdFolderPicker, SystemClipboard, SystemLocalClock, SystemUserIdentity, SystemWallClock,
-    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
+    FsRepositoryDiskUsage, GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
+    PtyTerminalLauncher, RfdFolderPicker, SystemClipboard, SystemLocalClock, SystemUserIdentity,
+    SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient,
+    avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -53,6 +54,8 @@ pub struct Services {
     pub resolve_avatar: ResolveAvatar,
     /// Cache size and clearing use cases.
     pub storage: StorageServices,
+    /// Measures the open repository's sizes for the status bar.
+    pub load_repository_size: LoadRepositorySize,
     /// Terminal sessions, clipboard, and the Git output feed.
     pub terminal: TerminalServices,
     /// Finds the installed AI agents.
@@ -81,6 +84,7 @@ impl Services {
             greeting: self.greeting,
             resolve_avatar: self.resolve_avatar,
             storage: self.storage,
+            load_repository_size: self.load_repository_size,
             terminal: self.terminal,
             detect_agents: self.detect_agents,
             operations: self.operations,
@@ -118,6 +122,7 @@ pub fn build_services() -> Services {
         greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),
+        load_repository_size: LoadRepositorySize::new(Arc::new(FsRepositoryDiskUsage)),
         terminal: terminal_services(Arc::clone(&git_activity), clipboard, shell_integration),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
         operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),

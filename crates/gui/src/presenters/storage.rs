@@ -64,11 +64,13 @@ pub fn cache_kind(category: CacheCategory) -> CacheKind {
     }
 }
 
-/// `bytes` in the largest binary unit (up to GB) that keeps the number at
+/// `bytes` in the largest binary unit (up to PB) that keeps the number at
 /// least 1, with one decimal below 10 (e.g. "3.2" MB, "48" KB, "512" B).
 #[must_use]
 pub fn display_size(bytes: u64) -> DisplaySize {
     let units = [
+        (KIB.pow(5), SizeUnit::Petabytes),
+        (KIB.pow(4), SizeUnit::Terabytes),
         (KIB * KIB * KIB, SizeUnit::Gigabytes),
         (KIB * KIB, SizeUnit::Megabytes),
         (KIB, SizeUnit::Kilobytes),
@@ -121,9 +123,18 @@ mod tests {
             size("5.0", SizeUnit::Gigabytes)
         );
         assert_eq!(
-            display_size(2048 * 1024 * 1024 * 1024),
-            size("2048", SizeUnit::Gigabytes)
+            display_size(1023 * 1024 * 1024 * 1024),
+            size("1023", SizeUnit::Gigabytes)
         );
+        assert_eq!(
+            display_size(2048 * 1024 * 1024 * 1024),
+            size("2.0", SizeUnit::Terabytes)
+        );
+        assert_eq!(
+            display_size(3 * 1024_u64.pow(5)),
+            size("3.0", SizeUnit::Petabytes)
+        );
+        assert_eq!(display_size(u64::MAX), size("16384", SizeUnit::Petabytes));
     }
 
     #[test]

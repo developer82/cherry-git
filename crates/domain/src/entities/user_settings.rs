@@ -18,6 +18,12 @@ pub struct UserSettings {
     /// Whether commit authors' profile photos are looked up online (by
     /// email address) and shown instead of initials.
     pub author_photos: bool,
+    /// Whether the status bar shows the size of the repository's git
+    /// directory (and measures it).
+    pub status_repository_size: bool,
+    /// Whether the status bar shows the size of the whole working
+    /// directory (and measures it).
+    pub status_directory_size: bool,
     /// AI agent used for background work on repositories; `None` until the
     /// user picks one (agent work is then off).
     pub ai_agent: Option<AiAgent>,
@@ -32,6 +38,8 @@ impl Default for UserSettings {
             language: Language::default(),
             startup: StartupView::default(),
             author_photos: true,
+            status_repository_size: true,
+            status_directory_size: true,
             ai_agent: None,
             terminal_assist: TerminalAssistSettings::default(),
         }
@@ -64,6 +72,22 @@ impl UserSettings {
     #[must_use]
     pub fn with_author_photos(mut self, enabled: bool) -> Self {
         self.author_photos = enabled;
+        self
+    }
+
+    /// Returns a copy of these settings with the status bar's repository
+    /// size shown or hidden.
+    #[must_use]
+    pub fn with_status_repository_size(mut self, shown: bool) -> Self {
+        self.status_repository_size = shown;
+        self
+    }
+
+    /// Returns a copy of these settings with the status bar's directory
+    /// size shown or hidden.
+    #[must_use]
+    pub fn with_status_directory_size(mut self, shown: bool) -> Self {
+        self.status_directory_size = shown;
         self
     }
 
@@ -115,6 +139,26 @@ mod tests {
             .with_author_photos(false);
         assert!(!settings.author_photos);
         assert_eq!(settings.theme, ThemePreference::Dark);
+    }
+
+    #[test]
+    fn default_settings_show_both_status_bar_sizes() {
+        let settings = UserSettings::default();
+        assert!(settings.status_repository_size);
+        assert!(settings.status_directory_size);
+    }
+
+    #[test]
+    fn status_bar_size_choices_are_independent() {
+        let settings = UserSettings::default().with_status_repository_size(false);
+        assert!(!settings.status_repository_size);
+        assert!(settings.status_directory_size);
+        let settings = settings
+            .with_status_directory_size(false)
+            .with_status_repository_size(true);
+        assert!(settings.status_repository_size);
+        assert!(!settings.status_directory_size);
+        assert!(settings.author_photos);
     }
 
     #[test]

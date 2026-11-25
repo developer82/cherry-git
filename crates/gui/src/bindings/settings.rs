@@ -128,6 +128,8 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_language_choice(language_choice_to_slint(view_model.language));
     window.set_startup_choice(startup_choice_to_slint(view_model.startup));
     window.set_author_photos(view_model.author_photos);
+    window.set_show_repository_size(view_model.show_repository_size);
+    window.set_show_directory_size(view_model.show_directory_size);
     window.set_agent_choice(agent_choice_to_slint(view_model.agent));
     window.set_agents_loading(view_model.agents.loading);
     window.set_agent_missing(is_selected_agent_missing(view_model));

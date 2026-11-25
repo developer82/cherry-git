@@ -18,6 +18,10 @@ pub enum SizeUnit {
     Megabytes,
     /// Gibibytes (shown as "GB").
     Gigabytes,
+    /// Tebibytes (shown as "TB").
+    Terabytes,
+    /// Pebibytes (shown as "PB").
+    Petabytes,
 }
 
 /// A size formatted for display: `value` in `unit`, e.g. "3.2" MB.

@@ -34,7 +34,9 @@ pub use settings::{
     startup_choice, startup_for_choice, theme_choice, trigger_for_choice,
 };
 pub use sidebar::{ExpandedSections, SidebarInput, present_sidebar};
-pub use status_bar::present_status_bar;
+pub use status_bar::{
+    present_status_bar, sizes_calculating, sizes_failed, sizes_for_new_repository, sizes_measured,
+};
 pub use storage::{clear_scope, loading_storage, present_storage, storage_failed};
 pub use terminal::{present_git_output, present_terminal_screen};
 pub use terminal_assist::agent_display_name;

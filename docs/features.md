@@ -244,13 +244,33 @@ repository. Without one, only the keyboard hints and agent status are shown.
   as `↑1 ↓0`.
 - **Changes** — number of changed files (including untracked files) and how
   many are staged, e.g. "3 changes · 2 staged".
+- **Size** — disk space used by the repository's history: the `.git` folder
+  (for a linked worktree, the shared repository folder; for a submodule, the
+  folder its `.git` file points to), e.g. "Size 42 MB".
+- **Directory** — disk space used by the whole repository folder, including
+  `.git`, untracked files, build output, and installed dependencies, e.g.
+  "Directory 1.3 GB".
+
+  Both sizes use B, KB, MB, GB, TB, or PB (powers of 1024), with one decimal
+  below 10. They are measured in the background on a thread of their own, so
+  the window stays responsive even for folders with many files: when a
+  repository opens, after each reload (commit, pull, branch switch, …), and
+  every 5 minutes while it is open. While first measured a size shows "…"
+  (dimmed, brightening when known); later measurements keep the old value
+  until the new one is ready. A size that cannot be measured shows "—".
+  Opening another repository or turning a size off stops a running
+  measurement. Sizes are file lengths summed without following symbolic
+  links; folders that cannot be read are skipped, so the sizes may differ
+  slightly from `du`. Each size can be hidden in the settings
+  (**Status bar**); a hidden size is not measured at all.
 - **Keyboard hints** — "⌘J terminal · ⌘I agent · ↑↓ navigate" on macOS, with
   Ctrl instead of ⌘ elsewhere. The shortcuts themselves are not wired yet. In
   narrow windows the hint is shortened with an ellipsis.
 - **Agent status** — a dot plus "Agent ready" (green dot) or
   "Agent unavailable" (gray dot); the text always states the status.
 
-Each item has a screen-reader label (e.g. "1 ahead, 0 behind").
+Each item has a screen-reader label (e.g. "1 ahead, 0 behind",
+"Repository size: 42 MB", "Directory size: calculating").
 
 ## Main window body
 
@@ -770,6 +790,10 @@ scaling. Reopening while it fades out brings it straight back.
   shows initials only and stops all photo lookups; on looks the open
   repository's authors up again. Saved immediately. See
   [Author photos](#author-photos).
+- **Status bar → Show repository size** / **Show directory size** — two
+  switches, on by default, showing or hiding the
+  [status bar](#status-bar) sizes. A hidden size is not measured; turning
+  one on measures it at once. Saved immediately.
 - **Storage** — how much disk space each kind of cached data uses
   ("Author photos — 3.2 MB"; "Calculating…" while it is measured), with a
   **Clear** button per kind and **Clear all** for everything in the cache
@@ -890,6 +914,8 @@ Preferences are remembered between sessions. Currently saved:
 - **Startup** — `welcome` (the Welcome screen; the default) or
   `latest-repository`.
 - **Author photos** — `author_photos = true` (the default) or `false`.
+- **Status bar sizes** — `status_repository_size` and
+  `status_directory_size`, each `true` (the default) or `false`.
 - **AI agent** — `none` (the default), `claude`, `codex`, `gemini`,
   `copilot`, `opencode`, `qwen`, `amp`, `crush`, `hermes`, `kimi`, or
   `cline`.
@@ -913,6 +939,8 @@ theme = "dark"
 language = "he"
 startup = "latest-repository"
 author_photos = true
+status_repository_size = true
+status_directory_size = true
 ai_agent = "claude"
 
 [terminal_assist]
@@ -931,6 +959,7 @@ Behavior and limitations:
   fall back to their default. Files saved before the language setting existed
   load as English (US); files without `startup` start on the Welcome screen;
   files without `author_photos` show author photos; files without
+  `status_repository_size` or `status_directory_size` show both sizes; files without
   `ai_agent` (or with an unknown agent) have no agent selected.
 - If a setting cannot be saved (for example, the disk is full or read-only),
   a warning is logged; the app keeps working with the new setting for the

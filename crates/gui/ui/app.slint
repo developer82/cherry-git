@@ -4,8 +4,9 @@ import { TitleBar, LayoutMode } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
 import {
-    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, AgentChoice, RepoAccessChoice, CacheKind, SizeUnit, CacheUsageData,
+    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, AgentChoice, RepoAccessChoice, CacheKind, CacheUsageData,
 } from "dialogs/settings_dialog.slint";
+import { SizeUnit, SizeMetricState, SizeMetricData } from "components/size_text.slint";
 import { SwitchBranchDialog } from "dialogs/switch_branch_dialog.slint";
 import { CreateBranchDialog } from "dialogs/create_branch_dialog.slint";
 import { StashDialog } from "dialogs/stash_dialog.slint";
@@ -34,7 +35,8 @@ import {
 
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
-    SizeUnit, StartupChoice, TerminalBridge, Theme, ThemeChoice, ToolbarAction,
+    SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, TerminalBridge, Theme, ThemeChoice,
+    ToolbarAction,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -135,6 +137,9 @@ export component MainWindow inherits Window {
     in property <int> status-behind;
     in property <int> status-changed-files;
     in property <int> status-staged-files;
+    // Sizes of the git directory and of the whole working directory.
+    in property <SizeMetricData> status-repository-size;
+    in property <SizeMetricData> status-directory-size;
     in property <bool> agent-ready;
 
     // Main window body content.
@@ -158,6 +163,9 @@ export component MainWindow inherits Window {
     in property <LanguageChoice> language-choice: LanguageChoice.english-us;
     in property <StartupChoice> startup-choice: StartupChoice.welcome-screen;
     in-out property <bool> author-photos: true;
+    // Settings dialog Status bar section.
+    in-out property <bool> show-repository-size: true;
+    in-out property <bool> show-directory-size: true;
     // Settings dialog AI agent section.
     in property <AgentChoice> agent-choice: AgentChoice.none;
     in property <[bool]> agents-installed;
@@ -238,6 +246,8 @@ export component MainWindow inherits Window {
     callback language-choice-selected(choice: LanguageChoice);
     callback startup-choice-selected(choice: StartupChoice);
     callback author-photos-toggled(enabled: bool);
+    callback show-repository-size-toggled(shown: bool);
+    callback show-directory-size-toggled(shown: bool);
     callback agent-choice-selected(choice: AgentChoice);
     callback assist-enabled-toggled(enabled: bool);
     callback assist-trigger-selected(trigger: string);
@@ -378,6 +388,8 @@ export component MainWindow inherits Window {
             behind: root.status-behind;
             changed-files: root.status-changed-files;
             staged-files: root.status-staged-files;
+            repository-size: root.status-repository-size;
+            directory-size: root.status-directory-size;
             agent-ready: root.agent-ready;
             repository-open: root.repository-open;
         }
@@ -399,6 +411,10 @@ export component MainWindow inherits Window {
             startup-selected(choice) => { root.startup-choice-selected(choice); }
             author-photos <=> root.author-photos;
             author-photos-toggled(enabled) => { root.author-photos-toggled(enabled); }
+            status-repository-size <=> root.show-repository-size;
+            status-repository-size-toggled(shown) => { root.show-repository-size-toggled(shown); }
+            status-directory-size <=> root.show-directory-size;
+            status-directory-size-toggled(shown) => { root.show-directory-size-toggled(shown); }
             agent-choice: root.agent-choice;
             agents-installed: root.agents-installed;
             agents-loading: root.agents-loading;

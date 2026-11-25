@@ -9,6 +9,7 @@ pub mod cancellation;
 pub mod clipboard;
 pub mod conflict_resolution;
 pub mod credential_prompt;
+pub mod disk_usage;
 pub mod folder_picker;
 pub mod git_activity;
 pub mod git_repository;

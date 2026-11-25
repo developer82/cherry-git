@@ -21,6 +21,11 @@
 - Status bar at the bottom of the window showing the branch, ahead/behind
   counts, changed and staged files, keyboard hints, and agent status
   (placeholder data for now).
+- Status bar repository size (the `.git` folder) and directory size (the
+  whole repository folder, including build output and dependencies), in
+  B to PB. Measured in the background when a repository opens, after each
+  reload, and every 5 minutes; each can be hidden in the settings
+  (**Status bar** section).
 - Main window layout with three parts: a sidebar (repository, Changes /
   History, branches, remotes, pull requests, tags, stashes, submodules,
   worktrees), the commit history with a colored commit graph and a terminal

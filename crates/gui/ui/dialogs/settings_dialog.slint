@@ -6,6 +6,7 @@ import { IconButton } from "../components/icon_button.slint";
 import { PillButton } from "../components/pill_button.slint";
 import { SegmentedControl } from "../components/segmented_control.slint";
 import { Dropdown } from "../components/dropdown.slint";
+import { SizeText, SizeUnit } from "../components/size_text.slint";
 
 // Color theme the user picked in the settings.
 export enum ThemeChoice {
@@ -127,9 +128,6 @@ export enum CacheKind {
     author-photos,
 }
 
-// Unit of a displayed size.
-export enum SizeUnit { bytes, kilobytes, megabytes, gigabytes }
-
 // Disk space used by one cache kind. `size` is already formatted for
 // `unit` (e.g. "3.2").
 export struct CacheUsageData {
@@ -162,6 +160,11 @@ export component SettingsDialog inherits Rectangle {
 
     // Whether authors' photos are looked up online.
     in-out property <bool> author-photos;
+
+    // Status bar section: whether the repository and directory sizes are
+    // shown (and measured).
+    in-out property <bool> status-repository-size;
+    in-out property <bool> status-directory-size;
 
     // AI agent section: the current choice; which agents are installed (in
     // `agent-choices` order, without `none`); whether that is still being
@@ -201,6 +204,9 @@ export component SettingsDialog inherits Rectangle {
     callback assist-redact-toggled(enabled: bool);
     // Emitted when the user turns author photos on or off.
     callback author-photos-toggled(enabled: bool);
+    // Emitted when the user shows or hides a status bar size.
+    callback status-repository-size-toggled(shown: bool);
+    callback status-directory-size-toggled(shown: bool);
     // Emitted when the user asks to clear one kind of cached data.
     callback clear-cache-requested(kind: CacheKind);
     // Emitted when the user asks to clear all cached data.
@@ -273,19 +279,11 @@ export component SettingsDialog inherits Rectangle {
         return @tr("Delete the cached author photos");
     }
 
-    // A formatted size with its unit, e.g. "3.2 MB".
-    function size-text(size: string, unit: SizeUnit) -> string {
-        return unit == SizeUnit.bytes ? @tr("{} B", size)
-            : unit == SizeUnit.kilobytes ? @tr("{} KB", size)
-            : unit == SizeUnit.megabytes ? @tr("{} MB", size)
-            : @tr("{} GB", size);
-    }
-
     // Caption of a cache row: its size, or why it is not shown.
     function usage-caption(usage: CacheUsageData) -> string {
         return root.storage-loading ? @tr("Calculating…")
             : root.storage-failed ? @tr("Size unavailable")
-            : root.size-text(usage.size, usage.unit);
+            : SizeText.format(usage.size, usage.unit);
     }
 
     // Presentation progress: 0 = dismissed, 1 = fully presented.
@@ -551,6 +549,32 @@ export component SettingsDialog inherits Rectangle {
                                     accessible-label: @tr("Show author photos");
                                     checked <=> root.author-photos;
                                     toggled => { root.author-photos-toggled(self.checked); }
+                                }
+                            }
+                        }
+
+                        SettingsSection {
+                            title: @tr("STATUS BAR");
+
+                            SettingRow {
+                                title: @tr("Show repository size");
+                                caption: @tr("Disk space used by the repository's history (the .git folder). Measured in the background.");
+
+                                Switch {
+                                    accessible-label: @tr("Show repository size");
+                                    checked <=> root.status-repository-size;
+                                    toggled => { root.status-repository-size-toggled(self.checked); }
+                                }
+                            }
+
+                            SettingRow {
+                                title: @tr("Show directory size");
+                                caption: @tr("Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background.");
+
+                                Switch {
+                                    accessible-label: @tr("Show directory size");
+                                    checked <=> root.status-directory-size;
+                                    toggled => { root.status-directory-size-toggled(self.checked); }
                                 }
                             }
                         }

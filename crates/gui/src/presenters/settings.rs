@@ -21,6 +21,8 @@ pub fn settings_view_model(settings: UserSettings) -> SettingsViewModel {
         language: language_choice(settings.language),
         startup: startup_choice(settings.startup),
         author_photos: settings.author_photos,
+        show_repository_size: settings.status_repository_size,
+        show_directory_size: settings.status_directory_size,
         agent: agent_choice(settings.ai_agent),
         agents: AgentAvailability::default(),
         assist: assist_choices(settings.terminal_assist),
@@ -220,6 +222,13 @@ mod tests {
         assert!(view_model.author_photos);
         let off = settings_view_model(UserSettings::default().with_author_photos(false));
         assert!(!off.author_photos);
+        assert!(view_model.show_repository_size && view_model.show_directory_size);
+        let hidden = settings_view_model(
+            UserSettings::default()
+                .with_status_repository_size(false)
+                .with_status_directory_size(false),
+        );
+        assert!(!hidden.show_repository_size && !hidden.show_directory_size);
     }
 
     #[test]

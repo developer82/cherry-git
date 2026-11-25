@@ -1,9 +1,34 @@
 import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "directional_row.slint";
 import { Locale } from "../themes/locale.slint";
+import { SizeMetricData, SizeMetricState, SizeText } from "size_text.slint";
+
+// One size in the status bar, e.g. "Size 42 MB": "…" while it is measured
+// (dimmed, brightening when known) and "—" when it cannot be measured.
+component SizeItem inherits Text {
+    // The size shown; the caller sets `text` and `accessible-label` from
+    // `value-text` and `value-description`.
+    in property <SizeMetricData> metric;
+
+    // The size as shown, and as read by assistive technology.
+    out property <string> value-text: root.metric.state == SizeMetricState.known
+        ? SizeText.format(root.metric.size, root.metric.unit)
+        : root.metric.state == SizeMetricState.calculating ? "…" : "—";
+    out property <string> value-description: root.metric.state == SizeMetricState.known
+        ? root.value-text
+        : root.metric.state == SizeMetricState.calculating ? @tr("calculating") : @tr("unavailable");
+
+    horizontal-alignment: Locale.text-start;
+    font-size: Theme.font-size-status;
+    color: Theme.fg3;
+    vertical-alignment: center;
+    opacity: root.metric.state == SizeMetricState.calculating ? 0.6 : 1;
+    animate opacity { duration: Theme.status-value-fade-duration; easing: ease-in-out; }
+}
 
 // Bottom status bar: checked-out branch, ahead/behind counts, working-tree
-// changes, keyboard hints, and the agent's availability.
+// changes, repository and directory sizes, keyboard hints, and the agent's
+// availability.
 export component StatusBar inherits Rectangle {
     // Checked-out branch name.
     in property <string> branch-name;
@@ -13,6 +38,10 @@ export component StatusBar inherits Rectangle {
     // Files with uncommitted changes, and how many of them are staged.
     in property <int> changed-files;
     in property <int> staged-files;
+    // Size of the git directory, and of the whole working directory; each
+    // is left out while its state is `hidden`.
+    in property <SizeMetricData> repository-size;
+    in property <SizeMetricData> directory-size;
     // Whether the agent can take requests. Shown as text, not color alone.
     in property <bool> agent-ready;
     // Whether a repository is open; its branch and counts are hidden otherwise.
@@ -94,6 +123,18 @@ export component StatusBar inherits Rectangle {
             font-size: Theme.font-size-status;
             color: Theme.fg3;
             vertical-alignment: center;
+        }
+
+        if root.repository-open && root.repository-size.state != SizeMetricState.hidden: SizeItem {
+            metric: root.repository-size;
+            text: @tr("Size {}", self.value-text);
+            accessible-label: @tr("Repository size: {}", self.value-description);
+        }
+
+        if root.repository-open && root.directory-size.state != SizeMetricState.hidden: SizeItem {
+            metric: root.directory-size;
+            text: @tr("Directory {}", self.value-text);
+            accessible-label: @tr("Directory size: {}", self.value-description);
         }
 
         // Flexible space; the only stretching item, so the right-hand items

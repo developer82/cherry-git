@@ -83,6 +83,8 @@ pub(crate) struct RepositoryController {
     /// Told the open repository's root (or `None`) on every render.
     repository_listener: RefCell<Option<RepositoryListener>>,
     render_listeners: RefCell<Vec<RenderListener>>,
+    /// Called after each repository (re)load finishes.
+    opened_listeners: RefCell<Vec<RenderListener>>,
 }
 
 /// Receives the open repository's root, or `None` when none is open.
@@ -124,6 +126,7 @@ impl RepositoryController {
             detail_email: RefCell::default(),
             repository_listener: RefCell::default(),
             render_listeners: RefCell::default(),
+            opened_listeners: RefCell::default(),
         });
         let weak = Rc::downgrade(&controller);
         controller
@@ -174,6 +177,9 @@ impl RepositoryController {
                 this.load_details(request);
             }
             this.refresh_recent_branches();
+            for listener in this.opened_listeners.borrow().iter() {
+                listener();
+            }
         }));
     }
 
@@ -431,6 +437,20 @@ impl RepositoryController {
     pub(crate) fn add_render_listener(&self, listener: RenderListener) {
         listener();
         self.render_listeners.borrow_mut().push(listener);
+    }
+
+    /// Adds a function called each time opening or reloading a repository
+    /// finishes (after the render), with no state borrowed.
+    pub(crate) fn add_opened_listener(&self, listener: RenderListener) {
+        self.opened_listeners.borrow_mut().push(listener);
+    }
+
+    /// The working directory of the open repository, if any.
+    pub(crate) fn repository_root(&self) -> Option<PathBuf> {
+        self.state
+            .borrow()
+            .snapshot()
+            .map(|snapshot| snapshot.root.clone())
     }
 
     /// Sets the function told the open repository after each render
@@ -731,6 +751,29 @@ pub(crate) mod tests {
         let detail = window.get_commit_detail();
         assert!(detail.working_tree, "uncommitted changes selected first");
         assert_eq!(slint::Model::row_count(&detail.diff), fixture_diff().len());
+    }
+
+    #[test]
+    fn opened_listeners_run_after_each_load_with_the_root_known() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let weak = Rc::downgrade(&controller);
+        let record = Rc::clone(&seen);
+        controller.add_opened_listener(Box::new(move || {
+            let root = weak
+                .upgrade()
+                .and_then(|controller| controller.repository_root());
+            record.borrow_mut().push(root);
+        }));
+        assert!(seen.borrow().is_empty(), "not called when added");
+        assert_eq!(controller.repository_root(), None);
+        controller.open(fixture_snapshot().root);
+        controller.open(fixture_snapshot().root);
+        assert_eq!(
+            *seen.borrow(),
+            [Some(fixture_snapshot().root), Some(fixture_snapshot().root)]
+        );
     }
 
     #[test]

@@ -30,12 +30,19 @@ fn usage_data(item: &CacheUsageItem) -> CacheUsageData {
             CacheKind::AuthorPhotos => SlintCacheKind::AuthorPhotos,
         },
         size: item.size.value.as_str().into(),
-        unit: match item.size.unit {
-            SizeUnit::Bytes => SlintSizeUnit::Bytes,
-            SizeUnit::Kilobytes => SlintSizeUnit::Kilobytes,
-            SizeUnit::Megabytes => SlintSizeUnit::Megabytes,
-            SizeUnit::Gigabytes => SlintSizeUnit::Gigabytes,
-        },
+        unit: size_unit_to_slint(item.size.unit),
+    }
+}
+
+/// The Slint unit of a displayed size.
+pub(crate) fn size_unit_to_slint(unit: SizeUnit) -> SlintSizeUnit {
+    match unit {
+        SizeUnit::Bytes => SlintSizeUnit::Bytes,
+        SizeUnit::Kilobytes => SlintSizeUnit::Kilobytes,
+        SizeUnit::Megabytes => SlintSizeUnit::Megabytes,
+        SizeUnit::Gigabytes => SlintSizeUnit::Gigabytes,
+        SizeUnit::Terabytes => SlintSizeUnit::Terabytes,
+        SizeUnit::Petabytes => SlintSizeUnit::Petabytes,
     }
 }
 
@@ -60,6 +67,8 @@ mod tests {
             (SizeUnit::Kilobytes, SlintSizeUnit::Kilobytes),
             (SizeUnit::Megabytes, SlintSizeUnit::Megabytes),
             (SizeUnit::Gigabytes, SlintSizeUnit::Gigabytes),
+            (SizeUnit::Terabytes, SlintSizeUnit::Terabytes),
+            (SizeUnit::Petabytes, SlintSizeUnit::Petabytes),
         ];
         for (unit, expected) in units {
             let view_model = StorageViewModel {

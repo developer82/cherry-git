@@ -8,6 +8,8 @@
 //! language = "he"     # "en-US" | "es" | "zh-CN" | "hi" | "ru" | "he"
 //! startup = "welcome" # "welcome" | "latest-repository"
 //! author_photos = true  # look up commit authors' photos online
+//! status_repository_size = true  # status bar shows the git directory size
+//! status_directory_size = true   # status bar shows the working directory size
 //! ai_agent = "claude"   # "none" | "claude" | "codex" | "gemini" | "copilot" | "opencode" | "qwen"
 //!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
 //!
@@ -23,7 +25,8 @@
 //! newer files still load. `language`, `startup`, and `author_photos` were
 //! added without a version bump: they are optional, so files written before
 //! they existed load unchanged (`author_photos` defaults to `true`). The
-//! `[terminal_assist]` table was added the same way; each of its keys is
+//! `status_repository_size` and `status_directory_size` (both default
+//! `true`) and the `[terminal_assist]` table were added the same way; each of its keys is
 //! optional, and an invalid trigger falls back to `#`.
 
 use std::fs;
@@ -56,6 +59,10 @@ struct SettingsFile {
     startup: StartupEntry,
     #[serde(default = "default_author_photos")]
     author_photos: bool,
+    #[serde(default = "default_shown")]
+    status_repository_size: bool,
+    #[serde(default = "default_shown")]
+    status_directory_size: bool,
     #[serde(default)]
     ai_agent: AiAgentEntry,
     /// A table, so it must come after the plain values.
@@ -134,6 +141,11 @@ impl From<TerminalAssistEntry> for TerminalAssistSettings {
             redact_secrets: entry.redact_secrets,
         }
     }
+}
+
+/// Default of the status bar size switches: shown.
+fn default_shown() -> bool {
+    true
 }
 
 fn default_author_photos() -> bool {
@@ -303,6 +315,8 @@ impl From<&UserSettings> for SettingsFile {
             language: settings.language.into(),
             startup: settings.startup.into(),
             author_photos: settings.author_photos,
+            status_repository_size: settings.status_repository_size,
+            status_directory_size: settings.status_directory_size,
             ai_agent: settings.ai_agent.into(),
             terminal_assist: (&settings.terminal_assist).into(),
         }
@@ -321,6 +335,8 @@ impl From<SettingsFile> for UserSettings {
             language: file.language.into(),
             startup: file.startup.into(),
             author_photos: file.author_photos,
+            status_repository_size: file.status_repository_size,
+            status_directory_size: file.status_directory_size,
             ai_agent: file.ai_agent.into(),
             terminal_assist: file.terminal_assist.into(),
         }
@@ -471,6 +487,25 @@ mod tests {
             .unwrap()
             .unwrap();
         assert!(older.author_photos);
+    }
+
+    #[test]
+    fn status_bar_size_choices_round_trip_and_default_to_shown() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let hidden = UserSettings::default()
+            .with_status_repository_size(false)
+            .with_status_directory_size(false);
+        store.save(&hidden).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("status_repository_size = false"));
+        assert!(text.contains("status_directory_size = false"));
+        assert_eq!(store.load().unwrap(), Some(hidden));
+        let older = load_text("version = 1\ntheme = \"dark\"\n")
+            .unwrap()
+            .unwrap();
+        assert!(older.status_repository_size);
+        assert!(older.status_directory_size);
     }
 
     #[test]

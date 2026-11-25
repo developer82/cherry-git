@@ -41,7 +41,7 @@ pub use sidebar::{
     SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem,
     WorkspaceKind,
 };
-pub use status_bar::StatusBarViewModel;
+pub use status_bar::{RepositorySizeViewModel, SizeMetric, StatusBarViewModel};
 pub use storage::{CacheKind, CacheUsageItem, DisplaySize, SizeUnit, StorageViewModel};
 pub use terminal::{
     TerminalColorView, TerminalCursorView, TerminalLine, TerminalLineKind, TerminalRowView,

@@ -1,4 +1,6 @@
-//! View model for the bottom status bar.
+//! View models for the bottom status bar.
+
+use super::storage::DisplaySize;
 
 /// What the status bar should display.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
@@ -17,4 +19,27 @@ pub struct StatusBarViewModel {
     pub staged_files: u32,
     /// Whether the agent can take requests.
     pub agent_ready: bool,
+}
+
+/// One size shown in the status bar.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub enum SizeMetric {
+    /// Turned off in the settings: not shown and not measured.
+    #[default]
+    Hidden,
+    /// Being measured for the first time.
+    Calculating,
+    /// Measured.
+    Known(DisplaySize),
+    /// Could not be measured.
+    Unavailable,
+}
+
+/// The repository and directory sizes shown in the status bar.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RepositorySizeViewModel {
+    /// Size of the git directory (what git downloaded and stores).
+    pub repository: SizeMetric,
+    /// Size of the whole working directory.
+    pub directory: SizeMetric,
 }

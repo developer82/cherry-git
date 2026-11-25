@@ -14,6 +14,7 @@ mod greeting;
 mod operation_controller;
 pub mod presenters;
 mod repository_controller;
+mod repository_size_controller;
 mod repository_worker;
 mod settings_writer;
 mod state;

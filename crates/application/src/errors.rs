@@ -3,6 +3,7 @@
 use cherry_git_domain::DomainError;
 use thiserror::Error;
 
+use crate::ports::disk_usage::DiskUsageError;
 use crate::ports::git_repository::GitError;
 
 /// Failures that can occur while running a use case or query.
@@ -28,6 +29,11 @@ pub enum ApplicationError {
     #[error("cache could not be cleared")]
     CacheNotCleared(#[source] Box<dyn std::error::Error + Send + Sync>),
 
+    /// The repository's disk usage could not be measured (or the
+    /// measurement was cancelled).
+    #[error(transparent)]
+    DiskUsage(#[from] DiskUsageError),
+
     /// A repository could not be read.
     #[error("repository could not be read")]
     Repository(#[from] GitError),
@@ -43,6 +49,12 @@ pub enum ApplicationError {
 }
 
 impl ApplicationError {
+    /// Whether this is a cancelled disk-usage measurement (not a failure).
+    #[must_use]
+    pub fn is_cancelled_measurement(&self) -> bool {
+        matches!(self, Self::DiskUsage(DiskUsageError::Cancelled))
+    }
+
     /// The git failure behind this error, if it is one.
     #[must_use]
     pub fn git_error(&self) -> Option<&GitError> {
@@ -64,5 +76,12 @@ mod tests {
         assert_eq!(error.to_string(), "repository could not be read");
         let other = ApplicationError::SettingsNotSaved("x".into());
         assert!(other.git_error().is_none());
+    }
+
+    #[test]
+    fn only_cancelled_measurements_count_as_cancelled() {
+        assert!(ApplicationError::from(DiskUsageError::Cancelled).is_cancelled_measurement());
+        assert!(!ApplicationError::from(DiskUsageError::Io("x".into())).is_cancelled_measurement());
+        assert!(!ApplicationError::NoPushRemote.is_cancelled_measurement());
     }
 }

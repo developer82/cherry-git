@@ -2,8 +2,9 @@
 
 use slint::SharedString;
 
-use crate::ui::MainWindow;
-use crate::view_models::StatusBarViewModel;
+use super::storage::size_unit_to_slint;
+use crate::ui::{MainWindow, SizeMetricData, SizeMetricState, SizeUnit as SlintSizeUnit};
+use crate::view_models::{RepositorySizeViewModel, SizeMetric, StatusBarViewModel};
 
 /// Slint property values derived from a [`StatusBarViewModel`].
 #[derive(Debug, Clone, PartialEq)]
@@ -49,6 +50,28 @@ pub(crate) fn apply_status_bar(window: &MainWindow, view_model: &StatusBarViewMo
     window.set_agent_ready(properties.agent_ready);
 }
 
+/// The Slint value of one status bar size.
+fn size_metric_data(metric: &SizeMetric) -> SizeMetricData {
+    let state = match metric {
+        SizeMetric::Hidden => SizeMetricState::Hidden,
+        SizeMetric::Calculating => SizeMetricState::Calculating,
+        SizeMetric::Known(_) => SizeMetricState::Known,
+        SizeMetric::Unavailable => SizeMetricState::Unavailable,
+    };
+    let (size, unit) = match metric {
+        SizeMetric::Known(size) => (size.value.as_str().into(), size_unit_to_slint(size.unit)),
+        _ => (SharedString::new(), SlintSizeUnit::Bytes),
+    };
+    SizeMetricData { state, size, unit }
+}
+
+/// Shows the repository and directory sizes. Must be called on the Slint
+/// event loop thread.
+pub(crate) fn apply_repository_size(window: &MainWindow, view_model: &RepositorySizeViewModel) {
+    window.set_status_repository_size(size_metric_data(&view_model.repository));
+    window.set_status_directory_size(size_metric_data(&view_model.directory));
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -75,6 +98,28 @@ mod tests {
         assert_eq!(properties.changed_files, 5);
         assert_eq!(properties.staged_files, 2);
         assert!(!properties.agent_ready);
+    }
+
+    #[test]
+    fn size_metrics_map_to_slint() {
+        use crate::view_models::{DisplaySize, SizeUnit};
+
+        let known = size_metric_data(&SizeMetric::Known(DisplaySize {
+            value: "4.2".into(),
+            unit: SizeUnit::Terabytes,
+        }));
+        assert_eq!(known.state, SizeMetricState::Known);
+        assert_eq!(known.size, "4.2");
+        assert_eq!(known.unit, SlintSizeUnit::Terabytes);
+        for (metric, state) in [
+            (SizeMetric::Hidden, SizeMetricState::Hidden),
+            (SizeMetric::Calculating, SizeMetricState::Calculating),
+            (SizeMetric::Unavailable, SizeMetricState::Unavailable),
+        ] {
+            let data = size_metric_data(&metric);
+            assert_eq!(data.state, state);
+            assert_eq!(data.size, "");
+        }
     }
 
     #[test]

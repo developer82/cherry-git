@@ -35,6 +35,7 @@ pub use ports::cancellation::CancellationToken;
 pub use ports::clipboard::{Clipboard, ClipboardError};
 pub use ports::conflict_resolution::ConflictResolution;
 pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
+pub use ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
 pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
 pub use ports::git_activity::{GitActivityObserver, GitCommandRecord};
 pub use ports::git_repository::{GitError, GitRepository};
@@ -59,6 +60,7 @@ pub use queries::installed_agents::DetectInstalledAgents;
 pub use queries::load_settings::LoadSettings;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
 pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};
+pub use queries::repository_size::{LoadRepositorySize, RepositorySize, SizeMetrics};
 pub use queries::resolve_avatar::ResolveAvatar;
 pub use state::git_activity::{
     DEFAULT_GIT_ACTIVITY_CAPACITY, GitActivityFeed, GitActivityListener,

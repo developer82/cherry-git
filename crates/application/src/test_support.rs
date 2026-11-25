@@ -14,6 +14,7 @@ use crate::ports::app_cache::{AppCache, AppCacheError, CacheCategory};
 use crate::ports::branch_checkout::BranchCheckout;
 use crate::ports::cancellation::CancellationToken;
 use crate::ports::conflict_resolution::ConflictResolution;
+use crate::ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
 use crate::ports::git_repository::{GitError, GitRepository};
 use crate::ports::recent_repositories_store::{
     RecentRepositoriesStore, RecentRepositoriesStoreError,
@@ -477,5 +478,65 @@ impl ConflictResolution for FakeOperations {
 
     fn resolve_with_side(&self, _: &Path, path: &str, side: ConflictSide) -> Result<(), GitError> {
         self.record("resolve", format!("resolve {path} {side:?}"))
+    }
+}
+
+/// Fake disk-usage port reporting fixed sizes and recording calls.
+#[derive(Default)]
+pub(crate) struct FakeDiskUsage {
+    pub git_bytes: u64,
+    pub directory_bytes: u64,
+    pub fail: bool,
+    pub calls: Mutex<Vec<String>>,
+}
+
+impl FakeDiskUsage {
+    /// Reports `git_bytes` for the git directory and `directory_bytes` for
+    /// the working directory.
+    pub(crate) fn with_sizes(git_bytes: u64, directory_bytes: u64) -> Self {
+        Self {
+            git_bytes,
+            directory_bytes,
+            ..Self::default()
+        }
+    }
+
+    /// Measurements made, in order (`"git <root>"` or `"directory <root>"`).
+    pub(crate) fn calls(&self) -> Vec<String> {
+        self.calls.lock().unwrap().clone()
+    }
+
+    fn measure(
+        &self,
+        kind: &str,
+        root: &Path,
+        cancel: &CancellationToken,
+        bytes: u64,
+    ) -> Result<u64, DiskUsageError> {
+        if cancel.is_cancelled() {
+            return Err(DiskUsageError::Cancelled);
+        }
+        if self.fail {
+            return Err(DiskUsageError::Io("permission denied".into()));
+        }
+        self.calls
+            .lock()
+            .unwrap()
+            .push(format!("{kind} {}", root.display()));
+        Ok(bytes)
+    }
+}
+
+impl RepositoryDiskUsage for FakeDiskUsage {
+    fn git_dir_size(&self, root: &Path, cancel: &CancellationToken) -> Result<u64, DiskUsageError> {
+        self.measure("git", root, cancel, self.git_bytes)
+    }
+
+    fn directory_size(
+        &self,
+        root: &Path,
+        cancel: &CancellationToken,
+    ) -> Result<u64, DiskUsageError> {
+        self.measure("directory", root, cancel, self.directory_bytes)
     }
 }

@@ -23,6 +23,7 @@ pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use clipboard::SystemClipboard;
 pub use dialogs::RfdFolderPicker;
+pub use filesystem::FsRepositoryDiskUsage;
 pub use git::GitCli;
 pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
 pub use networking::UreqHttpClient;

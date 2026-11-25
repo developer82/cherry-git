@@ -1,0 +1,37 @@
+// Displayed sizes: their unit and how a size reads with it.
+
+// Unit of a displayed size.
+export enum SizeUnit { bytes, kilobytes, megabytes, gigabytes, terabytes, petabytes }
+
+// State of a size shown in the status bar.
+export enum SizeMetricState {
+    // Turned off in the settings: not shown.
+    hidden,
+    // Being measured for the first time.
+    calculating,
+    // Measured: `size` and `unit` hold it.
+    known,
+    // Could not be measured.
+    unavailable,
+}
+
+// A size shown in the status bar. `size` is already formatted for `unit`
+// (e.g. "3.2") and only meaningful when `state` is `known`.
+export struct SizeMetricData {
+    state: SizeMetricState,
+    size: string,
+    unit: SizeUnit,
+}
+
+// Formats sizes with their unit.
+export global SizeText {
+    // A formatted size with its unit, e.g. "3.2 MB".
+    public pure function format(size: string, unit: SizeUnit) -> string {
+        return unit == SizeUnit.bytes ? @tr("{} B", size)
+            : unit == SizeUnit.kilobytes ? @tr("{} KB", size)
+            : unit == SizeUnit.megabytes ? @tr("{} MB", size)
+            : unit == SizeUnit.gigabytes ? @tr("{} GB", size)
+            : unit == SizeUnit.terabytes ? @tr("{} TB", size)
+            : @tr("{} PB", size);
+    }
+}

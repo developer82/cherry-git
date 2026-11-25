@@ -139,6 +139,10 @@ pub struct SettingsViewModel {
     pub startup: StartupChoice,
     /// Whether authors' photos are looked up and shown.
     pub author_photos: bool,
+    /// Whether the status bar shows the repository (git directory) size.
+    pub show_repository_size: bool,
+    /// Whether the status bar shows the working directory size.
+    pub show_directory_size: bool,
     /// Selected AI agent.
     pub agent: AgentChoice,
     /// Which AI agents are installed.
