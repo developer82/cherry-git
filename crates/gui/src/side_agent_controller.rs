@@ -1,6 +1,11 @@
 //! Runs the side agent (the inspector's chat): sends messages to the AI
 //! agent, runs the commands it proposes, pins history items to the
-//! conversation, and keeps each repository's conversation on disk.
+//! conversation, and keeps each repository's conversations on disk (its
+//! chat history), from which the user can resume one.
+//!
+//! Each time the app starts, a repository opens with a new, empty
+//! conversation. Switching to another repository and back during the same
+//! run shows the conversation that was open there.
 //!
 //! Decisions are made by [`ChatFlow`]; this module talks to the workers,
 //! the terminal, and the window.
@@ -14,15 +19,16 @@
 //! by a UI-thread timer; no lock is held while the window is updated.
 
 use std::cell::RefCell;
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 use std::path::{Path, PathBuf};
 use std::rc::{Rc, Weak};
 use std::sync::{Arc, Mutex, PoisonError};
-use std::time::Duration;
+use std::time::{Duration, SystemTime};
 
 use cherry_git_application::{
     AgentActivity, AgentError, AgentSandbox, AskSideAgent, CancellationToken, ChatHistory,
-    Clipboard, CommandRunError, RunAgentCommand, SavedChat, SideAgentRequest,
+    ChatSession, ChatSessionId, ChatSessionSummary, Clipboard, CommandRunError, RunAgentCommand,
+    SavedChat, SideAgentRequest,
 };
 use cherry_git_domain::{
     AiAgent, ChatRequest, ChatTranscript, CommandResult, ContextItem, ShellKind,
@@ -30,19 +36,21 @@ use cherry_git_domain::{
 };
 
 use crate::bindings::{
-    apply_activity, apply_chat, apply_draft, apply_live_output, apply_mentions, focus_composer,
+    apply_activity, apply_chat, apply_chat_sessions, apply_draft, apply_live_output,
+    apply_mentions, focus_composer,
 };
 use crate::presenters::agent::{
     ChatPresentation, LinkReference, activity_view, chip_view, link_reference, mention_candidates,
     mention_query, present_chat, without_mention,
 };
 use crate::presenters::agent_display_name;
+use crate::presenters::chat_sessions::present_chat_sessions;
 use crate::repository_controller::{LocalSpawner, RepositoryController};
-use crate::repository_worker::RepositoryWorker;
+use crate::repository_worker::{JobResult, RepositoryWorker};
 use crate::side_agent::{ChatEffect, ChatFlow, RunMode, StepKey};
 use crate::terminal_controller::{TerminalController, operating_system_name};
 use crate::ui::MainWindow;
-use crate::view_models::{ActivityView, ChatAvailability, ChatPanelView};
+use crate::view_models::{ActivityView, ChatAvailability, ChatPanelView, ChatSessionsView};
 
 /// How often live progress is shown while the agent works or a command
 /// runs.
@@ -55,7 +63,7 @@ pub struct SideAgentServices {
     pub ask: AskSideAgent,
     /// Runs proposed commands (run on the operation worker).
     pub run_command: RunAgentCommand,
-    /// Keeps each repository's conversation (run on the repository worker).
+    /// Keeps each repository's conversations (run on the repository worker).
     pub history: ChatHistory,
     /// Copies commands (run on the repository worker).
     pub clipboard: Arc<dyn Clipboard>,
@@ -117,6 +125,18 @@ struct State {
     mentions: Vec<ContextItem>,
     /// Identifies the latest conversation load.
     load_generation: u64,
+    /// The conversation shown, once it has been saved (`None`: nothing was
+    /// said yet).
+    session: Option<ChatSession>,
+    /// The conversation that was shown in each repository left during this
+    /// run (shown again when it is opened again).
+    open_by_repository: HashMap<PathBuf, ChatSession>,
+    /// The open repository's saved conversations, most recent first.
+    sessions: Vec<ChatSessionSummary>,
+    /// Search text of the chat history menu.
+    sessions_query: String,
+    /// What the chat history menu shows.
+    shown_sessions: ChatSessionsView,
 }
 
 /// UI-thread handle for the side agent; see the module documentation.
@@ -156,9 +176,11 @@ impl SideAgentController {
     }
 
     /// The open repository changed (`None`: none is open). The previous
-    /// conversation stops; the new repository's saved one is loaded.
+    /// conversation stops (it stays in the history); the new repository
+    /// starts with a new conversation, or the one shown there earlier in
+    /// this run.
     pub(crate) fn set_repository(self: &Rc<Self>, root: Option<&Path>) {
-        let generation = {
+        let (generation, reopened) = {
             let mut state = self.state.borrow_mut();
             if state.root.as_deref() == root {
                 return;
@@ -169,34 +191,23 @@ impl SideAgentController {
             if let Some(cancel) = state.cancel_run.take() {
                 cancel.cancel();
             }
+            if let (Some(previous), Some(session)) = (state.root.take(), state.session.take()) {
+                state.open_by_repository.insert(previous, session);
+            }
             state.root = root.map(Path::to_owned);
             state.flow = ChatFlow::default().with_auto_run(state.flow.auto_run());
             state.mentions.clear();
+            state.sessions.clear();
+            state.sessions_query.clear();
             state.load_generation += 1;
-            state.load_generation
+            let reopened = root.and_then(|root| state.open_by_repository.get(root).cloned());
+            (state.load_generation, reopened)
         };
         self.render();
-        let Some(root) = root.map(Path::to_owned) else {
-            return;
-        };
-        let history = self.parts.services.history.clone();
-        let loaded = self.parts.io_worker.run(move || history.load(&root));
-        let this = Rc::clone(self);
-        (self.parts.spawn)(Box::pin(async move {
-            let Some(saved) = loaded.await else {
-                return;
-            };
-            {
-                let mut state = this.state.borrow_mut();
-                if state.load_generation != generation {
-                    return;
-                }
-                let auto_run = state.flow.auto_run();
-                state.flow =
-                    ChatFlow::restore(saved.transcript, saved.context).with_auto_run(auto_run);
-            }
-            this.render();
-        }));
+        self.show_sessions();
+        if let (Some(root), Some(session)) = (root, reopened) {
+            self.load_session(root.to_owned(), session, generation);
+        }
     }
 
     /// The repository was reloaded (new commits, refs): references and
@@ -229,12 +240,167 @@ impl SideAgentController {
         self.perform(effects);
     }
 
+    /// Starts a new conversation; the current one stays in the history.
     pub(crate) fn new_chat(self: &Rc<Self>) {
-        let effects = self.state.borrow_mut().flow.new_chat();
+        let effects = {
+            let mut state = self.state.borrow_mut();
+            state.session = None;
+            state.load_generation += 1;
+            state.flow.new_chat()
+        };
         self.perform(effects);
+        self.show_sessions();
         if let Some(window) = self.parts.window.upgrade() {
             focus_composer(&window);
         }
+    }
+
+    // ── Chat history ─────────────────────────────────────────────────────
+
+    /// The chat history menu opened: its search is empty and the history
+    /// is read again.
+    pub(crate) fn chats_opened(self: &Rc<Self>) {
+        self.state.borrow_mut().sessions_query.clear();
+        self.show_sessions();
+        let Some(root) = self.state.borrow().root.clone() else {
+            return;
+        };
+        let history = self.parts.services.history.clone();
+        let listed = {
+            let root = root.clone();
+            self.parts.io_worker.run(move || history.list(&root))
+        };
+        self.show_listed(root, listed);
+    }
+
+    /// The chat history menu's search changed to `query`.
+    pub(crate) fn chats_search(&self, query: &str) {
+        self.state.borrow_mut().sessions_query = query.to_owned();
+        self.show_sessions();
+    }
+
+    /// Shows saved conversation `id` of the open repository, to continue
+    /// it. What runs in the current one stops; it stays in the history.
+    pub(crate) fn resume_chat(self: &Rc<Self>, id: &str) {
+        let Some(id) = ChatSessionId::parse(id) else {
+            return;
+        };
+        let (root, session, generation) = {
+            let mut state = self.state.borrow_mut();
+            let Some(root) = state.root.clone() else {
+                return;
+            };
+            if state
+                .session
+                .as_ref()
+                .is_some_and(|session| session.id == id)
+            {
+                return;
+            }
+            let Some(created) = state
+                .sessions
+                .iter()
+                .find(|session| session.id == id)
+                .map(|session| session.created)
+            else {
+                return;
+            };
+            state.load_generation += 1;
+            (root, ChatSession { id, created }, state.load_generation)
+        };
+        self.load_session(root, session, generation);
+    }
+
+    /// Deletes saved conversation `id` of the open repository. Deleting
+    /// the one shown starts a new conversation.
+    pub(crate) fn delete_chat(self: &Rc<Self>, id: &str) {
+        let Some(id) = ChatSessionId::parse(id) else {
+            return;
+        };
+        let (root, current) = {
+            let mut state = self.state.borrow_mut();
+            let Some(root) = state.root.clone() else {
+                return;
+            };
+            state.sessions.retain(|session| session.id != id);
+            state
+                .open_by_repository
+                .retain(|_, session| session.id != id);
+            let current = state
+                .session
+                .as_ref()
+                .is_some_and(|session| session.id == id);
+            (root, current)
+        };
+        if current {
+            self.new_chat();
+        } else {
+            self.show_sessions();
+        }
+        let history = self.parts.services.history.clone();
+        let listed = {
+            let root = root.clone();
+            self.parts.io_worker.run(move || {
+                history.delete(&root, &id);
+                history.list(&root)
+            })
+        };
+        self.show_listed(root, listed);
+    }
+
+    /// Loads `session` of `root` and shows it, unless another load or
+    /// conversation started since (`generation`). A conversation that is
+    /// gone is dropped from the history menu.
+    fn load_session(self: &Rc<Self>, root: PathBuf, session: ChatSession, generation: u64) {
+        let history = self.parts.services.history.clone();
+        let loaded = {
+            let root = root.clone();
+            let id = session.id.clone();
+            self.parts.io_worker.run(move || history.load(&root, &id))
+        };
+        let this = Rc::clone(self);
+        (self.parts.spawn)(Box::pin(async move {
+            let Some(loaded) = loaded.await else {
+                return;
+            };
+            let effects = {
+                let mut state = this.state.borrow_mut();
+                if state.load_generation != generation || state.root.as_ref() != Some(&root) {
+                    return;
+                }
+                let Some(saved) = loaded else {
+                    state.sessions.retain(|known| known.id != session.id);
+                    state.open_by_repository.remove(&root);
+                    drop(state);
+                    this.show_sessions();
+                    return;
+                };
+                state.session = Some(session);
+                state.mentions.clear();
+                state.flow.resume(saved.transcript, saved.context)
+            };
+            this.perform(effects);
+            this.show_sessions();
+        }));
+    }
+
+    /// Shows the history of `root` once `listed` has been read (unless
+    /// another repository is open by then).
+    fn show_listed(self: &Rc<Self>, root: PathBuf, listed: JobResult<Vec<ChatSessionSummary>>) {
+        let this = Rc::clone(self);
+        (self.parts.spawn)(Box::pin(async move {
+            let Some(sessions) = listed.await else {
+                return;
+            };
+            {
+                let mut state = this.state.borrow_mut();
+                if state.root.as_ref() != Some(&root) {
+                    return;
+                }
+                state.sessions = sessions;
+            }
+            this.show_sessions();
+        }));
     }
 
     pub(crate) fn run_step(self: &Rc<Self>, key: StepKey, mode: RunMode) {
@@ -615,23 +781,41 @@ impl SideAgentController {
         }));
     }
 
+    /// Saves the conversation in the history (a new entry the first time
+    /// something was said in it).
     fn save(&self) {
-        let (root, chat) = {
-            let state = self.state.borrow();
+        let (root, session, chat, first) = {
+            let mut state = self.state.borrow_mut();
             let Some(root) = state.root.clone() else {
                 return;
             };
+            if state.flow.transcript().is_empty() {
+                return;
+            }
+            let first = state.session.is_none();
+            let session = state
+                .session
+                .get_or_insert_with(|| self.parts.services.history.start())
+                .clone();
             (
                 root,
+                session,
                 SavedChat {
                     transcript: state.flow.transcript().clone(),
                     context: state.flow.context().to_vec(),
                 },
+                first,
             )
         };
         let history = self.parts.services.history.clone();
         // Saved in order on the worker; nothing waits for it.
-        let _saved = self.parts.io_worker.run(move || history.save(&root, &chat));
+        let _saved = self
+            .parts
+            .io_worker
+            .run(move || history.save(&root, &session, &chat));
+        if first {
+            self.show_sessions();
+        }
     }
 
     /// Stops the request and command in flight (the window is closing).
@@ -697,6 +881,26 @@ impl SideAgentController {
         }
         if let Some(window) = self.parts.window.upgrade() {
             apply_chat(&window, &view, &previous);
+        }
+    }
+
+    /// Shows the history menu's rows.
+    fn show_sessions(&self) {
+        let view = {
+            let state = self.state.borrow();
+            present_chat_sessions(
+                &state.sessions,
+                &state.sessions_query,
+                state.session.as_ref().map(|session| &session.id),
+                SystemTime::now(),
+            )
+        };
+        let previous = std::mem::replace(&mut self.state.borrow_mut().shown_sessions, view.clone());
+        if previous == view && previous != ChatSessionsView::default() {
+            return;
+        }
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_chat_sessions(&window, &view, &previous);
         }
     }
 

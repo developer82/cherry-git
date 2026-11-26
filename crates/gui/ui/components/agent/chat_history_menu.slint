@@ -1,0 +1,242 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { IconButton } from "../icon_button.slint";
+import { SearchField } from "../search_field.slint";
+import { ChatAgeUnit, ChatSessionData } from "../../models.slint";
+
+// "5 minutes ago" and friends for a saved conversation.
+export global ChatAgeTexts {
+    public pure function text(unit: ChatAgeUnit, n: int) -> string {
+        if unit == ChatAgeUnit.minutes {
+            return @tr("{n} minute ago" | "{n} minutes ago" % n);
+        }
+        if unit == ChatAgeUnit.hours {
+            return @tr("{n} hour ago" | "{n} hours ago" % n);
+        }
+        if unit == ChatAgeUnit.days {
+            return @tr("{n} day ago" | "{n} days ago" % n);
+        }
+        if unit == ChatAgeUnit.weeks {
+            return @tr("{n} week ago" | "{n} weeks ago" % n);
+        }
+        if unit == ChatAgeUnit.months {
+            return @tr("{n} month ago" | "{n} months ago" % n);
+        }
+        if unit == ChatAgeUnit.years {
+            return @tr("{n} year ago" | "{n} years ago" % n);
+        }
+        return @tr("Just now");
+    }
+}
+
+// One saved conversation: title and age, a "Current" tag on the one shown,
+// and a delete button at the reading end.
+component ChatHistoryRow inherits Rectangle {
+    in property <ChatSessionData> session;
+    // Highlighted by keyboard navigation of the menu.
+    in property <bool> highlighted;
+
+    callback picked();
+    callback delete();
+
+    private property <string> title: root.session.title == "" ? @tr("Untitled chat") : root.session.title;
+    private property <string> age: ChatAgeTexts.text(root.session.age-unit, root.session.age-count);
+    private property <bool> lit: touch.has-hover || root.highlighted || delete-button.has-hover;
+
+    min-height: Theme.chat-history-row-height;
+    max-height: Theme.chat-history-row-height;
+    border-radius: Theme.radius-medium;
+    background: root.lit ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.session.current
+        ? @tr("{0}, {1}, current chat", root.title, root.age)
+        : @tr("{0}, {1}", root.title, root.age);
+    accessible-action-default => { root.picked(); }
+
+    // Behind the content so the delete button gets its own clicks.
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.picked(); }
+    }
+
+    DirectionalRow {
+        padding-start: 10px;
+        padding-end: 4px;
+        spacing: 6px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 2px;
+
+            Text {
+                horizontal-alignment: Locale.text-start;
+                text: root.title;
+                font-size: Theme.font-size-control;
+                font-italic: root.session.title == "";
+                color: root.session.current ? Theme.fg : Theme.fg2;
+                font-weight: root.session.current ? 600 : 400;
+                overflow: elide;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-alignment: Locale.text-start;
+                text: root.age;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        // Text, not only color, tells which chat is shown. (A row of its
+        // own under the title would nest a flexbox in this one: a binding
+        // loop.)
+        if root.session.current: Text {
+            cross-axis-self-alignment: center;
+            text: @tr("Current");
+            font-size: Theme.font-size-caption;
+            font-weight: 600;
+            color: Theme.acc;
+            accessible-role: none;
+        }
+        delete-button := IconButton {
+            cross-axis-self-alignment: center;
+            icon: @image-url("../../resources/icons/close.svg");
+            label: @tr("Delete chat");
+            icon-size: 15px;
+            icon-color: Theme.fg3;
+            opacity: root.lit ? 1 : 0.45;
+            animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+            clicked => { root.delete(); }
+        }
+    }
+}
+
+// Contents of the agent panel's chat history menu: a search field and the
+// repository's saved conversations, most recent first. Holds no logic:
+// Rust filters `sessions` when `search-changed` reports new text.
+//
+// Keyboard: typing searches; Up/Down move between chats, Return resumes
+// the highlighted (or first) chat, Escape closes.
+export component ChatHistoryMenu inherits Rectangle {
+    in property <[ChatSessionData]> sessions;
+    // The repository has saved chats (none may match the search).
+    in property <bool> any;
+
+    // The search text changed.
+    callback search-changed(text: string);
+    // User picked chat `id`.
+    callback picked(id: string);
+    // User deleted chat `id`.
+    callback delete(id: string);
+    // User asked to close the menu (Escape).
+    callback close-requested();
+
+    // Row under the keyboard, or -1.
+    private property <int> highlighted-index: -1;
+    private property <length> list-height: min(
+        root.sessions.length * Theme.chat-history-row-height, Theme.chat-history-list-max-height);
+
+    // Scrolls the list so row `index` is fully visible.
+    function reveal(index: int) {
+        if index * Theme.chat-history-row-height < -list.content-y {
+            list.content-y = -index * Theme.chat-history-row-height;
+        } else if (index + 1) * Theme.chat-history-row-height > -list.content-y + list.visible-height {
+            list.content-y = -((index + 1) * Theme.chat-history-row-height - list.visible-height);
+        }
+    }
+
+    function move(step: int) {
+        if root.sessions.length == 0 {
+            return;
+        }
+        root.highlighted-index = max(0, min(root.sessions.length - 1,
+            root.highlighted-index < 0 && step > 0 ? 0 : root.highlighted-index + step));
+        root.reveal(root.highlighted-index);
+    }
+
+    function pick-highlighted() {
+        if root.highlighted-index >= 0 && root.highlighted-index < root.sessions.length {
+            root.picked(root.sessions[root.highlighted-index].id);
+        } else if root.sessions.length > 0 {
+            root.picked(root.sessions[0].id);
+        }
+    }
+
+    width: Theme.chat-history-menu-width;
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: Theme.line2;
+    background: Theme.raise;
+    drop-shadow-offset-y: 12px;
+    drop-shadow-blur: 32px;
+    drop-shadow-color: Theme.shadow;
+    accessible-role: groupbox;
+    accessible-label: @tr("Chat history");
+    forward-focus: search;
+
+    FocusScope {
+        // Keyboard handling only; must not swallow clicks.
+        focus-on-click: false;
+        // Sees keys before the search field, which would otherwise take
+        // Return and the arrows.
+        capture-key-pressed(event) => {
+            if event.text == Key.DownArrow {
+                root.move(1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.move(-1);
+                return accept;
+            }
+            if event.text == Key.Return {
+                root.pick-highlighted();
+                return accept;
+            }
+            if event.text == Key.Escape {
+                root.close-requested();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            padding: 5px;
+            spacing: 5px;
+
+            search := SearchField {
+                placeholder: @tr("Find a chat");
+                changed text => {
+                    root.highlighted-index = -1;
+                    list.content-y = 0;
+                    root.search-changed(self.text);
+                }
+            }
+
+            if root.sessions.length == 0: Text {
+                height: Theme.menu-row-height;
+                horizontal-alignment: Locale.text-start;
+                vertical-alignment: center;
+                text: root.any ? @tr("No matching chats") : @tr("No previous chats");
+                font-size: Theme.font-size-small;
+                color: Theme.fg3;
+            }
+
+            list := ListView {
+                min-height: root.list-height;
+                max-height: root.list-height;
+
+                for session[index] in root.sessions: ChatHistoryRow {
+                    session: session;
+                    highlighted: index == root.highlighted-index;
+                    picked => { root.picked(session.id); }
+                    delete => { root.delete(session.id); }
+                }
+            }
+        }
+    }
+}

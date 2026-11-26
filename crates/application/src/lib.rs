@@ -13,7 +13,9 @@ pub mod state;
 #[cfg(test)]
 mod test_support;
 
-pub use commands::agent_chat::{ChatHistory, MAX_COMMAND_OUTPUT_CHARS, RunAgentCommand};
+pub use commands::agent_chat::{
+    ChatHistory, ChatSession, MAX_COMMAND_OUTPUT_CHARS, RunAgentCommand,
+};
 pub use commands::ask_side_agent::{
     AskSideAgent, SIDE_AGENT_TIMEOUT, SideAgentOutcome, SideAgentRequest,
 };
@@ -36,7 +38,9 @@ pub use ports::avatar_cache::{AvatarCache, AvatarCacheError, CachedAvatar, Cache
 pub use ports::avatar_provider::{AvatarLookup, AvatarProvider, AvatarRequest};
 pub use ports::branch_checkout::BranchCheckout;
 pub use ports::cancellation::CancellationToken;
-pub use ports::chat_store::{ChatStore, ChatStoreError, SavedChat};
+pub use ports::chat_store::{
+    ChatSessionId, ChatSessionSummary, ChatStore, ChatStoreError, SavedChat, SavedSession,
+};
 pub use ports::clipboard::{Clipboard, ClipboardError};
 pub use ports::command_runner::{CommandExit, CommandRunError, CommandRunner};
 pub use ports::conflict_resolution::ConflictResolution;

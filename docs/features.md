@@ -694,13 +694,27 @@ so far, and the items you put in context.
   them (the panel says so).
 - **Errors** — the same messages as terminal assist, plus "Stopped.", with
   **Try again** and **Dismiss**.
-- **Conversations are kept** per repository and come back when the
-  repository is opened again (also after restarting Cherry Git). **New
-  chat** (the pencil in the header) starts over; pinned items stay.
-  Conversations are stored in the app's data folder (macOS
-  `~/Library/Application Support/cherry-git/chats`, Linux
+- **A new conversation each launch** — every time Cherry Git starts, a
+  repository opens with a new, empty conversation. Switching to another
+  repository and back while the app runs shows the conversation that was
+  open there. **New chat** (the pencil in the header) starts another
+  conversation; pinned items stay, and the previous conversation stays in
+  the chat history.
+- **Chat history** — the clock button in the panel header opens a menu of
+  the repository's earlier conversations, most recently changed first, each
+  with its first message as title and how long ago it changed ("5 minutes
+  ago"); the one shown is marked **Current**. Type to search by title;
+  Up/Down and Return pick a chat from the keyboard, Escape closes. Picking
+  a conversation shows it again so you can continue it (what was running in
+  the current one stops; it stays in the history). Steps of a resumed
+  conversation never run again by themselves. The × on a row deletes that
+  conversation (deleting the one shown starts a new chat). Conversations
+  nothing was said in are not kept; there is no limit on how many are kept.
+  They are stored in the app's data folder, one file per conversation
+  (macOS `~/Library/Application Support/cherry-git/chats`, Linux
   `~/.local/share/cherry-git/chats`, Windows `%APPDATA%\cherry-git\chats`),
-  at most 200 messages each.
+  at most 200 messages each. A conversation saved by an earlier version
+  (one per repository) moves into the history the first time it is opened.
 - **Keyboard** — ⌘I (Ctrl+I on Windows and Linux) opens the agent panel and
   moves the focus to the message box.
 

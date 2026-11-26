@@ -175,8 +175,11 @@
   rows with Cmd/Ctrl- or Shift-click, or use "Add to agent chat". Explain
   and Review in the commit details, "Ask agent" in the conflict resolver,
   and "Ask agent" on failed-operation toasts ask the agent directly.
-- Each repository's conversation is kept between sessions; New chat starts
-  over. ⌘I / Ctrl+I opens the chat.
+- Agent chat history: Cherry Git starts every launch with a new
+  conversation, and keeps each repository's earlier conversations. The
+  clock button in the agent panel lists them (searchable, with how long ago
+  each changed); pick one to continue it, or delete it. New chat keeps the
+  previous conversation in the history. ⌘I / Ctrl+I opens the chat.
 - Auto-run for the agent chat: a switch in the panel header lets the agent
   work on its own — its commands run by themselves, it sees the results and
   continues (inspect, act, fix, repeat) until the task is done. Destructive

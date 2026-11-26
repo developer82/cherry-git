@@ -10,6 +10,7 @@ import {
 import { AgentBridge } from "../agent/agent_bridge.slint";
 import { ChatMessage } from "../agent/chat_message.slint";
 import { Composer, SuggestionBubble } from "../agent/composer.slint";
+import { ChatHistoryMenu } from "../agent/chat_history_menu.slint";
 
 // Three dots pulsing one after another while the agent works.
 component ThinkingDots inherits HorizontalLayout {
@@ -398,6 +399,18 @@ export component AgentPanel inherits Rectangle {
                 }
                 if root.ready: IconButton {
                     cross-axis-self-alignment: center;
+                    icon: @image-url("../../resources/icons/history.svg");
+                    label: @tr("Chat history");
+                    icon-size: 17px;
+                    icon-color: Theme.fg3;
+                    // Rust reads the history again, then the menu opens.
+                    clicked => {
+                        AgentBridge.chats-opened();
+                        chat-history.show();
+                    }
+                }
+                if root.ready: IconButton {
+                    cross-axis-self-alignment: center;
                     icon: @image-url("../../resources/icons/edit_square.svg");
                     label: @tr("New chat");
                     icon-size: 17px;
@@ -418,6 +431,38 @@ export component AgentPanel inherits Rectangle {
                 y: parent.height - self.height;
                 height: 1px;
                 background: Theme.line;
+            }
+
+            chat-history := PopupWindow {
+                // Under the header, aligned with its reading-end edge.
+                x: Locale.rtl ? 8px : parent.width - Theme.chat-history-menu-width - 8px;
+                y: parent.height - 2px;
+                width: Theme.chat-history-menu-width;
+                // The default policy closes on the press, before a row's
+                // `clicked` (on release) could run.
+                close-policy: close-on-click-outside;
+
+                // Recreated each time the menu opens, so it always fades in
+                // and its search starts empty.
+                ChatHistoryMenu {
+                    private property <float> appear: 0;
+                    animate appear { duration: Theme.menu-appear-duration; easing: ease-out; }
+                    init => {
+                        self.appear = 1;
+                        self.focus();
+                    }
+                    opacity: self.appear;
+                    sessions: AgentBridge.chat-sessions;
+                    any: AgentBridge.has-chat-sessions;
+                    search-changed(text) => { AgentBridge.chats-search(text); }
+                    picked(id) => {
+                        // Report first: closing the popup destroys the row.
+                        AgentBridge.resume-chat(id);
+                        chat-history.close();
+                    }
+                    delete(id) => { AgentBridge.delete-chat(id); }
+                    close-requested => { chat-history.close(); }
+                }
             }
         }
 

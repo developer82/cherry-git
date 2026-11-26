@@ -41,7 +41,7 @@ pub use services::agent_chat::suggestions::{
     ChatSignals, MAX_QUICK_PROMPTS, QuickPrompt, quick_prompts,
 };
 pub use services::agent_chat::transcript::{
-    ChatTranscript, ChatTurn, CommandResult, MAX_RESULT_OUTPUT_CHARS, MAX_TURNS,
+    ChatTranscript, ChatTurn, CommandResult, MAX_RESULT_OUTPUT_CHARS, MAX_TITLE_CHARS, MAX_TURNS,
     PROMPT_TRANSCRIPT_BUDGET, tail_chars,
 };
 pub use services::avatar::{

@@ -278,7 +278,7 @@ pub fn side_agent_services(
     SideAgentServices {
         ask: AskSideAgent::new(Arc::new(CliTerminalAssistant::new()), git),
         run_command: RunAgentCommand::new(Arc::new(runner)),
-        history: ChatHistory::new(store),
+        history: ChatHistory::new(store, Arc::new(SystemWallClock)),
         clipboard,
         shell: ShellKind::from_name(&platform::terminal_shell().name),
     }

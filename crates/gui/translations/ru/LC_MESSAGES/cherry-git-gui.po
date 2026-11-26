@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 12:06+0000\n"
+"POT-Creation-Date: 2026-11-26 12:57+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -15,6 +15,104 @@ msgstr ""
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
+
+#: ui/components/agent/chat_history_menu.slint:13
+msgctxt "ChatAgeTexts"
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "{n} минуту назад"
+msgstr[1] "{n} минуты назад"
+msgstr[2] "{n} минут назад"
+
+#: ui/components/agent/chat_history_menu.slint:16
+msgctxt "ChatAgeTexts"
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "{n} час назад"
+msgstr[1] "{n} часа назад"
+msgstr[2] "{n} часов назад"
+
+#: ui/components/agent/chat_history_menu.slint:19
+msgctxt "ChatAgeTexts"
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "{n} день назад"
+msgstr[1] "{n} дня назад"
+msgstr[2] "{n} дней назад"
+
+#: ui/components/agent/chat_history_menu.slint:22
+msgctxt "ChatAgeTexts"
+msgid "{n} week ago"
+msgid_plural "{n} weeks ago"
+msgstr[0] "{n} неделю назад"
+msgstr[1] "{n} недели назад"
+msgstr[2] "{n} недель назад"
+
+#: ui/components/agent/chat_history_menu.slint:25
+msgctxt "ChatAgeTexts"
+msgid "{n} month ago"
+msgid_plural "{n} months ago"
+msgstr[0] "{n} месяц назад"
+msgstr[1] "{n} месяца назад"
+msgstr[2] "{n} месяцев назад"
+
+#: ui/components/agent/chat_history_menu.slint:28
+msgctxt "ChatAgeTexts"
+msgid "{n} year ago"
+msgid_plural "{n} years ago"
+msgstr[0] "{n} год назад"
+msgstr[1] "{n} года назад"
+msgstr[2] "{n} лет назад"
+
+#: ui/components/agent/chat_history_menu.slint:30
+msgctxt "ChatAgeTexts"
+msgid "Just now"
+msgstr "Только что"
+
+#: ui/components/agent/chat_history_menu.slint:44
+msgctxt "ChatHistoryRow"
+msgid "Untitled chat"
+msgstr "Чат без названия"
+
+#: ui/components/agent/chat_history_menu.slint:55
+msgctxt "ChatHistoryRow"
+msgid "{0}, {1}, current chat"
+msgstr "{0}, {1}, текущий чат"
+
+#: ui/components/agent/chat_history_menu.slint:56
+msgctxt "ChatHistoryRow"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#: ui/components/agent/chat_history_menu.slint:100
+msgctxt "ChatHistoryRow"
+msgid "Current"
+msgstr "Текущий"
+
+#: ui/components/agent/chat_history_menu.slint:109
+msgctxt "ChatHistoryRow"
+msgid "Delete chat"
+msgstr "Удалить чат"
+
+#: ui/components/agent/chat_history_menu.slint:179
+msgctxt "ChatHistoryMenu"
+msgid "Chat history"
+msgstr "История чатов"
+
+#: ui/components/agent/chat_history_menu.slint:212
+msgctxt "ChatHistoryMenu"
+msgid "Find a chat"
+msgstr "Найти чат"
+
+#: ui/components/agent/chat_history_menu.slint:224
+msgctxt "ChatHistoryMenu"
+msgid "No matching chats"
+msgstr "Нет подходящих чатов"
+
+#: ui/components/agent/chat_history_menu.slint:224
+msgctxt "ChatHistoryMenu"
+msgid "No previous chats"
+msgstr "Предыдущих чатов нет"
 
 #: ui/components/agent/chat_message.slint:17
 msgctxt "RiskText"
@@ -356,197 +454,202 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "ВЕТКА"
 
-#: ui/components/inspector/agent_panel.slint:36
+#: ui/components/inspector/agent_panel.slint:37
 msgctxt "WorkingLine"
 msgid "Running commands…"
 msgstr "Выполняются команды…"
 
-#: ui/components/inspector/agent_panel.slint:37
+#: ui/components/inspector/agent_panel.slint:38
 msgctxt "WorkingLine"
 msgid "Reading {0}"
 msgstr "Чтение {0}"
 
-#: ui/components/inspector/agent_panel.slint:38
+#: ui/components/inspector/agent_panel.slint:39
 msgctxt "WorkingLine"
 msgid "Searching for “{0}”"
 msgstr "Поиск «{0}»"
 
-#: ui/components/inspector/agent_panel.slint:39
+#: ui/components/inspector/agent_panel.slint:40
 msgctxt "WorkingLine"
 msgid "Running {0}"
 msgstr "Выполняется {0}"
 
-#: ui/components/inspector/agent_panel.slint:40
+#: ui/components/inspector/agent_panel.slint:41
 msgctxt "WorkingLine"
 msgid "{0} is thinking…"
 msgstr "{0} думает…"
 
-#: ui/components/inspector/agent_panel.slint:68
+#: ui/components/inspector/agent_panel.slint:69
 msgctxt "WorkingLine"
 msgid "{0}s"
 msgstr "{0} с"
 
-#: ui/components/inspector/agent_panel.slint:76
+#: ui/components/inspector/agent_panel.slint:77
 msgctxt "WorkingLine"
 msgid "Stop"
 msgstr "Остановить"
 
-#: ui/components/inspector/agent_panel.slint:95
+#: ui/components/inspector/agent_panel.slint:96
 msgctxt "AutoRunToggle"
 msgid "Run commands automatically"
 msgstr "Выполнять команды автоматически"
 
-#: ui/components/inspector/agent_panel.slint:128
+#: ui/components/inspector/agent_panel.slint:129
 msgctxt "AutoRunToggle"
 msgid "Auto-run"
 msgstr "Автозапуск"
 
-#: ui/components/inspector/agent_panel.slint:159
+#: ui/components/inspector/agent_panel.slint:160
 msgctxt "NoticeCard"
 msgid "The AI agent is not installed."
 msgstr "ИИ-агент не установлен."
 
-#: ui/components/inspector/agent_panel.slint:160
+#: ui/components/inspector/agent_panel.slint:161
 msgctxt "NoticeCard"
 msgid "The AI agent did not answer in time."
 msgstr "ИИ-агент не ответил вовремя."
 
-#: ui/components/inspector/agent_panel.slint:161
+#: ui/components/inspector/agent_panel.slint:162
 msgctxt "NoticeCard"
 msgid "The AI agent failed."
 msgstr "Ошибка ИИ-агента."
 
-#: ui/components/inspector/agent_panel.slint:162
+#: ui/components/inspector/agent_panel.slint:163
 msgctxt "NoticeCard"
 msgid "The AI agent gave no answer."
 msgstr "ИИ-агент не дал ответа."
 
-#: ui/components/inspector/agent_panel.slint:164
+#: ui/components/inspector/agent_panel.slint:165
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but file access is turned off in Settings."
 msgstr "Агенту нужно прочитать файлы, но доступ к файлам отключён в настройках."
 
-#: ui/components/inspector/agent_panel.slint:166
+#: ui/components/inspector/agent_panel.slint:167
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
 msgstr "Агенту нужно прочитать файлы, но его нельзя ограничить только чтением, поэтому доступ не предлагается."
 
-#: ui/components/inspector/agent_panel.slint:167
+#: ui/components/inspector/agent_panel.slint:168
 msgctxt "NoticeCard"
 msgid "Stopped."
 msgstr "Остановлено."
 
-#: ui/components/inspector/agent_panel.slint:170
+#: ui/components/inspector/agent_panel.slint:171
 msgctxt "NoticeCard"
 msgid "{0} wants to read files in this repository"
 msgstr "{0} хочет читать файлы этого репозитория"
 
-#: ui/components/inspector/agent_panel.slint:171
+#: ui/components/inspector/agent_panel.slint:172
 msgctxt "NoticeCard"
 msgid "Auto-run paused after many rounds. Continue to let the agent keep working."
 msgstr "Автозапуск приостановлен после многих раундов. Нажмите «Продолжить», чтобы агент продолжил работу."
 
-#: ui/components/inspector/agent_panel.slint:230
+#: ui/components/inspector/agent_panel.slint:231
 msgctxt "NoticeCard"
 msgid "Deny"
 msgstr "Запретить"
 
-#: ui/components/inspector/agent_panel.slint:234
+#: ui/components/inspector/agent_panel.slint:235
 msgctxt "NoticeCard"
 msgid "Allow once"
 msgstr "Разрешить один раз"
 
-#: ui/components/inspector/agent_panel.slint:239
+#: ui/components/inspector/agent_panel.slint:240
 msgctxt "NoticeCard"
 msgid "Allow for this chat"
 msgstr "Разрешить в этом чате"
 
-#: ui/components/inspector/agent_panel.slint:249
+#: ui/components/inspector/agent_panel.slint:250
 msgctxt "NoticeCard"
 msgid "Dismiss"
 msgstr "Закрыть"
 
-#: ui/components/inspector/agent_panel.slint:253
+#: ui/components/inspector/agent_panel.slint:254
 msgctxt "NoticeCard"
 msgid "Continue"
 msgstr "Продолжить"
 
-#: ui/components/inspector/agent_panel.slint:258
+#: ui/components/inspector/agent_panel.slint:259
 msgctxt "NoticeCard"
 msgid "Try again"
 msgstr "Повторить"
 
-#: ui/components/inspector/agent_panel.slint:282
+#: ui/components/inspector/agent_panel.slint:283
 msgctxt "Unavailable"
 msgid "Open a repository to chat about it with your AI agent."
 msgstr "Откройте репозиторий, чтобы обсуждать его с ИИ-агентом."
 
-#: ui/components/inspector/agent_panel.slint:284
+#: ui/components/inspector/agent_panel.slint:285
 msgctxt "Unavailable"
 msgid "{0} is not installed. Install it or choose another agent in Settings."
 msgstr "{0} не установлен. Установите его или выберите другого агента в настройках."
 
-#: ui/components/inspector/agent_panel.slint:285
+#: ui/components/inspector/agent_panel.slint:286
 msgctxt "Unavailable"
 msgid "Choose an AI agent in Settings to chat about this repository."
 msgstr "Выберите ИИ-агента в настройках, чтобы обсуждать этот репозиторий."
 
-#: ui/components/inspector/agent_panel.slint:294
+#: ui/components/inspector/agent_panel.slint:295
 msgctxt "Unavailable"
 msgid "Open Settings"
 msgstr "Открыть настройки"
 
-#: ui/components/inspector/agent_panel.slint:355
+#: ui/components/inspector/agent_panel.slint:356
 msgctxt "AgentPanel"
 msgid "Agent panel"
 msgstr "Панель агента"
 
-#: ui/components/inspector/agent_panel.slint:377
+#: ui/components/inspector/agent_panel.slint:378
 msgctxt "AgentPanel"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/components/inspector/agent_panel.slint:389
+#: ui/components/inspector/agent_panel.slint:390
 msgctxt "AgentPanel"
 msgid "{0} · runs commands by itself"
 msgstr "{0} · сам выполняет команды"
 
-#: ui/components/inspector/agent_panel.slint:390
+#: ui/components/inspector/agent_panel.slint:391
 msgctxt "AgentPanel"
 msgid "{0} · asks before running commands"
 msgstr "{0} · спрашивает перед выполнением команд"
 
-#: ui/components/inspector/agent_panel.slint:402
+#: ui/components/inspector/agent_panel.slint:403
+msgctxt "AgentPanel"
+msgid "Chat history"
+msgstr "История чатов"
+
+#: ui/components/inspector/agent_panel.slint:415
 msgctxt "AgentPanel"
 msgid "New chat"
 msgstr "Новый чат"
 
-#: ui/components/inspector/agent_panel.slint:410
+#: ui/components/inspector/agent_panel.slint:423
 msgctxt "AgentPanel"
 msgid "Close agent"
 msgstr "Закрыть агента"
 
-#: ui/components/inspector/agent_panel.slint:448
+#: ui/components/inspector/agent_panel.slint:493
 msgctxt "AgentPanel"
 msgid "{0} cannot be limited to reading, so diffs and command output are not shared with it."
 msgstr "{0} нельзя ограничить только чтением, поэтому диффы и вывод команд ему не передаются."
 
-#: ui/components/inspector/agent_panel.slint:474
+#: ui/components/inspector/agent_panel.slint:519
 msgctxt "AgentPanel"
 msgid "Ask {0} about this repository"
 msgstr "Спросите {0} об этом репозитории"
 
-#: ui/components/inspector/agent_panel.slint:482
+#: ui/components/inspector/agent_panel.slint:527
 msgctxt "AgentPanel"
 msgid "Drag commits here or type @ to put them in context. Proposed commands run only when you click Run."
 msgstr "Перетащите сюда коммиты или введите @, чтобы добавить их в контекст. Предложенные команды выполняются, только когда вы нажмёте «Выполнить»."
 
-#: ui/components/inspector/agent_panel.slint:533
+#: ui/components/inspector/agent_panel.slint:578
 msgctxt "AgentPanel"
 msgid "Suggested prompts"
 msgstr "Подсказки"
 
-#: ui/components/inspector/agent_panel.slint:569
+#: ui/components/inspector/agent_panel.slint:614
 msgctxt "AgentPanel"
 msgid "Add {n} commit to the chat"
 msgid_plural "Add {n} commits to the chat"

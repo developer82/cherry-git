@@ -71,10 +71,11 @@ must never change anything on their own.
   save, reload. When a batch ends its results join the transcript and the
   agent is asked to continue (not when the user stopped it). Destructive
   steps wait for "Run anyway" in every mode.
-- **Persistence.** Port `ChatStore`; `JsonChatStore` writes
-  `<data dir>/cherry-git/chats/<sha256(root)>.json` (versioned, atomic,
-  ≤ 200 turns), in memory without a data directory. Step statuses are
-  derived again from saved results; risk is recomputed on load.
+- **Persistence.** Port `ChatStore`; `JsonChatStore` writes one file per
+  conversation, `<data dir>/cherry-git/chats/<sha256(root)>/<id>.json`
+  (versioned, atomic, ≤ 200 turns), in memory without a data directory.
+  Step statuses are derived again from saved results; risk is recomputed
+  on load. See ADR 0016 for sessions and the chat history.
 - **UI.** A `AgentBridge` global (like `TerminalBridge`) so the panel works
   in all three inspector layouts without property threading. Rows are
   updated in place (`set_row_data`/push/remove) so message, bubble, chip,

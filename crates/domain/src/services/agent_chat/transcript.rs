@@ -14,6 +14,9 @@ pub const PROMPT_TRANSCRIPT_BUDGET: usize = 24_000;
 /// Most output characters of a command result replayed to the agent.
 pub const MAX_RESULT_OUTPUT_CHARS: usize = 4_000;
 
+/// Most characters of a conversation's title (see [`ChatTranscript::title`]).
+pub const MAX_TITLE_CHARS: usize = 60;
+
 /// How a command from the chat finished.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommandResult {
@@ -89,6 +92,29 @@ impl ChatTranscript {
     /// Forgets the conversation.
     pub fn clear(&mut self) {
         self.turns.clear();
+    }
+
+    /// A short title: the first message of the user, on one line, cut at
+    /// a word boundary to [`MAX_TITLE_CHARS`] characters (with `…`).
+    /// Empty when the user said nothing yet.
+    #[must_use]
+    pub fn title(&self) -> String {
+        let Some(text) = self.turns.iter().find_map(|turn| match turn {
+            ChatTurn::User { text, .. } => Some(text),
+            _ => None,
+        }) else {
+            return String::new();
+        };
+        let line = text.split_whitespace().collect::<Vec<_>>().join(" ");
+        if line.chars().count() <= MAX_TITLE_CHARS {
+            return line;
+        }
+        let cut: String = line.chars().take(MAX_TITLE_CHARS - 1).collect();
+        let kept = match cut.rfind(' ') {
+            Some(space) if space > 0 => &cut[..space],
+            _ => cut.as_str(),
+        };
+        format!("{}…", kept.trim_end())
     }
 
     /// The most recent agent answer, if any.
@@ -295,5 +321,29 @@ mod tests {
     fn tail_respects_characters() {
         assert_eq!(tail_chars("héllo", 3), "llo");
         assert_eq!(tail_chars("hi", 5), "hi");
+    }
+
+    #[test]
+    fn title_is_the_first_user_message_on_one_line() {
+        assert_eq!(ChatTranscript::default().title(), "");
+        let transcript = ChatTranscript::from_turns(vec![
+            ChatTurn::Results(Vec::new()),
+            user("  Why did\n the   rebase fail? "),
+            user("second"),
+        ]);
+        assert_eq!(transcript.title(), "Why did the rebase fail?");
+    }
+
+    #[test]
+    fn long_titles_are_cut_at_a_word_boundary() {
+        let long = "word ".repeat(30);
+        let title = ChatTranscript::from_turns(vec![user(&long)]).title();
+        assert!(title.ends_with("word…"), "{title}");
+        assert!(title.chars().count() <= MAX_TITLE_CHARS);
+
+        let unbroken = "ש".repeat(100);
+        let title = ChatTranscript::from_turns(vec![user(&unbroken)]).title();
+        assert_eq!(title.chars().count(), MAX_TITLE_CHARS);
+        assert!(title.ends_with('…'));
     }
 }

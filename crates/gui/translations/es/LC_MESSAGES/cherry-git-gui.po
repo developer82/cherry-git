@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 12:06+0000\n"
+"POT-Creation-Date: 2026-11-26 12:57+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -15,6 +15,98 @@ msgstr ""
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
+
+#: ui/components/agent/chat_history_menu.slint:13
+msgctxt "ChatAgeTexts"
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "hace {n} minuto"
+msgstr[1] "hace {n} minutos"
+
+#: ui/components/agent/chat_history_menu.slint:16
+msgctxt "ChatAgeTexts"
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "hace {n} hora"
+msgstr[1] "hace {n} horas"
+
+#: ui/components/agent/chat_history_menu.slint:19
+msgctxt "ChatAgeTexts"
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "hace {n} día"
+msgstr[1] "hace {n} días"
+
+#: ui/components/agent/chat_history_menu.slint:22
+msgctxt "ChatAgeTexts"
+msgid "{n} week ago"
+msgid_plural "{n} weeks ago"
+msgstr[0] "hace {n} semana"
+msgstr[1] "hace {n} semanas"
+
+#: ui/components/agent/chat_history_menu.slint:25
+msgctxt "ChatAgeTexts"
+msgid "{n} month ago"
+msgid_plural "{n} months ago"
+msgstr[0] "hace {n} mes"
+msgstr[1] "hace {n} meses"
+
+#: ui/components/agent/chat_history_menu.slint:28
+msgctxt "ChatAgeTexts"
+msgid "{n} year ago"
+msgid_plural "{n} years ago"
+msgstr[0] "hace {n} año"
+msgstr[1] "hace {n} años"
+
+#: ui/components/agent/chat_history_menu.slint:30
+msgctxt "ChatAgeTexts"
+msgid "Just now"
+msgstr "Justo ahora"
+
+#: ui/components/agent/chat_history_menu.slint:44
+msgctxt "ChatHistoryRow"
+msgid "Untitled chat"
+msgstr "Chat sin título"
+
+#: ui/components/agent/chat_history_menu.slint:55
+msgctxt "ChatHistoryRow"
+msgid "{0}, {1}, current chat"
+msgstr "{0}, {1}, chat actual"
+
+#: ui/components/agent/chat_history_menu.slint:56
+msgctxt "ChatHistoryRow"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#: ui/components/agent/chat_history_menu.slint:100
+msgctxt "ChatHistoryRow"
+msgid "Current"
+msgstr "Actual"
+
+#: ui/components/agent/chat_history_menu.slint:109
+msgctxt "ChatHistoryRow"
+msgid "Delete chat"
+msgstr "Eliminar chat"
+
+#: ui/components/agent/chat_history_menu.slint:179
+msgctxt "ChatHistoryMenu"
+msgid "Chat history"
+msgstr "Historial de chats"
+
+#: ui/components/agent/chat_history_menu.slint:212
+msgctxt "ChatHistoryMenu"
+msgid "Find a chat"
+msgstr "Buscar un chat"
+
+#: ui/components/agent/chat_history_menu.slint:224
+msgctxt "ChatHistoryMenu"
+msgid "No matching chats"
+msgstr "Ningún chat coincide"
+
+#: ui/components/agent/chat_history_menu.slint:224
+msgctxt "ChatHistoryMenu"
+msgid "No previous chats"
+msgstr "No hay chats anteriores"
 
 #: ui/components/agent/chat_message.slint:17
 msgctxt "RiskText"
@@ -356,197 +448,202 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "RAMA"
 
-#: ui/components/inspector/agent_panel.slint:36
+#: ui/components/inspector/agent_panel.slint:37
 msgctxt "WorkingLine"
 msgid "Running commands…"
 msgstr "Ejecutando comandos…"
 
-#: ui/components/inspector/agent_panel.slint:37
+#: ui/components/inspector/agent_panel.slint:38
 msgctxt "WorkingLine"
 msgid "Reading {0}"
 msgstr "Leyendo {0}"
 
-#: ui/components/inspector/agent_panel.slint:38
+#: ui/components/inspector/agent_panel.slint:39
 msgctxt "WorkingLine"
 msgid "Searching for “{0}”"
 msgstr "Buscando «{0}»"
 
-#: ui/components/inspector/agent_panel.slint:39
+#: ui/components/inspector/agent_panel.slint:40
 msgctxt "WorkingLine"
 msgid "Running {0}"
 msgstr "Ejecutando {0}"
 
-#: ui/components/inspector/agent_panel.slint:40
+#: ui/components/inspector/agent_panel.slint:41
 msgctxt "WorkingLine"
 msgid "{0} is thinking…"
 msgstr "{0} está pensando…"
 
-#: ui/components/inspector/agent_panel.slint:68
+#: ui/components/inspector/agent_panel.slint:69
 msgctxt "WorkingLine"
 msgid "{0}s"
 msgstr "{0} s"
 
-#: ui/components/inspector/agent_panel.slint:76
+#: ui/components/inspector/agent_panel.slint:77
 msgctxt "WorkingLine"
 msgid "Stop"
 msgstr "Detener"
 
-#: ui/components/inspector/agent_panel.slint:95
+#: ui/components/inspector/agent_panel.slint:96
 msgctxt "AutoRunToggle"
 msgid "Run commands automatically"
 msgstr "Ejecutar comandos automáticamente"
 
-#: ui/components/inspector/agent_panel.slint:128
+#: ui/components/inspector/agent_panel.slint:129
 msgctxt "AutoRunToggle"
 msgid "Auto-run"
 msgstr "Auto"
 
-#: ui/components/inspector/agent_panel.slint:159
+#: ui/components/inspector/agent_panel.slint:160
 msgctxt "NoticeCard"
 msgid "The AI agent is not installed."
 msgstr "El agente de IA no está instalado."
 
-#: ui/components/inspector/agent_panel.slint:160
+#: ui/components/inspector/agent_panel.slint:161
 msgctxt "NoticeCard"
 msgid "The AI agent did not answer in time."
 msgstr "El agente de IA no respondió a tiempo."
 
-#: ui/components/inspector/agent_panel.slint:161
+#: ui/components/inspector/agent_panel.slint:162
 msgctxt "NoticeCard"
 msgid "The AI agent failed."
 msgstr "El agente de IA falló."
 
-#: ui/components/inspector/agent_panel.slint:162
+#: ui/components/inspector/agent_panel.slint:163
 msgctxt "NoticeCard"
 msgid "The AI agent gave no answer."
 msgstr "El agente de IA no dio ninguna respuesta."
 
-#: ui/components/inspector/agent_panel.slint:164
+#: ui/components/inspector/agent_panel.slint:165
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but file access is turned off in Settings."
 msgstr "El agente necesita leer archivos, pero el acceso a archivos está desactivado en Configuración."
 
-#: ui/components/inspector/agent_panel.slint:166
+#: ui/components/inspector/agent_panel.slint:167
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
 msgstr "El agente necesita leer archivos, pero no se le puede limitar a solo lectura, así que no se ofrece acceso."
 
-#: ui/components/inspector/agent_panel.slint:167
+#: ui/components/inspector/agent_panel.slint:168
 msgctxt "NoticeCard"
 msgid "Stopped."
 msgstr "Detenido."
 
-#: ui/components/inspector/agent_panel.slint:170
+#: ui/components/inspector/agent_panel.slint:171
 msgctxt "NoticeCard"
 msgid "{0} wants to read files in this repository"
 msgstr "{0} quiere leer archivos de este repositorio"
 
-#: ui/components/inspector/agent_panel.slint:171
+#: ui/components/inspector/agent_panel.slint:172
 msgctxt "NoticeCard"
 msgid "Auto-run paused after many rounds. Continue to let the agent keep working."
 msgstr "La ejecución automática se pausó tras muchas rondas. Continúa para que el agente siga trabajando."
 
-#: ui/components/inspector/agent_panel.slint:230
+#: ui/components/inspector/agent_panel.slint:231
 msgctxt "NoticeCard"
 msgid "Deny"
 msgstr "Denegar"
 
-#: ui/components/inspector/agent_panel.slint:234
+#: ui/components/inspector/agent_panel.slint:235
 msgctxt "NoticeCard"
 msgid "Allow once"
 msgstr "Permitir una vez"
 
-#: ui/components/inspector/agent_panel.slint:239
+#: ui/components/inspector/agent_panel.slint:240
 msgctxt "NoticeCard"
 msgid "Allow for this chat"
 msgstr "Permitir en este chat"
 
-#: ui/components/inspector/agent_panel.slint:249
+#: ui/components/inspector/agent_panel.slint:250
 msgctxt "NoticeCard"
 msgid "Dismiss"
 msgstr "Descartar"
 
-#: ui/components/inspector/agent_panel.slint:253
+#: ui/components/inspector/agent_panel.slint:254
 msgctxt "NoticeCard"
 msgid "Continue"
 msgstr "Continuar"
 
-#: ui/components/inspector/agent_panel.slint:258
+#: ui/components/inspector/agent_panel.slint:259
 msgctxt "NoticeCard"
 msgid "Try again"
 msgstr "Reintentar"
 
-#: ui/components/inspector/agent_panel.slint:282
+#: ui/components/inspector/agent_panel.slint:283
 msgctxt "Unavailable"
 msgid "Open a repository to chat about it with your AI agent."
 msgstr "Abre un repositorio para conversar sobre él con tu agente de IA."
 
-#: ui/components/inspector/agent_panel.slint:284
+#: ui/components/inspector/agent_panel.slint:285
 msgctxt "Unavailable"
 msgid "{0} is not installed. Install it or choose another agent in Settings."
 msgstr "{0} no está instalado. Instálalo o elige otro agente en Ajustes."
 
-#: ui/components/inspector/agent_panel.slint:285
+#: ui/components/inspector/agent_panel.slint:286
 msgctxt "Unavailable"
 msgid "Choose an AI agent in Settings to chat about this repository."
 msgstr "Elige un agente de IA en Ajustes para conversar sobre este repositorio."
 
-#: ui/components/inspector/agent_panel.slint:294
+#: ui/components/inspector/agent_panel.slint:295
 msgctxt "Unavailable"
 msgid "Open Settings"
 msgstr "Abrir Ajustes"
 
-#: ui/components/inspector/agent_panel.slint:355
+#: ui/components/inspector/agent_panel.slint:356
 msgctxt "AgentPanel"
 msgid "Agent panel"
 msgstr "Panel del agente"
 
-#: ui/components/inspector/agent_panel.slint:377
+#: ui/components/inspector/agent_panel.slint:378
 msgctxt "AgentPanel"
 msgid "Agent"
 msgstr "Agente"
 
-#: ui/components/inspector/agent_panel.slint:389
+#: ui/components/inspector/agent_panel.slint:390
 msgctxt "AgentPanel"
 msgid "{0} · runs commands by itself"
 msgstr "{0} · ejecuta los comandos por sí mismo"
 
-#: ui/components/inspector/agent_panel.slint:390
+#: ui/components/inspector/agent_panel.slint:391
 msgctxt "AgentPanel"
 msgid "{0} · asks before running commands"
 msgstr "{0} · pregunta antes de ejecutar comandos"
 
-#: ui/components/inspector/agent_panel.slint:402
+#: ui/components/inspector/agent_panel.slint:403
+msgctxt "AgentPanel"
+msgid "Chat history"
+msgstr "Historial de chats"
+
+#: ui/components/inspector/agent_panel.slint:415
 msgctxt "AgentPanel"
 msgid "New chat"
 msgstr "Nuevo chat"
 
-#: ui/components/inspector/agent_panel.slint:410
+#: ui/components/inspector/agent_panel.slint:423
 msgctxt "AgentPanel"
 msgid "Close agent"
 msgstr "Cerrar agente"
 
-#: ui/components/inspector/agent_panel.slint:448
+#: ui/components/inspector/agent_panel.slint:493
 msgctxt "AgentPanel"
 msgid "{0} cannot be limited to reading, so diffs and command output are not shared with it."
 msgstr "{0} no puede limitarse a solo lectura, así que no se le envían diffs ni salidas de comandos."
 
-#: ui/components/inspector/agent_panel.slint:474
+#: ui/components/inspector/agent_panel.slint:519
 msgctxt "AgentPanel"
 msgid "Ask {0} about this repository"
 msgstr "Pregunta a {0} sobre este repositorio"
 
-#: ui/components/inspector/agent_panel.slint:482
+#: ui/components/inspector/agent_panel.slint:527
 msgctxt "AgentPanel"
 msgid "Drag commits here or type @ to put them in context. Proposed commands run only when you click Run."
 msgstr "Arrastra commits aquí o escribe @ para añadirlos al contexto. Los comandos propuestos solo se ejecutan cuando haces clic en Ejecutar."
 
-#: ui/components/inspector/agent_panel.slint:533
+#: ui/components/inspector/agent_panel.slint:578
 msgctxt "AgentPanel"
 msgid "Suggested prompts"
 msgstr "Sugerencias"
 
-#: ui/components/inspector/agent_panel.slint:569
+#: ui/components/inspector/agent_panel.slint:614
 msgctxt "AgentPanel"
 msgid "Add {n} commit to the chat"
 msgid_plural "Add {n} commits to the chat"

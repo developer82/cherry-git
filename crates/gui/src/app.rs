@@ -1147,6 +1147,14 @@ fn wire_side_agent(
     let agent = Rc::clone(side_agent);
     bridge.on_new_chat(move || agent.new_chat());
     let agent = Rc::clone(side_agent);
+    bridge.on_chats_opened(move || agent.chats_opened());
+    let agent = Rc::clone(side_agent);
+    bridge.on_chats_search(move |text| agent.chats_search(&text));
+    let agent = Rc::clone(side_agent);
+    bridge.on_resume_chat(move |id| agent.resume_chat(&id));
+    let agent = Rc::clone(side_agent);
+    bridge.on_delete_chat(move |id| agent.delete_chat(&id));
+    let agent = Rc::clone(side_agent);
     bridge.on_run_step(move |entry, step, mode| {
         if let Some(key) = key(entry, step) {
             agent.run_step(key, run_mode_from_slint(mode));

@@ -466,6 +466,31 @@ impl ChatFlow {
         effects
     }
 
+    /// Shows a saved conversation instead of this one: the request and
+    /// command in flight are stopped, late answers to them are ignored,
+    /// and no old step starts again. Auto-run stays as it is.
+    pub(crate) fn resume(
+        &mut self,
+        transcript: ChatTranscript,
+        context: Vec<ContextItem>,
+    ) -> Vec<ChatEffect> {
+        let mut effects = Vec::new();
+        if self.is_asking() {
+            effects.push(ChatEffect::CancelAsk);
+        }
+        if self.running_step().is_some() {
+            effects.push(ChatEffect::StopRun);
+        }
+        let generation = self.generation + 1;
+        let auto_run = self.auto_run;
+        *self = Self {
+            generation,
+            auto_run,
+            ..Self::restore(transcript, context)
+        };
+        effects
+    }
+
     /// Pins `items` (those not pinned yet) to the next messages.
     pub(crate) fn add_context(&mut self, items: Vec<ContextItem>) -> Vec<ChatEffect> {
         let before = self.context.len();
@@ -1119,6 +1144,35 @@ mod tests {
         assert_eq!(flow.context(), &[ContextItem::Conflicts]);
         flow.send("hi");
         assert_eq!(flow.new_chat(), [ChatEffect::CancelAsk, ChatEffect::Save]);
+    }
+
+    #[test]
+    fn resuming_shows_the_saved_conversation_and_stops_work() {
+        let mut flow = answered(&["git fetch"]).with_auto_run(true);
+        let asked = flow.send("again");
+        let saved = ChatTranscript::from_turns(vec![ChatTurn::User {
+            text: "old".into(),
+            context: Vec::new(),
+        }]);
+        let effects = flow.resume(saved.clone(), vec![ContextItem::Conflicts]);
+        assert_eq!(effects, [ChatEffect::CancelAsk]);
+        assert_eq!(flow.transcript(), &saved);
+        assert_eq!(flow.context(), &[ContextItem::Conflicts]);
+        assert!(flow.auto_run());
+        assert!(!flow.is_busy());
+        // The answer to the stopped request is ignored.
+        assert!(
+            flow.finished(generation(&asked), Err(AgentError::TimedOut))
+                .is_empty()
+        );
+
+        let mut running = answered(&["git fetch"]);
+        running.run_step((1, 0), RunMode::Background);
+        assert_eq!(
+            running.resume(ChatTranscript::default(), Vec::new()),
+            [ChatEffect::StopRun]
+        );
+        assert!(ChatFlow::default().resume(saved, Vec::new()).is_empty());
     }
 
     #[test]

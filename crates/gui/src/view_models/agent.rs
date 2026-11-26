@@ -250,3 +250,46 @@ pub struct ChatPanelView {
     /// Proposed commands run by themselves.
     pub auto_run: bool,
 }
+
+/// How long ago a saved conversation last changed, in the largest unit
+/// that fits.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ChatAge {
+    /// Less than a minute ago (or in the future: the clock moved).
+    #[default]
+    JustNow,
+    /// Whole minutes (1–59).
+    Minutes(u64),
+    /// Whole hours (1–23).
+    Hours(u64),
+    /// Whole days (1–6).
+    Days(u64),
+    /// Whole weeks (1–4).
+    Weeks(u64),
+    /// Whole months of 30 days (1–11).
+    Months(u64),
+    /// Whole years of 365 days.
+    Years(u64),
+}
+
+/// A row of the chat history menu.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ChatSessionRowView {
+    /// The conversation's id (passed back when the row is picked).
+    pub id: String,
+    /// Its first message, shortened; empty: show "Untitled chat".
+    pub title: String,
+    /// When it last changed.
+    pub age: ChatAge,
+    /// It is the conversation shown now.
+    pub current: bool,
+}
+
+/// What the chat history menu shows.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct ChatSessionsView {
+    /// Matching conversations, most recent first.
+    pub rows: Vec<ChatSessionRowView>,
+    /// The repository has saved conversations (none may match the search).
+    pub any: bool,
+}

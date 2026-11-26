@@ -3,11 +3,12 @@
 
 use std::collections::{HashMap, VecDeque};
 use std::sync::Mutex;
+use std::time::UNIX_EPOCH;
 
 use cherry_git_application::{
     AgentQuestion, ChatStore, ChatStoreError, ClipboardError, CommandExit, CommandRunner,
-    OpenTerminal, TerminalAssistant, TerminalChangeListener, TerminalError, TerminalLaunch,
-    TerminalLauncher, TerminalSession, ToolAccess,
+    OpenTerminal, SavedSession, TerminalAssistant, TerminalChangeListener, TerminalError,
+    TerminalLaunch, TerminalLauncher, TerminalSession, ToolAccess, WallClock,
 };
 use cherry_git_domain::{ChatTurn, PromptState, TerminalScreen, TerminalSize};
 use slint::{ComponentHandle, Model};
@@ -110,23 +111,92 @@ impl CommandRunner for FakeRunner {
     }
 }
 
+/// Conversations by repository and id.
 #[derive(Default)]
-struct FakeStore(Mutex<HashMap<PathBuf, SavedChat>>);
+struct FakeStore(Mutex<HashMap<(PathBuf, ChatSessionId), SavedSession>>);
+
+impl FakeStore {
+    fn insert(&self, root: &Path, id: &str, text: &str, updated: u64) {
+        let chat = SavedChat {
+            transcript: ChatTranscript::from_turns(vec![ChatTurn::User {
+                text: text.into(),
+                context: Vec::new(),
+            }]),
+            context: Vec::new(),
+        };
+        let id = ChatSessionId::parse(id).unwrap();
+        self.0.lock().unwrap().insert(
+            (root.to_owned(), id.clone()),
+            SavedSession {
+                summary: ChatSessionSummary {
+                    id,
+                    title: chat.transcript.title(),
+                    created: UNIX_EPOCH,
+                    updated: UNIX_EPOCH + Duration::from_secs(updated),
+                    turns: 1,
+                },
+                chat,
+            },
+        );
+    }
+}
 
 impl ChatStore for FakeStore {
-    fn load(&self, repository: &Path) -> Result<Option<SavedChat>, ChatStoreError> {
-        Ok(self.0.lock().unwrap().get(repository).cloned())
+    fn list(&self, repository: &Path) -> Result<Vec<ChatSessionSummary>, ChatStoreError> {
+        let mut list: Vec<_> = self
+            .0
+            .lock()
+            .unwrap()
+            .iter()
+            .filter(|((root, _), _)| root == repository)
+            .map(|(_, session)| session.summary.clone())
+            .collect();
+        list.sort_by_key(|session| std::cmp::Reverse(session.updated));
+        Ok(list)
     }
-    fn save(&self, repository: &Path, chat: &SavedChat) -> Result<(), ChatStoreError> {
+    fn load(
+        &self,
+        repository: &Path,
+        id: &ChatSessionId,
+    ) -> Result<Option<SavedChat>, ChatStoreError> {
+        Ok(self
+            .0
+            .lock()
+            .unwrap()
+            .get(&(repository.to_owned(), id.clone()))
+            .map(|session| session.chat.clone()))
+    }
+    fn save(&self, repository: &Path, session: &SavedSession) -> Result<(), ChatStoreError> {
+        self.0.lock().unwrap().insert(
+            (repository.to_owned(), session.summary.id.clone()),
+            session.clone(),
+        );
+        Ok(())
+    }
+    fn delete(&self, repository: &Path, id: &ChatSessionId) -> Result<(), ChatStoreError> {
         self.0
             .lock()
             .unwrap()
-            .insert(repository.to_owned(), chat.clone());
+            .remove(&(repository.to_owned(), id.clone()));
         Ok(())
     }
-    fn clear(&self, repository: &Path) -> Result<(), ChatStoreError> {
-        self.0.lock().unwrap().remove(repository);
-        Ok(())
+}
+
+/// A clock one second further on every reading (from a recent date, so
+/// ages shown are small).
+struct TickingClock(Mutex<SystemTime>);
+
+impl Default for TickingClock {
+    fn default() -> Self {
+        Self(Mutex::new(SystemTime::now()))
+    }
+}
+
+impl WallClock for TickingClock {
+    fn now(&self) -> SystemTime {
+        let mut now = self.0.lock().unwrap();
+        *now += Duration::from_secs(1);
+        *now
     }
 }
 
@@ -248,7 +318,7 @@ fn fixture() -> Fixture {
         services: SideAgentServices {
             ask: AskSideAgent::new(Arc::clone(&agent) as _, Arc::clone(&harness.git) as _),
             run_command: RunAgentCommand::new(Arc::clone(&runner) as _),
-            history: ChatHistory::new(Arc::clone(&store) as _),
+            history: ChatHistory::new(Arc::clone(&store) as _, Arc::new(TickingClock::default())),
             clipboard: Arc::clone(&clipboard) as _,
             shell: ShellKind::Zsh,
         },
@@ -305,14 +375,19 @@ impl Fixture {
         self.bridge().get_entries().iter().collect()
     }
 
+    /// The most recently saved conversation of the repository.
     fn saved(&self) -> SavedChat {
+        let root = self.root();
         self.store
-            .0
-            .lock()
+            .list(&root)
             .unwrap()
-            .get(&self.root())
-            .cloned()
+            .first()
+            .and_then(|latest| self.store.load(&root, &latest.id).unwrap())
             .unwrap_or_default()
+    }
+
+    fn sessions(&self) -> Vec<crate::ui::ChatSessionData> {
+        self.bridge().get_chat_sessions().iter().collect()
     }
 }
 
@@ -523,7 +598,10 @@ fn access_requests_errors_and_new_chats() {
     fixture.controller.stop();
     fixture.controller.new_chat();
     assert!(fixture.entries().is_empty());
-    assert!(fixture.saved().transcript.is_empty());
+    assert!(
+        !fixture.saved().transcript.is_empty(),
+        "the old conversation stays in the history"
+    );
 }
 
 #[test]
@@ -595,6 +673,114 @@ fn conversations_are_kept_per_repository() {
 }
 
 #[test]
+fn the_app_starts_with_a_new_conversation_and_lists_saved_ones() {
+    let fixture = fixture();
+    let root = fixture.root();
+    fixture.store.insert(&root, "old", "Earlier question", 10);
+    fixture.ready();
+    assert!(fixture.entries().is_empty(), "saved chats are not reopened");
+    assert!(fixture.sessions().is_empty());
+    assert!(!fixture.bridge().get_has_chat_sessions());
+
+    fixture.controller.chats_opened();
+    let sessions = fixture.sessions();
+    assert_eq!(sessions.len(), 1);
+    assert_eq!(sessions[0].id, "old");
+    assert_eq!(sessions[0].title, "Earlier question");
+    assert!(!sessions[0].current);
+    assert!(fixture.bridge().get_has_chat_sessions());
+
+    fixture.controller.resume_chat("old");
+    assert_eq!(fixture.entries().len(), 1);
+    assert_eq!(fixture.entries()[0].text, "Earlier question");
+    assert!(fixture.sessions()[0].current);
+
+    // Continuing it saves into the same conversation.
+    fixture.agent.reply("TEXT: Answer.");
+    fixture.controller.send("Follow-up");
+    let saved = fixture.store.list(&root).unwrap();
+    assert_eq!(saved.len(), 1);
+    assert_eq!(saved[0].turns, 3);
+    assert_eq!(saved[0].title, "Earlier question");
+}
+
+#[test]
+fn new_chats_keep_the_old_ones_in_the_history() {
+    let fixture = fixture();
+    fixture.ready();
+    let root = fixture.root();
+    fixture.agent.reply("TEXT: Hello.");
+    fixture.controller.send("First chat");
+    assert!(fixture.sessions().is_empty(), "listed when the menu opens");
+    fixture.controller.new_chat();
+    assert!(fixture.entries().is_empty());
+    assert_eq!(fixture.store.list(&root).unwrap().len(), 1);
+    fixture.controller.new_chat();
+    assert_eq!(
+        fixture.store.list(&root).unwrap().len(),
+        1,
+        "empty chats are not kept"
+    );
+    fixture.controller.send("Second chat");
+    fixture.controller.chats_opened();
+    let sessions = fixture.sessions();
+    assert_eq!(sessions.len(), 2);
+    assert_eq!(sessions[0].title, "Second chat");
+    assert!(sessions[0].current);
+    assert_eq!(sessions[1].title, "First chat");
+
+    fixture.controller.chats_search("first");
+    assert_eq!(fixture.sessions().len(), 1);
+    fixture.controller.chats_search("");
+    assert_eq!(fixture.sessions().len(), 2);
+
+    let first = sessions[1].id.to_string();
+    fixture.controller.resume_chat(&first);
+    assert_eq!(fixture.entries()[0].text, "First chat");
+    // Resuming the one shown, an unknown, or an invalid id does nothing.
+    fixture.controller.resume_chat(&first);
+    fixture.controller.resume_chat("unknown");
+    fixture.controller.resume_chat("../bad");
+    assert_eq!(fixture.entries()[0].text, "First chat");
+}
+
+#[test]
+fn chats_can_be_deleted_from_the_history() {
+    let fixture = fixture();
+    let root = fixture.root();
+    fixture.store.insert(&root, "a", "Alpha", 10);
+    fixture.store.insert(&root, "b", "Beta", 20);
+    fixture.ready();
+    fixture.controller.chats_opened();
+    fixture.controller.resume_chat("a");
+    fixture.controller.delete_chat("b");
+    let sessions = fixture.sessions();
+    assert_eq!(sessions.len(), 1);
+    assert_eq!(sessions[0].id, "a");
+    assert_eq!(fixture.entries()[0].text, "Alpha", "still shown");
+
+    fixture.controller.delete_chat("a");
+    assert!(fixture.entries().is_empty(), "a new chat starts");
+    assert!(fixture.sessions().is_empty());
+    assert!(!fixture.bridge().get_has_chat_sessions());
+    assert!(fixture.store.list(&root).unwrap().is_empty());
+    fixture.controller.delete_chat("../bad");
+}
+
+#[test]
+fn a_chat_deleted_elsewhere_is_dropped_when_resumed() {
+    let fixture = fixture();
+    let root = fixture.root();
+    fixture.store.insert(&root, "gone", "Gone", 10);
+    fixture.ready();
+    fixture.controller.chats_opened();
+    fixture.store.0.lock().unwrap().clear();
+    fixture.controller.resume_chat("gone");
+    assert!(fixture.entries().is_empty());
+    assert!(fixture.sessions().is_empty());
+}
+
+#[test]
 fn auto_run_lets_the_agent_work_until_it_is_done() {
     let fixture = fixture();
     fixture.ready();
@@ -621,4 +807,49 @@ fn auto_run_lets_the_agent_work_until_it_is_done() {
     fixture.controller.resume_auto();
     fixture.controller.set_auto_run(false);
     assert!(!fixture.bridge().get_auto_run());
+}
+
+/// Regression: opening the menu with chats in it panicked ("Recursion
+/// detected", a binding loop in the row layout).
+#[test]
+fn the_chat_history_menu_opens_and_resumes_a_chat() {
+    use i_slint_backend_testing::ElementHandle;
+
+    let fixture = fixture();
+    let root = fixture.root();
+    fixture.store.insert(&root, "a", "Alpha", 10);
+    fixture.store.insert(&root, "b", "Beta", 20);
+    fixture.ready();
+    let window = &fixture.harness.window;
+    let bridge = fixture.bridge();
+    let agent = Rc::clone(&fixture.controller);
+    bridge.on_chats_opened(move || agent.chats_opened());
+    let agent = Rc::clone(&fixture.controller);
+    bridge.on_resume_chat(move |id| agent.resume_chat(&id));
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+
+    ElementHandle::find_by_accessible_label(window, "Chat history")
+        .next()
+        .expect("chat history button")
+        .invoke_accessible_default_action();
+    assert_eq!(fixture.sessions().len(), 2);
+    let years = SystemTime::now()
+        .duration_since(UNIX_EPOCH)
+        .unwrap()
+        .as_secs()
+        / (365 * 24 * 60 * 60);
+    let row = ElementHandle::find_by_accessible_label(window, &format!("Alpha, {years} years ago"))
+        .next()
+        .expect("the Alpha row");
+    row.invoke_accessible_default_action();
+    assert_eq!(fixture.entries()[0].text, "Alpha");
+    assert!(
+        ElementHandle::find_by_accessible_label(window, &format!("Beta, {years} years ago"))
+            .next()
+            .is_none(),
+        "the menu closed"
+    );
 }

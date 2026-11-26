@@ -17,8 +17,8 @@ mod welcome;
 mod window_frame;
 
 pub(crate) use agent::{
-    apply_activity, apply_chat, apply_draft, apply_live_output, apply_mentions, focus_composer,
-    run_mode_from_slint,
+    apply_activity, apply_chat, apply_chat_sessions, apply_draft, apply_live_output,
+    apply_mentions, focus_composer, run_mode_from_slint,
 };
 pub(crate) use branch_menu::{SwitchPrompt, apply_branch_menu, apply_switch_prompt};
 pub(crate) use locale::apply_language;

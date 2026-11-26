@@ -14,15 +14,17 @@ use super::terminal::step_risk_data;
 use crate::side_agent::RunMode;
 use crate::ui::{
     AgentActivityKind as SlintActivity, AgentAvailability as SlintAvailability, AgentBridge,
-    ChatBlockData, ChatBlockKind as SlintBlockKind, ChatEntryData, ChatEntryKind as SlintEntryKind,
-    ChatError as SlintError, ChatStatus as SlintStatus, ChatStepData,
-    ChatStepState as SlintStepState, ChipData, ChipKind as SlintChipKind, MainWindow,
-    RunMode as SlintRunMode, SuggestionData, SuggestionKind as SlintSuggestionKind,
+    ChatAgeUnit as SlintAgeUnit, ChatBlockData, ChatBlockKind as SlintBlockKind, ChatEntryData,
+    ChatEntryKind as SlintEntryKind, ChatError as SlintError, ChatSessionData,
+    ChatStatus as SlintStatus, ChatStepData, ChatStepState as SlintStepState, ChipData,
+    ChipKind as SlintChipKind, MainWindow, RunMode as SlintRunMode, SuggestionData,
+    SuggestionKind as SlintSuggestionKind,
 };
 use crate::view_models::{
-    ActivityKind, ActivityView, ChatAvailability, ChatBlockKind, ChatBlockView, ChatEntryKind,
-    ChatEntryView, ChatErrorView, ChatPanelView, ChatStatusView, ChatStepView, ChipKind, ChipView,
-    StepStateView, SuggestionKind, SuggestionView,
+    ActivityKind, ActivityView, ChatAge, ChatAvailability, ChatBlockKind, ChatBlockView,
+    ChatEntryKind, ChatEntryView, ChatErrorView, ChatPanelView, ChatSessionRowView,
+    ChatSessionsView, ChatStatusView, ChatStepView, ChipKind, ChipView, StepStateView,
+    SuggestionKind, SuggestionView,
 };
 
 /// Shows `view`, replacing `previous` (what is currently shown). Must be
@@ -75,6 +77,24 @@ pub(crate) fn apply_chat(window: &MainWindow, view: &ChatPanelView, previous: &C
         ChatErrorView::Stopped => SlintError::Stopped,
     });
     bridge.set_status_detail(view.status_detail.as_str().into());
+}
+
+/// Shows the chat history menu's rows (`view`, replacing `previous`),
+/// updated in place. Must be called on the Slint event loop thread.
+pub(crate) fn apply_chat_sessions(
+    window: &MainWindow,
+    view: &ChatSessionsView,
+    previous: &ChatSessionsView,
+) {
+    let bridge = window.global::<AgentBridge>();
+    bridge.set_has_chat_sessions(view.any);
+    sync(
+        bridge.get_chat_sessions(),
+        |rows| bridge.set_chat_sessions(rows),
+        &view.rows,
+        &previous.rows,
+        chat_session_data,
+    );
 }
 
 /// Shows what the agent is doing.
@@ -158,6 +178,25 @@ fn sync<V: PartialEq, T: Clone + 'static>(
     }
     while rows.row_count() > next.len() {
         rows.remove(rows.row_count() - 1);
+    }
+}
+
+fn chat_session_data(row: &ChatSessionRowView) -> ChatSessionData {
+    let (age_unit, count) = match row.age {
+        ChatAge::JustNow => (SlintAgeUnit::JustNow, 0),
+        ChatAge::Minutes(n) => (SlintAgeUnit::Minutes, n),
+        ChatAge::Hours(n) => (SlintAgeUnit::Hours, n),
+        ChatAge::Days(n) => (SlintAgeUnit::Days, n),
+        ChatAge::Weeks(n) => (SlintAgeUnit::Weeks, n),
+        ChatAge::Months(n) => (SlintAgeUnit::Months, n),
+        ChatAge::Years(n) => (SlintAgeUnit::Years, n),
+    };
+    ChatSessionData {
+        id: row.id.as_str().into(),
+        title: row.title.as_str().into(),
+        age_unit,
+        age_count: i32::try_from(count).unwrap_or(i32::MAX),
+        current: row.current,
     }
 }
 
@@ -398,5 +437,31 @@ mod tests {
             run_mode_from_slint(mode);
         }
         assert_eq!(run_mode_from_slint(SlintRunMode::Copy), RunMode::Copy);
+    }
+
+    #[test]
+    fn chat_history_rows_map_every_age() {
+        let ages = [
+            (ChatAge::JustNow, SlintAgeUnit::JustNow, 0),
+            (ChatAge::Minutes(5), SlintAgeUnit::Minutes, 5),
+            (ChatAge::Hours(2), SlintAgeUnit::Hours, 2),
+            (ChatAge::Days(3), SlintAgeUnit::Days, 3),
+            (ChatAge::Weeks(1), SlintAgeUnit::Weeks, 1),
+            (ChatAge::Months(4), SlintAgeUnit::Months, 4),
+            (ChatAge::Years(u64::MAX), SlintAgeUnit::Years, i32::MAX),
+        ];
+        for (age, unit, count) in ages {
+            let data = chat_session_data(&ChatSessionRowView {
+                id: "a1".into(),
+                title: "Title".into(),
+                age,
+                current: true,
+            });
+            assert_eq!(data.age_unit, unit);
+            assert_eq!(data.age_count, count);
+            assert_eq!(data.id, "a1");
+            assert_eq!(data.title, "Title");
+            assert!(data.current);
+        }
     }
 }

@@ -10,6 +10,9 @@ export component IconButton inherits Rectangle {
     in property <length> icon-size: 18px;
     in property <color> icon-color: Theme.fg2;
 
+    // The pointer is over the button.
+    out property <bool> has-hover: touch.has-hover;
+
     callback clicked();
 
     // Fixed size as constraints (also honored by flexbox rows).

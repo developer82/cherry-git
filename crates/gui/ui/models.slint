@@ -348,6 +348,21 @@ export struct ChatEntryData {
     can-run-all: bool,
 }
 
+// How long ago a saved conversation changed (with `age-count`).
+export enum ChatAgeUnit { just-now, minutes, hours, days, weeks, months, years }
+
+// A saved conversation in the agent panel's chat history menu.
+export struct ChatSessionData {
+    // Passed back to resume or delete it.
+    id: string,
+    // First message, shortened; empty: "Untitled chat".
+    title: string,
+    age-unit: ChatAgeUnit,
+    age-count: int,
+    // It is the conversation shown now.
+    current: bool,
+}
+
 export enum ChipKind { commit, working-tree, branch, file, conflicts, error }
 
 // An item pinned to the next message (or a mention to pick).

@@ -1,6 +1,6 @@
 import {
-    AgentActivityKind, AgentAvailability, ChatEntryData, ChatError, ChatStatus, ChipData,
-    RunMode, SuggestionData,
+    AgentActivityKind, AgentAvailability, ChatEntryData, ChatError, ChatSessionData, ChatStatus,
+    ChipData, RunMode, SuggestionData,
 } from "../../models.slint";
 
 // State and intents of the agent chat, shared between Rust and the chat
@@ -61,6 +61,19 @@ export global AgentBridge {
     // Stop the request or the running commands.
     callback stop();
     callback new-chat();
+
+    // Chat history menu: saved conversations of the open repository that
+    // match the search, most recent first, and whether there are any.
+    in property <[ChatSessionData]> chat-sessions;
+    in property <bool> has-chat-sessions;
+    // The menu opened (Rust reads the history again, search cleared).
+    callback chats-opened();
+    // The menu's search text changed.
+    callback chats-search(text: string);
+    // Show saved conversation `id` and continue it.
+    callback resume-chat(id: string);
+    // Delete saved conversation `id`.
+    callback delete-chat(id: string);
     callback run-step(entry: int, step: int, mode: RunMode);
     callback run-anyway(entry: int, step: int);
     callback cancel-confirm(entry: int, step: int);

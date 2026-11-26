@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 12:06+0000\n"
+"POT-Creation-Date: 2026-11-26 12:57+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -15,6 +15,98 @@ msgstr ""
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
+
+#: ui/components/agent/chat_history_menu.slint:13
+msgctxt "ChatAgeTexts"
+msgid "{n} minute ago"
+msgid_plural "{n} minutes ago"
+msgstr[0] "{n} मिनट पहले"
+msgstr[1] "{n} मिनट पहले"
+
+#: ui/components/agent/chat_history_menu.slint:16
+msgctxt "ChatAgeTexts"
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "{n} घंटा पहले"
+msgstr[1] "{n} घंटे पहले"
+
+#: ui/components/agent/chat_history_menu.slint:19
+msgctxt "ChatAgeTexts"
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "{n} दिन पहले"
+msgstr[1] "{n} दिन पहले"
+
+#: ui/components/agent/chat_history_menu.slint:22
+msgctxt "ChatAgeTexts"
+msgid "{n} week ago"
+msgid_plural "{n} weeks ago"
+msgstr[0] "{n} सप्ताह पहले"
+msgstr[1] "{n} सप्ताह पहले"
+
+#: ui/components/agent/chat_history_menu.slint:25
+msgctxt "ChatAgeTexts"
+msgid "{n} month ago"
+msgid_plural "{n} months ago"
+msgstr[0] "{n} महीना पहले"
+msgstr[1] "{n} महीने पहले"
+
+#: ui/components/agent/chat_history_menu.slint:28
+msgctxt "ChatAgeTexts"
+msgid "{n} year ago"
+msgid_plural "{n} years ago"
+msgstr[0] "{n} वर्ष पहले"
+msgstr[1] "{n} वर्ष पहले"
+
+#: ui/components/agent/chat_history_menu.slint:30
+msgctxt "ChatAgeTexts"
+msgid "Just now"
+msgstr "अभी-अभी"
+
+#: ui/components/agent/chat_history_menu.slint:44
+msgctxt "ChatHistoryRow"
+msgid "Untitled chat"
+msgstr "बिना शीर्षक की चैट"
+
+#: ui/components/agent/chat_history_menu.slint:55
+msgctxt "ChatHistoryRow"
+msgid "{0}, {1}, current chat"
+msgstr "{0}, {1}, वर्तमान चैट"
+
+#: ui/components/agent/chat_history_menu.slint:56
+msgctxt "ChatHistoryRow"
+msgid "{0}, {1}"
+msgstr "{0}, {1}"
+
+#: ui/components/agent/chat_history_menu.slint:100
+msgctxt "ChatHistoryRow"
+msgid "Current"
+msgstr "वर्तमान"
+
+#: ui/components/agent/chat_history_menu.slint:109
+msgctxt "ChatHistoryRow"
+msgid "Delete chat"
+msgstr "चैट हटाएँ"
+
+#: ui/components/agent/chat_history_menu.slint:179
+msgctxt "ChatHistoryMenu"
+msgid "Chat history"
+msgstr "चैट इतिहास"
+
+#: ui/components/agent/chat_history_menu.slint:212
+msgctxt "ChatHistoryMenu"
+msgid "Find a chat"
+msgstr "चैट खोजें"
+
+#: ui/components/agent/chat_history_menu.slint:224
+msgctxt "ChatHistoryMenu"
+msgid "No matching chats"
+msgstr "कोई मेल खाती चैट नहीं"
+
+#: ui/components/agent/chat_history_menu.slint:224
+msgctxt "ChatHistoryMenu"
+msgid "No previous chats"
+msgstr "कोई पिछली चैट नहीं"
 
 #: ui/components/agent/chat_message.slint:17
 msgctxt "RiskText"
@@ -356,197 +448,202 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "ब्रांच"
 
-#: ui/components/inspector/agent_panel.slint:36
+#: ui/components/inspector/agent_panel.slint:37
 msgctxt "WorkingLine"
 msgid "Running commands…"
 msgstr "कमांड चल रहे हैं…"
 
-#: ui/components/inspector/agent_panel.slint:37
+#: ui/components/inspector/agent_panel.slint:38
 msgctxt "WorkingLine"
 msgid "Reading {0}"
 msgstr "{0} पढ़ रहा है"
 
-#: ui/components/inspector/agent_panel.slint:38
+#: ui/components/inspector/agent_panel.slint:39
 msgctxt "WorkingLine"
 msgid "Searching for “{0}”"
 msgstr "“{0}” खोज रहा है"
 
-#: ui/components/inspector/agent_panel.slint:39
+#: ui/components/inspector/agent_panel.slint:40
 msgctxt "WorkingLine"
 msgid "Running {0}"
 msgstr "{0} चला रहा है"
 
-#: ui/components/inspector/agent_panel.slint:40
+#: ui/components/inspector/agent_panel.slint:41
 msgctxt "WorkingLine"
 msgid "{0} is thinking…"
 msgstr "{0} सोच रहा है…"
 
-#: ui/components/inspector/agent_panel.slint:68
+#: ui/components/inspector/agent_panel.slint:69
 msgctxt "WorkingLine"
 msgid "{0}s"
 msgstr "{0} से."
 
-#: ui/components/inspector/agent_panel.slint:76
+#: ui/components/inspector/agent_panel.slint:77
 msgctxt "WorkingLine"
 msgid "Stop"
 msgstr "रोकें"
 
-#: ui/components/inspector/agent_panel.slint:95
+#: ui/components/inspector/agent_panel.slint:96
 msgctxt "AutoRunToggle"
 msgid "Run commands automatically"
 msgstr "कमांड अपने आप चलाएँ"
 
-#: ui/components/inspector/agent_panel.slint:128
+#: ui/components/inspector/agent_panel.slint:129
 msgctxt "AutoRunToggle"
 msgid "Auto-run"
 msgstr "स्वतः चलाएँ"
 
-#: ui/components/inspector/agent_panel.slint:159
+#: ui/components/inspector/agent_panel.slint:160
 msgctxt "NoticeCard"
 msgid "The AI agent is not installed."
 msgstr "AI एजेंट इंस्टॉल नहीं है।"
 
-#: ui/components/inspector/agent_panel.slint:160
+#: ui/components/inspector/agent_panel.slint:161
 msgctxt "NoticeCard"
 msgid "The AI agent did not answer in time."
 msgstr "AI एजेंट ने समय पर जवाब नहीं दिया।"
 
-#: ui/components/inspector/agent_panel.slint:161
+#: ui/components/inspector/agent_panel.slint:162
 msgctxt "NoticeCard"
 msgid "The AI agent failed."
 msgstr "AI एजेंट विफल रहा।"
 
-#: ui/components/inspector/agent_panel.slint:162
+#: ui/components/inspector/agent_panel.slint:163
 msgctxt "NoticeCard"
 msgid "The AI agent gave no answer."
 msgstr "AI एजेंट ने कोई जवाब नहीं दिया।"
 
-#: ui/components/inspector/agent_panel.slint:164
+#: ui/components/inspector/agent_panel.slint:165
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but file access is turned off in Settings."
 msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन सेटिंग्स में फ़ाइल पहुँच बंद है।"
 
-#: ui/components/inspector/agent_panel.slint:166
+#: ui/components/inspector/agent_panel.slint:167
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
 msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन उसे केवल पढ़ने तक सीमित नहीं किया जा सकता, इसलिए पहुँच नहीं दी जाती।"
 
-#: ui/components/inspector/agent_panel.slint:167
+#: ui/components/inspector/agent_panel.slint:168
 msgctxt "NoticeCard"
 msgid "Stopped."
 msgstr "रोका गया।"
 
-#: ui/components/inspector/agent_panel.slint:170
+#: ui/components/inspector/agent_panel.slint:171
 msgctxt "NoticeCard"
 msgid "{0} wants to read files in this repository"
 msgstr "{0} इस रिपॉज़िटरी की फ़ाइलें पढ़ना चाहता है"
 
-#: ui/components/inspector/agent_panel.slint:171
+#: ui/components/inspector/agent_panel.slint:172
 msgctxt "NoticeCard"
 msgid "Auto-run paused after many rounds. Continue to let the agent keep working."
 msgstr "कई दौरों के बाद स्वतः चलना रुक गया। एजेंट को काम जारी रखने देने के लिए जारी रखें।"
 
-#: ui/components/inspector/agent_panel.slint:230
+#: ui/components/inspector/agent_panel.slint:231
 msgctxt "NoticeCard"
 msgid "Deny"
 msgstr "अस्वीकार करें"
 
-#: ui/components/inspector/agent_panel.slint:234
+#: ui/components/inspector/agent_panel.slint:235
 msgctxt "NoticeCard"
 msgid "Allow once"
 msgstr "एक बार अनुमति दें"
 
-#: ui/components/inspector/agent_panel.slint:239
+#: ui/components/inspector/agent_panel.slint:240
 msgctxt "NoticeCard"
 msgid "Allow for this chat"
 msgstr "इस चैट के लिए अनुमति दें"
 
-#: ui/components/inspector/agent_panel.slint:249
+#: ui/components/inspector/agent_panel.slint:250
 msgctxt "NoticeCard"
 msgid "Dismiss"
 msgstr "खारिज करें"
 
-#: ui/components/inspector/agent_panel.slint:253
+#: ui/components/inspector/agent_panel.slint:254
 msgctxt "NoticeCard"
 msgid "Continue"
 msgstr "जारी रखें"
 
-#: ui/components/inspector/agent_panel.slint:258
+#: ui/components/inspector/agent_panel.slint:259
 msgctxt "NoticeCard"
 msgid "Try again"
 msgstr "फिर से प्रयास करें"
 
-#: ui/components/inspector/agent_panel.slint:282
+#: ui/components/inspector/agent_panel.slint:283
 msgctxt "Unavailable"
 msgid "Open a repository to chat about it with your AI agent."
 msgstr "अपने AI एजेंट से इसके बारे में चैट करने के लिए एक रिपॉज़िटरी खोलें।"
 
-#: ui/components/inspector/agent_panel.slint:284
+#: ui/components/inspector/agent_panel.slint:285
 msgctxt "Unavailable"
 msgid "{0} is not installed. Install it or choose another agent in Settings."
 msgstr "{0} इंस्टॉल नहीं है। इसे इंस्टॉल करें या सेटिंग्स में कोई दूसरा एजेंट चुनें।"
 
-#: ui/components/inspector/agent_panel.slint:285
+#: ui/components/inspector/agent_panel.slint:286
 msgctxt "Unavailable"
 msgid "Choose an AI agent in Settings to chat about this repository."
 msgstr "इस रिपॉज़िटरी के बारे में चैट करने के लिए सेटिंग्स में एक AI एजेंट चुनें।"
 
-#: ui/components/inspector/agent_panel.slint:294
+#: ui/components/inspector/agent_panel.slint:295
 msgctxt "Unavailable"
 msgid "Open Settings"
 msgstr "सेटिंग्स खोलें"
 
-#: ui/components/inspector/agent_panel.slint:355
+#: ui/components/inspector/agent_panel.slint:356
 msgctxt "AgentPanel"
 msgid "Agent panel"
 msgstr "एजेंट पैनल"
 
-#: ui/components/inspector/agent_panel.slint:377
+#: ui/components/inspector/agent_panel.slint:378
 msgctxt "AgentPanel"
 msgid "Agent"
 msgstr "एजेंट"
 
-#: ui/components/inspector/agent_panel.slint:389
+#: ui/components/inspector/agent_panel.slint:390
 msgctxt "AgentPanel"
 msgid "{0} · runs commands by itself"
 msgstr "{0} · कमांड खुद चलाता है"
 
-#: ui/components/inspector/agent_panel.slint:390
+#: ui/components/inspector/agent_panel.slint:391
 msgctxt "AgentPanel"
 msgid "{0} · asks before running commands"
 msgstr "{0} · कमांड चलाने से पहले पूछता है"
 
-#: ui/components/inspector/agent_panel.slint:402
+#: ui/components/inspector/agent_panel.slint:403
+msgctxt "AgentPanel"
+msgid "Chat history"
+msgstr "चैट इतिहास"
+
+#: ui/components/inspector/agent_panel.slint:415
 msgctxt "AgentPanel"
 msgid "New chat"
 msgstr "नई चैट"
 
-#: ui/components/inspector/agent_panel.slint:410
+#: ui/components/inspector/agent_panel.slint:423
 msgctxt "AgentPanel"
 msgid "Close agent"
 msgstr "एजेंट बंद करें"
 
-#: ui/components/inspector/agent_panel.slint:448
+#: ui/components/inspector/agent_panel.slint:493
 msgctxt "AgentPanel"
 msgid "{0} cannot be limited to reading, so diffs and command output are not shared with it."
 msgstr "{0} को केवल पढ़ने तक सीमित नहीं किया जा सकता, इसलिए डिफ़ और कमांड आउटपुट उसके साथ साझा नहीं किए जाते।"
 
-#: ui/components/inspector/agent_panel.slint:474
+#: ui/components/inspector/agent_panel.slint:519
 msgctxt "AgentPanel"
 msgid "Ask {0} about this repository"
 msgstr "इस रिपॉज़िटरी के बारे में {0} से पूछें"
 
-#: ui/components/inspector/agent_panel.slint:482
+#: ui/components/inspector/agent_panel.slint:527
 msgctxt "AgentPanel"
 msgid "Drag commits here or type @ to put them in context. Proposed commands run only when you click Run."
 msgstr "कमिट यहाँ खींचें या संदर्भ में जोड़ने के लिए @ लिखें। सुझाए गए कमांड तभी चलते हैं जब आप चलाएँ पर क्लिक करते हैं।"
 
-#: ui/components/inspector/agent_panel.slint:533
+#: ui/components/inspector/agent_panel.slint:578
 msgctxt "AgentPanel"
 msgid "Suggested prompts"
 msgstr "सुझाए गए प्रॉम्प्ट"
 
-#: ui/components/inspector/agent_panel.slint:569
+#: ui/components/inspector/agent_panel.slint:614
 msgctxt "AgentPanel"
 msgid "Add {n} commit to the chat"
 msgid_plural "Add {n} commits to the chat"
