@@ -160,3 +160,25 @@
   keys masked.
 - New Settings section, Terminal AI: turn assist on or off, choose the
   trigger character, set repository file access, and hide secrets.
+- Agent chat in the inspector: chat with your AI agent about the open
+  repository. Answers are formatted (lists, code, clickable commit ids and
+  branch names), and the agent shows what it is doing while it works (with
+  Stop). Proposed commands run only when you click: in the background with
+  live output, in the terminal, typed into the terminal, or copied; "Run
+  all steps" runs them in order. Destructive commands ask first. After a
+  run the agent sees the result and suggests what comes next.
+- Quick prompt bubbles above the message box: the agent's suggested
+  follow-ups after each answer, or prompts that fit the repository state in
+  a new chat.
+- Put commits, branches, the uncommitted changes, conflicts, and errors in
+  the agent's context: type `@`, drag history rows onto the panel, mark
+  rows with Cmd/Ctrl- or Shift-click, or use "Add to agent chat". Explain
+  and Review in the commit details, "Ask agent" in the conflict resolver,
+  and "Ask agent" on failed-operation toasts ask the agent directly.
+- Each repository's conversation is kept between sessions; New chat starts
+  over. ⌘I / Ctrl+I opens the chat.
+- Auto-run for the agent chat: a switch in the panel header lets the agent
+  work on its own — its commands run by themselves, it sees the results and
+  continues (inspect, act, fix, repeat) until the task is done. Destructive
+  commands still ask first, Stop ends the loop, and it pauses after 20
+  rounds until you continue.

@@ -82,6 +82,7 @@ fn toast_action_to_slint(action: ToastActionKind) -> SlintToastActionKind {
         ToastActionKind::Rebase => SlintToastActionKind::Rebase,
         ToastActionKind::Pull => SlintToastActionKind::Pull,
         ToastActionKind::ForcePush => SlintToastActionKind::ForcePush,
+        ToastActionKind::AskAgent => SlintToastActionKind::AskAgent,
     }
 }
 
@@ -95,6 +96,7 @@ pub(crate) fn toast_action_from_slint(action: SlintToastActionKind) -> ToastActi
         SlintToastActionKind::Rebase => ToastActionKind::Rebase,
         SlintToastActionKind::Pull => ToastActionKind::Pull,
         SlintToastActionKind::ForcePush => ToastActionKind::ForcePush,
+        SlintToastActionKind::AskAgent => ToastActionKind::AskAgent,
     }
 }
 

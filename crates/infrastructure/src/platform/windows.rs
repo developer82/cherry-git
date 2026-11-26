@@ -48,6 +48,47 @@ pub(super) fn terminal_shell() -> super::TerminalShell {
     super::default_terminal_shell()
 }
 
+/// Adds the arguments that make the shell `name` run `command_line` and
+/// exit: PowerShell's `-Command` (without the profile), or `cmd /D /S /C`
+/// (passed unquoted, as cmd expects).
+pub(super) fn add_command_line(
+    command: &mut std::process::Command,
+    name: &str,
+    command_line: &str,
+) {
+    use std::os::windows::process::CommandExt;
+    if name.eq_ignore_ascii_case("pwsh") || name.eq_ignore_ascii_case("powershell") {
+        command.args([
+            "-NoLogo",
+            "-NoProfile",
+            "-NonInteractive",
+            "-Command",
+            command_line,
+        ]);
+    } else {
+        command.raw_arg(format!("/D /S /C \"{command_line}\""));
+    }
+}
+
+/// Nothing to prepare: `taskkill /T` follows child processes.
+pub(super) fn isolate_process_tree(_command: &mut std::process::Command) {}
+
+/// Stops the child and its descendants with `taskkill /T /F`, then reaps it.
+pub(super) fn kill_process_tree(child: &mut std::process::Child) {
+    let mut taskkill = std::process::Command::new("taskkill");
+    taskkill
+        .args(["/T", "/F", "/PID", &child.id().to_string()])
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    configure_background_command(&mut taskkill);
+    if let Err(error) = taskkill.status() {
+        tracing::debug!(%error, "could not stop the command's processes");
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// Extensions tried when `PATHEXT` is not set.
 const DEFAULT_PATHEXT: &str = ".COM;.EXE;.BAT;.CMD";
 

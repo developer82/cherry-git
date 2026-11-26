@@ -7,20 +7,19 @@ use slint::{Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::state::repository::RepositoryViews;
 use crate::ui::{
-    AgentData, ChatMessageData, ChatRole as SlintChatRole, CommitDetailData, CommitRowData,
-    DiffLineData, DiffLineKind as SlintDiffLineKind, FileChangeData, FileStatus as SlintFileStatus,
-    GraphNodeStyle as SlintGraphNodeStyle, GraphStrokeData, MainWindow, RecentRepositoryData,
-    RefBadgeData, RefKind as SlintRefKind, RepositoryError as SlintRepositoryError, SidebarData,
-    SidebarItemData, SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
+    CommitDetailData, CommitRowData, DiffLineData, DiffLineKind as SlintDiffLineKind,
+    FileChangeData, FileStatus as SlintFileStatus, GraphNodeStyle as SlintGraphNodeStyle,
+    GraphStrokeData, MainWindow, RecentRepositoryData, RefBadgeData, RefKind as SlintRefKind,
+    RepositoryError as SlintRepositoryError, SidebarData, SidebarItemData,
+    SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
     SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
     SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData, WorkspaceKind as SlintWorkspaceKind,
 };
 use crate::view_models::{
-    AgentViewModel, ChatMessage, ChatRole, CommitDetailViewModel, CommitRow, CommitRowKind,
-    DiffLine, DiffLineKind, FileChange, FileStatus, GraphNodeStyle, HistoryViewModel,
-    RecentRepositoryItem, RefBadge, RefKind, RepositoryErrorKind, SidebarItem, SidebarItemKind,
-    SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem,
-    WorkspaceKind,
+    CommitDetailViewModel, CommitRow, CommitRowKind, DiffLine, DiffLineKind, FileChange,
+    FileStatus, GraphNodeStyle, HistoryViewModel, RecentRepositoryItem, RefBadge, RefKind,
+    RepositoryErrorKind, SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind,
+    SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem, WorkspaceKind,
 };
 
 /// Loaded profile photo of the author with a (normalized) email address.
@@ -49,12 +48,6 @@ pub(crate) fn reveal_commit(window: &MainWindow, index: usize) {
     if let Ok(index) = i32::try_from(index) {
         window.invoke_reveal_commit(index);
     }
-}
-
-/// Applies the agent panel content. Must be called on the Slint event loop
-/// thread.
-pub(crate) fn apply_agent(window: &MainWindow, view_model: &AgentViewModel) {
-    window.set_agent(agent_data(view_model));
 }
 
 /// Converts a list into a Slint model.
@@ -262,6 +255,7 @@ fn commit_row(row: &CommitRow, photos: PhotoLookup<'_>) -> CommitRowData {
         photo: photo.unwrap_or_default(),
         date: row.date.as_str().into(),
         selected: row.selected,
+        marked: row.marked,
         strokes: model(&row.graph.strokes, |stroke| GraphStrokeData {
             commands: stroke.commands.as_str().into(),
             lane: slint_int(stroke.lane),
@@ -338,28 +332,6 @@ fn diff_line(line: &DiffLine) -> DiffLineData {
         old_line: optional_number(line.old_line),
         new_line: optional_number(line.new_line),
         text: line.text.as_str().into(),
-    }
-}
-
-pub(crate) fn agent_data(view_model: &AgentViewModel) -> AgentData {
-    AgentData {
-        messages: model(&view_model.messages, chat_message),
-        context: view_model.context.as_str().into(),
-    }
-}
-
-fn chat_message(message: &ChatMessage) -> ChatMessageData {
-    ChatMessageData {
-        role: match message.role {
-            ChatRole::User => SlintChatRole::User,
-            ChatRole::Agent => SlintChatRole::Agent,
-        },
-        text: message.text.as_str().into(),
-        commands: model(&message.commands, |command| {
-            SharedString::from(command.as_str())
-        }),
-        note: message.note.as_str().into(),
-        ran: message.ran,
     }
 }
 
@@ -595,6 +567,7 @@ mod tests {
                 node_style: style,
             },
             selected: true,
+            marked: true,
         }
     }
 
@@ -780,38 +753,6 @@ mod tests {
         assert_eq!(diff[1].old_line, "1");
         assert_eq!(diff[2].new_line, "2");
         assert_eq!(diff[3].text, "c");
-    }
-
-    #[test]
-    fn agent_maps_messages_and_commands() {
-        let agent = AgentViewModel {
-            messages: vec![
-                ChatMessage {
-                    role: ChatRole::User,
-                    text: "hi".to_owned(),
-                    commands: Vec::new(),
-                    note: String::new(),
-                    ran: false,
-                },
-                ChatMessage {
-                    role: ChatRole::Agent,
-                    text: "run this".to_owned(),
-                    commands: vec!["git status".to_owned()],
-                    note: "safe".to_owned(),
-                    ran: true,
-                },
-            ],
-            context: "abc · main".to_owned(),
-        };
-        let data = agent_data(&agent);
-        assert_eq!(data.context, "abc · main");
-        let messages = items(&data.messages);
-        assert_eq!(messages[0].role, SlintChatRole::User);
-        assert_eq!(messages[0].commands.row_count(), 0);
-        assert_eq!(messages[1].role, SlintChatRole::Agent);
-        assert_eq!(items(&messages[1].commands), ["git status"]);
-        assert_eq!(messages[1].note, "safe");
-        assert!(messages[1].ran);
     }
 
     #[test]

@@ -127,7 +127,7 @@ pub fn parse_answer(raw: &str) -> Option<AssistAnswer> {
 }
 
 /// The text after `tag` (compared without case) at the start of `line`.
-fn tagged<'a>(line: &'a str, tag: &str) -> Option<&'a str> {
+pub(crate) fn tagged<'a>(line: &'a str, tag: &str) -> Option<&'a str> {
     let line = line.trim_start_matches(['-', '*', ' ']);
     let head = line.get(..tag.len())?;
     head.eq_ignore_ascii_case(tag)
@@ -136,7 +136,7 @@ fn tagged<'a>(line: &'a str, tag: &str) -> Option<&'a str> {
 
 /// A command without decoration the model may add: surrounding backticks
 /// and a leading prompt sign.
-fn clean_command(command: &str) -> String {
+pub(crate) fn clean_command(command: &str) -> String {
     let command = command.trim().trim_matches('`').trim();
     let command = command
         .strip_prefix("$ ")

@@ -500,6 +500,11 @@ impl GitRepository for GitCli {
         }
     }
 
+    fn commit_message(&self, root: &Path, id: &str) -> Result<String, GitError> {
+        let message = self.text(root, &["log", "-1", "--format=%B", id, "--"])?;
+        Ok(message.trim_end().to_owned())
+    }
+
     fn file_diff(
         &self,
         root: &Path,

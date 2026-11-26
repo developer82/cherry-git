@@ -17,7 +17,6 @@ pub mod terminal_assist;
 pub mod title_bar;
 pub mod toolbar;
 
-pub use agent::mock_agent;
 pub use branch_menu::present_branch_menu;
 pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;

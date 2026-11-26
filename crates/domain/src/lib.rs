@@ -24,6 +24,26 @@ pub use entities::repository::{
 };
 pub use entities::user_settings::UserSettings;
 pub use errors::DomainError;
+pub use services::agent_chat::answer::{
+    ChatAnswer, MAX_SUGGESTION_CHARS, MAX_SUGGESTIONS, parse_chat_answer,
+};
+pub use services::agent_chat::context::{
+    ChangeMaterial, ContextItem, ContextRenderer, FileDiff, MAX_DIFF_LINES_PER_ITEM,
+    MAX_DIFF_LINES_TOTAL,
+};
+pub use services::agent_chat::interactive::needs_terminal;
+pub use services::agent_chat::markdown::{
+    Block, NoRefs, RefLookup, Span, SpanStyle, parse_inline, parse_markdown,
+};
+pub use services::agent_chat::prompt::{ChatPromptContext, ChatRequest, build_chat_prompt};
+pub use services::agent_chat::read_only::is_read_only;
+pub use services::agent_chat::suggestions::{
+    ChatSignals, MAX_QUICK_PROMPTS, QuickPrompt, quick_prompts,
+};
+pub use services::agent_chat::transcript::{
+    ChatTranscript, ChatTurn, CommandResult, MAX_RESULT_OUTPUT_CHARS, MAX_TURNS,
+    PROMPT_TRANSCRIPT_BUDGET, tail_chars,
+};
 pub use services::avatar::{
     AvatarSource, CachedAvatarKind, FOUND_AVATAR_TTL, GitHubNoreply, MISSING_AVATAR_TTL,
     RemoteHost, avatar_sources, favicon_domain, github_noreply, is_cached_avatar_fresh,

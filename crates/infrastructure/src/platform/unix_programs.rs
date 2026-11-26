@@ -21,6 +21,36 @@ const LOGIN_SHELL_TIMEOUT: Duration = Duration::from_secs(5);
 /// print first is skipped.
 const ENV_MARKER: &str = "__CHERRY_GIT_ENV__";
 
+/// Adds the arguments that make the shell `name` run `command_line` and
+/// exit: `-l -c` (a login shell, so the profile's `PATH` applies).
+pub(super) fn add_command_line(command: &mut Command, _name: &str, command_line: &str) {
+    command.args(["-l", "-c", command_line]);
+}
+
+/// Starts the command in a new process group, so [`kill_process_tree`]
+/// reaches the programs it starts.
+pub(super) fn isolate_process_tree(command: &mut Command) {
+    use std::os::unix::process::CommandExt;
+    command.process_group(0);
+}
+
+/// Sends `SIGTERM` to the child's process group (with the `kill` program:
+/// no `unsafe` signal calls), then kills and reaps the child.
+pub(super) fn kill_process_tree(child: &mut std::process::Child) {
+    let group = format!("-{}", child.id());
+    let stopped = Command::new("kill")
+        .args(["-TERM", "--", &group])
+        .stdin(Stdio::null())
+        .stdout(Stdio::null())
+        .stderr(Stdio::null())
+        .status();
+    if let Err(error) = stopped {
+        tracing::debug!(%error, "could not stop the command's process group");
+    }
+    let _ = child.kill();
+    let _ = child.wait();
+}
+
 /// File names `name` may have on disk: just `name` on Unix.
 pub(super) fn executable_file_names(name: &str) -> Vec<OsString> {
     vec![name.into()]

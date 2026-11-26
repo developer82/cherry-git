@@ -3,6 +3,7 @@ import { Theme } from "../../themes/theme.slint";
 import { CommitDetailData, FileChangeData, FileStatus, DiffLineData, DiffLineKind } from "../../models.slint";
 import { Avatar } from "../avatar.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
+import { AgentBridge } from "../agent/agent_bridge.slint";
 import { IconButton } from "../icon_button.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
@@ -253,12 +254,14 @@ export component CommitDetails inherits Rectangle {
                     icon: @image-url("../../resources/icons/auto_awesome.svg");
                     has-icon: true;
                     variant: PillVariant.soft;
+                    clicked => { AgentBridge.ask-about-selection(@tr("Explain this commit")); }
                 }
                 PillButton {
                     label: @tr("Review");
                     icon: @image-url("../../resources/icons/rate_review.svg");
                     has-icon: true;
                     variant: PillVariant.soft;
+                    clicked => { AgentBridge.ask-about-selection(@tr("Review this commit")); }
                 }
                 PillButton {
                     label: @tr("Cherry-pick");

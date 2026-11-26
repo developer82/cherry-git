@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-25 05:29+0000\n"
+"POT-Creation-Date: 2026-11-26 05:03+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,10 +11,265 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:284
+#: ui/app.slint:294
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
+
+#: ui/components/agent/chat_message.slint:17
+msgctxt "RiskText"
+msgid "Destructive: deletes files"
+msgstr "破坏性操作：会删除文件"
+
+#: ui/components/agent/chat_message.slint:18
+msgctxt "RiskText"
+msgid "Destructive: discards uncommitted changes"
+msgstr "破坏性操作：会丢弃未提交的更改"
+
+#: ui/components/agent/chat_message.slint:19
+msgctxt "RiskText"
+msgid "Destructive: rewrites history on the remote"
+msgstr "破坏性操作：会改写远程仓库的历史"
+
+#: ui/components/agent/chat_message.slint:20
+msgctxt "RiskText"
+msgid "Destructive: deletes branches, tags, or stashes"
+msgstr "破坏性操作：会删除分支、标签或储藏"
+
+#: ui/components/agent/chat_message.slint:21
+msgctxt "RiskText"
+msgid "Destructive: changes disks or the system"
+msgstr "破坏性操作：会更改磁盘或系统"
+
+#: ui/components/agent/chat_message.slint:39
+msgctxt "CodeBlock"
+msgid "Code: {}"
+msgstr "代码：{}"
+
+#: ui/components/agent/chat_message.slint:62
+msgctxt "CodeBlock"
+msgid "Copy code"
+msgstr "复制代码"
+
+#: ui/components/agent/chat_message.slint:133
+msgctxt "StepCard"
+msgid "Running…"
+msgstr "正在运行…"
+
+#: ui/components/agent/chat_message.slint:134
+msgctxt "StepCard"
+msgid "Running in terminal…"
+msgstr "正在终端中运行…"
+
+#: ui/components/agent/chat_message.slint:135
+msgctxt "StepCard"
+msgid "Waiting"
+msgstr "等待中"
+
+#: ui/components/agent/chat_message.slint:136
+msgctxt "StepCard"
+msgid "Done"
+msgstr "完成"
+
+#: ui/components/agent/chat_message.slint:137
+msgctxt "StepCard"
+msgid "Failed (exit code {0})"
+msgstr "失败（退出码 {0}）"
+
+#: ui/components/agent/chat_message.slint:138
+msgctxt "StepCard"
+msgid "Stopped"
+msgstr "已停止"
+
+#: ui/components/agent/chat_message.slint:139
+msgctxt "StepCard"
+msgid "Ran in terminal"
+msgstr "已在终端中运行"
+
+#: ui/components/agent/chat_message.slint:158
+msgctxt "StepCard"
+msgid "Command: {}"
+msgstr "命令：{}"
+
+#: ui/components/agent/chat_message.slint:217
+msgctxt "StepCard"
+msgid "Run it anyway?"
+msgstr "仍要运行吗？"
+
+#: ui/components/agent/chat_message.slint:224
+msgctxt "StepCard"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/components/agent/chat_message.slint:228
+msgctxt "StepCard"
+msgid "Run anyway"
+msgstr "仍然运行"
+
+#: ui/components/agent/chat_message.slint:251
+msgctxt "StepCard"
+msgid "Hide output"
+msgstr "隐藏输出"
+
+#: ui/components/agent/chat_message.slint:251
+msgctxt "StepCard"
+msgid "Show output"
+msgstr "显示输出"
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run again"
+msgstr "再次运行"
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run in terminal"
+msgstr "在终端中运行"
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run"
+msgstr "运行"
+
+#: ui/components/agent/chat_message.slint:269
+msgctxt "StepCard"
+msgid "More ways to run"
+msgstr "更多运行方式"
+
+#: ui/components/agent/chat_message.slint:286
+msgctxt "StepCard"
+msgid "Output: {}"
+msgstr "输出：{}"
+
+#: ui/components/agent/chat_message.slint:316
+msgctxt "StepCard"
+msgid "Insert into terminal"
+msgstr "插入到终端"
+
+#: ui/components/agent/chat_message.slint:320
+msgctxt "StepCard"
+msgid "Copy command"
+msgstr "复制命令"
+
+#: ui/components/agent/chat_message.slint:356
+msgctxt "ChatMessage"
+msgid "You: {}"
+msgstr "你：{}"
+
+#: ui/components/agent/chat_message.slint:375
+msgctxt "ChatMessage"
+msgid "With: {}"
+msgstr "附带：{}"
+
+#: ui/components/agent/chat_message.slint:388
+msgctxt "ChatMessage"
+msgid "Agent: {}"
+msgstr "智能体：{}"
+
+#: ui/components/agent/chat_message.slint:403
+msgctxt "ChatMessage"
+msgid "Run all steps"
+msgstr "运行所有步骤"
+
+#: ui/components/agent/composer.slint:34
+msgctxt "ChatTexts"
+msgid "Uncommitted changes"
+msgstr "未提交的更改"
+
+#: ui/components/agent/composer.slint:37
+msgctxt "ChatTexts"
+msgid "Conflicts"
+msgstr "冲突"
+
+#: ui/components/agent/composer.slint:40
+msgctxt "ChatTexts"
+msgid "Error"
+msgstr "错误"
+
+#: ui/components/agent/composer.slint:48
+msgctxt "ChatTexts"
+msgid "Why did this fail, and how do I fix it?"
+msgstr "为什么失败了？该如何修复？"
+
+#: ui/components/agent/composer.slint:53
+msgctxt "ChatTexts"
+msgid "Help me resolve the conflicts"
+msgstr "帮我解决冲突"
+
+#: ui/components/agent/composer.slint:56
+msgctxt "ChatTexts"
+msgid "Explain this commit"
+msgstr "解释这个提交"
+
+#: ui/components/agent/composer.slint:59
+msgctxt "ChatTexts"
+msgid "Review this commit"
+msgstr "审查这个提交"
+
+#: ui/components/agent/composer.slint:62
+msgctxt "ChatTexts"
+msgid "Review my changes"
+msgstr "审查我的更改"
+
+#: ui/components/agent/composer.slint:65
+msgctxt "ChatTexts"
+msgid "Write a commit message"
+msgstr "写一条提交信息"
+
+#: ui/components/agent/composer.slint:68
+msgctxt "ChatTexts"
+msgid "Bring in the upstream changes"
+msgstr "拉取上游的更改"
+
+#: ui/components/agent/composer.slint:71
+msgctxt "ChatTexts"
+msgid "Get off the detached HEAD"
+msgstr "离开分离的 HEAD"
+
+#: ui/components/agent/composer.slint:74
+msgctxt "ChatTexts"
+msgid "Summarize this branch"
+msgstr "总结这个分支"
+
+#: ui/components/agent/composer.slint:77
+msgctxt "ChatTexts"
+msgid "What changed recently?"
+msgstr "最近有哪些变化？"
+
+#: ui/components/agent/composer.slint:142
+msgctxt "ContextChip"
+msgid "Remove {}"
+msgstr "移除 {}"
+
+#: ui/components/agent/composer.slint:277
+msgctxt "Composer"
+msgid "In context"
+msgstr "上下文中"
+
+#: ui/components/agent/composer.slint:303
+msgctxt "Composer"
+msgid "Ask, or describe a git operation… (@ to mention)"
+msgstr "提问或描述一个 git 操作…（@ 提及）"
+
+#: ui/components/agent/composer.slint:324
+msgctxt "Composer"
+msgid "Message to the agent"
+msgstr "发给智能体的消息"
+
+#: ui/components/agent/composer.slint:363
+msgctxt "Composer"
+msgid "Stop"
+msgstr "停止"
+
+#: ui/components/agent/composer.slint:363
+msgctxt "Composer"
+msgid "Send"
+msgstr "发送"
+
+#: ui/components/agent/composer.slint:408
+msgctxt "Composer"
+msgid "Mentions"
+msgstr "提及"
 
 #: ui/components/bottom_panel.slint:62
 msgctxt "GitOutputView"
@@ -101,198 +356,314 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "分支"
 
-#: ui/components/inspector/agent_panel.slint:20
-msgctxt "ProposedCommands"
-msgid "Proposed commands"
-msgstr "建议的命令"
+#: ui/components/inspector/agent_panel.slint:36
+msgctxt "WorkingLine"
+msgid "Running commands…"
+msgstr "正在运行命令…"
 
-#: ui/components/inspector/agent_panel.slint:133
-msgctxt "ProposedCommands"
-msgid "Ran in terminal"
-msgstr "已在终端中运行"
+#: ui/components/inspector/agent_panel.slint:37
+msgctxt "WorkingLine"
+msgid "Reading {0}"
+msgstr "正在读取 {0}"
 
-#: ui/components/inspector/agent_panel.slint:140
-msgctxt "ProposedCommands"
-msgid "Run in terminal"
-msgstr "在终端中运行"
+#: ui/components/inspector/agent_panel.slint:38
+msgctxt "WorkingLine"
+msgid "Searching for “{0}”"
+msgstr "正在搜索“{0}”"
 
-#: ui/components/inspector/agent_panel.slint:164
-msgctxt "ChatMessageView"
-msgid "You: {}"
-msgstr "你：{}"
+#: ui/components/inspector/agent_panel.slint:39
+msgctxt "WorkingLine"
+msgid "Running {0}"
+msgstr "正在运行 {0}"
 
-#: ui/components/inspector/agent_panel.slint:193
-msgctxt "ChatMessageView"
-msgid "Agent: {}"
-msgstr "助手：{}"
+#: ui/components/inspector/agent_panel.slint:40
+msgctxt "WorkingLine"
+msgid "{0} is thinking…"
+msgstr "{0} 正在思考…"
 
-#: ui/components/inspector/agent_panel.slint:247
+#: ui/components/inspector/agent_panel.slint:68
+msgctxt "WorkingLine"
+msgid "{0}s"
+msgstr "{0} 秒"
+
+#: ui/components/inspector/agent_panel.slint:77
+msgctxt "WorkingLine"
+msgid "Stop"
+msgstr "停止"
+
+#: ui/components/inspector/agent_panel.slint:96
+msgctxt "AutoRunToggle"
+msgid "Run commands automatically"
+msgstr "自动运行命令"
+
+#: ui/components/inspector/agent_panel.slint:129
+msgctxt "AutoRunToggle"
+msgid "Auto-run"
+msgstr "自动运行"
+
+#: ui/components/inspector/agent_panel.slint:160
+msgctxt "NoticeCard"
+msgid "The AI agent is not installed."
+msgstr "未安装 AI 智能体。"
+
+#: ui/components/inspector/agent_panel.slint:161
+msgctxt "NoticeCard"
+msgid "The AI agent did not answer in time."
+msgstr "AI 智能体未能及时回答。"
+
+#: ui/components/inspector/agent_panel.slint:162
+msgctxt "NoticeCard"
+msgid "The AI agent failed."
+msgstr "AI 智能体运行失败。"
+
+#: ui/components/inspector/agent_panel.slint:163
+msgctxt "NoticeCard"
+msgid "The AI agent gave no answer."
+msgstr "AI 智能体没有给出回答。"
+
+#: ui/components/inspector/agent_panel.slint:165
+msgctxt "NoticeCard"
+msgid "The agent needs to read files, but file access is turned off in Settings."
+msgstr "智能体需要读取文件，但文件访问已在设置中关闭。"
+
+#: ui/components/inspector/agent_panel.slint:167
+msgctxt "NoticeCard"
+msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
+msgstr "智能体需要读取文件，但无法将其限制为只读，因此不提供访问。"
+
+#: ui/components/inspector/agent_panel.slint:168
+msgctxt "NoticeCard"
+msgid "Stopped."
+msgstr "已停止。"
+
+#: ui/components/inspector/agent_panel.slint:171
+msgctxt "NoticeCard"
+msgid "{0} wants to read files in this repository"
+msgstr "{0} 想要读取此仓库中的文件"
+
+#: ui/components/inspector/agent_panel.slint:172
+msgctxt "NoticeCard"
+msgid "Auto-run paused after many rounds. Continue to let the agent keep working."
+msgstr "自动运行在多轮后已暂停。点击“继续”让智能体继续工作。"
+
+#: ui/components/inspector/agent_panel.slint:231
+msgctxt "NoticeCard"
+msgid "Deny"
+msgstr "拒绝"
+
+#: ui/components/inspector/agent_panel.slint:235
+msgctxt "NoticeCard"
+msgid "Allow once"
+msgstr "允许一次"
+
+#: ui/components/inspector/agent_panel.slint:240
+msgctxt "NoticeCard"
+msgid "Allow for this chat"
+msgstr "在此对话中允许"
+
+#: ui/components/inspector/agent_panel.slint:250
+msgctxt "NoticeCard"
+msgid "Dismiss"
+msgstr "关闭"
+
+#: ui/components/inspector/agent_panel.slint:254
+msgctxt "NoticeCard"
+msgid "Continue"
+msgstr "继续"
+
+#: ui/components/inspector/agent_panel.slint:259
+msgctxt "NoticeCard"
+msgid "Try again"
+msgstr "重试"
+
+#: ui/components/inspector/agent_panel.slint:283
+msgctxt "Unavailable"
+msgid "Open a repository to chat about it with your AI agent."
+msgstr "打开一个仓库，即可与 AI 智能体就其进行对话。"
+
+#: ui/components/inspector/agent_panel.slint:285
+msgctxt "Unavailable"
+msgid "{0} is not installed. Install it or choose another agent in Settings."
+msgstr "{0} 未安装。请安装它，或在设置中选择其他智能体。"
+
+#: ui/components/inspector/agent_panel.slint:286
+msgctxt "Unavailable"
+msgid "Choose an AI agent in Settings to chat about this repository."
+msgstr "在设置中选择一个 AI 智能体，即可就此仓库进行对话。"
+
+#: ui/components/inspector/agent_panel.slint:295
+msgctxt "Unavailable"
+msgid "Open Settings"
+msgstr "打开设置"
+
+#: ui/components/inspector/agent_panel.slint:356
 msgctxt "AgentPanel"
 msgid "Agent panel"
 msgstr "助手面板"
 
-#: ui/components/inspector/agent_panel.slint:269
+#: ui/components/inspector/agent_panel.slint:378
 msgctxt "AgentPanel"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/components/inspector/agent_panel.slint:279
+#: ui/components/inspector/agent_panel.slint:390
 msgctxt "AgentPanel"
-msgid "asks before running commands"
-msgstr "运行命令前会先询问"
+msgid "{0} · runs commands by itself"
+msgstr "{0} · 自行运行命令"
 
-#: ui/components/inspector/agent_panel.slint:290
+#: ui/components/inspector/agent_panel.slint:391
+msgctxt "AgentPanel"
+msgid "{0} · asks before running commands"
+msgstr "{0} · 运行命令前会先询问"
+
+#: ui/components/inspector/agent_panel.slint:403
 msgctxt "AgentPanel"
 msgid "New chat"
 msgstr "新对话"
 
-#: ui/components/inspector/agent_panel.slint:299
+#: ui/components/inspector/agent_panel.slint:411
 msgctxt "AgentPanel"
 msgid "Close agent"
 msgstr "关闭助手"
 
-#: ui/components/inspector/agent_panel.slint:347
+#: ui/components/inspector/agent_panel.slint:449
 msgctxt "AgentPanel"
-msgid "Explain this commit"
-msgstr "解释此提交"
+msgid "{0} cannot be limited to reading, so diffs and command output are not shared with it."
+msgstr "{0} 无法限制为只读，因此不会向其发送差异和命令输出。"
 
-#: ui/components/inspector/agent_panel.slint:348
+#: ui/components/inspector/agent_panel.slint:475
 msgctxt "AgentPanel"
-msgid "Review changes"
-msgstr "审查更改"
+msgid "Ask {0} about this repository"
+msgstr "向 {0} 询问此仓库"
 
-#: ui/components/inspector/agent_panel.slint:349
+#: ui/components/inspector/agent_panel.slint:483
 msgctxt "AgentPanel"
-msgid "Resolve conflicts"
-msgstr "解决冲突"
+msgid "Drag commits here or type @ to put them in context. Proposed commands run only when you click Run."
+msgstr "将提交拖到这里或输入 @ 以加入上下文。建议的命令只有在你点击“运行”后才会执行。"
 
-#: ui/components/inspector/agent_panel.slint:355
+#: ui/components/inspector/agent_panel.slint:534
 msgctxt "AgentPanel"
-msgid "Summarize branch"
-msgstr "总结分支"
+msgid "Suggested prompts"
+msgstr "建议的提问"
 
-#: ui/components/inspector/agent_panel.slint:356
+#: ui/components/inspector/agent_panel.slint:570
 msgctxt "AgentPanel"
-msgid "Summarize PRs"
-msgstr "总结拉取请求"
+msgid "Add {n} commit to the chat"
+msgid_plural "Add {n} commits to the chat"
+msgstr[0] "将 {n} 个提交添加到对话"
 
-#: ui/components/inspector/agent_panel.slint:407
-msgctxt "AgentPanel"
-msgid "in context"
-msgstr "在上下文中"
-
-#: ui/components/inspector/agent_panel.slint:420
-msgctxt "AgentPanel"
-msgid "Ask, or describe a git operation…"
-msgstr "提问，或描述一个 git 操作…"
-
-#: ui/components/inspector/agent_panel.slint:432
-msgctxt "AgentPanel"
-msgid "Send"
-msgstr "发送"
-
-#: ui/components/inspector/commit_details.slint:24
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "added"
 msgstr "已添加"
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "已删除"
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "modified"
 msgstr "已修改"
 
-#: ui/components/inspector/commit_details.slint:103
+#: ui/components/inspector/commit_details.slint:104
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "差异"
 
-#: ui/components/inspector/commit_details.slint:120
+#: ui/components/inspector/commit_details.slint:121
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "已添加："
 
-#: ui/components/inspector/commit_details.slint:121
+#: ui/components/inspector/commit_details.slint:122
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "已删除："
 
-#: ui/components/inspector/commit_details.slint:180
+#: ui/components/inspector/commit_details.slint:181
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "提交详情"
 
-#: ui/components/inspector/commit_details.slint:193
+#: ui/components/inspector/commit_details.slint:194
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "未提交的更改"
 
-#: ui/components/inspector/commit_details.slint:241
+#: ui/components/inspector/commit_details.slint:242
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "合并"
 
-#: ui/components/inspector/commit_details.slint:252
+#: ui/components/inspector/commit_details.slint:253
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "解释"
 
-#: ui/components/inspector/commit_details.slint:258
+#: ui/components/inspector/commit_details.slint:257
+msgctxt "CommitDetails"
+msgid "Explain this commit"
+msgstr "解释这个提交"
+
+#: ui/components/inspector/commit_details.slint:260
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "审查"
 
 #: ui/components/inspector/commit_details.slint:264
 msgctxt "CommitDetails"
+msgid "Review this commit"
+msgstr "审查这个提交"
+
+#: ui/components/inspector/commit_details.slint:267
+msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "拣选"
 
-#: ui/components/inspector/commit_details.slint:267
+#: ui/components/inspector/commit_details.slint:270
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "还原"
 
-#: ui/components/inspector/commit_details.slint:280
+#: ui/components/inspector/commit_details.slint:283
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "更多操作"
 
-#: ui/components/inspector/commit_details.slint:298
+#: ui/components/inspector/commit_details.slint:301
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/components/inspector/commit_details.slint:309
+#: ui/components/inspector/commit_details.slint:312
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} 个文件已更改"
 
-#: ui/components/inspector/commit_details.slint:372
+#: ui/components/inspector/commit_details.slint:375
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "统一视图"
 
-#: ui/components/inspector/inspector.slint:109
+#: ui/components/inspector/inspector.slint:108
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr "检查器"
 
-#: ui/components/inspector/inspector.slint:133
+#: ui/components/inspector/inspector.slint:132
 msgctxt "Inspector"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/components/inspector/inspector.slint:144
+#: ui/components/inspector/inspector.slint:143
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/components/inspector/inspector.slint:191
+#: ui/components/inspector/inspector.slint:188
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "调整助手面板大小"
@@ -1194,6 +1565,11 @@ msgstr "强制推送…"
 
 #: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
+msgid "Ask agent"
+msgstr "询问智能体"
+
+#: ui/components/toast_texts.slint:80
+msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "关闭"
 
@@ -1932,284 +2308,320 @@ msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "贮藏并切换"
 
-#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+#: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
 msgid "Conflict {}"
 msgstr "冲突 {}"
 
-#: ui/screens/conflict_resolver.slint:104
+#: ui/screens/conflict_resolver.slint:105
 msgctxt "HunkCard"
 msgid "Keeping current"
 msgstr "保留当前"
 
-#: ui/screens/conflict_resolver.slint:105
+#: ui/screens/conflict_resolver.slint:106
 msgctxt "HunkCard"
 msgid "Keeping incoming"
 msgstr "保留传入"
 
-#: ui/screens/conflict_resolver.slint:106
+#: ui/screens/conflict_resolver.slint:107
 msgctxt "HunkCard"
 msgid "Keeping both, current first"
 msgstr "两者都保留，当前在前"
 
-#: ui/screens/conflict_resolver.slint:107
+#: ui/screens/conflict_resolver.slint:108
 msgctxt "HunkCard"
 msgid "Keeping both, incoming first"
 msgstr "两者都保留，传入在前"
 
-#: ui/screens/conflict_resolver.slint:108
+#: ui/screens/conflict_resolver.slint:109
 msgctxt "HunkCard"
 msgid "Not resolved"
 msgstr "未解决"
 
-#: ui/screens/conflict_resolver.slint:121
+#: ui/screens/conflict_resolver.slint:122
 msgctxt "HunkCard"
 msgid "Current: {}"
 msgstr "当前：{}"
 
-#: ui/screens/conflict_resolver.slint:129
+#: ui/screens/conflict_resolver.slint:130
 msgctxt "HunkCard"
 msgid "Incoming: {}"
 msgstr "传入：{}"
 
-#: ui/screens/conflict_resolver.slint:140
+#: ui/screens/conflict_resolver.slint:141
 msgctxt "HunkCard"
 msgid "Current"
 msgstr "当前"
 
-#: ui/screens/conflict_resolver.slint:146
+#: ui/screens/conflict_resolver.slint:147
 msgctxt "HunkCard"
 msgid "Incoming"
 msgstr "传入"
 
-#: ui/screens/conflict_resolver.slint:152
+#: ui/screens/conflict_resolver.slint:153
 msgctxt "HunkCard"
 msgid "Both, current first"
 msgstr "两者，当前在前"
 
-#: ui/screens/conflict_resolver.slint:158
+#: ui/screens/conflict_resolver.slint:159
 msgctxt "HunkCard"
 msgid "Both, incoming first"
 msgstr "两者，传入在前"
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Resolved"
 msgstr "已解决"
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Conflicted"
 msgstr "有冲突"
 
-#: ui/screens/conflict_resolver.slint:218
+#: ui/screens/conflict_resolver.slint:219
 msgctxt "FileRow"
 msgid "Deleted in current, changed in incoming"
 msgstr "当前中已删除，传入中已更改"
 
-#: ui/screens/conflict_resolver.slint:219
+#: ui/screens/conflict_resolver.slint:220
 msgctxt "FileRow"
 msgid "Changed in current, deleted in incoming"
 msgstr "当前中已更改，传入中已删除"
 
-#: ui/screens/conflict_resolver.slint:220
+#: ui/screens/conflict_resolver.slint:221
 msgctxt "FileRow"
 msgid "Binary or large file"
 msgstr "二进制或大文件"
 
-#: ui/screens/conflict_resolver.slint:221
+#: ui/screens/conflict_resolver.slint:222
 msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr "两边都有更改"
 
-#: ui/screens/conflict_resolver.slint:265
+#: ui/screens/conflict_resolver.slint:266
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr "解决冲突"
 
-#: ui/screens/conflict_resolver.slint:290
+#: ui/screens/conflict_resolver.slint:291
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr "已解决 {}/{} 个文件"
 
-#: ui/screens/conflict_resolver.slint:298
+#: ui/screens/conflict_resolver.slint:299
+msgctxt "ConflictResolver"
+msgid "Ask agent"
+msgstr "询问智能体"
+
+#: ui/screens/conflict_resolver.slint:306
+msgctxt "ConflictResolver"
+msgid "Help me resolve the conflicts"
+msgstr "帮我解决冲突"
+
+#: ui/screens/conflict_resolver.slint:311
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr "返回历史记录"
 
-#: ui/screens/conflict_resolver.slint:303
+#: ui/screens/conflict_resolver.slint:316
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr "中止"
 
-#: ui/screens/conflict_resolver.slint:309
+#: ui/screens/conflict_resolver.slint:322
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr "继续"
 
-#: ui/screens/conflict_resolver.slint:367
+#: ui/screens/conflict_resolver.slint:380
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr "所有文件均已解决。继续以完成操作。"
 
-#: ui/screens/conflict_resolver.slint:368
+#: ui/screens/conflict_resolver.slint:381
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr "选择一个文件以解决其冲突。"
 
-#: ui/screens/conflict_resolver.slint:375
+#: ui/screens/conflict_resolver.slint:388
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: ui/screens/conflict_resolver.slint:384
+#: ui/screens/conflict_resolver.slint:397
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
 msgstr[0] "{n} 个冲突"
 
-#: ui/screens/conflict_resolver.slint:392
+#: ui/screens/conflict_resolver.slint:405
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr "全部当前"
 
-#: ui/screens/conflict_resolver.slint:398
+#: ui/screens/conflict_resolver.slint:411
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr "全部传入"
 
-#: ui/screens/conflict_resolver.slint:429
+#: ui/screens/conflict_resolver.slint:442
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr "结果（手动编辑）"
 
-#: ui/screens/conflict_resolver.slint:429
+#: ui/screens/conflict_resolver.slint:442
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr "结果"
 
-#: ui/screens/conflict_resolver.slint:433
+#: ui/screens/conflict_resolver.slint:446
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr "重置为所选内容"
 
-#: ui/screens/conflict_resolver.slint:451
+#: ui/screens/conflict_resolver.slint:464
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr "结果中仍包含冲突标记。"
 
-#: ui/screens/conflict_resolver.slint:461
+#: ui/screens/conflict_resolver.slint:474
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr "当前方删除了此文件，传入方更改了它。请保留传入版本或删除该文件。"
 
-#: ui/screens/conflict_resolver.slint:462
+#: ui/screens/conflict_resolver.slint:475
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr "传入方删除了此文件，当前方更改了它。请保留当前版本或删除该文件。"
 
-#: ui/screens/conflict_resolver.slint:463
+#: ui/screens/conflict_resolver.slint:476
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr "此文件无法以文本显示。请选择要保留的版本。"
 
-#: ui/screens/conflict_resolver.slint:474
+#: ui/screens/conflict_resolver.slint:487
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr "保留当前文件"
 
-#: ui/screens/conflict_resolver.slint:479
+#: ui/screens/conflict_resolver.slint:492
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr "保留传入文件"
 
-#: ui/screens/conflict_resolver.slint:484
+#: ui/screens/conflict_resolver.slint:497
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr "删除文件"
 
-#: ui/screens/conflict_resolver.slint:489
+#: ui/screens/conflict_resolver.slint:502
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "标记为已解决"
 
-#: ui/screens/history_view.slint:38
+#: ui/screens/history_view.slint:54
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "未提交的更改 · {n} 个文件"
 
-#: ui/screens/history_view.slint:44
+#: ui/screens/history_view.slint:63
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "提交 {}：{}"
 
-#: ui/screens/history_view.slint:160
+#: ui/screens/history_view.slint:66
+msgctxt "CommitRowView"
+msgid "Marked for the agent chat"
+msgstr "已标记，用于智能体对话"
+
+#: ui/screens/history_view.slint:224
+msgctxt "CommitRowView"
+msgid "Add to agent chat"
+msgstr "添加到智能体对话"
+
+#: ui/screens/history_view.slint:228
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "复制"
 
-#: ui/screens/history_view.slint:240
+#: ui/screens/history_view.slint:309
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "提交历史"
 
-#: ui/screens/history_view.slint:275
+#: ui/screens/history_view.slint:344
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "图形"
 
-#: ui/screens/history_view.slint:279
+#: ui/screens/history_view.slint:348
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "描述"
 
-#: ui/screens/history_view.slint:283
+#: ui/screens/history_view.slint:352
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "作者"
 
-#: ui/screens/history_view.slint:287
+#: ui/screens/history_view.slint:356
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "日期"
 
-#: ui/screens/history_view.slint:291
+#: ui/screens/history_view.slint:360
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/history_view.slint:323
+#: ui/screens/history_view.slint:396
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "调整“图形”列宽度"
 
-#: ui/screens/history_view.slint:334
+#: ui/screens/history_view.slint:407
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "调整“作者”列宽度"
 
-#: ui/screens/history_view.slint:345
+#: ui/screens/history_view.slint:418
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "调整“日期”列宽度"
 
-#: ui/screens/history_view.slint:356
+#: ui/screens/history_view.slint:429
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "调整“提交”列宽度"
+
+#: ui/screens/history_view.slint:458 ui/screens/history_view.slint:467
+msgctxt "HistoryView"
+msgid "{n} commit marked"
+msgid_plural "{n} commits marked"
+msgstr[0] "已标记 {n} 个提交"
+
+#: ui/screens/history_view.slint:474
+msgctxt "HistoryView"
+msgid "Add to agent chat"
+msgstr "添加到智能体对话"
+
+#: ui/screens/history_view.slint:482
+msgctxt "HistoryView"
+msgid "Clear"
+msgstr "清除"
 
 #: ui/screens/main_screen.slint:58
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:193
+#: ui/screens/main_screen.slint:191
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:209
+#: ui/screens/main_screen.slint:207
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

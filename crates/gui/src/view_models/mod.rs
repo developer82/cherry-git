@@ -17,7 +17,11 @@ pub mod toast;
 pub mod toolbar;
 pub mod window_frame;
 
-pub use agent::{AgentViewModel, ChatMessage, ChatRole};
+pub use agent::{
+    ActivityKind, ActivityView, ChatAvailability, ChatBlockKind, ChatBlockView, ChatEntryKind,
+    ChatEntryView, ChatErrorView, ChatPanelView, ChatStatusView, ChatStepView, ChipKind, ChipView,
+    StepStateView, SuggestionKind, SuggestionView,
+};
 pub use branch_menu::{BranchMenuRow, BranchMenuRowKind, BranchMenuViewModel};
 pub use commit_detail::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
 pub use conflicts::{

@@ -7,6 +7,8 @@ import { Avatar } from "../components/avatar.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { Locale } from "../themes/locale.slint";
 import { Splitter } from "../components/splitter.slint";
+import { AgentBridge } from "../components/agent/agent_bridge.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
@@ -33,18 +35,43 @@ component CommitRowView inherits Rectangle {
     callback clicked();
     // Copy chosen in the row's context menu (commit rows only).
     callback copy-requested();
+    // Cmd/Ctrl-click (toggle) or Shift-click (`range`): mark for the agent.
+    callback mark-requested(range: bool);
+    // "Add to agent chat" chosen in the context menu.
+    callback add-to-chat-requested();
+    // The row (with the marked rows, when marked) was dropped on the agent.
+    callback dropped-on-agent();
+
+    // Modifiers held when the pointer was pressed.
+    private property <KeyboardModifiers> press-modifiers;
+    // Pointer position when pressed, and whether it moved far enough to
+    // drag the row.
+    private property <length> press-x;
+    private property <length> press-y;
+    private property <bool> dragged;
 
     private property <string> message: root.commit.working-tree
         ? @tr("Uncommitted changes · {n} file" | "Uncommitted changes · {n} files" % root.commit.changed-files)
         : root.commit.message;
 
     height: Theme.commit-row-height;
-    background: root.commit.selected ? Theme.acc-soft : touch.has-hover ? Theme.rowh : transparent;
+    background: root.commit.selected ? Theme.acc-soft
+        : root.commit.marked ? Theme.hunk-bg
+        : touch.has-hover ? Theme.rowh : transparent;
+    animate background { duration: Theme.hover-duration; }
     accessible-role: list-item;
     accessible-label: root.commit.working-tree ? root.message : @tr("Commit {}: {}", root.commit.sha, root.commit.message);
     accessible-item-selectable: true;
     accessible-item-selected: root.commit.selected;
+    accessible-description: root.commit.marked ? @tr("Marked for the agent chat") : "";
     accessible-action-default => { root.clicked(); }
+
+    // Marked for the agent: a dashed-looking accent edge at the reading end.
+    if root.commit.marked && !root.commit.selected: Rectangle {
+        x: Locale.rtl ? 0px : parent.width - self.width;
+        width: 3px;
+        background: Theme.acc-line;
+    }
 
     // Selection edge, at the reading start.
     if root.commit.selected: Rectangle {
@@ -148,16 +175,58 @@ component CommitRowView inherits Rectangle {
     }
 
     touch := TouchArea {
-        clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.press-modifiers = event.modifiers;
+                root.press-x = self.mouse-x;
+                root.press-y = self.mouse-y;
+                root.dragged = false;
+            }
+            if event.kind == PointerEventKind.up && event.button == PointerEventButton.left && root.dragged {
+                if AgentBridge.drop-hover {
+                    root.dropped-on-agent();
+                }
+                AgentBridge.dragging = false;
+                AgentBridge.drop-hover = false;
+            }
+        }
+        moved => {
+            if self.pressed && !root.dragged
+                && (Math.abs(self.mouse-x - root.press-x) > 6px || Math.abs(self.mouse-y - root.press-y) > 6px) {
+                root.dragged = true;
+                AgentBridge.drag-count = root.commit.marked ? Math.max(1, AgentBridge.marked-count) : 1;
+                AgentBridge.dragging = true;
+            }
+            if root.dragged {
+                AgentBridge.drag-x = root.absolute-position.x + self.mouse-x;
+                AgentBridge.drag-y = root.absolute-position.y + self.mouse-y;
+            }
+        }
+        clicked => {
+            if root.dragged {
+                return;
+            }
+            if root.press-modifiers.shift {
+                root.mark-requested(true);
+            } else if (Platform.os == OperatingSystemType.macos ? root.press-modifiers.meta : root.press-modifiers.control) {
+                root.mark-requested(false);
+            } else {
+                root.clicked();
+            }
+        }
     }
 
     // Right-click (or the platform's context-menu gesture) on a commit.
     // The working-tree row has no id to copy, so it has no menu.
     ContextMenuArea {
-        enabled: !root.commit.working-tree;
         Menu {
             MenuItem {
+                title: @tr("Add to agent chat");
+                activated => { root.add-to-chat-requested(); }
+            }
+            MenuItem {
                 title: @tr("Copy");
+                enabled: !root.commit.working-tree;
                 activated => { root.copy-requested(); }
             }
         }
@@ -311,6 +380,10 @@ export component HistoryView inherits Rectangle {
                 sha-width: root.sha-width;
                 clicked => { root.commit-selected(index); }
                 copy-requested => { root.commit-copy-requested(index); }
+                // Marking and adding to the agent chat go straight to Rust.
+                mark-requested(range) => { AgentBridge.history-mark(index, range); }
+                add-to-chat-requested => { AgentBridge.history-add(index); }
+                dropped-on-agent => { AgentBridge.history-add(index); }
             }
         }
     }
@@ -361,5 +434,54 @@ export component HistoryView inherits Rectangle {
         reversed: !Locale.rtl;
         resize(size) => { root.sha-user-width = size; }
         reset => { root.sha-user-width = Theme.history-sha-width; }
+    }
+
+    // Marked rows: how many, and what to do with them. Slides up from the
+    // bottom edge when rows are marked.
+    marks-bar := Rectangle {
+        private property <float> appear: AgentBridge.marked-count > 0 ? 1 : 0;
+        animate appear { duration: Theme.agent-chip-duration; easing: ease-out; }
+
+        visible: self.appear > 0;
+        opacity: self.appear;
+        x: (root.width - self.width) / 2;
+        y: root.height - self.height - 12px + (1 - self.appear) * 12px;
+        width: marks-row.preferred-width;
+        height: 36px;
+        border-radius: 18px;
+        border-width: 1px;
+        border-color: Theme.line2;
+        background: Theme.raise;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: Theme.shadow;
+        accessible-role: groupbox;
+        accessible-label: @tr("{n} commit marked" | "{n} commits marked" % AgentBridge.marked-count);
+
+        marks-row := DirectionalRow {
+            padding-start: 14px;
+            padding-end: 5px;
+            spacing: 8px;
+
+            Text {
+                cross-axis-self-alignment: center;
+                text: @tr("{n} commit marked" | "{n} commits marked" % AgentBridge.marked-count);
+                font-size: Theme.font-size-small;
+                color: Theme.fg2;
+                accessible-role: none;
+            }
+            PillButton {
+                cross-axis-self-alignment: center;
+                label: @tr("Add to agent chat");
+                icon: @image-url("../resources/icons/auto_awesome.svg");
+                has-icon: true;
+                variant: PillVariant.soft;
+                clicked => { AgentBridge.history-add(-1); }
+            }
+            PillButton {
+                cross-axis-self-alignment: center;
+                label: @tr("Clear");
+                clicked => { AgentBridge.history-clear-marks(); }
+            }
+        }
     }
 }

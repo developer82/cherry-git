@@ -13,6 +13,10 @@ pub mod state;
 #[cfg(test)]
 mod test_support;
 
+pub use commands::agent_chat::{ChatHistory, MAX_COMMAND_OUTPUT_CHARS, RunAgentCommand};
+pub use commands::ask_side_agent::{
+    AskSideAgent, SIDE_AGENT_TIMEOUT, SideAgentOutcome, SideAgentRequest,
+};
 pub use commands::ask_terminal_assist::{
     ASSIST_TIMEOUT, AskTerminalAssist, AssistOutcome, AssistRequest, MAX_OUTPUT_LINES,
 };
@@ -32,7 +36,9 @@ pub use ports::avatar_cache::{AvatarCache, AvatarCacheError, CachedAvatar, Cache
 pub use ports::avatar_provider::{AvatarLookup, AvatarProvider, AvatarRequest};
 pub use ports::branch_checkout::BranchCheckout;
 pub use ports::cancellation::CancellationToken;
+pub use ports::chat_store::{ChatStore, ChatStoreError, SavedChat};
 pub use ports::clipboard::{Clipboard, ClipboardError};
+pub use ports::command_runner::{CommandExit, CommandRunError, CommandRunner};
 pub use ports::conflict_resolution::ConflictResolution;
 pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
 pub use ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
@@ -48,7 +54,7 @@ pub use ports::terminal::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
 };
 pub use ports::terminal_assistant::{
-    AgentError, AgentQuestion, AgentSandbox, TerminalAssistant, ToolAccess,
+    AgentActivity, AgentError, AgentQuestion, AgentSandbox, TerminalAssistant, ToolAccess,
 };
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;

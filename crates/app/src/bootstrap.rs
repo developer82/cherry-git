@@ -5,29 +5,31 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    AbortOperation, AskTerminalAssist, BranchCheckout, ClearCache, Clipboard, ConflictResolution,
-    CreateBranch, CurrentDayPeriod, DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed,
-    GitRepository, LoadCacheUsage, LoadChangeDetails, LoadConflictFile, LoadConflicts,
-    LoadFileDiff, LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
-    LoadUserDisplayName, Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull,
-    Push, Rebase, RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar,
-    ResolveConflict, SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
+    AbortOperation, AskSideAgent, AskTerminalAssist, BranchCheckout, ChatHistory, ChatStore,
+    ClearCache, Clipboard, ConflictResolution, CreateBranch, CurrentDayPeriod,
+    DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed, GitRepository, LoadCacheUsage,
+    LoadChangeDetails, LoadConflictFile, LoadConflicts, LoadFileDiff, LoadRecentBranches,
+    LoadRecentRepositories, LoadRepositorySize, LoadSettings, LoadUserDisplayName, Merge,
+    OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull, Push, Rebase,
+    RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict,
+    RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
 };
-use cherry_git_domain::{RecentRepositories, UserSettings};
+use cherry_git_domain::{RecentRepositories, ShellKind, UserSettings};
 use cherry_git_gui::{
     ActivationSource, ConflictServices, GreetingServices, GuiCredentialPrompt, GuiServices,
-    OperationServices, RepositoryServices, StorageServices, TerminalServices, WindowFrame,
+    OperationServices, RepositoryServices, SideAgentServices, StorageServices, TerminalServices,
+    WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
-    cache_dir_path, recent_repositories_file_path, settings_file_path,
+    cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
 };
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
-    FsRepositoryDiskUsage, GitCli, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
-    PtyTerminalLauncher, RfdFolderPicker, SystemClipboard, SystemLocalClock, SystemUserIdentity,
-    SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient,
-    avatar_providers,
+    FsRepositoryDiskUsage, GitCli, InMemoryChatStore, InMemoryRecentRepositoriesStore,
+    InMemorySettingsStore, JsonChatStore, PtyTerminalLauncher, RfdFolderPicker, ShellCommandRunner,
+    SystemClipboard, SystemLocalClock, SystemUserIdentity, SystemWallClock,
+    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -64,6 +66,8 @@ pub struct Services {
     pub operations: OperationServices,
     /// Conflict resolution and finishing operations.
     pub conflicts: ConflictServices,
+    /// The agent chat.
+    pub side_agent: SideAgentServices,
     /// The in-app credential prompt (answered in the window).
     pub credential_prompt: Arc<GuiCredentialPrompt>,
     /// Serves credential prompts to git's askpass helper; must stay alive
@@ -90,6 +94,7 @@ impl Services {
             operations: self.operations,
             conflicts: self.conflicts,
             credential_prompt: self.credential_prompt,
+            side_agent: self.side_agent,
         }
     }
 }
@@ -123,6 +128,12 @@ pub fn build_services() -> Services {
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),
         load_repository_size: LoadRepositorySize::new(Arc::new(FsRepositoryDiskUsage)),
+        side_agent: side_agent_services(
+            Arc::new(git_cli()),
+            Arc::clone(&clipboard),
+            askpass_environment.clone(),
+            chats_dir_path(),
+        ),
         terminal: terminal_services(Arc::clone(&git_activity), clipboard, shell_integration),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
         operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
@@ -236,6 +247,35 @@ pub fn terminal_services(
         clipboard,
         git_activity,
         ask_assist: AskTerminalAssist::new(Arc::new(CliTerminalAssistant::new())),
+    }
+}
+
+/// The agent chat: asking the agent through its command-line program
+/// (reading commit details with `git`), running approved commands through
+/// the user's shell (credentials through `askpass`), copying to
+/// `clipboard`, and keeping conversations in `chats` (in memory when the
+/// OS reports no data directory).
+#[must_use]
+pub fn side_agent_services(
+    git: Arc<dyn GitRepository>,
+    clipboard: Arc<dyn Clipboard>,
+    askpass: Option<AskpassEnvironment>,
+    chats: Option<PathBuf>,
+) -> SideAgentServices {
+    let runner = match askpass {
+        Some(askpass) => ShellCommandRunner::new().with_askpass(askpass),
+        None => ShellCommandRunner::new(),
+    };
+    let store: Arc<dyn ChatStore> = match chats {
+        Some(directory) => Arc::new(JsonChatStore::new(directory)),
+        None => Arc::new(InMemoryChatStore::default()),
+    };
+    SideAgentServices {
+        ask: AskSideAgent::new(Arc::new(CliTerminalAssistant::new()), git),
+        run_command: RunAgentCommand::new(Arc::new(runner)),
+        history: ChatHistory::new(store),
+        clipboard,
+        shell: ShellKind::from_name(&platform::terminal_shell().name),
     }
 }
 

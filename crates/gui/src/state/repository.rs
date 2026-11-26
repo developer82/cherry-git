@@ -10,8 +10,10 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
+use std::collections::BTreeSet;
+
 use cherry_git_domain::{
-    ChangeDetails, ChangeTarget, DiffLine, RecentRepositories, RepositorySnapshot,
+    ChangeDetails, ChangeTarget, ContextItem, DiffLine, RecentRepositories, RepositorySnapshot,
 };
 
 use crate::presenters::{
@@ -70,6 +72,10 @@ pub(crate) struct RepositoryState {
     /// Sidebar sections showing their items; kept when another repository
     /// opens.
     expanded_sections: ExpandedSections,
+    /// History rows marked to add to the agent chat together.
+    marked: BTreeSet<usize>,
+    /// Row a Shift-click range starts from.
+    mark_anchor: Option<usize>,
 }
 
 impl RepositoryState {
@@ -130,6 +136,8 @@ impl RepositoryState {
                 self.recent = opened.recent;
                 self.recent_branches.clear();
                 let selected = default_selection(&opened.snapshot);
+                self.marked.clear();
+                self.mark_anchor = None;
                 match present_repository_history(&opened.snapshot, selected) {
                     Ok((history, targets)) => {
                         self.history = history;
@@ -175,6 +183,80 @@ impl RepositoryState {
             CommitRowKind::Commit => Some(&row.sha),
             CommitRowKind::WorkingTree { .. } => None,
         }
+    }
+
+    /// Marks history row `index` for the agent chat (or unmarks it). With
+    /// `range`, marks every row from the last marked (or selected) row to
+    /// `index` instead.
+    pub fn mark_row(&mut self, index: usize, range: bool) {
+        if index >= self.targets.len() {
+            return;
+        }
+        match (range, self.mark_anchor.or(self.selected_row)) {
+            (true, Some(anchor)) => {
+                let (start, end) = (anchor.min(index), anchor.max(index));
+                self.marked.extend(start..=end);
+            }
+            _ => {
+                if !self.marked.remove(&index) {
+                    self.marked.insert(index);
+                }
+            }
+        }
+        self.mark_anchor = Some(index);
+        self.show_marks();
+    }
+
+    /// Unmarks every row.
+    pub fn clear_marks(&mut self) {
+        self.marked.clear();
+        self.mark_anchor = None;
+        self.show_marks();
+    }
+
+    /// Number of marked rows.
+    #[must_use]
+    pub fn marked_count(&self) -> usize {
+        self.marked.len()
+    }
+
+    fn show_marks(&mut self) {
+        for (index, row) in self.history.rows.iter_mut().enumerate() {
+            row.marked = self.marked.contains(&index);
+        }
+    }
+
+    /// What to put in the agent's context for history row `index`: every
+    /// marked row when `index` is marked (or `None`), else that row.
+    #[must_use]
+    pub fn context_items(&self, index: Option<usize>) -> Vec<ContextItem> {
+        let rows: Vec<usize> = match index {
+            Some(index) if !self.marked.contains(&index) => vec![index],
+            _ => self.marked.iter().copied().collect(),
+        };
+        rows.into_iter()
+            .filter_map(|row| {
+                let target = self.targets.get(row)?;
+                let view = self.history.rows.get(row)?;
+                Some(match target {
+                    ChangeTarget::Commit(id) => ContextItem::Commit {
+                        id: id.clone(),
+                        short_id: view.sha.clone(),
+                        subject: view.message.clone(),
+                    },
+                    ChangeTarget::WorkingTree => ContextItem::WorkingTree,
+                })
+            })
+            .collect()
+    }
+
+    /// History row of the commit whose id starts with `prefix`.
+    #[must_use]
+    pub fn row_of_commit(&self, prefix: &str) -> Option<usize> {
+        let prefix = prefix.to_ascii_lowercase();
+        self.targets.iter().position(|target| {
+            matches!(target, ChangeTarget::Commit(id) if !prefix.is_empty() && id.starts_with(&prefix))
+        })
     }
 
     /// Selects history row `index`; returns the request for its details,

@@ -281,8 +281,8 @@ left to right: the **sidebar**, the **main content** (with an optional
 The sidebar, the history, and the commit details show the open
 [repository](#repositories). Without one, the [Welcome screen](#welcome-screen)
 replaces the main content and the inspector. The [terminal](#bottom-panel-terminal)
-is a real shell in the open repository; the agent chat is still a
-placeholder, and most buttons in it are not functional yet.
+is a real shell in the open repository, and the [agent chat](#agent-chat)
+talks to your AI agent about it.
 
 Pane widths adapt to the window: the sidebar is 244px wide (208px when the
 window is narrower than 1180px), and the inspector takes 35% of the window
@@ -576,11 +576,12 @@ The right-hand column shows the selected commit and the agent:
   untracked files. Binary files show no diff, and diffs longer than 5,000
   lines are cut off. The file list scrolls when there are many files; the
   diff scrolls in both directions.
-- **Agent** — a chat about the repository: the conversation (your messages
-  on the right; the agent's answers with proposed git commands, a note, and
-  a "Run in terminal" button), quick prompts (Explain this commit, Review
-  changes, …), and a message box showing what is "in context". The close
-  button turns the Agent toggle off.
+- **Agent** — a chat with your [AI agent](#settings) about the open
+  repository; see [Agent chat](#agent-chat). The close button turns the
+  Agent toggle off.
+- **Explain** and **Review** (commit details) open the agent chat with the
+  selected commit (or the uncommitted changes) in context and ask it to
+  explain or review it.
 
 How the two are arranged depends on the layout chosen in the title bar:
 
@@ -592,6 +593,122 @@ How the two are arranged depends on the layout chosen in the title bar:
 - **C Floating** — the column shows only commit details; the agent is a
   floating card (380px wide, up to 540px high) over the bottom-right corner
   of the history, above the terminal when it is open.
+
+### Agent chat
+
+The agent panel is a chat with the AI agent chosen in
+[Settings](#settings), run in the background like
+[terminal AI assist](#terminal-ai-assist-). It knows the repository's
+state (branch, upstream, changes, unfinished operation), the conversation
+so far, and the items you put in context.
+
+- **When it is offered** — an agent is chosen and installed, and a
+  repository is open. Otherwise the panel says why ("Choose an AI agent in
+  Settings…", "… is not installed…", "Open a repository…") with an
+  **Open Settings** button.
+- **Messages** — type in the box at the bottom; **Enter** sends,
+  **Shift+Enter** adds a line. Your messages show at the reading end; the
+  agent's answers show as formatted text (paragraphs, lists, **bold**,
+  `code`, and code blocks with a copy button). Commit ids and branch names
+  in an answer are links: clicking one selects the commit (or the branch
+  tip) in the history. Answer text can be selected and copied. New
+  messages slide up and fade in, and the conversation scrolls to them.
+- **While the agent works** — three pulsing dots, what it is doing (when
+  the agent reports it: Claude and Codex show "Reading src/main.rs",
+  "Searching for “…”", "Running git log…"; other agents show
+  "… is thinking…"), the seconds spent, and **Stop**. The send button turns
+  into a stop button. An answer may take up to 5 minutes.
+- **Quick prompts** — bubbles above the message box send their text when
+  clicked. After each answer the agent suggests 2–4 follow-ups; in a new
+  conversation (or when it suggests none) Cherry Git offers prompts that fit
+  the repository: help with conflicts, explain or review the commit in
+  context, review the changes or write a commit message, bring in upstream
+  changes, leave a detached HEAD, summarize the branch, or what changed
+  recently. Bubbles fade in one after another.
+- **Context** — items pinned to the conversation show as chips above the
+  text (with a remove button) and are sent with every message: commits
+  (with their message, changed files, and diff, up to 400 lines per item
+  and 1,500 in all, secrets masked), the uncommitted changes, branches,
+  conflicts, and failed operations. Ways to pin:
+  - **@ mentions** — type `@` and part of a commit id or subject, a branch
+    name, "changes", or "conflicts"; pick a match with the arrow keys and
+    Enter (or Tab, or a click).
+  - **Add to agent chat** in a history row's context menu.
+  - **Marking rows** — Cmd-click (Ctrl-click on Windows and Linux) marks a
+    history row, Shift-click marks a range. A bar at the bottom of the
+    history shows how many are marked, with **Add to agent chat** and
+    **Clear**.
+  - **Drag and drop** — drag a history row (or any marked row, to drag all
+    marked rows) onto the agent panel; the panel highlights and says how
+    many commits it will add.
+  - **Explain** / **Review** in the commit details, **Ask agent** in the
+    conflict resolver (which returns to the history), and **Ask agent** on
+    the toast of a failed operation (pull, push, merge, rebase, stash, …),
+    which pins the error and asks why it failed.
+- **Proposed commands** — the agent never runs anything itself. Each
+  proposed command is a card with what it does, its status, and:
+  - **Run** (the default) runs it in the background, one at a time with
+    the toolbar's git operations, from the repository folder, through your
+    shell. Output appears live in the card, folds away when the command
+    succeeds, and stays open when it fails. Commands that need a terminal
+    (editors, pagers, `git rebase -i`, `git add -p`, `git commit` without a
+    message, `ssh`, …) show **Run in terminal** instead and run there.
+    Credentials are asked in the app; no editor or prompt waits for input.
+  - The **⋯** menu: **Run in terminal** (opens the terminal, runs it there,
+    and reads its exit code when the shell reports one), **Insert into
+    terminal** (types it without running), and **Copy command**.
+  - **Run all steps** runs an answer's steps in order and stops at the first
+    failure.
+  - Destructive commands (the same rules as terminal AI assist) get a red
+    card with the reason and ask "Run it anyway?" first — also within
+    **Run all steps**.
+  - After commands run, their results (exit code and the end of the output,
+    secrets masked) go back to the agent, which says whether it worked and
+    what comes next. The repository is reloaded after each run. Stopping a
+    run does not ask the agent.
+- **Auto-run** — the **Auto-run** switch in the panel header (saved in the
+  settings, on by default) lets the agent work on its own, like a coding
+  agent in a terminal: every command it proposes runs by itself, in order,
+  in the background (or in the terminal when it needs one), and the results
+  go straight back to the agent, which inspects, acts, fixes failures, and
+  continues until it answers without commands. The header then reads
+  "… · runs commands by itself", and the working line shows "Running
+  commands…" with **Stop**, which ends the loop. Destructive commands still
+  stop and ask "Run it anyway?". After 20 automatic rounds without a
+  message from you, auto-run pauses ("Auto-run paused after many rounds")
+  with **Continue**. Turning the switch on runs the last answer's waiting
+  steps; turning it off lets the running command finish and leaves the rest
+  for you. Reopened conversations never run old steps by themselves.
+  With Auto-run off, answers whose commands only read the repository
+  (`git log`, `show`, `diff`, `status`, branch and tag listing, …, also piped
+  into `head`, `grep`, …; no redirection) still run by themselves; any
+  command that may change something waits for **Run**.
+- **File access** — the agent first answers without access to the
+  repository files. When it needs them it asks: **Allow once**, **Allow
+  for this chat**, or **Deny**. With access it may read files and run
+  read-only git commands (`git log`, `show`, `diff`, `status`, `branch`,
+  `blame`, …). The **Repository file access** and **Hide secrets** settings
+  of Terminal AI apply here too. Agents whose tools cannot be limited to
+  reading (OpenCode, Amp, Crush, Hermes, Kimi, Cline) never get access, and
+  diffs, commit messages, command output, and error text are not sent to
+  them (the panel says so).
+- **Errors** — the same messages as terminal assist, plus "Stopped.", with
+  **Try again** and **Dismiss**.
+- **Conversations are kept** per repository and come back when the
+  repository is opened again (also after restarting Cherry Git). **New
+  chat** (the pencil in the header) starts over; pinned items stay.
+  Conversations are stored in the app's data folder (macOS
+  `~/Library/Application Support/cherry-git/chats`, Linux
+  `~/.local/share/cherry-git/chats`, Windows `%APPDATA%\cherry-git\chats`),
+  at most 200 messages each.
+- **Keyboard** — ⌘I (Ctrl+I on Windows and Linux) opens the agent panel and
+  moves the focus to the message box.
+
+Limitations: background commands run through your shell as a login shell
+(`zsh -l -c …`, `bash -l -c …`) on macOS and Linux and through PowerShell
+or `cmd` on Windows; Windows has not been verified on Windows itself.
+Background runs do not appear in the Git output tab. Dragging works within
+the window only, onto a shown agent panel.
 
 ### Author photos
 
@@ -768,7 +885,7 @@ scaling. Reopening while it fades out brings it straight back.
   **Amp**, **Crush**, **Hermes**, **Kimi**, and **Cline**. The list shows
   eight rows at a time and scrolls for the rest.
   It chooses the AI coding agent Cherry Git will use for agent work on the
-  repository in the background (agent work itself is not available yet).
+  repository in the background ([agent chat](#agent-chat) and [terminal AI assist](#terminal-ai-assist-)).
   Only agents installed on this computer can be picked: the others are
   dimmed, marked **Not installed**, and ignore clicks and keys. It looks
   like the Language dropdown. Click it, or focus it and press Space, Return,
@@ -919,6 +1036,8 @@ Preferences are remembered between sessions. Currently saved:
 - **AI agent** — `none` (the default), `claude`, `codex`, `gemini`,
   `copilot`, `opencode`, `qwen`, `amp`, `crush`, `hermes`, `kimi`, or
   `cline`.
+- **Agent auto-run** — `agent_auto_run` (`true`): the agent chat's
+  [Auto-run](#agent-chat) switch.
 - **Terminal AI** — a `[terminal_assist]` table: `enabled` (`true`),
   `trigger` (`"#"`), `repo_access` (`"ask"`, `"always-read"`, or `"never"`),
   and `redact_secrets` (`true`). Missing keys take these defaults; an invalid

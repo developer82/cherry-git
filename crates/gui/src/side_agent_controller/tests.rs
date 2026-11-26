@@ -1,0 +1,624 @@
+//! Tests of the side agent controller, with fake agent, runner, store, and
+//! terminal, the inline worker, and a real window (testing backend).
+
+use std::collections::{HashMap, VecDeque};
+use std::sync::Mutex;
+
+use cherry_git_application::{
+    AgentQuestion, ChatStore, ChatStoreError, ClipboardError, CommandExit, CommandRunner,
+    OpenTerminal, TerminalAssistant, TerminalChangeListener, TerminalError, TerminalLaunch,
+    TerminalLauncher, TerminalSession, ToolAccess,
+};
+use cherry_git_domain::{ChatTurn, PromptState, TerminalScreen, TerminalSize};
+use slint::{ComponentHandle, Model};
+
+use super::*;
+use crate::operation_controller::tests::{Harness, harness};
+use crate::terminal_controller::TerminalServices;
+use crate::ui::{
+    AgentAvailability as SlintAvailability, AgentBridge, ChatEntryKind as SlintEntryKind,
+    ChatStatus as SlintStatus, ChipKind as SlintChipKind, SuggestionKind as SlintSuggestionKind,
+};
+
+/// Answers with queued replies (the last one again when the queue runs
+/// dry) and records the prompts and access.
+#[derive(Default)]
+struct FakeAgent {
+    replies: Mutex<VecDeque<String>>,
+    asked: Mutex<Vec<(String, ToolAccess)>>,
+}
+
+impl FakeAgent {
+    fn reply(&self, reply: &str) {
+        self.replies.lock().unwrap().push_back(reply.to_owned());
+    }
+
+    fn prompts(&self) -> Vec<String> {
+        self.asked
+            .lock()
+            .unwrap()
+            .iter()
+            .map(|(prompt, _)| prompt.clone())
+            .collect()
+    }
+}
+
+impl TerminalAssistant for FakeAgent {
+    fn sandbox(&self, agent: AiAgent) -> AgentSandbox {
+        if agent == AiAgent::Amp {
+            AgentSandbox::Unrestricted
+        } else {
+            AgentSandbox::ReadOnly
+        }
+    }
+
+    fn ask(
+        &self,
+        question: &AgentQuestion<'_>,
+        _cancel: &CancellationToken,
+    ) -> Result<String, AgentError> {
+        self.asked
+            .lock()
+            .unwrap()
+            .push((question.prompt.to_owned(), question.access));
+        let mut replies = self.replies.lock().unwrap();
+        let reply = if replies.len() > 1 {
+            replies.pop_front()
+        } else {
+            replies.front().cloned()
+        };
+        reply.ok_or(AgentError::NotInstalled)
+    }
+
+    fn ask_with_progress(
+        &self,
+        question: &AgentQuestion<'_>,
+        cancel: &CancellationToken,
+        progress: &dyn Fn(AgentActivity),
+    ) -> Result<String, AgentError> {
+        progress(AgentActivity::Reading("src/lib.rs".into()));
+        self.ask(question, cancel)
+    }
+}
+
+/// Runs nothing: records commands and answers with `exit`.
+#[derive(Default)]
+struct FakeRunner {
+    ran: Mutex<Vec<String>>,
+    exit: Mutex<Option<i32>>,
+    fail: Mutex<bool>,
+}
+
+impl CommandRunner for FakeRunner {
+    fn run(
+        &self,
+        command: &str,
+        _directory: &Path,
+        _cancel: &CancellationToken,
+        output: &dyn Fn(&str),
+    ) -> Result<CommandExit, CommandRunError> {
+        if *self.fail.lock().unwrap() {
+            return Err(CommandRunError::Io(std::io::Error::other("no shell")));
+        }
+        self.ran.lock().unwrap().push(command.to_owned());
+        output("working\n");
+        Ok(CommandExit {
+            exit_code: *self.exit.lock().unwrap(),
+            output: "working\ndone\n".into(),
+            stopped: false,
+        })
+    }
+}
+
+#[derive(Default)]
+struct FakeStore(Mutex<HashMap<PathBuf, SavedChat>>);
+
+impl ChatStore for FakeStore {
+    fn load(&self, repository: &Path) -> Result<Option<SavedChat>, ChatStoreError> {
+        Ok(self.0.lock().unwrap().get(repository).cloned())
+    }
+    fn save(&self, repository: &Path, chat: &SavedChat) -> Result<(), ChatStoreError> {
+        self.0
+            .lock()
+            .unwrap()
+            .insert(repository.to_owned(), chat.clone());
+        Ok(())
+    }
+    fn clear(&self, repository: &Path) -> Result<(), ChatStoreError> {
+        self.0.lock().unwrap().remove(repository);
+        Ok(())
+    }
+}
+
+#[derive(Default)]
+struct FakeClipboard(Mutex<Vec<String>>);
+
+impl Clipboard for FakeClipboard {
+    fn read_text(&self) -> Result<Option<String>, ClipboardError> {
+        Ok(None)
+    }
+    fn write_text(&self, text: &str) -> Result<(), ClipboardError> {
+        self.0.lock().unwrap().push(text.to_owned());
+        Ok(())
+    }
+}
+
+/// A terminal session recording what is typed; its screen is shared.
+struct FakeSession {
+    writes: Arc<Mutex<Vec<u8>>>,
+    screen: Arc<Mutex<TerminalScreen>>,
+}
+
+impl TerminalSession for FakeSession {
+    fn write(&mut self, bytes: &[u8]) -> Result<(), TerminalError> {
+        self.writes.lock().unwrap().extend_from_slice(bytes);
+        Ok(())
+    }
+    fn resize(&mut self, _size: TerminalSize) -> Result<(), TerminalError> {
+        Ok(())
+    }
+    fn scroll(&mut self, _rows: i32) {}
+    fn scroll_to_bottom(&mut self) {}
+    fn clear(&mut self) {}
+    fn screen(&self) -> TerminalScreen {
+        self.screen.lock().unwrap().clone()
+    }
+    fn terminate(&mut self) {}
+}
+
+#[derive(Default)]
+struct FakeLauncher {
+    writes: Arc<Mutex<Vec<u8>>>,
+    screen: Arc<Mutex<TerminalScreen>>,
+}
+
+impl TerminalLauncher for FakeLauncher {
+    fn shell_name(&self) -> String {
+        "zsh".into()
+    }
+    fn launch(
+        &self,
+        _launch: &TerminalLaunch,
+        _on_change: TerminalChangeListener,
+    ) -> Result<Box<dyn TerminalSession>, TerminalError> {
+        Ok(Box::new(FakeSession {
+            writes: Arc::clone(&self.writes),
+            screen: Arc::clone(&self.screen),
+        }))
+    }
+}
+
+/// Polls each future once; one still pending (the terminal's change
+/// listener, which never ends) is dropped.
+fn lenient_spawner() -> LocalSpawner {
+    Rc::new(|mut future| {
+        let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+        let _ = future.as_mut().poll(&mut context);
+    })
+}
+
+struct Fixture {
+    harness: Harness,
+    agent: Arc<FakeAgent>,
+    runner: Arc<FakeRunner>,
+    store: Arc<FakeStore>,
+    clipboard: Arc<FakeClipboard>,
+    launcher: Arc<FakeLauncher>,
+    terminal: Rc<TerminalController>,
+    controller: Rc<SideAgentController>,
+    panel_shown: Rc<std::cell::Cell<u32>>,
+    terminal_shown: Rc<std::cell::Cell<u32>>,
+    settings_opened: Rc<std::cell::Cell<u32>>,
+    /// The terminal's working directory (it must exist).
+    shell_directory: tempfile::TempDir,
+}
+
+fn fixture() -> Fixture {
+    let harness = harness();
+    let agent = Arc::new(FakeAgent::default());
+    let runner = Arc::new(FakeRunner::default());
+    *runner.exit.lock().unwrap() = Some(0);
+    let store = Arc::new(FakeStore::default());
+    let clipboard = Arc::new(FakeClipboard::default());
+    let launcher = Arc::new(FakeLauncher::default());
+    let spawn = crate::repository_controller::tests::immediate_spawner();
+    let terminal = TerminalController::new(
+        harness.window.as_weak(),
+        TerminalServices {
+            open_terminal: OpenTerminal::new(Arc::clone(&launcher) as _),
+            clipboard: Arc::clone(&clipboard) as _,
+            git_activity: Arc::default(),
+            ask_assist: cherry_git_application::AskTerminalAssist::new(Arc::clone(&agent) as _),
+        },
+        Rc::new(RepositoryWorker::inline()),
+        Rc::new(RepositoryWorker::inline()),
+        lenient_spawner(),
+    );
+    let panel_shown = Rc::new(std::cell::Cell::new(0));
+    let terminal_shown = Rc::new(std::cell::Cell::new(0));
+    let settings_opened = Rc::new(std::cell::Cell::new(0));
+    let counter = |cell: &Rc<std::cell::Cell<u32>>| -> Box<dyn Fn()> {
+        let cell = Rc::clone(cell);
+        Box::new(move || cell.set(cell.get() + 1))
+    };
+    let shown_terminal = Rc::clone(&terminal);
+    let terminal_count = Rc::clone(&terminal_shown);
+    let controller = SideAgentController::new(SideAgentParts {
+        window: harness.window.as_weak(),
+        services: SideAgentServices {
+            ask: AskSideAgent::new(Arc::clone(&agent) as _, Arc::clone(&harness.git) as _),
+            run_command: RunAgentCommand::new(Arc::clone(&runner) as _),
+            history: ChatHistory::new(Arc::clone(&store) as _),
+            clipboard: Arc::clone(&clipboard) as _,
+            shell: ShellKind::Zsh,
+        },
+        repository: Rc::clone(&harness.repository),
+        terminal: Rc::clone(&terminal),
+        agent_worker: Rc::new(RepositoryWorker::inline()),
+        command_worker: Rc::new(RepositoryWorker::inline()),
+        io_worker: Rc::new(RepositoryWorker::inline()),
+        spawn,
+        show_panel: counter(&panel_shown),
+        show_terminal: Box::new(move || {
+            terminal_count.set(terminal_count.get() + 1);
+            shown_terminal.set_panel_open(true, true);
+        }),
+        open_settings: counter(&settings_opened),
+    });
+    Fixture {
+        harness,
+        agent,
+        runner,
+        store,
+        clipboard,
+        launcher,
+        terminal,
+        controller,
+        panel_shown,
+        terminal_shown,
+        settings_opened,
+        shell_directory: tempfile::tempdir().unwrap(),
+    }
+}
+
+impl Fixture {
+    fn bridge(&self) -> AgentBridge<'_> {
+        self.harness.window.global::<AgentBridge>()
+    }
+
+    fn root(&self) -> PathBuf {
+        self.harness.repository.repository_root().expect("open")
+    }
+
+    /// Claude chosen and installed, with the fixture repository open.
+    fn ready(&self) {
+        self.controller
+            .set_agent(Some(AiAgent::Claude), TerminalAssistSettings::default());
+        self.controller
+            .set_installed_agents(&[AiAgent::Claude, AiAgent::Amp].into());
+        self.controller.set_repository(Some(&self.root()));
+        self.terminal
+            .set_repository(Some(self.shell_directory.path()));
+    }
+
+    fn entries(&self) -> Vec<crate::ui::ChatEntryData> {
+        self.bridge().get_entries().iter().collect()
+    }
+
+    fn saved(&self) -> SavedChat {
+        self.store
+            .0
+            .lock()
+            .unwrap()
+            .get(&self.root())
+            .cloned()
+            .unwrap_or_default()
+    }
+}
+
+#[test]
+fn availability_follows_agent_installation_and_repository() {
+    let fixture = fixture();
+    assert_eq!(
+        fixture.bridge().get_availability(),
+        SlintAvailability::NoAgent
+    );
+    fixture
+        .controller
+        .set_agent(Some(AiAgent::Claude), TerminalAssistSettings::default());
+    fixture.controller.set_installed_agents(&BTreeSet::new());
+    assert_eq!(
+        fixture.bridge().get_availability(),
+        SlintAvailability::NotInstalled
+    );
+    assert_eq!(fixture.bridge().get_agent_name(), "Claude");
+    fixture
+        .controller
+        .set_installed_agents(&[AiAgent::Claude].into());
+    assert_eq!(
+        fixture.bridge().get_availability(),
+        SlintAvailability::NoRepository
+    );
+    fixture.controller.send("ignored");
+    assert!(fixture.agent.prompts().is_empty());
+    fixture.ready();
+    assert_eq!(
+        fixture.bridge().get_availability(),
+        SlintAvailability::Ready
+    );
+    assert!(!fixture.bridge().get_limited_context());
+    fixture
+        .controller
+        .set_agent(Some(AiAgent::Amp), TerminalAssistSettings::default());
+    assert!(fixture.bridge().get_limited_context());
+    fixture.controller.open_settings();
+    assert_eq!(fixture.settings_opened.get(), 1);
+}
+
+#[test]
+fn a_message_is_answered_saved_and_suggests_follow_ups() {
+    let fixture = fixture();
+    fixture.ready();
+    assert!(
+        fixture.bridge().get_suggestions().row_count() > 0,
+        "local prompts"
+    );
+    fixture
+        .agent
+        .reply("TEXT: It is **fine**.\nSUGGEST: Push it");
+    fixture.bridge().set_draft("Is it ok?".into());
+    fixture.controller.send("Is it ok?");
+    assert_eq!(fixture.bridge().get_draft(), "");
+    let entries = fixture.entries();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].kind, SlintEntryKind::User);
+    assert_eq!(entries[1].kind, SlintEntryKind::Agent);
+    assert_eq!(entries[1].text, "It is **fine**.");
+    let suggestions: Vec<_> = fixture.bridge().get_suggestions().iter().collect();
+    assert_eq!(suggestions[0].kind, SlintSuggestionKind::Agent);
+    assert_eq!(suggestions[0].text, "Push it");
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    assert_eq!(fixture.saved().transcript.turns().len(), 2);
+    let prompt = &fixture.agent.prompts()[0];
+    assert!(prompt.contains("User's message: Is it ok?"));
+    assert!(prompt.contains("Shell: zsh"));
+    assert!(prompt.contains("Repository state:"));
+}
+
+#[test]
+fn background_steps_show_output_and_the_agent_continues() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture
+        .agent
+        .reply("TEXT: Fetch first.\nCOMMAND: git fetch\nEXPLAIN: Get news");
+    fixture.agent.reply("TEXT: Fetched.");
+    fixture.controller.send("Update");
+    fixture.controller.run_step((1, 0), RunMode::Background);
+    assert_eq!(*fixture.runner.ran.lock().unwrap(), ["git fetch"]);
+    let prompts = fixture.agent.prompts();
+    assert_eq!(prompts.len(), 2);
+    assert!(
+        prompts[1].contains("$ git fetch (exit code 0)"),
+        "{}",
+        prompts[1]
+    );
+    assert!(prompts[1].contains("The commands above were just run"));
+    let entries = fixture.entries();
+    assert_eq!(entries.len(), 3);
+    let step = entries[1].steps.row_data(0).unwrap();
+    assert_eq!(step.state, crate::ui::ChatStepState::Succeeded);
+    assert_eq!(step.output, "working\ndone");
+    assert_eq!(fixture.bridge().get_live_entry(), -1);
+    assert!(matches!(
+        fixture.saved().transcript.turns()[2],
+        ChatTurn::Results(_)
+    ));
+}
+
+#[test]
+fn failed_runs_stay_open_and_start_errors_are_reported() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("COMMAND: git push");
+    fixture.controller.send("Push");
+    *fixture.runner.fail.lock().unwrap() = true;
+    fixture.controller.run_step((1, 0), RunMode::Background);
+    let step = fixture.entries()[1].steps.row_data(0).unwrap();
+    assert_eq!(step.state, crate::ui::ChatStepState::Unknown);
+    assert_eq!(step.output, "no shell");
+    assert!(step.expanded);
+    fixture.controller.toggle_output((1, 0));
+    assert!(!fixture.entries()[1].steps.row_data(0).unwrap().expanded);
+}
+
+#[test]
+fn destructive_steps_wait_for_confirmation() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture
+        .agent
+        .reply("COMMAND: git reset --hard\nCOMMAND: git status");
+    fixture.controller.send("Reset");
+    fixture.controller.run_step((1, 0), RunMode::Background);
+    assert!(fixture.runner.ran.lock().unwrap().is_empty());
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Running);
+    fixture.controller.cancel_confirm((1, 0));
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    fixture.controller.run_all(1);
+    fixture.controller.run_anyway((1, 0));
+    assert_eq!(
+        *fixture.runner.ran.lock().unwrap(),
+        ["git reset --hard", "git status"]
+    );
+}
+
+#[test]
+fn terminal_modes_go_to_the_terminal_and_copy_to_the_clipboard() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("COMMAND: git log\nCOMMAND: git commit");
+    fixture.controller.send("Log");
+    fixture.controller.run_step((1, 0), RunMode::Copy);
+    assert_eq!(*fixture.clipboard.0.lock().unwrap(), ["git log"]);
+    fixture.controller.copy_text("code".into());
+    assert_eq!(fixture.clipboard.0.lock().unwrap().len(), 2);
+    fixture.controller.run_step((1, 0), RunMode::Insert);
+    assert_eq!(fixture.terminal_shown.get(), 1);
+    assert_eq!(*fixture.launcher.writes.lock().unwrap(), b"git log");
+    // At a prompt with integration, the run waits for the next prompt.
+    *fixture.launcher.screen.lock().unwrap() = TerminalScreen {
+        prompt: PromptState {
+            prompts_shown: 1,
+            ..PromptState::default()
+        },
+        ..TerminalScreen::default()
+    };
+    fixture.terminal.refresh();
+    fixture.agent.reply("TEXT: Committed.");
+    fixture.controller.run_step((1, 1), RunMode::Background);
+    let step = fixture.entries()[1].steps.row_data(1).unwrap();
+    assert_eq!(step.state, crate::ui::ChatStepState::InTerminal);
+    *fixture.launcher.screen.lock().unwrap() = TerminalScreen {
+        prompt: PromptState {
+            prompts_shown: 2,
+            last_exit_code: Some(0),
+            ..PromptState::default()
+        },
+        ..TerminalScreen::default()
+    };
+    fixture.terminal.refresh();
+    let step = fixture.entries()[1].steps.row_data(1).unwrap();
+    assert_eq!(step.state, crate::ui::ChatStepState::Succeeded);
+    assert_eq!(fixture.agent.prompts().len(), 2, "continued");
+}
+
+#[test]
+fn access_requests_errors_and_new_chats() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("NEEDS_ACCESS: read the code");
+    fixture.controller.send("Why?");
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::AccessNeeded);
+    assert_eq!(fixture.bridge().get_status_detail(), "read the code");
+    fixture.controller.deny_access();
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    fixture.controller.send("Why again?");
+    fixture.agent.replies.lock().unwrap().clear();
+    fixture.agent.reply("TEXT: Because.");
+    fixture.controller.allow_access(true);
+    assert_eq!(
+        fixture.agent.asked.lock().unwrap().last().unwrap().1,
+        ToolAccess::ReadOnlyGit
+    );
+    fixture.agent.replies.lock().unwrap().clear();
+    fixture.controller.send("Fail now");
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Error);
+    fixture.controller.dismiss_error();
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    fixture.controller.send("Fail again");
+    fixture.agent.reply("TEXT: Recovered.");
+    fixture.controller.retry();
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    fixture.controller.stop();
+    fixture.controller.new_chat();
+    assert!(fixture.entries().is_empty());
+    assert!(fixture.saved().transcript.is_empty());
+}
+
+#[test]
+fn context_mentions_links_and_entry_points() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.controller.draft_edited("explain @origin/ma");
+    let mentions: Vec<_> = fixture.bridge().get_mentions().iter().collect();
+    assert_eq!(mentions.len(), 1);
+    assert_eq!(mentions[0].kind, SlintChipKind::Branch);
+    fixture.controller.mention_picked(0, "explain @origin/ma");
+    assert_eq!(fixture.bridge().get_draft(), "explain ");
+    assert_eq!(fixture.bridge().get_mentions().row_count(), 0);
+    assert_eq!(fixture.bridge().get_chips().row_count(), 1);
+    fixture.controller.mention_picked(5, "x");
+    fixture.controller.draft_edited("no mention");
+    assert_eq!(fixture.bridge().get_mentions().row_count(), 0);
+    fixture.controller.remove_chip(0);
+    assert_eq!(fixture.bridge().get_chips().row_count(), 0);
+
+    fixture.harness.repository.mark_row(2, false);
+    fixture.harness.repository.mark_row(4, true);
+    assert_eq!(fixture.harness.repository.marked_count(), 3);
+    let items = fixture.harness.repository.context_items(None);
+    fixture.controller.add_context(items);
+    assert_eq!(fixture.bridge().get_chips().row_count(), 3);
+    assert_eq!(fixture.panel_shown.get(), 1);
+    fixture.harness.repository.clear_marks();
+    fixture.controller.add_context(Vec::new());
+
+    fixture.agent.reply("TEXT: See 5d02e7a on main.");
+    fixture.controller.ask_about(
+        fixture.harness.repository.selected_context(),
+        "Explain this commit",
+    );
+    assert_eq!(fixture.entries().len(), 2);
+    fixture
+        .controller
+        .link_clicked("branch:fix/rebase-conflict");
+    fixture.controller.link_clicked("commit:5d02e7a");
+    assert_eq!(
+        fixture.harness.repository.selected_commit().as_deref(),
+        Some("5d02e7a")
+    );
+    fixture.controller.link_clicked("commit:0000000");
+    fixture.controller.link_clicked("https://example.com");
+    fixture.controller.focus();
+    assert_eq!(fixture.panel_shown.get(), 3);
+    fixture.controller.repository_changed();
+}
+
+#[test]
+fn conversations_are_kept_per_repository() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("TEXT: Hello.");
+    fixture.controller.send("Hi");
+    let root = fixture.root();
+    fixture.controller.set_repository(None);
+    assert!(fixture.entries().is_empty());
+    assert_eq!(
+        fixture.bridge().get_availability(),
+        SlintAvailability::NoRepository
+    );
+    fixture.controller.set_repository(Some(&root));
+    fixture.controller.set_repository(Some(&root));
+    assert_eq!(fixture.entries().len(), 2);
+    fixture.controller.finish();
+}
+
+#[test]
+fn auto_run_lets_the_agent_work_until_it_is_done() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.controller.set_auto_run(true);
+    fixture.controller.set_auto_run(true);
+    assert!(fixture.bridge().get_auto_run());
+    fixture
+        .agent
+        .reply("TEXT: Checking.\nCOMMAND: git branch --merged");
+    fixture
+        .agent
+        .reply("TEXT: Pruning.\nCOMMAND: git fetch --prune");
+    fixture.agent.reply("TEXT: Done: pruned.");
+    fixture.controller.send("Delete merged branches");
+    assert_eq!(
+        *fixture.runner.ran.lock().unwrap(),
+        ["git branch --merged", "git fetch --prune"]
+    );
+    let prompts = fixture.agent.prompts();
+    assert_eq!(prompts.len(), 3);
+    assert!(prompts[0].contains("Commands you propose are run automatically"));
+    assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    assert_eq!(fixture.entries().last().unwrap().text, "Done: pruned.");
+    fixture.controller.resume_auto();
+    fixture.controller.set_auto_run(false);
+    assert!(!fixture.bridge().get_auto_run());
+}

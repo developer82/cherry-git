@@ -119,6 +119,11 @@ impl GitRepository for FakeGit {
         })
     }
 
+    fn commit_message(&self, _root: &Path, id: &str) -> Result<String, GitError> {
+        self.check()?;
+        Ok(format!("message of {id}\n\nbody"))
+    }
+
     fn file_diff(
         &self,
         _root: &Path,

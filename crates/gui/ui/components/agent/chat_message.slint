@@ -1,0 +1,413 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { PillButton, PillVariant } from "../pill_button.slint";
+import { IconButton } from "../icon_button.slint";
+import {
+    ChatBlockData, ChatBlockKind, ChatEntryData, ChatEntryKind, ChatStepData, ChatStepState,
+    RunMode, StepRisk,
+} from "../../models.slint";
+import { AgentBridge } from "agent_bridge.slint";
+
+// Why a step may destroy data (same texts as the terminal assist box).
+export component RiskText inherits Text {
+    in property <StepRisk> risk;
+
+    text: root.risk == StepRisk.deletes-files ? @tr("Destructive: deletes files")
+        : root.risk == StepRisk.discards-changes ? @tr("Destructive: discards uncommitted changes")
+        : root.risk == StepRisk.force-push ? @tr("Destructive: rewrites history on the remote")
+        : root.risk == StepRisk.deletes-references ? @tr("Destructive: deletes branches, tags, or stashes")
+        : root.risk == StepRisk.system ? @tr("Destructive: changes disks or the system")
+        : "";
+    horizontal-alignment: Locale.text-start;
+    font-size: Theme.font-size-status;
+    color: Theme.red;
+    wrap: word-wrap;
+}
+
+// A code block of an answer: monospace, scrolls sideways, with a copy
+// button. Code is never mirrored.
+component CodeBlock inherits Rectangle {
+    in property <string> code;
+
+    border-radius: Theme.radius-medium;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.inset;
+    accessible-role: text;
+    accessible-label: @tr("Code: {}", root.code);
+
+    // Code reads left to right in every language.
+    HorizontalLayout {
+        padding: 8px;
+        spacing: 4px;
+
+        scroll := ScrollView {
+            horizontal-stretch: 1;
+            min-height: code-text.preferred-height;
+            max-height: code-text.preferred-height;
+            content-width: code-text.preferred-width;
+
+            code-text := Text {
+                text: root.code;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-small;
+                color: Theme.fg;
+                accessible-role: none;
+            }
+        }
+        IconButton {
+            icon: @image-url("../../resources/icons/list_alt.svg");
+            label: @tr("Copy code");
+            icon-size: 14px;
+            icon-color: Theme.fg3;
+            clicked => { AgentBridge.copy-text(root.code); }
+        }
+    }
+}
+
+// The blocks of an answer.
+component AnswerBlocks inherits VerticalLayout {
+    in property <[ChatBlockData]> blocks;
+
+    spacing: 6px;
+
+    for block in root.blocks: VerticalLayout {
+        if block.kind == ChatBlockKind.code: CodeBlock {
+            code: block.plain;
+        }
+        if block.kind != ChatBlockKind.code: DirectionalRow {
+            spacing: 6px;
+            accessible-role: text;
+            accessible-label: block.kind == ChatBlockKind.list-item ? block.marker + " " + block.plain : block.plain;
+
+            if block.kind == ChatBlockKind.list-item: Text {
+                min-width: 14px;
+                max-width: 14px;
+                horizontal-alignment: Locale.text-end;
+                text: block.marker;
+                font-size: Theme.font-size-control;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+            StyledText {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                horizontal-alignment: Locale.text-start;
+                text: block.text;
+                default-color: Theme.fg;
+                default-font-size: Theme.font-size-control;
+                link-color: Theme.acc-text;
+                selectable: true;
+                accessible-role: none;
+                link-clicked(link) => { AgentBridge.link-clicked(link); }
+            }
+        }
+    }
+}
+
+// A proposed command: the command, what it does, its status, the run
+// actions, and its output (folds open while running and on failure).
+component StepCard inherits Rectangle {
+    in property <ChatStepData> step;
+    in property <int> entry;
+    in property <int> index;
+    // Steps can be run now.
+    in property <bool> actionable;
+
+    private property <bool> destructive: root.step.risk != StepRisk.none;
+    private property <bool> live: AgentBridge.live-entry == root.entry && AgentBridge.live-step == root.index;
+    private property <string> output: root.live ? AgentBridge.live-output : root.step.output;
+    private property <bool> finished: root.step.state == ChatStepState.succeeded
+        || root.step.state == ChatStepState.failed || root.step.state == ChatStepState.stopped
+        || root.step.state == ChatStepState.unknown;
+    private property <bool> busy: root.step.state == ChatStepState.running
+        || root.step.state == ChatStepState.in-terminal;
+    private property <bool> show-output: root.step.expanded && root.output != "";
+    private property <color> status-color: root.step.state == ChatStepState.succeeded ? Theme.green
+        : root.step.state == ChatStepState.failed ? Theme.red
+        : root.busy ? Theme.acc-text
+        : Theme.fg3;
+    private property <string> status-text:
+        root.step.state == ChatStepState.running ? @tr("Running…")
+        : root.step.state == ChatStepState.in-terminal ? @tr("Running in terminal…")
+        : root.step.state == ChatStepState.queued ? @tr("Waiting")
+        : root.step.state == ChatStepState.succeeded ? @tr("Done")
+        : root.step.state == ChatStepState.failed ? @tr("Failed (exit code {0})", root.step.exit-code)
+        : root.step.state == ChatStepState.stopped ? @tr("Stopped")
+        : root.step.state == ChatStepState.unknown ? @tr("Ran in terminal")
+        : "";
+
+    // Keeps the newest output in view while it grows.
+    changed output => {
+        if root.live {
+            output-scroll.content-y = min(0px, output-scroll.visible-height - output-text.preferred-height);
+        }
+    }
+
+    border-radius: Theme.radius-card;
+    border-width: 1px;
+    border-color: root.destructive && !root.finished ? Theme.assist-danger-line
+        : root.step.state == ChatStepState.failed ? Theme.assist-danger-line
+        : root.busy ? Theme.acc-line : Theme.line;
+    background: root.destructive && !root.finished ? Theme.assist-danger-bg : Theme.inset;
+    animate border-color, background { duration: Theme.agent-status-duration; easing: ease-in-out; }
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: @tr("Command: {}", root.step.command);
+    accessible-description: (root.status-text != "" ? root.status-text + ". " : "") + root.step.explanation;
+
+    VerticalLayout {
+        padding: 8px;
+        spacing: 6px;
+
+        // The command reads left to right in every language.
+        HorizontalLayout {
+            spacing: 6px;
+
+            Image {
+                y: 1px;
+                width: 14px;
+                height: 14px;
+                source: root.step.state == ChatStepState.succeeded ? @image-url("../../resources/icons/check_circle.svg")
+                    : root.step.state == ChatStepState.failed ? @image-url("../../resources/icons/error.svg")
+                    : root.busy ? @image-url("../../resources/icons/sync.svg")
+                    : root.destructive ? @image-url("../../resources/icons/warning.svg")
+                    : @image-url("../../resources/icons/terminal.svg");
+                colorize: root.destructive && !root.finished ? Theme.red : root.status-color;
+                // One turn per `Theme.spinner-period` while running.
+                transform-rotation: root.busy
+                    ? Math.mod(animation-tick() / 1ms, Theme.spinner-period / 1ms) / (Theme.spinner-period / 1ms) * -360deg
+                    : 0deg;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: root.step.command;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-small;
+                color: Theme.fg;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+        }
+
+        if root.step.explanation != "": Text {
+            horizontal-alignment: Locale.text-start;
+            text: root.step.explanation;
+            font-size: Theme.font-size-status;
+            color: Theme.fg3;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+
+        if root.destructive && !root.finished: RiskText {
+            risk: root.step.risk;
+        }
+
+        // Asks before a destructive command runs.
+        if root.step.state == ChatStepState.confirm: DirectionalRow {
+            spacing: 6px;
+            alignment: end;
+
+            Text {
+                horizontal-stretch: 1;
+                horizontal-alignment: Locale.text-start;
+                text: @tr("Run it anyway?");
+                font-size: Theme.font-size-status;
+                font-weight: 600;
+                color: Theme.red;
+                vertical-alignment: center;
+            }
+            PillButton {
+                label: @tr("Cancel");
+                clicked => { AgentBridge.cancel-confirm(root.entry, root.index); }
+            }
+            PillButton {
+                label: @tr("Run anyway");
+                variant: PillVariant.solid;
+                clicked => { AgentBridge.run-anyway(root.entry, root.index); }
+            }
+        }
+
+        if root.step.state != ChatStepState.confirm: DirectionalRow {
+            spacing: 6px;
+            alignment: end;
+
+            Text {
+                horizontal-stretch: 1;
+                horizontal-alignment: Locale.text-start;
+                text: root.status-text;
+                font-size: Theme.font-size-status;
+                color: root.status-color;
+                vertical-alignment: center;
+                overflow: elide;
+                animate color { duration: Theme.agent-status-duration; }
+            }
+            if root.output != "": IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../../resources/icons/expand_more.svg");
+                label: root.step.expanded ? @tr("Hide output") : @tr("Show output");
+                icon-size: 16px;
+                icon-color: Theme.fg3;
+                transform-rotation: root.step.expanded ? 180deg : 0deg;
+                animate transform-rotation { duration: Theme.agent-output-duration; easing: ease-in-out; }
+                clicked => { AgentBridge.toggle-output(root.entry, root.index); }
+            }
+            if !root.busy && root.step.state != ChatStepState.queued: PillButton {
+                label: root.finished ? @tr("Run again") : root.step.needs-terminal ? @tr("Run in terminal") : @tr("Run");
+                icon: root.step.needs-terminal ? @image-url("../../resources/icons/terminal.svg") : @image-url("../../resources/icons/play_arrow.svg");
+                has-icon: true;
+                variant: root.finished ? PillVariant.outline : PillVariant.solid;
+                enabled: root.actionable;
+                clicked => { AgentBridge.run-step(root.entry, root.index, RunMode.background); }
+            }
+            more := IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../../resources/icons/more_horiz.svg");
+                label: @tr("More ways to run");
+                icon-size: 16px;
+                icon-color: Theme.fg3;
+                clicked => { menu.show({ x: self.x, y: self.y + self.height }); }
+            }
+        }
+
+        // Output, folded open with an animation; scrolls when long. Output
+        // is never mirrored.
+        Rectangle {
+            height: root.show-output ? min(output-text.preferred-height + 12px, Theme.agent-output-max-height) : 0px;
+            animate height { duration: Theme.agent-output-duration; easing: ease-in-out; }
+            border-radius: Theme.radius-small;
+            background: Theme.bg0;
+            clip: true;
+            visible: self.height > 0px;
+            accessible-role: text;
+            accessible-label: root.show-output ? @tr("Output: {}", root.output) : "";
+
+            output-scroll := ScrollView {
+                x: 6px;
+                y: 6px;
+                width: parent.width - 12px;
+                height: parent.height - 12px;
+                content-height: output-text.preferred-height;
+
+                output-text := Text {
+                    width: parent.width;
+                    text: root.output;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-caption;
+                    color: root.step.state == ChatStepState.failed ? Theme.del-fg : Theme.fg2;
+                    wrap: word-wrap;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+
+    menu := ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Run in terminal");
+                enabled: root.actionable && !root.busy;
+                activated => { AgentBridge.run-step(root.entry, root.index, RunMode.terminal); }
+            }
+            MenuItem {
+                title: @tr("Insert into terminal");
+                activated => { AgentBridge.run-step(root.entry, root.index, RunMode.insert); }
+            }
+            MenuItem {
+                title: @tr("Copy command");
+                activated => { AgentBridge.run-step(root.entry, root.index, RunMode.copy); }
+            }
+        }
+    }
+}
+
+// One message: the user's (a bubble at the reading end, with what was in
+// context) or the agent's (text blocks and proposed commands). Slides up
+// and fades in when it appears.
+export component ChatMessage inherits Rectangle {
+    in property <ChatEntryData> entry;
+
+    private property <float> appear: 0;
+    animate appear { duration: Theme.agent-message-appear-duration; easing: ease-out; }
+    init => {
+        self.appear = 1;
+    }
+
+    opacity: root.appear;
+    preferred-height: content.preferred-height;
+    min-height: content.preferred-height;
+
+    content := VerticalLayout {
+        y: (1 - root.appear) * Theme.agent-message-slide-distance;
+        height: root.height;
+        spacing: 8px;
+
+        if root.entry.kind == ChatEntryKind.user: DirectionalRow {
+            alignment: end;
+
+            Rectangle {
+                max-width: root.width * 0.85;
+                border-radius: 10px;
+                background: Theme.hover;
+                accessible-role: text;
+                accessible-label: @tr("You: {}", root.entry.text);
+
+                VerticalLayout {
+                    padding-top: 8px;
+                    padding-bottom: 8px;
+                    padding-left: 11px;
+                    padding-right: 11px;
+                    spacing: 4px;
+
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: root.entry.text;
+                        font-size: Theme.font-size-control;
+                        color: Theme.fg;
+                        wrap: word-wrap;
+                        accessible-role: none;
+                    }
+                    if root.entry.context.length > 0: Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: @tr("With: {}", root.entry.context[0]) + (root.entry.context.length > 1 ? " +" + (root.entry.context.length - 1) : "");
+                        font-size: Theme.font-size-caption;
+                        color: Theme.fg3;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+
+        if root.entry.kind == ChatEntryKind.agent: VerticalLayout {
+            spacing: 8px;
+            accessible-role: groupbox;
+            accessible-label: @tr("Agent: {}", root.entry.text);
+
+            AnswerBlocks {
+                blocks: root.entry.blocks;
+            }
+            for step[index] in root.entry.steps: StepCard {
+                step: step;
+                entry: root.entry.id;
+                index: index;
+                actionable: root.entry.actionable;
+            }
+            if root.entry.can-run-all: DirectionalRow {
+                alignment: end;
+
+                PillButton {
+                    label: @tr("Run all steps");
+                    icon: @image-url("../../resources/icons/play_arrow.svg");
+                    has-icon: true;
+                    variant: PillVariant.soft;
+                    enabled: root.entry.actionable;
+                    clicked => { AgentBridge.run-all(root.entry.id); }
+                }
+            }
+        }
+    }
+}

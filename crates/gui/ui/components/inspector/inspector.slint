@@ -1,5 +1,5 @@
 import { Theme } from "../../themes/theme.slint";
-import { CommitDetailData, AgentData } from "../../models.slint";
+import { CommitDetailData } from "../../models.slint";
 import { LayoutMode } from "../title_bar.slint";
 import { CommitDetails } from "commit_details.slint";
 import { AgentPanel } from "agent_panel.slint";
@@ -84,7 +84,6 @@ export component Inspector inherits Rectangle {
     in property <LayoutMode> layout-mode;
     in property <bool> agent-open;
     in property <CommitDetailData> detail;
-    in property <AgentData> agent;
 
     // User asked to show or hide the agent.
     callback toggle-agent();
@@ -172,14 +171,12 @@ export component Inspector inherits Rectangle {
 
         if root.show-agent && root.tabs: AgentPanel {
             vertical-stretch: 1;
-            agent: root.agent;
             close => { root.toggle-agent(); }
         }
 
         // Stacked: the agent takes about half of the inspector.
         if root.stacked: AgentPanel {
             height: root.agent-height;
-            agent: root.agent;
             close => { root.toggle-agent(); }
         }
     }

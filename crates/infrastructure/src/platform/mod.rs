@@ -171,6 +171,32 @@ pub fn terminal_shell() -> TerminalShell {
     os::terminal_shell()
 }
 
+/// A command that runs `command_line` through the user's shell (the one
+/// [`terminal_shell`] starts), without a terminal: on macOS and Linux as
+/// `<shell> -l -c <line>` (so the profile's `PATH` applies), on Windows
+/// with PowerShell's `-Command` or `cmd /C`. The caller sets the working
+/// directory, environment, and pipes.
+#[must_use]
+pub fn background_shell_command(command_line: &str) -> std::process::Command {
+    let shell = terminal_shell();
+    let mut command = std::process::Command::new(&shell.program);
+    programs::add_command_line(&mut command, &shell.name, command_line);
+    configure_background_command(&mut command);
+    command
+}
+
+/// Stops `child` and the programs it started (the shell's children), then
+/// waits for it.
+pub fn kill_process_tree(child: &mut std::process::Child) {
+    programs::kill_process_tree(child);
+}
+
+/// Prepares `command` so [`kill_process_tree`] can stop everything it
+/// starts (its own process group on Unix).
+pub fn isolate_process_tree(command: &mut std::process::Command) {
+    programs::isolate_process_tree(command);
+}
+
 /// The user's default (login) shell as `portable-pty` starts it.
 fn default_terminal_shell() -> TerminalShell {
     let command = portable_pty::CommandBuilder::new_default_prog();

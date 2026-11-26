@@ -3,6 +3,7 @@ import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { AgentBridge } from "../components/agent/agent_bridge.slint";
 import { DialogText, DialogWarning, FieldLabel } from "../components/modal_frame.slint";
 import {
     ConflictResolverData, ConflictFileRowData, ConflictHunkData, ConflictKindData, HunkChoiceData,
@@ -292,6 +293,18 @@ export component ConflictResolver inherits Rectangle {
                     font-size: Theme.font-size-control;
                     color: Theme.fg2;
                     overflow: elide;
+                }
+
+                PillButton {
+                    label: @tr("Ask agent");
+                    icon: @image-url("../resources/icons/auto_awesome.svg");
+                    has-icon: true;
+                    variant: PillVariant.soft;
+                    // Back to the history, with the agent chat about the conflicts.
+                    clicked => {
+                        root.close();
+                        AgentBridge.ask-about-conflicts(@tr("Help me resolve the conflicts"));
+                    }
                 }
 
                 PillButton {

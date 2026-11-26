@@ -14,6 +14,8 @@
 
 mod assist;
 
+pub(crate) use assist::operating_system_name;
+
 use std::cell::RefCell;
 use std::future::Future;
 use std::path::{Path, PathBuf};
@@ -108,6 +110,22 @@ struct State {
     assist_hint: AssistHintView,
     /// The prompt line the assist box sits under.
     assist_anchor: AssistAnchor,
+    /// A command from the agent chat waiting for the shell to start.
+    agent_input: Option<AgentInput>,
+    /// A command from the agent chat running in the shell: `prompts_shown`
+    /// when it was sent, and who to tell its exit code.
+    agent_run: Option<(u64, AgentRunFinished)>,
+}
+
+/// Told the exit code of a command the agent chat ran in the terminal
+/// (`None`: unknown).
+pub(crate) type AgentRunFinished = Box<dyn FnOnce(Option<i32>)>;
+
+/// A command from the agent chat for the terminal.
+struct AgentInput {
+    command: String,
+    /// Run it (else only type it).
+    finished: Option<AgentRunFinished>,
 }
 
 /// UI-thread handle for the bottom panel; see the module documentation.
@@ -210,6 +228,7 @@ impl TerminalController {
             session.terminate();
         }
         self.reset_assist();
+        self.abandon_agent_run();
         self.show_screen(TerminalScreenViewModel::default());
         self.show_status();
         self.show_header();
@@ -274,6 +293,7 @@ impl TerminalController {
                 state.status = TerminalStatusView::Running;
                 drop(state);
                 self.refresh();
+                self.send_agent_input();
             }
             Some(Err(_)) | None if stale => {}
             Some(Err(error)) => {
@@ -300,7 +320,17 @@ impl TerminalController {
             session.terminate();
         }
         self.reset_assist();
+        self.abandon_agent_run();
         self.start_session();
+    }
+
+    /// The shell ended: an agent command waiting for its prompt is
+    /// reported with an unknown exit code.
+    fn abandon_agent_run(&self) {
+        let finished = self.state.borrow_mut().agent_run.take();
+        if let Some((_, finished)) = finished {
+            finished(None);
+        }
     }
 
     /// Shows the session's current screen.
@@ -320,6 +350,7 @@ impl TerminalController {
         self.show_screen(view);
         self.show_status();
         self.assist_screen_changed(&screen);
+        self.agent_screen_changed(&screen);
     }
 
     /// Shows the Git output if it changed.
@@ -490,6 +521,90 @@ impl TerminalController {
     }
 
     /// Ends the session (at shutdown).
+    /// Runs `command` from the agent chat in the shell (once it runs) and
+    /// tells `finished` its exit code when the shell's next prompt appears
+    /// (at once, as unknown, when the shell reports no prompts). The panel
+    /// must be shown by the caller.
+    pub(crate) fn run_for_agent(&self, command: &str, finished: AgentRunFinished) {
+        self.queue_agent_input(AgentInput {
+            command: command.to_owned(),
+            finished: Some(finished),
+        });
+    }
+
+    /// Types `command` from the agent chat at the shell prompt without
+    /// running it.
+    pub(crate) fn insert_for_agent(&self, command: &str) {
+        self.queue_agent_input(AgentInput {
+            command: command.to_owned(),
+            finished: None,
+        });
+    }
+
+    fn queue_agent_input(&self, input: AgentInput) {
+        let replaced = self.state.borrow_mut().agent_input.replace(input);
+        if let Some(AgentInput {
+            finished: Some(finished),
+            ..
+        }) = replaced
+        {
+            finished(None);
+        }
+        if let Some(window) = self.window.upgrade() {
+            apply_terminal_autofocus(&window);
+        }
+        self.select_tab(TerminalTabView::Shell);
+        self.send_agent_input();
+    }
+
+    /// Sends the queued agent command once the session runs.
+    fn send_agent_input(&self) {
+        let input = {
+            let mut state = self.state.borrow_mut();
+            if state.session.is_none() || state.status != TerminalStatusView::Running {
+                return;
+            }
+            state.agent_input.take()
+        };
+        let Some(input) = input else {
+            return;
+        };
+        let bracketed = self.state.borrow().modes.bracketed_paste;
+        let mut bytes = encode_paste(&input.command, bracketed);
+        let Some(finished) = input.finished else {
+            self.send(&bytes);
+            return;
+        };
+        bytes.push(b'\r');
+        self.send(&bytes);
+        let mut state = self.state.borrow_mut();
+        let shown = state.prompt.prompts_shown;
+        state.awaiting_prompt = Some(shown);
+        if self.shell_kind.supports_integration() && state.prompt.prompts_shown > 0 {
+            if let Some((_, previous)) = state.agent_run.replace((shown, finished)) {
+                drop(state);
+                previous(None);
+            }
+        } else {
+            drop(state);
+            finished(None);
+        }
+    }
+
+    /// Tells the agent chat its command finished once a newer prompt shows.
+    fn agent_screen_changed(&self, screen: &TerminalScreen) {
+        let finished = {
+            let mut state = self.state.borrow_mut();
+            match &state.agent_run {
+                Some((shown, _)) if screen.prompt.prompts_shown > *shown => state.agent_run.take(),
+                _ => None,
+            }
+        };
+        if let Some((_, finished)) = finished {
+            finished(screen.prompt.last_exit_code);
+        }
+    }
+
     pub(crate) fn finish(&self) {
         if let Some(cancel) = self.state.borrow_mut().assist_cancel.take() {
             cancel.cancel();
@@ -1658,5 +1773,66 @@ mod tests {
             crate::ui::AssistCardKind::Hidden
         );
         assert!(!fixture.bridge().get_assist_hint_visible());
+    }
+
+    #[test]
+    fn agent_commands_wait_for_the_shell_and_report_the_exit_code() {
+        let fixture = fixture();
+        let exit: Rc<RefCell<Option<Option<i32>>>> = Rc::default();
+        let reported = Rc::clone(&exit);
+        // Queued until a session runs.
+        fixture.controller.run_for_agent(
+            "git status",
+            Box::new(move |code| *reported.borrow_mut() = Some(code)),
+        );
+        let session = fixture.running();
+        fixture.show(&session, prompt_screen("", 1));
+        // The prompt shown before sending does not count: sent again.
+        let reported = Rc::clone(&exit);
+        fixture.controller.run_for_agent(
+            "git log",
+            Box::new(move |code| *reported.borrow_mut() = Some(code)),
+        );
+        assert_eq!(
+            *exit.borrow(),
+            Some(None),
+            "the replaced command is abandoned"
+        );
+        exit.borrow_mut().take();
+        let sent = String::from_utf8(written(&session)).unwrap();
+        assert!(sent.ends_with("git log\r"), "{sent:?}");
+        fixture.show(&session, prompt_screen("", 1));
+        assert_eq!(*exit.borrow(), None, "still running");
+        let mut done = prompt_screen("", 2);
+        done.prompt.last_exit_code = Some(3);
+        fixture.show(&session, done);
+        assert_eq!(*exit.borrow(), Some(Some(3)));
+    }
+
+    #[test]
+    fn agent_inserts_type_without_running_and_runs_end_with_the_shell() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.controller.insert_for_agent("git add -p");
+        assert_eq!(written(&session), b"git add -p");
+        // Without prompt marks the exit code is unknown at once.
+        let exit: Rc<RefCell<Option<Option<i32>>>> = Rc::default();
+        let reported = Rc::clone(&exit);
+        fixture.controller.run_for_agent(
+            "ls",
+            Box::new(move |code| *reported.borrow_mut() = Some(code)),
+        );
+        assert_eq!(*exit.borrow(), Some(None));
+        // A command waiting for its prompt is abandoned when the
+        // repository changes.
+        fixture.show(&session, prompt_screen("", 1));
+        exit.borrow_mut().take();
+        let reported = Rc::clone(&exit);
+        fixture.controller.run_for_agent(
+            "sleep 9",
+            Box::new(move |code| *reported.borrow_mut() = Some(code)),
+        );
+        fixture.controller.set_repository(None);
+        assert_eq!(*exit.borrow(), Some(None));
     }
 }

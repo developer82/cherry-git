@@ -245,6 +245,54 @@ impl RepositoryController {
         }));
     }
 
+    /// Marks history row `index` for the agent chat (or a range of rows
+    /// with `range`).
+    pub(crate) fn mark_row(&self, index: usize, range: bool) {
+        self.state.borrow_mut().mark_row(index, range);
+        self.render();
+    }
+
+    /// Unmarks every history row.
+    pub(crate) fn clear_marks(&self) {
+        if self.state.borrow().marked_count() == 0 {
+            return;
+        }
+        self.state.borrow_mut().clear_marks();
+        self.render();
+    }
+
+    /// Number of marked history rows.
+    pub(crate) fn marked_count(&self) -> usize {
+        self.state.borrow().marked_count()
+    }
+
+    /// What to pin to the agent chat for history row `index` (the marked
+    /// rows when it is marked or `None`).
+    pub(crate) fn context_items(
+        &self,
+        index: Option<usize>,
+    ) -> Vec<cherry_git_domain::ContextItem> {
+        self.state.borrow().context_items(index)
+    }
+
+    /// What to pin for the selected history row (the commit or the
+    /// uncommitted changes).
+    pub(crate) fn selected_context(&self) -> Vec<cherry_git_domain::ContextItem> {
+        let selected = self.state.borrow().selected_row();
+        selected.map_or_else(Vec::new, |row| self.state.borrow().context_items(Some(row)))
+    }
+
+    /// Selects and shows the commit whose id starts with `prefix`, if it is
+    /// in the loaded history. Returns whether it was found.
+    pub(crate) fn select_commit(self: &Rc<Self>, prefix: &str) -> bool {
+        let Some(row) = self.state.borrow().row_of_commit(prefix) else {
+            return false;
+        };
+        self.select_row(row);
+        self.reveal_selection();
+        true
+    }
+
     /// Runs `read` with the open repository, if any (without copying it).
     pub(crate) fn with_snapshot<R>(
         &self,
@@ -527,6 +575,10 @@ pub(crate) mod tests {
                 target: target.clone(),
                 ..fixture_details()
             })
+        }
+
+        fn commit_message(&self, _root: &Path, _id: &str) -> Result<String, GitError> {
+            Ok(String::new())
         }
 
         fn file_diff(

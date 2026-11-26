@@ -1,0 +1,426 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { IconButton } from "../icon_button.slint";
+import { MenuRow } from "../menu_row.slint";
+import { ChatStatus, ChipData, ChipKind, SuggestionData, SuggestionKind } from "../../models.slint";
+import { AgentBridge } from "agent_bridge.slint";
+
+// Texts and icons of chips and quick prompts.
+export global ChatTexts {
+    // Icon of a pinned item.
+    pure public function chip-icon(kind: ChipKind) -> image {
+        if kind == ChipKind.commit {
+            return @image-url("../../resources/icons/commit.svg");
+        }
+        if kind == ChipKind.branch {
+            return @image-url("../../resources/icons/call_split.svg");
+        }
+        if kind == ChipKind.file {
+            return @image-url("../../resources/icons/description.svg");
+        }
+        if kind == ChipKind.conflicts {
+            return @image-url("../../resources/icons/merge_type.svg");
+        }
+        if kind == ChipKind.error {
+            return @image-url("../../resources/icons/error.svg");
+        }
+        return @image-url("../../resources/icons/edit_note.svg");
+    }
+
+    // Label of a pinned item.
+    pure public function chip-label(chip: ChipData) -> string {
+        if chip.kind == ChipKind.working-tree {
+            return @tr("Uncommitted changes");
+        }
+        if chip.kind == ChipKind.conflicts {
+            return @tr("Conflicts");
+        }
+        if chip.kind == ChipKind.error {
+            return @tr("Error");
+        }
+        return chip.label;
+    }
+
+    // Text of a quick prompt (what is sent when it is clicked).
+    // What is asked when the agent is asked about a failed operation.
+    pure public function ask-about-error() -> string {
+        return @tr("Why did this fail, and how do I fix it?");
+    }
+
+    pure public function suggestion-text(suggestion: SuggestionData) -> string {
+        if suggestion.kind == SuggestionKind.resolve-conflicts {
+            return @tr("Help me resolve the conflicts");
+        }
+        if suggestion.kind == SuggestionKind.explain-commit {
+            return @tr("Explain this commit");
+        }
+        if suggestion.kind == SuggestionKind.review-commit {
+            return @tr("Review this commit");
+        }
+        if suggestion.kind == SuggestionKind.review-changes {
+            return @tr("Review my changes");
+        }
+        if suggestion.kind == SuggestionKind.write-commit-message {
+            return @tr("Write a commit message");
+        }
+        if suggestion.kind == SuggestionKind.sync-with-upstream {
+            return @tr("Bring in the upstream changes");
+        }
+        if suggestion.kind == SuggestionKind.leave-detached-head {
+            return @tr("Get off the detached HEAD");
+        }
+        if suggestion.kind == SuggestionKind.summarize-branch {
+            return @tr("Summarize this branch");
+        }
+        if suggestion.kind == SuggestionKind.what-changed-recently {
+            return @tr("What changed recently?");
+        }
+        return suggestion.text;
+    }
+}
+
+// A pinned item: icon, label, and a remove button. Scales in when added.
+component ContextChip inherits Rectangle {
+    in property <ChipData> chip;
+
+    callback removed();
+
+    private property <float> appear: 0;
+    animate appear { duration: Theme.agent-chip-duration; easing: ease-out; }
+    init => {
+        self.appear = 1;
+    }
+
+    min-height: 22px;
+    max-height: 22px;
+    max-width: 180px;
+    opacity: root.appear;
+    transform-scale: 0.85 + 0.15 * root.appear;
+    border-radius: 11px;
+    border-width: 1px;
+    border-color: root.chip.kind == ChipKind.error ? Theme.assist-danger-line : Theme.line2;
+    background: Theme.hover;
+    accessible-role: list-item;
+    accessible-label: ChatTexts.chip-label(root.chip) + (root.chip.detail != "" ? ": " + root.chip.detail : "");
+
+    DirectionalRow {
+        padding-start: 7px;
+        padding-end: 2px;
+        spacing: 4px;
+
+        Image {
+            cross-axis-self-alignment: center;
+            width: 12px;
+            height: 12px;
+            source: ChatTexts.chip-icon(root.chip.kind);
+            colorize: root.chip.kind == ChipKind.error ? Theme.red : Theme.fg2;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: Locale.text-start;
+            text: ChatTexts.chip-label(root.chip);
+            font-family: root.chip.kind == ChipKind.commit || root.chip.kind == ChipKind.file || root.chip.kind == ChipKind.branch
+                ? Theme.font-family-mono : "";
+            font-size: Theme.font-size-caption;
+            color: Theme.fg2;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Rectangle {
+            cross-axis-self-alignment: center;
+            min-width: 18px;
+            max-width: 18px;
+            min-height: 18px;
+            max-height: 18px;
+            border-radius: 9px;
+            background: remove.has-hover ? Theme.line2 : transparent;
+            accessible-role: button;
+            accessible-label: @tr("Remove {}", ChatTexts.chip-label(root.chip));
+            accessible-action-default => { root.removed(); }
+
+            Image {
+                width: 11px;
+                height: 11px;
+                source: @image-url("../../resources/icons/close.svg");
+                colorize: Theme.fg3;
+                accessible-role: none;
+            }
+            remove := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { root.removed(); }
+            }
+        }
+    }
+}
+
+// A quick prompt bubble: fades and grows in after `delay`, sends its text
+// when clicked.
+export component SuggestionBubble inherits Rectangle {
+    in property <SuggestionData> suggestion;
+    in property <duration> delay;
+
+    private property <string> label: ChatTexts.suggestion-text(root.suggestion);
+    private property <float> appear: 0;
+    animate appear { duration: Theme.agent-bubble-appear-duration; delay: root.delay; easing: ease-out; }
+    init => {
+        self.appear = 1;
+    }
+
+    min-height: 26px;
+    max-height: 26px;
+    max-width: Theme.agent-bubble-max-width;
+    opacity: root.appear;
+    transform-scale: 0.9 + 0.1 * root.appear;
+    border-radius: 13px;
+    border-width: 1px;
+    border-color: touch.has-hover || focus.has-focus ? Theme.acc-line : Theme.line2;
+    background: touch.has-hover || focus.has-focus ? Theme.acc-soft : transparent;
+    animate background, border-color { duration: Theme.hover-duration; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { AgentBridge.send(root.label); }
+
+    DirectionalRow {
+        padding-start: 10px;
+        padding-end: 10px;
+        spacing: 5px;
+
+        Image {
+            cross-axis-self-alignment: center;
+            width: 12px;
+            height: 12px;
+            source: @image-url("../../resources/icons/auto_awesome.svg");
+            colorize: Theme.acc-text;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: Locale.text-start;
+            text: root.label;
+            font-size: Theme.font-size-status;
+            color: touch.has-hover ? Theme.fg : Theme.fg2;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { AgentBridge.send(root.label); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                AgentBridge.send(root.label);
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// Message box: pinned items, the text (Enter sends, Shift+Enter adds a
+// line, `@` mentions commits, branches, and files), and the send / stop
+// button.
+export component Composer inherits Rectangle {
+    // Whether a request or commands are running (the button stops them).
+    in property <bool> busy;
+    in property <bool> enabled: true;
+
+    // Takes the keyboard focus when Rust asks for it (⌘I / Ctrl+I).
+    private property <int> focus-request: AgentBridge.focus-request;
+    changed focus-request => {
+        input.focus();
+    }
+
+    private property <int> mention-index: 0;
+    private property <bool> mentioning: AgentBridge.mentions.length > 0 && input.has-focus;
+
+    function send() {
+        if root.busy || AgentBridge.draft == "" {
+            return;
+        }
+        AgentBridge.send(AgentBridge.draft);
+    }
+
+    function pick-mention() {
+        AgentBridge.mention-picked(root.mention-index);
+        root.mention-index = 0;
+    }
+
+    border-radius: 9px;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.acc-line : Theme.line2;
+    background: Theme.inset;
+    animate border-color { duration: Theme.hover-duration; }
+    forward-focus: input;
+
+    VerticalLayout {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        padding-left: 10px;
+        padding-right: 10px;
+        spacing: 6px;
+
+        if AgentBridge.chips.length > 0: DirectionalRow {
+            flex-wrap: FlexboxLayoutWrap.wrap;
+            spacing: 5px;
+            alignment: start;
+            accessible-role: list;
+            accessible-label: @tr("In context");
+
+            for chip[index] in AgentBridge.chips: ContextChip {
+                chip: chip;
+                removed => { AgentBridge.remove-chip(index); }
+            }
+        }
+
+        // Not a layout row: the text's height depends on its width, which
+        // a layout row would compute from the text (a binding loop). The
+        // send button sits at the reading end.
+        Rectangle {
+            private property <length> button-room: 36px;
+            height: max(28px, min(input.preferred-height, Theme.agent-composer-max-height));
+
+            Rectangle {
+                x: Locale.rtl ? parent.button-room : 0px;
+                y: 0px;
+                width: parent.width - parent.button-room;
+                height: parent.height;
+                clip: true;
+
+                Text {
+                    width: 100%;
+                    y: 0px;
+                    horizontal-alignment: Locale.text-start;
+                    text: root.enabled ? @tr("Ask, or describe a git operation… (@ to mention)") : "";
+                    visible: AgentBridge.draft == "";
+                    font-size: Theme.font-size-control;
+                    color: Theme.fg4;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                input := TextInput {
+                    width: 100%;
+                    // Bottom-aligned when taller than the box (newest line in view).
+                    y: min(0px, parent.height - self.preferred-height);
+                    text <=> AgentBridge.draft;
+                    enabled: root.enabled;
+                    single-line: false;
+                    wrap: word-wrap;
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-control;
+                    color: Theme.fg;
+                    selection-background-color: Theme.acc-soft;
+                    selection-foreground-color: Theme.fg;
+                    accessible-role: text-input;
+                    accessible-label: @tr("Message to the agent");
+
+                    edited => { AgentBridge.mention-query(self.text); }
+                    key-pressed(event) => {
+                        if root.mentioning {
+                            if event.text == Key.UpArrow {
+                                root.mention-index = Math.max(0, root.mention-index - 1);
+                                return accept;
+                            }
+                            if event.text == Key.DownArrow {
+                                root.mention-index = Math.min(AgentBridge.mentions.length - 1, root.mention-index + 1);
+                                return accept;
+                            }
+                            if event.text == Key.Return || event.text == Key.Tab {
+                                root.pick-mention();
+                                return accept;
+                            }
+                            if event.text == Key.Escape {
+                                AgentBridge.mention-query("");
+                                return accept;
+                            }
+                        }
+                        if event.text == Key.Return && !event.modifiers.shift {
+                            root.send();
+                            return accept;
+                        }
+                        reject
+                    }
+                }
+            }
+            send-button := Rectangle {
+                x: Locale.rtl ? 0px : parent.width - self.width;
+                y: parent.height - self.height;
+                width: 28px;
+                height: 28px;
+                border-radius: Theme.radius-large;
+                background: root.busy ? Theme.red : AgentBridge.draft == "" || !root.enabled ? Theme.hover : Theme.acc;
+                animate background { duration: Theme.hover-duration; }
+                accessible-role: button;
+                accessible-label: root.busy ? @tr("Stop") : @tr("Send");
+                accessible-enabled: root.busy || (root.enabled && AgentBridge.draft != "");
+                accessible-action-default => {
+                    if root.busy {
+                        AgentBridge.stop();
+                    } else {
+                        root.send();
+                    }
+                }
+
+                Image {
+                    width: 17px;
+                    height: 17px;
+                    source: root.busy ? @image-url("../../resources/icons/block.svg") : @image-url("../../resources/icons/arrow_upward.svg");
+                    colorize: root.busy ? Theme.on-acc : AgentBridge.draft == "" || !root.enabled ? Theme.fg4 : Theme.on-acc;
+                    accessible-role: none;
+                }
+                TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        if root.busy {
+                            AgentBridge.stop();
+                        } else {
+                            root.send();
+                        }
+                    }
+                }
+            }
+        }
+    }
+
+    // Matches for an `@` mention, above the box.
+    if root.mentioning: Rectangle {
+        x: 0px;
+        y: -self.height - 4px;
+        width: root.width;
+        height: min(mention-list.preferred-height, Theme.agent-mention-max-height);
+        border-radius: Theme.radius-card;
+        border-width: 1px;
+        border-color: Theme.line2;
+        background: Theme.raise;
+        drop-shadow-blur: 12px;
+        drop-shadow-color: Theme.shadow;
+        clip: true;
+        accessible-role: list;
+        accessible-label: @tr("Mentions");
+
+        mention-list := VerticalLayout {
+            padding: 4px;
+
+            for mention[index] in AgentBridge.mentions: MenuRow {
+                icon: ChatTexts.chip-icon(mention.kind);
+                label: ChatTexts.chip-label(mention);
+                mono-label: true;
+                meta: mention.detail;
+                highlighted: index == root.mention-index;
+                clicked => {
+                    root.mention-index = index;
+                    root.pick-mention();
+                }
+            }
+        }
+    }
+}

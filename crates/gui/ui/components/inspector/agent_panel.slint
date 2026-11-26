@@ -1,246 +1,355 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
-import { AgentData, ChatMessageData, ChatRole } from "../../models.slint";
+import { Locale } from "../../themes/locale.slint";
 import { IconButton } from "../icon_button.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
 import { DirectionalRow } from "../directional_row.slint";
-import { Locale } from "../../themes/locale.slint";
+import {
+    AgentActivityKind, AgentAvailability, ChatError, ChatStatus,
+} from "../../models.slint";
+import { AgentBridge } from "../agent/agent_bridge.slint";
+import { ChatMessage } from "../agent/chat_message.slint";
+import { Composer, SuggestionBubble } from "../agent/composer.slint";
 
-// Card listing the git commands the agent proposes, with an optional note
-// and the run button (or a "ran" confirmation).
-component ProposedCommands inherits Rectangle {
-    in property <ChatMessageData> message;
+// Three dots pulsing one after another while the agent works.
+component ThinkingDots inherits HorizontalLayout {
+    spacing: 3px;
+    private property <float> phase: Math.mod(animation-tick() / 1ms, Theme.agent-thinking-period / 1ms)
+        / (Theme.agent-thinking-period / 1ms);
 
-    border-radius: Theme.radius-card;
-    border-width: 1px;
-    border-color: Theme.line;
-    background: Theme.inset;
-    clip: true;
-    accessible-role: groupbox;
-    accessible-label: @tr("Proposed commands");
-
-    VerticalLayout {
-        // Header.
-        Rectangle {
-            height: 30px;
-
-            DirectionalRow {
-                padding-start: 11px;
-                padding-end: 11px;
-                spacing: 6px;
-
-                Image {
-                    cross-axis-self-alignment: center;
-                    width: 14px;
-                    height: 14px;
-                    source: @image-url("../../resources/icons/list_alt.svg");
-                    colorize: Theme.fg3;
-                    accessible-role: none;
-                }
-                Text {
-                    horizontal-alignment: Locale.text-start;
-                    horizontal-stretch: 1;
-                    text: @tr("Proposed commands").to-uppercase();
-                    font-size: Theme.font-size-caption;
-                    letter-spacing: 0.66px;
-                    color: Theme.fg3;
-                    vertical-alignment: center;
-                    accessible-role: none;
-                }
-            }
-
-            Rectangle {
-                y: parent.height - self.height;
-                height: 1px;
-                background: Theme.line;
-            }
-        }
-
-        VerticalLayout {
-            padding-top: 8px;
-            padding-bottom: 8px;
-            padding-left: 11px;
-            padding-right: 11px;
-            spacing: 4px;
-
-            // Commands are code: always left to right, even when mirrored.
-            for command[index] in root.message.commands: HorizontalLayout {
-                spacing: 8px;
-
-                Text {
-                    text: index + 1;
-                    font-family: Theme.font-family-mono;
-                    font-size: Theme.font-size-small;
-                    color: Theme.fg4;
-                }
-                Text {
-                    horizontal-stretch: 1;
-                    text: command;
-                    font-family: Theme.font-family-mono;
-                    font-size: Theme.font-size-small;
-                    color: Theme.fg;
-                    wrap: word-wrap;
-                }
-            }
-        }
-
-        if root.message.note != "": DirectionalRow {
-            padding-start: 11px;
-            padding-end: 11px;
-            padding-bottom: 8px;
-            spacing: 6px;
-
-            Image {
-                width: 14px;
-                height: 14px;
-                source: @image-url("../../resources/icons/info.svg");
-                colorize: Theme.amber;
-                accessible-role: none;
-            }
-            Text {
-                horizontal-alignment: Locale.text-start;
-                horizontal-stretch: 1;
-                text: root.message.note;
-                font-size: Theme.font-size-status;
-                color: Theme.amber;
-                wrap: word-wrap;
-            }
-        }
-
-        Rectangle {
-            height: 1px;
-            background: Theme.line;
-        }
-
-        DirectionalRow {
-            padding: 6px;
-            alignment: end;
-
-            if root.message.ran: DirectionalRow {
-                spacing: 4px;
-                padding-end: 6px;
-
-                Image {
-                    cross-axis-self-alignment: center;
-                    width: 15px;
-                    height: 15px;
-                    source: @image-url("../../resources/icons/check.svg");
-                    colorize: Theme.green;
-                    accessible-role: none;
-                }
-                Text {
-                    horizontal-alignment: Locale.text-start;
-                    text: @tr("Ran in terminal");
-                    font-size: Theme.font-size-small;
-                    color: Theme.green;
-                    vertical-alignment: center;
-                }
-            }
-            if !root.message.ran: PillButton {
-                label: @tr("Run in terminal");
-                icon: @image-url("../../resources/icons/play_arrow.svg");
-                has-icon: true;
-                variant: PillVariant.solid;
-            }
-        }
+    for dot in 3: Rectangle {
+        y: (parent.height - self.height) / 2;
+        width: 5px;
+        height: 5px;
+        border-radius: 2.5px;
+        background: Theme.acc-text;
+        // Each dot peaks a third of a period after the previous one.
+        opacity: 0.3 + 0.7 * Math.max(0, 1 - Math.abs(Math.mod(root.phase - dot / 3 + 1, 1) - 0.5) * 3);
     }
 }
 
-// One chat message: user messages are right-aligned bubbles; agent
-// messages are plain text with an optional proposed-commands card.
-component ChatMessageView inherits VerticalLayout {
-    in property <ChatMessageData> message;
+// What the agent is doing, with the time spent and a stop button.
+component WorkingLine inherits Rectangle {
+    in property <int> elapsed;
 
-    spacing: 8px;
+    private property <string> line:
+        AgentBridge.status == ChatStatus.running ? @tr("Running commands…")
+        : AgentBridge.activity == AgentActivityKind.reading ? @tr("Reading {0}", AgentBridge.activity-detail)
+        : AgentBridge.activity == AgentActivityKind.searching ? @tr("Searching for “{0}”", AgentBridge.activity-detail)
+        : AgentBridge.activity == AgentActivityKind.running ? @tr("Running {0}", AgentBridge.activity-detail)
+        : @tr("{0} is thinking…", AgentBridge.agent-name);
 
-    if root.message.role == ChatRole.user: DirectionalRow {
-        alignment: end;
+    min-height: 30px;
+    accessible-role: text;
+    accessible-label: root.line;
 
-        Rectangle {
-            max-width: root.width * 0.85;
-            border-radius: 10px;
-            background: Theme.hover;
-            accessible-role: text;
-            accessible-label: @tr("You: {}", root.message.text);
-
-            VerticalLayout {
-                padding-top: 8px;
-                padding-bottom: 8px;
-                padding-left: 11px;
-                padding-right: 11px;
-
-                Text {
-                    horizontal-alignment: Locale.text-start;
-                    text: root.message.text;
-                    font-size: Theme.font-size-control;
-                    color: Theme.fg;
-                    wrap: word-wrap;
-                    accessible-role: none;
-                }
-            }
-        }
-    }
-
-    if root.message.role == ChatRole.agent: VerticalLayout {
+    DirectionalRow {
         spacing: 8px;
 
-        Text {
-            horizontal-alignment: Locale.text-start;
-            text: root.message.text;
-            font-size: Theme.font-size-control;
-            color: Theme.fg;
-            wrap: word-wrap;
-            accessible-label: @tr("Agent: {}", root.message.text);
+        ThinkingDots {
+            cross-axis-self-alignment: center;
+            min-width: 21px;
+            max-width: 21px;
+            min-height: 12px;
+            max-height: 12px;
         }
-        if root.message.commands.length > 0: ProposedCommands {
-            message: root.message;
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: Locale.text-start;
+            text: root.line;
+            font-size: Theme.font-size-status;
+            color: Theme.fg2;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        if AgentBridge.status == ChatStatus.working: Text {
+            text: @tr("{0}s", root.elapsed);
+            font-size: Theme.font-size-caption;
+            font-family: Theme.font-family-mono;
+            color: Theme.fg4;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+        PillButton {
+            cross-axis-self-alignment: center;
+            label: @tr("Stop");
+            clicked => { AgentBridge.stop(); }
         }
     }
 }
 
-// Rounded suggestion chip under the conversation.
-component QuickAction inherits Rectangle {
-    in property <string> label;
+// Header switch: proposed commands run by themselves (the agent works on
+// its own) or wait for Run. The knob slides and the fill fades.
+component AutoRunToggle inherits Rectangle {
+    private property <bool> on: AgentBridge.auto-run;
 
-    // Fixed height as constraints (also honored by flexbox rows).
     min-height: 24px;
     max-height: 24px;
     border-radius: 12px;
     border-width: 1px;
-    border-color: Theme.line2;
-    background: touch.has-hover ? Theme.hover : transparent;
-    accessible-role: button;
-    accessible-label: root.label;
+    border-color: root.on ? Theme.acc-line : Theme.line2;
+    background: root.on ? Theme.acc-soft : touch.has-hover ? Theme.hover : transparent;
+    animate background, border-color { duration: Theme.agent-status-duration; easing: ease-in-out; }
+    accessible-role: switch;
+    accessible-label: @tr("Run commands automatically");
+    accessible-checkable: true;
+    accessible-checked: root.on;
+    accessible-action-default => { AgentBridge.auto-run-toggled(!root.on); }
 
     DirectionalRow {
-        padding-start: 9px;
+        padding-start: 4px;
         padding-end: 9px;
+        spacing: 5px;
 
+        // Track and sliding knob.
+        Rectangle {
+            cross-axis-self-alignment: center;
+            min-width: 24px;
+            max-width: 24px;
+            min-height: 14px;
+            max-height: 14px;
+            border-radius: 7px;
+            background: root.on ? Theme.acc : Theme.line2;
+            animate background { duration: Theme.agent-status-duration; }
+
+            Rectangle {
+                private property <bool> right: root.on != Locale.rtl;
+                x: self.right ? parent.width - self.width - 2px : 2px;
+                animate x { duration: Theme.agent-status-duration; easing: ease-in-out; }
+                width: 10px;
+                height: 10px;
+                border-radius: 5px;
+                background: root.on ? Theme.on-acc : Theme.fg3;
+            }
+        }
         Text {
-            horizontal-alignment: Locale.text-start;
-            text: root.label;
-            font-size: Theme.font-size-status;
-            color: touch.has-hover ? Theme.fg : Theme.fg2;
-            vertical-alignment: center;
+            cross-axis-self-alignment: center;
+            text: @tr("Auto-run");
+            font-size: Theme.font-size-caption;
+            font-weight: 600;
+            color: root.on ? Theme.acc-text : Theme.fg3;
+            animate color { duration: Theme.agent-status-duration; }
             accessible-role: none;
         }
     }
 
     touch := TouchArea {
         mouse-cursor: pointer;
+        clicked => { AgentBridge.auto-run-toggled(!root.on); }
+    }
+    FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                AgentBridge.auto-run-toggled(!root.on);
+                return accept;
+            }
+            reject
+        }
     }
 }
 
-// Agent chat: header, conversation, quick actions, and the composer.
-// Display only for now.
+// A card under the conversation: the agent asks to read files, the last
+// request failed, or auto-run paused.
+component NoticeCard inherits Rectangle {
+    private property <bool> access: AgentBridge.status == ChatStatus.access-needed;
+    private property <bool> paused: AgentBridge.status == ChatStatus.auto-paused;
+    private property <string> error-text:
+        AgentBridge.error == ChatError.not-installed ? @tr("The AI agent is not installed.")
+        : AgentBridge.error == ChatError.timed-out ? @tr("The AI agent did not answer in time.")
+        : AgentBridge.error == ChatError.failed ? @tr("The AI agent failed.")
+        : AgentBridge.error == ChatError.no-answer ? @tr("The AI agent gave no answer.")
+        : AgentBridge.error == ChatError.access-disabled
+            ? @tr("The agent needs to read files, but file access is turned off in Settings.")
+        : AgentBridge.error == ChatError.access-unsupported
+            ? @tr("The agent needs to read files, but it cannot be limited to reading, so access is not offered.")
+        : AgentBridge.error == ChatError.stopped ? @tr("Stopped.")
+        : "";
+    private property <string> title: root.access
+        ? @tr("{0} wants to read files in this repository", AgentBridge.agent-name)
+        : root.paused ? @tr("Auto-run paused after many rounds. Continue to let the agent keep working.")
+        : root.error-text;
+
+    private property <float> appear: 0;
+    animate appear { duration: Theme.agent-message-appear-duration; easing: ease-out; }
+    init => {
+        self.appear = 1;
+    }
+
+    opacity: root.appear;
+    border-radius: Theme.radius-card;
+    border-width: 1px;
+    border-color: root.access || root.paused ? Theme.acc-line : AgentBridge.error == ChatError.stopped ? Theme.line2 : Theme.assist-danger-line;
+    background: root.access || root.paused ? Theme.acc-soft : AgentBridge.error == ChatError.stopped ? Theme.inset : Theme.assist-danger-bg;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    accessible-description: AgentBridge.status-detail;
+
+    VerticalLayout {
+        padding: 10px;
+        spacing: 8px;
+
+        DirectionalRow {
+            spacing: 6px;
+
+            Image {
+                width: 15px;
+                height: 15px;
+                source: root.access ? @image-url("../../resources/icons/folder_open.svg")
+                    : root.paused ? @image-url("../../resources/icons/info.svg")
+                    : @image-url("../../resources/icons/error.svg");
+                colorize: root.access || root.paused ? Theme.acc-text : AgentBridge.error == ChatError.stopped ? Theme.fg3 : Theme.red;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                horizontal-alignment: Locale.text-start;
+                text: root.title;
+                font-size: Theme.font-size-small;
+                font-weight: 600;
+                color: Theme.fg;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+        }
+        if AgentBridge.status-detail != "": Text {
+            horizontal-alignment: Locale.text-start;
+            text: AgentBridge.status-detail;
+            font-size: Theme.font-size-status;
+            color: Theme.fg2;
+            wrap: word-wrap;
+            accessible-role: none;
+        }
+        if root.access: DirectionalRow {
+            spacing: 6px;
+            alignment: end;
+            flex-wrap: FlexboxLayoutWrap.wrap;
+
+            PillButton {
+                label: @tr("Deny");
+                clicked => { AgentBridge.deny-access(); }
+            }
+            PillButton {
+                label: @tr("Allow once");
+                variant: PillVariant.soft;
+                clicked => { AgentBridge.allow-access(false); }
+            }
+            PillButton {
+                label: @tr("Allow for this chat");
+                variant: PillVariant.solid;
+                clicked => { AgentBridge.allow-access(true); }
+            }
+        }
+        if !root.access: DirectionalRow {
+            spacing: 6px;
+            alignment: end;
+
+            PillButton {
+                label: @tr("Dismiss");
+                clicked => { AgentBridge.dismiss-error(); }
+            }
+            if root.paused: PillButton {
+                label: @tr("Continue");
+                variant: PillVariant.solid;
+                clicked => { AgentBridge.resume-auto(); }
+            }
+            if !root.paused && AgentBridge.error != ChatError.access-disabled && AgentBridge.error != ChatError.access-unsupported: PillButton {
+                label: @tr("Try again");
+                variant: PillVariant.solid;
+                clicked => { AgentBridge.retry(); }
+            }
+        }
+    }
+}
+
+// Shown instead of the chat when it cannot be used.
+component Unavailable inherits VerticalLayout {
+    alignment: center;
+    padding: 24px;
+    spacing: 10px;
+
+    Image {
+        height: 28px;
+        source: @image-url("../../resources/icons/auto_awesome.svg");
+        colorize: Theme.fg4;
+        image-fit: contain;
+        accessible-role: none;
+    }
+    Text {
+        horizontal-alignment: center;
+        text: AgentBridge.availability == AgentAvailability.no-repository
+            ? @tr("Open a repository to chat about it with your AI agent.")
+            : AgentBridge.availability == AgentAvailability.not-installed
+                ? @tr("{0} is not installed. Install it or choose another agent in Settings.", AgentBridge.agent-name)
+            : @tr("Choose an AI agent in Settings to chat about this repository.");
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+        wrap: word-wrap;
+    }
+    if AgentBridge.availability != AgentAvailability.no-repository: DirectionalRow {
+        alignment: center;
+
+        PillButton {
+            label: @tr("Open Settings");
+            icon: @image-url("../../resources/icons/settings.svg");
+            has-icon: true;
+            variant: PillVariant.soft;
+            clicked => { AgentBridge.open-settings(); }
+        }
+    }
+}
+
+// Agent chat: header, conversation, status, quick prompts, and the
+// composer. History rows dropped on it are pinned to the next message.
 export component AgentPanel inherits Rectangle {
-    in property <AgentData> agent;
     // Whether the header shows a close button (hidden when a tab strip
     // already offers the way back).
     in property <bool> closable: true;
 
     // User asked to close the agent panel.
     callback close();
+
+    private property <bool> ready: AgentBridge.availability == AgentAvailability.ready;
+    private property <bool> busy: AgentBridge.status == ChatStatus.working || AgentBridge.status == ChatStatus.running;
+    // Seconds the current request has taken.
+    private property <int> elapsed;
+    private property <ChatStatus> live-status: AgentBridge.status;
+    private property <int> entry-count: AgentBridge.entries.length;
+
+    // Whether dragged history rows are over the panel.
+    private property <bool> drop-over: AgentBridge.dragging && root.ready
+        && AgentBridge.drag-x >= self.absolute-position.x && AgentBridge.drag-x < self.absolute-position.x + self.width
+        && AgentBridge.drag-y >= self.absolute-position.y && AgentBridge.drag-y < self.absolute-position.y + self.height;
+
+    changed live-status => {
+        if root.live-status == ChatStatus.working {
+            root.elapsed = 0;
+        }
+    }
+    changed drop-over => {
+        AgentBridge.drop-hover = root.drop-over;
+    }
+    // New messages scroll into view.
+    changed entry-count => {
+        scroll-to-end.running = true;
+    }
+
+    Timer {
+        interval: 1s;
+        running: AgentBridge.status == ChatStatus.working;
+        triggered => { root.elapsed += 1; }
+    }
+    // Waits one frame for the new message's layout before scrolling.
+    scroll-to-end := Timer {
+        interval: 16ms;
+        running: false;
+        triggered => {
+            self.running = false;
+            scroll.content-y = min(0px, scroll.visible-height - messages.preferred-height);
+        }
+    }
 
     background: Theme.bg1;
     accessible-role: groupbox;
@@ -276,25 +385,28 @@ export component AgentPanel inherits Rectangle {
                 Text {
                     horizontal-alignment: Locale.text-start;
                     horizontal-stretch: 1;
-                    text: @tr("asks before running commands");
+                    min-width: 0px;
+                    text: !root.ready ? ""
+                        : AgentBridge.auto-run ? @tr("{0} · runs commands by itself", AgentBridge.agent-name)
+                        : @tr("{0} · asks before running commands", AgentBridge.agent-name);
                     font-size: Theme.font-size-caption;
                     color: Theme.fg3;
                     vertical-alignment: center;
                     overflow: elide;
                 }
-                IconButton {
+                if root.ready: AutoRunToggle {
                     cross-axis-self-alignment: center;
-                    width: 25px;
-                    height: 25px;
+                }
+                if root.ready: IconButton {
+                    cross-axis-self-alignment: center;
                     icon: @image-url("../../resources/icons/edit_square.svg");
                     label: @tr("New chat");
                     icon-size: 17px;
                     icon-color: Theme.fg3;
+                    clicked => { AgentBridge.new-chat(); }
                 }
                 if root.closable: IconButton {
                     cross-axis-self-alignment: center;
-                    width: 25px;
-                    height: 25px;
                     icon: @image-url("../../resources/icons/close.svg");
                     label: @tr("Close agent");
                     icon-size: 17px;
@@ -310,9 +422,43 @@ export component AgentPanel inherits Rectangle {
             }
         }
 
+        if !root.ready: Unavailable {
+            vertical-stretch: 1;
+        }
+
+        if root.ready && AgentBridge.limited-context: Rectangle {
+            background: Theme.inset;
+
+            DirectionalRow {
+                padding-start: 14px;
+                padding-end: 14px;
+                padding-top: 6px;
+                padding-bottom: 6px;
+                spacing: 6px;
+
+                Image {
+                    width: 13px;
+                    height: 13px;
+                    source: @image-url("../../resources/icons/info.svg");
+                    colorize: Theme.fg3;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    horizontal-alignment: Locale.text-start;
+                    text: @tr("{0} cannot be limited to reading, so diffs and command output are not shared with it.", AgentBridge.agent-name);
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                    wrap: word-wrap;
+                }
+            }
+        }
+
         // Conversation.
         scroll := ScrollView {
-            vertical-stretch: 1;
+            visible: root.ready;
+            vertical-stretch: root.ready ? 1 : 0;
+            max-height: root.ready ? 100000px : 0px;
             content-height: messages.preferred-height;
 
             messages := VerticalLayout {
@@ -320,127 +466,111 @@ export component AgentPanel inherits Rectangle {
                 padding: 14px;
                 spacing: 14px;
 
-                for message in root.agent.messages: ChatMessageView {
-                    message: message;
+                if AgentBridge.entries.length == 0: VerticalLayout {
+                    spacing: 6px;
+                    padding-top: 12px;
+
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: @tr("Ask {0} about this repository", AgentBridge.agent-name);
+                        font-size: Theme.font-size-heading;
+                        font-weight: 600;
+                        color: Theme.fg;
+                        wrap: word-wrap;
+                    }
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: @tr("Drag commits here or type @ to put them in context. Proposed commands run only when you click Run.");
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg3;
+                        wrap: word-wrap;
+                    }
+                }
+
+                for entry in AgentBridge.entries: ChatMessage {
+                    entry: entry;
+                }
+
+                if AgentBridge.status == ChatStatus.access-needed || AgentBridge.status == ChatStatus.error
+                    || AgentBridge.status == ChatStatus.auto-paused: NoticeCard { }
+            }
+        }
+
+        if root.ready && root.busy: Rectangle {
+            vertical-stretch: 0;
+
+            DirectionalRow {
+                padding-start: 14px;
+                padding-end: 12px;
+
+                WorkingLine {
+                    horizontal-stretch: 1;
+                    elapsed: root.elapsed;
                 }
             }
         }
 
-        Rectangle {
+        if root.ready: Rectangle {
             height: 1px;
             background: Theme.line;
         }
 
-        // Quick actions and composer.
-        VerticalLayout {
+        // Quick prompts and composer: only as tall as they need (the
+        // conversation takes the rest).
+        if root.ready: VerticalLayout {
+            vertical-stretch: 0;
             padding-top: 10px;
             padding-left: 12px;
             padding-right: 12px;
             padding-bottom: 12px;
             spacing: 8px;
 
-            // Two rows of chips, like the wrapped chips of the design.
-            DirectionalRow {
+            if AgentBridge.suggestions.length > 0: DirectionalRow {
+                vertical-stretch: 0;
+                flex-wrap: FlexboxLayoutWrap.wrap;
                 spacing: 6px;
                 alignment: start;
+                accessible-role: list;
+                accessible-label: @tr("Suggested prompts");
 
-                QuickAction { label: @tr("Explain this commit"); }
-                QuickAction { label: @tr("Review changes"); }
-                QuickAction { label: @tr("Resolve conflicts"); }
-            }
-            DirectionalRow {
-                spacing: 6px;
-                alignment: start;
-
-                QuickAction { label: @tr("Summarize branch"); }
-                QuickAction { label: @tr("Summarize PRs"); }
-            }
-
-            // Composer.
-            Rectangle {
-                border-radius: 9px;
-                border-width: 1px;
-                border-color: Theme.line2;
-                background: Theme.inset;
-
-                VerticalLayout {
-                    padding-top: 8px;
-                    padding-bottom: 8px;
-                    padding-left: 10px;
-                    padding-right: 10px;
-                    spacing: 6px;
-
-                    DirectionalRow {
-                        spacing: 6px;
-                        alignment: start;
-
-                        Rectangle {
-                            height: 20px;
-                            border-radius: 4px;
-                            background: Theme.hover;
-
-                            DirectionalRow {
-                                padding-start: 7px;
-                                padding-end: 7px;
-                                spacing: 4px;
-
-                                Image {
-                                    cross-axis-self-alignment: center;
-                                    width: 13px;
-                                    height: 13px;
-                                    source: @image-url("../../resources/icons/commit.svg");
-                                    colorize: Theme.fg2;
-                                    accessible-role: none;
-                                }
-                                Text {
-                                    horizontal-alignment: Locale.text-start;
-                                    text: root.agent.context;
-                                    font-family: Theme.font-family-mono;
-                                    font-size: Theme.font-size-caption;
-                                    color: Theme.fg2;
-                                    vertical-alignment: center;
-                                }
-                            }
-                        }
-                        Text {
-                            horizontal-alignment: Locale.text-start;
-                            text: @tr("in context");
-                            font-size: Theme.font-size-caption;
-                            color: Theme.fg3;
-                            vertical-alignment: center;
-                        }
-                    }
-
-                    DirectionalRow {
-                        spacing: 8px;
-
-                        Text {
-                            horizontal-alignment: Locale.text-start;
-                            horizontal-stretch: 1;
-                            text: @tr("Ask, or describe a git operation…");
-                            font-size: Theme.font-size-control;
-                            color: Theme.fg4;
-                            vertical-alignment: center;
-                            overflow: elide;
-                        }
-                        Rectangle {
-                            width: 28px;
-                            height: 28px;
-                            border-radius: Theme.radius-large;
-                            background: Theme.acc;
-                            accessible-role: button;
-                            accessible-label: @tr("Send");
-
-                            Image {
-                                width: 17px;
-                                height: 17px;
-                                source: @image-url("../../resources/icons/arrow_upward.svg");
-                                colorize: Theme.on-acc;
-                                accessible-role: none;
-                            }
-                        }
-                    }
+                for suggestion[index] in AgentBridge.suggestions: SuggestionBubble {
+                    suggestion: suggestion;
+                    delay: Theme.agent-bubble-stagger * index;
                 }
+            }
+
+            Composer {
+                vertical-stretch: 0;
+                busy: root.busy;
+            }
+        }
+    }
+
+    // Drop target for dragged history rows.
+    if root.drop-over: Rectangle {
+        private property <float> appear: 0;
+        animate appear { duration: Theme.agent-drop-duration; easing: ease-out; }
+        init => {
+            self.appear = 1;
+        }
+
+        opacity: self.appear;
+        border-radius: Theme.radius-card;
+        border-width: 2px;
+        border-color: Theme.acc;
+        background: Theme.acc-soft;
+
+        Rectangle {
+            width: label.preferred-width + 28px;
+            height: 34px;
+            border-radius: 17px;
+            background: Theme.acc;
+
+            label := Text {
+                text: @tr("Add {n} commit to the chat" | "Add {n} commits to the chat" % AgentBridge.drag-count);
+                font-size: Theme.font-size-small;
+                font-weight: 600;
+                color: Theme.on-acc;
             }
         }
     }

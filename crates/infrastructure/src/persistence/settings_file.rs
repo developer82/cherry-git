@@ -12,6 +12,7 @@
 //! status_directory_size = true   # status bar shows the working directory size
 //! ai_agent = "claude"   # "none" | "claude" | "codex" | "gemini" | "copilot" | "opencode" | "qwen"
 //!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
+//! agent_auto_run = true   # agent chat runs proposed commands without asking
 //!
 //! [terminal_assist]
 //! enabled = true          # recognize the trigger at the shell prompt
@@ -27,7 +28,8 @@
 //! they existed load unchanged (`author_photos` defaults to `true`). The
 //! `status_repository_size` and `status_directory_size` (both default
 //! `true`) and the `[terminal_assist]` table were added the same way; each of its keys is
-//! optional, and an invalid trigger falls back to `#`.
+//! optional, and an invalid trigger falls back to `#`. `agent_auto_run`
+//! (default `true`) was added the same way.
 
 use std::fs;
 use std::io;
@@ -65,6 +67,8 @@ struct SettingsFile {
     status_directory_size: bool,
     #[serde(default)]
     ai_agent: AiAgentEntry,
+    #[serde(default = "default_auto_run")]
+    agent_auto_run: bool,
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
@@ -144,6 +148,10 @@ impl From<TerminalAssistEntry> for TerminalAssistSettings {
 }
 
 /// Default of the status bar size switches: shown.
+fn default_auto_run() -> bool {
+    true
+}
+
 fn default_shown() -> bool {
     true
 }
@@ -318,6 +326,7 @@ impl From<&UserSettings> for SettingsFile {
             status_repository_size: settings.status_repository_size,
             status_directory_size: settings.status_directory_size,
             ai_agent: settings.ai_agent.into(),
+            agent_auto_run: settings.agent_auto_run,
             terminal_assist: (&settings.terminal_assist).into(),
         }
     }
@@ -339,6 +348,7 @@ impl From<SettingsFile> for UserSettings {
             status_directory_size: file.status_directory_size,
             ai_agent: file.ai_agent.into(),
             terminal_assist: file.terminal_assist.into(),
+            agent_auto_run: file.agent_auto_run,
         }
     }
 }
@@ -469,6 +479,17 @@ mod tests {
             .terminal_assist;
         assert!(!partial.redact_secrets);
         assert!(partial.enabled);
+    }
+
+    #[test]
+    fn agent_auto_run_round_trips_and_defaults_to_on() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store
+            .save(&UserSettings::default().with_agent_auto_run(false))
+            .unwrap();
+        assert!(!store.load().unwrap().unwrap().agent_auto_run);
+        assert!(load_text("version = 1\n").unwrap().unwrap().agent_auto_run);
     }
 
     #[test]

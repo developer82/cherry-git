@@ -15,6 +15,7 @@ pub mod identity;
 pub mod networking;
 pub mod persistence;
 pub mod platform;
+pub mod shell_commands;
 pub mod terminal;
 
 pub use agents::{CliAgentDetector, CliTerminalAssistant};
@@ -28,7 +29,8 @@ pub use git::GitCli;
 pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
 pub use networking::UreqHttpClient;
 pub use persistence::{
-    InMemoryRecentRepositoriesStore, InMemorySettingsStore, TomlRecentRepositoriesStore,
-    TomlSettingsStore,
+    InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore,
+    TomlRecentRepositoriesStore, TomlSettingsStore,
 };
+pub use shell_commands::ShellCommandRunner;
 pub use terminal::PtyTerminalLauncher;

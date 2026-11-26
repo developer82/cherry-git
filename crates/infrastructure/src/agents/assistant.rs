@@ -20,15 +20,18 @@ use std::io::{self, Read, Write};
 use std::path::{Path, PathBuf};
 use std::process::{Child, Command, ExitStatus, Stdio};
 use std::sync::atomic::{AtomicU64, Ordering};
+use std::sync::mpsc::{self, Receiver, Sender};
 use std::thread::{self, JoinHandle};
 use std::time::{Duration, Instant};
 
 use cherry_git_application::{
-    AgentError, AgentQuestion, AgentSandbox, CancellationToken, TerminalAssistant, ToolAccess,
+    AgentActivity, AgentError, AgentQuestion, AgentSandbox, CancellationToken, TerminalAssistant,
+    ToolAccess,
 };
 use cherry_git_domain::AiAgent;
 
 use super::program_name;
+use super::stream;
 use crate::platform;
 
 /// Most bytes of an agent's output kept.
@@ -45,6 +48,35 @@ const MAX_ERROR_CHARS: usize = 200;
 /// prompt from standard input but need a non-empty prompt argument.
 const STDIN_POINTER: &str = "Follow the instructions given on standard input.";
 
+/// Read-only git commands Claude may run with [`ToolAccess::ReadOnlyGit`]
+/// (as `Bash(<prefix>:*)` permission rules).
+const READ_ONLY_GIT_COMMANDS: [&str; 13] = [
+    "git log",
+    "git show",
+    "git diff",
+    "git status",
+    "git branch",
+    "git blame",
+    "git rev-parse",
+    "git ls-files",
+    "git rev-list",
+    "git shortlog",
+    "git describe",
+    "git merge-base",
+    "git cat-file",
+];
+
+/// How an agent reports its answer on standard output.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+enum OutputFormat {
+    /// The answer as text.
+    Text,
+    /// Claude's JSON event stream.
+    ClaudeStream,
+    /// Codex's JSON event stream (the answer goes to the answer file).
+    CodexStream,
+}
+
 /// How an agent is started for one question.
 #[derive(Debug, Clone, PartialEq, Eq)]
 struct Invocation {
@@ -55,6 +87,8 @@ struct Invocation {
     /// File the agent writes its final answer to, instead of standard
     /// output.
     answer_file: Option<PathBuf>,
+    /// What standard output holds.
+    format: OutputFormat,
 }
 
 /// How far each agent's tools can be restricted headless.
@@ -73,22 +107,32 @@ fn agent_sandbox(agent: AiAgent) -> AgentSandbox {
 }
 
 /// The arguments that ask `agent` `prompt` headless with `access`.
-/// `scratch` is a private folder for files the agent writes.
-fn invocation(agent: AiAgent, access: ToolAccess, prompt: &str, scratch: &Path) -> Invocation {
+/// `scratch` is a private folder for files the agent writes. With `stream`,
+/// agents that can report their progress as JSON events do.
+fn invocation(
+    agent: AiAgent,
+    access: ToolAccess,
+    prompt: &str,
+    scratch: &Path,
+    stream: bool,
+) -> Invocation {
     let mut arguments: Vec<OsString> = Vec::new();
     let mut prompt_on_stdin = true;
     let mut answer_file = None;
+    let mut format = OutputFormat::Text;
     match agent {
         AiAgent::Claude => {
             // `-p` reads the prompt from standard input when none is given.
-            for argument in [
-                "-p",
-                "--output-format",
-                "text",
-                "--no-session-persistence",
-                "--strict-mcp-config",
-                "--tools",
-            ] {
+            push(&mut arguments, "-p");
+            push(&mut arguments, "--output-format");
+            if stream {
+                push(&mut arguments, "stream-json");
+                push(&mut arguments, "--verbose");
+                format = OutputFormat::ClaudeStream;
+            } else {
+                push(&mut arguments, "text");
+            }
+            for argument in ["--no-session-persistence", "--strict-mcp-config", "--tools"] {
                 push(&mut arguments, argument);
             }
             push(
@@ -96,8 +140,20 @@ fn invocation(agent: AiAgent, access: ToolAccess, prompt: &str, scratch: &Path) 
                 match access {
                     ToolAccess::None => "",
                     ToolAccess::ReadOnly => "Read,Grep,Glob",
+                    ToolAccess::ReadOnlyGit => "Read,Grep,Glob,Bash",
                 },
             );
+            if access == ToolAccess::ReadOnlyGit {
+                // Shell commands outside the allowed read-only git
+                // commands are refused without asking, whatever the
+                // user's own permission settings say.
+                push(&mut arguments, "--permission-mode");
+                push(&mut arguments, "dontAsk");
+                push(&mut arguments, "--allowedTools");
+                for command in READ_ONLY_GIT_COMMANDS {
+                    arguments.push(format!("Bash({command}:*)").into());
+                }
+            }
         }
         AiAgent::Codex => {
             let file = scratch.join("answer.txt");
@@ -112,6 +168,10 @@ fn invocation(agent: AiAgent, access: ToolAccess, prompt: &str, scratch: &Path) 
                 "--output-last-message",
             ] {
                 push(&mut arguments, argument);
+            }
+            if stream {
+                push(&mut arguments, "--json");
+                format = OutputFormat::CodexStream;
             }
             arguments.push(file.clone().into_os_string());
             // `-` reads the prompt from standard input.
@@ -169,6 +229,7 @@ fn invocation(agent: AiAgent, access: ToolAccess, prompt: &str, scratch: &Path) 
         arguments,
         prompt_on_stdin,
         answer_file,
+        format,
     }
 }
 
@@ -217,6 +278,26 @@ impl TerminalAssistant for CliTerminalAssistant {
         question: &AgentQuestion<'_>,
         cancel: &CancellationToken,
     ) -> Result<String, AgentError> {
+        self.ask_agent(question, cancel, None)
+    }
+
+    fn ask_with_progress(
+        &self,
+        question: &AgentQuestion<'_>,
+        cancel: &CancellationToken,
+        progress: &dyn Fn(AgentActivity),
+    ) -> Result<String, AgentError> {
+        self.ask_agent(question, cancel, Some(progress))
+    }
+}
+
+impl CliTerminalAssistant {
+    fn ask_agent(
+        &self,
+        question: &AgentQuestion<'_>,
+        cancel: &CancellationToken,
+        progress: Option<&dyn Fn(AgentActivity)>,
+    ) -> Result<String, AgentError> {
         let directories = self.directories();
         let program = platform::find_executable(&directories, program_name(question.agent))
             .ok_or(AgentError::NotInstalled)?;
@@ -226,11 +307,18 @@ impl TerminalAssistant for CliTerminalAssistant {
             AgentSandbox::ReadOnly => question.access,
             AgentSandbox::Unrestricted => ToolAccess::None,
         };
-        let working_directory = match access {
-            ToolAccess::ReadOnly => question.working_directory.to_owned(),
-            ToolAccess::None => scratch.workspace(),
+        let working_directory = if access.reads_repository() {
+            question.working_directory.to_owned()
+        } else {
+            scratch.workspace()
         };
-        let invocation = invocation(question.agent, access, question.prompt, scratch.path());
+        let invocation = invocation(
+            question.agent,
+            access,
+            question.prompt,
+            scratch.path(),
+            progress.is_some(),
+        );
         let mut command = Command::new(&program);
         command
             .args(&invocation.arguments)
@@ -244,7 +332,18 @@ impl TerminalAssistant for CliTerminalAssistant {
         }
         let stdin = invocation.prompt_on_stdin.then_some(question.prompt);
         tracing::info!(agent = ?question.agent, ?access, "asking the AI agent");
-        let output = run(command, stdin, question.timeout, cancel)?;
+        let on_line = |line: &str| {
+            let activity = match invocation.format {
+                OutputFormat::Text => None,
+                OutputFormat::ClaudeStream => stream::claude_activity(line),
+                OutputFormat::CodexStream => stream::codex_activity(line),
+            };
+            if let (Some(activity), Some(progress)) = (activity, progress) {
+                progress(activity);
+            }
+        };
+        let follow = (invocation.format != OutputFormat::Text).then_some(&on_line as &dyn Fn(&str));
+        let output = run(command, stdin, question.timeout, cancel, follow)?;
         if !output.status.success() {
             let summary = error_summary(&output.stderr, &output.stdout);
             tracing::warn!(agent = ?question.agent, status = %output.status, %summary, "AI agent failed");
@@ -254,7 +353,12 @@ impl TerminalAssistant for CliTerminalAssistant {
             Some(file) => std::fs::read(file).unwrap_or(output.stdout),
             None => output.stdout,
         };
-        Ok(strip_ansi(&String::from_utf8_lossy(&answer)))
+        let answer = String::from_utf8_lossy(&answer);
+        let answer = match invocation.format {
+            OutputFormat::ClaudeStream => stream::claude_answer(&answer).unwrap_or_default(),
+            OutputFormat::Text | OutputFormat::CodexStream => answer.into_owned(),
+        };
+        Ok(strip_ansi(&answer))
     }
 }
 
@@ -314,12 +418,15 @@ struct Output {
 }
 
 /// Runs `command`, writing `stdin` (then closing it), until it exits,
-/// `timeout` passes, or `cancel` is triggered (then it is killed).
+/// `timeout` passes, or `cancel` is triggered (then it is killed). With
+/// `follow`, each line of standard output is passed to it (on this thread)
+/// as it arrives.
 fn run(
     mut command: Command,
     stdin: Option<&str>,
     timeout: Duration,
     cancel: &CancellationToken,
+    follow: Option<&dyn Fn(&str)>,
 ) -> Result<Output, AgentError> {
     command
         .stdin(if stdin.is_some() {
@@ -343,14 +450,27 @@ fn run(
         }
         _ => None,
     };
+    let (line_sender, lines) = if follow.is_some() {
+        let (sender, receiver) = mpsc::channel();
+        (Some(sender), Some(receiver))
+    } else {
+        (None, None)
+    };
     let stdout = child
         .stdout
         .take()
-        .map(|pipe| read_capped("agent-stdout", pipe));
+        .map(|pipe| read_capped("agent-stdout", pipe, line_sender));
     let stderr = child
         .stderr
         .take()
-        .map(|pipe| read_capped("agent-stderr", pipe));
+        .map(|pipe| read_capped("agent-stderr", pipe, None));
+    let deliver = |lines: &Option<Receiver<String>>| {
+        if let (Some(lines), Some(follow)) = (lines, follow) {
+            for line in lines.try_iter() {
+                follow(&line);
+            }
+        }
+    };
 
     let deadline = Instant::now() + timeout;
     let status = loop {
@@ -364,15 +484,20 @@ fn run(
                 stop(&mut child);
                 return Err(AgentError::TimedOut);
             }
-            None => thread::sleep(POLL_INTERVAL),
+            None => {
+                deliver(&lines);
+                thread::sleep(POLL_INTERVAL);
+            }
         }
     };
     if let Some(writer) = writer {
         let _ = writer.join();
     }
+    let stdout = join_output(stdout);
+    deliver(&lines);
     Ok(Output {
         status,
-        stdout: join_output(stdout),
+        stdout,
         stderr: join_output(stderr),
     })
 }
@@ -396,10 +521,16 @@ fn spawn_named(name: &str, work: impl FnOnce() + Send + 'static) -> JoinHandle<(
 }
 
 /// Reads `pipe` to the end on a thread, keeping at most
-/// [`MAX_OUTPUT_BYTES`].
-fn read_capped(name: &str, mut pipe: impl Read + Send + 'static) -> JoinHandle<Vec<u8>> {
+/// [`MAX_OUTPUT_BYTES`]. With `lines`, each complete line is also sent
+/// there as it arrives.
+fn read_capped(
+    name: &str,
+    mut pipe: impl Read + Send + 'static,
+    lines: Option<Sender<String>>,
+) -> JoinHandle<Vec<u8>> {
     let reader = move || {
         let mut kept = Vec::new();
+        let mut pending: Vec<u8> = Vec::new();
         let mut buffer = [0u8; 8192];
         loop {
             match pipe.read(&mut buffer) {
@@ -407,8 +538,21 @@ fn read_capped(name: &str, mut pipe: impl Read + Send + 'static) -> JoinHandle<V
                 Ok(read) => {
                     let room = MAX_OUTPUT_BYTES.saturating_sub(kept.len());
                     kept.extend_from_slice(&buffer[..read.min(room)]);
+                    if let Some(lines) = &lines {
+                        pending.extend_from_slice(&buffer[..read]);
+                        while let Some(end) = pending.iter().position(|&byte| byte == b'\n') {
+                            let line: Vec<u8> = pending.drain(..=end).collect();
+                            let _ =
+                                lines.send(String::from_utf8_lossy(&line).trim_end().to_owned());
+                        }
+                    }
                 }
             }
+        }
+        if let Some(lines) = &lines
+            && !pending.is_empty()
+        {
+            let _ = lines.send(String::from_utf8_lossy(&pending).trim_end().to_owned());
         }
         kept
     };
@@ -497,7 +641,7 @@ mod tests {
     const PROMPT: &str = "Request: list branches";
 
     fn arguments(agent: AiAgent, access: ToolAccess) -> (Vec<String>, bool) {
-        let invocation = invocation(agent, access, PROMPT, Path::new("/scratch"));
+        let invocation = invocation(agent, access, PROMPT, Path::new("/scratch"), false);
         (
             argument_strings(&invocation.arguments),
             invocation.prompt_on_stdin,
@@ -517,12 +661,67 @@ mod tests {
     }
 
     #[test]
+    fn claude_reads_git_only_through_allowed_commands() {
+        let (git, _) = arguments(AiAgent::Claude, ToolAccess::ReadOnlyGit);
+        let tools = git
+            .iter()
+            .position(|argument| argument == "--tools")
+            .unwrap();
+        assert_eq!(git[tools + 1], "Read,Grep,Glob,Bash");
+        let mode = git
+            .iter()
+            .position(|argument| argument == "--permission-mode")
+            .unwrap();
+        assert_eq!(git[mode + 1], "dontAsk");
+        assert!(git.contains(&"Bash(git log:*)".to_owned()));
+        assert!(git.contains(&"Bash(git show:*)".to_owned()));
+        assert!(!git.iter().any(|argument| argument.contains("Bash(rm")));
+        let (read, _) = arguments(AiAgent::Claude, ToolAccess::ReadOnly);
+        assert!(!read.contains(&"--allowedTools".to_owned()));
+    }
+
+    #[test]
+    fn streaming_changes_only_the_output_format() {
+        let claude = invocation(
+            AiAgent::Claude,
+            ToolAccess::None,
+            PROMPT,
+            Path::new("/scratch"),
+            true,
+        );
+        let arguments = argument_strings(&claude.arguments);
+        assert_eq!(
+            arguments[..4],
+            ["-p", "--output-format", "stream-json", "--verbose"]
+        );
+        assert_eq!(claude.format, OutputFormat::ClaudeStream);
+        let codex = invocation(
+            AiAgent::Codex,
+            ToolAccess::ReadOnlyGit,
+            PROMPT,
+            Path::new("/scratch"),
+            true,
+        );
+        assert!(argument_strings(&codex.arguments).contains(&"--json".to_owned()));
+        assert_eq!(codex.format, OutputFormat::CodexStream);
+        let gemini = invocation(
+            AiAgent::Gemini,
+            ToolAccess::ReadOnlyGit,
+            PROMPT,
+            Path::new("/scratch"),
+            true,
+        );
+        assert_eq!(gemini.format, OutputFormat::Text);
+    }
+
+    #[test]
     fn codex_runs_read_only_and_writes_its_answer_to_a_file() {
         let invocation = invocation(
             AiAgent::Codex,
             ToolAccess::ReadOnly,
             PROMPT,
             Path::new("/scratch"),
+            false,
         );
         let arguments = argument_strings(&invocation.arguments);
         assert_eq!(arguments[..3], ["exec", "--sandbox", "read-only"]);
@@ -659,6 +858,43 @@ mod tests {
                 },
                 cancel,
             )
+        }
+
+        #[test]
+        fn claude_streams_progress_and_answers_with_the_result_event() {
+            let programs = tempfile::tempdir().unwrap();
+            let repository = tempfile::tempdir().unwrap();
+            install(
+                programs.path(),
+                "claude",
+                r#"cat >/dev/null
+echo '{"type":"system","subtype":"init"}'
+echo '{"type":"assistant","message":{"content":[{"type":"tool_use","name":"Bash","input":{"command":"git log -3"}}]}}'
+printf '%s' '{"type":"result","result":"TEXT: done"}'"#,
+            );
+            let activities = std::sync::Mutex::new(Vec::new());
+            let answer = CliTerminalAssistant::with_directories(vec![
+                programs.path().to_owned(),
+                "/bin".into(),
+                "/usr/bin".into(),
+            ])
+            .ask_with_progress(
+                &AgentQuestion {
+                    agent: AiAgent::Claude,
+                    prompt: PROMPT,
+                    access: ToolAccess::ReadOnlyGit,
+                    working_directory: repository.path(),
+                    timeout: Duration::from_secs(10),
+                },
+                &CancellationToken::new(),
+                &|activity| activities.lock().unwrap().push(activity),
+            )
+            .unwrap();
+            assert_eq!(answer, "TEXT: done");
+            assert_eq!(
+                activities.into_inner().unwrap(),
+                [AgentActivity::Running("git log -3".into())]
+            );
         }
 
         #[test]

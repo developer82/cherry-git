@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-25 05:29+0000\n"
+"POT-Creation-Date: 2026-11-26 05:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,9 +12,264 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:284
+#: ui/app.slint:294
 msgctxt "MainWindow"
 msgid "Cherry Git"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:17
+msgctxt "RiskText"
+msgid "Destructive: deletes files"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:18
+msgctxt "RiskText"
+msgid "Destructive: discards uncommitted changes"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:19
+msgctxt "RiskText"
+msgid "Destructive: rewrites history on the remote"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:20
+msgctxt "RiskText"
+msgid "Destructive: deletes branches, tags, or stashes"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:21
+msgctxt "RiskText"
+msgid "Destructive: changes disks or the system"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:39
+msgctxt "CodeBlock"
+msgid "Code: {}"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:62
+msgctxt "CodeBlock"
+msgid "Copy code"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:133
+msgctxt "StepCard"
+msgid "Running…"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:134
+msgctxt "StepCard"
+msgid "Running in terminal…"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:135
+msgctxt "StepCard"
+msgid "Waiting"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:136
+msgctxt "StepCard"
+msgid "Done"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:137
+msgctxt "StepCard"
+msgid "Failed (exit code {0})"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:138
+msgctxt "StepCard"
+msgid "Stopped"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:139
+msgctxt "StepCard"
+msgid "Ran in terminal"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:158
+msgctxt "StepCard"
+msgid "Command: {}"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:217
+msgctxt "StepCard"
+msgid "Run it anyway?"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:224
+msgctxt "StepCard"
+msgid "Cancel"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:228
+msgctxt "StepCard"
+msgid "Run anyway"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:251
+msgctxt "StepCard"
+msgid "Hide output"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:251
+msgctxt "StepCard"
+msgid "Show output"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run again"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run in terminal"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:269
+msgctxt "StepCard"
+msgid "More ways to run"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:286
+msgctxt "StepCard"
+msgid "Output: {}"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:316
+msgctxt "StepCard"
+msgid "Insert into terminal"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:320
+msgctxt "StepCard"
+msgid "Copy command"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:356
+msgctxt "ChatMessage"
+msgid "You: {}"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:375
+msgctxt "ChatMessage"
+msgid "With: {}"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:388
+msgctxt "ChatMessage"
+msgid "Agent: {}"
+msgstr ""
+
+#: ui/components/agent/chat_message.slint:403
+msgctxt "ChatMessage"
+msgid "Run all steps"
+msgstr ""
+
+#: ui/components/agent/composer.slint:34
+msgctxt "ChatTexts"
+msgid "Uncommitted changes"
+msgstr ""
+
+#: ui/components/agent/composer.slint:37
+msgctxt "ChatTexts"
+msgid "Conflicts"
+msgstr ""
+
+#: ui/components/agent/composer.slint:40
+msgctxt "ChatTexts"
+msgid "Error"
+msgstr ""
+
+#: ui/components/agent/composer.slint:48
+msgctxt "ChatTexts"
+msgid "Why did this fail, and how do I fix it?"
+msgstr ""
+
+#: ui/components/agent/composer.slint:53
+msgctxt "ChatTexts"
+msgid "Help me resolve the conflicts"
+msgstr ""
+
+#: ui/components/agent/composer.slint:56
+msgctxt "ChatTexts"
+msgid "Explain this commit"
+msgstr ""
+
+#: ui/components/agent/composer.slint:59
+msgctxt "ChatTexts"
+msgid "Review this commit"
+msgstr ""
+
+#: ui/components/agent/composer.slint:62
+msgctxt "ChatTexts"
+msgid "Review my changes"
+msgstr ""
+
+#: ui/components/agent/composer.slint:65
+msgctxt "ChatTexts"
+msgid "Write a commit message"
+msgstr ""
+
+#: ui/components/agent/composer.slint:68
+msgctxt "ChatTexts"
+msgid "Bring in the upstream changes"
+msgstr ""
+
+#: ui/components/agent/composer.slint:71
+msgctxt "ChatTexts"
+msgid "Get off the detached HEAD"
+msgstr ""
+
+#: ui/components/agent/composer.slint:74
+msgctxt "ChatTexts"
+msgid "Summarize this branch"
+msgstr ""
+
+#: ui/components/agent/composer.slint:77
+msgctxt "ChatTexts"
+msgid "What changed recently?"
+msgstr ""
+
+#: ui/components/agent/composer.slint:142
+msgctxt "ContextChip"
+msgid "Remove {}"
+msgstr ""
+
+#: ui/components/agent/composer.slint:277
+msgctxt "Composer"
+msgid "In context"
+msgstr ""
+
+#: ui/components/agent/composer.slint:303
+msgctxt "Composer"
+msgid "Ask, or describe a git operation… (@ to mention)"
+msgstr ""
+
+#: ui/components/agent/composer.slint:324
+msgctxt "Composer"
+msgid "Message to the agent"
+msgstr ""
+
+#: ui/components/agent/composer.slint:363
+msgctxt "Composer"
+msgid "Stop"
+msgstr ""
+
+#: ui/components/agent/composer.slint:363
+msgctxt "Composer"
+msgid "Send"
+msgstr ""
+
+#: ui/components/agent/composer.slint:408
+msgctxt "Composer"
+msgid "Mentions"
 msgstr ""
 
 #: ui/components/bottom_panel.slint:62
@@ -102,199 +357,316 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:20
-msgctxt "ProposedCommands"
-msgid "Proposed commands"
+#: ui/components/inspector/agent_panel.slint:36
+msgctxt "WorkingLine"
+msgid "Running commands…"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:133
-msgctxt "ProposedCommands"
-msgid "Ran in terminal"
+#: ui/components/inspector/agent_panel.slint:37
+msgctxt "WorkingLine"
+msgid "Reading {0}"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:140
-msgctxt "ProposedCommands"
-msgid "Run in terminal"
+#: ui/components/inspector/agent_panel.slint:38
+msgctxt "WorkingLine"
+msgid "Searching for “{0}”"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:164
-msgctxt "ChatMessageView"
-msgid "You: {}"
+#: ui/components/inspector/agent_panel.slint:39
+msgctxt "WorkingLine"
+msgid "Running {0}"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:193
-msgctxt "ChatMessageView"
-msgid "Agent: {}"
+#: ui/components/inspector/agent_panel.slint:40
+msgctxt "WorkingLine"
+msgid "{0} is thinking…"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:247
-msgctxt "AgentPanel"
-msgid "Agent panel"
+#: ui/components/inspector/agent_panel.slint:68
+msgctxt "WorkingLine"
+msgid "{0}s"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:269
-msgctxt "AgentPanel"
-msgid "Agent"
+#: ui/components/inspector/agent_panel.slint:77
+msgctxt "WorkingLine"
+msgid "Stop"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:279
-msgctxt "AgentPanel"
-msgid "asks before running commands"
+#: ui/components/inspector/agent_panel.slint:96
+msgctxt "AutoRunToggle"
+msgid "Run commands automatically"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:290
-msgctxt "AgentPanel"
-msgid "New chat"
+#: ui/components/inspector/agent_panel.slint:129
+msgctxt "AutoRunToggle"
+msgid "Auto-run"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:299
-msgctxt "AgentPanel"
-msgid "Close agent"
+#: ui/components/inspector/agent_panel.slint:160
+msgctxt "NoticeCard"
+msgid "The AI agent is not installed."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:347
-msgctxt "AgentPanel"
-msgid "Explain this commit"
+#: ui/components/inspector/agent_panel.slint:161
+msgctxt "NoticeCard"
+msgid "The AI agent did not answer in time."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:348
-msgctxt "AgentPanel"
-msgid "Review changes"
+#: ui/components/inspector/agent_panel.slint:162
+msgctxt "NoticeCard"
+msgid "The AI agent failed."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:349
-msgctxt "AgentPanel"
-msgid "Resolve conflicts"
+#: ui/components/inspector/agent_panel.slint:163
+msgctxt "NoticeCard"
+msgid "The AI agent gave no answer."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:355
-msgctxt "AgentPanel"
-msgid "Summarize branch"
+#: ui/components/inspector/agent_panel.slint:165
+msgctxt "NoticeCard"
+msgid "The agent needs to read files, but file access is turned off in Settings."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:167
+msgctxt "NoticeCard"
+msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:168
+msgctxt "NoticeCard"
+msgid "Stopped."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:171
+msgctxt "NoticeCard"
+msgid "{0} wants to read files in this repository"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:172
+msgctxt "NoticeCard"
+msgid "Auto-run paused after many rounds. Continue to let the agent keep working."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:231
+msgctxt "NoticeCard"
+msgid "Deny"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:235
+msgctxt "NoticeCard"
+msgid "Allow once"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:240
+msgctxt "NoticeCard"
+msgid "Allow for this chat"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:250
+msgctxt "NoticeCard"
+msgid "Dismiss"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:254
+msgctxt "NoticeCard"
+msgid "Continue"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:259
+msgctxt "NoticeCard"
+msgid "Try again"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:283
+msgctxt "Unavailable"
+msgid "Open a repository to chat about it with your AI agent."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:285
+msgctxt "Unavailable"
+msgid "{0} is not installed. Install it or choose another agent in Settings."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:286
+msgctxt "Unavailable"
+msgid "Choose an AI agent in Settings to chat about this repository."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:295
+msgctxt "Unavailable"
+msgid "Open Settings"
 msgstr ""
 
 #: ui/components/inspector/agent_panel.slint:356
 msgctxt "AgentPanel"
-msgid "Summarize PRs"
+msgid "Agent panel"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:407
+#: ui/components/inspector/agent_panel.slint:378
 msgctxt "AgentPanel"
-msgid "in context"
+msgid "Agent"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:420
+#: ui/components/inspector/agent_panel.slint:390
 msgctxt "AgentPanel"
-msgid "Ask, or describe a git operation…"
+msgid "{0} · runs commands by itself"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:432
+#: ui/components/inspector/agent_panel.slint:391
 msgctxt "AgentPanel"
-msgid "Send"
+msgid "{0} · asks before running commands"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:24
+#: ui/components/inspector/agent_panel.slint:403
+msgctxt "AgentPanel"
+msgid "New chat"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:411
+msgctxt "AgentPanel"
+msgid "Close agent"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:449
+msgctxt "AgentPanel"
+msgid "{0} cannot be limited to reading, so diffs and command output are not shared with it."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:475
+msgctxt "AgentPanel"
+msgid "Ask {0} about this repository"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:483
+msgctxt "AgentPanel"
+msgid "Drag commits here or type @ to put them in context. Proposed commands run only when you click Run."
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:534
+msgctxt "AgentPanel"
+msgid "Suggested prompts"
+msgstr ""
+
+#: ui/components/inspector/agent_panel.slint:570
+msgctxt "AgentPanel"
+msgid "Add {n} commit to the chat"
+msgid_plural "Add {n} commits to the chat"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "added"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "deleted"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "modified"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:103
+#: ui/components/inspector/commit_details.slint:104
 msgctxt "DiffView"
 msgid "Diff"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:120
+#: ui/components/inspector/commit_details.slint:121
 msgctxt "DiffView"
 msgid "Added: "
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:121
+#: ui/components/inspector/commit_details.slint:122
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:180
+#: ui/components/inspector/commit_details.slint:181
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:193
+#: ui/components/inspector/commit_details.slint:194
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:241
+#: ui/components/inspector/commit_details.slint:242
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:252
+#: ui/components/inspector/commit_details.slint:253
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:258
+#: ui/components/inspector/commit_details.slint:257
+msgctxt "CommitDetails"
+msgid "Explain this commit"
+msgstr ""
+
+#: ui/components/inspector/commit_details.slint:260
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr ""
 
 #: ui/components/inspector/commit_details.slint:264
 msgctxt "CommitDetails"
-msgid "Cherry-pick"
+msgid "Review this commit"
 msgstr ""
 
 #: ui/components/inspector/commit_details.slint:267
 msgctxt "CommitDetails"
+msgid "Cherry-pick"
+msgstr ""
+
+#: ui/components/inspector/commit_details.slint:270
+msgctxt "CommitDetails"
 msgid "Revert"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:280
+#: ui/components/inspector/commit_details.slint:283
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:298
+#: ui/components/inspector/commit_details.slint:301
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:309
+#: ui/components/inspector/commit_details.slint:312
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/inspector/commit_details.slint:372
+#: ui/components/inspector/commit_details.slint:375
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:109
+#: ui/components/inspector/inspector.slint:108
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:133
+#: ui/components/inspector/inspector.slint:132
 msgctxt "Inspector"
 msgid "Commit"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:144
+#: ui/components/inspector/inspector.slint:143
 msgctxt "Inspector"
 msgid "Agent"
 msgstr ""
 
-#: ui/components/inspector/inspector.slint:191
+#: ui/components/inspector/inspector.slint:188
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr ""
@@ -1201,6 +1573,11 @@ msgstr ""
 
 #: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
+msgid "Ask agent"
+msgstr ""
+
+#: ui/components/toast_texts.slint:80
+msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr ""
 
@@ -1944,273 +2321,310 @@ msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+#: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
 msgid "Conflict {}"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:104
+#: ui/screens/conflict_resolver.slint:105
 msgctxt "HunkCard"
 msgid "Keeping current"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:105
+#: ui/screens/conflict_resolver.slint:106
 msgctxt "HunkCard"
 msgid "Keeping incoming"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:106
+#: ui/screens/conflict_resolver.slint:107
 msgctxt "HunkCard"
 msgid "Keeping both, current first"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:107
+#: ui/screens/conflict_resolver.slint:108
 msgctxt "HunkCard"
 msgid "Keeping both, incoming first"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:108
+#: ui/screens/conflict_resolver.slint:109
 msgctxt "HunkCard"
 msgid "Not resolved"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:121
+#: ui/screens/conflict_resolver.slint:122
 msgctxt "HunkCard"
 msgid "Current: {}"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:129
+#: ui/screens/conflict_resolver.slint:130
 msgctxt "HunkCard"
 msgid "Incoming: {}"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:140
+#: ui/screens/conflict_resolver.slint:141
 msgctxt "HunkCard"
 msgid "Current"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:146
+#: ui/screens/conflict_resolver.slint:147
 msgctxt "HunkCard"
 msgid "Incoming"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:152
+#: ui/screens/conflict_resolver.slint:153
 msgctxt "HunkCard"
 msgid "Both, current first"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:158
+#: ui/screens/conflict_resolver.slint:159
 msgctxt "HunkCard"
 msgid "Both, incoming first"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Resolved"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Conflicted"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:218
+#: ui/screens/conflict_resolver.slint:219
 msgctxt "FileRow"
 msgid "Deleted in current, changed in incoming"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:219
+#: ui/screens/conflict_resolver.slint:220
 msgctxt "FileRow"
 msgid "Changed in current, deleted in incoming"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:220
+#: ui/screens/conflict_resolver.slint:221
 msgctxt "FileRow"
 msgid "Binary or large file"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:221
+#: ui/screens/conflict_resolver.slint:222
 msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:265
+#: ui/screens/conflict_resolver.slint:266
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:290
+#: ui/screens/conflict_resolver.slint:291
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:298
+#: ui/screens/conflict_resolver.slint:299
+msgctxt "ConflictResolver"
+msgid "Ask agent"
+msgstr ""
+
+#: ui/screens/conflict_resolver.slint:306
+msgctxt "ConflictResolver"
+msgid "Help me resolve the conflicts"
+msgstr ""
+
+#: ui/screens/conflict_resolver.slint:311
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:303
+#: ui/screens/conflict_resolver.slint:316
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:309
+#: ui/screens/conflict_resolver.slint:322
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:367
+#: ui/screens/conflict_resolver.slint:380
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:368
+#: ui/screens/conflict_resolver.slint:381
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:375
+#: ui/screens/conflict_resolver.slint:388
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:384
+#: ui/screens/conflict_resolver.slint:397
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/screens/conflict_resolver.slint:392
+#: ui/screens/conflict_resolver.slint:405
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:398
+#: ui/screens/conflict_resolver.slint:411
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:429
+#: ui/screens/conflict_resolver.slint:442
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:429
+#: ui/screens/conflict_resolver.slint:442
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:433
+#: ui/screens/conflict_resolver.slint:446
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:451
+#: ui/screens/conflict_resolver.slint:464
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:461
+#: ui/screens/conflict_resolver.slint:474
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:462
+#: ui/screens/conflict_resolver.slint:475
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:463
+#: ui/screens/conflict_resolver.slint:476
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:474
+#: ui/screens/conflict_resolver.slint:487
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:479
+#: ui/screens/conflict_resolver.slint:492
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:484
+#: ui/screens/conflict_resolver.slint:497
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr ""
 
-#: ui/screens/conflict_resolver.slint:489
+#: ui/screens/conflict_resolver.slint:502
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr ""
 
-#: ui/screens/history_view.slint:38
+#: ui/screens/history_view.slint:54
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/screens/history_view.slint:44
+#: ui/screens/history_view.slint:63
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr ""
 
-#: ui/screens/history_view.slint:160
+#: ui/screens/history_view.slint:66
+msgctxt "CommitRowView"
+msgid "Marked for the agent chat"
+msgstr ""
+
+#: ui/screens/history_view.slint:224
+msgctxt "CommitRowView"
+msgid "Add to agent chat"
+msgstr ""
+
+#: ui/screens/history_view.slint:228
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr ""
 
-#: ui/screens/history_view.slint:240
+#: ui/screens/history_view.slint:309
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr ""
 
-#: ui/screens/history_view.slint:275
+#: ui/screens/history_view.slint:344
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr ""
 
-#: ui/screens/history_view.slint:279
+#: ui/screens/history_view.slint:348
 msgctxt "HistoryView"
 msgid "Description"
 msgstr ""
 
-#: ui/screens/history_view.slint:283
+#: ui/screens/history_view.slint:352
 msgctxt "HistoryView"
 msgid "Author"
 msgstr ""
 
-#: ui/screens/history_view.slint:287
+#: ui/screens/history_view.slint:356
 msgctxt "HistoryView"
 msgid "Date"
 msgstr ""
 
-#: ui/screens/history_view.slint:291
+#: ui/screens/history_view.slint:360
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr ""
 
-#: ui/screens/history_view.slint:323
+#: ui/screens/history_view.slint:396
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr ""
 
-#: ui/screens/history_view.slint:334
+#: ui/screens/history_view.slint:407
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr ""
 
-#: ui/screens/history_view.slint:345
+#: ui/screens/history_view.slint:418
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr ""
 
-#: ui/screens/history_view.slint:356
+#: ui/screens/history_view.slint:429
 msgctxt "HistoryView"
 msgid "Resize Commit column"
+msgstr ""
+
+#: ui/screens/history_view.slint:458 ui/screens/history_view.slint:467
+msgctxt "HistoryView"
+msgid "{n} commit marked"
+msgid_plural "{n} commits marked"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/screens/history_view.slint:474
+msgctxt "HistoryView"
+msgid "Add to agent chat"
+msgstr ""
+
+#: ui/screens/history_view.slint:482
+msgctxt "HistoryView"
+msgid "Clear"
 msgstr ""
 
 #: ui/screens/main_screen.slint:58
@@ -2218,12 +2632,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr ""
 
-#: ui/screens/main_screen.slint:193
+#: ui/screens/main_screen.slint:191
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr ""
 
-#: ui/screens/main_screen.slint:209
+#: ui/screens/main_screen.slint:207
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr ""

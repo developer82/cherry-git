@@ -97,6 +97,13 @@ pub trait GitRepository: Send + Sync {
     fn change_details(&self, root: &Path, target: &ChangeTarget)
     -> Result<ChangeDetails, GitError>;
 
+    /// Full message (subject and body) of the commit `id`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`GitError`] if git fails.
+    fn commit_message(&self, root: &Path, id: &str) -> Result<String, GitError>;
+
     /// Unified diff of the file at `path` (as reported in
     /// [`ChangeDetails::files`]) within `target`.
     ///

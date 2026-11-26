@@ -76,6 +76,7 @@ export global ToastTexts {
             : kind == ToastActionKind.rebase ? @tr("Rebase")
             : kind == ToastActionKind.pull ? @tr("Pull")
             : kind == ToastActionKind.force-push ? @tr("Force push…")
+            : kind == ToastActionKind.ask-agent ? @tr("Ask agent")
             : @tr("Dismiss");
     }
 }

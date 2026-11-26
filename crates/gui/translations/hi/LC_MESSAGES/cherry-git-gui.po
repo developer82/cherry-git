@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-25 05:29+0000\n"
+"POT-Creation-Date: 2026-11-26 05:03+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,10 +11,265 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:284
+#: ui/app.slint:294
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
+
+#: ui/components/agent/chat_message.slint:17
+msgctxt "RiskText"
+msgid "Destructive: deletes files"
+msgstr "विनाशकारी: फ़ाइलें हटाता है"
+
+#: ui/components/agent/chat_message.slint:18
+msgctxt "RiskText"
+msgid "Destructive: discards uncommitted changes"
+msgstr "विनाशकारी: बिना कमिट किए बदलाव हटा देता है"
+
+#: ui/components/agent/chat_message.slint:19
+msgctxt "RiskText"
+msgid "Destructive: rewrites history on the remote"
+msgstr "विनाशकारी: रिमोट पर इतिहास फिर से लिखता है"
+
+#: ui/components/agent/chat_message.slint:20
+msgctxt "RiskText"
+msgid "Destructive: deletes branches, tags, or stashes"
+msgstr "विनाशकारी: ब्रांच, टैग या स्टैश हटाता है"
+
+#: ui/components/agent/chat_message.slint:21
+msgctxt "RiskText"
+msgid "Destructive: changes disks or the system"
+msgstr "विनाशकारी: डिस्क या सिस्टम बदलता है"
+
+#: ui/components/agent/chat_message.slint:39
+msgctxt "CodeBlock"
+msgid "Code: {}"
+msgstr "कोड: {}"
+
+#: ui/components/agent/chat_message.slint:62
+msgctxt "CodeBlock"
+msgid "Copy code"
+msgstr "कोड कॉपी करें"
+
+#: ui/components/agent/chat_message.slint:133
+msgctxt "StepCard"
+msgid "Running…"
+msgstr "चल रहा है…"
+
+#: ui/components/agent/chat_message.slint:134
+msgctxt "StepCard"
+msgid "Running in terminal…"
+msgstr "टर्मिनल में चल रहा है…"
+
+#: ui/components/agent/chat_message.slint:135
+msgctxt "StepCard"
+msgid "Waiting"
+msgstr "प्रतीक्षा में"
+
+#: ui/components/agent/chat_message.slint:136
+msgctxt "StepCard"
+msgid "Done"
+msgstr "पूर्ण"
+
+#: ui/components/agent/chat_message.slint:137
+msgctxt "StepCard"
+msgid "Failed (exit code {0})"
+msgstr "विफल (निकास कोड {0})"
+
+#: ui/components/agent/chat_message.slint:138
+msgctxt "StepCard"
+msgid "Stopped"
+msgstr "रोका गया"
+
+#: ui/components/agent/chat_message.slint:139
+msgctxt "StepCard"
+msgid "Ran in terminal"
+msgstr "टर्मिनल में चलाया गया"
+
+#: ui/components/agent/chat_message.slint:158
+msgctxt "StepCard"
+msgid "Command: {}"
+msgstr "कमांड: {}"
+
+#: ui/components/agent/chat_message.slint:217
+msgctxt "StepCard"
+msgid "Run it anyway?"
+msgstr "फिर भी चलाएँ?"
+
+#: ui/components/agent/chat_message.slint:224
+msgctxt "StepCard"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ui/components/agent/chat_message.slint:228
+msgctxt "StepCard"
+msgid "Run anyway"
+msgstr "फिर भी चलाएँ"
+
+#: ui/components/agent/chat_message.slint:251
+msgctxt "StepCard"
+msgid "Hide output"
+msgstr "आउटपुट छिपाएँ"
+
+#: ui/components/agent/chat_message.slint:251
+msgctxt "StepCard"
+msgid "Show output"
+msgstr "आउटपुट दिखाएँ"
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run again"
+msgstr "फिर से चलाएँ"
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run in terminal"
+msgstr "टर्मिनल में चलाएँ"
+
+#: ui/components/agent/chat_message.slint:259
+msgctxt "StepCard"
+msgid "Run"
+msgstr "चलाएँ"
+
+#: ui/components/agent/chat_message.slint:269
+msgctxt "StepCard"
+msgid "More ways to run"
+msgstr "चलाने के और तरीके"
+
+#: ui/components/agent/chat_message.slint:286
+msgctxt "StepCard"
+msgid "Output: {}"
+msgstr "आउटपुट: {}"
+
+#: ui/components/agent/chat_message.slint:316
+msgctxt "StepCard"
+msgid "Insert into terminal"
+msgstr "टर्मिनल में डालें"
+
+#: ui/components/agent/chat_message.slint:320
+msgctxt "StepCard"
+msgid "Copy command"
+msgstr "कमांड कॉपी करें"
+
+#: ui/components/agent/chat_message.slint:356
+msgctxt "ChatMessage"
+msgid "You: {}"
+msgstr "आप: {}"
+
+#: ui/components/agent/chat_message.slint:375
+msgctxt "ChatMessage"
+msgid "With: {}"
+msgstr "साथ में: {}"
+
+#: ui/components/agent/chat_message.slint:388
+msgctxt "ChatMessage"
+msgid "Agent: {}"
+msgstr "एजेंट: {}"
+
+#: ui/components/agent/chat_message.slint:403
+msgctxt "ChatMessage"
+msgid "Run all steps"
+msgstr "सभी चरण चलाएँ"
+
+#: ui/components/agent/composer.slint:34
+msgctxt "ChatTexts"
+msgid "Uncommitted changes"
+msgstr "बिना कमिट किए बदलाव"
+
+#: ui/components/agent/composer.slint:37
+msgctxt "ChatTexts"
+msgid "Conflicts"
+msgstr "विरोध"
+
+#: ui/components/agent/composer.slint:40
+msgctxt "ChatTexts"
+msgid "Error"
+msgstr "त्रुटि"
+
+#: ui/components/agent/composer.slint:48
+msgctxt "ChatTexts"
+msgid "Why did this fail, and how do I fix it?"
+msgstr "यह क्यों विफल हुआ, और मैं इसे कैसे ठीक करूँ?"
+
+#: ui/components/agent/composer.slint:53
+msgctxt "ChatTexts"
+msgid "Help me resolve the conflicts"
+msgstr "विरोध सुलझाने में मेरी मदद करें"
+
+#: ui/components/agent/composer.slint:56
+msgctxt "ChatTexts"
+msgid "Explain this commit"
+msgstr "इस कमिट को समझाएँ"
+
+#: ui/components/agent/composer.slint:59
+msgctxt "ChatTexts"
+msgid "Review this commit"
+msgstr "इस कमिट की समीक्षा करें"
+
+#: ui/components/agent/composer.slint:62
+msgctxt "ChatTexts"
+msgid "Review my changes"
+msgstr "मेरे बदलावों की समीक्षा करें"
+
+#: ui/components/agent/composer.slint:65
+msgctxt "ChatTexts"
+msgid "Write a commit message"
+msgstr "कमिट संदेश लिखें"
+
+#: ui/components/agent/composer.slint:68
+msgctxt "ChatTexts"
+msgid "Bring in the upstream changes"
+msgstr "अपस्ट्रीम के बदलाव लाएँ"
+
+#: ui/components/agent/composer.slint:71
+msgctxt "ChatTexts"
+msgid "Get off the detached HEAD"
+msgstr "डिटैच्ड HEAD से बाहर निकलें"
+
+#: ui/components/agent/composer.slint:74
+msgctxt "ChatTexts"
+msgid "Summarize this branch"
+msgstr "इस ब्रांच का सारांश दें"
+
+#: ui/components/agent/composer.slint:77
+msgctxt "ChatTexts"
+msgid "What changed recently?"
+msgstr "हाल में क्या बदला?"
+
+#: ui/components/agent/composer.slint:142
+msgctxt "ContextChip"
+msgid "Remove {}"
+msgstr "{} हटाएँ"
+
+#: ui/components/agent/composer.slint:277
+msgctxt "Composer"
+msgid "In context"
+msgstr "संदर्भ में"
+
+#: ui/components/agent/composer.slint:303
+msgctxt "Composer"
+msgid "Ask, or describe a git operation… (@ to mention)"
+msgstr "पूछें, या कोई git ऑपरेशन बताएँ… (उल्लेख के लिए @)"
+
+#: ui/components/agent/composer.slint:324
+msgctxt "Composer"
+msgid "Message to the agent"
+msgstr "एजेंट के लिए संदेश"
+
+#: ui/components/agent/composer.slint:363
+msgctxt "Composer"
+msgid "Stop"
+msgstr "रोकें"
+
+#: ui/components/agent/composer.slint:363
+msgctxt "Composer"
+msgid "Send"
+msgstr "भेजें"
+
+#: ui/components/agent/composer.slint:408
+msgctxt "Composer"
+msgid "Mentions"
+msgstr "उल्लेख"
 
 #: ui/components/bottom_panel.slint:62
 msgctxt "GitOutputView"
@@ -101,199 +356,316 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "ब्रांच"
 
-#: ui/components/inspector/agent_panel.slint:20
-msgctxt "ProposedCommands"
-msgid "Proposed commands"
-msgstr "सुझाए गए कमांड"
+#: ui/components/inspector/agent_panel.slint:36
+msgctxt "WorkingLine"
+msgid "Running commands…"
+msgstr "कमांड चल रहे हैं…"
 
-#: ui/components/inspector/agent_panel.slint:133
-msgctxt "ProposedCommands"
-msgid "Ran in terminal"
-msgstr "टर्मिनल में चलाया गया"
+#: ui/components/inspector/agent_panel.slint:37
+msgctxt "WorkingLine"
+msgid "Reading {0}"
+msgstr "{0} पढ़ रहा है"
 
-#: ui/components/inspector/agent_panel.slint:140
-msgctxt "ProposedCommands"
-msgid "Run in terminal"
-msgstr "टर्मिनल में चलाएँ"
+#: ui/components/inspector/agent_panel.slint:38
+msgctxt "WorkingLine"
+msgid "Searching for “{0}”"
+msgstr "“{0}” खोज रहा है"
 
-#: ui/components/inspector/agent_panel.slint:164
-msgctxt "ChatMessageView"
-msgid "You: {}"
-msgstr "आप: {}"
+#: ui/components/inspector/agent_panel.slint:39
+msgctxt "WorkingLine"
+msgid "Running {0}"
+msgstr "{0} चला रहा है"
 
-#: ui/components/inspector/agent_panel.slint:193
-msgctxt "ChatMessageView"
-msgid "Agent: {}"
-msgstr "एजेंट: {}"
+#: ui/components/inspector/agent_panel.slint:40
+msgctxt "WorkingLine"
+msgid "{0} is thinking…"
+msgstr "{0} सोच रहा है…"
 
-#: ui/components/inspector/agent_panel.slint:247
+#: ui/components/inspector/agent_panel.slint:68
+msgctxt "WorkingLine"
+msgid "{0}s"
+msgstr "{0} से."
+
+#: ui/components/inspector/agent_panel.slint:77
+msgctxt "WorkingLine"
+msgid "Stop"
+msgstr "रोकें"
+
+#: ui/components/inspector/agent_panel.slint:96
+msgctxt "AutoRunToggle"
+msgid "Run commands automatically"
+msgstr "कमांड अपने आप चलाएँ"
+
+#: ui/components/inspector/agent_panel.slint:129
+msgctxt "AutoRunToggle"
+msgid "Auto-run"
+msgstr "स्वतः चलाएँ"
+
+#: ui/components/inspector/agent_panel.slint:160
+msgctxt "NoticeCard"
+msgid "The AI agent is not installed."
+msgstr "AI एजेंट इंस्टॉल नहीं है।"
+
+#: ui/components/inspector/agent_panel.slint:161
+msgctxt "NoticeCard"
+msgid "The AI agent did not answer in time."
+msgstr "AI एजेंट ने समय पर जवाब नहीं दिया।"
+
+#: ui/components/inspector/agent_panel.slint:162
+msgctxt "NoticeCard"
+msgid "The AI agent failed."
+msgstr "AI एजेंट विफल रहा।"
+
+#: ui/components/inspector/agent_panel.slint:163
+msgctxt "NoticeCard"
+msgid "The AI agent gave no answer."
+msgstr "AI एजेंट ने कोई जवाब नहीं दिया।"
+
+#: ui/components/inspector/agent_panel.slint:165
+msgctxt "NoticeCard"
+msgid "The agent needs to read files, but file access is turned off in Settings."
+msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन सेटिंग्स में फ़ाइल पहुँच बंद है।"
+
+#: ui/components/inspector/agent_panel.slint:167
+msgctxt "NoticeCard"
+msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
+msgstr "एजेंट को फ़ाइलें पढ़नी हैं, लेकिन उसे केवल पढ़ने तक सीमित नहीं किया जा सकता, इसलिए पहुँच नहीं दी जाती।"
+
+#: ui/components/inspector/agent_panel.slint:168
+msgctxt "NoticeCard"
+msgid "Stopped."
+msgstr "रोका गया।"
+
+#: ui/components/inspector/agent_panel.slint:171
+msgctxt "NoticeCard"
+msgid "{0} wants to read files in this repository"
+msgstr "{0} इस रिपॉज़िटरी की फ़ाइलें पढ़ना चाहता है"
+
+#: ui/components/inspector/agent_panel.slint:172
+msgctxt "NoticeCard"
+msgid "Auto-run paused after many rounds. Continue to let the agent keep working."
+msgstr "कई दौरों के बाद स्वतः चलना रुक गया। एजेंट को काम जारी रखने देने के लिए जारी रखें।"
+
+#: ui/components/inspector/agent_panel.slint:231
+msgctxt "NoticeCard"
+msgid "Deny"
+msgstr "अस्वीकार करें"
+
+#: ui/components/inspector/agent_panel.slint:235
+msgctxt "NoticeCard"
+msgid "Allow once"
+msgstr "एक बार अनुमति दें"
+
+#: ui/components/inspector/agent_panel.slint:240
+msgctxt "NoticeCard"
+msgid "Allow for this chat"
+msgstr "इस चैट के लिए अनुमति दें"
+
+#: ui/components/inspector/agent_panel.slint:250
+msgctxt "NoticeCard"
+msgid "Dismiss"
+msgstr "खारिज करें"
+
+#: ui/components/inspector/agent_panel.slint:254
+msgctxt "NoticeCard"
+msgid "Continue"
+msgstr "जारी रखें"
+
+#: ui/components/inspector/agent_panel.slint:259
+msgctxt "NoticeCard"
+msgid "Try again"
+msgstr "फिर से प्रयास करें"
+
+#: ui/components/inspector/agent_panel.slint:283
+msgctxt "Unavailable"
+msgid "Open a repository to chat about it with your AI agent."
+msgstr "अपने AI एजेंट से इसके बारे में चैट करने के लिए एक रिपॉज़िटरी खोलें।"
+
+#: ui/components/inspector/agent_panel.slint:285
+msgctxt "Unavailable"
+msgid "{0} is not installed. Install it or choose another agent in Settings."
+msgstr "{0} इंस्टॉल नहीं है। इसे इंस्टॉल करें या सेटिंग्स में कोई दूसरा एजेंट चुनें।"
+
+#: ui/components/inspector/agent_panel.slint:286
+msgctxt "Unavailable"
+msgid "Choose an AI agent in Settings to chat about this repository."
+msgstr "इस रिपॉज़िटरी के बारे में चैट करने के लिए सेटिंग्स में एक AI एजेंट चुनें।"
+
+#: ui/components/inspector/agent_panel.slint:295
+msgctxt "Unavailable"
+msgid "Open Settings"
+msgstr "सेटिंग्स खोलें"
+
+#: ui/components/inspector/agent_panel.slint:356
 msgctxt "AgentPanel"
 msgid "Agent panel"
 msgstr "एजेंट पैनल"
 
-#: ui/components/inspector/agent_panel.slint:269
+#: ui/components/inspector/agent_panel.slint:378
 msgctxt "AgentPanel"
 msgid "Agent"
 msgstr "एजेंट"
 
-#: ui/components/inspector/agent_panel.slint:279
+#: ui/components/inspector/agent_panel.slint:390
 msgctxt "AgentPanel"
-msgid "asks before running commands"
-msgstr "कमांड चलाने से पहले पूछता है"
+msgid "{0} · runs commands by itself"
+msgstr "{0} · कमांड खुद चलाता है"
 
-#: ui/components/inspector/agent_panel.slint:290
+#: ui/components/inspector/agent_panel.slint:391
+msgctxt "AgentPanel"
+msgid "{0} · asks before running commands"
+msgstr "{0} · कमांड चलाने से पहले पूछता है"
+
+#: ui/components/inspector/agent_panel.slint:403
 msgctxt "AgentPanel"
 msgid "New chat"
 msgstr "नई चैट"
 
-#: ui/components/inspector/agent_panel.slint:299
+#: ui/components/inspector/agent_panel.slint:411
 msgctxt "AgentPanel"
 msgid "Close agent"
 msgstr "एजेंट बंद करें"
 
-#: ui/components/inspector/agent_panel.slint:347
+#: ui/components/inspector/agent_panel.slint:449
 msgctxt "AgentPanel"
-msgid "Explain this commit"
-msgstr "इस कमिट को समझाएँ"
+msgid "{0} cannot be limited to reading, so diffs and command output are not shared with it."
+msgstr "{0} को केवल पढ़ने तक सीमित नहीं किया जा सकता, इसलिए डिफ़ और कमांड आउटपुट उसके साथ साझा नहीं किए जाते।"
 
-#: ui/components/inspector/agent_panel.slint:348
+#: ui/components/inspector/agent_panel.slint:475
 msgctxt "AgentPanel"
-msgid "Review changes"
-msgstr "बदलावों की समीक्षा करें"
+msgid "Ask {0} about this repository"
+msgstr "इस रिपॉज़िटरी के बारे में {0} से पूछें"
 
-#: ui/components/inspector/agent_panel.slint:349
+#: ui/components/inspector/agent_panel.slint:483
 msgctxt "AgentPanel"
-msgid "Resolve conflicts"
-msgstr "टकराव सुलझाएँ"
+msgid "Drag commits here or type @ to put them in context. Proposed commands run only when you click Run."
+msgstr "कमिट यहाँ खींचें या संदर्भ में जोड़ने के लिए @ लिखें। सुझाए गए कमांड तभी चलते हैं जब आप चलाएँ पर क्लिक करते हैं।"
 
-#: ui/components/inspector/agent_panel.slint:355
+#: ui/components/inspector/agent_panel.slint:534
 msgctxt "AgentPanel"
-msgid "Summarize branch"
-msgstr "ब्रांच का सारांश"
+msgid "Suggested prompts"
+msgstr "सुझाए गए प्रॉम्प्ट"
 
-#: ui/components/inspector/agent_panel.slint:356
+#: ui/components/inspector/agent_panel.slint:570
 msgctxt "AgentPanel"
-msgid "Summarize PRs"
-msgstr "PR का सारांश"
+msgid "Add {n} commit to the chat"
+msgid_plural "Add {n} commits to the chat"
+msgstr[0] "{n} कमिट चैट में जोड़ें"
+msgstr[1] "{n} कमिट चैट में जोड़ें"
 
-#: ui/components/inspector/agent_panel.slint:407
-msgctxt "AgentPanel"
-msgid "in context"
-msgstr "संदर्भ में"
-
-#: ui/components/inspector/agent_panel.slint:420
-msgctxt "AgentPanel"
-msgid "Ask, or describe a git operation…"
-msgstr "पूछें, या कोई git कार्य बताएँ…"
-
-#: ui/components/inspector/agent_panel.slint:432
-msgctxt "AgentPanel"
-msgid "Send"
-msgstr "भेजें"
-
-#: ui/components/inspector/commit_details.slint:24
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "added"
 msgstr "जोड़ा गया"
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "हटाया गया"
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "modified"
 msgstr "बदला गया"
 
-#: ui/components/inspector/commit_details.slint:103
+#: ui/components/inspector/commit_details.slint:104
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "अंतर"
 
-#: ui/components/inspector/commit_details.slint:120
+#: ui/components/inspector/commit_details.slint:121
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "जोड़ा गया: "
 
-#: ui/components/inspector/commit_details.slint:121
+#: ui/components/inspector/commit_details.slint:122
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "हटाया गया: "
 
-#: ui/components/inspector/commit_details.slint:180
+#: ui/components/inspector/commit_details.slint:181
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "कमिट विवरण"
 
-#: ui/components/inspector/commit_details.slint:193
+#: ui/components/inspector/commit_details.slint:194
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "बिना कमिट के बदलाव"
 
-#: ui/components/inspector/commit_details.slint:241
+#: ui/components/inspector/commit_details.slint:242
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "मर्ज"
 
-#: ui/components/inspector/commit_details.slint:252
+#: ui/components/inspector/commit_details.slint:253
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "समझाएँ"
 
-#: ui/components/inspector/commit_details.slint:258
+#: ui/components/inspector/commit_details.slint:257
+msgctxt "CommitDetails"
+msgid "Explain this commit"
+msgstr "इस कमिट को समझाएँ"
+
+#: ui/components/inspector/commit_details.slint:260
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "समीक्षा"
 
 #: ui/components/inspector/commit_details.slint:264
 msgctxt "CommitDetails"
+msgid "Review this commit"
+msgstr "इस कमिट की समीक्षा करें"
+
+#: ui/components/inspector/commit_details.slint:267
+msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:267
+#: ui/components/inspector/commit_details.slint:270
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "रिवर्ट"
 
-#: ui/components/inspector/commit_details.slint:280
+#: ui/components/inspector/commit_details.slint:283
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "और कार्य"
 
-#: ui/components/inspector/commit_details.slint:298
+#: ui/components/inspector/commit_details.slint:301
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "बदली गई फ़ाइलें"
 
-#: ui/components/inspector/commit_details.slint:309
+#: ui/components/inspector/commit_details.slint:312
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} फ़ाइल बदली गई"
 msgstr[1] "{n} फ़ाइलें बदली गईं"
 
-#: ui/components/inspector/commit_details.slint:372
+#: ui/components/inspector/commit_details.slint:375
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "एकीकृत"
 
-#: ui/components/inspector/inspector.slint:109
+#: ui/components/inspector/inspector.slint:108
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr "इंस्पेक्टर"
 
-#: ui/components/inspector/inspector.slint:133
+#: ui/components/inspector/inspector.slint:132
 msgctxt "Inspector"
 msgid "Commit"
 msgstr "कमिट"
 
-#: ui/components/inspector/inspector.slint:144
+#: ui/components/inspector/inspector.slint:143
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "एजेंट"
 
-#: ui/components/inspector/inspector.slint:191
+#: ui/components/inspector/inspector.slint:188
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "एजेंट पैनल का आकार बदलें"
@@ -1200,6 +1572,11 @@ msgstr "फ़ोर्स पुश…"
 
 #: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
+msgid "Ask agent"
+msgstr "एजेंट से पूछें"
+
+#: ui/components/toast_texts.slint:80
+msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "हटाएँ"
 
@@ -1943,286 +2320,323 @@ msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "स्टैश करें और बदलें"
 
-#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+#: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
 msgid "Conflict {}"
 msgstr "टकराव {}"
 
-#: ui/screens/conflict_resolver.slint:104
+#: ui/screens/conflict_resolver.slint:105
 msgctxt "HunkCard"
 msgid "Keeping current"
 msgstr "मौजूदा रखा जा रहा है"
 
-#: ui/screens/conflict_resolver.slint:105
+#: ui/screens/conflict_resolver.slint:106
 msgctxt "HunkCard"
 msgid "Keeping incoming"
 msgstr "आने वाला रखा जा रहा है"
 
-#: ui/screens/conflict_resolver.slint:106
+#: ui/screens/conflict_resolver.slint:107
 msgctxt "HunkCard"
 msgid "Keeping both, current first"
 msgstr "दोनों रखे जा रहे हैं, पहले मौजूदा"
 
-#: ui/screens/conflict_resolver.slint:107
+#: ui/screens/conflict_resolver.slint:108
 msgctxt "HunkCard"
 msgid "Keeping both, incoming first"
 msgstr "दोनों रखे जा रहे हैं, पहले आने वाला"
 
-#: ui/screens/conflict_resolver.slint:108
+#: ui/screens/conflict_resolver.slint:109
 msgctxt "HunkCard"
 msgid "Not resolved"
 msgstr "नहीं सुलझा"
 
-#: ui/screens/conflict_resolver.slint:121
+#: ui/screens/conflict_resolver.slint:122
 msgctxt "HunkCard"
 msgid "Current: {}"
 msgstr "मौजूदा: {}"
 
-#: ui/screens/conflict_resolver.slint:129
+#: ui/screens/conflict_resolver.slint:130
 msgctxt "HunkCard"
 msgid "Incoming: {}"
 msgstr "आने वाला: {}"
 
-#: ui/screens/conflict_resolver.slint:140
+#: ui/screens/conflict_resolver.slint:141
 msgctxt "HunkCard"
 msgid "Current"
 msgstr "मौजूदा"
 
-#: ui/screens/conflict_resolver.slint:146
+#: ui/screens/conflict_resolver.slint:147
 msgctxt "HunkCard"
 msgid "Incoming"
 msgstr "आने वाला"
 
-#: ui/screens/conflict_resolver.slint:152
+#: ui/screens/conflict_resolver.slint:153
 msgctxt "HunkCard"
 msgid "Both, current first"
 msgstr "दोनों, पहले मौजूदा"
 
-#: ui/screens/conflict_resolver.slint:158
+#: ui/screens/conflict_resolver.slint:159
 msgctxt "HunkCard"
 msgid "Both, incoming first"
 msgstr "दोनों, पहले आने वाला"
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Resolved"
 msgstr "सुलझा हुआ"
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Conflicted"
 msgstr "टकराव वाला"
 
-#: ui/screens/conflict_resolver.slint:218
+#: ui/screens/conflict_resolver.slint:219
 msgctxt "FileRow"
 msgid "Deleted in current, changed in incoming"
 msgstr "मौजूदा में हटाया गया, आने वाले में बदला गया"
 
-#: ui/screens/conflict_resolver.slint:219
+#: ui/screens/conflict_resolver.slint:220
 msgctxt "FileRow"
 msgid "Changed in current, deleted in incoming"
 msgstr "मौजूदा में बदला गया, आने वाले में हटाया गया"
 
-#: ui/screens/conflict_resolver.slint:220
+#: ui/screens/conflict_resolver.slint:221
 msgctxt "FileRow"
 msgid "Binary or large file"
 msgstr "बाइनरी या बड़ी फ़ाइल"
 
-#: ui/screens/conflict_resolver.slint:221
+#: ui/screens/conflict_resolver.slint:222
 msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr "दोनों तरफ़ बदला गया"
 
-#: ui/screens/conflict_resolver.slint:265
+#: ui/screens/conflict_resolver.slint:266
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr "टकराव सुलझाएँ"
 
-#: ui/screens/conflict_resolver.slint:290
+#: ui/screens/conflict_resolver.slint:291
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr "{} / {} फ़ाइलें सुलझीं"
 
-#: ui/screens/conflict_resolver.slint:298
+#: ui/screens/conflict_resolver.slint:299
+msgctxt "ConflictResolver"
+msgid "Ask agent"
+msgstr "एजेंट से पूछें"
+
+#: ui/screens/conflict_resolver.slint:306
+msgctxt "ConflictResolver"
+msgid "Help me resolve the conflicts"
+msgstr "विरोध सुलझाने में मेरी मदद करें"
+
+#: ui/screens/conflict_resolver.slint:311
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr "इतिहास पर वापस जाएँ"
 
-#: ui/screens/conflict_resolver.slint:303
+#: ui/screens/conflict_resolver.slint:316
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr "रद्द करें"
 
-#: ui/screens/conflict_resolver.slint:309
+#: ui/screens/conflict_resolver.slint:322
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr "जारी रखें"
 
-#: ui/screens/conflict_resolver.slint:367
+#: ui/screens/conflict_resolver.slint:380
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr "हर फ़ाइल सुलझ गई है। पूरा करने के लिए जारी रखें।"
 
-#: ui/screens/conflict_resolver.slint:368
+#: ui/screens/conflict_resolver.slint:381
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr "टकराव सुलझाने के लिए कोई फ़ाइल चुनें।"
 
-#: ui/screens/conflict_resolver.slint:375
+#: ui/screens/conflict_resolver.slint:388
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr "लोड हो रहा है…"
 
-#: ui/screens/conflict_resolver.slint:384
+#: ui/screens/conflict_resolver.slint:397
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
 msgstr[0] "{n} टकराव"
 msgstr[1] "{n} टकराव"
 
-#: ui/screens/conflict_resolver.slint:392
+#: ui/screens/conflict_resolver.slint:405
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr "सब मौजूदा"
 
-#: ui/screens/conflict_resolver.slint:398
+#: ui/screens/conflict_resolver.slint:411
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr "सब आने वाले"
 
-#: ui/screens/conflict_resolver.slint:429
+#: ui/screens/conflict_resolver.slint:442
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr "परिणाम (हाथ से संपादित)"
 
-#: ui/screens/conflict_resolver.slint:429
+#: ui/screens/conflict_resolver.slint:442
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr "परिणाम"
 
-#: ui/screens/conflict_resolver.slint:433
+#: ui/screens/conflict_resolver.slint:446
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr "चुनावों पर रीसेट करें"
 
-#: ui/screens/conflict_resolver.slint:451
+#: ui/screens/conflict_resolver.slint:464
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr "परिणाम में अब भी टकराव चिह्न हैं।"
 
-#: ui/screens/conflict_resolver.slint:461
+#: ui/screens/conflict_resolver.slint:474
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr "मौजूदा पक्ष ने यह फ़ाइल हटाई; आने वाले पक्ष ने इसे बदला। आने वाला संस्करण रखें या फ़ाइल हटाएँ।"
 
-#: ui/screens/conflict_resolver.slint:462
+#: ui/screens/conflict_resolver.slint:475
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr "आने वाले पक्ष ने यह फ़ाइल हटाई; मौजूदा पक्ष ने इसे बदला। मौजूदा संस्करण रखें या फ़ाइल हटाएँ।"
 
-#: ui/screens/conflict_resolver.slint:463
+#: ui/screens/conflict_resolver.slint:476
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr "यह फ़ाइल टेक्स्ट के रूप में नहीं दिखाई जा सकती। चुनें कि कौन-सा संस्करण रखना है।"
 
-#: ui/screens/conflict_resolver.slint:474
+#: ui/screens/conflict_resolver.slint:487
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr "मौजूदा फ़ाइल रखें"
 
-#: ui/screens/conflict_resolver.slint:479
+#: ui/screens/conflict_resolver.slint:492
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr "आने वाली फ़ाइल रखें"
 
-#: ui/screens/conflict_resolver.slint:484
+#: ui/screens/conflict_resolver.slint:497
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr "फ़ाइल हटाएँ"
 
-#: ui/screens/conflict_resolver.slint:489
+#: ui/screens/conflict_resolver.slint:502
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "सुलझा हुआ चिह्नित करें"
 
-#: ui/screens/history_view.slint:38
+#: ui/screens/history_view.slint:54
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "बिना कमिट के बदलाव · {n} फ़ाइल"
 msgstr[1] "बिना कमिट के बदलाव · {n} फ़ाइलें"
 
-#: ui/screens/history_view.slint:44
+#: ui/screens/history_view.slint:63
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "कमिट {}: {}"
 
-#: ui/screens/history_view.slint:160
+#: ui/screens/history_view.slint:66
+msgctxt "CommitRowView"
+msgid "Marked for the agent chat"
+msgstr "एजेंट चैट के लिए चिह्नित"
+
+#: ui/screens/history_view.slint:224
+msgctxt "CommitRowView"
+msgid "Add to agent chat"
+msgstr "एजेंट चैट में जोड़ें"
+
+#: ui/screens/history_view.slint:228
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "कॉपी करें"
 
-#: ui/screens/history_view.slint:240
+#: ui/screens/history_view.slint:309
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "कमिट इतिहास"
 
-#: ui/screens/history_view.slint:275
+#: ui/screens/history_view.slint:344
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "ग्राफ़"
 
-#: ui/screens/history_view.slint:279
+#: ui/screens/history_view.slint:348
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "विवरण"
 
-#: ui/screens/history_view.slint:283
+#: ui/screens/history_view.slint:352
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "लेखक"
 
-#: ui/screens/history_view.slint:287
+#: ui/screens/history_view.slint:356
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "तारीख"
 
-#: ui/screens/history_view.slint:291
+#: ui/screens/history_view.slint:360
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "कमिट"
 
-#: ui/screens/history_view.slint:323
+#: ui/screens/history_view.slint:396
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "ग्राफ़ कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:334
+#: ui/screens/history_view.slint:407
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "लेखक कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:345
+#: ui/screens/history_view.slint:418
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "तारीख कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:356
+#: ui/screens/history_view.slint:429
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "कमिट कॉलम का आकार बदलें"
+
+#: ui/screens/history_view.slint:458 ui/screens/history_view.slint:467
+msgctxt "HistoryView"
+msgid "{n} commit marked"
+msgid_plural "{n} commits marked"
+msgstr[0] "{n} कमिट चिह्नित"
+msgstr[1] "{n} कमिट चिह्नित"
+
+#: ui/screens/history_view.slint:474
+msgctxt "HistoryView"
+msgid "Add to agent chat"
+msgstr "एजेंट चैट में जोड़ें"
+
+#: ui/screens/history_view.slint:482
+msgctxt "HistoryView"
+msgid "Clear"
+msgstr "साफ़ करें"
 
 #: ui/screens/main_screen.slint:58
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:193
+#: ui/screens/main_screen.slint:191
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:209
+#: ui/screens/main_screen.slint:207
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"

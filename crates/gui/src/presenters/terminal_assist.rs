@@ -117,18 +117,23 @@ fn step_view(step: &SuggestedStep) -> AssistStepView {
     AssistStepView {
         command: step.command.clone(),
         explanation: step.explanation.clone(),
-        risk: match step.risk {
-            CommandRisk::Normal => StepRiskView::None,
-            CommandRisk::Destructive(DestructiveReason::DeletesFiles) => StepRiskView::DeletesFiles,
-            CommandRisk::Destructive(DestructiveReason::DiscardsChanges) => {
-                StepRiskView::DiscardsChanges
-            }
-            CommandRisk::Destructive(DestructiveReason::ForcePush) => StepRiskView::ForcePush,
-            CommandRisk::Destructive(DestructiveReason::DeletesReferences) => {
-                StepRiskView::DeletesReferences
-            }
-            CommandRisk::Destructive(DestructiveReason::System) => StepRiskView::System,
-        },
+        risk: risk_view(step.risk),
+    }
+}
+
+/// How the risk of a suggested command is shown.
+pub(crate) fn risk_view(risk: CommandRisk) -> StepRiskView {
+    match risk {
+        CommandRisk::Normal => StepRiskView::None,
+        CommandRisk::Destructive(DestructiveReason::DeletesFiles) => StepRiskView::DeletesFiles,
+        CommandRisk::Destructive(DestructiveReason::DiscardsChanges) => {
+            StepRiskView::DiscardsChanges
+        }
+        CommandRisk::Destructive(DestructiveReason::ForcePush) => StepRiskView::ForcePush,
+        CommandRisk::Destructive(DestructiveReason::DeletesReferences) => {
+            StepRiskView::DeletesReferences
+        }
+        CommandRisk::Destructive(DestructiveReason::System) => StepRiskView::System,
     }
 }
 

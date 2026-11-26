@@ -1,5 +1,7 @@
 //! State-changing commands.
 
+pub mod agent_chat;
+pub mod ask_side_agent;
 pub mod ask_terminal_assist;
 pub mod branch_operations;
 pub mod clear_cache;

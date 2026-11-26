@@ -16,6 +16,31 @@ pub enum ToolAccess {
     None,
     /// Read (never write) files of the working directory; no commands.
     ReadOnly,
+    /// As [`Self::ReadOnly`], plus read-only git commands (`git log`,
+    /// `git show`, `git diff`, …) where the agent can be limited to them.
+    ReadOnlyGit,
+}
+
+impl ToolAccess {
+    /// Whether the agent may look at the repository at all.
+    #[must_use]
+    pub fn reads_repository(self) -> bool {
+        self != Self::None
+    }
+}
+
+/// What a working agent is doing, reported while it answers (only by
+/// agents whose output can be followed).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum AgentActivity {
+    /// Reading a file; its path.
+    Reading(String),
+    /// Searching files; the pattern.
+    Searching(String),
+    /// Running a (read-only) command; the command.
+    Running(String),
+    /// Thinking or writing its answer.
+    Thinking,
 }
 
 /// How far an agent's own tools can be restricted when it runs headless.
@@ -37,7 +62,7 @@ pub struct AgentQuestion<'a> {
     pub prompt: &'a str,
     /// What the agent may do.
     pub access: ToolAccess,
-    /// The repository folder (used only with [`ToolAccess::ReadOnly`]).
+    /// The repository folder (used only when [`ToolAccess::reads_repository`]).
     pub working_directory: &'a Path,
     /// Longest time to wait for the answer.
     pub timeout: Duration,
@@ -82,4 +107,21 @@ pub trait TerminalAssistant: Send + Sync {
         question: &AgentQuestion<'_>,
         cancel: &CancellationToken,
     ) -> Result<String, AgentError>;
+
+    /// As [`Self::ask`], calling `progress` with what the agent is doing
+    /// (from the calling thread) when the agent reports it. The default
+    /// reports nothing.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::ask`].
+    fn ask_with_progress(
+        &self,
+        question: &AgentQuestion<'_>,
+        cancel: &CancellationToken,
+        progress: &dyn Fn(AgentActivity),
+    ) -> Result<String, AgentError> {
+        let _ = progress;
+        self.ask(question, cancel)
+    }
 }

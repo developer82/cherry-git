@@ -229,6 +229,7 @@ pub fn present_history(
                     },
                 },
                 selected: selected == Some(index),
+                marked: false,
             }
         })
         .collect();

@@ -95,6 +95,8 @@ pub struct CommitRow {
     pub graph: GraphCell,
     /// Whether the row is selected.
     pub selected: bool,
+    /// Marked to add to the agent chat together.
+    pub marked: bool,
 }
 
 /// What the history table should display.

@@ -157,14 +157,19 @@ fn step_data(step: &AssistStepView) -> AssistStepData {
     AssistStepData {
         command: step.command.as_str().into(),
         explanation: step.explanation.as_str().into(),
-        risk: match step.risk {
-            StepRiskView::None => SlintStepRisk::None,
-            StepRiskView::DeletesFiles => SlintStepRisk::DeletesFiles,
-            StepRiskView::DiscardsChanges => SlintStepRisk::DiscardsChanges,
-            StepRiskView::ForcePush => SlintStepRisk::ForcePush,
-            StepRiskView::DeletesReferences => SlintStepRisk::DeletesReferences,
-            StepRiskView::System => SlintStepRisk::System,
-        },
+        risk: step_risk_data(step.risk),
+    }
+}
+
+/// The Slint value for a step's risk.
+pub(crate) fn step_risk_data(risk: StepRiskView) -> SlintStepRisk {
+    match risk {
+        StepRiskView::None => SlintStepRisk::None,
+        StepRiskView::DeletesFiles => SlintStepRisk::DeletesFiles,
+        StepRiskView::DiscardsChanges => SlintStepRisk::DiscardsChanges,
+        StepRiskView::ForcePush => SlintStepRisk::ForcePush,
+        StepRiskView::DeletesReferences => SlintStepRisk::DeletesReferences,
+        StepRiskView::System => SlintStepRisk::System,
     }
 }
 

@@ -19,13 +19,18 @@ import { ToastHost } from "components/toast_host.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
+import { AgentBridge } from "components/agent/agent_bridge.slint";
+import { ChatTexts } from "components/agent/composer.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
-    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
-    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
+    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, 
+    AgentAvailability, ChatEntryKind, ChatBlockKind, ChatBlockData, ChatStepState, ChatStepData,
+    ChatEntryData, ChipKind, ChipData, SuggestionKind, SuggestionData, ChatStatus, ChatError,
+    AgentActivityKind, RunMode,
+    RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
     BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
     ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
     BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
@@ -35,7 +40,8 @@ import {
 
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
-    SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, TerminalBridge, Theme, ThemeChoice,
+    AgentBridge, ChatTexts, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, TerminalBridge, Theme,
+    ThemeChoice,
     ToolbarAction,
 }
 export {
@@ -43,8 +49,11 @@ export {
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
-    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, AgentData, ChatMessageData,
-    ChatRole, RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
+    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, 
+    AgentAvailability, ChatEntryKind, ChatBlockKind, ChatBlockData, ChatStepState, ChatStepData,
+    ChatEntryData, ChipKind, ChipData, SuggestionKind, SuggestionData, ChatStatus, ChatError,
+    AgentActivityKind, RunMode,
+    RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
     BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
     ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
     BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
@@ -146,7 +155,6 @@ export component MainWindow inherits Window {
     in property <SidebarData> sidebar;
     in property <[CommitRowData]> commits;
     in property <CommitDetailData> commit-detail;
-    in property <AgentData> agent;
     // Welcome screen greeting. It fades in once the name lookup finishes
     // (`greeting.ready`), so it does not visibly change when the name
     // arrives. Animated here, not in the Welcome screen, so the value
@@ -203,6 +211,8 @@ export component MainWindow inherits Window {
     callback toolbar-action-requested(action: ToolbarAction);
     callback toggle-terminal-requested();
     callback toggle-agent-requested();
+    // ⌘I / Ctrl+I: show the agent chat and focus its message box.
+    callback agent-shortcut();
     callback branch-search-changed(text: string);
     callback branch-picked(index: int);
 
@@ -296,6 +306,20 @@ export component MainWindow inherits Window {
         border-radius: root.round-corners && !root.maximized && !root.full-screen ? Theme.radius-window : 0;
         clip: root.round-corners;
 
+        // Window-wide shortcuts, seen before the focused control:
+        // ⌘I (Ctrl+I elsewhere) opens the agent chat and focuses it.
+        FocusScope {
+            focus-on-click: false;
+            capture-key-pressed(event) => {
+                if (event.text == "i" || event.text == "I")
+                    && (Platform.os == OperatingSystemType.macos ? event.modifiers.meta : event.modifiers.control)
+                    && !event.modifiers.alt {
+                    root.agent-shortcut();
+                    return accept;
+                }
+                reject
+            }
+
         VerticalLayout {
         TitleBar {
             repo-name: root.repo-name;
@@ -349,7 +373,6 @@ export component MainWindow inherits Window {
             sidebar: root.sidebar;
             commits: root.commits;
             commit-detail: root.commit-detail;
-            agent: root.agent;
             greeting: root.greeting;
             greeting-opacity: root.greeting-opacity;
             app-version: root.app-version;
@@ -392,6 +415,7 @@ export component MainWindow inherits Window {
             directory-size: root.status-directory-size;
             agent-ready: root.agent-ready;
             repository-open: root.repository-open;
+        }
         }
         }
 

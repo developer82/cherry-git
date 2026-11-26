@@ -9,6 +9,7 @@ use cherry_git_domain::AiAgent;
 use crate::platform;
 
 mod assistant;
+mod stream;
 
 pub use assistant::CliTerminalAssistant;
 

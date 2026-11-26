@@ -29,6 +29,10 @@ pub struct UserSettings {
     pub ai_agent: Option<AiAgent>,
     /// Terminal AI assist preferences.
     pub terminal_assist: TerminalAssistSettings,
+    /// Whether the agent chat runs the commands the agent proposes without
+    /// asking (destructive ones still ask) and lets it continue with their
+    /// results.
+    pub agent_auto_run: bool,
 }
 
 impl Default for UserSettings {
@@ -42,6 +46,7 @@ impl Default for UserSettings {
             status_directory_size: true,
             ai_agent: None,
             terminal_assist: TerminalAssistSettings::default(),
+            agent_auto_run: true,
         }
     }
 }
@@ -104,6 +109,14 @@ impl UserSettings {
     #[must_use]
     pub fn with_terminal_assist(mut self, assist: TerminalAssistSettings) -> Self {
         self.terminal_assist = assist;
+        self
+    }
+
+    /// Returns a copy of these settings with the agent chat's automatic
+    /// command runs turned on or off.
+    #[must_use]
+    pub fn with_agent_auto_run(mut self, enabled: bool) -> Self {
+        self.agent_auto_run = enabled;
         self
     }
 }
@@ -174,6 +187,14 @@ mod tests {
         assert_eq!(settings.ai_agent, Some(AiAgent::Codex));
         assert_eq!(settings.language, Language::Hindi);
         assert_eq!(settings.with_ai_agent(None).ai_agent, None);
+    }
+
+    #[test]
+    fn agent_auto_run_is_on_by_default_and_can_be_turned_off() {
+        assert!(UserSettings::default().agent_auto_run);
+        let settings = UserSettings::default().with_agent_auto_run(false);
+        assert!(!settings.agent_auto_run);
+        assert_eq!(settings.terminal_assist, TerminalAssistSettings::default());
     }
 
     #[test]

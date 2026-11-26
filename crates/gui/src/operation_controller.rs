@@ -146,6 +146,8 @@ struct Report {
     icon: ToastIcon,
     actions: Vec<ToastActionKind>,
     on_action: Option<ToastActionHandler>,
+    /// The error, for asking the agent about it (failures only).
+    error: Option<String>,
 }
 
 impl Report {
@@ -156,6 +158,7 @@ impl Report {
             icon,
             actions: Vec::new(),
             on_action: None,
+            error: None,
         }
     }
 
@@ -182,6 +185,24 @@ type Job<T> = Box<dyn FnOnce(&CancellationToken) -> Result<T, ApplicationError> 
 pub(crate) struct OperationController {
     parts: OperationParts,
     dialog: RefCell<Option<OpenDialog>>,
+    /// Asks the AI agent about a failed operation's error (set once the
+    /// agent chat exists).
+    ask_agent: RefCell<Option<AskAgent>>,
+}
+
+/// Asks the AI agent about an error text.
+pub(crate) type AskAgent = Rc<dyn Fn(String)>;
+
+/// The text of `error` and its sources, for the agent.
+fn error_text(error: &dyn std::error::Error) -> String {
+    let mut text = error.to_string();
+    let mut source = error.source();
+    while let Some(cause) = source {
+        text.push_str(": ");
+        text.push_str(&cause.to_string());
+        source = cause.source();
+    }
+    text
 }
 
 impl OperationController {
@@ -189,7 +210,41 @@ impl OperationController {
         Rc::new(Self {
             parts,
             dialog: RefCell::default(),
+            ask_agent: RefCell::default(),
         })
+    }
+
+    /// Failure toasts offer "Ask agent", which calls `ask` with the error.
+    pub(crate) fn set_ask_agent(&self, ask: AskAgent) {
+        *self.ask_agent.borrow_mut() = Some(ask);
+    }
+
+    /// `report` with "Ask agent" added when it is a failure and the agent
+    /// chat is available.
+    fn offer_agent(&self, mut report: Report) -> Report {
+        let (Some(error), Some(ask)) = (report.error.take(), self.ask_agent.borrow().clone())
+        else {
+            return report;
+        };
+        let previous = report.on_action.take();
+        if report.actions.is_empty() {
+            report.actions = vec![ToastActionKind::AskAgent, ToastActionKind::Dismiss];
+        } else {
+            let at = report
+                .actions
+                .iter()
+                .position(|action| *action == ToastActionKind::Dismiss)
+                .unwrap_or(report.actions.len());
+            report.actions.insert(at, ToastActionKind::AskAgent);
+        }
+        report.on_action = Some(Box::new(move |action| {
+            if action == ToastActionKind::AskAgent {
+                ask(error.clone());
+            } else if let Some(previous) = &previous {
+                previous(action);
+            }
+        }));
+        report
     }
 
     /// The open repository's root, checked-out branch (`None` when
@@ -678,6 +733,7 @@ impl OperationController {
             let Some(outcome) = outcome else { return };
             match finish(outcome) {
                 Next::Report(report) => {
+                    let report = this.offer_agent(report);
                     let toast = ToastViewModel::new(report.message, report.arg, report.icon);
                     let toast = if report.actions.is_empty() {
                         toast.dismissable()
@@ -729,7 +785,8 @@ fn failure(
         }
         _ => (message, ToastIcon::Error),
     };
-    let report = Report::new(message, arg, icon);
+    let mut report = Report::new(message, arg, icon);
+    report.error = Some(error_text(error));
     Next::Report(match retry {
         Some(handler) => report.with_actions(
             vec![ToastActionKind::Retry, ToastActionKind::Dismiss],

@@ -46,6 +46,18 @@ pub fn cache_dir_path() -> Option<PathBuf> {
     dirs::cache_dir().map(|cache| cache.join(APP_ID))
 }
 
+/// Folder of the saved agent conversations (one file per repository), or
+/// `None` if the OS reports no data directory. They are user data, not
+/// cache: clearing the cache keeps them.
+///
+/// - macOS: `~/Library/Application Support/cherry-git/chats`
+/// - Linux: `$XDG_DATA_HOME/cherry-git/chats` (or `~/.local/share/...`)
+/// - Windows: `%APPDATA%\cherry-git\chats`
+#[must_use]
+pub fn chats_dir_path() -> Option<PathBuf> {
+    dirs::data_dir().map(|data| data.join(APP_ID).join("chats"))
+}
+
 /// Settings file location within a given configuration directory.
 fn settings_file_in(config_dir: &Path) -> PathBuf {
     app_file_in(config_dir, SETTINGS_FILE_NAME)

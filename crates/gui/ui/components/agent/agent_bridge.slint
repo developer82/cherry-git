@@ -1,0 +1,97 @@
+import {
+    AgentActivityKind, AgentAvailability, ChatEntryData, ChatError, ChatStatus, ChipData,
+    RunMode, SuggestionData,
+} from "../../models.slint";
+
+// State and intents of the agent chat, shared between Rust and the chat
+// panel (shown in the inspector or floating), so they need not be threaded
+// through every screen. Rust sets the `in` properties and handles the
+// callbacks; the composer draft and the drag of history rows live here so
+// they survive the panel being shown in another place.
+export global AgentBridge {
+    in property <AgentAvailability> availability: AgentAvailability.no-agent;
+    // Product name of the agent (not translated).
+    in property <string> agent-name;
+    // The agent's tools cannot be limited: no diffs or output are shared.
+    in property <bool> limited-context;
+
+    // The conversation, oldest first (rows are updated in place).
+    in property <[ChatEntryData]> entries;
+    // Items pinned to the next message.
+    in property <[ChipData]> chips;
+    // Quick prompts above the composer.
+    in property <[SuggestionData]> suggestions;
+
+    in property <ChatStatus> status;
+    // Proposed commands run by themselves (destructive ones still ask).
+    in property <bool> auto-run;
+    in property <ChatError> error;
+    // The agent's error line, or its reason to read files.
+    in property <string> status-detail;
+    // What the agent is doing (while `status` is `working`).
+    in property <AgentActivityKind> activity;
+    in property <string> activity-detail;
+
+    // Output of the step running in the background.
+    in property <int> live-entry: -1;
+    in property <int> live-step: -1;
+    in property <string> live-output;
+
+    // `@` mentions matching what is typed after the `@`.
+    in property <[ChipData]> mentions;
+
+    // Incremented to move the keyboard focus to the composer.
+    in property <int> focus-request;
+
+    // The message being written (kept while the panel moves).
+    in-out property <string> draft;
+
+    // History rows being dragged (to drop on the panel).
+    in-out property <bool> dragging;
+    in-out property <int> drag-count;
+    // Pointer position during the drag, in window coordinates.
+    in-out property <length> drag-x;
+    in-out property <length> drag-y;
+    // The panel under the pointer accepts the drop.
+    in-out property <bool> drop-hover;
+    // History rows marked (Cmd/Ctrl- or Shift-click) to add together.
+    in property <int> marked-count;
+
+    callback send(text: string);
+    // Stop the request or the running commands.
+    callback stop();
+    callback new-chat();
+    callback run-step(entry: int, step: int, mode: RunMode);
+    callback run-anyway(entry: int, step: int);
+    callback cancel-confirm(entry: int, step: int);
+    callback run-all(entry: int);
+    callback toggle-output(entry: int, step: int);
+    callback copy-text(text: string);
+    callback allow-access(for-conversation: bool);
+    callback deny-access();
+    callback retry();
+    callback dismiss-error();
+    callback remove-chip(index: int);
+    // Text typed after `@` changed (empty when the popup closes).
+    callback mention-query(query: string);
+    callback mention-picked(index: int);
+    // A link in an answer: `commit:<id>` or `branch:<name>`.
+    callback link-clicked(link: string);
+    callback open-settings();
+    // The panel's Auto-run switch.
+    callback auto-run-toggled(enabled: bool);
+    // Continue auto-run after it paused.
+    callback resume-auto();
+
+    // History row `index` was Cmd/Ctrl-clicked, or Shift-clicked (`range`).
+    callback history-mark(index: int, range: bool);
+    // History row `index` (with the marked rows when it is marked; -1: the
+    // marked rows) goes to the chat.
+    callback history-add(index: int);
+    callback history-clear-marks();
+    // Explain / Review buttons of the commit details: send `prompt` about
+    // the selected commit.
+    callback ask-about-selection(prompt: string);
+    // "Ask agent" in the conflict resolver.
+    callback ask-about-conflicts(prompt: string);
+}

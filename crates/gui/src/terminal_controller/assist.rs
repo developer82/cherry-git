@@ -36,7 +36,7 @@ pub(super) struct AssistConfig {
 }
 
 /// Name of the operating system for the agent.
-fn operating_system_name() -> &'static str {
+pub(crate) fn operating_system_name() -> &'static str {
     match std::env::consts::OS {
         "macos" => "macOS",
         "windows" => "Windows",

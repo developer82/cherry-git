@@ -117,6 +117,8 @@ pub enum ToastActionKind {
     Pull,
     /// Force push, after confirmation.
     ForcePush,
+    /// Ask the AI agent about the failure.
+    AskAgent,
 }
 
 /// One toast notification.

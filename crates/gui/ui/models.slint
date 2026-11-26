@@ -125,6 +125,8 @@ export struct CommitRowData {
     has-photo: bool,
     date: string,
     selected: bool,
+    // Marked (Cmd/Ctrl- or Shift-click) to add to the agent chat together.
+    marked: bool,
     strokes: [GraphStrokeData],
     // Node center, in pixels from the graph cell's left edge.
     node-x: float,
@@ -296,24 +298,94 @@ export struct AssistCardData {
 
 // ── Agent ────────────────────────────────────────────────────────────────
 
-export enum ChatRole { user, agent }
+// Whether the agent chat can be used, and if not, why.
+export enum AgentAvailability { ready, no-agent, not-installed, no-repository }
 
-export struct ChatMessageData {
-    role: ChatRole,
+export enum ChatEntryKind { user, agent }
+
+export enum ChatBlockKind { paragraph, list-item, code }
+
+// One block of an answer: a paragraph or list item (`text`, with links
+// `commit:<id>` and `branch:<name>`), or a code block (`plain`).
+export struct ChatBlockData {
+    kind: ChatBlockKind,
+    // List bullet or number.
+    marker: string,
+    text: styled-text,
+    // Text without markup (screen readers), or the code.
+    plain: string,
+}
+
+export enum ChatStepState { idle, confirm, queued, running, in-terminal, succeeded, failed, stopped, unknown }
+
+// A command the agent proposes.
+export struct ChatStepData {
+    command: string,
+    explanation: string,
+    risk: StepRisk,
+    state: ChatStepState,
+    // Output of a finished step (the running one shows `AgentBridge.live-output`).
+    output: string,
+    expanded: bool,
+    exit-code: int,
+    // Runs in the terminal even from "Run" (editors, prompts).
+    needs-terminal: bool,
+}
+
+// One message of the conversation.
+export struct ChatEntryData {
+    // Stable id, passed back with step actions.
+    id: int,
+    kind: ChatEntryKind,
+    // The user's text, or the answer without markup.
     text: string,
-    // Proposed git commands; empty when there are none.
-    commands: [string],
-    // Note under the commands; may be empty.
-    note: string,
-    // Whether the commands were already run.
-    ran: bool,
+    blocks: [ChatBlockData],
+    steps: [ChatStepData],
+    // Labels of what was in context (user messages).
+    context: [string],
+    // Steps can be run now.
+    actionable: bool,
+    can-run-all: bool,
 }
 
-export struct AgentData {
-    messages: [ChatMessageData],
-    // Context chip text, e.g. "5d02e7a · main".
-    context: string,
+export enum ChipKind { commit, working-tree, branch, file, conflicts, error }
+
+// An item pinned to the next message (or a mention to pick).
+export struct ChipData {
+    kind: ChipKind,
+    // Id, name, or path; empty for kinds with a fixed label.
+    label: string,
+    // Commit subject or error text.
+    detail: string,
 }
+
+export enum SuggestionKind {
+    agent,
+    resolve-conflicts,
+    explain-commit,
+    review-commit,
+    review-changes,
+    write-commit-message,
+    sync-with-upstream,
+    leave-detached-head,
+    summarize-branch,
+    what-changed-recently,
+}
+
+// A quick prompt bubble; `text` is the agent's (kind `agent`).
+export struct SuggestionData {
+    kind: SuggestionKind,
+    text: string,
+}
+
+export enum ChatStatus { idle, working, running, access-needed, error, auto-paused }
+
+export enum ChatError { none, not-installed, timed-out, failed, no-answer, access-disabled, access-unsupported, stopped }
+
+export enum AgentActivityKind { thinking, reading, searching, running }
+
+// How a proposed command is run.
+export enum RunMode { background, terminal, insert, copy }
 
 // ── Branch menu ──────────────────────────────────────────────────────────
 
@@ -365,7 +437,7 @@ export enum ToastMessage {
 
 export enum ToastIcon { none, info, success, warning, error }
 
-export enum ToastActionKind { retry, dismiss, cancel, merge, rebase, pull, force-push }
+export enum ToastActionKind { retry, dismiss, cancel, merge, rebase, pull, force-push, ask-agent }
 
 export struct ToastData {
     id: int,

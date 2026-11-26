@@ -22,8 +22,8 @@ use cherry_git_application::{
     DetectInstalledAgents, FolderPicker, LoadRepositorySize, ResolveAvatar, SaveSettings,
 };
 use cherry_git_domain::{
-    AiAgent, Language, RecentRepositories, StartupView, SwitchMode, TerminalAssistSettings,
-    ThemePreference, UserSettings, describe_repository,
+    AiAgent, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
+    TerminalAssistSettings, ThemePreference, UserSettings, describe_repository,
 };
 use slint::ComponentHandle;
 use thiserror::Error;
@@ -31,10 +31,10 @@ use thiserror::Error;
 use crate::agent_detection::AgentDetection;
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
-    agent_choice_from_slint, apply_agent, apply_app_version, apply_credential, apply_language,
-    apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, cache_kind_from_slint,
+    agent_choice_from_slint, apply_app_version, apply_credential, apply_language, apply_settings,
+    apply_title_bar, apply_toolbar, apply_window_frame, cache_kind_from_slint,
     hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
-    perform_window_action, repo_access_from_slint, section_kind_from_slint,
+    perform_window_action, repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
     startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
     toolbar_action_from_slint,
 };
@@ -48,7 +48,7 @@ use crate::operation_controller::{
 use crate::presenters::{
     agent_availability, agent_choice, agent_for_choice, assist_choices, close_settings,
     initial_theme, initial_title_bar, initial_toolbar, is_agent_available, language_choice,
-    language_for_choice, mock_agent, open_settings, preference_for_choice, repo_access_for_choice,
+    language_for_choice, open_settings, preference_for_choice, repo_access_for_choice,
     select_layout, settings_view_model, startup_choice, startup_for_choice, theme_choice,
     theme_preference, toggle_agent, toggle_terminal, toggle_theme, trigger_for_choice,
 };
@@ -58,11 +58,12 @@ use crate::repository_controller::{
 use crate::repository_size_controller::{RepositorySizeController, shown_metrics};
 use crate::repository_worker::RepositoryWorker;
 use crate::settings_writer::SettingsWriter;
+use crate::side_agent_controller::{SideAgentController, SideAgentParts, SideAgentServices};
 use crate::state::repository::RepositoryState;
 use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
-use crate::ui::{MainWindow, TerminalBridge, Theme};
+use crate::ui::{AgentBridge, ChatTexts, MainWindow, TerminalBridge, Theme};
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
     SettingsViewModel, ThemeMode, TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
@@ -115,6 +116,9 @@ pub struct GuiServices {
     /// Asks the user for credentials git or ssh need; attached to the
     /// window while it is open.
     pub credential_prompt: std::sync::Arc<GuiCredentialPrompt>,
+    /// The agent chat: asking the agent, running its commands, keeping
+    /// conversations.
+    pub side_agent: SideAgentServices,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -146,6 +150,10 @@ pub fn run(
     // Terminal AI assist requests may take up to a minute.
     let assist_worker =
         Rc::new(RepositoryWorker::spawn_pool("terminal-assist", 1).map_err(GuiError::Worker)?);
+    // Agent chat requests may take minutes; they run apart from terminal
+    // assist so neither waits for the other.
+    let side_agent_worker =
+        Rc::new(RepositoryWorker::spawn_pool("side-agent", 1).map_err(GuiError::Worker)?);
     // Repository-changing operations run apart from the reads, so the
     // history stays responsive during a long fetch or push.
     let operation_worker =
@@ -172,7 +180,6 @@ pub fn run(
     });
     wire_terminal(&window, &terminal);
     terminal.set_panel_open(toolbar.borrow().terminal_open, false);
-    apply_agent(&window, &mock_agent());
     apply_app_version(&window);
     let refresh_greeting = wire_greeting(&window, services.greeting, &worker, &spawn);
     let avatars = AvatarLoader::new(
@@ -218,6 +225,7 @@ pub fn run(
         worker: Rc::clone(&operation_worker),
         spawn: Rc::clone(&spawn),
     });
+    let agent_toolbar = Rc::clone(&toolbar);
     let operations = OperationController::new(OperationParts {
         window: window.as_weak(),
         services: services.operations,
@@ -242,9 +250,54 @@ pub fn run(
             controller.with_snapshot(|snapshot| snapshot.map(describe_repository))
         })
     }));
+    let side_agent = SideAgentController::new(SideAgentParts {
+        window: window.as_weak(),
+        services: services.side_agent,
+        repository: Rc::clone(&controller),
+        terminal: Rc::clone(&terminal),
+        agent_worker: Rc::clone(&side_agent_worker),
+        command_worker: Rc::clone(&operation_worker),
+        io_worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        show_panel: panel_opener(&window, &agent_toolbar, PanelKind::Agent),
+        show_terminal: panel_opener(&window, &agent_toolbar, PanelKind::Terminal),
+        open_settings: {
+            let weak = window.as_weak();
+            Box::new(move || {
+                if let Some(window) = weak.upgrade() {
+                    window.invoke_settings_requested();
+                }
+            })
+        },
+    });
+    wire_side_agent(&window, &side_agent, &controller, &operations);
+    side_agent.set_agent(settings.ai_agent, settings.terminal_assist);
+    side_agent.set_auto_run(settings.agent_auto_run);
+    let side_agent_settings = Rc::downgrade(&side_agent);
+    ui_settings
+        .changed
+        .borrow_mut()
+        .push(Box::new(move |settings| {
+            if let Some(side_agent) = side_agent_settings.upgrade() {
+                side_agent.set_agent(settings.ai_agent, settings.terminal_assist);
+                side_agent.set_auto_run(settings.agent_auto_run);
+            }
+        }));
+    let auto_run_settings = Rc::downgrade(&ui_settings);
+    window
+        .global::<AgentBridge>()
+        .on_auto_run_toggled(move |enabled| {
+            if let Some(settings) = auto_run_settings.upgrade() {
+                settings.set_agent_auto_run(enabled);
+            }
+        });
     let repository_terminal = Rc::clone(&terminal);
+    let repository_agent = Rc::downgrade(&side_agent);
     controller.set_repository_listener(Box::new(move |root| {
         repository_terminal.set_repository(root);
+        if let Some(agent) = repository_agent.upgrade() {
+            agent.set_repository(root);
+        }
     }));
     wire_author_photos(&window, &ui_settings, &controller, &avatars);
     let repository_sizes = RepositorySizeController::new(
@@ -270,7 +323,7 @@ pub fn run(
         services.detect_agents,
         Rc::clone(&agent_worker),
         spawn,
-        agents_listener(&window, &ui_settings, Some(&terminal)),
+        agents_listener(&window, &ui_settings, Some(&terminal), Some(&side_agent)),
     );
     wire_ai_agent(&window, &ui_settings, &agents);
     agents.refresh();
@@ -304,6 +357,9 @@ pub fn run(
     // An agent request is cancelled by `terminal.finish()`; its process is
     // killed by the worker, which holds nothing that must be saved.
     assist_worker.detach();
+    // Same for the agent chat; its conversation was saved as it changed.
+    side_agent.finish();
+    side_agent_worker.detach();
     result.map_err(GuiError::from)
 }
 
@@ -578,6 +634,13 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Saves whether the agent chat runs commands by itself.
+    fn set_agent_auto_run(&self, enabled: bool) {
+        self.settings
+            .set(self.settings.get().with_agent_auto_run(enabled));
+        self.saved();
+    }
+
     /// Saves the current settings in the background and tells the change
     /// listeners.
     fn saved(&self) {
@@ -806,13 +869,18 @@ fn agents_listener(
     window: &MainWindow,
     state: &Rc<UiSettings>,
     terminal: Option<&Rc<TerminalController>>,
+    side_agent: Option<&Rc<SideAgentController>>,
 ) -> crate::agent_detection::DetectedListener {
     let weak = window.as_weak();
     let state = Rc::downgrade(state);
     let terminal = terminal.map(Rc::downgrade);
+    let side_agent = side_agent.map(Rc::downgrade);
     Box::new(move |installed| {
         if let Some(terminal) = terminal.as_ref().and_then(Weak::upgrade) {
             terminal.set_installed_agents(installed);
+        }
+        if let Some(side_agent) = side_agent.as_ref().and_then(Weak::upgrade) {
+            side_agent.set_installed_agents(installed);
         }
         if let (Some(window), Some(state)) = (weak.upgrade(), state.upgrade()) {
             state.update_dialog(&window, |dialog| {
@@ -927,6 +995,174 @@ fn wire_toolbar(
         }
     });
     state
+}
+
+/// Which panel [`panel_opener`] shows.
+#[derive(Clone, Copy)]
+enum PanelKind {
+    Agent,
+    Terminal,
+}
+
+/// A function showing the agent or terminal panel (through the toolbar
+/// toggle, so the toolbar state follows) unless it is shown already.
+fn panel_opener(
+    window: &MainWindow,
+    toolbar: &Rc<RefCell<ToolbarViewModel>>,
+    kind: PanelKind,
+) -> Box<dyn Fn()> {
+    let weak = window.as_weak();
+    let toolbar = Rc::downgrade(toolbar);
+    Box::new(move || {
+        let (Some(window), Some(toolbar)) = (weak.upgrade(), toolbar.upgrade()) else {
+            return;
+        };
+        let open = match kind {
+            PanelKind::Agent => toolbar.borrow().agent_open,
+            PanelKind::Terminal => toolbar.borrow().terminal_open,
+        };
+        if !open {
+            match kind {
+                PanelKind::Agent => window.invoke_toggle_agent_requested(),
+                PanelKind::Terminal => window.invoke_toggle_terminal_requested(),
+            }
+        }
+    })
+}
+
+/// Connects the agent chat: the panel's callbacks, history marking and
+/// dragging, the Explain / Review / conflict buttons, "Ask agent" on
+/// failure toasts, and ⌘I / Ctrl+I.
+fn wire_side_agent(
+    window: &MainWindow,
+    side_agent: &Rc<SideAgentController>,
+    repository: &Rc<RepositoryController>,
+    operations: &Rc<OperationController>,
+) {
+    let bridge = window.global::<AgentBridge>();
+    let key =
+        |entry: i32, step: i32| Some((usize::try_from(entry).ok()?, usize::try_from(step).ok()?));
+    let agent = Rc::clone(side_agent);
+    bridge.on_send(move |text| agent.send(&text));
+    let agent = Rc::clone(side_agent);
+    bridge.on_stop(move || agent.stop());
+    let agent = Rc::clone(side_agent);
+    bridge.on_new_chat(move || agent.new_chat());
+    let agent = Rc::clone(side_agent);
+    bridge.on_run_step(move |entry, step, mode| {
+        if let Some(key) = key(entry, step) {
+            agent.run_step(key, run_mode_from_slint(mode));
+        }
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_run_anyway(move |entry, step| {
+        if let Some(key) = key(entry, step) {
+            agent.run_anyway(key);
+        }
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_cancel_confirm(move |entry, step| {
+        if let Some(key) = key(entry, step) {
+            agent.cancel_confirm(key);
+        }
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_run_all(move |entry| {
+        if let Ok(turn) = usize::try_from(entry) {
+            agent.run_all(turn);
+        }
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_toggle_output(move |entry, step| {
+        if let Some(key) = key(entry, step) {
+            agent.toggle_output(key);
+        }
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_copy_text(move |text| agent.copy_text(text.into()));
+    let agent = Rc::clone(side_agent);
+    bridge.on_allow_access(move |for_conversation| agent.allow_access(for_conversation));
+    let agent = Rc::clone(side_agent);
+    bridge.on_deny_access(move || agent.deny_access());
+    let agent = Rc::clone(side_agent);
+    bridge.on_retry(move || agent.retry());
+    let agent = Rc::clone(side_agent);
+    bridge.on_dismiss_error(move || agent.dismiss_error());
+    let agent = Rc::clone(side_agent);
+    bridge.on_remove_chip(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            agent.remove_chip(index);
+        }
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_mention_query(move |draft| agent.draft_edited(&draft));
+    let agent = Rc::clone(side_agent);
+    let weak = window.as_weak();
+    bridge.on_mention_picked(move |index| {
+        let (Ok(index), Some(window)) = (usize::try_from(index), weak.upgrade()) else {
+            return;
+        };
+        let draft = window.global::<AgentBridge>().get_draft();
+        agent.mention_picked(index, &draft);
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_link_clicked(move |link| agent.link_clicked(&link));
+    let agent = Rc::clone(side_agent);
+    bridge.on_open_settings(move || agent.open_settings());
+    let agent = Rc::clone(side_agent);
+    bridge.on_resume_auto(move || agent.resume_auto());
+
+    let rows = Rc::clone(repository);
+    bridge.on_history_mark(move |index, range| {
+        if let Ok(index) = usize::try_from(index) {
+            rows.mark_row(index, range);
+        }
+    });
+    let rows = Rc::clone(repository);
+    let agent = Rc::clone(side_agent);
+    bridge.on_history_add(move |index| {
+        let items = rows.context_items(usize::try_from(index).ok());
+        rows.clear_marks();
+        agent.add_context(items);
+    });
+    let rows = Rc::clone(repository);
+    bridge.on_history_clear_marks(move || rows.clear_marks());
+    let rows = Rc::clone(repository);
+    let agent = Rc::clone(side_agent);
+    bridge.on_ask_about_selection(move |prompt| {
+        agent.ask_about(rows.selected_context(), &prompt);
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_ask_about_conflicts(move |prompt| {
+        agent.ask_about(vec![ContextItem::Conflicts], &prompt);
+    });
+    let agent = Rc::clone(side_agent);
+    window.on_agent_shortcut(move || agent.focus());
+
+    let weak = window.as_weak();
+    let marks = Rc::downgrade(repository);
+    repository.add_render_listener(Box::new(move || {
+        if let (Some(window), Some(marks)) = (weak.upgrade(), marks.upgrade()) {
+            let count = i32::try_from(marks.marked_count()).unwrap_or(i32::MAX);
+            window.global::<AgentBridge>().set_marked_count(count);
+        }
+    }));
+    let reloaded = Rc::downgrade(side_agent);
+    repository.add_opened_listener(Box::new(move || {
+        if let Some(agent) = reloaded.upgrade() {
+            agent.repository_changed();
+        }
+    }));
+
+    let agent = Rc::downgrade(side_agent);
+    let weak = window.as_weak();
+    operations.set_ask_agent(Rc::new(move |error| {
+        let (Some(agent), Some(window)) = (agent.upgrade(), weak.upgrade()) else {
+            return;
+        };
+        let prompt = window.global::<ChatTexts>().invoke_ask_about_error();
+        agent.ask_about(vec![ContextItem::OperationError(error)], &prompt);
+    }));
 }
 
 /// Connects the bottom panel's terminal and tab callbacks.
@@ -1081,7 +1317,6 @@ mod tests {
         ui_settings: &UiSettings,
     ) -> Rc<RepositoryController> {
         let toolbar = wire_toolbar(window, |_| {});
-        apply_agent(window, &mock_agent());
         let controller = RepositoryController::new(ControllerParts {
             window: window.as_weak(),
             services: services(std::sync::Arc::new(FixtureGit::default())),
@@ -3922,7 +4157,7 @@ mod tests {
             DetectInstalledAgents::new(Arc::new(FixedAgents(installed.iter().copied().collect()))),
             Rc::new(RepositoryWorker::inline()),
             immediate_spawner(),
-            agents_listener(&window, &ui_settings, None),
+            agents_listener(&window, &ui_settings, None, None),
         );
         wire_ai_agent(&window, &ui_settings, &agents);
         agents.refresh();
@@ -4112,7 +4347,7 @@ mod tests {
             DetectInstalledAgents::new(Arc::new(FixedAgents([AiAgent::Claude].into()))),
             Rc::new(RepositoryWorker::inline()),
             Rc::new(|_| {}),
-            agents_listener(&window, &ui_settings, None),
+            agents_listener(&window, &ui_settings, None, None),
         );
         wire_ai_agent(&window, &ui_settings, &agents);
         assert!(window.get_agents_loading());
@@ -4165,7 +4400,7 @@ mod tests {
             DetectInstalledAgents::new(Arc::clone(&detector) as _),
             Rc::new(RepositoryWorker::inline()),
             immediate_spawner(),
-            agents_listener(&window, &ui_settings, None),
+            agents_listener(&window, &ui_settings, None, None),
         );
         wire_ai_agent(&window, &ui_settings, &agents);
         agents.refresh();

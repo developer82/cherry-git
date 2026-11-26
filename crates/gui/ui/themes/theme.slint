@@ -297,6 +297,24 @@ export global Theme {
     out property <color> assist-danger-line: themed(#f07f7780, #c5363766);
     out property <duration> assist-hint-fade-duration: 150ms;
 
+    // Agent chat: a new message slides up and fades in; quick-prompt
+    // bubbles fade and grow in one after another (stagger); pinned chips
+    // scale in; a step's output folds open; the drop target glows; the
+    // thinking dots pulse; the composer grows with its text up to a limit.
+    out property <duration> agent-message-appear-duration: 220ms;
+    out property <length> agent-message-slide-distance: 10px;
+    out property <duration> agent-bubble-appear-duration: 180ms;
+    out property <duration> agent-bubble-stagger: 50ms;
+    out property <duration> agent-chip-duration: 150ms;
+    out property <duration> agent-output-duration: 200ms;
+    out property <duration> agent-drop-duration: 150ms;
+    out property <duration> agent-thinking-period: 1.2s;
+    out property <duration> agent-status-duration: 200ms;
+    out property <length> agent-output-max-height: 180px;
+    out property <length> agent-composer-max-height: 120px;
+    out property <length> agent-mention-max-height: 200px;
+    out property <length> agent-bubble-max-width: 240px;
+
     out property <length> window-min-width: 900px;
     out property <length> window-min-height: 420px;
     out property <length> window-preferred-width: 1240px;
