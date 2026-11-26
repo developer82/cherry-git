@@ -1863,7 +1863,7 @@ mod tests {
             i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Status bar")
                 .next()
                 .expect("status bar");
-        assert_eq!(element.size().height, 26.0);
+        assert_eq!(element.size().height, 28.0);
         assert_eq!(element.absolute_position().y + element.size().height, 760.0);
     }
 
@@ -2000,7 +2000,7 @@ mod tests {
 
     #[test]
     fn status_bar_content_keeps_bottom_margin() {
-        // Bar spans 734..760: 1px top border, 2px bottom margin.
+        // Bar spans 732..760: 1px top border, 2px bottom margin.
         let window = shown_window(FRAMELESS);
         for label in ["Branch: main", "Agent ready"] {
             // "Branch: main" also labels the toolbar chip; take the last match.
@@ -2011,10 +2011,10 @@ mod tests {
             let height = element.size().height;
             let center = element.absolute_position().y + height / 2.0;
             assert!(
-                (center - 746.5).abs() <= 0.5,
-                "{label:?} centered at {center}, expected 746.5"
+                (center - 745.5).abs() <= 0.5,
+                "{label:?} centered at {center}, expected 745.5"
             );
-            assert!(height <= 23.0, "{label:?} is {height}px tall");
+            assert!(height <= 25.0, "{label:?} is {height}px tall");
         }
     }
 
@@ -2042,7 +2042,7 @@ mod tests {
 
     /// Body spans from under the toolbar (38 + 50) to above the status bar.
     const BODY_TOP: f32 = 88.0;
-    const BODY_BOTTOM: f32 = 760.0 - 26.0;
+    const BODY_BOTTOM: f32 = 760.0 - 28.0;
 
     #[test]
     fn body_shows_sidebar_history_and_inspector_side_by_side() {
@@ -5203,7 +5203,7 @@ mod tests {
         let (left, top, width, height) = bounds(&window, label);
         assert!((left + width - (1240.0 - 10.0)).abs() < 0.5, "end edge");
         assert!(
-            top + height <= 760.0 - 26.0 - 10.0 + 0.5,
+            top + height <= 760.0 - 28.0 - 10.0 + 0.5,
             "above status bar"
         );
         window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
