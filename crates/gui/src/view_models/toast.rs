@@ -83,6 +83,12 @@ pub enum ToastMessage {
     AbortFailed,
     /// The resolution of file `arg` could not be saved.
     ResolveFailed,
+    /// Repository settings were turned on (files created and staged).
+    RepoSettingsEnabled,
+    /// Repository settings could not be read or changed.
+    RepoSettingsFailed,
+    /// A tag folder change could not be saved.
+    TagFoldersFailed,
 }
 
 /// Icon shown at the reading start of a toast.

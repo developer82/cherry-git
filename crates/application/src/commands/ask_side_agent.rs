@@ -413,6 +413,8 @@ mod tests {
                 old_line: None,
                 new_line: Some(1),
                 text: "pub fn api() {}".into(),
+                crlf: false,
+                missing_newline: false,
             }])
         }
     }

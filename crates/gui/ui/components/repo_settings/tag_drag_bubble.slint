@@ -1,0 +1,40 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { RepoSettingsBridge } from "repo_settings_bridge.slint";
+
+// Bubble that follows the pointer while a tag or tag folder is dragged in
+// the sidebar. Covers its parent (placed at the window origin, so the
+// bridge's window coordinates apply) and never takes input.
+export component TagDragBubble {
+    private property <float> appear: RepoSettingsBridge.dragging ? 1 : 0;
+    animate appear { duration: Theme.drag-bubble-duration; easing: ease-in-out; }
+    private property <bool> over: RepoSettingsBridge.drop-index >= -1;
+    private property <length> offset: 14px;
+
+    Rectangle {
+        visible: root.appear > 0;
+        opacity: root.appear;
+        x: Locale.rtl ? RepoSettingsBridge.drag-x - root.offset - self.width : RepoSettingsBridge.drag-x + root.offset;
+        y: RepoSettingsBridge.drag-y + root.offset;
+        width: label.preferred-width + 20px;
+        height: 24px;
+        border-radius: self.height / 2;
+        background: root.over ? Theme.acc : Theme.raise;
+        border-width: 1px;
+        border-color: root.over ? Theme.acc : Theme.line2;
+        drop-shadow-blur: 10px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: Theme.shadow;
+        animate background, border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+        accessible-role: none;
+
+        label := Text {
+            text: RepoSettingsBridge.drag-label;
+            font-size: Theme.font-size-small;
+            font-weight: 600;
+            color: root.over ? Theme.on-acc : Theme.fg;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}

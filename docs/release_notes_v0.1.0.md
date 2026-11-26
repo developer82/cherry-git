@@ -200,4 +200,21 @@
   monospace font: VS Code's editor font (Monaco or Menlo on macOS, Consolas
   or Courier New on Windows, the system monospace font on Linux).
 - Click a tag in the sidebar to select it and jump to its commit in the
-  history.
+  history.- Repository settings: Git and editor settings committed with the
+  repository in `.gitconfig` and `.editorconfig`, shared by every clone.
+  Turn them on from the new Repository Settings dialog (⌘⇧, or
+  Ctrl+Shift+,, the repository card's context menu, or Settings →
+  Repository); Cherry Git creates and stages the files. Edit recommended
+  pull, push, fetch, merge, rebase, diff, blame, and commit settings and the
+  EditorConfig `[*]` section, see the value Git uses in this clone and
+  where it comes from, and spot local overrides.
+- Shared Git settings apply in a clone only after it opts in: a banner
+  offers to review and apply them, and warns about keys that can make Git
+  run programs.
+- Tag folders: right-click Tags → Create Folder… to group tags into nested
+  folders, with optional name patterns (`v2026.*`). Drag tags and folders
+  between folders or use the Move To menu. Folders are stored in the shared
+  `.gitconfig`.
+- The diff view follows `.editorconfig`: tab width, trailing-whitespace
+  markers, line-ending, final-newline, and byte-order-mark notes, and a
+  `max_line_length` guide.

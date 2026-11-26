@@ -15,11 +15,16 @@ use cherry_git_application::{
     ResolveConflict, RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch,
     WallClock,
 };
+use cherry_git_application::{
+    ChangeTagFolders, EnableSharedSettings, LoadEditorRules, LoadRepositorySettings,
+    LoadTagFolders, RepositoryConfig, RepositoryFiles, SetEditorProperty, SetSharedGitSetting,
+    SetSharedSettingsApplied, SharedSettingsPorts,
+};
 use cherry_git_domain::{RecentRepositories, ShellKind, UserSettings};
 use cherry_git_gui::{
     ActivationSource, ConflictServices, GreetingServices, GuiCredentialPrompt, GuiServices,
-    OperationServices, RepositoryServices, SideAgentServices, StorageServices, TerminalServices,
-    WindowFrame,
+    OperationServices, RepoSettingsServices, RepositoryServices, SideAgentServices,
+    StorageServices, TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
@@ -27,10 +32,11 @@ use cherry_git_infrastructure::filesystem::{
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
-    FsRepositoryDiskUsage, GitCli, InMemoryChatStore, InMemoryRecentRepositoriesStore,
-    InMemorySettingsStore, JsonChatStore, PtyTerminalLauncher, RfdFolderPicker, ShellCommandRunner,
-    SystemClipboard, SystemFontCatalog, SystemLocalClock, SystemUserIdentity, SystemWallClock,
-    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
+    FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, InMemoryChatStore,
+    InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore, PtyTerminalLauncher,
+    RfdFolderPicker, ShellCommandRunner, SystemClipboard, SystemFontCatalog, SystemLocalClock,
+    SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore,
+    UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -71,6 +77,8 @@ pub struct Services {
     pub conflicts: ConflictServices,
     /// The agent chat.
     pub side_agent: SideAgentServices,
+    /// Repository settings and tag folders.
+    pub repo_settings: RepoSettingsServices,
     /// The in-app credential prompt (answered in the window).
     pub credential_prompt: Arc<GuiCredentialPrompt>,
     /// Serves credential prompts to git's askpass helper; must stay alive
@@ -99,6 +107,7 @@ impl Services {
             conflicts: self.conflicts,
             credential_prompt: self.credential_prompt,
             side_agent: self.side_agent,
+            repo_settings: self.repo_settings,
         }
     }
 }
@@ -143,8 +152,30 @@ pub fn build_services() -> Services {
         list_fonts: ListFonts::new(Arc::new(SystemFontCatalog::new())),
         operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
         conflicts: conflict_services(Arc::new(git_cli()), Arc::new(git_cli())),
+        repo_settings: repo_settings_services(
+            Arc::new(git_cli()),
+            Arc::new(FsRepositoryFiles::new()),
+        ),
         credential_prompt,
         askpass,
+    }
+}
+
+/// Repository settings and tag folders backed by `config` and `files`.
+#[must_use]
+pub fn repo_settings_services(
+    config: Arc<dyn RepositoryConfig>,
+    files: Arc<dyn RepositoryFiles>,
+) -> RepoSettingsServices {
+    let ports = SharedSettingsPorts::new(Arc::clone(&config), Arc::clone(&files));
+    RepoSettingsServices {
+        load_settings: LoadRepositorySettings::new(Arc::clone(&config), Arc::clone(&files)),
+        load_tag_folders: LoadTagFolders::new(config, files),
+        enable: EnableSharedSettings::new(ports.clone()),
+        set_applied: SetSharedSettingsApplied::new(ports.clone()),
+        set_git_setting: SetSharedGitSetting::new(ports.clone()),
+        set_editor_property: SetEditorProperty::new(ports.clone()),
+        change_tag_folders: ChangeTagFolders::new(ports),
     }
 }
 
@@ -311,6 +342,7 @@ pub fn repository_services(
         prepare_branch_switch: PrepareBranchSwitch::new(Arc::clone(&checkout)),
         switch_branch: SwitchBranch::new(checkout),
         clipboard,
+        load_editor_rules: LoadEditorRules::new(Arc::new(FsRepositoryFiles::new())),
     }
 }
 

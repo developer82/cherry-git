@@ -23,6 +23,9 @@ export global ToastTexts {
             : message == ToastMessage.continue-failed ? @tr("Couldn't continue")
             : message == ToastMessage.abort-failed ? @tr("Couldn't abort")
             : message == ToastMessage.resolve-failed ? @tr("Couldn't resolve the file")
+            : message == ToastMessage.repo-settings-enabled ? @tr("Repository settings turned on")
+            : message == ToastMessage.repo-settings-failed ? @tr("Couldn't change repository settings")
+            : message == ToastMessage.tag-folders-failed ? @tr("Couldn't change tag folders")
             : "";
     }
 
@@ -65,6 +68,9 @@ export global ToastTexts {
             : message == ToastMessage.continue-failed ? @tr("Git couldn't continue. Make sure every conflict is resolved, then try again.")
             : message == ToastMessage.aborted ? @tr("Aborted. The repository is back to where it was before.")
             : message == ToastMessage.abort-failed ? @tr("Git couldn't abort the operation.")
+            : message == ToastMessage.repo-settings-enabled ? @tr("Created .gitconfig and .editorconfig and staged them. Commit them to share the settings.")
+            : message == ToastMessage.repo-settings-failed ? @tr("Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again.")
+            : message == ToastMessage.tag-folders-failed ? @tr("Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again.")
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 

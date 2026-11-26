@@ -2,12 +2,16 @@
 //! the repository's branches, remotes, tags, stashes, submodules, and
 //! worktrees.
 
+use std::collections::BTreeSet;
 use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use cherry_git_domain::{
-    RecentRepositories, RepositorySnapshot, UpstreamState, repository_display_name,
+    FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree, UpstreamState,
+    repository_display_name,
 };
+
+use super::tag_tree::{folder_targets, present_tag_tree};
 
 use crate::view_models::{
     RecentRepositoryItem, RepositoryErrorView, SidebarItem, SidebarItemKind, SidebarSection,
@@ -65,6 +69,10 @@ pub struct SidebarInput<'a> {
     /// Name of the tag picked in the sidebar, if any. While one is picked it
     /// is highlighted instead of the checked-out branch.
     pub selected_tag: Option<&'a str>,
+    /// The repository's tag folders.
+    pub tag_folders: &'a TagFolderTree,
+    /// Tag folders that show their contents.
+    pub expanded_folders: &'a BTreeSet<FolderPath>,
 }
 
 /// Builds the sidebar. Without a repository only the card and its menu have
@@ -97,7 +105,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
     let (workspace, sections, sync) = match input.snapshot {
         Some(snapshot) => (
             workspace(snapshot),
-            sections(snapshot, input.expanded, input.selected_tag),
+            sections(snapshot, input),
             sync_age(snapshot.last_fetch, input.now),
         ),
         None => (Vec::new(), Vec::new(), SyncAge::Never),
@@ -116,6 +124,11 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
         workspace,
         sections,
         sync,
+        folder_targets: if input.snapshot.is_some() {
+            folder_targets(input.tag_folders)
+        } else {
+            Vec::new()
+        },
     }
 }
 
@@ -142,23 +155,24 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
         label,
         meta,
         selected: false,
+        depth: 0,
+        expanded: None,
+        hidden: false,
     }
 }
 
 /// Non-empty sections, expanded as `expanded` says. The tag named
 /// `selected_tag` is highlighted if it exists; otherwise the checked-out
 /// branch is.
-fn sections(
-    snapshot: &RepositorySnapshot,
-    expanded: &ExpandedSections,
-    selected_tag: Option<&str>,
-) -> Vec<SidebarSection> {
+fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<SidebarSection> {
     use SidebarItemKind as Kind;
     use SidebarSectionKind as Section;
     use SidebarTint as Tint;
 
-    let selected_tag =
-        selected_tag.filter(|name| snapshot.tags.iter().any(|tag| tag.name == *name));
+    let expanded = input.expanded;
+    let selected_tag = input
+        .selected_tag
+        .filter(|name| snapshot.tags.iter().any(|tag| tag.name == *name));
 
     let head = snapshot.head.branch_name();
     let branches = snapshot
@@ -194,14 +208,13 @@ fn sections(
             )
         })
         .collect();
-    let tags = snapshot
-        .tags
-        .iter()
-        .map(|tag| SidebarItem {
-            selected: Some(tag.name.as_str()) == selected_tag,
-            ..item(Kind::Tag, Tint::Amber, tag.name.clone(), tag.date.clone())
-        })
-        .collect();
+    let tags = present_tag_tree(
+        &snapshot.tags,
+        input.tag_folders,
+        input.expanded_folders,
+        selected_tag,
+    )
+    .items;
     let stashes = snapshot
         .stashes
         .iter()
@@ -328,6 +341,8 @@ mod tests {
             // Leaked so the helper can return a borrowed input; tests only.
             expanded: Box::leak(Box::default()),
             selected_tag: None,
+            tag_folders: Box::leak(Box::default()),
+            expanded_folders: Box::leak(Box::default()),
         }
     }
 

@@ -198,6 +198,8 @@ mod tests {
             old_line: None,
             new_line: None,
             text: text.into(),
+            crlf: false,
+            missing_newline: false,
         }
     }
 

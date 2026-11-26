@@ -98,6 +98,11 @@ component FileRow inherits Rectangle {
 // Scrolls both ways; long lines are not wrapped.
 component DiffView inherits Rectangle {
     in property <[DiffLineData]> lines;
+    // Column of the .editorconfig max_line_length guide; 0 draws none.
+    in property <int> guide-column;
+
+    // Start of the code text: line numbers, gaps, and the sign column.
+    private property <length> code-start: 34px + 6px + 28px + 6px + 16px;
 
     background: Theme.bg;
     accessible-role: list;
@@ -106,6 +111,13 @@ component DiffView inherits Rectangle {
     scroll := ScrollView {
         content-height: column.preferred-height;
         content-width: max(scroll.visible-width, column.preferred-width);
+
+        // Width of one monospace character, for the line-length guide.
+        measure := MonoText {
+            visible: false;
+            text: "0";
+            font-size: Theme.font-size-code;
+        }
 
         column := VerticalLayout {
             width: scroll.content-width;
@@ -119,7 +131,8 @@ component DiffView inherits Rectangle {
                     : line.kind == DiffLineKind.deleted ? Theme.del-bg : transparent;
                 accessible-role: list-item;
                 accessible-label: (line.kind == DiffLineKind.added ? @tr("Added: ")
-                    : line.kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + line.text;
+                    : line.kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + line.text
+                    + (line.trailing-whitespace ? @tr(", trailing whitespace") : "");
 
                 property <color> fg: line.kind == DiffLineKind.hunk ? Theme.fg3
                     : line.kind == DiffLineKind.added ? Theme.add-fg
@@ -153,16 +166,32 @@ component DiffView inherits Rectangle {
                         accessible-role: none;
                     }
                     MonoText {
-                        horizontal-stretch: 1;
                         text: line.text;
                         font-size: Theme.font-size-code;
                         color: diff-row.fg;
                         wrap: no-wrap;
                         accessible-role: none;
                     }
+                    // Marks whitespace .editorconfig asks to trim.
+                    if line.trailing-whitespace: Rectangle {
+                        width: 10px;
+                        background: Theme.red.with-alpha(0.35);
+                        border-radius: 2px;
+                    }
+                    Rectangle { horizontal-stretch: 1; }
                     Rectangle { width: 12px; }
                 }
             }
+        }
+
+        // .editorconfig max_line_length guide (code: never mirrored).
+        if root.guide-column > 0: Rectangle {
+            x: root.code-start + root.guide-column * measure.preferred-width;
+            y: 0px;
+            width: 1px;
+            height: max(column.preferred-height, scroll.visible-height);
+            background: Theme.line2;
+            accessible-role: none;
         }
     }
 }
@@ -386,11 +415,45 @@ export component CommitDetails inherits Rectangle {
             }
         }
 
+        // What the repository's .editorconfig says about the change.
+        if root.detail.line-ending-mismatch || root.detail.missing-final-newline || root.detail.charset-mismatch: DirectionalRow {
+            padding-start: 12px;
+            padding-end: 12px;
+            padding-top: 4px;
+            padding-bottom: 4px;
+            spacing: 6px;
+            accessible-role: groupbox;
+            accessible-label: @tr("EditorConfig notes");
+
+            Image {
+                cross-axis-self-alignment: center;
+                min-width: 14px;
+                max-width: 14px;
+                min-height: 14px;
+                max-height: 14px;
+                source: @image-url("../../resources/icons/warning.svg");
+                colorize: Theme.amber;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                text: (root.detail.line-ending-mismatch ? @tr("Line endings differ from .editorconfig. ") : "")
+                    + (root.detail.missing-final-newline ? @tr("The file doesn't end with a newline. ") : "")
+                    + (root.detail.charset-mismatch ? @tr("The byte-order mark doesn't match the charset.") : "");
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg2;
+                wrap: word-wrap;
+            }
+        }
+
         DiffView {
             vertical-stretch: 1;
             // Gives way first when the inspector is short (stacked layout).
             min-height: 0px;
             lines: root.detail.diff;
+            guide-column: root.detail.guide-column;
         }
     }
 }

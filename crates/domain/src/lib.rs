@@ -22,6 +22,10 @@ pub use entities::repository::{
     AheadBehind, Commit, Head, LocalBranch, RemoteBranch, RepositorySnapshot, Stash, Submodule,
     Tag, UpstreamState, WorkingTreeStatus, Worktree,
 };
+pub use entities::tag_folders::{
+    FolderNameProblem, FolderPath, MAX_FOLDER_DEPTH, MAX_FOLDER_NAME_CHARS, TagFolder,
+    TagFolderError, TagFolderTree, validate_folder_name,
+};
 pub use entities::user_settings::UserSettings;
 pub use errors::DomainError;
 pub use services::agent_chat::answer::{
@@ -64,12 +68,23 @@ pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::branch_name::{BranchName, BranchNameError};
 pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
+pub use value_objects::editor_config::{
+    Charset, DEFAULT_EDITOR_CONFIG, DEFAULT_TAB_WIDTH, EDITOR_CONFIG_FILE_NAME, EditorConfigFile,
+    EditorProperty, EditorRules, EditorValueError, EndOfLine, IndentStyle, LocatedEditorConfig,
+    resolve_rules,
+};
 pub use value_objects::font_preference::{
     FontFamilyName, FontFamilyNameError, FontPreference, MAX_FONT_FAMILY_CHARS,
 };
+pub use value_objects::glob::Glob;
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::operations::{
     ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,
+};
+pub use value_objects::shared_git_setting::{
+    CHERRY_GIT_SECTION_PREFIX, DEFAULT_SHARED_GITCONFIG, KeyClass, SHARED_GITCONFIG_FILE_NAME,
+    SHARED_GITCONFIG_INCLUDE_PATH, SettingGroup, SettingKind, SharedGitSetting, SharedValueError,
+    classify_key,
 };
 pub use value_objects::shell_kind::ShellKind;
 pub use value_objects::startup_view::StartupView;

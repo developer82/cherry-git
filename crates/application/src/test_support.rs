@@ -136,6 +136,8 @@ impl GitRepository for FakeGit {
             old_line: None,
             new_line: None,
             text: path.to_owned(),
+            crlf: false,
+            missing_newline: false,
         }])
     }
 }

@@ -5,6 +5,7 @@ import {
     SidebarSectionData, SidebarSectionKind,
 } from "../../models.slint";
 import { Locale } from "../../themes/locale.slint";
+import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
 
 // Workspace entry (Changes / History): icon, label, optional count.
 export component WorkspaceRow inherits Rectangle {
@@ -60,8 +61,16 @@ export component WorkspaceRow inherits Rectangle {
 }
 
 // One object in a sidebar section: tinted icon, label (elided), meta text.
+// In the Tags section (`tag-row`) the row is also nested by `item.depth`,
+// a folder shows a disclosure chevron, rows can be dragged onto folders,
+// and a context menu organizes tags into folders.
 export component SidebarItemRow inherits Rectangle {
     in property <SidebarItemData> item;
+    // A row of the Tags section, at `index` in it.
+    in property <bool> tag-row;
+    in property <int> index;
+    // "Parent / Child" names of every tag folder ("Move to" menu).
+    in property <[string]> folder-targets;
 
     // The row was clicked (or activated by assistive technology).
     callback clicked();
@@ -70,24 +79,62 @@ export component SidebarItemRow inherits Rectangle {
         ? Theme.lanes[Math.mod(root.item.lane, Theme.lanes.length)]
         : root.item.tint == SidebarTint.green ? Theme.green
         : root.item.tint == SidebarTint.amber ? Theme.amber : Theme.fg3;
+    private property <bool> folder: root.item.kind == SidebarItemKind.folder;
+    // Dragged Tags row over this folder (not the dragged row itself).
+    private property <bool> drop-over: root.tag-row && root.folder && RepoSettingsBridge.dragging
+        && RepoSettingsBridge.drag-from != root.index
+        && RepoSettingsBridge.drag-x >= self.absolute-position.x && RepoSettingsBridge.drag-x < self.absolute-position.x + self.width
+        && RepoSettingsBridge.drag-y >= self.absolute-position.y && RepoSettingsBridge.drag-y < self.absolute-position.y + self.height;
+    // Pointer press position and whether it turned into a drag.
+    private property <length> press-x;
+    private property <length> press-y;
+    private property <bool> dragged;
+
+    changed drop-over => {
+        if self.drop-over {
+            RepoSettingsBridge.drop-index = root.index;
+        } else if RepoSettingsBridge.drop-index == root.index {
+            RepoSettingsBridge.drop-index = -2;
+        }
+    }
 
     // Fixed height as constraints (also honored by flexbox rows).
     min-height: Theme.sidebar-row-height;
     max-height: Theme.sidebar-row-height;
     border-radius: Theme.radius-medium;
-    background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
+    background: root.drop-over ? Theme.acc-soft : root.item.selected || touch.has-hover ? Theme.hover : transparent;
+    border-width: root.drop-over ? 1px : 0px;
+    border-color: Theme.acc;
     animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: list-item;
-    accessible-label: root.item.meta == "" ? root.item.label : root.item.label + ", " + root.item.meta;
-    accessible-item-selectable: true;
+    accessible-label: root.folder ? @tr("Folder {0}, {1} tags", root.item.label, root.item.meta)
+        : root.item.meta == "" ? root.item.label : root.item.label + ", " + root.item.meta;
+    accessible-item-selectable: !root.folder;
     accessible-item-selected: root.item.selected;
+    accessible-expandable: root.item.expandable;
+    accessible-expanded: root.item.expanded;
     accessible-action-default => { root.clicked(); }
 
     DirectionalRow {
-        padding-start: 24px;
+        padding-start: (root.item.expandable ? 6px : 24px) + root.item.depth * Theme.sidebar-indent;
         padding-end: 8px;
-        spacing: 9px;
+        spacing: root.item.expandable ? 3px : 9px;
 
+        if root.item.expandable: Image {
+            cross-axis-self-alignment: center;
+            width: 15px;
+            height: 15px;
+            source: @image-url("../../resources/icons/chevron_right.svg");
+            // Collapsed, the chevron points in the reading direction;
+            // expanded, it turns to point down.
+            transform-rotation: root.item.expanded ? 90deg : Locale.icon-rotation;
+            animate transform-rotation {
+                duration: Theme.disclosure-duration;
+                easing: ease-in-out;
+            }
+            colorize: Theme.fg3;
+            accessible-role: none;
+        }
         Image {
             cross-axis-self-alignment: center;
             width: 15px;
@@ -99,6 +146,7 @@ export component SidebarItemRow inherits Rectangle {
                 : root.item.kind == SidebarItemKind.tag ? @image-url("../../resources/icons/sell.svg")
                 : root.item.kind == SidebarItemKind.stash ? @image-url("../../resources/icons/inventory_2.svg")
                 : root.item.kind == SidebarItemKind.submodule ? @image-url("../../resources/icons/deployed_code.svg")
+                : root.item.kind == SidebarItemKind.folder ? @image-url("../../resources/icons/folder_open.svg")
                 : @image-url("../../resources/icons/account_tree.svg");
             colorize: root.tint;
             accessible-role: none;
@@ -125,13 +173,89 @@ export component SidebarItemRow inherits Rectangle {
     }
 
     touch := TouchArea {
-        clicked => { root.clicked(); }
+        pointer-event(event) => {
+            if !root.tag-row {
+                return;
+            }
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.press-x = self.mouse-x;
+                root.press-y = self.mouse-y;
+                root.dragged = false;
+            }
+            if event.kind == PointerEventKind.up && event.button == PointerEventButton.left && root.dragged {
+                if RepoSettingsBridge.drop-index >= -1 {
+                    RepoSettingsBridge.tag-dropped(root.index, RepoSettingsBridge.drop-index);
+                }
+                RepoSettingsBridge.dragging = false;
+                RepoSettingsBridge.drop-index = -2;
+            }
+        }
+        moved => {
+            if root.tag-row && self.pressed && !root.dragged
+                && (Math.abs(self.mouse-x - root.press-x) > 6px || Math.abs(self.mouse-y - root.press-y) > 6px) {
+                root.dragged = true;
+                RepoSettingsBridge.drag-from = root.index;
+                RepoSettingsBridge.drag-label = root.item.label;
+                RepoSettingsBridge.drop-index = -2;
+                RepoSettingsBridge.dragging = true;
+            }
+            if root.dragged {
+                RepoSettingsBridge.drag-x = root.absolute-position.x + self.mouse-x;
+                RepoSettingsBridge.drag-y = root.absolute-position.y + self.mouse-y;
+            }
+        }
+        clicked => {
+            if !root.dragged {
+                root.clicked();
+            }
+        }
+    }
+
+    // Right-click (or the platform's context-menu gesture) on a tag or
+    // folder. Moving by menu is the keyboard alternative to dragging.
+    if root.tag-row: ContextMenuArea {
+        Menu {
+            if root.folder: MenuItem {
+                title: @tr("New Subfolder…");
+                activated => { RepoSettingsBridge.tag-menu(TagMenuAction.new-subfolder, root.index, -1); }
+            }
+            if root.folder: MenuItem {
+                title: @tr("Rename Folder…");
+                activated => { RepoSettingsBridge.tag-menu(TagMenuAction.rename-folder, root.index, -1); }
+            }
+            if root.folder: MenuItem {
+                title: @tr("Set Pattern…");
+                activated => { RepoSettingsBridge.tag-menu(TagMenuAction.set-pattern, root.index, -1); }
+            }
+            Menu {
+                title: @tr("Move To");
+                enabled: root.folder-targets.length > 0 || root.item.depth > 0;
+                MenuItem {
+                    title: @tr("Top Level");
+                    activated => { RepoSettingsBridge.tag-menu(TagMenuAction.move-to-root, root.index, -1); }
+                }
+                for target[target-index] in root.folder-targets: MenuItem {
+                    title: target;
+                    activated => { RepoSettingsBridge.tag-menu(TagMenuAction.move-to-folder, root.index, target-index); }
+                }
+            }
+            if root.folder: MenuItem {
+                title: @tr("Clean Up Missing Tags");
+                activated => { RepoSettingsBridge.tag-menu(TagMenuAction.clean-up, root.index, -1); }
+            }
+            if root.folder: MenuItem {
+                title: @tr("Delete Folder");
+                activated => { RepoSettingsBridge.tag-menu(TagMenuAction.delete-folder, root.index, -1); }
+            }
+        }
     }
 }
 
 // Section header (chevron, uppercase title, count) and, when expanded, its items.
 export component SidebarSectionView inherits VerticalLayout {
     in property <SidebarSectionData> section;
+    // "Parent / Child" names of every tag folder (Tags section menus).
+    in property <[string]> folder-targets;
 
     // The header was clicked: show or hide the items.
     callback toggled();
@@ -147,10 +271,27 @@ export component SidebarSectionView inherits VerticalLayout {
         : @tr("Worktrees");
     // Height of the expanded items: rows of fixed height, each after a 1px gap
     // (the first gap separates them from the header).
-    private property <length> items-height: root.section.items.length * (Theme.sidebar-row-height + 1px);
+    // Rows hidden inside collapsed tag folders take no space.
+    private property <length> items-height: root.section.shown * (Theme.sidebar-row-height + 1px);
+    private property <bool> tags: root.section.kind == SidebarSectionKind.tags;
+    // A dragged tag or folder is over the Tags header (moves it to the top).
+    private property <bool> drop-over: root.tags && RepoSettingsBridge.dragging
+        && RepoSettingsBridge.drag-x >= header.absolute-position.x && RepoSettingsBridge.drag-x < header.absolute-position.x + header.width
+        && RepoSettingsBridge.drag-y >= header.absolute-position.y && RepoSettingsBridge.drag-y < header.absolute-position.y + header.height;
+
+    changed drop-over => {
+        if self.drop-over {
+            RepoSettingsBridge.drop-index = -1;
+        } else if RepoSettingsBridge.drop-index == -1 {
+            RepoSettingsBridge.drop-index = -2;
+        }
+    }
 
     header := Rectangle {
         height: 24px;
+        border-radius: Theme.radius-medium;
+        background: root.drop-over ? Theme.acc-soft : transparent;
+        animate background { duration: Theme.hover-duration; easing: ease-in-out; }
         accessible-role: list-item;
         accessible-label: root.title + " (" + root.section.items.length + ")";
         accessible-expandable: true;
@@ -201,6 +342,15 @@ export component SidebarSectionView inherits VerticalLayout {
         header-touch := TouchArea {
             clicked => { root.toggled(); }
         }
+
+        if root.tags: ContextMenuArea {
+            Menu {
+                MenuItem {
+                    title: @tr("Create Folder…");
+                    activated => { RepoSettingsBridge.tag-menu(TagMenuAction.create-folder, -1, -1); }
+                }
+            }
+        }
     }
 
     // Items slide open and closed. They stay until the collapse finishes and
@@ -216,11 +366,28 @@ export component SidebarSectionView inherits VerticalLayout {
         if root.section.expanded || items-clip.height > 0px: VerticalLayout {
             y: 0px;
             height: root.items-height;
-            padding-top: 1px;
-            spacing: 1px;
-            for item[index] in root.section.items: SidebarItemRow {
-                item: item;
-                clicked => { root.item-clicked(index); }
+            alignment: start;
+            // Each row brings its 1px gap above it, so rows inside a
+            // collapsing folder close up smoothly to nothing.
+            for item[index] in root.section.items: row-clip := Rectangle {
+                height: item.hidden ? 0px : Theme.sidebar-row-height + 1px;
+                animate height {
+                    duration: Theme.disclosure-duration;
+                    easing: ease-in-out;
+                }
+                clip: true;
+                // Removed from the accessibility tree once fully closed.
+                visible: !item.hidden || row-clip.height > 0px;
+
+                SidebarItemRow {
+                    y: 1px;
+                    height: Theme.sidebar-row-height;
+                    item: item;
+                    tag-row: root.tags;
+                    index: index;
+                    folder-targets: root.folder-targets;
+                    clicked => { root.item-clicked(index); }
+                }
             }
         }
     }

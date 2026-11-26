@@ -122,6 +122,20 @@ Settings dialog list), then create
 `translations/<folder>/LC_MESSAGES/cherry-git-gui.po` with
 `msginit -i translations/cherry-git-gui.pot -l <folder> -o <that path>`.
 
+## Repository settings (shared `.gitconfig`)
+
+Repositories can commit shared Git settings and Cherry Git data (tag
+folders) in `.gitconfig` at the repository root, next to `.editorconfig`;
+see `docs/decisions/0017-repository-shared-settings.md`. Git reads the file
+only after a clone opts in. Cherry Git offers to do this; from the command
+line run:
+
+```bash
+git config --local include.path ../.gitconfig
+```
+
+Review the file first: Git configuration can make Git run programs.
+
 ## Packaging
 
 Not yet set up. Follow-up: release workflow, macOS bundle/signing/notarization,

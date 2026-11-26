@@ -468,6 +468,8 @@ pub fn fixture_diff() -> Vec<DiffLine> {
             old_line,
             new_line,
             text: text.to_owned(),
+            crlf: false,
+            missing_newline: false,
         })
         .collect()
 }

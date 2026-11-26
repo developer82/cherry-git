@@ -1,0 +1,75 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { PillButton, PillVariant } from "../pill_button.slint";
+import { IconButton } from "../icon_button.slint";
+import { RepoSettingsBridge, RepoBannerKind } from "repo_settings_bridge.slint";
+
+// Banner under the toolbar about the repository's shared settings: they
+// are not applied in this clone yet, or the applied file now contains keys
+// that can run programs. Slides open and closed.
+export component SharedSettingsBanner inherits Rectangle {
+    private property <bool> shown: RepoSettingsBridge.banner != RepoBannerKind.none;
+    // Keeps the last kind while the banner closes.
+    private property <RepoBannerKind> last: RepoBannerKind.review;
+    changed shown => {
+        if self.shown {
+            self.last = RepoSettingsBridge.banner;
+        }
+    }
+    private property <bool> warning: root.last == RepoBannerKind.unsafe-keys;
+    private property <string> message: root.warning
+        ? @tr("Shared repository settings now contain keys that can run programs. Review them before working in this repository.")
+        : @tr("This repository has shared Git settings that this clone doesn't use yet.");
+
+    private property <float> progress: root.shown ? 1 : 0;
+    animate progress { duration: Theme.banner-duration; easing: ease-in-out; }
+
+    min-height: Theme.banner-height * root.progress;
+    max-height: Theme.banner-height * root.progress;
+    clip: true;
+    background: root.warning ? Theme.red.with-alpha(0.12) : Theme.acc-soft;
+    visible: root.progress > 0;
+    accessible-role: groupbox;
+    accessible-label: root.message;
+
+    DirectionalRow {
+        cross-axis-alignment: center;
+        y: (root.height - Theme.banner-height) / 2;
+        height: Theme.banner-height;
+        padding-start: Theme.spacing-medium;
+        padding-end: Theme.spacing-medium;
+        spacing: Theme.spacing-small;
+
+        Image {
+            min-width: 16px;
+            max-width: 16px;
+            min-height: 16px;
+            max-height: 16px;
+            source: root.warning ? @image-url("../../resources/icons/warning.svg") : @image-url("../../resources/icons/info.svg");
+            colorize: root.warning ? Theme.red : Theme.acc;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.message;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-control;
+            color: Theme.fg;
+            overflow: elide;
+            accessible-role: none;
+        }
+        PillButton {
+            label: @tr("Review");
+            variant: PillVariant.solid;
+            clicked => { RepoSettingsBridge.banner-review(); }
+        }
+        IconButton {
+            icon: @image-url("../../resources/icons/close.svg");
+            label: @tr("Dismiss");
+            icon-color: Theme.fg3;
+            clicked => { RepoSettingsBridge.banner-dismissed(); }
+        }
+    }
+}

@@ -5,6 +5,7 @@ import { WorkspaceRow, SidebarSectionView } from "sidebar_rows.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepositoryMenu } from "repository_menu.slint";
+import { RepoSettingsBridge } from "../repo_settings/repo_settings_bridge.slint";
 
 // Repository card at the top of the sidebar: initials tile, name, path.
 // Clicking it opens the repository menu. Without an open repository it
@@ -198,6 +199,16 @@ export component Sidebar inherits Rectangle {
                 initials: root.data.repo-initials;
                 clicked => { menu.show(); }
 
+                // Right-click (or the platform's context-menu gesture).
+                if root.data.has-repository: ContextMenuArea {
+                    Menu {
+                        MenuItem {
+                            title: @tr("Repository Settings…");
+                            activated => { RepoSettingsBridge.open-requested(); }
+                        }
+                    }
+                }
+
                 menu := PopupWindow {
                     x: 0px;
                     y: card.height + 4px;
@@ -244,6 +255,7 @@ export component Sidebar inherits Rectangle {
 
                 for section in root.data.sections: SidebarSectionView {
                     section: section;
+                    folder-targets: root.data.folder-targets;
                     toggled => { root.section-toggled(section.kind); }
                     item-clicked(index) => { root.item-selected(section.kind, index); }
                 }

@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 16:05+0000\n"
+"POT-Creation-Date: 2026-11-26 19:19+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:306
+#: ui/app.slint:318
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -672,87 +672,112 @@ msgctxt "FileRow"
 msgid "modified"
 msgstr "बदला गया"
 
-#: ui/components/inspector/commit_details.slint:104
+#: ui/components/inspector/commit_details.slint:109
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "अंतर"
 
-#: ui/components/inspector/commit_details.slint:121
+#: ui/components/inspector/commit_details.slint:133
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "जोड़ा गया: "
 
-#: ui/components/inspector/commit_details.slint:122
+#: ui/components/inspector/commit_details.slint:134
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "हटाया गया: "
 
-#: ui/components/inspector/commit_details.slint:181
+#: ui/components/inspector/commit_details.slint:135
+msgctxt "DiffView"
+msgid ", trailing whitespace"
+msgstr ", पंक्ति के अंत में रिक्त स्थान"
+
+#: ui/components/inspector/commit_details.slint:210
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "कमिट विवरण"
 
-#: ui/components/inspector/commit_details.slint:194
+#: ui/components/inspector/commit_details.slint:223
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "बिना कमिट के बदलाव"
 
-#: ui/components/inspector/commit_details.slint:242
+#: ui/components/inspector/commit_details.slint:271
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "मर्ज"
 
-#: ui/components/inspector/commit_details.slint:253
+#: ui/components/inspector/commit_details.slint:282
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "समझाएँ"
 
-#: ui/components/inspector/commit_details.slint:257
+#: ui/components/inspector/commit_details.slint:286
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "इस कमिट को समझाएँ"
 
-#: ui/components/inspector/commit_details.slint:260
+#: ui/components/inspector/commit_details.slint:289
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "समीक्षा"
 
-#: ui/components/inspector/commit_details.slint:264
+#: ui/components/inspector/commit_details.slint:293
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "इस कमिट की समीक्षा करें"
 
-#: ui/components/inspector/commit_details.slint:267
+#: ui/components/inspector/commit_details.slint:296
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:270
+#: ui/components/inspector/commit_details.slint:299
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "रिवर्ट"
 
-#: ui/components/inspector/commit_details.slint:283
+#: ui/components/inspector/commit_details.slint:312
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "और कार्य"
 
-#: ui/components/inspector/commit_details.slint:301
+#: ui/components/inspector/commit_details.slint:330
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "बदली गई फ़ाइलें"
 
-#: ui/components/inspector/commit_details.slint:312
+#: ui/components/inspector/commit_details.slint:341
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} फ़ाइल बदली गई"
 msgstr[1] "{n} फ़ाइलें बदली गईं"
 
-#: ui/components/inspector/commit_details.slint:375
+#: ui/components/inspector/commit_details.slint:404
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "एकीकृत"
+
+#: ui/components/inspector/commit_details.slint:426
+msgctxt "CommitDetails"
+msgid "EditorConfig notes"
+msgstr "EditorConfig टिप्पणियाँ"
+
+#: ui/components/inspector/commit_details.slint:441
+msgctxt "CommitDetails"
+msgid "Line endings differ from .editorconfig. "
+msgstr "लाइन एंडिंग .editorconfig से अलग हैं। "
+
+#: ui/components/inspector/commit_details.slint:442
+msgctxt "CommitDetails"
+msgid "The file doesn't end with a newline. "
+msgstr "फ़ाइल न्यूलाइन से ख़त्म नहीं होती। "
+
+#: ui/components/inspector/commit_details.slint:443
+msgctxt "CommitDetails"
+msgid "The byte-order mark doesn't match the charset."
+msgstr "बाइट-ऑर्डर मार्क कैरेक्टर सेट से मेल नहीं खाता।"
 
 #: ui/components/inspector/inspector.slint:108
 msgctxt "Inspector"
@@ -856,6 +881,36 @@ msgctxt "OperationBanner"
 msgid "Continue"
 msgstr "जारी रखें"
 
+#: ui/components/repo_settings/repo_settings_bridge.slint:162
+msgctxt "RepoSettingsTexts"
+msgid "Not set"
+msgstr "सेट नहीं"
+
+#: ui/components/repo_settings/repo_settings_bridge.slint:166
+msgctxt "RepoSettingsTexts"
+msgid "{0} (recommended)"
+msgstr "{0} (अनुशंसित)"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:22
+msgctxt "SharedSettingsBanner"
+msgid "Shared repository settings now contain keys that can run programs. Review them before working in this repository."
+msgstr "साझा रिपॉज़िटरी सेटिंग्स में अब ऐसी कुंजियाँ हैं जो प्रोग्राम चला सकती हैं। इस रिपॉज़िटरी में काम करने से पहले उनकी समीक्षा करें।"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:23
+msgctxt "SharedSettingsBanner"
+msgid "This repository has shared Git settings that this clone doesn't use yet."
+msgstr "इस रिपॉज़िटरी में साझा Git सेटिंग्स हैं जिन्हें यह क्लोन अभी उपयोग नहीं करता।"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:64
+msgctxt "SharedSettingsBanner"
+msgid "Review"
+msgstr "समीक्षा करें"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:70
+msgctxt "SharedSettingsBanner"
+msgid "Dismiss"
+msgstr "ख़ारिज करें"
+
 #: ui/components/settings/font_texts.slint:6
 msgctxt "FontTexts"
 msgid "System font"
@@ -891,121 +946,171 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "क्लोन करें…"
 
-#: ui/components/sidebar/sidebar.slint:23
+#: ui/components/sidebar/sidebar.slint:24
 msgctxt "RepoCard"
 msgid "No repository"
 msgstr "कोई रिपॉज़िटरी नहीं"
 
-#: ui/components/sidebar/sidebar.slint:24
+#: ui/components/sidebar/sidebar.slint:25
 msgctxt "RepoCard"
 msgid "Opening…"
 msgstr "खोली जा रही है…"
 
-#: ui/components/sidebar/sidebar.slint:25
+#: ui/components/sidebar/sidebar.slint:26
 msgctxt "RepoCard"
 msgid "Open a repository to start"
 msgstr "शुरू करने के लिए कोई रिपॉज़िटरी खोलें"
 
-#: ui/components/sidebar/sidebar.slint:35
+#: ui/components/sidebar/sidebar.slint:36
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "रिपॉज़िटरी: {}"
 
-#: ui/components/sidebar/sidebar.slint:125
+#: ui/components/sidebar/sidebar.slint:126
 msgctxt "RepositoryErrorNote"
 msgid "Git was not found. Install Git and make sure it is on the PATH."
 msgstr "Git नहीं मिला। Git इंस्टॉल करें और सुनिश्चित करें कि वह PATH में है।"
 
-#: ui/components/sidebar/sidebar.slint:126
+#: ui/components/sidebar/sidebar.slint:127
 msgctxt "RepositoryErrorNote"
 msgid "Folder not found: {}"
 msgstr "फ़ोल्डर नहीं मिला: {}"
 
-#: ui/components/sidebar/sidebar.slint:127
+#: ui/components/sidebar/sidebar.slint:128
 msgctxt "RepositoryErrorNote"
 msgid "Not a Git repository: {}"
 msgstr "Git रिपॉज़िटरी नहीं है: {}"
 
-#: ui/components/sidebar/sidebar.slint:128
+#: ui/components/sidebar/sidebar.slint:129
 msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "रिपॉज़िटरी नहीं खोली जा सकी: {}"
 
-#: ui/components/sidebar/sidebar.slint:176
+#: ui/components/sidebar/sidebar.slint:179
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "साइडबार"
 
-#: ui/components/sidebar/sidebar.slint:276
+#: ui/components/sidebar/sidebar.slint:206
+msgctxt "Sidebar"
+msgid "Repository Settings…"
+msgstr "रिपॉज़िटरी सेटिंग्स…"
+
+#: ui/components/sidebar/sidebar.slint:291
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "{n} मिनट पहले सिंक हुआ"
 msgstr[1] "{n} मिनट पहले सिंक हुआ"
 
-#: ui/components/sidebar/sidebar.slint:278
+#: ui/components/sidebar/sidebar.slint:293
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] "{n} घंटे पहले सिंक हुआ"
 msgstr[1] "{n} घंटे पहले सिंक हुआ"
 
-#: ui/components/sidebar/sidebar.slint:280
+#: ui/components/sidebar/sidebar.slint:295
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] "{n} दिन पहले सिंक हुआ"
 msgstr[1] "{n} दिन पहले सिंक हुआ"
 
-#: ui/components/sidebar/sidebar.slint:281
+#: ui/components/sidebar/sidebar.slint:296
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "कभी सिंक नहीं हुआ"
 
-#: ui/components/sidebar/sidebar_rows.slint:13
+#: ui/components/sidebar/sidebar_rows.slint:14
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "बदलाव"
 
-#: ui/components/sidebar/sidebar_rows.slint:13
+#: ui/components/sidebar/sidebar_rows.slint:14
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "इतिहास"
 
-#: ui/components/sidebar/sidebar_rows.slint:132
+#: ui/components/sidebar/sidebar_rows.slint:110
+msgctxt "SidebarItemRow"
+msgid "Folder {0}, {1} tags"
+msgstr "फ़ोल्डर {0}, {1} टैग"
+
+#: ui/components/sidebar/sidebar_rows.slint:219
+msgctxt "SidebarItemRow"
+msgid "New Subfolder…"
+msgstr "नया सबफ़ोल्डर…"
+
+#: ui/components/sidebar/sidebar_rows.slint:223
+msgctxt "SidebarItemRow"
+msgid "Rename Folder…"
+msgstr "फ़ोल्डर का नाम बदलें…"
+
+#: ui/components/sidebar/sidebar_rows.slint:227
+msgctxt "SidebarItemRow"
+msgid "Set Pattern…"
+msgstr "पैटर्न सेट करें…"
+
+#: ui/components/sidebar/sidebar_rows.slint:231
+msgctxt "SidebarItemRow"
+msgid "Move To"
+msgstr "यहाँ ले जाएँ"
+
+#: ui/components/sidebar/sidebar_rows.slint:234
+msgctxt "SidebarItemRow"
+msgid "Top Level"
+msgstr "शीर्ष स्तर"
+
+#: ui/components/sidebar/sidebar_rows.slint:243
+msgctxt "SidebarItemRow"
+msgid "Clean Up Missing Tags"
+msgstr "ग़ायब टैग हटाएँ"
+
+#: ui/components/sidebar/sidebar_rows.slint:247
+msgctxt "SidebarItemRow"
+msgid "Delete Folder"
+msgstr "फ़ोल्डर हटाएँ"
+
+#: ui/components/sidebar/sidebar_rows.slint:265
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ब्रांच"
 
-#: ui/components/sidebar/sidebar_rows.slint:133
+#: ui/components/sidebar/sidebar_rows.slint:266
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "रिमोट"
 
-#: ui/components/sidebar/sidebar_rows.slint:134
+#: ui/components/sidebar/sidebar_rows.slint:267
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "पुल रिक्वेस्ट"
 
-#: ui/components/sidebar/sidebar_rows.slint:135
+#: ui/components/sidebar/sidebar_rows.slint:268
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "टैग"
 
-#: ui/components/sidebar/sidebar_rows.slint:136
+#: ui/components/sidebar/sidebar_rows.slint:269
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "स्टैश"
 
-#: ui/components/sidebar/sidebar_rows.slint:137
+#: ui/components/sidebar/sidebar_rows.slint:270
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "सबमॉड्यूल"
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:271
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "वर्कट्री"
+
+#: ui/components/sidebar/sidebar_rows.slint:349
+msgctxt "SidebarSectionView"
+msgid "Create Folder…"
+msgstr "फ़ोल्डर बनाएँ…"
 
 #: ui/components/size_text.slint:30
 msgctxt "SizeText"
@@ -1464,232 +1569,262 @@ msgctxt "ToastTexts"
 msgid "Couldn't resolve the file"
 msgstr "फ़ाइल सुलझाई नहीं जा सकी"
 
-#: ui/components/toast_texts.slint:31
+#: ui/components/toast_texts.slint:26
+msgctxt "ToastTexts"
+msgid "Repository settings turned on"
+msgstr "रिपॉज़िटरी सेटिंग्स चालू की गईं"
+
+#: ui/components/toast_texts.slint:27
+msgctxt "ToastTexts"
+msgid "Couldn't change repository settings"
+msgstr "रिपॉज़िटरी सेटिंग्स नहीं बदल सके"
+
+#: ui/components/toast_texts.slint:28
+msgctxt "ToastTexts"
+msgid "Couldn't change tag folders"
+msgstr "टैग फ़ोल्डर नहीं बदल सके"
+
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "{} पर बदला गया"
 
-#: ui/components/toast_texts.slint:32
+#: ui/components/toast_texts.slint:35
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "आपके बदलाव स्टैश किए गए और {} पर बदला गया"
 
-#: ui/components/toast_texts.slint:33
+#: ui/components/toast_texts.slint:36
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git {} पर नहीं बदल सका। पक्का करें कि कोई दूसरा प्रोग्राम रिपॉज़िटरी का उपयोग नहीं कर रहा है, फिर दोबारा कोशिश करें।"
 
-#: ui/components/toast_texts.slint:34
+#: ui/components/toast_texts.slint:37
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git बिना कमिट के बदलाव नहीं पढ़ सका, इसलिए {} पर नहीं बदला गया।"
 
-#: ui/components/toast_texts.slint:35
+#: ui/components/toast_texts.slint:38
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "सभी रिमोट से फ़ेच हो रहा है…"
 
-#: ui/components/toast_texts.slint:36
+#: ui/components/toast_texts.slint:39
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "{} में पुल हो रहा है…"
 
-#: ui/components/toast_texts.slint:37
+#: ui/components/toast_texts.slint:40
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "{} पुश हो रहा है…"
 
-#: ui/components/toast_texts.slint:38
+#: ui/components/toast_texts.slint:41
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "सभी रिमोट से फ़ेच हो गया"
 
-#: ui/components/toast_texts.slint:39
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git रिमोट से फ़ेच नहीं कर सका। अपना कनेक्शन जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:40
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} पहले से अप-टू-डेट है"
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "नवीनतम बदलाव {} में पुल किए गए"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "{} और उसकी अपस्ट्रीम दोनों में नए कमिट हैं। उन्हें जोड़ने के लिए मर्ज या रीबेस करें।"
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git {} में पुल नहीं कर सका। अपना कनेक्शन और बिना कमिट के बदलाव जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "{} पुश किया गया"
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "रिमोट में ऐसे कमिट हैं जो {} में नहीं हैं। पहले उन्हें पुल करें, या उन्हें बदलने के लिए फ़ोर्स पुश करें।"
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git {} को पुश नहीं कर सका। अपना कनेक्शन जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "इस रिपॉज़िटरी में {} को पुश करने के लिए कोई रिमोट नहीं है।"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "रिमोट ने आपके क्रेडेंशियल स्वीकार नहीं किए। उन्हें जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "रद्द किया गया"
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "ब्रांच {} बनाई गई"
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "ब्रांच {} बनाई गई और उस पर जाया गया"
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git {} नहीं बना सका।"
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "{} मर्ज किया गया"
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "{} के बदलाव स्टेज किए गए। उनकी समीक्षा करें और कमिट करें।"
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git {} को मर्ज नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "{} पर रीबेस किया गया"
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git {} पर रीबेस नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "{} के साथ पहले से अप-टू-डेट"
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "आपके बदलाव स्टैश किए गए"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git आपके बदलाव स्टैश नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "नवीनतम स्टैश लागू करके हटाया गया"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git नवीनतम स्टैश लागू नहीं कर सका। पहले अपने बदलाव कमिट या स्टैश करें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "कुछ फ़ाइलों में टकराव है। उन्हें सुलझाएँ, फिर जारी रखें।"
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "सभी टकराव सुलझ गए और कार्रवाई पूरी हुई"
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git जारी नहीं रख सका। पक्का करें कि हर टकराव सुलझ गया है, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "रद्द किया गया। रिपॉज़िटरी पहले वाली स्थिति में लौट आई।"
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git कार्रवाई रद्द नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:71
+msgctxt "ToastTexts"
+msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
+msgstr ".gitconfig और .editorconfig बनाकर स्टेज किए गए। सेटिंग्स साझा करने के लिए इन्हें कमिट करें।"
+
+#: ui/components/toast_texts.slint:72
+msgctxt "ToastTexts"
+msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
+msgstr "Cherry Git रिपॉज़िटरी सेटिंग्स सहेज नहीं सका। सुनिश्चित करें कि फ़ाइलें लिखने योग्य हैं, फिर पुनः प्रयास करें।"
+
+#: ui/components/toast_texts.slint:73
+msgctxt "ToastTexts"
+msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
+msgstr "Cherry Git टैग फ़ोल्डर .gitconfig में सहेज नहीं सका। सुनिश्चित करें कि फ़ाइल लिखने योग्य है, फिर पुनः प्रयास करें।"
+
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git {} का समाधान सहेज नहीं सका।"
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "फिर से कोशिश करें"
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/components/toast_texts.slint:75
+#: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "मर्ज"
 
-#: ui/components/toast_texts.slint:76
+#: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "रीबेस"
 
-#: ui/components/toast_texts.slint:77
+#: ui/components/toast_texts.slint:83
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "पुल"
 
-#: ui/components/toast_texts.slint:78
+#: ui/components/toast_texts.slint:84
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "फ़ोर्स पुश…"
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "एजेंट से पूछें"
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "हटाएँ"
@@ -2046,379 +2181,889 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/repository_settings_dialog.slint:19
+msgctxt "RepoSettingNames"
+msgid "Rebase when pulling"
+msgstr "पुल करते समय रीबेस"
+
+#: ui/dialogs/repository_settings_dialog.slint:20
+msgctxt "RepoSettingNames"
+msgid "Fast-forward when pulling"
+msgstr "पुल करते समय फ़ास्ट-फ़ॉरवर्ड"
+
+#: ui/dialogs/repository_settings_dialog.slint:21
+msgctxt "RepoSettingNames"
+msgid "Prune deleted remote branches"
+msgstr "हटाई गई रिमोट ब्रांच साफ़ करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:22
+msgctxt "RepoSettingNames"
+msgid "Prune deleted remote tags"
+msgstr "हटाए गए रिमोट टैग साफ़ करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:23
+msgctxt "RepoSettingNames"
+msgid "Set upstream on first push"
+msgstr "पहले पुश पर अपस्ट्रीम सेट करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:24
+msgctxt "RepoSettingNames"
+msgid "Push annotated tags with commits"
+msgstr "कमिट के साथ एनोटेटेड टैग पुश करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:25
+msgctxt "RepoSettingNames"
+msgid "Fast-forward merges"
+msgstr "फ़ास्ट-फ़ॉरवर्ड मर्ज"
+
+#: ui/dialogs/repository_settings_dialog.slint:26
+msgctxt "RepoSettingNames"
+msgid "Conflict marker style"
+msgstr "कॉन्फ़्लिक्ट मार्कर शैली"
+
+#: ui/dialogs/repository_settings_dialog.slint:27
+msgctxt "RepoSettingNames"
+msgid "Stash changes around a rebase"
+msgstr "रीबेस के दौरान बदलाव स्टैश करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:28
+msgctxt "RepoSettingNames"
+msgid "Update stacked branches when rebasing"
+msgstr "रीबेस करते समय स्टैक की गई ब्रांच अपडेट करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:29
+msgctxt "RepoSettingNames"
+msgid "Reuse recorded conflict resolutions"
+msgstr "रिकॉर्ड किए गए कॉन्फ़्लिक्ट समाधान दोबारा उपयोग करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:30
+msgctxt "RepoSettingNames"
+msgid "Diff algorithm"
+msgstr "डिफ़ एल्गोरिदम"
+
+#: ui/dialogs/repository_settings_dialog.slint:31
+msgctxt "RepoSettingNames"
+msgid "Highlight moved lines"
+msgstr "खिसकाई गई पंक्तियाँ हाइलाइट करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:32
+msgctxt "RepoSettingNames"
+msgid "Commits ignored by blame"
+msgstr "blame द्वारा अनदेखे कमिट"
+
+#: ui/dialogs/repository_settings_dialog.slint:33
+msgctxt "RepoSettingNames"
+msgid "Commit message template"
+msgstr "कमिट संदेश टेम्पलेट"
+
+#: ui/dialogs/repository_settings_dialog.slint:34
+msgctxt "RepoSettingNames"
+msgid "Update submodules with commands"
+msgstr "कमांड के साथ सबमॉड्यूल अपडेट करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:35
+msgctxt "RepoSettingNames"
+msgid "Convert line endings"
+msgstr "लाइन एंडिंग बदलें"
+
+#: ui/dialogs/repository_settings_dialog.slint:36
+msgctxt "RepoSettingNames"
+msgid "Indent with"
+msgstr "इंडेंट के लिए"
+
+#: ui/dialogs/repository_settings_dialog.slint:37
+msgctxt "RepoSettingNames"
+msgid "Indent size"
+msgstr "इंडेंट आकार"
+
+#: ui/dialogs/repository_settings_dialog.slint:38
+msgctxt "RepoSettingNames"
+msgid "Tab width"
+msgstr "टैब चौड़ाई"
+
+#: ui/dialogs/repository_settings_dialog.slint:39
+msgctxt "RepoSettingNames"
+msgid "Line endings"
+msgstr "लाइन एंडिंग"
+
+#: ui/dialogs/repository_settings_dialog.slint:40
+msgctxt "RepoSettingNames"
+msgid "Character set"
+msgstr "कैरेक्टर सेट"
+
+#: ui/dialogs/repository_settings_dialog.slint:41
+msgctxt "RepoSettingNames"
+msgid "Trim trailing whitespace"
+msgstr "अंत के रिक्त स्थान हटाएँ"
+
+#: ui/dialogs/repository_settings_dialog.slint:42
+msgctxt "RepoSettingNames"
+msgid "End files with a newline"
+msgstr "फ़ाइलें न्यूलाइन से ख़त्म करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:43
+msgctxt "RepoSettingNames"
+msgid "Maximum line length"
+msgstr "अधिकतम पंक्ति लंबाई"
+
+#: ui/dialogs/repository_settings_dialog.slint:48
+msgctxt "RepoSettingNames"
+msgid "Replays your commits on top of the pulled ones instead of creating a merge commit."
+msgstr "मर्ज कमिट बनाने के बजाय आपके कमिट को पुल किए गए कमिट के ऊपर दोबारा लागू करता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:49
+msgctxt "RepoSettingNames"
+msgid "“only” refuses to pull when the branches have diverged."
+msgstr "ब्रांच अलग हो जाने पर “only” पुल अस्वीकार करता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:50
+msgctxt "RepoSettingNames"
+msgid "Removes remote-tracking branches that no longer exist on the remote."
+msgstr "रिमोट पर अब मौजूद न रहने वाली रिमोट-ट्रैकिंग ब्रांच हटाता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:51
+msgctxt "RepoSettingNames"
+msgid "Also removes local tags deleted on the remote."
+msgstr "रिमोट पर हटाए गए लोकल टैग भी हटाता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:52
+msgctxt "RepoSettingNames"
+msgid "A new branch's first push creates and tracks the remote branch."
+msgstr "नई ब्रांच का पहला पुश रिमोट ब्रांच बनाता है और उसे ट्रैक करता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:53
+msgctxt "RepoSettingNames"
+msgid "Pushes annotated tags that point at pushed commits."
+msgstr "पुश किए गए कमिट की ओर इशारा करने वाले एनोटेटेड टैग पुश करता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:54
+msgctxt "RepoSettingNames"
+msgid "“false” always creates a merge commit; “only” refuses merges that need one."
+msgstr "“false” हमेशा मर्ज कमिट बनाता है; “only” उन मर्ज को अस्वीकार करता है जिन्हें इसकी ज़रूरत हो।"
+
+#: ui/dialogs/repository_settings_dialog.slint:55
+msgctxt "RepoSettingNames"
+msgid "zdiff3 also shows the original text, which makes conflicts easier to resolve."
+msgstr "zdiff3 मूल पाठ भी दिखाता है, जिससे कॉन्फ़्लिक्ट हल करना आसान होता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:56
+msgctxt "RepoSettingNames"
+msgid "Stashes uncommitted changes before a rebase and restores them after."
+msgstr "रीबेस से पहले बिना कमिट के बदलाव स्टैश करता है और बाद में वापस लाता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:57
+msgctxt "RepoSettingNames"
+msgid "Moves branches that point into the rebased commits along with them."
+msgstr "रीबेस किए गए कमिट की ओर इशारा करने वाली ब्रांच को भी साथ ले जाता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:58
+msgctxt "RepoSettingNames"
+msgid "Remembers how you resolved a conflict and resolves it the same way next time."
+msgstr "याद रखता है कि आपने कॉन्फ़्लिक्ट कैसे हल किया और अगली बार वैसे ही हल करता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:59
+msgctxt "RepoSettingNames"
+msgid "histogram usually gives more readable diffs."
+msgstr "histogram आमतौर पर अधिक पठनीय डिफ़ देता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:60
+msgctxt "RepoSettingNames"
+msgid "Shows moved lines differently from added and deleted lines in the terminal."
+msgstr "टर्मिनल में खिसकाई गई पंक्तियों को जोड़ी और मिटाई गई पंक्तियों से अलग दिखाता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:61
+msgctxt "RepoSettingNames"
+msgid "File listing commits (such as reformatting) that blame skips."
+msgstr "उन कमिट (जैसे रीफ़ॉर्मैटिंग) की सूची वाली फ़ाइल जिन्हें blame छोड़ देता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:62
+msgctxt "RepoSettingNames"
+msgid "File whose text starts every new commit message."
+msgstr "वह फ़ाइल जिसका पाठ हर नए कमिट संदेश की शुरुआत में आता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:63
+msgctxt "RepoSettingNames"
+msgid "Checkout, pull and other commands also update submodules."
+msgstr "चेकआउट, पुल और अन्य कमांड सबमॉड्यूल भी अपडेट करती हैं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:64
+msgctxt "RepoSettingNames"
+msgid "Prefer a .gitattributes file for line endings; this setting depends on each person's system."
+msgstr "लाइन एंडिंग के लिए .gitattributes फ़ाइल बेहतर है; यह सेटिंग हर व्यक्ति के सिस्टम पर निर्भर है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:65
+msgctxt "RepoSettingNames"
+msgid "Tabs or spaces."
+msgstr "टैब या स्पेस।"
+
+#: ui/dialogs/repository_settings_dialog.slint:66
+msgctxt "RepoSettingNames"
+msgid "Columns per indentation level."
+msgstr "हर इंडेंटेशन स्तर के कॉलम।"
+
+#: ui/dialogs/repository_settings_dialog.slint:67
+msgctxt "RepoSettingNames"
+msgid "Columns a tab takes. Diffs use it to show tabs."
+msgstr "एक टैब कितने कॉलम लेता है। डिफ़ टैब दिखाने के लिए इसका उपयोग करते हैं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:68
+msgctxt "RepoSettingNames"
+msgid "Diffs flag added lines with other line endings."
+msgstr "डिफ़ अलग लाइन एंडिंग वाली जोड़ी गई पंक्तियों को चिह्नित करते हैं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:69
+msgctxt "RepoSettingNames"
+msgid "Diffs flag a byte-order mark that doesn't match."
+msgstr "डिफ़ मेल न खाने वाले बाइट-ऑर्डर मार्क को चिह्नित करते हैं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:70
+msgctxt "RepoSettingNames"
+msgid "Diffs highlight added lines that end with spaces or tabs."
+msgstr "डिफ़ स्पेस या टैब पर ख़त्म होने वाली जोड़ी गई पंक्तियों को हाइलाइट करते हैं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:71
+msgctxt "RepoSettingNames"
+msgid "Diffs flag files whose last line has no newline."
+msgstr "डिफ़ उन फ़ाइलों को चिह्नित करते हैं जिनकी अंतिम पंक्ति में न्यूलाइन नहीं है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:72
+msgctxt "RepoSettingNames"
+msgid "Diffs draw a guide at this column."
+msgstr "डिफ़ इस कॉलम पर एक गाइड रेखा दिखाते हैं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:77
+msgctxt "RepoSettingNames"
+msgid "shared settings"
+msgstr "साझा सेटिंग्स"
+
+#: ui/dialogs/repository_settings_dialog.slint:78
+msgctxt "RepoSettingNames"
+msgid "this clone"
+msgstr "यह क्लोन"
+
+#: ui/dialogs/repository_settings_dialog.slint:79
+msgctxt "RepoSettingNames"
+msgid "your global settings"
+msgstr "आपकी ग्लोबल सेटिंग्स"
+
+#: ui/dialogs/repository_settings_dialog.slint:80
+msgctxt "RepoSettingNames"
+msgid "this worktree"
+msgstr "यह वर्कट्री"
+
+#: ui/dialogs/repository_settings_dialog.slint:81
+msgctxt "RepoSettingNames"
+msgid "the command line"
+msgstr "कमांड लाइन"
+
+#: ui/dialogs/repository_settings_dialog.slint:82
+msgctxt "RepoSettingNames"
+msgid "the system settings"
+msgstr "सिस्टम सेटिंग्स"
+
+#: ui/dialogs/repository_settings_dialog.slint:111
+msgctxt "RepoSettingRow"
+msgid "Not set"
+msgstr "सेट नहीं"
+
+#: ui/dialogs/repository_settings_dialog.slint:129
+msgctxt "RepoSettingRow"
+msgid "Used here: {0} (from {1})"
+msgstr "यहाँ उपयोग: {0} ({1} से)"
+
+#: ui/dialogs/repository_settings_dialog.slint:148
+msgctxt "RepoSettingRow"
+msgid "Overridden: a value set outside the shared settings wins in this clone."
+msgstr "ओवरराइड: इस क्लोन में साझा सेटिंग्स के बाहर सेट मान लागू होता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:162
+msgctxt "OverviewPage"
+msgid "STATUS"
+msgstr "स्थिति"
+
+#: ui/dialogs/repository_settings_dialog.slint:165
+msgctxt "OverviewPage"
+msgid "Repository settings are off"
+msgstr "रिपॉज़िटरी सेटिंग्स बंद हैं"
+
+#: ui/dialogs/repository_settings_dialog.slint:166
+msgctxt "OverviewPage"
+msgid "Turning them on creates .gitconfig and .editorconfig at the repository root and stages them. Commit them to share the settings with everyone. They can't be turned off once committed."
+msgstr "चालू करने से रिपॉज़िटरी रूट में .gitconfig और .editorconfig बनकर स्टेज होती हैं। सभी के साथ सेटिंग्स साझा करने के लिए इन्हें कमिट करें। कमिट के बाद इन्हें बंद नहीं किया जा सकता।"
+
+#: ui/dialogs/repository_settings_dialog.slint:168
+msgctxt "OverviewPage"
+msgid "Turn on"
+msgstr "चालू करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:175
+msgctxt "OverviewPage"
+msgid "Shared Git settings apply in this clone"
+msgstr "साझा Git सेटिंग्स इस क्लोन में लागू हैं"
+
+#: ui/dialogs/repository_settings_dialog.slint:175
+msgctxt "OverviewPage"
+msgid "Shared Git settings don't apply in this clone"
+msgstr "साझा Git सेटिंग्स इस क्लोन में लागू नहीं हैं"
+
+#: ui/dialogs/repository_settings_dialog.slint:176
+msgctxt "OverviewPage"
+msgid "Git reads the committed .gitconfig only after each clone opts in (include.path). Command-line Git then uses the same settings."
+msgstr "Git कमिट की गई .gitconfig तभी पढ़ता है जब हर क्लोन उसे शामिल करे (include.path)। तब कमांड-लाइन Git भी यही सेटिंग्स उपयोग करता है।"
+
+#: ui/dialogs/repository_settings_dialog.slint:178
+msgctxt "OverviewPage"
+msgid "Stop applying"
+msgstr "लागू करना बंद करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:178
+msgctxt "OverviewPage"
+msgid "Apply to this clone"
+msgstr "इस क्लोन पर लागू करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:185
+msgctxt "OverviewPage"
+msgid "Only .editorconfig exists. Changing a Git setting creates .gitconfig."
+msgstr "केवल .editorconfig मौजूद है। Git सेटिंग बदलने से .gitconfig बनेगी।"
+
+#: ui/dialogs/repository_settings_dialog.slint:194
+msgctxt "OverviewPage"
+msgid "OTHER KEYS IN .GITCONFIG"
+msgstr ".GITCONFIG की अन्य कुंजियाँ"
+
+#: ui/dialogs/repository_settings_dialog.slint:198
+msgctxt "OverviewPage"
+msgid "Some of these keys can make Git run programs. Apply the shared settings only if you trust everyone who can push to this repository."
+msgstr "इनमें से कुछ कुंजियाँ Git से प्रोग्राम चलवा सकती हैं। साझा सेटिंग्स तभी लागू करें जब आप इस रिपॉज़िटरी में पुश कर सकने वाले सभी लोगों पर भरोसा करते हों।"
+
+#: ui/dialogs/repository_settings_dialog.slint:199
+msgctxt "OverviewPage"
+msgid "Cherry Git doesn't manage these keys. They apply too when the shared settings apply."
+msgstr "Cherry Git इन कुंजियों को प्रबंधित नहीं करता। साझा सेटिंग्स लागू होने पर ये भी लागू होती हैं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:208
+msgctxt "OverviewPage"
+msgid "{0}, can run programs"
+msgstr "{0}, प्रोग्राम चला सकता है"
+
+#: ui/dialogs/repository_settings_dialog.slint:231
+msgctxt "OverviewPage"
+msgid "Can run programs"
+msgstr "प्रोग्राम चला सकता है"
+
+#: ui/dialogs/repository_settings_dialog.slint:251
+msgctxt "RepositorySettingsDialog"
+msgid "Overview"
+msgstr "अवलोकन"
+
+#: ui/dialogs/repository_settings_dialog.slint:252
+msgctxt "RepositorySettingsDialog"
+msgid "Pull & push"
+msgstr "पुल और पुश"
+
+#: ui/dialogs/repository_settings_dialog.slint:253
+msgctxt "RepositorySettingsDialog"
+msgid "Merge & rebase"
+msgstr "मर्ज और रीबेस"
+
+#: ui/dialogs/repository_settings_dialog.slint:254
+msgctxt "RepositorySettingsDialog"
+msgid "Diff & blame"
+msgstr "डिफ़ और blame"
+
+#: ui/dialogs/repository_settings_dialog.slint:255
+msgctxt "RepositorySettingsDialog"
+msgid "Commit & other"
+msgstr "कमिट और अन्य"
+
+#: ui/dialogs/repository_settings_dialog.slint:256
+msgctxt "RepositorySettingsDialog"
+msgid "Editor"
+msgstr "एडिटर"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "STATUS"
+msgstr "स्थिति"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "PULL, PUSH & FETCH"
+msgstr "पुल, पुश और फ़ेच"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "MERGE & REBASE"
+msgstr "मर्ज और रीबेस"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "DIFF & BLAME"
+msgstr "डिफ़ और BLAME"
+
+#: ui/dialogs/repository_settings_dialog.slint:259
+msgctxt "RepositorySettingsDialog"
+msgid "COMMIT & OTHER"
+msgstr "कमिट और अन्य"
+
+#: ui/dialogs/repository_settings_dialog.slint:259
+msgctxt "RepositorySettingsDialog"
+msgid "EDITORCONFIG ([*] SECTION)"
+msgstr "EDITORCONFIG ([*] अनुभाग)"
+
+#: ui/dialogs/repository_settings_dialog.slint:300
+msgctxt "RepositorySettingsDialog"
+msgid "Repository settings dialog"
+msgstr "रिपॉज़िटरी सेटिंग्स डायलॉग"
+
+#: ui/dialogs/repository_settings_dialog.slint:315
+msgctxt "RepositorySettingsDialog"
+msgid "Repository settings: {0}"
+msgstr "रिपॉज़िटरी सेटिंग्स: {0}"
+
+#: ui/dialogs/repository_settings_dialog.slint:325
+msgctxt "RepositorySettingsDialog"
+msgid "Close repository settings"
+msgstr "रिपॉज़िटरी सेटिंग्स बंद करें"
+
+#: ui/dialogs/repository_settings_dialog.slint:346
+msgctxt "RepositorySettingsDialog"
+msgid "Repository settings pages"
+msgstr "रिपॉज़िटरी सेटिंग्स पृष्ठ"
+
+#: ui/dialogs/repository_settings_dialog.slint:382
+msgctxt "RepositorySettingsDialog"
+msgid "Reading the repository settings…"
+msgstr "रिपॉज़िटरी सेटिंग्स पढ़ी जा रही हैं…"
+
+#: ui/dialogs/repository_settings_dialog.slint:387
+msgctxt "RepositorySettingsDialog"
+msgid "The repository settings could not be read."
+msgstr "रिपॉज़िटरी सेटिंग्स पढ़ी नहीं जा सकीं।"
+
+#: ui/dialogs/repository_settings_dialog.slint:397
+msgctxt "RepositorySettingsDialog"
+msgid "Turn on repository settings on the Overview page to change these."
+msgstr "इन्हें बदलने के लिए अवलोकन पृष्ठ पर रिपॉज़िटरी सेटिंग्स चालू करें।"
+
+#: ui/dialogs/repository_settings_dialog.slint:411
+msgctxt "RepositorySettingsDialog"
+msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
+msgstr "फ़ाइल में विशेष फ़ाइलों के लिए {0} और अनुभाग हैं; उन्हें बदलने के लिए .editorconfig संपादित करें।"
+
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "लेखकों की फ़ोटो"
 
-#: ui/dialogs/settings_dialog.slint:235
+#: ui/dialogs/settings_dialog.slint:236
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "कैश की गई लेखक फ़ोटो हटाएँ"
 
-#: ui/dialogs/settings_dialog.slint:240
+#: ui/dialogs/settings_dialog.slint:241
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "गणना हो रही है…"
 
-#: ui/dialogs/settings_dialog.slint:241
+#: ui/dialogs/settings_dialog.slint:242
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "आकार उपलब्ध नहीं"
 
-#: ui/dialogs/settings_dialog.slint:269
+#: ui/dialogs/settings_dialog.slint:270
 msgctxt "SettingsDialog"
 msgid "General"
 msgstr "सामान्य"
 
-#: ui/dialogs/settings_dialog.slint:270
+#: ui/dialogs/settings_dialog.slint:271
 msgctxt "SettingsDialog"
 msgid "AI"
 msgstr "AI"
 
-#: ui/dialogs/settings_dialog.slint:271
+#: ui/dialogs/settings_dialog.slint:272
 msgctxt "SettingsDialog"
 msgid "Display"
 msgstr "प्रदर्शन"
 
-#: ui/dialogs/settings_dialog.slint:272
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
 msgid "Storage"
 msgstr "स्टोरेज"
 
-#: ui/dialogs/settings_dialog.slint:273
+#: ui/dialogs/settings_dialog.slint:274
+msgctxt "SettingsDialog"
+msgid "Repository"
+msgstr "रिपॉज़िटरी"
+
+#: ui/dialogs/settings_dialog.slint:275
+msgctxt "SettingsDialog"
+msgid "REPOSITORY SETTINGS"
+msgstr "रिपॉज़िटरी सेटिंग्स"
+
+#: ui/dialogs/settings_dialog.slint:276
+msgctxt "SettingsDialog"
+msgid "Shared repository settings"
+msgstr "साझा रिपॉज़िटरी सेटिंग्स"
+
+#: ui/dialogs/settings_dialog.slint:277
+msgctxt "SettingsDialog"
+msgid "Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them."
+msgstr "रिपॉज़िटरी के साथ कमिट की गई Git और एडिटर सेटिंग्स (.gitconfig और .editorconfig), और टैग फ़ोल्डर। ⌘⇧, या Ctrl+Shift+, से खुलती हैं।"
+
+#: ui/dialogs/settings_dialog.slint:278
+msgctxt "SettingsDialog"
+msgid "gitconfig editorconfig pull rebase merge diff tag folders"
+msgstr "gitconfig editorconfig पुल रीबेस मर्ज डिफ़ टैग फ़ोल्डर"
+
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "रूप-रंग"
 
-#: ui/dialogs/settings_dialog.slint:274
+#: ui/dialogs/settings_dialog.slint:280
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "भाषा"
 
-#: ui/dialogs/settings_dialog.slint:275
+#: ui/dialogs/settings_dialog.slint:281
 msgctxt "SettingsDialog"
 msgid "FONT"
 msgstr "फ़ॉन्ट"
 
-#: ui/dialogs/settings_dialog.slint:276
+#: ui/dialogs/settings_dialog.slint:282
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "स्टार्टअप"
 
-#: ui/dialogs/settings_dialog.slint:277
+#: ui/dialogs/settings_dialog.slint:283
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "AI एजेंट"
 
-#: ui/dialogs/settings_dialog.slint:278
+#: ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr "टर्मिनल AI"
 
-#: ui/dialogs/settings_dialog.slint:279
+#: ui/dialogs/settings_dialog.slint:285
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "लेखकों की फ़ोटो"
 
-#: ui/dialogs/settings_dialog.slint:280
+#: ui/dialogs/settings_dialog.slint:286
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr "स्टेटस बार"
 
-#: ui/dialogs/settings_dialog.slint:281
+#: ui/dialogs/settings_dialog.slint:287
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "स्टोरेज"
 
 #. Each setting's title and caption, shown in its row and searched.
-#: ui/dialogs/settings_dialog.slint:284
+#: ui/dialogs/settings_dialog.slint:290
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "थीम"
 
-#: ui/dialogs/settings_dialog.slint:285
+#: ui/dialogs/settings_dialog.slint:291
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "सिस्टम विकल्प आपके OS के रूप-रंग का पालन करता है।"
 
-#: ui/dialogs/settings_dialog.slint:286
+#: ui/dialogs/settings_dialog.slint:292
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "सिस्टम"
 
-#: ui/dialogs/settings_dialog.slint:287
+#: ui/dialogs/settings_dialog.slint:293
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "हल्का"
 
-#: ui/dialogs/settings_dialog.slint:288
+#: ui/dialogs/settings_dialog.slint:294
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "गहरा"
 
-#: ui/dialogs/settings_dialog.slint:289
+#: ui/dialogs/settings_dialog.slint:295
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "भाषा"
 
-#: ui/dialogs/settings_dialog.slint:290
+#: ui/dialogs/settings_dialog.slint:296
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "ऐप्लिकेशन इंटरफ़ेस की भाषा।"
 
-#: ui/dialogs/settings_dialog.slint:294
+#: ui/dialogs/settings_dialog.slint:300
 msgctxt "SettingsDialog"
 msgid "Interface font"
 msgstr "इंटरफ़ेस फ़ॉन्ट"
 
-#: ui/dialogs/settings_dialog.slint:295
+#: ui/dialogs/settings_dialog.slint:301
 msgctxt "SettingsDialog"
 msgid "Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font."
 msgstr "ऐप्लिकेशन के सभी टेक्स्ट का फ़ॉन्ट। टर्मिनल, कमिट हैश और डिफ़ मोनोस्पेस फ़ॉन्ट में ही रहते हैं।"
 
 #. Extra words that find the font setting.
-#: ui/dialogs/settings_dialog.slint:297
+#: ui/dialogs/settings_dialog.slint:303
 msgctxt "SettingsDialog"
 msgid "Typeface"
 msgstr "टाइपफ़ेस"
 
-#: ui/dialogs/settings_dialog.slint:298
+#: ui/dialogs/settings_dialog.slint:304
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "शुरू होने पर"
 
-#: ui/dialogs/settings_dialog.slint:299
+#: ui/dialogs/settings_dialog.slint:305
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "खुलने पर Cherry Git क्या दिखाता है।"
 
-#: ui/dialogs/settings_dialog.slint:300
+#: ui/dialogs/settings_dialog.slint:306
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "स्वागत स्क्रीन"
 
-#: ui/dialogs/settings_dialog.slint:301
+#: ui/dialogs/settings_dialog.slint:307
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "पिछली रिपॉज़िटरी"
 
-#: ui/dialogs/settings_dialog.slint:302
+#: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr "AI एजेंट"
 
-#: ui/dialogs/settings_dialog.slint:303
+#: ui/dialogs/settings_dialog.slint:309
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr "वह एजेंट जिसे Cherry Git रिपॉज़िटरी पर बैकग्राउंड काम के लिए उपयोग करता है। केवल इंस्टॉल किए गए एजेंट चुने जा सकते हैं।"
 
-#: ui/dialogs/settings_dialog.slint:306
+#: ui/dialogs/settings_dialog.slint:312
 msgctxt "SettingsDialog"
 msgid "Ask the agent from the terminal"
 msgstr "टर्मिनल से एजेंट से पूछें"
 
-#: ui/dialogs/settings_dialog.slint:307
+#: ui/dialogs/settings_dialog.slint:313
 msgctxt "SettingsDialog"
 msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
 msgstr "अपने शेल के लिए कमांड पाने हेतु खाली टर्मिनल प्रॉम्प्ट पर {0} और अपना अनुरोध लिखें। कमांड आपकी स्वीकृति के बाद ही चलते हैं।"
 
-#: ui/dialogs/settings_dialog.slint:308
+#: ui/dialogs/settings_dialog.slint:314
 msgctxt "SettingsDialog"
 msgid "Trigger character"
 msgstr "ट्रिगर वर्ण"
 
-#: ui/dialogs/settings_dialog.slint:309
+#: ui/dialogs/settings_dialog.slint:315
 msgctxt "SettingsDialog"
 msgid "Typed first at the prompt, it turns the line into a request for the agent."
 msgstr "प्रॉम्प्ट पर सबसे पहले लिखने पर यह पंक्ति को एजेंट के लिए अनुरोध बना देता है।"
 
-#: ui/dialogs/settings_dialog.slint:310
+#: ui/dialogs/settings_dialog.slint:316
 msgctxt "SettingsDialog"
 msgid "Repository file access"
 msgstr "रिपॉज़िटरी फ़ाइल पहुँच"
 
-#: ui/dialogs/settings_dialog.slint:311
+#: ui/dialogs/settings_dialog.slint:317
 msgctxt "SettingsDialog"
 msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
 msgstr "क्या एजेंट जवाब देने के लिए रिपॉज़िटरी की फ़ाइलें पढ़ सकता है। वह स्वयं कभी फ़ाइलें नहीं बदलता या कमांड नहीं चलाता।"
 
-#: ui/dialogs/settings_dialog.slint:312
+#: ui/dialogs/settings_dialog.slint:318
 msgctxt "SettingsDialog"
 msgid "Ask"
 msgstr "पूछें"
 
-#: ui/dialogs/settings_dialog.slint:313
+#: ui/dialogs/settings_dialog.slint:319
 msgctxt "SettingsDialog"
 msgid "Always"
 msgstr "हमेशा"
 
-#: ui/dialogs/settings_dialog.slint:314
+#: ui/dialogs/settings_dialog.slint:320
 msgctxt "SettingsDialog"
 msgid "Never"
 msgstr "कभी नहीं"
 
-#: ui/dialogs/settings_dialog.slint:315
+#: ui/dialogs/settings_dialog.slint:321
 msgctxt "SettingsDialog"
 msgid "Hide secrets"
 msgstr "गोपनीय जानकारी छिपाएँ"
 
-#: ui/dialogs/settings_dialog.slint:316
+#: ui/dialogs/settings_dialog.slint:322
 msgctxt "SettingsDialog"
 msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
 msgstr "एजेंट को भेजे गए टर्मिनल आउटपुट में पासवर्ड, टोकन और कुंजियाँ छिपाता है।"
 
-#: ui/dialogs/settings_dialog.slint:317
+#: ui/dialogs/settings_dialog.slint:323
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr "लेखकों की फ़ोटो दिखाएँ"
 
-#: ui/dialogs/settings_dialog.slint:318
+#: ui/dialogs/settings_dialog.slint:324
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr "कमिट लेखकों की फ़ोटो उनके ईमेल पते से ऑनलाइन खोजता है (GitHub, GitLab, Gravatar, Libravatar और वेबसाइट आइकन)। बंद होने पर केवल आद्याक्षर दिखते हैं।"
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:325
 msgctxt "SettingsDialog"
 msgid "Show repository size"
 msgstr "रिपॉज़िटरी का आकार दिखाएँ"
 
-#: ui/dialogs/settings_dialog.slint:320
+#: ui/dialogs/settings_dialog.slint:326
 msgctxt "SettingsDialog"
 msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
 msgstr "रिपॉज़िटरी के इतिहास (.git फ़ोल्डर) द्वारा उपयोग की गई डिस्क जगह। पृष्ठभूमि में मापी जाती है।"
 
-#: ui/dialogs/settings_dialog.slint:321
+#: ui/dialogs/settings_dialog.slint:327
 msgctxt "SettingsDialog"
 msgid "Show directory size"
 msgstr "फ़ोल्डर का आकार दिखाएँ"
 
-#: ui/dialogs/settings_dialog.slint:322
+#: ui/dialogs/settings_dialog.slint:328
 msgctxt "SettingsDialog"
 msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
 msgstr "पूरे रिपॉज़िटरी फ़ोल्डर द्वारा उपयोग की गई डिस्क जगह, जिसमें बिल्ड आउटपुट और इंस्टॉल की गई निर्भरताएँ शामिल हैं। पृष्ठभूमि में मापी जाती है।"
 
-#: ui/dialogs/settings_dialog.slint:323
+#: ui/dialogs/settings_dialog.slint:329
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "सारा कैश डेटा"
 
-#: ui/dialogs/settings_dialog.slint:324
+#: ui/dialogs/settings_dialog.slint:330
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "Cherry Git अपने कैश फ़ोल्डर में जो कुछ भी रखता है। ज़रूरत पड़ने पर इसे फिर से डाउनलोड किया जाता है।"
 
-#: ui/dialogs/settings_dialog.slint:440
+#: ui/dialogs/settings_dialog.slint:449
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "सेटिंग्स डायलॉग"
 
-#: ui/dialogs/settings_dialog.slint:455
+#: ui/dialogs/settings_dialog.slint:464
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "सेटिंग्स"
 
-#: ui/dialogs/settings_dialog.slint:465
+#: ui/dialogs/settings_dialog.slint:474
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "सेटिंग्स बंद करें"
 
-#: ui/dialogs/settings_dialog.slint:490
+#: ui/dialogs/settings_dialog.slint:499
 msgctxt "SettingsDialog"
 msgid "Search settings"
 msgstr "सेटिंग्स खोजें"
 
-#: ui/dialogs/settings_dialog.slint:491
+#: ui/dialogs/settings_dialog.slint:500
 msgctxt "SettingsDialog"
 msgid "Ctrl+F"
 msgstr "Ctrl+F"
 
-#: ui/dialogs/settings_dialog.slint:497
+#: ui/dialogs/settings_dialog.slint:506
 msgctxt "SettingsDialog"
 msgid "Settings categories"
 msgstr "सेटिंग्स की श्रेणियाँ"
 
-#: ui/dialogs/settings_dialog.slint:546
+#: ui/dialogs/settings_dialog.slint:556
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "OS के हल्के या गहरे रूप-रंग का पालन करें"
 
-#: ui/dialogs/settings_dialog.slint:547
+#: ui/dialogs/settings_dialog.slint:557
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "हमेशा हल्की थीम इस्तेमाल करें"
 
-#: ui/dialogs/settings_dialog.slint:548
+#: ui/dialogs/settings_dialog.slint:558
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "हमेशा गहरी थीम इस्तेमाल करें"
 
-#: ui/dialogs/settings_dialog.slint:582
+#: ui/dialogs/settings_dialog.slint:592
 msgctxt "SettingsDialog"
 msgid "Reading the installed fonts…"
 msgstr "इंस्टॉल किए गए फ़ॉन्ट पढ़े जा रहे हैं…"
 
-#: ui/dialogs/settings_dialog.slint:583
+#: ui/dialogs/settings_dialog.slint:593
 msgctxt "SettingsDialog"
 msgid "The installed fonts could not be read. Only the default font is available."
 msgstr "इंस्टॉल किए गए फ़ॉन्ट पढ़े नहीं जा सके। केवल डिफ़ॉल्ट फ़ॉन्ट उपलब्ध है।"
 
-#: ui/dialogs/settings_dialog.slint:607
+#: ui/dialogs/settings_dialog.slint:617
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "स्वागत स्क्रीन से शुरू करें"
 
-#: ui/dialogs/settings_dialog.slint:608
+#: ui/dialogs/settings_dialog.slint:618
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "सबसे हाल में उपयोग की गई रिपॉज़िटरी फिर से खोलें"
 
-#: ui/dialogs/settings_dialog.slint:627
+#: ui/dialogs/settings_dialog.slint:637
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr "जाँच की जा रही है कि कौन-से एजेंट इंस्टॉल हैं…"
 
-#: ui/dialogs/settings_dialog.slint:628
+#: ui/dialogs/settings_dialog.slint:638
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr "चुना गया एजेंट इंस्टॉल नहीं है। इसे इंस्टॉल करें या कोई दूसरा एजेंट चुनें।"
 
-#: ui/dialogs/settings_dialog.slint:633
+#: ui/dialogs/settings_dialog.slint:643
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr "इंस्टॉल नहीं है"
 
-#: ui/dialogs/settings_dialog.slint:636
+#: ui/dialogs/settings_dialog.slint:646
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr "कोई नहीं"
 
-#: ui/dialogs/settings_dialog.slint:693
+#: ui/dialogs/settings_dialog.slint:703
 msgctxt "SettingsDialog"
 msgid "Ask the first time the agent needs to read files"
 msgstr "जब एजेंट को पहली बार फ़ाइलें पढ़नी हों तब पूछें"
 
-#: ui/dialogs/settings_dialog.slint:694
+#: ui/dialogs/settings_dialog.slint:704
 msgctxt "SettingsDialog"
 msgid "Let the agent read files without asking"
 msgstr "एजेंट को बिना पूछे फ़ाइलें पढ़ने दें"
 
-#: ui/dialogs/settings_dialog.slint:695
+#: ui/dialogs/settings_dialog.slint:705
 msgctxt "SettingsDialog"
 msgid "Never let the agent read files"
 msgstr "एजेंट को कभी फ़ाइलें न पढ़ने दें"
 
-#: ui/dialogs/settings_dialog.slint:779
+#: ui/dialogs/settings_dialog.slint:789
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr "साफ़ करें"
 
-#: ui/dialogs/settings_dialog.slint:792
+#: ui/dialogs/settings_dialog.slint:802
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "सब साफ़ करें"
 
-#: ui/dialogs/settings_dialog.slint:808
+#: ui/dialogs/settings_dialog.slint:819
+msgctxt "SettingsDialog"
+msgid "{0}: shared settings"
+msgstr "{0}: साझा सेटिंग्स"
+
+#: ui/dialogs/settings_dialog.slint:821
+msgctxt "SettingsDialog"
+msgid "Open a repository to change its settings."
+msgstr "सेटिंग्स बदलने के लिए एक रिपॉज़िटरी खोलें।"
+
+#: ui/dialogs/settings_dialog.slint:825
+msgctxt "SettingsDialog"
+msgid "Open repository settings"
+msgstr "रिपॉज़िटरी सेटिंग्स खोलें"
+
+#: ui/dialogs/settings_dialog.slint:845
 msgctxt "SettingsDialog"
 msgid "No settings match “{0}”"
 msgstr "“{0}” से कोई सेटिंग मेल नहीं खाती"
@@ -2505,6 +3150,106 @@ msgstr "बदलें"
 msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "स्टैश करें और बदलें"
+
+#: ui/dialogs/tag_folder_dialog.slint:20
+msgctxt "TagFolderDialog"
+msgid "Names can't contain / \" \\ or control characters"
+msgstr "नाम में / \" \\ या नियंत्रण वर्ण नहीं हो सकते"
+
+#: ui/dialogs/tag_folder_dialog.slint:21
+msgctxt "TagFolderDialog"
+msgid "Names can't start or end with a space"
+msgstr "नाम स्पेस से शुरू या ख़त्म नहीं हो सकता"
+
+#: ui/dialogs/tag_folder_dialog.slint:22
+msgctxt "TagFolderDialog"
+msgid "Names can be at most 100 characters"
+msgstr "नाम अधिकतम 100 अक्षरों का हो सकता है"
+
+#: ui/dialogs/tag_folder_dialog.slint:23
+msgctxt "TagFolderDialog"
+msgid "A folder with this name already exists here"
+msgstr "इस नाम का फ़ोल्डर यहाँ पहले से है"
+
+#: ui/dialogs/tag_folder_dialog.slint:25
+msgctxt "TagFolderDialog"
+msgid "Turn on repository settings"
+msgstr "रिपॉज़िटरी सेटिंग्स चालू करें"
+
+#: ui/dialogs/tag_folder_dialog.slint:26
+msgctxt "TagFolderDialog"
+msgid "New folder"
+msgstr "नया फ़ोल्डर"
+
+#: ui/dialogs/tag_folder_dialog.slint:27
+msgctxt "TagFolderDialog"
+msgid "Rename folder"
+msgstr "फ़ोल्डर का नाम बदलें"
+
+#: ui/dialogs/tag_folder_dialog.slint:28 ui/dialogs/tag_folder_dialog.slint:98
+msgctxt "TagFolderDialog"
+msgid "Folder pattern"
+msgstr "फ़ोल्डर पैटर्न"
+
+#: ui/dialogs/tag_folder_dialog.slint:55
+msgctxt "TagFolderDialog"
+msgid "Tag folders are shared with everyone who clones the repository. Cherry Git keeps them in a .gitconfig file at the repository root, next to an .editorconfig, and stages both files so you can commit them. Repository settings can't be turned off once the files are committed."
+msgstr "टैग फ़ोल्डर रिपॉज़िटरी क्लोन करने वाले सभी लोगों के साथ साझा होते हैं। Cherry Git इन्हें रिपॉज़िटरी रूट की .gitconfig फ़ाइल में, .editorconfig के साथ, रखता है और दोनों फ़ाइलें स्टेज करता है ताकि आप उन्हें कमिट कर सकें। फ़ाइलें कमिट होने के बाद रिपॉज़िटरी सेटिंग्स बंद नहीं की जा सकतीं।"
+
+#: ui/dialogs/tag_folder_dialog.slint:58
+msgctxt "TagFolderDialog"
+msgid "Inside {0}"
+msgstr "{0} के अंदर"
+
+#: ui/dialogs/tag_folder_dialog.slint:67
+msgctxt "TagFolderDialog"
+msgid "Name"
+msgstr "नाम"
+
+#: ui/dialogs/tag_folder_dialog.slint:72
+msgctxt "TagFolderDialog"
+msgid "Releases"
+msgstr "रिलीज़"
+
+#: ui/dialogs/tag_folder_dialog.slint:73
+msgctxt "TagFolderDialog"
+msgid "Folder name"
+msgstr "फ़ोल्डर का नाम"
+
+#: ui/dialogs/tag_folder_dialog.slint:92
+msgctxt "TagFolderDialog"
+msgid "Pattern (optional)"
+msgstr "पैटर्न (वैकल्पिक)"
+
+#: ui/dialogs/tag_folder_dialog.slint:103
+msgctxt "TagFolderDialog"
+msgid "Tags whose names match go here unless you drag them elsewhere. Use * for any characters and ? for one."
+msgstr "मेल खाने वाले नाम के टैग यहाँ आते हैं, जब तक आप उन्हें कहीं और न खींचें। किसी भी अक्षरों के लिए * और एक अक्षर के लिए ? उपयोग करें।"
+
+#: ui/dialogs/tag_folder_dialog.slint:118
+msgctxt "TagFolderDialog"
+msgid "Cancel"
+msgstr "रद्द करें"
+
+#: ui/dialogs/tag_folder_dialog.slint:123
+msgctxt "TagFolderDialog"
+msgid "Turn on"
+msgstr "चालू करें"
+
+#: ui/dialogs/tag_folder_dialog.slint:124
+msgctxt "TagFolderDialog"
+msgid "Create folder"
+msgstr "फ़ोल्डर बनाएँ"
+
+#: ui/dialogs/tag_folder_dialog.slint:125
+msgctxt "TagFolderDialog"
+msgid "Rename"
+msgstr "नाम बदलें"
+
+#: ui/dialogs/tag_folder_dialog.slint:126
+msgctxt "TagFolderDialog"
+msgid "Save"
+msgstr "सहेजें"
 
 #: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
@@ -2827,12 +3572,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:189
+#: ui/screens/main_screen.slint:191
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:205
+#: ui/screens/main_screen.slint:207
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"

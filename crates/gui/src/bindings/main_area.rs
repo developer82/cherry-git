@@ -143,6 +143,7 @@ pub(crate) fn sidebar_data(view_model: &SidebarViewModel) -> SidebarData {
         sections: model(&view_model.sections, sidebar_section),
         sync_unit,
         sync_amount: slint_int(sync_amount),
+        folder_targets: model(&view_model.folder_targets, |label| label.as_str().into()),
     }
 }
 
@@ -179,6 +180,7 @@ fn sidebar_section(section: &SidebarSection) -> SidebarSectionData {
         },
         expanded: section.expanded,
         items: model(&section.items, sidebar_item),
+        shown: slint_int(section.items.iter().filter(|item| !item.hidden).count()),
     }
 }
 
@@ -212,12 +214,17 @@ fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
             SidebarItemKind::Stash => SlintSidebarItemKind::Stash,
             SidebarItemKind::Submodule => SlintSidebarItemKind::Submodule,
             SidebarItemKind::Worktree => SlintSidebarItemKind::Worktree,
+            SidebarItemKind::Folder => SlintSidebarItemKind::Folder,
         },
         tint,
         lane,
         label: item.label.as_str().into(),
         meta: item.meta.as_str().into(),
         selected: item.selected,
+        depth: slint_int(item.depth),
+        expandable: item.expanded.is_some(),
+        expanded: item.expanded.unwrap_or(false),
+        hidden: item.hidden,
     }
 }
 
@@ -325,6 +332,10 @@ pub(crate) fn commit_detail_data(
         deletions: slint_int(view_model.deletions),
         diff_path: view_model.diff_path.as_str().into(),
         diff: model(&view_model.diff, diff_line),
+        guide_column: view_model.editor.guide_column.map_or(0, i32::from),
+        line_ending_mismatch: view_model.editor.line_ending_mismatch,
+        missing_final_newline: view_model.editor.missing_final_newline,
+        charset_mismatch: view_model.editor.charset_mismatch,
     }
 }
 
@@ -354,6 +365,7 @@ fn diff_line(line: &DiffLine) -> DiffLineData {
         old_line: optional_number(line.old_line),
         new_line: optional_number(line.new_line),
         text: line.text.as_str().into(),
+        trailing_whitespace: line.trailing_whitespace,
     }
 }
 
@@ -405,6 +417,9 @@ mod tests {
                         label: "PR".to_owned(),
                         meta: "#1".to_owned(),
                         selected: false,
+                        depth: 0,
+                        expanded: None,
+                        hidden: false,
                     },
                     SidebarItem {
                         kind: SidebarItemKind::Tag,
@@ -412,10 +427,14 @@ mod tests {
                         label: "v1".to_owned(),
                         meta: String::new(),
                         selected: true,
+                        depth: 0,
+                        expanded: None,
+                        hidden: false,
                     },
                 ],
             }],
             sync: SyncAge::Minutes(7),
+            folder_targets: vec!["A".to_owned()],
         };
         let data = sidebar_data(&view_model);
         assert!(data.has_repository);
@@ -504,6 +523,9 @@ mod tests {
             label: String::new(),
             meta: String::new(),
             selected: false,
+            depth: 0,
+            expanded: None,
+            hidden: false,
         };
         let kinds = [
             (K::Head, SlintSidebarItemKind::Head),
@@ -514,6 +536,7 @@ mod tests {
             (K::Stash, SlintSidebarItemKind::Stash),
             (K::Submodule, SlintSidebarItemKind::Submodule),
             (K::Worktree, SlintSidebarItemKind::Worktree),
+            (K::Folder, SlintSidebarItemKind::Folder),
         ];
         for (kind, expected) in kinds {
             assert_eq!(sidebar_item(&item(kind)).kind, expected);
@@ -711,28 +734,43 @@ mod tests {
                     old_line: None,
                     new_line: None,
                     text: "@@".to_owned(),
+                    trailing_whitespace: false,
                 },
                 DiffLine {
                     kind: DiffLineKind::Context,
                     old_line: Some(1),
                     new_line: Some(1),
                     text: "a".to_owned(),
+                    trailing_whitespace: false,
                 },
                 DiffLine {
                     kind: DiffLineKind::Added,
                     old_line: None,
                     new_line: Some(2),
                     text: "b".to_owned(),
+                    trailing_whitespace: true,
                 },
                 DiffLine {
                     kind: DiffLineKind::Deleted,
                     old_line: Some(2),
                     new_line: None,
                     text: "c".to_owned(),
+                    trailing_whitespace: false,
                 },
             ],
+            editor: crate::view_models::DiffEditorNotes {
+                guide_column: Some(80),
+                line_ending_mismatch: true,
+                missing_final_newline: false,
+                charset_mismatch: true,
+            },
         };
         let data = commit_detail_data(&detail, &|_| None);
+        assert_eq!(data.guide_column, 80);
+        assert!(data.line_ending_mismatch);
+        assert!(!data.missing_final_newline);
+        assert!(data.charset_mismatch);
+        assert!(data.diff.row_data(2).expect("line").trailing_whitespace);
         assert!(!data.has_photo);
         assert_eq!(data.title, "Title");
         assert_eq!(data.author, "Ann Lee");

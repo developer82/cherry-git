@@ -1,0 +1,168 @@
+import { DropdownItem } from "../dropdown.slint";
+
+// What a tag folder dialog asks for.
+export enum FolderDialogMode {
+    // Repository settings are off: offer to turn them on first.
+    enable,
+    // A new folder's name (and optional pattern).
+    create,
+    // A folder's new name.
+    rename,
+    // A folder's pattern.
+    pattern,
+}
+
+// Why a typed folder name cannot be used.
+export enum FolderNameProblemData { none, empty, invalid-character, surrounding-space, too-long, exists }
+
+// A tag folder context-menu command.
+export enum TagMenuAction {
+    // Tags header: new top-level folder.
+    create-folder,
+    // Folder: new folder inside it.
+    new-subfolder,
+    rename-folder,
+    set-pattern,
+    delete-folder,
+    // Folder: forget filed tags this clone does not have.
+    clean-up,
+    // Tag or folder: move to the top of the Tags section.
+    move-to-root,
+    // Tag or folder: move into the folder at the menu's target index.
+    move-to-folder,
+}
+
+// Identifies a repository setting (its title and description are in
+// `RepoSettingsTexts`).
+export enum RepoSettingId {
+    pull-rebase, pull-ff, fetch-prune, fetch-prune-tags, push-auto-setup-remote, push-follow-tags,
+    merge-ff, merge-conflict-style, rebase-auto-stash, rebase-update-refs, rerere-enabled,
+    diff-algorithm, diff-color-moved, blame-ignore-revs-file, commit-template, submodule-recurse,
+    core-autocrlf,
+    indent-style, indent-size, tab-width, end-of-line, charset, trim-trailing-whitespace,
+    insert-final-newline, max-line-length,
+}
+
+// Where the value git uses comes from.
+export enum ConfigScopeData { none, system, global, local, worktree, command, shared }
+
+// One row of the repository settings dialog.
+export struct RepoSettingRowData {
+    id: RepoSettingId,
+    // Settings page: 1 sync, 2 merge & rebase, 3 diff & blame, 4 commit &
+    // other, 5 editor.
+    page: int,
+    // The git key or EditorConfig property (code; not translated).
+    key: string,
+    // Choices; the first is "Not set". Empty for free-text settings.
+    items: [DropdownItem],
+    // Position of the shared value in `items`.
+    index: int,
+    // Free-text settings (paths): the shared value.
+    text: string,
+    free-text: bool,
+    // The value git uses in this clone and where it is set (git settings).
+    effective: string,
+    scope: ConfigScopeData,
+    // A local value wins over the shared one.
+    overridden: bool,
+    // Value Cherry Git suggests, or empty.
+    recommended: string,
+}
+
+// A key in the shared .gitconfig that Cherry Git does not manage.
+export struct UnreviewedKeyData {
+    key: string,
+    runs-commands: bool,
+}
+
+// Banner offered under the toolbar about the shared settings.
+export enum RepoBannerKind {
+    none,
+    // The repository has shared settings this clone does not apply.
+    review,
+    // Applied shared settings contain keys that can run programs.
+    unsafe-keys,
+}
+
+// Repository settings, tag folders and the sidebar tag drag: state set by
+// Rust and intents handled in Rust.
+export global RepoSettingsBridge {
+    // ── Tag folder dialog ──
+    in property <bool> folder-dialog-open;
+    in property <FolderDialogMode> folder-dialog-mode;
+    // Folder the dialog is about ("Parent / Child"), for its texts.
+    in property <string> folder-dialog-folder;
+    in-out property <string> folder-dialog-name;
+    in-out property <string> folder-dialog-pattern;
+    in property <FolderNameProblemData> folder-name-problem;
+    callback folder-name-edited(text: string);
+    callback folder-dialog-confirmed(name: string, pattern: string);
+    callback folder-dialog-cancelled();
+
+    // ── Tags section ──
+    // A context-menu command on Tags row `index` (-1: the section header);
+    // `target` is a `folder-targets` index for `move-to-folder`.
+    callback tag-menu(action: TagMenuAction, index: int, target: int);
+    // Tags row `from` was dropped on row `to` (a folder), or on the
+    // section header for `to` = -1.
+    callback tag-dropped(from: int, to: int);
+
+    // A Tags row being dragged.
+    in-out property <bool> dragging;
+    in-out property <int> drag-from: -1;
+    in-out property <string> drag-label;
+    // Pointer position during the drag, in window coordinates.
+    in-out property <length> drag-x;
+    in-out property <length> drag-y;
+    // Row under the pointer that accepts the drop: a folder row index, -1
+    // for the section header, -2 for none.
+    in-out property <int> drop-index: -2;
+
+    // ── Repository settings dialog ──
+    in property <bool> open;
+    in property <bool> loading;
+    in property <bool> failed;
+    // A change is being saved.
+    in property <bool> busy;
+    in property <string> repo-name;
+    // `.gitconfig` or `.editorconfig` exists.
+    in property <bool> enabled;
+    in property <bool> has-gitconfig;
+    // This clone includes the shared `.gitconfig`.
+    in property <bool> applied;
+    in property <[UnreviewedKeyData]> unreviewed;
+    in property <bool> command-keys;
+    in property <[RepoSettingRowData]> rows;
+    // `.editorconfig` sections other than `[*]`.
+    in property <int> editor-other-sections;
+    // Page to show when the dialog opens (0 overview).
+    in-out property <int> page;
+
+    callback open-requested();
+    callback close-requested();
+    callback enable-requested();
+    callback apply-requested(applied: bool);
+    // Choice `choice` of row `index` was picked (0 clears the value).
+    callback choice-selected(index: int, choice: int);
+    // A free-text row got `text` (empty clears the value).
+    callback text-entered(index: int, text: string);
+
+    // ── Banner ──
+    in property <RepoBannerKind> banner;
+    callback banner-review();
+    callback banner-dismissed();
+}
+
+// Translated texts Rust places in the repository settings lists (a list
+// item label cannot be translated from Rust).
+export global RepoSettingsTexts {
+    // First choice of every setting: no shared value.
+    public pure function not-set() -> string {
+        return @tr("Not set");
+    }
+    // Suffix of the recommended choice.
+    public pure function recommended(value: string) -> string {
+        return @tr("{0} (recommended)", value);
+    }
+}

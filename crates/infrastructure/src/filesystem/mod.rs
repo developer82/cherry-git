@@ -1,9 +1,11 @@
 //! Per-user file locations and disk usage of file trees.
 
 mod disk_usage;
+mod repository_files;
 
 pub use disk_usage::FsRepositoryDiskUsage;
 pub(crate) use disk_usage::{WalkError, tree_size};
+pub use repository_files::FsRepositoryFiles;
 
 use std::path::{Path, PathBuf};
 

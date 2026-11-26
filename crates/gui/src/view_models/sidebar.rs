@@ -47,6 +47,8 @@ pub enum SidebarItemKind {
     Submodule,
     /// A linked worktree.
     Worktree,
+    /// A tag folder (Tags section only).
+    Folder,
 }
 
 /// Color of a sidebar item's icon.
@@ -86,6 +88,13 @@ pub struct SidebarItem {
     pub meta: String,
     /// Whether the item is highlighted as active.
     pub selected: bool,
+    /// Nesting level inside tag folders (0 at the top).
+    pub depth: usize,
+    /// For a folder, whether it shows its contents; `None` for other items.
+    pub expanded: Option<bool>,
+    /// Inside a collapsed folder: kept (so collapsing animates) but not
+    /// shown.
+    pub hidden: bool,
 }
 
 /// A collapsible sidebar section.
@@ -171,4 +180,7 @@ pub struct SidebarViewModel {
     pub sections: Vec<SidebarSection>,
     /// Time since the last fetch.
     pub sync: SyncAge,
+    /// Every tag folder as "Parent / Child", in tree order (the "Move to"
+    /// menu).
+    pub folder_targets: Vec<String>,
 }

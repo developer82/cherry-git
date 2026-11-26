@@ -27,10 +27,15 @@ pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::open_terminal::OpenTerminal;
+pub use commands::repository_settings::{
+    EnableSharedSettings, SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied,
+    SharedSettingsPorts,
+};
 pub use commands::save_settings::SaveSettings;
 pub use commands::stash::{PopStash, StashChanges};
 pub use commands::switch_branch::{SwitchBranch, SwitchOutcome};
 pub use commands::sync::{Fetch, Pull, PullOutcome, Push, PushOutcome};
+pub use commands::tag_folders::{ChangeTagFolders, TagFolderChange};
 pub use errors::ApplicationError;
 pub use ports::agent_detector::AgentDetector;
 pub use ports::app_cache::{AppCache, AppCacheError, CacheCategory, CacheUsage};
@@ -53,6 +58,8 @@ pub use ports::git_repository::{GitError, GitRepository};
 pub use ports::local_clock::LocalClock;
 pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentRepositoriesStoreError};
 pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
+pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, ScopedEntry};
+pub use ports::repository_files::{RepositoryFileError, RepositoryFiles};
 pub use ports::repository_operations::{IntegrationResult, RepositoryOperations};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
 pub use ports::terminal::{
@@ -72,6 +79,10 @@ pub use queries::list_fonts::{FontCatalogSnapshot, ListFonts};
 pub use queries::load_settings::LoadSettings;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
 pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};
+pub use queries::repository_settings::{
+    EditorPropertyState, GitSettingState, LoadEditorRules, LoadRepositorySettings, LoadTagFolders,
+    RepositorySettingsSnapshot, SharedFiles, TagFoldersSnapshot, UnreviewedKey,
+};
 pub use queries::repository_size::{LoadRepositorySize, RepositorySize, SizeMetrics};
 pub use queries::resolve_avatar::ResolveAvatar;
 pub use state::git_activity::{

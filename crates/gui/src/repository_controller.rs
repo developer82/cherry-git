@@ -18,8 +18,8 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use cherry_git_application::{
-    Clipboard, FolderPicker, LoadChangeDetails, LoadFileDiff, LoadRecentBranches, OpenRepository,
-    PrepareBranchSwitch, SwitchBranch,
+    Clipboard, FolderPicker, LoadChangeDetails, LoadEditorRules, LoadFileDiff, LoadRecentBranches,
+    OpenRepository, PrepareBranchSwitch, SwitchBranch,
 };
 use cherry_git_domain::RepositorySnapshot;
 
@@ -57,6 +57,8 @@ pub struct RepositoryServices {
     pub switch_branch: SwitchBranch,
     /// Receives copied commit ids.
     pub clipboard: Arc<dyn Clipboard>,
+    /// Reads the `.editorconfig` rules the diff view honors.
+    pub load_editor_rules: LoadEditorRules,
 }
 
 /// UI-thread handle for repository workflows; see the module documentation.
@@ -326,6 +328,46 @@ impl RepositoryController {
         }
     }
 
+    /// Shows `folders` as the open repository's tag folders.
+    pub(crate) fn set_tag_folders(&self, folders: cherry_git_domain::TagFolderTree) {
+        self.state.borrow_mut().set_tag_folders(folders);
+        self.render();
+    }
+
+    /// The open repository's tag folders.
+    pub(crate) fn tag_folders(&self) -> cherry_git_domain::TagFolderTree {
+        self.state.borrow().tag_folders().clone()
+    }
+
+    /// What row `index` of the sidebar's Tags section is.
+    pub(crate) fn tag_row(&self, index: usize) -> Option<crate::presenters::TagRow> {
+        self.state.borrow().tag_row(index)
+    }
+
+    /// Names of the open repository's tags.
+    pub(crate) fn tag_names(&self) -> Vec<String> {
+        self.state.borrow().tag_names()
+    }
+
+    /// Shows or hides the contents of tag folder `path`.
+    pub(crate) fn toggle_folder(&self, path: &cherry_git_domain::FolderPath) {
+        self.state.borrow_mut().toggle_folder(path);
+        self.render();
+    }
+
+    /// Shows the contents of tag folder `path` and its parents.
+    pub(crate) fn expand_folder(&self, path: &cherry_git_domain::FolderPath) {
+        self.state.borrow_mut().expand_folder(path);
+        self.render();
+    }
+
+    /// Reads the open repository again (after a change to its files).
+    pub(crate) fn reload(self: &Rc<Self>) {
+        if let Some(root) = self.repository_root() {
+            self.open(root);
+        }
+    }
+
     /// Shows or hides the items of sidebar section `kind`.
     pub(crate) fn toggle_section(&self, kind: SidebarSectionKind) {
         self.state.borrow_mut().toggle_section(kind);
@@ -377,6 +419,7 @@ impl RepositoryController {
             if let Some(Some(result)) = result.await {
                 this.state.borrow_mut().finish_details(generation, result);
                 this.render();
+                this.load_diff_rules();
             }
         }));
     }
@@ -399,6 +442,28 @@ impl RepositoryController {
         (self.spawn)(Box::pin(async move {
             if let Some(Some(result)) = result.await {
                 this.state.borrow_mut().finish_diff(generation, result);
+                this.render();
+                this.load_diff_rules();
+            }
+        }));
+    }
+
+    /// Reads the `.editorconfig` rules of the shown diff's file in the
+    /// background, then shows the diff with them.
+    fn load_diff_rules(self: &Rc<Self>) {
+        let (Some(path), Some(root)) = (self.state.borrow().diff_path(), self.repository_root())
+        else {
+            return;
+        };
+        let query = self.services.load_editor_rules.clone();
+        let file = path.clone();
+        let result = self
+            .worker
+            .run(move || query.execute(&root, &[file.as_str()]));
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            if let Some(Some(rules)) = result.await.map(|rules| rules.into_iter().next()) {
+                this.state.borrow_mut().set_diff_rules(path, rules);
                 this.render();
             }
         }));
@@ -723,6 +788,28 @@ pub(crate) mod tests {
         }
     }
 
+    /// A working tree without `.editorconfig` files.
+    pub(crate) struct NoFiles;
+
+    impl cherry_git_application::RepositoryFiles for NoFiles {
+        fn read_text(
+            &self,
+            _root: &std::path::Path,
+            _relative: &str,
+        ) -> Result<Option<String>, cherry_git_application::RepositoryFileError> {
+            Ok(None)
+        }
+
+        fn write_text(
+            &self,
+            _root: &std::path::Path,
+            relative: &str,
+            _text: &str,
+        ) -> Result<(), cherry_git_application::RepositoryFileError> {
+            Err(cherry_git_application::RepositoryFileError::OutsideRepository(relative.to_owned()))
+        }
+    }
+
     pub(crate) fn services(git: Arc<FixtureGit>) -> RepositoryServices {
         services_with(git, Arc::new(FixtureCheckout::default()))
     }
@@ -743,6 +830,7 @@ pub(crate) mod tests {
             prepare_branch_switch: PrepareBranchSwitch::new(Arc::clone(&checkout) as _),
             switch_branch: SwitchBranch::new(checkout),
             clipboard: Arc::new(RecordingClipboard::default()),
+            load_editor_rules: LoadEditorRules::new(Arc::new(NoFiles)),
         }
     }
 

@@ -56,6 +56,9 @@ use crate::presenters::{
     startup_choice, startup_for_choice, theme_choice, theme_preference, toggle_agent,
     toggle_terminal, toggle_theme, trigger_for_choice,
 };
+use crate::repo_settings_controller::{
+    RepoSettingsController, RepoSettingsParts, RepoSettingsServices,
+};
 use crate::repository_controller::{
     ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
 };
@@ -67,7 +70,9 @@ use crate::state::repository::RepositoryState;
 use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
-use crate::ui::{AgentBridge, ChatTexts, MainWindow, SettingsSearch, TerminalBridge, Theme};
+use crate::ui::{
+    AgentBridge, ChatTexts, MainWindow, RepoSettingsBridge, SettingsSearch, TerminalBridge, Theme,
+};
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
     SettingsViewModel, SidebarSectionKind, ThemeMode, TitleBarViewModel, ToolbarViewModel,
@@ -127,6 +132,8 @@ pub struct GuiServices {
     /// The agent chat: asking the agent, running its commands, keeping
     /// conversations.
     pub side_agent: SideAgentServices,
+    /// Repository settings and tag folders (run on the repository worker).
+    pub repo_settings: RepoSettingsServices,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -223,6 +230,15 @@ pub fn run(
     wire_repository(&window, &controller);
     let toasts = ToastController::new(&window);
     wire_toasts(&window, &toasts);
+    let repo_settings = RepoSettingsController::new(RepoSettingsParts {
+        window: window.as_weak(),
+        services: services.repo_settings,
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+    });
+    wire_repo_settings(&window, &repo_settings, &controller);
     let branch_switch = BranchSwitchController::new(BranchSwitchParts {
         window: window.as_weak(),
         prepare: prepare_branch_switch,
@@ -390,6 +406,69 @@ fn event_loop_spawner() -> LocalSpawner {
     })
 }
 
+/// Connects repository settings: the dialog, its banner, and the Tags
+/// section's folder menus, drag and drop, and dialog. Folders and settings
+/// are read each time a repository finishes loading.
+fn wire_repo_settings(
+    window: &MainWindow,
+    settings: &Rc<RepoSettingsController>,
+    controller: &Rc<RepositoryController>,
+) {
+    let bridge = window.global::<RepoSettingsBridge>();
+    let opened = Rc::downgrade(settings);
+    controller.add_opened_listener(Box::new(move || {
+        if let Some(settings) = opened.upgrade() {
+            settings.repository_opened();
+        }
+    }));
+    let open = Rc::clone(settings);
+    bridge.on_open_requested(move || open.open(None));
+    let close = Rc::clone(settings);
+    bridge.on_close_requested(move || close.close());
+    let enable = Rc::clone(settings);
+    bridge.on_enable_requested(move || enable.enable());
+    let apply = Rc::clone(settings);
+    bridge.on_apply_requested(move |applied| apply.set_applied(applied));
+    let choose = Rc::clone(settings);
+    bridge.on_choice_selected(move |index, choice| {
+        if let (Ok(index), Ok(choice)) = (usize::try_from(index), usize::try_from(choice)) {
+            choose.choose(index, choice);
+        }
+    });
+    let text = Rc::clone(settings);
+    bridge.on_text_entered(move |index, value| {
+        if let Ok(index) = usize::try_from(index) {
+            text.enter_text(index, &value);
+        }
+    });
+    let review = Rc::clone(settings);
+    bridge.on_banner_review(move || review.review());
+    let dismiss = Rc::clone(settings);
+    bridge.on_banner_dismissed(move || dismiss.dismiss_banner());
+    let menu = Rc::clone(settings);
+    bridge.on_tag_menu(move |action, index, target| {
+        menu.tag_menu(
+            action,
+            usize::try_from(index).ok(),
+            usize::try_from(target).ok(),
+        );
+    });
+    let drop = Rc::clone(settings);
+    bridge.on_tag_dropped(move |from, to| {
+        if let Ok(from) = usize::try_from(from) {
+            drop.tag_dropped(from, usize::try_from(to).ok());
+        }
+    });
+    let edited = Rc::clone(settings);
+    bridge.on_folder_name_edited(move |name| edited.folder_name_edited(&name));
+    let confirmed = Rc::clone(settings);
+    bridge.on_folder_dialog_confirmed(move |name, pattern| {
+        confirmed.folder_dialog_confirmed(&name, &pattern);
+    });
+    let cancelled = Rc::clone(settings);
+    bridge.on_folder_dialog_cancelled(move || cancelled.folder_dialog_cancelled());
+}
+
 /// Connects the repository menu, history, and changed-file callbacks.
 fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
     let open = Rc::clone(controller);
@@ -412,7 +491,12 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
         if let (SidebarSectionKind::Tags, Ok(index)) =
             (section_kind_from_slint(kind), usize::try_from(index))
         {
-            items.select_tag(index);
+            // A folder opens or closes; a tag is picked.
+            match items.tag_row(index) {
+                Some(crate::presenters::TagRow::Folder(path)) => items.toggle_folder(&path),
+                Some(crate::presenters::TagRow::Tag(tag)) => items.select_tag(tag),
+                None => {}
+            }
         }
     });
 
@@ -4147,12 +4231,12 @@ mod tests {
         );
         press_key(&window, slint::platform::Key::End);
         assert_eq!(
-            category_tab(&window, "Storage").accessible_item_selected(),
+            category_tab(&window, "Repository").accessible_item_selected(),
             Some(true)
         );
         press_key(&window, slint::platform::Key::UpArrow);
         assert_eq!(
-            category_tab(&window, "Display").accessible_item_selected(),
+            category_tab(&window, "Storage").accessible_item_selected(),
             Some(true)
         );
         press_key(&window, slint::platform::Key::Home);
@@ -4161,6 +4245,31 @@ mod tests {
             Some(true)
         );
         assert!(shown(&window, "Theme"));
+    }
+
+    #[test]
+    fn repository_category_opens_the_repository_settings() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        let opened = Rc::new(std::cell::Cell::new(false));
+        let flag = Rc::clone(&opened);
+        window
+            .global::<RepoSettingsBridge>()
+            .on_open_requested(move || flag.set(true));
+        open_dialog(&window);
+        open_category(&window, "Repository");
+        assert!(shown(&window, "Open a repository to change its settings."));
+        window
+            .global::<RepoSettingsBridge>()
+            .set_repo_name("orbit-api".into());
+        assert!(shown(&window, "orbit-api: shared settings"));
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "Open repository settings",
+        )
+        .next()
+        .expect("button")
+        .invoke_accessible_default_action();
+        assert!(opened.get());
     }
 
     #[test]

@@ -6,6 +6,7 @@ pub mod commit_detail;
 pub mod conflicts;
 pub mod history;
 pub mod operations;
+pub mod repository_settings;
 pub mod settings;
 pub mod sidebar;
 pub mod status_bar;
@@ -24,7 +25,9 @@ pub use agent::{
     SuggestionKind, SuggestionView,
 };
 pub use branch_menu::{BranchMenuRow, BranchMenuRowKind, BranchMenuViewModel};
-pub use commit_detail::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
+pub use commit_detail::{
+    CommitDetailViewModel, DiffEditorNotes, DiffLine, DiffLineKind, FileChange, FileStatus,
+};
 pub use conflicts::{
     ConflictFileKind, ConflictFileRow, ConflictHunkView, ConflictResolverViewModel, HunkChoiceView,
 };
@@ -36,6 +39,10 @@ pub use operations::{
     BranchBase, BranchNameProblem, ConfirmKind, CreateBranchViewModel, CredentialPromptKind,
     CredentialViewModel, IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel,
     OperationKind, StashDialogViewModel, ToolbarActionStates,
+};
+pub use repository_settings::{
+    FolderDialogKind, FolderNameProblemView, RepoBanner, RepoSettingKey, RepoSettingRow,
+    RepositorySettingsView, UnreviewedKeyView,
 };
 pub use settings::{
     AgentAvailability, AgentChoice, FontChoices, LanguageChoice, RepoAccessChoice,

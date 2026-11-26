@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 16:05+0000\n"
+"POT-Creation-Date: 2026-11-26 19:19+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:306
+#: ui/app.slint:318
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -664,86 +664,111 @@ msgctxt "FileRow"
 msgid "modified"
 msgstr "已修改"
 
-#: ui/components/inspector/commit_details.slint:104
+#: ui/components/inspector/commit_details.slint:109
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "差异"
 
-#: ui/components/inspector/commit_details.slint:121
+#: ui/components/inspector/commit_details.slint:133
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "已添加："
 
-#: ui/components/inspector/commit_details.slint:122
+#: ui/components/inspector/commit_details.slint:134
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "已删除："
 
-#: ui/components/inspector/commit_details.slint:181
+#: ui/components/inspector/commit_details.slint:135
+msgctxt "DiffView"
+msgid ", trailing whitespace"
+msgstr "，行尾有空白"
+
+#: ui/components/inspector/commit_details.slint:210
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "提交详情"
 
-#: ui/components/inspector/commit_details.slint:194
+#: ui/components/inspector/commit_details.slint:223
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "未提交的更改"
 
-#: ui/components/inspector/commit_details.slint:242
+#: ui/components/inspector/commit_details.slint:271
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "合并"
 
-#: ui/components/inspector/commit_details.slint:253
+#: ui/components/inspector/commit_details.slint:282
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "解释"
 
-#: ui/components/inspector/commit_details.slint:257
+#: ui/components/inspector/commit_details.slint:286
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "解释这个提交"
 
-#: ui/components/inspector/commit_details.slint:260
+#: ui/components/inspector/commit_details.slint:289
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "审查"
 
-#: ui/components/inspector/commit_details.slint:264
+#: ui/components/inspector/commit_details.slint:293
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "审查这个提交"
 
-#: ui/components/inspector/commit_details.slint:267
+#: ui/components/inspector/commit_details.slint:296
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "拣选"
 
-#: ui/components/inspector/commit_details.slint:270
+#: ui/components/inspector/commit_details.slint:299
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "还原"
 
-#: ui/components/inspector/commit_details.slint:283
+#: ui/components/inspector/commit_details.slint:312
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "更多操作"
 
-#: ui/components/inspector/commit_details.slint:301
+#: ui/components/inspector/commit_details.slint:330
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/components/inspector/commit_details.slint:312
+#: ui/components/inspector/commit_details.slint:341
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} 个文件已更改"
 
-#: ui/components/inspector/commit_details.slint:375
+#: ui/components/inspector/commit_details.slint:404
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "统一视图"
+
+#: ui/components/inspector/commit_details.slint:426
+msgctxt "CommitDetails"
+msgid "EditorConfig notes"
+msgstr "EditorConfig 提示"
+
+#: ui/components/inspector/commit_details.slint:441
+msgctxt "CommitDetails"
+msgid "Line endings differ from .editorconfig. "
+msgstr "换行符与 .editorconfig 不一致。"
+
+#: ui/components/inspector/commit_details.slint:442
+msgctxt "CommitDetails"
+msgid "The file doesn't end with a newline. "
+msgstr "文件未以换行符结尾。"
+
+#: ui/components/inspector/commit_details.slint:443
+msgctxt "CommitDetails"
+msgid "The byte-order mark doesn't match the charset."
+msgstr "字节顺序标记与字符集不匹配。"
 
 #: ui/components/inspector/inspector.slint:108
 msgctxt "Inspector"
@@ -846,6 +871,36 @@ msgctxt "OperationBanner"
 msgid "Continue"
 msgstr "继续"
 
+#: ui/components/repo_settings/repo_settings_bridge.slint:162
+msgctxt "RepoSettingsTexts"
+msgid "Not set"
+msgstr "未设置"
+
+#: ui/components/repo_settings/repo_settings_bridge.slint:166
+msgctxt "RepoSettingsTexts"
+msgid "{0} (recommended)"
+msgstr "{0}（推荐）"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:22
+msgctxt "SharedSettingsBanner"
+msgid "Shared repository settings now contain keys that can run programs. Review them before working in this repository."
+msgstr "共享仓库设置现在包含可运行程序的键。在此仓库中工作前请先查看。"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:23
+msgctxt "SharedSettingsBanner"
+msgid "This repository has shared Git settings that this clone doesn't use yet."
+msgstr "此仓库有共享 Git 设置，但此克隆尚未使用。"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:64
+msgctxt "SharedSettingsBanner"
+msgid "Review"
+msgstr "查看"
+
+#: ui/components/repo_settings/shared_settings_banner.slint:70
+msgctxt "SharedSettingsBanner"
+msgid "Dismiss"
+msgstr "关闭"
+
 #: ui/components/settings/font_texts.slint:6
 msgctxt "FontTexts"
 msgid "System font"
@@ -881,118 +936,168 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "克隆…"
 
-#: ui/components/sidebar/sidebar.slint:23
+#: ui/components/sidebar/sidebar.slint:24
 msgctxt "RepoCard"
 msgid "No repository"
 msgstr "没有仓库"
 
-#: ui/components/sidebar/sidebar.slint:24
+#: ui/components/sidebar/sidebar.slint:25
 msgctxt "RepoCard"
 msgid "Opening…"
 msgstr "正在打开…"
 
-#: ui/components/sidebar/sidebar.slint:25
+#: ui/components/sidebar/sidebar.slint:26
 msgctxt "RepoCard"
 msgid "Open a repository to start"
 msgstr "打开一个仓库以开始"
 
-#: ui/components/sidebar/sidebar.slint:35
+#: ui/components/sidebar/sidebar.slint:36
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "仓库：{}"
 
-#: ui/components/sidebar/sidebar.slint:125
+#: ui/components/sidebar/sidebar.slint:126
 msgctxt "RepositoryErrorNote"
 msgid "Git was not found. Install Git and make sure it is on the PATH."
 msgstr "未找到 Git。请安装 Git 并确保它在 PATH 中。"
 
-#: ui/components/sidebar/sidebar.slint:126
+#: ui/components/sidebar/sidebar.slint:127
 msgctxt "RepositoryErrorNote"
 msgid "Folder not found: {}"
 msgstr "未找到文件夹：{}"
 
-#: ui/components/sidebar/sidebar.slint:127
+#: ui/components/sidebar/sidebar.slint:128
 msgctxt "RepositoryErrorNote"
 msgid "Not a Git repository: {}"
 msgstr "不是 Git 仓库：{}"
 
-#: ui/components/sidebar/sidebar.slint:128
+#: ui/components/sidebar/sidebar.slint:129
 msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "无法打开仓库：{}"
 
-#: ui/components/sidebar/sidebar.slint:176
+#: ui/components/sidebar/sidebar.slint:179
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "侧边栏"
 
-#: ui/components/sidebar/sidebar.slint:276
+#: ui/components/sidebar/sidebar.slint:206
+msgctxt "Sidebar"
+msgid "Repository Settings…"
+msgstr "仓库设置…"
+
+#: ui/components/sidebar/sidebar.slint:291
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "{n} 分钟前已同步"
 
-#: ui/components/sidebar/sidebar.slint:278
+#: ui/components/sidebar/sidebar.slint:293
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] "{n} 小时前已同步"
 
-#: ui/components/sidebar/sidebar.slint:280
+#: ui/components/sidebar/sidebar.slint:295
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] "{n} 天前已同步"
 
-#: ui/components/sidebar/sidebar.slint:281
+#: ui/components/sidebar/sidebar.slint:296
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "从未同步"
 
-#: ui/components/sidebar/sidebar_rows.slint:13
+#: ui/components/sidebar/sidebar_rows.slint:14
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "更改"
 
-#: ui/components/sidebar/sidebar_rows.slint:13
+#: ui/components/sidebar/sidebar_rows.slint:14
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "历史"
 
-#: ui/components/sidebar/sidebar_rows.slint:132
+#: ui/components/sidebar/sidebar_rows.slint:110
+msgctxt "SidebarItemRow"
+msgid "Folder {0}, {1} tags"
+msgstr "文件夹 {0}，{1} 个标签"
+
+#: ui/components/sidebar/sidebar_rows.slint:219
+msgctxt "SidebarItemRow"
+msgid "New Subfolder…"
+msgstr "新建子文件夹…"
+
+#: ui/components/sidebar/sidebar_rows.slint:223
+msgctxt "SidebarItemRow"
+msgid "Rename Folder…"
+msgstr "重命名文件夹…"
+
+#: ui/components/sidebar/sidebar_rows.slint:227
+msgctxt "SidebarItemRow"
+msgid "Set Pattern…"
+msgstr "设置模式…"
+
+#: ui/components/sidebar/sidebar_rows.slint:231
+msgctxt "SidebarItemRow"
+msgid "Move To"
+msgstr "移动到"
+
+#: ui/components/sidebar/sidebar_rows.slint:234
+msgctxt "SidebarItemRow"
+msgid "Top Level"
+msgstr "顶层"
+
+#: ui/components/sidebar/sidebar_rows.slint:243
+msgctxt "SidebarItemRow"
+msgid "Clean Up Missing Tags"
+msgstr "清理缺失的标签"
+
+#: ui/components/sidebar/sidebar_rows.slint:247
+msgctxt "SidebarItemRow"
+msgid "Delete Folder"
+msgstr "删除文件夹"
+
+#: ui/components/sidebar/sidebar_rows.slint:265
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:133
+#: ui/components/sidebar/sidebar_rows.slint:266
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:134
+#: ui/components/sidebar/sidebar_rows.slint:267
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:135
+#: ui/components/sidebar/sidebar_rows.slint:268
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:136
+#: ui/components/sidebar/sidebar_rows.slint:269
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:137
+#: ui/components/sidebar/sidebar_rows.slint:270
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:271
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
+
+#: ui/components/sidebar/sidebar_rows.slint:349
+msgctxt "SidebarSectionView"
+msgid "Create Folder…"
+msgstr "新建文件夹…"
 
 #: ui/components/size_text.slint:30
 msgctxt "SizeText"
@@ -1450,232 +1555,262 @@ msgctxt "ToastTexts"
 msgid "Couldn't resolve the file"
 msgstr "无法解决该文件"
 
-#: ui/components/toast_texts.slint:31
+#: ui/components/toast_texts.slint:26
+msgctxt "ToastTexts"
+msgid "Repository settings turned on"
+msgstr "已开启仓库设置"
+
+#: ui/components/toast_texts.slint:27
+msgctxt "ToastTexts"
+msgid "Couldn't change repository settings"
+msgstr "无法更改仓库设置"
+
+#: ui/components/toast_texts.slint:28
+msgctxt "ToastTexts"
+msgid "Couldn't change tag folders"
+msgstr "无法更改标签文件夹"
+
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "已切换到 {}"
 
-#: ui/components/toast_texts.slint:32
+#: ui/components/toast_texts.slint:35
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "已贮藏你的更改并切换到 {}"
 
-#: ui/components/toast_texts.slint:33
+#: ui/components/toast_texts.slint:36
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git 无法切换到 {}。请确保没有其他程序正在使用该仓库，然后重试。"
 
-#: ui/components/toast_texts.slint:34
+#: ui/components/toast_texts.slint:37
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git 无法读取未提交的更改，因此没有切换到 {}。"
 
-#: ui/components/toast_texts.slint:35
+#: ui/components/toast_texts.slint:38
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "正在从所有远程仓库获取…"
 
-#: ui/components/toast_texts.slint:36
+#: ui/components/toast_texts.slint:39
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "正在拉取到 {}…"
 
-#: ui/components/toast_texts.slint:37
+#: ui/components/toast_texts.slint:40
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "正在推送 {}…"
 
-#: ui/components/toast_texts.slint:38
+#: ui/components/toast_texts.slint:41
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "已从所有远程仓库获取"
 
-#: ui/components/toast_texts.slint:39
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git 无法从远程仓库获取。请检查网络连接后重试。"
 
-#: ui/components/toast_texts.slint:40
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} 已是最新"
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "已将最新更改拉取到 {}"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "{} 和其上游分支都有新的提交。请合并或变基以整合它们。"
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git 无法拉取到 {}。请检查网络连接和未提交的更改后重试。"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "已推送 {}"
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "远程仓库中有 {} 没有的提交。请先拉取，或强制推送以替换它们。"
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git 无法推送 {}。请检查网络连接后重试。"
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "此仓库没有可推送 {} 的远程仓库。"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "远程仓库不接受你的凭据。请检查后重试。"
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "已取消"
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "已创建分支 {}"
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "已创建分支 {} 并切换到该分支"
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git 无法创建 {}。"
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "已合并 {}"
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "已暂存 {} 的更改。请检查后提交。"
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git 无法合并 {}。"
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "已变基到 {}"
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git 无法变基到 {}。"
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "已与 {} 保持同步"
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "已贮藏你的更改"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git 无法贮藏你的更改。"
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "已应用并删除最新的贮藏"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git 无法应用最新的贮藏。请先提交或贮藏你的更改，然后重试。"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "部分文件存在冲突。请解决后继续。"
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "所有冲突均已解决，操作已完成"
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git 无法继续。请确保所有冲突均已解决后重试。"
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "已中止。仓库已恢复到之前的状态。"
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git 无法中止该操作。"
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:71
+msgctxt "ToastTexts"
+msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
+msgstr "已创建并暂存 .gitconfig 和 .editorconfig。提交它们即可共享设置。"
+
+#: ui/components/toast_texts.slint:72
+msgctxt "ToastTexts"
+msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
+msgstr "Cherry Git 无法保存仓库设置。请确认文件可写，然后重试。"
+
+#: ui/components/toast_texts.slint:73
+msgctxt "ToastTexts"
+msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
+msgstr "Cherry Git 无法将标签文件夹保存到 .gitconfig。请确认文件可写，然后重试。"
+
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git 无法保存 {} 的解决结果。"
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "重试"
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/components/toast_texts.slint:75
+#: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "合并"
 
-#: ui/components/toast_texts.slint:76
+#: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "变基"
 
-#: ui/components/toast_texts.slint:77
+#: ui/components/toast_texts.slint:83
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/components/toast_texts.slint:78
+#: ui/components/toast_texts.slint:84
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "强制推送…"
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "询问智能体"
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "关闭"
@@ -2031,379 +2166,889 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/repository_settings_dialog.slint:19
+msgctxt "RepoSettingNames"
+msgid "Rebase when pulling"
+msgstr "拉取时变基"
+
+#: ui/dialogs/repository_settings_dialog.slint:20
+msgctxt "RepoSettingNames"
+msgid "Fast-forward when pulling"
+msgstr "拉取时快进"
+
+#: ui/dialogs/repository_settings_dialog.slint:21
+msgctxt "RepoSettingNames"
+msgid "Prune deleted remote branches"
+msgstr "清理已删除的远程分支"
+
+#: ui/dialogs/repository_settings_dialog.slint:22
+msgctxt "RepoSettingNames"
+msgid "Prune deleted remote tags"
+msgstr "清理已删除的远程标签"
+
+#: ui/dialogs/repository_settings_dialog.slint:23
+msgctxt "RepoSettingNames"
+msgid "Set upstream on first push"
+msgstr "首次推送时设置上游"
+
+#: ui/dialogs/repository_settings_dialog.slint:24
+msgctxt "RepoSettingNames"
+msgid "Push annotated tags with commits"
+msgstr "随提交推送附注标签"
+
+#: ui/dialogs/repository_settings_dialog.slint:25
+msgctxt "RepoSettingNames"
+msgid "Fast-forward merges"
+msgstr "快进合并"
+
+#: ui/dialogs/repository_settings_dialog.slint:26
+msgctxt "RepoSettingNames"
+msgid "Conflict marker style"
+msgstr "冲突标记样式"
+
+#: ui/dialogs/repository_settings_dialog.slint:27
+msgctxt "RepoSettingNames"
+msgid "Stash changes around a rebase"
+msgstr "变基前后自动储藏更改"
+
+#: ui/dialogs/repository_settings_dialog.slint:28
+msgctxt "RepoSettingNames"
+msgid "Update stacked branches when rebasing"
+msgstr "变基时更新堆叠分支"
+
+#: ui/dialogs/repository_settings_dialog.slint:29
+msgctxt "RepoSettingNames"
+msgid "Reuse recorded conflict resolutions"
+msgstr "重用已记录的冲突解决方式"
+
+#: ui/dialogs/repository_settings_dialog.slint:30
+msgctxt "RepoSettingNames"
+msgid "Diff algorithm"
+msgstr "差异算法"
+
+#: ui/dialogs/repository_settings_dialog.slint:31
+msgctxt "RepoSettingNames"
+msgid "Highlight moved lines"
+msgstr "高亮移动的行"
+
+#: ui/dialogs/repository_settings_dialog.slint:32
+msgctxt "RepoSettingNames"
+msgid "Commits ignored by blame"
+msgstr "blame 忽略的提交"
+
+#: ui/dialogs/repository_settings_dialog.slint:33
+msgctxt "RepoSettingNames"
+msgid "Commit message template"
+msgstr "提交信息模板"
+
+#: ui/dialogs/repository_settings_dialog.slint:34
+msgctxt "RepoSettingNames"
+msgid "Update submodules with commands"
+msgstr "命令同时更新子模块"
+
+#: ui/dialogs/repository_settings_dialog.slint:35
+msgctxt "RepoSettingNames"
+msgid "Convert line endings"
+msgstr "转换换行符"
+
+#: ui/dialogs/repository_settings_dialog.slint:36
+msgctxt "RepoSettingNames"
+msgid "Indent with"
+msgstr "缩进方式"
+
+#: ui/dialogs/repository_settings_dialog.slint:37
+msgctxt "RepoSettingNames"
+msgid "Indent size"
+msgstr "缩进大小"
+
+#: ui/dialogs/repository_settings_dialog.slint:38
+msgctxt "RepoSettingNames"
+msgid "Tab width"
+msgstr "制表符宽度"
+
+#: ui/dialogs/repository_settings_dialog.slint:39
+msgctxt "RepoSettingNames"
+msgid "Line endings"
+msgstr "换行符"
+
+#: ui/dialogs/repository_settings_dialog.slint:40
+msgctxt "RepoSettingNames"
+msgid "Character set"
+msgstr "字符集"
+
+#: ui/dialogs/repository_settings_dialog.slint:41
+msgctxt "RepoSettingNames"
+msgid "Trim trailing whitespace"
+msgstr "删除行尾空白"
+
+#: ui/dialogs/repository_settings_dialog.slint:42
+msgctxt "RepoSettingNames"
+msgid "End files with a newline"
+msgstr "文件以换行符结尾"
+
+#: ui/dialogs/repository_settings_dialog.slint:43
+msgctxt "RepoSettingNames"
+msgid "Maximum line length"
+msgstr "最大行长度"
+
+#: ui/dialogs/repository_settings_dialog.slint:48
+msgctxt "RepoSettingNames"
+msgid "Replays your commits on top of the pulled ones instead of creating a merge commit."
+msgstr "将你的提交重放到拉取的提交之上，而不创建合并提交。"
+
+#: ui/dialogs/repository_settings_dialog.slint:49
+msgctxt "RepoSettingNames"
+msgid "“only” refuses to pull when the branches have diverged."
+msgstr "分支已分叉时，“only”会拒绝拉取。"
+
+#: ui/dialogs/repository_settings_dialog.slint:50
+msgctxt "RepoSettingNames"
+msgid "Removes remote-tracking branches that no longer exist on the remote."
+msgstr "删除远程上已不存在的远程跟踪分支。"
+
+#: ui/dialogs/repository_settings_dialog.slint:51
+msgctxt "RepoSettingNames"
+msgid "Also removes local tags deleted on the remote."
+msgstr "同时删除远程已删除的本地标签。"
+
+#: ui/dialogs/repository_settings_dialog.slint:52
+msgctxt "RepoSettingNames"
+msgid "A new branch's first push creates and tracks the remote branch."
+msgstr "新分支首次推送时创建并跟踪远程分支。"
+
+#: ui/dialogs/repository_settings_dialog.slint:53
+msgctxt "RepoSettingNames"
+msgid "Pushes annotated tags that point at pushed commits."
+msgstr "推送指向已推送提交的附注标签。"
+
+#: ui/dialogs/repository_settings_dialog.slint:54
+msgctxt "RepoSettingNames"
+msgid "“false” always creates a merge commit; “only” refuses merges that need one."
+msgstr "“false”总是创建合并提交；“only”拒绝需要合并提交的合并。"
+
+#: ui/dialogs/repository_settings_dialog.slint:55
+msgctxt "RepoSettingNames"
+msgid "zdiff3 also shows the original text, which makes conflicts easier to resolve."
+msgstr "zdiff3 还会显示原始文本，更便于解决冲突。"
+
+#: ui/dialogs/repository_settings_dialog.slint:56
+msgctxt "RepoSettingNames"
+msgid "Stashes uncommitted changes before a rebase and restores them after."
+msgstr "变基前储藏未提交的更改，变基后恢复。"
+
+#: ui/dialogs/repository_settings_dialog.slint:57
+msgctxt "RepoSettingNames"
+msgid "Moves branches that point into the rebased commits along with them."
+msgstr "一并移动指向被变基提交的分支。"
+
+#: ui/dialogs/repository_settings_dialog.slint:58
+msgctxt "RepoSettingNames"
+msgid "Remembers how you resolved a conflict and resolves it the same way next time."
+msgstr "记住冲突的解决方式，下次以相同方式解决。"
+
+#: ui/dialogs/repository_settings_dialog.slint:59
+msgctxt "RepoSettingNames"
+msgid "histogram usually gives more readable diffs."
+msgstr "histogram 通常能生成更易读的差异。"
+
+#: ui/dialogs/repository_settings_dialog.slint:60
+msgctxt "RepoSettingNames"
+msgid "Shows moved lines differently from added and deleted lines in the terminal."
+msgstr "在终端中以不同于新增和删除行的方式显示移动的行。"
+
+#: ui/dialogs/repository_settings_dialog.slint:61
+msgctxt "RepoSettingNames"
+msgid "File listing commits (such as reformatting) that blame skips."
+msgstr "列出 blame 跳过的提交（例如重新格式化）的文件。"
+
+#: ui/dialogs/repository_settings_dialog.slint:62
+msgctxt "RepoSettingNames"
+msgid "File whose text starts every new commit message."
+msgstr "其内容作为每条新提交信息开头的文件。"
+
+#: ui/dialogs/repository_settings_dialog.slint:63
+msgctxt "RepoSettingNames"
+msgid "Checkout, pull and other commands also update submodules."
+msgstr "检出、拉取等命令也会更新子模块。"
+
+#: ui/dialogs/repository_settings_dialog.slint:64
+msgctxt "RepoSettingNames"
+msgid "Prefer a .gitattributes file for line endings; this setting depends on each person's system."
+msgstr "换行符建议使用 .gitattributes 文件；此设置取决于每个人的系统。"
+
+#: ui/dialogs/repository_settings_dialog.slint:65
+msgctxt "RepoSettingNames"
+msgid "Tabs or spaces."
+msgstr "制表符或空格。"
+
+#: ui/dialogs/repository_settings_dialog.slint:66
+msgctxt "RepoSettingNames"
+msgid "Columns per indentation level."
+msgstr "每级缩进的列数。"
+
+#: ui/dialogs/repository_settings_dialog.slint:67
+msgctxt "RepoSettingNames"
+msgid "Columns a tab takes. Diffs use it to show tabs."
+msgstr "制表符所占列数。差异视图据此显示制表符。"
+
+#: ui/dialogs/repository_settings_dialog.slint:68
+msgctxt "RepoSettingNames"
+msgid "Diffs flag added lines with other line endings."
+msgstr "差异视图标出使用其他换行符的新增行。"
+
+#: ui/dialogs/repository_settings_dialog.slint:69
+msgctxt "RepoSettingNames"
+msgid "Diffs flag a byte-order mark that doesn't match."
+msgstr "差异视图标出不匹配的字节顺序标记。"
+
+#: ui/dialogs/repository_settings_dialog.slint:70
+msgctxt "RepoSettingNames"
+msgid "Diffs highlight added lines that end with spaces or tabs."
+msgstr "差异视图高亮以空格或制表符结尾的新增行。"
+
+#: ui/dialogs/repository_settings_dialog.slint:71
+msgctxt "RepoSettingNames"
+msgid "Diffs flag files whose last line has no newline."
+msgstr "差异视图标出最后一行没有换行符的文件。"
+
+#: ui/dialogs/repository_settings_dialog.slint:72
+msgctxt "RepoSettingNames"
+msgid "Diffs draw a guide at this column."
+msgstr "差异视图在此列绘制参考线。"
+
+#: ui/dialogs/repository_settings_dialog.slint:77
+msgctxt "RepoSettingNames"
+msgid "shared settings"
+msgstr "共享设置"
+
+#: ui/dialogs/repository_settings_dialog.slint:78
+msgctxt "RepoSettingNames"
+msgid "this clone"
+msgstr "此克隆"
+
+#: ui/dialogs/repository_settings_dialog.slint:79
+msgctxt "RepoSettingNames"
+msgid "your global settings"
+msgstr "你的全局设置"
+
+#: ui/dialogs/repository_settings_dialog.slint:80
+msgctxt "RepoSettingNames"
+msgid "this worktree"
+msgstr "此工作树"
+
+#: ui/dialogs/repository_settings_dialog.slint:81
+msgctxt "RepoSettingNames"
+msgid "the command line"
+msgstr "命令行"
+
+#: ui/dialogs/repository_settings_dialog.slint:82
+msgctxt "RepoSettingNames"
+msgid "the system settings"
+msgstr "系统设置"
+
+#: ui/dialogs/repository_settings_dialog.slint:111
+msgctxt "RepoSettingRow"
+msgid "Not set"
+msgstr "未设置"
+
+#: ui/dialogs/repository_settings_dialog.slint:129
+msgctxt "RepoSettingRow"
+msgid "Used here: {0} (from {1})"
+msgstr "此处使用：{0}（来自{1}）"
+
+#: ui/dialogs/repository_settings_dialog.slint:148
+msgctxt "RepoSettingRow"
+msgid "Overridden: a value set outside the shared settings wins in this clone."
+msgstr "已被覆盖：在此克隆中，共享设置之外设置的值优先。"
+
+#: ui/dialogs/repository_settings_dialog.slint:162
+msgctxt "OverviewPage"
+msgid "STATUS"
+msgstr "状态"
+
+#: ui/dialogs/repository_settings_dialog.slint:165
+msgctxt "OverviewPage"
+msgid "Repository settings are off"
+msgstr "仓库设置已关闭"
+
+#: ui/dialogs/repository_settings_dialog.slint:166
+msgctxt "OverviewPage"
+msgid "Turning them on creates .gitconfig and .editorconfig at the repository root and stages them. Commit them to share the settings with everyone. They can't be turned off once committed."
+msgstr "开启后会在仓库根目录创建并暂存 .gitconfig 和 .editorconfig。提交它们即可与所有人共享设置。提交后无法关闭。"
+
+#: ui/dialogs/repository_settings_dialog.slint:168
+msgctxt "OverviewPage"
+msgid "Turn on"
+msgstr "开启"
+
+#: ui/dialogs/repository_settings_dialog.slint:175
+msgctxt "OverviewPage"
+msgid "Shared Git settings apply in this clone"
+msgstr "共享 Git 设置已在此克隆中生效"
+
+#: ui/dialogs/repository_settings_dialog.slint:175
+msgctxt "OverviewPage"
+msgid "Shared Git settings don't apply in this clone"
+msgstr "共享 Git 设置未在此克隆中生效"
+
+#: ui/dialogs/repository_settings_dialog.slint:176
+msgctxt "OverviewPage"
+msgid "Git reads the committed .gitconfig only after each clone opts in (include.path). Command-line Git then uses the same settings."
+msgstr "每个克隆选择加入（include.path）后，Git 才会读取已提交的 .gitconfig。之后命令行 Git 也使用相同设置。"
+
+#: ui/dialogs/repository_settings_dialog.slint:178
+msgctxt "OverviewPage"
+msgid "Stop applying"
+msgstr "停止应用"
+
+#: ui/dialogs/repository_settings_dialog.slint:178
+msgctxt "OverviewPage"
+msgid "Apply to this clone"
+msgstr "应用到此克隆"
+
+#: ui/dialogs/repository_settings_dialog.slint:185
+msgctxt "OverviewPage"
+msgid "Only .editorconfig exists. Changing a Git setting creates .gitconfig."
+msgstr "仅存在 .editorconfig。更改 Git 设置会创建 .gitconfig。"
+
+#: ui/dialogs/repository_settings_dialog.slint:194
+msgctxt "OverviewPage"
+msgid "OTHER KEYS IN .GITCONFIG"
+msgstr ".GITCONFIG 中的其他键"
+
+#: ui/dialogs/repository_settings_dialog.slint:198
+msgctxt "OverviewPage"
+msgid "Some of these keys can make Git run programs. Apply the shared settings only if you trust everyone who can push to this repository."
+msgstr "其中一些键会让 Git 运行程序。仅当你信任所有能推送到此仓库的人时，才应用共享设置。"
+
+#: ui/dialogs/repository_settings_dialog.slint:199
+msgctxt "OverviewPage"
+msgid "Cherry Git doesn't manage these keys. They apply too when the shared settings apply."
+msgstr "Cherry Git 不管理这些键。应用共享设置时，它们也会生效。"
+
+#: ui/dialogs/repository_settings_dialog.slint:208
+msgctxt "OverviewPage"
+msgid "{0}, can run programs"
+msgstr "{0}，可运行程序"
+
+#: ui/dialogs/repository_settings_dialog.slint:231
+msgctxt "OverviewPage"
+msgid "Can run programs"
+msgstr "可运行程序"
+
+#: ui/dialogs/repository_settings_dialog.slint:251
+msgctxt "RepositorySettingsDialog"
+msgid "Overview"
+msgstr "概览"
+
+#: ui/dialogs/repository_settings_dialog.slint:252
+msgctxt "RepositorySettingsDialog"
+msgid "Pull & push"
+msgstr "拉取与推送"
+
+#: ui/dialogs/repository_settings_dialog.slint:253
+msgctxt "RepositorySettingsDialog"
+msgid "Merge & rebase"
+msgstr "合并与变基"
+
+#: ui/dialogs/repository_settings_dialog.slint:254
+msgctxt "RepositorySettingsDialog"
+msgid "Diff & blame"
+msgstr "差异与 blame"
+
+#: ui/dialogs/repository_settings_dialog.slint:255
+msgctxt "RepositorySettingsDialog"
+msgid "Commit & other"
+msgstr "提交及其他"
+
+#: ui/dialogs/repository_settings_dialog.slint:256
+msgctxt "RepositorySettingsDialog"
+msgid "Editor"
+msgstr "编辑器"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "STATUS"
+msgstr "状态"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "PULL, PUSH & FETCH"
+msgstr "拉取、推送与获取"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "MERGE & REBASE"
+msgstr "合并与变基"
+
+#: ui/dialogs/repository_settings_dialog.slint:258
+msgctxt "RepositorySettingsDialog"
+msgid "DIFF & BLAME"
+msgstr "差异与 BLAME"
+
+#: ui/dialogs/repository_settings_dialog.slint:259
+msgctxt "RepositorySettingsDialog"
+msgid "COMMIT & OTHER"
+msgstr "提交及其他"
+
+#: ui/dialogs/repository_settings_dialog.slint:259
+msgctxt "RepositorySettingsDialog"
+msgid "EDITORCONFIG ([*] SECTION)"
+msgstr "EDITORCONFIG（[*] 节）"
+
+#: ui/dialogs/repository_settings_dialog.slint:300
+msgctxt "RepositorySettingsDialog"
+msgid "Repository settings dialog"
+msgstr "仓库设置对话框"
+
+#: ui/dialogs/repository_settings_dialog.slint:315
+msgctxt "RepositorySettingsDialog"
+msgid "Repository settings: {0}"
+msgstr "仓库设置：{0}"
+
+#: ui/dialogs/repository_settings_dialog.slint:325
+msgctxt "RepositorySettingsDialog"
+msgid "Close repository settings"
+msgstr "关闭仓库设置"
+
+#: ui/dialogs/repository_settings_dialog.slint:346
+msgctxt "RepositorySettingsDialog"
+msgid "Repository settings pages"
+msgstr "仓库设置页面"
+
+#: ui/dialogs/repository_settings_dialog.slint:382
+msgctxt "RepositorySettingsDialog"
+msgid "Reading the repository settings…"
+msgstr "正在读取仓库设置…"
+
+#: ui/dialogs/repository_settings_dialog.slint:387
+msgctxt "RepositorySettingsDialog"
+msgid "The repository settings could not be read."
+msgstr "无法读取仓库设置。"
+
+#: ui/dialogs/repository_settings_dialog.slint:397
+msgctxt "RepositorySettingsDialog"
+msgid "Turn on repository settings on the Overview page to change these."
+msgstr "请在概览页面开启仓库设置后再更改这些选项。"
+
+#: ui/dialogs/repository_settings_dialog.slint:411
+msgctxt "RepositorySettingsDialog"
+msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
+msgstr "该文件还有 {0} 个针对特定文件的节；请编辑 .editorconfig 进行更改。"
+
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "作者头像"
 
-#: ui/dialogs/settings_dialog.slint:235
+#: ui/dialogs/settings_dialog.slint:236
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "删除缓存的作者头像"
 
-#: ui/dialogs/settings_dialog.slint:240
+#: ui/dialogs/settings_dialog.slint:241
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "正在计算…"
 
-#: ui/dialogs/settings_dialog.slint:241
+#: ui/dialogs/settings_dialog.slint:242
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "无法获取大小"
 
-#: ui/dialogs/settings_dialog.slint:269
+#: ui/dialogs/settings_dialog.slint:270
 msgctxt "SettingsDialog"
 msgid "General"
 msgstr "通用"
 
-#: ui/dialogs/settings_dialog.slint:270
+#: ui/dialogs/settings_dialog.slint:271
 msgctxt "SettingsDialog"
 msgid "AI"
 msgstr "AI"
 
-#: ui/dialogs/settings_dialog.slint:271
+#: ui/dialogs/settings_dialog.slint:272
 msgctxt "SettingsDialog"
 msgid "Display"
 msgstr "显示"
 
-#: ui/dialogs/settings_dialog.slint:272
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
 msgid "Storage"
 msgstr "存储"
 
-#: ui/dialogs/settings_dialog.slint:273
+#: ui/dialogs/settings_dialog.slint:274
+msgctxt "SettingsDialog"
+msgid "Repository"
+msgstr "仓库"
+
+#: ui/dialogs/settings_dialog.slint:275
+msgctxt "SettingsDialog"
+msgid "REPOSITORY SETTINGS"
+msgstr "仓库设置"
+
+#: ui/dialogs/settings_dialog.slint:276
+msgctxt "SettingsDialog"
+msgid "Shared repository settings"
+msgstr "共享仓库设置"
+
+#: ui/dialogs/settings_dialog.slint:277
+msgctxt "SettingsDialog"
+msgid "Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them."
+msgstr "随仓库提交的 Git 和编辑器设置（.gitconfig 和 .editorconfig）以及标签文件夹。按 ⌘⇧, 或 Ctrl+Shift+, 打开。"
+
+#: ui/dialogs/settings_dialog.slint:278
+msgctxt "SettingsDialog"
+msgid "gitconfig editorconfig pull rebase merge diff tag folders"
+msgstr "gitconfig editorconfig 拉取 变基 合并 差异 标签 文件夹"
+
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "外观"
 
-#: ui/dialogs/settings_dialog.slint:274
+#: ui/dialogs/settings_dialog.slint:280
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:275
+#: ui/dialogs/settings_dialog.slint:281
 msgctxt "SettingsDialog"
 msgid "FONT"
 msgstr "字体"
 
-#: ui/dialogs/settings_dialog.slint:276
+#: ui/dialogs/settings_dialog.slint:282
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "启动"
 
-#: ui/dialogs/settings_dialog.slint:277
+#: ui/dialogs/settings_dialog.slint:283
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "AI 助手"
 
-#: ui/dialogs/settings_dialog.slint:278
+#: ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr "终端 AI"
 
-#: ui/dialogs/settings_dialog.slint:279
+#: ui/dialogs/settings_dialog.slint:285
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "作者头像"
 
-#: ui/dialogs/settings_dialog.slint:280
+#: ui/dialogs/settings_dialog.slint:286
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr "状态栏"
 
-#: ui/dialogs/settings_dialog.slint:281
+#: ui/dialogs/settings_dialog.slint:287
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "存储"
 
 #. Each setting's title and caption, shown in its row and searched.
-#: ui/dialogs/settings_dialog.slint:284
+#: ui/dialogs/settings_dialog.slint:290
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "主题"
 
-#: ui/dialogs/settings_dialog.slint:285
+#: ui/dialogs/settings_dialog.slint:291
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "“跟随系统”使用操作系统的外观。"
 
-#: ui/dialogs/settings_dialog.slint:286
+#: ui/dialogs/settings_dialog.slint:292
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "跟随系统"
 
-#: ui/dialogs/settings_dialog.slint:287
+#: ui/dialogs/settings_dialog.slint:293
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "浅色"
 
-#: ui/dialogs/settings_dialog.slint:288
+#: ui/dialogs/settings_dialog.slint:294
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "深色"
 
-#: ui/dialogs/settings_dialog.slint:289
+#: ui/dialogs/settings_dialog.slint:295
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:290
+#: ui/dialogs/settings_dialog.slint:296
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "应用程序界面的语言。"
 
-#: ui/dialogs/settings_dialog.slint:294
+#: ui/dialogs/settings_dialog.slint:300
 msgctxt "SettingsDialog"
 msgid "Interface font"
 msgstr "界面字体"
 
-#: ui/dialogs/settings_dialog.slint:295
+#: ui/dialogs/settings_dialog.slint:301
 msgctxt "SettingsDialog"
 msgid "Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font."
 msgstr "应用程序所有文字的字体。终端、提交哈希和差异仍使用等宽字体。"
 
 #. Extra words that find the font setting.
-#: ui/dialogs/settings_dialog.slint:297
+#: ui/dialogs/settings_dialog.slint:303
 msgctxt "SettingsDialog"
 msgid "Typeface"
 msgstr "字型"
 
-#: ui/dialogs/settings_dialog.slint:298
+#: ui/dialogs/settings_dialog.slint:304
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "启动时"
 
-#: ui/dialogs/settings_dialog.slint:299
+#: ui/dialogs/settings_dialog.slint:305
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "Cherry Git 打开时显示的内容。"
 
-#: ui/dialogs/settings_dialog.slint:300
+#: ui/dialogs/settings_dialog.slint:306
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "欢迎屏幕"
 
-#: ui/dialogs/settings_dialog.slint:301
+#: ui/dialogs/settings_dialog.slint:307
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "上次使用的仓库"
 
-#: ui/dialogs/settings_dialog.slint:302
+#: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr "AI 助手"
 
-#: ui/dialogs/settings_dialog.slint:303
+#: ui/dialogs/settings_dialog.slint:309
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr "Cherry Git 在后台处理仓库时使用的助手。只能选择已安装的助手。"
 
-#: ui/dialogs/settings_dialog.slint:306
+#: ui/dialogs/settings_dialog.slint:312
 msgctxt "SettingsDialog"
 msgid "Ask the agent from the terminal"
 msgstr "在终端中询问智能体"
 
-#: ui/dialogs/settings_dialog.slint:307
+#: ui/dialogs/settings_dialog.slint:313
 msgctxt "SettingsDialog"
 msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
 msgstr "在空的终端提示符处输入 {0} 和请求，即可获得适用于你的 shell 的命令。命令只有在你批准后才会运行。"
 
-#: ui/dialogs/settings_dialog.slint:308
+#: ui/dialogs/settings_dialog.slint:314
 msgctxt "SettingsDialog"
 msgid "Trigger character"
 msgstr "触发字符"
 
-#: ui/dialogs/settings_dialog.slint:309
+#: ui/dialogs/settings_dialog.slint:315
 msgctxt "SettingsDialog"
 msgid "Typed first at the prompt, it turns the line into a request for the agent."
 msgstr "在提示符处首先输入它，即可将该行变为发给智能体的请求。"
 
-#: ui/dialogs/settings_dialog.slint:310
+#: ui/dialogs/settings_dialog.slint:316
 msgctxt "SettingsDialog"
 msgid "Repository file access"
 msgstr "仓库文件访问"
 
-#: ui/dialogs/settings_dialog.slint:311
+#: ui/dialogs/settings_dialog.slint:317
 msgctxt "SettingsDialog"
 msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
 msgstr "智能体回答时是否可以读取仓库中的文件。它从不自行修改文件或运行命令。"
 
-#: ui/dialogs/settings_dialog.slint:312
+#: ui/dialogs/settings_dialog.slint:318
 msgctxt "SettingsDialog"
 msgid "Ask"
 msgstr "询问"
 
-#: ui/dialogs/settings_dialog.slint:313
+#: ui/dialogs/settings_dialog.slint:319
 msgctxt "SettingsDialog"
 msgid "Always"
 msgstr "始终"
 
-#: ui/dialogs/settings_dialog.slint:314
+#: ui/dialogs/settings_dialog.slint:320
 msgctxt "SettingsDialog"
 msgid "Never"
 msgstr "从不"
 
-#: ui/dialogs/settings_dialog.slint:315
+#: ui/dialogs/settings_dialog.slint:321
 msgctxt "SettingsDialog"
 msgid "Hide secrets"
 msgstr "隐藏机密信息"
 
-#: ui/dialogs/settings_dialog.slint:316
+#: ui/dialogs/settings_dialog.slint:322
 msgctxt "SettingsDialog"
 msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
 msgstr "在发送给智能体的终端输出中遮盖密码、令牌和密钥。"
 
-#: ui/dialogs/settings_dialog.slint:317
+#: ui/dialogs/settings_dialog.slint:323
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr "显示作者头像"
 
-#: ui/dialogs/settings_dialog.slint:318
+#: ui/dialogs/settings_dialog.slint:324
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr "按电子邮件地址在线查找提交作者的头像（GitHub、GitLab、Gravatar、Libravatar 和网站图标）。关闭后仅显示姓名首字母。"
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:325
 msgctxt "SettingsDialog"
 msgid "Show repository size"
 msgstr "显示仓库大小"
 
-#: ui/dialogs/settings_dialog.slint:320
+#: ui/dialogs/settings_dialog.slint:326
 msgctxt "SettingsDialog"
 msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
 msgstr "仓库历史（.git 文件夹）占用的磁盘空间。在后台计算。"
 
-#: ui/dialogs/settings_dialog.slint:321
+#: ui/dialogs/settings_dialog.slint:327
 msgctxt "SettingsDialog"
 msgid "Show directory size"
 msgstr "显示目录大小"
 
-#: ui/dialogs/settings_dialog.slint:322
+#: ui/dialogs/settings_dialog.slint:328
 msgctxt "SettingsDialog"
 msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
 msgstr "整个仓库文件夹占用的磁盘空间，包括构建输出和已安装的依赖项。在后台计算。"
 
-#: ui/dialogs/settings_dialog.slint:323
+#: ui/dialogs/settings_dialog.slint:329
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "所有缓存数据"
 
-#: ui/dialogs/settings_dialog.slint:324
+#: ui/dialogs/settings_dialog.slint:330
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "Cherry Git 在其缓存文件夹中保存的所有内容。需要时会重新下载。"
 
-#: ui/dialogs/settings_dialog.slint:440
+#: ui/dialogs/settings_dialog.slint:449
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "设置对话框"
 
-#: ui/dialogs/settings_dialog.slint:455
+#: ui/dialogs/settings_dialog.slint:464
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "设置"
 
-#: ui/dialogs/settings_dialog.slint:465
+#: ui/dialogs/settings_dialog.slint:474
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "关闭设置"
 
-#: ui/dialogs/settings_dialog.slint:490
+#: ui/dialogs/settings_dialog.slint:499
 msgctxt "SettingsDialog"
 msgid "Search settings"
 msgstr "搜索设置"
 
-#: ui/dialogs/settings_dialog.slint:491
+#: ui/dialogs/settings_dialog.slint:500
 msgctxt "SettingsDialog"
 msgid "Ctrl+F"
 msgstr "Ctrl+F"
 
-#: ui/dialogs/settings_dialog.slint:497
+#: ui/dialogs/settings_dialog.slint:506
 msgctxt "SettingsDialog"
 msgid "Settings categories"
 msgstr "设置类别"
 
-#: ui/dialogs/settings_dialog.slint:546
+#: ui/dialogs/settings_dialog.slint:556
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "跟随操作系统的浅色或深色外观"
 
-#: ui/dialogs/settings_dialog.slint:547
+#: ui/dialogs/settings_dialog.slint:557
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "始终使用浅色主题"
 
-#: ui/dialogs/settings_dialog.slint:548
+#: ui/dialogs/settings_dialog.slint:558
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "始终使用深色主题"
 
-#: ui/dialogs/settings_dialog.slint:582
+#: ui/dialogs/settings_dialog.slint:592
 msgctxt "SettingsDialog"
 msgid "Reading the installed fonts…"
 msgstr "正在读取已安装的字体…"
 
-#: ui/dialogs/settings_dialog.slint:583
+#: ui/dialogs/settings_dialog.slint:593
 msgctxt "SettingsDialog"
 msgid "The installed fonts could not be read. Only the default font is available."
 msgstr "无法读取已安装的字体。只能使用默认字体。"
 
-#: ui/dialogs/settings_dialog.slint:607
+#: ui/dialogs/settings_dialog.slint:617
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "从欢迎屏幕开始"
 
-#: ui/dialogs/settings_dialog.slint:608
+#: ui/dialogs/settings_dialog.slint:618
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "重新打开最近使用的仓库"
 
-#: ui/dialogs/settings_dialog.slint:627
+#: ui/dialogs/settings_dialog.slint:637
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr "正在检查已安装的助手…"
 
-#: ui/dialogs/settings_dialog.slint:628
+#: ui/dialogs/settings_dialog.slint:638
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr "所选助手未安装。请安装它或选择其他助手。"
 
-#: ui/dialogs/settings_dialog.slint:633
+#: ui/dialogs/settings_dialog.slint:643
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr "未安装"
 
-#: ui/dialogs/settings_dialog.slint:636
+#: ui/dialogs/settings_dialog.slint:646
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr "无"
 
-#: ui/dialogs/settings_dialog.slint:693
+#: ui/dialogs/settings_dialog.slint:703
 msgctxt "SettingsDialog"
 msgid "Ask the first time the agent needs to read files"
 msgstr "智能体首次需要读取文件时询问"
 
-#: ui/dialogs/settings_dialog.slint:694
+#: ui/dialogs/settings_dialog.slint:704
 msgctxt "SettingsDialog"
 msgid "Let the agent read files without asking"
 msgstr "允许智能体直接读取文件，无需询问"
 
-#: ui/dialogs/settings_dialog.slint:695
+#: ui/dialogs/settings_dialog.slint:705
 msgctxt "SettingsDialog"
 msgid "Never let the agent read files"
 msgstr "从不允许智能体读取文件"
 
-#: ui/dialogs/settings_dialog.slint:779
+#: ui/dialogs/settings_dialog.slint:789
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/dialogs/settings_dialog.slint:792
+#: ui/dialogs/settings_dialog.slint:802
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "全部清除"
 
-#: ui/dialogs/settings_dialog.slint:808
+#: ui/dialogs/settings_dialog.slint:819
+msgctxt "SettingsDialog"
+msgid "{0}: shared settings"
+msgstr "{0}：共享设置"
+
+#: ui/dialogs/settings_dialog.slint:821
+msgctxt "SettingsDialog"
+msgid "Open a repository to change its settings."
+msgstr "打开仓库以更改其设置。"
+
+#: ui/dialogs/settings_dialog.slint:825
+msgctxt "SettingsDialog"
+msgid "Open repository settings"
+msgstr "打开仓库设置"
+
+#: ui/dialogs/settings_dialog.slint:845
 msgctxt "SettingsDialog"
 msgid "No settings match “{0}”"
 msgstr "没有与“{0}”匹配的设置"
@@ -2486,6 +3131,106 @@ msgstr "切换"
 msgctxt "SwitchBranchDialog"
 msgid "Stash & switch"
 msgstr "贮藏并切换"
+
+#: ui/dialogs/tag_folder_dialog.slint:20
+msgctxt "TagFolderDialog"
+msgid "Names can't contain / \" \\ or control characters"
+msgstr "名称不能包含 / \" \\ 或控制字符"
+
+#: ui/dialogs/tag_folder_dialog.slint:21
+msgctxt "TagFolderDialog"
+msgid "Names can't start or end with a space"
+msgstr "名称不能以空格开头或结尾"
+
+#: ui/dialogs/tag_folder_dialog.slint:22
+msgctxt "TagFolderDialog"
+msgid "Names can be at most 100 characters"
+msgstr "名称最多 100 个字符"
+
+#: ui/dialogs/tag_folder_dialog.slint:23
+msgctxt "TagFolderDialog"
+msgid "A folder with this name already exists here"
+msgstr "此处已有同名文件夹"
+
+#: ui/dialogs/tag_folder_dialog.slint:25
+msgctxt "TagFolderDialog"
+msgid "Turn on repository settings"
+msgstr "开启仓库设置"
+
+#: ui/dialogs/tag_folder_dialog.slint:26
+msgctxt "TagFolderDialog"
+msgid "New folder"
+msgstr "新建文件夹"
+
+#: ui/dialogs/tag_folder_dialog.slint:27
+msgctxt "TagFolderDialog"
+msgid "Rename folder"
+msgstr "重命名文件夹"
+
+#: ui/dialogs/tag_folder_dialog.slint:28 ui/dialogs/tag_folder_dialog.slint:98
+msgctxt "TagFolderDialog"
+msgid "Folder pattern"
+msgstr "文件夹模式"
+
+#: ui/dialogs/tag_folder_dialog.slint:55
+msgctxt "TagFolderDialog"
+msgid "Tag folders are shared with everyone who clones the repository. Cherry Git keeps them in a .gitconfig file at the repository root, next to an .editorconfig, and stages both files so you can commit them. Repository settings can't be turned off once the files are committed."
+msgstr "标签文件夹会与所有克隆此仓库的人共享。Cherry Git 将其保存在仓库根目录的 .gitconfig 文件中（旁边还有一个 .editorconfig），并暂存这两个文件以便你提交。文件提交后，仓库设置无法关闭。"
+
+#: ui/dialogs/tag_folder_dialog.slint:58
+msgctxt "TagFolderDialog"
+msgid "Inside {0}"
+msgstr "位于 {0} 中"
+
+#: ui/dialogs/tag_folder_dialog.slint:67
+msgctxt "TagFolderDialog"
+msgid "Name"
+msgstr "名称"
+
+#: ui/dialogs/tag_folder_dialog.slint:72
+msgctxt "TagFolderDialog"
+msgid "Releases"
+msgstr "发布"
+
+#: ui/dialogs/tag_folder_dialog.slint:73
+msgctxt "TagFolderDialog"
+msgid "Folder name"
+msgstr "文件夹名称"
+
+#: ui/dialogs/tag_folder_dialog.slint:92
+msgctxt "TagFolderDialog"
+msgid "Pattern (optional)"
+msgstr "模式（可选）"
+
+#: ui/dialogs/tag_folder_dialog.slint:103
+msgctxt "TagFolderDialog"
+msgid "Tags whose names match go here unless you drag them elsewhere. Use * for any characters and ? for one."
+msgstr "名称匹配的标签会放在这里，除非你将其拖到别处。* 匹配任意字符，? 匹配一个字符。"
+
+#: ui/dialogs/tag_folder_dialog.slint:118
+msgctxt "TagFolderDialog"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/dialogs/tag_folder_dialog.slint:123
+msgctxt "TagFolderDialog"
+msgid "Turn on"
+msgstr "开启"
+
+#: ui/dialogs/tag_folder_dialog.slint:124
+msgctxt "TagFolderDialog"
+msgid "Create folder"
+msgstr "创建文件夹"
+
+#: ui/dialogs/tag_folder_dialog.slint:125
+msgctxt "TagFolderDialog"
+msgid "Rename"
+msgstr "重命名"
+
+#: ui/dialogs/tag_folder_dialog.slint:126
+msgctxt "TagFolderDialog"
+msgid "Save"
+msgstr "保存"
 
 #: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
@@ -2805,12 +3550,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:189
+#: ui/screens/main_screen.slint:191
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:205
+#: ui/screens/main_screen.slint:207
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

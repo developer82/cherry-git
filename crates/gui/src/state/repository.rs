@@ -13,12 +13,14 @@ use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
 use std::collections::BTreeSet;
 
 use cherry_git_domain::{
-    ChangeDetails, ChangeTarget, ContextItem, DiffLine, RecentRepositories, RepositorySnapshot,
+    ChangeDetails, ChangeTarget, ContextItem, DiffLine, EditorRules, FolderPath,
+    RecentRepositories, RepositorySnapshot, TagFolderTree,
 };
 
 use crate::presenters::{
-    ExpandedSections, SidebarInput, default_selection, present_change_details,
-    present_repository_history, present_sidebar, present_status_bar, select_row,
+    ExpandedSections, SidebarInput, TagRow, apply_editor_rules, default_selection,
+    present_change_details, present_repository_history, present_sidebar, present_status_bar,
+    present_tag_tree, select_row,
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRowKind, HistoryViewModel, RepositoryErrorKind,
@@ -89,6 +91,13 @@ pub(crate) struct RepositoryState {
     marked: BTreeSet<usize>,
     /// Row a Shift-click range starts from.
     mark_anchor: Option<usize>,
+    /// The open repository's tag folders (empty until loaded).
+    tag_folders: TagFolderTree,
+    /// Tag folders showing their contents (presentation state; folders
+    /// start collapsed).
+    expanded_folders: BTreeSet<FolderPath>,
+    /// EditorConfig rules of the file whose diff is shown (by path).
+    diff_rules: Option<(String, EditorRules)>,
 }
 
 impl RepositoryState {
@@ -149,6 +158,11 @@ impl RepositoryState {
                 self.recent = opened.recent;
                 self.recent_branches.clear();
                 let selected = default_selection(&opened.snapshot);
+                if self.snapshot.as_ref().map(|shown| &shown.root) != Some(&opened.snapshot.root) {
+                    // Another repository: its folders load separately.
+                    self.tag_folders = TagFolderTree::default();
+                    self.expanded_folders.clear();
+                }
                 self.selected_tag = None;
                 self.marked.clear();
                 self.mark_anchor = None;
@@ -399,6 +413,72 @@ impl RepositoryState {
         }
     }
 
+    /// Path of the file whose diff is shown, if any.
+    #[must_use]
+    pub fn diff_path(&self) -> Option<String> {
+        let details = self.details.as_ref()?;
+        Some(details.files.get(self.selected_file?)?.path.clone())
+    }
+
+    /// Records the EditorConfig rules of the file at `path`.
+    pub fn set_diff_rules(&mut self, path: String, rules: EditorRules) {
+        self.diff_rules = Some((path, rules));
+    }
+
+    /// Replaces the tag folders (loaded or changed in the background).
+    /// Expanded folders that no longer exist are forgotten.
+    pub fn set_tag_folders(&mut self, folders: TagFolderTree) {
+        self.expanded_folders
+            .retain(|path| folders.folder(path).is_some());
+        self.tag_folders = folders;
+    }
+
+    /// The tag folders.
+    #[must_use]
+    pub fn tag_folders(&self) -> &TagFolderTree {
+        &self.tag_folders
+    }
+
+    /// Shows or hides the contents of tag folder `path`.
+    pub fn toggle_folder(&mut self, path: &FolderPath) {
+        if !self.expanded_folders.remove(path) {
+            self.expanded_folders.insert(path.clone());
+        }
+    }
+
+    /// Shows the contents of tag folder `path` (and its parents).
+    pub fn expand_folder(&mut self, path: &FolderPath) {
+        let mut current = Some(path.clone());
+        while let Some(folder) = current {
+            current = folder.parent();
+            self.expanded_folders.insert(folder);
+        }
+    }
+
+    /// What row `index` of the Tags section is.
+    #[must_use]
+    pub fn tag_row(&self, index: usize) -> Option<TagRow> {
+        let snapshot = self.snapshot.as_ref()?;
+        present_tag_tree(
+            &snapshot.tags,
+            &self.tag_folders,
+            &self.expanded_folders,
+            None,
+        )
+        .rows
+        .get(index)
+        .cloned()
+    }
+
+    /// Names of the open repository's tags.
+    #[must_use]
+    pub fn tag_names(&self) -> Vec<String> {
+        self.snapshot
+            .as_ref()
+            .map(|snapshot| snapshot.tags.iter().map(|tag| tag.name.clone()).collect())
+            .unwrap_or_default()
+    }
+
     /// Expands sidebar section `kind` if collapsed, collapses it if expanded.
     pub fn toggle_section(&mut self, kind: SidebarSectionKind) {
         self.expanded_sections.toggle(kind);
@@ -417,12 +497,22 @@ impl RepositoryState {
                 now,
                 expanded: &self.expanded_sections,
                 selected_tag: self.selected_tag.as_deref(),
+                tag_folders: &self.tag_folders,
+                expanded_folders: &self.expanded_folders,
             }),
             history: self.history.clone(),
             commit_detail: self
                 .details
                 .as_ref()
-                .map(|details| present_change_details(details, self.selected_file, &self.diff))
+                .map(|details| {
+                    let mut view = present_change_details(details, self.selected_file, &self.diff);
+                    if let Some((path, rules)) = &self.diff_rules
+                        && *path == view.diff_path
+                    {
+                        apply_editor_rules(&mut view, &self.diff, rules);
+                    }
+                    view
+                })
                 .unwrap_or_default(),
             status_bar: present_status_bar(snapshot),
             title: snapshot
@@ -468,6 +558,78 @@ mod tests {
         state
             .finish_open(generation, Ok(opened()))
             .expect("details requested")
+    }
+
+    #[test]
+    fn tag_folders_shape_the_tags_section_and_survive_reloads() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.tag_row(0), None, "no repository");
+        open_fixture(&mut state);
+        let mut folders = TagFolderTree::default();
+        let a = folders.create(None, "A").unwrap();
+        let b = folders.create(Some(&a), "B").unwrap();
+        folders.file_tag("v2.4.0", Some(&b)).unwrap();
+        state.set_tag_folders(folders);
+        assert_eq!(state.tag_row(0), Some(TagRow::Folder(a.clone())));
+        assert_eq!(state.tag_row(1), Some(TagRow::Folder(b.clone())));
+        assert_eq!(state.tag_names(), ["v2.4.0", "v2.3.1"]);
+        state.expand_folder(&b);
+        let tags = |state: &RepositoryState| {
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .sidebar
+                .sections
+                .into_iter()
+                .find(|section| section.kind == SidebarSectionKind::Tags)
+                .unwrap()
+                .items
+        };
+        assert!(
+            tags(&state).iter().all(|item| !item.hidden),
+            "parents open too"
+        );
+        state.toggle_folder(&a);
+        assert!(tags(&state)[1].hidden);
+        // Reopening the same repository keeps the folders; deleted folders
+        // are forgotten as expanded.
+        open_fixture(&mut state);
+        assert_eq!(state.tag_folders().folders().len(), 2);
+        state.set_tag_folders(TagFolderTree::default());
+        assert!(state.expanded_folders.is_empty());
+        // Another repository starts without folders.
+        let mut folders = TagFolderTree::default();
+        folders.create(None, "A").unwrap();
+        state.set_tag_folders(folders);
+        let mut other = opened();
+        other.snapshot.root = PathBuf::from("/elsewhere");
+        let generation = state.begin_open(PathBuf::from("/elsewhere"));
+        state.finish_open(generation, Ok(other));
+        assert!(state.tag_folders().is_empty());
+    }
+
+    #[test]
+    fn diff_rules_apply_to_their_file_only() {
+        let mut state = RepositoryState::default();
+        let request = open_fixture(&mut state);
+        let mut details = crate::presenters::fixtures::fixture_details();
+        details.target = request.target.clone();
+        let tab = DiffLine::new(cherry_git_domain::DiffLineKind::Added, None, Some(1), "\tx");
+        state.finish_details(request.generation, Ok((details, vec![tab])));
+        let path = state.diff_path().expect("a file is shown");
+        let rules = EditorRules {
+            tab_width: Some(2),
+            ..EditorRules::default()
+        };
+        state.set_diff_rules("other.rs".to_owned(), rules);
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).commit_detail.diff[0].text,
+            "\tx"
+        );
+        state.set_diff_rules(path, rules);
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).commit_detail.diff[0].text,
+            "  x"
+        );
     }
 
     #[test]

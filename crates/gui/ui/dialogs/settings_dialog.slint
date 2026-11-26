@@ -12,6 +12,7 @@ import { SettingRow } from "../components/settings/settings_row.slint";
 import { SettingsSection, SettingsCategoryHeading } from "../components/settings/settings_section.slint";
 import { SettingsNav } from "../components/settings/settings_nav.slint";
 import { SettingsSearch } from "../components/settings/settings_search.slint";
+import { RepoSettingsBridge } from "../components/repo_settings/repo_settings_bridge.slint";
 
 // Color theme the user picked in the settings.
 export enum ThemeChoice {
@@ -260,7 +261,7 @@ export component SettingsDialog inherits Rectangle {
         property <string> query: search.text;
         property <bool> searching: SettingsSearch.active(self.query);
         // Selected category (presentation state): 0 General, 1 AI,
-        // 2 Display, 3 Storage.
+        // 2 Display, 3 Storage, 4 Repository.
         property <int> category: 0;
 
         // Category and section names, also searched with each setting
@@ -270,6 +271,11 @@ export component SettingsDialog inherits Rectangle {
         property <string> ai-name: @tr("AI");
         property <string> display-name: @tr("Display");
         property <string> storage-name: @tr("Storage");
+        property <string> repository-name: @tr("Repository");
+        property <string> repository-title: @tr("REPOSITORY SETTINGS");
+        property <string> repository-row-name: @tr("Shared repository settings");
+        property <string> repository-row-caption: @tr("Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them.");
+        property <string> repository-keywords: @tr("gitconfig editorconfig pull rebase merge diff tag folders");
         property <string> appearance-title: @tr("APPEARANCE");
         property <string> language-title: @tr("LANGUAGE");
         property <string> font-title: @tr("FONT");
@@ -351,6 +357,8 @@ export component SettingsDialog inherits Rectangle {
         // matches. Add each new `CacheKind`'s title here.
         property <bool> hit-caches: panel.hit(panel.storage-name, panel.storage-title, root.cache-title(CacheKind.author-photos), "", "");
         property <bool> hit-clear-all: panel.hit(panel.storage-name, panel.storage-title, panel.clear-all-name, panel.clear-all-caption, "");
+        property <bool> hit-repository: panel.hit(panel.repository-name, panel.repository-title, panel.repository-row-name,
+            panel.repository-row-caption, panel.repository-keywords);
 
         // Matching settings per category.
         property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-font ? 1 : 0)
@@ -359,6 +367,7 @@ export component SettingsDialog inherits Rectangle {
             + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
         property <int> display-hits: (panel.hit-photos ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
         property <int> storage-hits: (panel.hit-caches ? root.cache-usage.length : 0) + (panel.hit-clear-all ? 1 : 0);
+        property <int> repository-hits: panel.hit-repository ? 1 : 0;
 
         // Whether the setting shows: while searching, when it matches;
         // otherwise, when its category is selected.
@@ -500,6 +509,7 @@ export component SettingsDialog inherits Rectangle {
                                         { label: panel.ai-name, hits: panel.ai-hits },
                                         { label: panel.display-name, hits: panel.display-hits },
                                         { label: panel.storage-name, hits: panel.storage-hits },
+                                        { label: panel.repository-name, hits: panel.repository-hits },
                                     ];
                                     selected: panel.category;
                                     searching: panel.searching;
@@ -796,9 +806,36 @@ export component SettingsDialog inherits Rectangle {
                                         }
                                     }
 
+                                    // ── Repository ──
+                                    if panel.searching && panel.repository-hits > 0: SettingsCategoryHeading {
+                                        text: panel.repository-name;
+                                    }
+
+                                    if panel.shows(4, panel.hit-repository): SettingsSection {
+                                        title: panel.repository-title;
+
+                                        SettingRow {
+                                            title: RepoSettingsBridge.repo-name == "" ? panel.repository-row-name
+                                                : @tr("{0}: shared settings", RepoSettingsBridge.repo-name);
+                                            caption: RepoSettingsBridge.repo-name == ""
+                                                ? @tr("Open a repository to change its settings.")
+                                                : panel.repository-row-caption;
+
+                                            PillButton {
+                                                label: @tr("Open repository settings");
+                                                enabled: RepoSettingsBridge.repo-name != "";
+                                                clicked => {
+                                                    root.close();
+                                                    RepoSettingsBridge.open-requested();
+                                                }
+                                            }
+                                        }
+                                    }
+
                                     // Nothing matches the search.
                                     if panel.searching
-                                        && panel.general-hits + panel.ai-hits + panel.display-hits + panel.storage-hits == 0: Text {
+                                        && panel.general-hits + panel.ai-hits + panel.display-hits + panel.storage-hits
+                                            + panel.repository-hits == 0: Text {
                                         // Fades in once shown.
                                         property <float> shown: 0;
                                         init => { self.shown = 1; }

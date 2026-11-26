@@ -5,16 +5,19 @@ pub mod branch_menu;
 pub mod chat_sessions;
 pub mod commit_detail;
 pub mod conflicts;
+pub mod diff_rules;
 #[cfg(test)]
 pub mod fixtures;
 pub mod font;
 pub mod history;
 pub mod operations;
+pub mod repository_settings;
 pub mod settings;
 pub mod settings_search;
 pub mod sidebar;
 pub mod status_bar;
 pub mod storage;
+pub mod tag_tree;
 pub mod terminal;
 pub mod terminal_assist;
 pub mod title_bar;
@@ -24,6 +27,7 @@ pub use branch_menu::present_branch_menu;
 pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;
 pub use conflicts::{conflict_file_kind, hunk_choice, hunk_choice_view};
+pub use diff_rules::{apply_editor_rules, expand_tabs};
 pub use font::{
     FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,
     monospace_font_family,
@@ -32,6 +36,10 @@ pub use history::{default_selection, present_repository_history, select_row};
 pub use operations::{
     action_states, branch_name_problem, checked_out_branch, operation_kind, present_banner,
     present_create_branch, present_integrate_dialog, present_stash_dialog,
+};
+pub use repository_settings::{
+    EDITOR_PAGE, choice_value, folder_name_problem, present_repository_settings, repo_banner,
+    setting_key_text,
 };
 pub use settings::{
     agent_availability, agent_choice, agent_for_choice, assist_choices, close_settings,
@@ -45,6 +53,7 @@ pub use status_bar::{
     present_status_bar, sizes_calculating, sizes_failed, sizes_for_new_repository, sizes_measured,
 };
 pub use storage::{clear_scope, loading_storage, present_storage, storage_failed};
+pub use tag_tree::{TagRow, TagTree, folder_target_paths, folder_targets, present_tag_tree};
 pub use terminal::{present_git_output, present_terminal_screen};
 pub use terminal_assist::agent_display_name;
 pub(crate) use terminal_assist::{AssistAnchor, assist_anchor, present_assist_card};

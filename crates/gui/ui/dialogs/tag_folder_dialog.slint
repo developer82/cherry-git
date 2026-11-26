@@ -1,0 +1,132 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame, DialogTitle, DialogText, FieldLabel } from "../components/modal_frame.slint";
+import {
+    RepoSettingsBridge, FolderDialogMode, FolderNameProblemData,
+} from "../components/repo_settings/repo_settings_bridge.slint";
+
+// Tag folder dialog: turns repository settings on (folders are shared
+// through the committed .gitconfig), or asks for a folder's name and
+// pattern. Rust checks the name as it is typed.
+export component TagFolderDialog inherits ModalFrame {
+    private property <FolderDialogMode> mode: RepoSettingsBridge.folder-dialog-mode;
+    private property <bool> asks-name: root.mode == FolderDialogMode.create || root.mode == FolderDialogMode.rename;
+    private property <bool> asks-pattern: root.mode == FolderDialogMode.create || root.mode == FolderDialogMode.pattern;
+    private property <bool> valid: !root.asks-name || RepoSettingsBridge.folder-name-problem == FolderNameProblemData.none;
+    private property <string> problem-text:
+        RepoSettingsBridge.folder-name-problem == FolderNameProblemData.invalid-character ? @tr("Names can't contain / \" \\ or control characters")
+        : RepoSettingsBridge.folder-name-problem == FolderNameProblemData.surrounding-space ? @tr("Names can't start or end with a space")
+        : RepoSettingsBridge.folder-name-problem == FolderNameProblemData.too-long ? @tr("Names can be at most 100 characters")
+        : RepoSettingsBridge.folder-name-problem == FolderNameProblemData.exists ? @tr("A folder with this name already exists here")
+        : "";
+    private property <string> title: root.mode == FolderDialogMode.enable ? @tr("Turn on repository settings")
+        : root.mode == FolderDialogMode.create ? @tr("New folder")
+        : root.mode == FolderDialogMode.rename ? @tr("Rename folder")
+        : @tr("Folder pattern");
+
+    open: RepoSettingsBridge.folder-dialog-open;
+    label: root.title;
+    card-width: Theme.operation-dialog-width;
+    opened => {
+        if root.asks-name {
+            name-input.focus();
+        } else if root.asks-pattern {
+            pattern-input.focus();
+        }
+    }
+    cancel => { RepoSettingsBridge.folder-dialog-cancelled(); }
+    confirm => { root.submit(); }
+
+    function submit() {
+        if root.valid {
+            RepoSettingsBridge.folder-dialog-confirmed(RepoSettingsBridge.folder-dialog-name, RepoSettingsBridge.folder-dialog-pattern);
+        }
+    }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/create_new_folder.svg");
+        text: root.title;
+    }
+
+    if root.mode == FolderDialogMode.enable: DialogText {
+        text: @tr("Tag folders are shared with everyone who clones the repository. Cherry Git keeps them in a .gitconfig file at the repository root, next to an .editorconfig, and stages both files so you can commit them. Repository settings can't be turned off once the files are committed.");
+    }
+    if root.mode != FolderDialogMode.enable && RepoSettingsBridge.folder-dialog-folder != "": DialogText {
+        text: root.mode == FolderDialogMode.create ? @tr("Inside {0}", RepoSettingsBridge.folder-dialog-folder)
+            : RepoSettingsBridge.folder-dialog-folder;
+    }
+
+    VerticalLayout {
+        visible: root.asks-name;
+        height: root.asks-name ? self.preferred-height : 0px;
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Name"); }
+
+        name-input := LineEdit {
+            enabled: root.asks-name;
+            text <=> RepoSettingsBridge.folder-dialog-name;
+            placeholder-text: @tr("Releases");
+            accessible-label: @tr("Folder name");
+            edited(text) => { RepoSettingsBridge.folder-name-edited(text); }
+            accepted => { root.submit(); }
+        }
+
+        if root.problem-text != "": Text {
+            text: root.problem-text;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.red;
+            wrap: word-wrap;
+        }
+    }
+
+    VerticalLayout {
+        visible: root.asks-pattern;
+        height: root.asks-pattern ? self.preferred-height : 0px;
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Pattern (optional)"); }
+
+        pattern-input := LineEdit {
+            enabled: root.asks-pattern;
+            text <=> RepoSettingsBridge.folder-dialog-pattern;
+            placeholder-text: "v2026.*";
+            accessible-label: @tr("Folder pattern");
+            accepted => { root.submit(); }
+        }
+
+        Text {
+            text: @tr("Tags whose names match go here unless you drag them elsewhere. Use * for any characters and ? for one.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+            wrap: word-wrap;
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { RepoSettingsBridge.folder-dialog-cancelled(); }
+        }
+
+        PillButton {
+            label: root.mode == FolderDialogMode.enable ? @tr("Turn on")
+                : root.mode == FolderDialogMode.create ? @tr("Create folder")
+                : root.mode == FolderDialogMode.rename ? @tr("Rename")
+                : @tr("Save");
+            variant: PillVariant.solid;
+            enabled: root.valid;
+            clicked => { root.submit(); }
+        }
+    }
+}

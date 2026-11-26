@@ -349,6 +349,33 @@ Every border between panes in the body can be dragged to resize them:
   and shown in the inspector. Selecting another history row, or opening a
   repository, clears the tag selection. A tag whose commit is not in the
   loaded history is still highlighted, but the history selection stays.
+- **Tag folders** — tags can be organized into nested folders shared with
+  everyone who clones the repository (see
+  [Repository settings](#repository-settings)). Right-click the **Tags**
+  header and choose **Create Folder…**; if repository settings are off,
+  Cherry Git first explains that the folders are kept in a committed
+  `.gitconfig` and offers to turn them on. The folder dialog asks for a
+  name (checked as you type: no `/ " \`, no leading or trailing spaces,
+  at most 100 characters, unique among its siblings) and an optional
+  pattern such as `v2026.*` (`*` any characters, `?` one, `[a-z]`,
+  `{a,b}`, `{1..9}`). Folders are listed first, then the tags in no folder;
+  each folder shows a chevron, a folder icon, and how many tags it holds
+  (including subfolders). Click a folder to open or close it; its contents
+  slide in and out (180 ms) and folders start closed. Drag a tag or a
+  folder onto a folder to move it there, or onto the **Tags** header to
+  move it to the top; a bubble follows the pointer and the folder under it
+  is highlighted. Right-click a folder for **New Subfolder…**, **Rename
+  Folder…**, **Set Pattern…**, **Move To** (any folder or **Top Level**;
+  the keyboard alternative to dragging), **Clean Up Missing Tags**, and
+  **Delete Folder**; right-click a tag for **Move To**. A tag shows in the
+  folder it was put in; otherwise in the deepest folder whose pattern
+  matches it; otherwise at the top. Deleting a folder moves its tags and
+  subfolders to its parent and never deletes a git tag. Folders may name
+  tags this clone does not have (another clone may have them); those are
+  not shown, and **Clean Up Missing Tags** forgets them. Every change
+  rewrites only the folder sections of `.gitconfig` and stages the file.
+- **Repository card menu** — right-click the repository card for
+  **Repository Settings…**.
 - **Footer** — time since the repository last fetched ("Synced 5 min ago",
   "Synced 3 hours ago", "Synced 2 days ago", or "Never synced"; based on
   `FETCH_HEAD`). Settings open from the gear in the [title bar](#title-bar).
@@ -881,6 +908,74 @@ shows when it starts:
   example, its folder was moved or deleted), the Welcome screen shows with an
   error note, and the repository stays in the recent list.
 
+## Repository settings
+
+Settings committed with the repository, so every clone shares them. Open
+them with ⌘⇧, (Ctrl+Shift+, on Windows and Linux), from the repository
+card's context menu, or from **Settings → Repository → Open repository
+settings**. The dialog has a page list (Overview, Pull & push, Merge &
+rebase, Diff & blame, Commit & other, Editor) and closes with Escape, the
+close button, or a click outside it.
+
+- **Turning them on** — repository settings are on when `.gitconfig` or
+  `.editorconfig` exists at the repository root. **Turn on** (Overview
+  page) creates the missing files with defaults, makes this clone apply the
+  shared `.gitconfig`, and stages the new files; commit them to share them.
+  There is no way to turn them off once the files are committed. Cherry Git
+  never commits on its own.
+- **Applying in a clone** — git reads a committed `.gitconfig` only after a
+  clone opts in with `git config --local include.path ../.gitconfig`. When
+  a repository has shared settings this clone does not apply, a banner
+  under the toolbar offers **Review**; the Overview page then shows **Apply
+  to this clone** (and later **Stop applying**). Once applied, command-line
+  git uses the same settings. The banner can be dismissed until the app
+  restarts.
+- **Safety** — Cherry Git edits only a fixed list of settings. Any other
+  key found in `.gitconfig` is listed on the Overview page; keys that can
+  make git run programs (`core.fsmonitor`, `core.hooksPath`,
+  `core.sshCommand`, aliases, filter and diff drivers, credential helpers,
+  includes, …) are marked **Can run programs** with a warning to apply the
+  settings only if you trust everyone who can push. If such keys appear in
+  an applied file (for example after a pull), the banner warns again.
+- **Git settings** — each row shows the setting, its git key, a list of
+  values (first **Not set**; Cherry Git's suggestion is marked
+  "(recommended)"), the value git uses here and where it comes from
+  (shared settings, this clone, your global settings, …), and **Overridden**
+  when a value outside the shared settings wins in this clone.
+  - Pull & push: `pull.rebase` (recommended true), `pull.ff`,
+    `fetch.prune` (recommended true), `fetch.pruneTags`,
+    `push.autoSetupRemote` (recommended true), `push.followTags`.
+  - Merge & rebase: `merge.ff`, `merge.conflictStyle` (recommended
+    zdiff3), `rebase.autoStash` (recommended true), `rebase.updateRefs`
+    (recommended true), `rerere.enabled` (recommended true).
+  - Diff & blame: `diff.algorithm` (recommended histogram),
+    `diff.colorMoved` (recommended zebra), `blame.ignoreRevsFile`
+    (recommended `.git-blame-ignore-revs`; a path inside the repository).
+  - Commit & other: `commit.template` (a path inside the repository),
+    `submodule.recurse`, `core.autocrlf` (with a note that a
+    `.gitattributes` file is the better place for line endings).
+- **Editor (EditorConfig)** — the `[*]` section of `.editorconfig`:
+  `indent_style`, `indent_size`, `tab_width`, `end_of_line`, `charset`,
+  `trim_trailing_whitespace`, `insert_final_newline`, `max_line_length`.
+  Other sections are kept as written and edited by hand (the page says how
+  many there are).
+- **Saving** — every change is written at once (comments and other content
+  are kept) and the file is staged. Failures show a notification.
+
+### EditorConfig in the diff view
+
+The diff in the inspector follows the working tree's `.editorconfig` files
+(the nearest one wins; `root = true` stops the search):
+
+- tabs are shown `tab_width` columns wide (else `indent_size`, else 4);
+- added lines ending in spaces or tabs get a red marker when
+  `trim_trailing_whitespace = true`;
+- a note above the diff reports added lines whose line endings differ from
+  `end_of_line`, a last line without a newline when
+  `insert_final_newline = true`, and a byte-order mark that does not match
+  `charset`;
+- `max_line_length` draws a vertical guide at that column.
+
 ## Settings
 
 Click the gear button in the title bar (after the theme toggle) to open the settings
@@ -893,7 +988,7 @@ its full size (320 ms); on closing, both fade out quickly (200 ms) without
 scaling. Reopening while it fades out brings it straight back.
 
 The card (760 × 540 px, smaller when the window is) has a sidebar at the
-reading start (the right in Hebrew) with a search field and four
+reading start (the right in Hebrew) with a search field and five
 categories; the selected category's settings fill the rest of the card,
 which scrolls when they do not fit. The card keeps its size when you switch
 categories.
@@ -904,6 +999,7 @@ categories.
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
 | **Display** | Author photos → Show author photos; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
+| **Repository** | Repository settings → Open repository settings |
 
 - **Categories** — click one, or focus the list and use Up/Down (Home/End
   for the first/last). The highlight slides to the chosen category
@@ -1007,6 +1103,9 @@ categories.
   switches, on by default, showing or hiding the
   [status bar](#status-bar) sizes. A hidden size is not measured; turning
   one on measures it at once. Saved immediately.
+- **Repository** — names the open repository and opens its
+  [repository settings](#repository-settings) (closing this dialog).
+  Without a repository it says to open one and the button is disabled.
 - **Storage** — how much disk space each kind of cached data uses
   ("Author photos — 3.2 MB"; "Calculating…" while it is measured), with a
   **Clear** button per kind and **Clear all** for everything in the cache

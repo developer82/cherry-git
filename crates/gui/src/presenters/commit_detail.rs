@@ -4,7 +4,9 @@
 use cherry_git_domain::{self as domain, ChangeDetails, ChangeKind, ChangeTarget, normalize_email};
 
 use super::history::{avatar_index, initials};
-use crate::view_models::{CommitDetailViewModel, DiffLine, DiffLineKind, FileChange, FileStatus};
+use crate::view_models::{
+    CommitDetailViewModel, DiffEditorNotes, DiffLine, DiffLineKind, FileChange, FileStatus,
+};
 
 /// Builds the details pane for `details`, with the file at `selected_file`
 /// highlighted and `diff` shown as its diff.
@@ -50,6 +52,7 @@ pub fn present_change_details(
         files,
         diff_path,
         diff: diff.iter().map(diff_line).collect(),
+        editor: DiffEditorNotes::default(),
     }
 }
 
@@ -73,6 +76,7 @@ fn diff_line(line: &domain::DiffLine) -> DiffLine {
         old_line: line.old_line,
         new_line: line.new_line,
         text: line.text.clone(),
+        trailing_whitespace: false,
     }
 }
 

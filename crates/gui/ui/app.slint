@@ -19,6 +19,14 @@ import { OperationBanner } from "components/operation_banner.slint";
 import { ConflictResolver } from "screens/conflict_resolver.slint";
 import { ToastHost } from "components/toast_host.slint";
 import { DragBubble } from "components/agent/drag_bubble.slint";
+import {
+    RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
+    RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
+} from "components/repo_settings/repo_settings_bridge.slint";
+import { TagDragBubble } from "components/repo_settings/tag_drag_bubble.slint";
+import { SharedSettingsBanner } from "components/repo_settings/shared_settings_banner.slint";
+import { TagFolderDialog } from "dialogs/tag_folder_dialog.slint";
+import { RepositorySettingsDialog } from "dialogs/repository_settings_dialog.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
@@ -46,6 +54,8 @@ export {
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice,
     TerminalBridge, Theme, ThemeChoice,
     ToolbarAction,
+    RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
+    RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -333,6 +343,13 @@ export component MainWindow inherits Window {
                     root.agent-shortcut();
                     return accept;
                 }
+                // ⌘⇧, (Ctrl+Shift+, elsewhere) opens the repository settings.
+                if (event.text == "," || event.text == "<")
+                    && (Platform.os == OperatingSystemType.macos ? event.modifiers.meta : event.modifiers.control)
+                    && event.modifiers.shift && !event.modifiers.alt {
+                    RepoSettingsBridge.open-requested();
+                    return accept;
+                }
                 reject
             }
 
@@ -377,6 +394,8 @@ export component MainWindow inherits Window {
             continue-operation => { root.banner-continue-requested(); }
             abort => { root.banner-abort-requested(); }
         }
+
+        SharedSettingsBanner { }
 
         // The resolver covers the main screen while open.
         Rectangle {
@@ -551,6 +570,20 @@ export component MainWindow inherits Window {
             cancel => { root.operation-dialog-cancelled(); }
         }
 
+        TagFolderDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        RepositorySettingsDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
         // Above the other dialogs: git may ask while one is open.
         CredentialDialog {
             open: root.credential-open;
@@ -579,6 +612,14 @@ export component MainWindow inherits Window {
 
         // Follows the pointer while commits are dragged to the agent chat.
         DragBubble {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+        }
+
+        // Follows the pointer while a tag or tag folder is dragged.
+        TagDragBubble {
             x: 0px;
             y: 0px;
             width: parent.width;

@@ -391,13 +391,20 @@ pub(crate) fn apply_numstat(files: &mut [FileChange], stats: &HashMap<String, (u
 /// first hunk. Binary diffs give no lines. At most [`MAX_DIFF_LINES`] lines
 /// are kept.
 pub(crate) fn parse_unified_diff(output: &str) -> Vec<DiffLine> {
-    let mut lines = Vec::new();
+    let mut lines: Vec<DiffLine> = Vec::new();
     let mut old_line = 0u32;
     let mut new_line = 0u32;
     let mut in_hunk = false;
-    for line in output.lines() {
+    for (line, crlf) in split_lines(output) {
         if lines.len() == MAX_DIFF_LINES {
             break;
+        }
+        if line.starts_with('\\') {
+            // `\ No newline at end of file` belongs to the line before.
+            if in_hunk && let Some(last) = lines.last_mut() {
+                last.missing_newline = true;
+            }
+            continue;
         }
         if line.starts_with("@@") {
             in_hunk = true;
@@ -413,25 +420,41 @@ pub(crate) fn parse_unified_diff(output: &str) -> Vec<DiffLine> {
         if !in_hunk {
             continue;
         }
-        if let Some(text) = line.strip_prefix('+') {
-            lines.push(diff_line(DiffLineKind::Added, None, Some(new_line), text));
+        let parsed = if let Some(text) = line.strip_prefix('+') {
             new_line += 1;
+            diff_line(DiffLineKind::Added, None, Some(new_line - 1), text)
         } else if let Some(text) = line.strip_prefix('-') {
-            lines.push(diff_line(DiffLineKind::Deleted, Some(old_line), None, text));
             old_line += 1;
+            diff_line(DiffLineKind::Deleted, Some(old_line - 1), None, text)
         } else if let Some(text) = line.strip_prefix(' ').or((line.is_empty()).then_some("")) {
-            lines.push(diff_line(
-                DiffLineKind::Context,
-                Some(old_line),
-                Some(new_line),
-                text,
-            ));
             old_line += 1;
             new_line += 1;
-        }
-        // `\ No newline at end of file` and anything else is skipped.
+            diff_line(
+                DiffLineKind::Context,
+                Some(old_line - 1),
+                Some(new_line - 1),
+                text,
+            )
+        } else {
+            // Anything else is skipped.
+            continue;
+        };
+        lines.push(DiffLine { crlf, ..parsed });
     }
     lines
+}
+
+/// The lines of `output` like [`str::lines`], with whether each ended in
+/// `\r\n` (the `\r` removed).
+fn split_lines(output: &str) -> impl Iterator<Item = (&str, bool)> {
+    let output = output.strip_suffix('\n').unwrap_or(output);
+    output
+        .split('\n')
+        .filter(move |_| !output.is_empty())
+        .map(|line| match line.strip_suffix('\r') {
+            Some(line) => (line, true),
+            None => (line, false),
+        })
 }
 
 /// Diff lines showing `content` as an entirely new file (for untracked
@@ -478,12 +501,7 @@ fn diff_line(
     new_line: Option<u32>,
     text: &str,
 ) -> DiffLine {
-    DiffLine {
-        kind,
-        old_line,
-        new_line,
-        text: text.to_owned(),
-    }
+    DiffLine::new(kind, old_line, new_line, text)
 }
 
 /// Start line numbers from a hunk header `@@ -a,b +c,d @@`.
@@ -793,6 +811,21 @@ mod tests {
     }
 
     // ── diff ──
+
+    #[test]
+    fn unified_diff_records_line_endings() {
+        let lines = parse_unified_diff(
+            "@@ -1,2 +1,2 @@\n-old\r\n+new\r\n ctx\n\\ No newline at end of file\n",
+        );
+        assert_eq!(lines.len(), 4);
+        assert!(lines[1].crlf && !lines[1].missing_newline);
+        assert_eq!(lines[1].text, "old");
+        assert!(lines[2].crlf);
+        assert_eq!(lines[2].text, "new");
+        assert!(!lines[3].crlf && lines[3].missing_newline);
+        // A marker outside a hunk is ignored.
+        assert!(parse_unified_diff("\\ No newline at end of file\n").is_empty());
+    }
 
     #[test]
     fn unified_diff_numbers_lines() {

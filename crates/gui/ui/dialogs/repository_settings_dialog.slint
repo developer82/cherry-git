@@ -1,0 +1,426 @@
+import { LineEdit, ScrollView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { Dropdown } from "../components/dropdown.slint";
+import { SettingRow } from "../components/settings/settings_row.slint";
+import { SettingsSection } from "../components/settings/settings_section.slint";
+import { SettingsNav } from "../components/settings/settings_nav.slint";
+import {
+    RepoSettingsBridge, RepoSettingId, RepoSettingRowData, ConfigScopeData,
+} from "../components/repo_settings/repo_settings_bridge.slint";
+
+// Translated names of the repository settings.
+global RepoSettingNames {
+    // Title of a repository setting.
+    public pure function title(id: RepoSettingId) -> string {
+        return id == RepoSettingId.pull-rebase ? @tr("Rebase when pulling")
+            : id == RepoSettingId.pull-ff ? @tr("Fast-forward when pulling")
+            : id == RepoSettingId.fetch-prune ? @tr("Prune deleted remote branches")
+            : id == RepoSettingId.fetch-prune-tags ? @tr("Prune deleted remote tags")
+            : id == RepoSettingId.push-auto-setup-remote ? @tr("Set upstream on first push")
+            : id == RepoSettingId.push-follow-tags ? @tr("Push annotated tags with commits")
+            : id == RepoSettingId.merge-ff ? @tr("Fast-forward merges")
+            : id == RepoSettingId.merge-conflict-style ? @tr("Conflict marker style")
+            : id == RepoSettingId.rebase-auto-stash ? @tr("Stash changes around a rebase")
+            : id == RepoSettingId.rebase-update-refs ? @tr("Update stacked branches when rebasing")
+            : id == RepoSettingId.rerere-enabled ? @tr("Reuse recorded conflict resolutions")
+            : id == RepoSettingId.diff-algorithm ? @tr("Diff algorithm")
+            : id == RepoSettingId.diff-color-moved ? @tr("Highlight moved lines")
+            : id == RepoSettingId.blame-ignore-revs-file ? @tr("Commits ignored by blame")
+            : id == RepoSettingId.commit-template ? @tr("Commit message template")
+            : id == RepoSettingId.submodule-recurse ? @tr("Update submodules with commands")
+            : id == RepoSettingId.core-autocrlf ? @tr("Convert line endings")
+            : id == RepoSettingId.indent-style ? @tr("Indent with")
+            : id == RepoSettingId.indent-size ? @tr("Indent size")
+            : id == RepoSettingId.tab-width ? @tr("Tab width")
+            : id == RepoSettingId.end-of-line ? @tr("Line endings")
+            : id == RepoSettingId.charset ? @tr("Character set")
+            : id == RepoSettingId.trim-trailing-whitespace ? @tr("Trim trailing whitespace")
+            : id == RepoSettingId.insert-final-newline ? @tr("End files with a newline")
+            : @tr("Maximum line length");
+    }
+
+    // What a repository setting does.
+    public pure function caption(id: RepoSettingId) -> string {
+        return id == RepoSettingId.pull-rebase ? @tr("Replays your commits on top of the pulled ones instead of creating a merge commit.")
+            : id == RepoSettingId.pull-ff ? @tr("“only” refuses to pull when the branches have diverged.")
+            : id == RepoSettingId.fetch-prune ? @tr("Removes remote-tracking branches that no longer exist on the remote.")
+            : id == RepoSettingId.fetch-prune-tags ? @tr("Also removes local tags deleted on the remote.")
+            : id == RepoSettingId.push-auto-setup-remote ? @tr("A new branch's first push creates and tracks the remote branch.")
+            : id == RepoSettingId.push-follow-tags ? @tr("Pushes annotated tags that point at pushed commits.")
+            : id == RepoSettingId.merge-ff ? @tr("“false” always creates a merge commit; “only” refuses merges that need one.")
+            : id == RepoSettingId.merge-conflict-style ? @tr("zdiff3 also shows the original text, which makes conflicts easier to resolve.")
+            : id == RepoSettingId.rebase-auto-stash ? @tr("Stashes uncommitted changes before a rebase and restores them after.")
+            : id == RepoSettingId.rebase-update-refs ? @tr("Moves branches that point into the rebased commits along with them.")
+            : id == RepoSettingId.rerere-enabled ? @tr("Remembers how you resolved a conflict and resolves it the same way next time.")
+            : id == RepoSettingId.diff-algorithm ? @tr("histogram usually gives more readable diffs.")
+            : id == RepoSettingId.diff-color-moved ? @tr("Shows moved lines differently from added and deleted lines in the terminal.")
+            : id == RepoSettingId.blame-ignore-revs-file ? @tr("File listing commits (such as reformatting) that blame skips.")
+            : id == RepoSettingId.commit-template ? @tr("File whose text starts every new commit message.")
+            : id == RepoSettingId.submodule-recurse ? @tr("Checkout, pull and other commands also update submodules.")
+            : id == RepoSettingId.core-autocrlf ? @tr("Prefer a .gitattributes file for line endings; this setting depends on each person's system.")
+            : id == RepoSettingId.indent-style ? @tr("Tabs or spaces.")
+            : id == RepoSettingId.indent-size ? @tr("Columns per indentation level.")
+            : id == RepoSettingId.tab-width ? @tr("Columns a tab takes. Diffs use it to show tabs.")
+            : id == RepoSettingId.end-of-line ? @tr("Diffs flag added lines with other line endings.")
+            : id == RepoSettingId.charset ? @tr("Diffs flag a byte-order mark that doesn't match.")
+            : id == RepoSettingId.trim-trailing-whitespace ? @tr("Diffs highlight added lines that end with spaces or tabs.")
+            : id == RepoSettingId.insert-final-newline ? @tr("Diffs flag files whose last line has no newline.")
+            : @tr("Diffs draw a guide at this column.");
+    }
+
+    // Where a value comes from, for the "Used here" line.
+    public pure function scope(scope: ConfigScopeData) -> string {
+        return scope == ConfigScopeData.shared ? @tr("shared settings")
+            : scope == ConfigScopeData.local ? @tr("this clone")
+            : scope == ConfigScopeData.global ? @tr("your global settings")
+            : scope == ConfigScopeData.worktree ? @tr("this worktree")
+            : scope == ConfigScopeData.command ? @tr("the command line")
+            : @tr("the system settings");
+    }
+}
+
+// One setting: title, caption, git key, the value git uses here, and its
+// control (a list of choices, or a text field for paths).
+component RepoSettingRow inherits VerticalLayout {
+    in property <RepoSettingRowData> setting;
+    in property <int> index;
+    in property <bool> enabled;
+
+    spacing: 2px;
+
+    SettingRow {
+        title: RepoSettingNames.title(root.setting.id);
+        caption: RepoSettingNames.caption(root.setting.id);
+
+        if !root.setting.free-text: Dropdown {
+            min-width: 150px;
+            label: RepoSettingNames.title(root.setting.id);
+            enabled: root.enabled;
+            items: root.setting.items;
+            current-index: root.setting.index;
+            selected(choice) => { RepoSettingsBridge.choice-selected(root.index, choice); }
+        }
+        if root.setting.free-text: LineEdit {
+            min-width: 180px;
+            enabled: root.enabled;
+            text: root.setting.text;
+            placeholder-text: root.setting.recommended != "" ? root.setting.recommended : @tr("Not set");
+            accessible-label: RepoSettingNames.title(root.setting.id);
+            accepted(text) => { RepoSettingsBridge.text-entered(root.index, text); }
+        }
+    }
+
+    // The key (code: never mirrored or translated) and the value in use.
+    HorizontalLayout {
+        spacing: Theme.spacing-small;
+        alignment: Locale.rtl ? end : start;
+        Text {
+            text: root.setting.key;
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+        }
+    }
+    if root.setting.scope != ConfigScopeData.none: Text {
+        text: @tr("Used here: {0} (from {1})", root.setting.effective, RepoSettingNames.scope(root.setting.scope));
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+    }
+    if root.setting.overridden: DirectionalRow {
+        spacing: 4px;
+        Image {
+            cross-axis-self-alignment: center;
+            min-width: 14px;
+            max-width: 14px;
+            min-height: 14px;
+            max-height: 14px;
+            source: @image-url("../resources/icons/warning.svg");
+            colorize: Theme.amber;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("Overridden: a value set outside the shared settings wins in this clone.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg2;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// Overview page: whether settings are on and applied, and keys to review.
+component OverviewPage inherits VerticalLayout {
+    spacing: Theme.spacing-medium + 4px;
+
+    SettingsSection {
+        title: @tr("STATUS");
+
+        if !RepoSettingsBridge.enabled: SettingRow {
+            title: @tr("Repository settings are off");
+            caption: @tr("Turning them on creates .gitconfig and .editorconfig at the repository root and stages them. Commit them to share the settings with everyone. They can't be turned off once committed.");
+            PillButton {
+                label: @tr("Turn on");
+                variant: PillVariant.solid;
+                enabled: !RepoSettingsBridge.busy;
+                clicked => { RepoSettingsBridge.enable-requested(); }
+            }
+        }
+        if RepoSettingsBridge.enabled && RepoSettingsBridge.has-gitconfig: SettingRow {
+            title: RepoSettingsBridge.applied ? @tr("Shared Git settings apply in this clone") : @tr("Shared Git settings don't apply in this clone");
+            caption: @tr("Git reads the committed .gitconfig only after each clone opts in (include.path). Command-line Git then uses the same settings.");
+            PillButton {
+                label: RepoSettingsBridge.applied ? @tr("Stop applying") : @tr("Apply to this clone");
+                variant: RepoSettingsBridge.applied ? PillVariant.outline : PillVariant.solid;
+                enabled: !RepoSettingsBridge.busy;
+                clicked => { RepoSettingsBridge.apply-requested(!RepoSettingsBridge.applied); }
+            }
+        }
+        if RepoSettingsBridge.enabled && !RepoSettingsBridge.has-gitconfig: Text {
+            text: @tr("Only .editorconfig exists. Changing a Git setting creates .gitconfig.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            wrap: word-wrap;
+        }
+    }
+
+    if RepoSettingsBridge.unreviewed.length > 0: SettingsSection {
+        title: @tr("OTHER KEYS IN .GITCONFIG");
+
+        Text {
+            text: RepoSettingsBridge.command-keys
+                ? @tr("Some of these keys can make Git run programs. Apply the shared settings only if you trust everyone who can push to this repository.")
+                : @tr("Cherry Git doesn't manage these keys. They apply too when the shared settings apply.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: RepoSettingsBridge.command-keys ? Theme.red : Theme.fg2;
+            wrap: word-wrap;
+        }
+        for key in RepoSettingsBridge.unreviewed: DirectionalRow {
+            spacing: 6px;
+            accessible-role: list-item;
+            accessible-label: key.runs-commands ? @tr("{0}, can run programs", key.key) : key.key;
+            Image {
+                cross-axis-self-alignment: center;
+                min-width: 14px;
+                max-width: 14px;
+                min-height: 14px;
+                max-height: 14px;
+                source: key.runs-commands ? @image-url("../resources/icons/warning.svg") : @image-url("../resources/icons/info.svg");
+                colorize: key.runs-commands ? Theme.red : Theme.fg3;
+                accessible-role: none;
+            }
+            // Keys are code: left to right.
+            HorizontalLayout {
+                horizontal-stretch: 1;
+                Text {
+                    text: key.key;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg;
+                    accessible-role: none;
+                }
+            }
+            if key.runs-commands: Text {
+                text: @tr("Can run programs");
+                font-size: Theme.font-size-caption;
+                color: Theme.red;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// Modal dialog with the repository's shared settings. Holds no logic; Rust
+// loads and saves through `RepoSettingsBridge`.
+export component RepositorySettingsDialog inherits Rectangle {
+    private property <bool> open: RepoSettingsBridge.open;
+    private property <float> appear: root.open ? 1 : 0;
+    animate appear {
+        duration: root.open ? Theme.dialog-present-duration : Theme.dialog-dismiss-duration;
+        easing: root.open ? cubic-bezier(0.2, 0.9, 0.25, 1) : ease-out;
+    }
+
+    if root.appear > 0 || root.open: panel := Rectangle {
+        property <string> overview-name: @tr("Overview");
+        property <string> sync-name: @tr("Pull & push");
+        property <string> merge-name: @tr("Merge & rebase");
+        property <string> diff-name: @tr("Diff & blame");
+        property <string> other-name: @tr("Commit & other");
+        property <string> editor-name: @tr("Editor");
+        property <[string]> page-titles: [
+            @tr("STATUS"), @tr("PULL, PUSH & FETCH"), @tr("MERGE & REBASE"), @tr("DIFF & BLAME"),
+            @tr("COMMIT & OTHER"), @tr("EDITORCONFIG ([*] SECTION)"),
+        ];
+
+        Rectangle {
+            background: Theme.scrim;
+            opacity: root.appear;
+        }
+
+        keys := FocusScope {
+            focus-on-click: false;
+            init => { self.focus(); }
+            key-pressed(event) => {
+                if event.text == Key.Escape {
+                    RepoSettingsBridge.close-requested();
+                    return accept;
+                }
+                reject
+            }
+
+            TouchArea {
+                clicked => { RepoSettingsBridge.close-requested(); }
+            }
+
+            Rectangle {
+                width: min(Theme.settings-dialog-width, root.width - 2 * Theme.spacing-large);
+                height: min(Theme.settings-dialog-height, root.height - 2 * Theme.spacing-large);
+                x: (root.width - self.width) / 2;
+                y: (root.height - self.height) / 2;
+                background: Theme.raise;
+                border-radius: Theme.radius-window;
+                border-width: 1px;
+                border-color: Theme.line;
+                clip: true;
+                drop-shadow-blur: 24px;
+                drop-shadow-offset-y: 8px;
+                drop-shadow-color: Theme.shadow;
+                opacity: root.appear;
+                transform-scale: root.open
+                    ? Theme.dialog-present-scale - (Theme.dialog-present-scale - 1) * root.appear
+                    : 1;
+                accessible-role: groupbox;
+                accessible-label: @tr("Repository settings dialog");
+
+                TouchArea { }
+
+                VerticalLayout {
+                    DirectionalRow {
+                        padding-start: Theme.spacing-large - 4px;
+                        padding-end: Theme.spacing-medium;
+                        padding-top: Theme.spacing-medium;
+                        padding-bottom: Theme.spacing-medium;
+                        spacing: Theme.spacing-small;
+
+                        Text {
+                            horizontal-stretch: 1;
+                            min-width: 0px;
+                            text: @tr("Repository settings: {0}", RepoSettingsBridge.repo-name);
+                            horizontal-alignment: Locale.text-start;
+                            font-size: Theme.font-size-heading;
+                            font-weight: 600;
+                            color: Theme.fg;
+                            vertical-alignment: center;
+                            overflow: elide;
+                        }
+                        IconButton {
+                            icon: @image-url("../resources/icons/close.svg");
+                            label: @tr("Close repository settings");
+                            icon-color: Theme.fg3;
+                            clicked => { RepoSettingsBridge.close-requested(); }
+                        }
+                    }
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.line;
+                    }
+                    DirectionalRow {
+                        vertical-stretch: 1;
+
+                        Rectangle {
+                            min-width: Theme.settings-sidebar-width;
+                            max-width: Theme.settings-sidebar-width;
+                            background: Theme.side;
+
+                            VerticalLayout {
+                                padding: Theme.spacing-medium;
+                                SettingsNav {
+                                    vertical-stretch: 1;
+                                    label: @tr("Repository settings pages");
+                                    items: [
+                                        { label: panel.overview-name, hits: 0 },
+                                        { label: panel.sync-name, hits: 0 },
+                                        { label: panel.merge-name, hits: 0 },
+                                        { label: panel.diff-name, hits: 0 },
+                                        { label: panel.other-name, hits: 0 },
+                                        { label: panel.editor-name, hits: 0 },
+                                    ];
+                                    selected: RepoSettingsBridge.page;
+                                    picked(index) => {
+                                        RepoSettingsBridge.page = index;
+                                        scroll.content-y = 0px;
+                                    }
+                                }
+                            }
+                        }
+                        Rectangle {
+                            min-width: 1px;
+                            max-width: 1px;
+                            background: Theme.line;
+                        }
+                        Rectangle {
+                            horizontal-stretch: 1;
+
+                            scroll := ScrollView {
+                                content-width: self.visible-width;
+                                content-height: content.preferred-height;
+
+                                content := VerticalLayout {
+                                    width: scroll.visible-width;
+                                    alignment: start;
+                                    padding: Theme.spacing-large - 4px;
+                                    spacing: Theme.spacing-medium + 4px;
+
+                                    if RepoSettingsBridge.loading: Text {
+                                        text: @tr("Reading the repository settings…");
+                                        horizontal-alignment: Locale.text-start;
+                                        color: Theme.fg3;
+                                    }
+                                    if RepoSettingsBridge.failed: Text {
+                                        text: @tr("The repository settings could not be read.");
+                                        horizontal-alignment: Locale.text-start;
+                                        color: Theme.red;
+                                        wrap: word-wrap;
+                                    }
+                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page == 0: OverviewPage { }
+                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page > 0: SettingsSection {
+                                        title: panel.page-titles[RepoSettingsBridge.page];
+
+                                        if !RepoSettingsBridge.enabled: Text {
+                                            text: @tr("Turn on repository settings on the Overview page to change these.");
+                                            horizontal-alignment: Locale.text-start;
+                                            font-size: Theme.font-size-caption;
+                                            color: Theme.fg3;
+                                            wrap: word-wrap;
+                                        }
+                                        for row[index] in RepoSettingsBridge.rows: RepoSettingRow {
+                                            visible: row.page == RepoSettingsBridge.page;
+                                            height: row.page == RepoSettingsBridge.page ? self.preferred-height : 0px;
+                                            setting: row;
+                                            index: index;
+                                            enabled: RepoSettingsBridge.enabled && !RepoSettingsBridge.busy;
+                                        }
+                                        if RepoSettingsBridge.page == 5 && RepoSettingsBridge.editor-other-sections > 0: Text {
+                                            text: @tr("The file has {0} more sections for specific files; edit .editorconfig to change them.", RepoSettingsBridge.editor-other-sections);
+                                            horizontal-alignment: Locale.text-start;
+                                            font-size: Theme.font-size-caption;
+                                            color: Theme.fg3;
+                                            wrap: word-wrap;
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

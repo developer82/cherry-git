@@ -106,8 +106,33 @@ pub struct DiffLine {
     pub old_line: Option<u32>,
     /// Line number in the new file, if the line exists there.
     pub new_line: Option<u32>,
-    /// Line text, without the `+`/`-`/space marker.
+    /// Line text, without the `+`/`-`/space marker or line ending.
     pub text: String,
+    /// The line ends with `\r\n` (the `\r` is not part of `text`).
+    pub crlf: bool,
+    /// git reported `\ No newline at end of file` after this line: it is
+    /// the last line of its file and has no line ending.
+    pub missing_newline: bool,
+}
+
+impl DiffLine {
+    /// A line ending with `\n`.
+    #[must_use]
+    pub fn new(
+        kind: DiffLineKind,
+        old_line: Option<u32>,
+        new_line: Option<u32>,
+        text: impl Into<String>,
+    ) -> Self {
+        Self {
+            kind,
+            old_line,
+            new_line,
+            text: text.into(),
+            crlf: false,
+            missing_newline: false,
+        }
+    }
 }
 
 #[cfg(test)]

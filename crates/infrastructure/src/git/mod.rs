@@ -7,6 +7,7 @@
 
 mod checkout;
 mod classify;
+mod config;
 mod conflicts;
 mod operations;
 mod parse;

@@ -53,6 +53,23 @@ pub struct DiffLine {
     pub new_line: Option<u32>,
     /// Line text, without the `+`/`-` marker.
     pub text: String,
+    /// An added line ending in spaces or tabs where `.editorconfig` asks to
+    /// trim trailing whitespace.
+    pub trailing_whitespace: bool,
+}
+
+/// What the repository's `.editorconfig` says about the shown diff.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct DiffEditorNotes {
+    /// Column of the `max_line_length` guide, if any.
+    pub guide_column: Option<u16>,
+    /// Added lines use other line endings than `end_of_line`.
+    pub line_ending_mismatch: bool,
+    /// The file's last line has no newline but `insert_final_newline` asks
+    /// for one.
+    pub missing_final_newline: bool,
+    /// A byte-order mark does not match `charset`.
+    pub charset_mismatch: bool,
 }
 
 /// What the commit details pane should display.
@@ -87,4 +104,6 @@ pub struct CommitDetailViewModel {
     pub diff_path: String,
     /// Diff of that file.
     pub diff: Vec<DiffLine>,
+    /// What `.editorconfig` says about that diff.
+    pub editor: DiffEditorNotes,
 }

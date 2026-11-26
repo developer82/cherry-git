@@ -12,7 +12,7 @@ export enum WorkspaceKind { changes, history }
 
 export enum SidebarSectionKind { branches, remotes, pull-requests, tags, stashes, submodules, worktrees }
 
-export enum SidebarItemKind { head, branch, remote, pull-request, tag, stash, submodule, worktree }
+export enum SidebarItemKind { head, branch, remote, pull-request, tag, stash, submodule, worktree, folder }
 
 // Icon color of a sidebar item. `lane` uses the item's `lane` index.
 export enum SidebarTint { lane, muted, green, amber }
@@ -33,12 +33,21 @@ export struct SidebarItemData {
     // Short secondary text at the right; may be empty.
     meta: string,
     selected: bool,
+    // Nesting level inside tag folders (0 at the top).
+    depth: int,
+    // A folder: it has a disclosure chevron, open when `expanded`.
+    expandable: bool,
+    expanded: bool,
+    // Inside a collapsed folder: kept so collapsing animates, not shown.
+    hidden: bool,
 }
 
 export struct SidebarSectionData {
     kind: SidebarSectionKind,
     expanded: bool,
     items: [SidebarItemData],
+    // Items not `hidden`.
+    shown: int,
 }
 
 // A repository in the repository menu's recent list.
@@ -86,6 +95,8 @@ export struct SidebarData {
     sections: [SidebarSectionData],
     sync-unit: SyncAgeUnit,
     sync-amount: int,
+    // Every tag folder as "Parent / Child", in tree order ("Move to" menu).
+    folder-targets: [string],
 }
 
 // ── History ──────────────────────────────────────────────────────────────
@@ -156,6 +167,8 @@ export struct DiffLineData {
     old-line: string,
     new-line: string,
     text: string,
+    // Added line ending in whitespace that .editorconfig asks to trim.
+    trailing-whitespace: bool,
 }
 
 export struct CommitDetailData {
@@ -176,6 +189,12 @@ export struct CommitDetailData {
     deletions: int,
     diff-path: string,
     diff: [DiffLineData],
+    // .editorconfig notes on the diff: the max_line_length guide column
+    // (0: none), and problems in the change.
+    guide-column: int,
+    line-ending-mismatch: bool,
+    missing-final-newline: bool,
+    charset-mismatch: bool,
 }
 
 // ── Terminal ─────────────────────────────────────────────────────────────
@@ -448,6 +467,7 @@ export enum ToastMessage {
     stashed, stash-failed, stash-popped, pop-failed,
     conflicts-found, conflicts-finished, continue-failed, aborted, abort-failed,
     resolve-failed,
+    repo-settings-enabled, repo-settings-failed, tag-folders-failed,
 }
 
 export enum ToastIcon { none, info, success, warning, error }

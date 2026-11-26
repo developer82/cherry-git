@@ -1,10 +1,11 @@
 //! Application-level errors.
 
-use cherry_git_domain::DomainError;
+use cherry_git_domain::{DomainError, EditorValueError, SharedValueError, TagFolderError};
 use thiserror::Error;
 
 use crate::ports::disk_usage::DiskUsageError;
 use crate::ports::git_repository::GitError;
+use crate::ports::repository_files::RepositoryFileError;
 
 /// Failures that can occur while running a use case or query.
 #[derive(Debug, Error)]
@@ -42,6 +43,28 @@ pub enum ApplicationError {
     /// chosen by configuration or named `origin`).
     #[error("no remote to push to")]
     NoPushRemote,
+
+    /// A shared settings file in the repository could not be read or
+    /// written.
+    #[error(transparent)]
+    RepositoryFile(#[from] RepositoryFileError),
+
+    /// The repository has not enabled shared settings (it has neither a
+    /// `.gitconfig` nor an `.editorconfig`).
+    #[error("repository settings are not enabled")]
+    SharedSettingsNotEnabled,
+
+    /// A shared git setting value was rejected.
+    #[error("invalid shared setting value")]
+    InvalidSharedValue(#[from] SharedValueError),
+
+    /// An EditorConfig value was rejected.
+    #[error("invalid editor setting value")]
+    InvalidEditorValue(#[from] EditorValueError),
+
+    /// A tag folder change was rejected.
+    #[error(transparent)]
+    TagFolder(#[from] TagFolderError),
 
     /// Data from a port violated a domain invariant.
     #[error("invalid domain data")]
