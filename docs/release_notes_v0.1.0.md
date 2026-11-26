@@ -171,7 +171,8 @@
   follow-ups after each answer, or prompts that fit the repository state in
   a new chat.
 - Put commits, branches, the uncommitted changes, conflicts, and errors in
-  the agent's context: type `@`, drag history rows onto the panel, mark
+  the agent's context: type `@`, drag history rows onto the panel (a
+  bubble under the pointer shows the commit's short id or "N Commits"), mark
   rows with Cmd/Ctrl- or Shift-click, or use "Add to agent chat". Explain
   and Review in the commit details, "Ask agent" in the conflict resolver,
   and "Ask agent" on failed-operation toasts ask the agent directly.

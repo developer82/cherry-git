@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 12:57+0000\n"
+"POT-Creation-Date: 2026-11-26 15:15+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:305
+#: ui/app.slint:306
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -368,6 +368,14 @@ msgstr "Отправить"
 msgctxt "Composer"
 msgid "Mentions"
 msgstr "Упоминания"
+
+#: ui/components/agent/drag_bubble.slint:36
+msgctxt "DragBubble"
+msgid "{n} Commit"
+msgid_plural "{n} Commits"
+msgstr[0] "{n} коммит"
+msgstr[1] "{n} коммита"
+msgstr[2] "{n} коммитов"
 
 #: ui/components/bottom_panel.slint:62
 msgctxt "GitOutputView"
@@ -2748,67 +2756,67 @@ msgctxt "CommitRowView"
 msgid "Marked for the agent chat"
 msgstr "Отмечено для чата с агентом"
 
-#: ui/screens/history_view.slint:224
+#: ui/screens/history_view.slint:225
 msgctxt "CommitRowView"
 msgid "Add to agent chat"
 msgstr "Добавить в чат с агентом"
 
-#: ui/screens/history_view.slint:228
+#: ui/screens/history_view.slint:229
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "Копировать"
 
-#: ui/screens/history_view.slint:309
+#: ui/screens/history_view.slint:310
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "История коммитов"
 
-#: ui/screens/history_view.slint:344
+#: ui/screens/history_view.slint:345
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Граф"
 
-#: ui/screens/history_view.slint:348
+#: ui/screens/history_view.slint:349
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Описание"
 
-#: ui/screens/history_view.slint:352
+#: ui/screens/history_view.slint:353
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Автор"
 
-#: ui/screens/history_view.slint:356
+#: ui/screens/history_view.slint:357
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Дата"
 
-#: ui/screens/history_view.slint:360
+#: ui/screens/history_view.slint:361
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Коммит"
 
-#: ui/screens/history_view.slint:396
+#: ui/screens/history_view.slint:397
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "Изменить ширину столбца «Граф»"
 
-#: ui/screens/history_view.slint:407
+#: ui/screens/history_view.slint:408
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "Изменить ширину столбца «Автор»"
 
-#: ui/screens/history_view.slint:418
+#: ui/screens/history_view.slint:419
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "Изменить ширину столбца «Дата»"
 
-#: ui/screens/history_view.slint:429
+#: ui/screens/history_view.slint:430
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "Изменить ширину столбца «Коммит»"
 
-#: ui/screens/history_view.slint:458 ui/screens/history_view.slint:467
+#: ui/screens/history_view.slint:459 ui/screens/history_view.slint:468
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
@@ -2816,12 +2824,12 @@ msgstr[0] "Отмечен {n} коммит"
 msgstr[1] "Отмечено {n} коммита"
 msgstr[2] "Отмечено {n} коммитов"
 
-#: ui/screens/history_view.slint:474
+#: ui/screens/history_view.slint:475
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr "Добавить в чат с агентом"
 
-#: ui/screens/history_view.slint:482
+#: ui/screens/history_view.slint:483
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr "Очистить"

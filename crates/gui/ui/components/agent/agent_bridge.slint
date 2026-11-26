@@ -49,6 +49,8 @@ export global AgentBridge {
     // History rows being dragged (to drop on the panel).
     in-out property <bool> dragging;
     in-out property <int> drag-count;
+    // Abbreviated id of the dragged commit (shown when one is dragged).
+    in-out property <string> drag-sha;
     // Pointer position during the drag, in window coordinates.
     in-out property <length> drag-x;
     in-out property <length> drag-y;

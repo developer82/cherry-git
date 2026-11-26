@@ -195,6 +195,7 @@ component CommitRowView inherits Rectangle {
                 && (Math.abs(self.mouse-x - root.press-x) > 6px || Math.abs(self.mouse-y - root.press-y) > 6px) {
                 root.dragged = true;
                 AgentBridge.drag-count = root.commit.marked ? Math.max(1, AgentBridge.marked-count) : 1;
+                AgentBridge.drag-sha = root.commit.sha;
                 AgentBridge.dragging = true;
             }
             if root.dragged {

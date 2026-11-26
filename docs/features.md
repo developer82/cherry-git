@@ -640,7 +640,9 @@ so far, and the items you put in context.
     **Clear**.
   - **Drag and drop** — drag a history row (or any marked row, to drag all
     marked rows) onto the agent panel; the panel highlights and says how
-    many commits it will add.
+    many commits it will add. While dragging, a bubble follows the pointer
+    showing the commit's short id, or "N Commits" when several are dragged;
+    it turns accent-colored over the panel and fades out on release.
   - **Explain** / **Review** in the commit details, **Ask agent** in the
     conflict resolver (which returns to the history), and **Ask agent** on
     the toast of a failed operation (pull, push, merge, rebase, stash, …),

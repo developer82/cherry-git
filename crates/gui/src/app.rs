@@ -4580,6 +4580,51 @@ mod tests {
 
     // ── AI agent ────────────────────────────────────────────────────────
 
+    /// The drag bubble's text and top-left corner.
+    fn drag_bubble(window: &MainWindow) -> (String, f32, f32) {
+        let find = |id| {
+            i_slint_backend_testing::ElementHandle::find_by_element_id(window, id)
+                .next()
+                .unwrap_or_else(|| panic!("no {id}"))
+        };
+        let label = find("DragBubble::label")
+            .accessible_label()
+            .unwrap_or_default();
+        let position = find("DragBubble::bubble").absolute_position();
+        (label.to_string(), position.x, position.y)
+    }
+
+    #[test]
+    fn drag_bubble_shows_the_short_id_or_the_commit_count_beside_the_pointer() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<AgentBridge>();
+        bridge.set_drag_sha("abc1234".into());
+        bridge.set_drag_count(1);
+        bridge.set_drag_x(300.0);
+        bridge.set_drag_y(200.0);
+        bridge.set_dragging(true);
+        advance(&window, 300);
+        assert_eq!(drag_bubble(&window), ("abc1234".to_owned(), 314.0, 214.0));
+
+        // Several commits: their count instead, following the pointer.
+        bridge.set_drag_count(3);
+        bridge.set_drag_x(500.0);
+        assert_eq!(drag_bubble(&window), ("3 Commits".to_owned(), 514.0, 214.0));
+
+        // Mirrored: the bubble sits before the pointer.
+        window.global::<Locale>().set_rtl(true);
+        let (_, x, _) = drag_bubble(&window);
+        let width = i_slint_backend_testing::ElementHandle::find_by_element_id(
+            &window,
+            "DragBubble::bubble",
+        )
+        .next()
+        .expect("bubble")
+        .size()
+        .width;
+        assert!((x + width - 486.0).abs() < 0.5, "{x} + {width}");
+    }
+
     /// Agent detector reporting a fixed set of installed agents.
     struct FixedAgents(std::collections::BTreeSet<AiAgent>);
 

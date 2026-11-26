@@ -1,0 +1,46 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { AgentBridge } from "agent_bridge.slint";
+
+// Bubble that follows the pointer while history rows are dragged toward
+// the agent chat: the commit's short id for one commit, "{n} Commits" for
+// several. Covers its parent (placed at the window origin, so the bridge's
+// window coordinates apply) and never takes input.
+export component DragBubble {
+    // Kept at the last drag's position while fading out.
+    private property <float> appear: AgentBridge.dragging ? 1 : 0;
+    animate appear { duration: Theme.drag-bubble-duration; easing: ease-in-out; }
+    // Gap between the pointer and the bubble.
+    private property <length> offset: 14px;
+
+    bubble := Rectangle {
+        visible: root.appear > 0;
+        opacity: root.appear;
+        // Below and after the pointer: to the right, or to the left when mirrored.
+        x: Locale.rtl ? AgentBridge.drag-x - root.offset - self.width : AgentBridge.drag-x + root.offset;
+        y: AgentBridge.drag-y + root.offset;
+        width: label.preferred-width + 20px;
+        height: 24px;
+        border-radius: self.height / 2;
+        background: AgentBridge.drop-hover ? Theme.acc : Theme.raise;
+        border-width: 1px;
+        border-color: AgentBridge.drop-hover ? Theme.acc : Theme.line2;
+        drop-shadow-blur: 10px;
+        drop-shadow-offset-y: 4px;
+        drop-shadow-color: Theme.shadow;
+        animate background, border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+        accessible-role: none;
+
+        label := Text {
+            text: AgentBridge.drag-count > 1
+                ? @tr("{n} Commit" | "{n} Commits" % AgentBridge.drag-count)
+                : AgentBridge.drag-sha;
+            font-family: AgentBridge.drag-count > 1 ? Theme.font-family-ui : Theme.font-family-mono;
+            font-size: Theme.font-size-small;
+            font-weight: 600;
+            color: AgentBridge.drop-hover ? Theme.on-acc : Theme.fg;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+        }
+    }
+}
