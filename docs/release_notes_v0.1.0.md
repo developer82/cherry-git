@@ -186,3 +186,9 @@
   Display, Storage) instead of one long list, and a search field (⌘F /
   Ctrl+F) that finds settings across all categories by title, description,
   or option name in any interface language.
+- Interface font setting (Settings → General → Font): pick any installed
+  font for the application's interface text. The default is the system
+  font (SF Pro on macOS, Segoe UI on Windows, the sans-serif font on
+  Linux). The terminal, diffs, commit hashes, and paths always use a
+  monospace font: VS Code's editor font (Monaco or Menlo on macOS, Consolas
+  or Courier New on Windows, the system monospace font on Linux).

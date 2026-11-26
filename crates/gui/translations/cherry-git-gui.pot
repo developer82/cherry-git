@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 06:34+0000\n"
+"POT-Creation-Date: 2026-11-26 12:06+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,7 +12,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:295
+#: ui/app.slint:305
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr ""
@@ -387,167 +387,167 @@ msgctxt "WorkingLine"
 msgid "{0}s"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:77
+#: ui/components/inspector/agent_panel.slint:76
 msgctxt "WorkingLine"
 msgid "Stop"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:96
+#: ui/components/inspector/agent_panel.slint:95
 msgctxt "AutoRunToggle"
 msgid "Run commands automatically"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:129
+#: ui/components/inspector/agent_panel.slint:128
 msgctxt "AutoRunToggle"
 msgid "Auto-run"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:160
+#: ui/components/inspector/agent_panel.slint:159
 msgctxt "NoticeCard"
 msgid "The AI agent is not installed."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:161
+#: ui/components/inspector/agent_panel.slint:160
 msgctxt "NoticeCard"
 msgid "The AI agent did not answer in time."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:162
+#: ui/components/inspector/agent_panel.slint:161
 msgctxt "NoticeCard"
 msgid "The AI agent failed."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:163
+#: ui/components/inspector/agent_panel.slint:162
 msgctxt "NoticeCard"
 msgid "The AI agent gave no answer."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:165
+#: ui/components/inspector/agent_panel.slint:164
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but file access is turned off in Settings."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:167
+#: ui/components/inspector/agent_panel.slint:166
 msgctxt "NoticeCard"
 msgid "The agent needs to read files, but it cannot be limited to reading, so access is not offered."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:168
+#: ui/components/inspector/agent_panel.slint:167
 msgctxt "NoticeCard"
 msgid "Stopped."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:171
+#: ui/components/inspector/agent_panel.slint:170
 msgctxt "NoticeCard"
 msgid "{0} wants to read files in this repository"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:172
+#: ui/components/inspector/agent_panel.slint:171
 msgctxt "NoticeCard"
 msgid "Auto-run paused after many rounds. Continue to let the agent keep working."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:231
+#: ui/components/inspector/agent_panel.slint:230
 msgctxt "NoticeCard"
 msgid "Deny"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:235
+#: ui/components/inspector/agent_panel.slint:234
 msgctxt "NoticeCard"
 msgid "Allow once"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:240
+#: ui/components/inspector/agent_panel.slint:239
 msgctxt "NoticeCard"
 msgid "Allow for this chat"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:250
+#: ui/components/inspector/agent_panel.slint:249
 msgctxt "NoticeCard"
 msgid "Dismiss"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:254
+#: ui/components/inspector/agent_panel.slint:253
 msgctxt "NoticeCard"
 msgid "Continue"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:259
+#: ui/components/inspector/agent_panel.slint:258
 msgctxt "NoticeCard"
 msgid "Try again"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:283
+#: ui/components/inspector/agent_panel.slint:282
 msgctxt "Unavailable"
 msgid "Open a repository to chat about it with your AI agent."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:285
+#: ui/components/inspector/agent_panel.slint:284
 msgctxt "Unavailable"
 msgid "{0} is not installed. Install it or choose another agent in Settings."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:286
+#: ui/components/inspector/agent_panel.slint:285
 msgctxt "Unavailable"
 msgid "Choose an AI agent in Settings to chat about this repository."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:295
+#: ui/components/inspector/agent_panel.slint:294
 msgctxt "Unavailable"
 msgid "Open Settings"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:356
+#: ui/components/inspector/agent_panel.slint:355
 msgctxt "AgentPanel"
 msgid "Agent panel"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:378
+#: ui/components/inspector/agent_panel.slint:377
 msgctxt "AgentPanel"
 msgid "Agent"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:390
+#: ui/components/inspector/agent_panel.slint:389
 msgctxt "AgentPanel"
 msgid "{0} · runs commands by itself"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:391
+#: ui/components/inspector/agent_panel.slint:390
 msgctxt "AgentPanel"
 msgid "{0} · asks before running commands"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:403
+#: ui/components/inspector/agent_panel.slint:402
 msgctxt "AgentPanel"
 msgid "New chat"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:411
+#: ui/components/inspector/agent_panel.slint:410
 msgctxt "AgentPanel"
 msgid "Close agent"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:449
+#: ui/components/inspector/agent_panel.slint:448
 msgctxt "AgentPanel"
 msgid "{0} cannot be limited to reading, so diffs and command output are not shared with it."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:475
+#: ui/components/inspector/agent_panel.slint:474
 msgctxt "AgentPanel"
 msgid "Ask {0} about this repository"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:483
+#: ui/components/inspector/agent_panel.slint:482
 msgctxt "AgentPanel"
 msgid "Drag commits here or type @ to put them in context. Proposed commands run only when you click Run."
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:534
+#: ui/components/inspector/agent_panel.slint:533
 msgctxt "AgentPanel"
 msgid "Suggested prompts"
 msgstr ""
 
-#: ui/components/inspector/agent_panel.slint:570
+#: ui/components/inspector/agent_panel.slint:569
 msgctxt "AgentPanel"
 msgid "Add {n} commit to the chat"
 msgid_plural "Add {n} commits to the chat"
@@ -753,6 +753,11 @@ msgctxt "OperationBanner"
 msgid "Continue"
 msgstr ""
 
+#: ui/components/settings/font_texts.slint:6
+msgctxt "FontTexts"
+msgid "System font"
+msgstr ""
+
 #: ui/components/settings/settings_nav.slint:97
 msgctxt "SettingsNav"
 msgid "Matching settings: {0}"
@@ -869,37 +874,37 @@ msgctxt "WorkspaceRow"
 msgid "History"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:134
+#: ui/components/sidebar/sidebar_rows.slint:132
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:135
+#: ui/components/sidebar/sidebar_rows.slint:133
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:136
+#: ui/components/sidebar/sidebar_rows.slint:134
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:137
+#: ui/components/sidebar/sidebar_rows.slint:135
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:136
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:139
+#: ui/components/sidebar/sidebar_rows.slint:137
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:140
+#: ui/components/sidebar/sidebar_rows.slint:138
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr ""
@@ -986,27 +991,27 @@ msgctxt "StatusBar"
 msgid "Branch: {}"
 msgstr ""
 
-#: ui/components/status_bar.slint:117
+#: ui/components/status_bar.slint:116
 msgctxt "StatusBar"
 msgid "{} ahead, {} behind"
 msgstr ""
 
-#: ui/components/status_bar.slint:130
+#: ui/components/status_bar.slint:129
 msgctxt "StatusBar"
 msgid "Size {}"
 msgstr ""
 
-#: ui/components/status_bar.slint:131
+#: ui/components/status_bar.slint:130
 msgctxt "StatusBar"
 msgid "Repository size: {}"
 msgstr ""
 
-#: ui/components/status_bar.slint:136
+#: ui/components/status_bar.slint:135
 msgctxt "StatusBar"
 msgid "Directory {}"
 msgstr ""
 
-#: ui/components/status_bar.slint:137
+#: ui/components/status_bar.slint:136
 msgctxt "StatusBar"
 msgid "Directory size: {}"
 msgstr ""
@@ -1938,348 +1943,379 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:220
+#: ui/dialogs/settings_dialog.slint:230
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:225
+#: ui/dialogs/settings_dialog.slint:235
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:230
+#: ui/dialogs/settings_dialog.slint:240
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:241
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:259
+#: ui/dialogs/settings_dialog.slint:269
 msgctxt "SettingsDialog"
 msgid "General"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:260
+#: ui/dialogs/settings_dialog.slint:270
 msgctxt "SettingsDialog"
 msgid "AI"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:261
+#: ui/dialogs/settings_dialog.slint:271
 msgctxt "SettingsDialog"
 msgid "Display"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:262
+#: ui/dialogs/settings_dialog.slint:272
 msgctxt "SettingsDialog"
 msgid "Storage"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:263
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:264
+#: ui/dialogs/settings_dialog.slint:274
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:265
+#: ui/dialogs/settings_dialog.slint:275
+msgctxt "SettingsDialog"
+msgid "FONT"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:276
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:266
+#: ui/dialogs/settings_dialog.slint:277
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:267
+#: ui/dialogs/settings_dialog.slint:278
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:268
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:269
+#: ui/dialogs/settings_dialog.slint:280
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:270
+#: ui/dialogs/settings_dialog.slint:281
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr ""
 
 #. Each setting's title and caption, shown in its row and searched.
-#: ui/dialogs/settings_dialog.slint:273
+#: ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:274
+#: ui/dialogs/settings_dialog.slint:285
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:275
+#: ui/dialogs/settings_dialog.slint:286
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:276
+#: ui/dialogs/settings_dialog.slint:287
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:277
+#: ui/dialogs/settings_dialog.slint:288
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:278
+#: ui/dialogs/settings_dialog.slint:289
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:279
+#: ui/dialogs/settings_dialog.slint:290
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:283
-msgctxt "SettingsDialog"
-msgid "On startup"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:284
-msgctxt "SettingsDialog"
-msgid "What Cherry Git shows when it opens."
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:285
-msgctxt "SettingsDialog"
-msgid "Welcome screen"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:286
-msgctxt "SettingsDialog"
-msgid "Latest repository"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:287
-msgctxt "SettingsDialog"
-msgid "AI agent"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:288
-msgctxt "SettingsDialog"
-msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:291
-msgctxt "SettingsDialog"
-msgid "Ask the agent from the terminal"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:292
-msgctxt "SettingsDialog"
-msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:293
-msgctxt "SettingsDialog"
-msgid "Trigger character"
-msgstr ""
-
 #: ui/dialogs/settings_dialog.slint:294
 msgctxt "SettingsDialog"
-msgid "Typed first at the prompt, it turns the line into a request for the agent."
+msgid "Interface font"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:295
 msgctxt "SettingsDialog"
-msgid "Repository file access"
+msgid "Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:296
-msgctxt "SettingsDialog"
-msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
-msgstr ""
-
+#. Extra words that find the font setting.
 #: ui/dialogs/settings_dialog.slint:297
 msgctxt "SettingsDialog"
-msgid "Ask"
+msgid "Typeface"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:298
 msgctxt "SettingsDialog"
-msgid "Always"
+msgid "On startup"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:299
 msgctxt "SettingsDialog"
-msgid "Never"
+msgid "What Cherry Git shows when it opens."
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:300
 msgctxt "SettingsDialog"
-msgid "Hide secrets"
+msgid "Welcome screen"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:301
 msgctxt "SettingsDialog"
-msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
+msgid "Latest repository"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:302
 msgctxt "SettingsDialog"
-msgid "Show author photos"
+msgid "AI agent"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:303
 msgctxt "SettingsDialog"
-msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:304
-msgctxt "SettingsDialog"
-msgid "Show repository size"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:305
-msgctxt "SettingsDialog"
-msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
+msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:306
 msgctxt "SettingsDialog"
-msgid "Show directory size"
+msgid "Ask the agent from the terminal"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:307
 msgctxt "SettingsDialog"
-msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
+msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
-msgid "All cached data"
+msgid "Trigger character"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:309
 msgctxt "SettingsDialog"
+msgid "Typed first at the prompt, it turns the line into a request for the agent."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:310
+msgctxt "SettingsDialog"
+msgid "Repository file access"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:311
+msgctxt "SettingsDialog"
+msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:312
+msgctxt "SettingsDialog"
+msgid "Ask"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:313
+msgctxt "SettingsDialog"
+msgid "Always"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:314
+msgctxt "SettingsDialog"
+msgid "Never"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:315
+msgctxt "SettingsDialog"
+msgid "Hide secrets"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:316
+msgctxt "SettingsDialog"
+msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:317
+msgctxt "SettingsDialog"
+msgid "Show author photos"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:318
+msgctxt "SettingsDialog"
+msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:319
+msgctxt "SettingsDialog"
+msgid "Show repository size"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:320
+msgctxt "SettingsDialog"
+msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:321
+msgctxt "SettingsDialog"
+msgid "Show directory size"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:322
+msgctxt "SettingsDialog"
+msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:323
+msgctxt "SettingsDialog"
+msgid "All cached data"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:324
+msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:423
+#: ui/dialogs/settings_dialog.slint:440
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:438
+#: ui/dialogs/settings_dialog.slint:455
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:448
+#: ui/dialogs/settings_dialog.slint:465
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:473
+#: ui/dialogs/settings_dialog.slint:490
 msgctxt "SettingsDialog"
 msgid "Search settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:474
+#: ui/dialogs/settings_dialog.slint:491
 msgctxt "SettingsDialog"
 msgid "Ctrl+F"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:480
+#: ui/dialogs/settings_dialog.slint:497
 msgctxt "SettingsDialog"
 msgid "Settings categories"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:529
+#: ui/dialogs/settings_dialog.slint:546
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:530
+#: ui/dialogs/settings_dialog.slint:547
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:531
+#: ui/dialogs/settings_dialog.slint:548
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:570
+#: ui/dialogs/settings_dialog.slint:582
+msgctxt "SettingsDialog"
+msgid "Reading the installed fonts…"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:583
+msgctxt "SettingsDialog"
+msgid "The installed fonts could not be read. Only the default font is available."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:607
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:571
+#: ui/dialogs/settings_dialog.slint:608
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:590
+#: ui/dialogs/settings_dialog.slint:627
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:591
+#: ui/dialogs/settings_dialog.slint:628
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:596
+#: ui/dialogs/settings_dialog.slint:633
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:599
+#: ui/dialogs/settings_dialog.slint:636
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:656
+#: ui/dialogs/settings_dialog.slint:693
 msgctxt "SettingsDialog"
 msgid "Ask the first time the agent needs to read files"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:657
+#: ui/dialogs/settings_dialog.slint:694
 msgctxt "SettingsDialog"
 msgid "Let the agent read files without asking"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:658
+#: ui/dialogs/settings_dialog.slint:695
 msgctxt "SettingsDialog"
 msgid "Never let the agent read files"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:742
+#: ui/dialogs/settings_dialog.slint:779
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:755
+#: ui/dialogs/settings_dialog.slint:792
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:771
+#: ui/dialogs/settings_dialog.slint:808
 msgctxt "SettingsDialog"
 msgid "No settings match “{0}”"
 msgstr ""

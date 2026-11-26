@@ -126,6 +126,29 @@ impl Default for TerminalAssistChoices {
     }
 }
 
+/// The Font section of the settings dialog. Item 0 of the font list is the
+/// platform default; the installed families follow.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct FontChoices {
+    /// The installed fonts are still being read (only the default is
+    /// listed, and the list cannot be opened).
+    pub loading: bool,
+    /// The installed fonts could not be read (only the default is listed).
+    pub failed: bool,
+    /// Index of the selected item in the font list.
+    pub selected: usize,
+}
+
+impl Default for FontChoices {
+    fn default() -> Self {
+        Self {
+            loading: true,
+            failed: false,
+            selected: 0,
+        }
+    }
+}
+
 /// What the settings dialog should display. Presentation state only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SettingsViewModel {
@@ -137,6 +160,8 @@ pub struct SettingsViewModel {
     pub language: LanguageChoice,
     /// Selected startup view.
     pub startup: StartupChoice,
+    /// Font section.
+    pub font: FontChoices,
     /// Whether authors' photos are looked up and shown.
     pub author_photos: bool,
     /// Whether the status bar shows the repository (git directory) size.

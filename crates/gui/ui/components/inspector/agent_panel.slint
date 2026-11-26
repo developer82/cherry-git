@@ -67,7 +67,6 @@ component WorkingLine inherits Rectangle {
         if AgentBridge.status == ChatStatus.working: Text {
             text: @tr("{0}s", root.elapsed);
             font-size: Theme.font-size-caption;
-            font-family: Theme.font-family-mono;
             color: Theme.fg4;
             vertical-alignment: center;
             accessible-role: none;

@@ -6,6 +6,7 @@ pub mod commit_detail;
 pub mod conflicts;
 #[cfg(test)]
 pub mod fixtures;
+pub mod font;
 pub mod history;
 pub mod operations;
 pub mod settings;
@@ -22,6 +23,10 @@ pub use branch_menu::present_branch_menu;
 pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;
 pub use conflicts::{conflict_file_kind, hunk_choice, hunk_choice_view};
+pub use font::{
+    FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,
+    monospace_font_family,
+};
 pub use history::{default_selection, present_repository_history, select_row};
 pub use operations::{
     action_states, branch_name_problem, checked_out_branch, operation_kind, present_banner,

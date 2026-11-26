@@ -2,13 +2,13 @@
 
 use std::rc::Rc;
 
-use slint::{ModelRc, VecModel};
+use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::presenters::is_selected_agent_missing;
 use crate::ui::{
-    AgentChoice as SlintAgentChoice, LanguageChoice as SlintLanguageChoice, MainWindow,
-    RepoAccessChoice as SlintRepoAccessChoice, StartupChoice as SlintStartupChoice,
-    ThemeChoice as SlintThemeChoice,
+    AgentChoice as SlintAgentChoice, DropdownItem, FontTexts,
+    LanguageChoice as SlintLanguageChoice, MainWindow, RepoAccessChoice as SlintRepoAccessChoice,
+    StartupChoice as SlintStartupChoice, Theme, ThemeChoice as SlintThemeChoice,
 };
 use crate::view_models::{
     AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel, StartupChoice, ThemeChoice,
@@ -127,6 +127,9 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_theme_choice(theme_choice_to_slint(view_model.theme));
     window.set_language_choice(language_choice_to_slint(view_model.language));
     window.set_startup_choice(startup_choice_to_slint(view_model.startup));
+    window.set_fonts_loading(view_model.font.loading);
+    window.set_fonts_failed(view_model.font.failed);
+    window.set_font_index(i32::try_from(view_model.font.selected).unwrap_or(0));
     window.set_author_photos(view_model.author_photos);
     window.set_show_repository_size(view_model.show_repository_size);
     window.set_show_directory_size(view_model.show_directory_size);
@@ -140,6 +143,39 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_assist_trigger(view_model.assist.trigger.to_string().into());
     window.set_assist_repo_access(repo_access_to_slint(view_model.assist.repo_access));
     window.set_assist_redact(view_model.assist.redact_secrets);
+}
+
+/// Shows the font list: the translated system font item, then `families`.
+/// Call again after the interface language changes (the first item's label
+/// is translated). Must be called on the Slint event loop thread.
+pub(crate) fn apply_font_list(window: &MainWindow, families: &[String]) {
+    let default_label = window.global::<FontTexts>().invoke_system_label();
+    let items: Vec<DropdownItem> = std::iter::once(default_label)
+        .chain(families.iter().map(|family| family.as_str().into()))
+        .map(|label| DropdownItem {
+            label,
+            enabled: true,
+        })
+        .collect();
+    window.set_font_items(ModelRc::from(Rc::new(VecModel::from(items))));
+}
+
+/// Displays code-like text (terminal, diffs, hashes, paths) in the
+/// monospace font `family`. Must be called on the Slint event loop thread.
+pub(crate) fn apply_mono_font_family(window: &MainWindow, family: &str) {
+    let theme = window.global::<Theme>();
+    if theme.get_font_family_mono() != family {
+        theme.set_font_family_mono(family.into());
+    }
+}
+
+/// Displays the whole window in the font `family` (empty for the system's
+/// interface font). Must be called on the Slint event loop thread.
+pub(crate) fn apply_font_family(window: &MainWindow, family: &str) {
+    let theme = window.global::<Theme>();
+    if theme.get_font_family_ui() != family {
+        theme.set_font_family_ui(family.into());
+    }
 }
 
 #[cfg(test)]

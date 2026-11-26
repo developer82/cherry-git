@@ -50,6 +50,7 @@ pub use services::avatar::{
     normalize_email,
 };
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
+pub use services::default_font::choose_default_font;
 pub use services::terminal_assist::answer::{AssistAnswer, MAX_STEPS, SuggestedStep, parse_answer};
 pub use services::terminal_assist::input::{assist_request, typed_input};
 pub use services::terminal_assist::prompt::{
@@ -63,6 +64,9 @@ pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::branch_name::{BranchName, BranchNameError};
 pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
+pub use value_objects::font_preference::{
+    FontFamilyName, FontFamilyNameError, FontPreference, MAX_FONT_FAMILY_CHARS,
+};
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::operations::{
     ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,

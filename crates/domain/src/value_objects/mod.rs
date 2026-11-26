@@ -5,6 +5,7 @@ pub mod avatar_photo;
 pub mod branch_name;
 pub mod branch_target;
 pub mod day_period;
+pub mod font_preference;
 pub mod language;
 pub mod operations;
 pub mod shell_kind;

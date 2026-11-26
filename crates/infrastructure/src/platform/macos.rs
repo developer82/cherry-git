@@ -24,6 +24,11 @@ pub(super) fn window_attributes(attributes: WindowAttributes) -> WindowAttribute
         .with_titlebar_buttons_hidden(true)
 }
 
+/// VS Code's default editor font on macOS, with its fallback.
+pub(super) fn default_font_candidates() -> Vec<String> {
+    vec!["Monaco".to_owned(), "Menlo".to_owned()]
+}
+
 /// Child processes need no adjustment here.
 pub(super) fn configure_background_command(_command: &mut std::process::Command) {}
 

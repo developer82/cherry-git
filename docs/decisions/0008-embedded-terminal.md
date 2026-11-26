@@ -65,7 +65,10 @@ tab should list the git commands the app itself runs.
 - The grid needs a real monospace font. Slint does not resolve the generic
   `monospace` family everywhere (on macOS it fell back to a proportional
   font, misplacing runs and the cursor), so `Theme.font-family-mono` names
-  one per OS: Menlo (macOS), Consolas (Windows), DejaVu Sans Mono (Linux).
+  one per OS: Monaco (macOS), Consolas (Windows), DejaVu Sans Mono (Linux).
+  Since ADR 0015 it is replaced at startup by the first installed of the
+  platform's monospace defaults (for example Courier New when Consolas is
+  missing).
   If a Linux system lacks DejaVu, bundling a font is the fallback plan.
 - Not yet supported: text selection and copy, mouse reporting to programs,
   multiple sessions. `vt100` resizes rows by truncating rather than

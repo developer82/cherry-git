@@ -79,6 +79,17 @@ pub fn observe_window_activation(window: &slint::Window, listener: impl Fn(bool)
     });
 }
 
+/// The platform's default monospace font families for code-like text, most
+/// preferred first (never empty): VS Code's editor fonts. macOS: Monaco, then Menlo;
+/// Windows: Consolas, then Courier New; Linux: the monospace font
+/// fontconfig is configured with, then common monospace families.
+///
+/// On Linux this runs `fc-match`; call it off the UI thread.
+#[must_use]
+pub fn default_font_candidates() -> Vec<String> {
+    os::default_font_candidates()
+}
+
 /// Adjusts a command for running a background tool such as git (for
 /// example, so no console window appears on Windows).
 pub fn configure_background_command(command: &mut std::process::Command) {

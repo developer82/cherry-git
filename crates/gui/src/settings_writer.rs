@@ -101,14 +101,14 @@ pub(crate) mod tests {
 
     impl SettingsStore for RecordingStore {
         fn load(&self) -> Result<Option<UserSettings>, SettingsStoreError> {
-            Ok(self.saved.lock().unwrap().last().copied())
+            Ok(self.saved.lock().unwrap().last().cloned())
         }
 
         fn save(&self, settings: &UserSettings) -> Result<(), SettingsStoreError> {
             if self.fail {
                 return Err("disk full".into());
             }
-            self.saved.lock().unwrap().push(*settings);
+            self.saved.lock().unwrap().push(settings.clone());
             Ok(())
         }
     }

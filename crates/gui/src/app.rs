@@ -19,7 +19,7 @@ use std::rc::{Rc, Weak};
 use std::time::SystemTime;
 
 use cherry_git_application::{
-    DetectInstalledAgents, FolderPicker, LoadRepositorySize, ResolveAvatar, SaveSettings,
+    DetectInstalledAgents, FolderPicker, ListFonts, LoadRepositorySize, ResolveAvatar, SaveSettings,
 };
 use cherry_git_domain::{
     AiAgent, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
@@ -31,27 +31,30 @@ use thiserror::Error;
 use crate::agent_detection::AgentDetection;
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
-    agent_choice_from_slint, apply_app_version, apply_credential, apply_language, apply_settings,
-    apply_title_bar, apply_toolbar, apply_window_frame, cache_kind_from_slint,
-    hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
-    perform_window_action, repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
+    agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
+    apply_font_list, apply_language, apply_mono_font_family, apply_settings, apply_title_bar,
+    apply_toolbar, apply_window_frame, cache_kind_from_slint, hunk_choice_from_slint,
+    language_choice_from_slint, layout_from_slint, merge_mode_from_slint, perform_window_action,
+    repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
     startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
     toolbar_action_from_slint,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
 use crate::credential_prompt::GuiCredentialPrompt;
+use crate::font_controller::FontController;
 use crate::greeting::{GreetingServices, wire_greeting};
 use crate::operation_controller::{
     Confirmations, OperationController, OperationParts, OperationServices,
 };
 use crate::presenters::{
-    agent_availability, agent_choice, agent_for_choice, assist_choices, close_settings,
-    initial_theme, initial_title_bar, initial_toolbar, is_agent_available, is_search_active,
-    language_choice, language_for_choice, matches_query, open_settings, preference_for_choice,
-    repo_access_for_choice, select_layout, settings_view_model, startup_choice, startup_for_choice,
-    theme_choice, theme_preference, toggle_agent, toggle_terminal, toggle_theme,
-    trigger_for_choice,
+    agent_availability, agent_choice, agent_for_choice, applied_font_family, assist_choices,
+    close_settings, font_choices, font_for_index, initial_theme, initial_title_bar,
+    initial_toolbar, is_agent_available, is_search_active, language_choice, language_for_choice,
+    listed_font_families, matches_query, monospace_font_family, open_settings,
+    preference_for_choice, repo_access_for_choice, select_layout, settings_view_model,
+    startup_choice, startup_for_choice, theme_choice, theme_preference, toggle_agent,
+    toggle_terminal, toggle_theme, trigger_for_choice,
 };
 use crate::repository_controller::{
     ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
@@ -108,6 +111,9 @@ pub struct GuiServices {
     pub load_repository_size: LoadRepositorySize,
     /// Finds the installed AI agents (run on a worker thread).
     pub detect_agents: DetectInstalledAgents,
+    /// Lists the installed fonts for the interface font setting (run on a
+    /// worker thread).
+    pub list_fonts: ListFonts,
     /// Terminal sessions, clipboard, and the Git output feed.
     pub terminal: TerminalServices,
     /// The toolbar's repository operations (run on the operation worker).
@@ -163,10 +169,20 @@ pub fn run(
     // from git work so neither waits for the other.
     let size_worker =
         Rc::new(RepositoryWorker::spawn_pool("disk-usage-worker", 1).map_err(GuiError::Worker)?);
+    // Reading the installed fonts takes a moment; it runs apart from the
+    // rest so nothing waits for it.
+    let font_worker =
+        Rc::new(RepositoryWorker::spawn_pool("font-scan", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
-    let ui_settings = wire_settings(&window, settings, Rc::clone(&settings_writer));
+    let ui_settings = wire_settings(&window, settings.clone(), Rc::clone(&settings_writer));
     let spawn = event_loop_spawner();
+    let fonts = FontController::new(
+        services.list_fonts,
+        Rc::clone(&font_worker),
+        Rc::clone(&spawn),
+    );
+    wire_font(&window, &ui_settings, &fonts);
     let terminal = TerminalController::new(
         window.as_weak(),
         services.terminal,
@@ -174,7 +190,7 @@ pub fn run(
         Rc::clone(&assist_worker),
         Rc::clone(&spawn),
     );
-    wire_terminal_assist(&window, &ui_settings, &terminal, settings);
+    wire_terminal_assist(&window, &ui_settings, &terminal, &settings);
     let toolbar_terminal = Rc::clone(&terminal);
     let toolbar = wire_toolbar(&window, move |open| {
         toolbar_terminal.set_panel_open(open, true);
@@ -545,7 +561,7 @@ struct UiSettings {
     title_bar: Rc<RefCell<TitleBarViewModel>>,
     dialog: RefCell<SettingsViewModel>,
     /// The user's current settings, as last saved.
-    settings: Cell<UserSettings>,
+    settings: RefCell<UserSettings>,
     writer: Rc<SettingsWriter>,
     /// Called, in order, after the settings dialog opens.
     opened: RefCell<Vec<Box<dyn Fn()>>>,
@@ -574,8 +590,7 @@ impl UiSettings {
         apply_settings(window, &dialog);
         drop(dialog);
 
-        self.settings
-            .set(self.settings.get().with_theme(preference));
+        self.update(|settings| settings.with_theme(preference));
         self.saved();
     }
 
@@ -590,16 +605,14 @@ impl UiSettings {
         apply_settings(window, &dialog);
         drop(dialog);
 
-        self.settings
-            .set(self.settings.get().with_language(language));
+        self.update(|settings| settings.with_language(language));
         self.saved();
     }
 
     /// Shows `startup` in the settings dialog and saves it in the background.
     fn set_startup(&self, window: &MainWindow, startup: StartupView) {
         self.update_dialog(window, |dialog| dialog.startup = startup_choice(startup));
-        self.settings
-            .set(self.settings.get().with_startup_view(startup));
+        self.update(|settings| settings.with_startup_view(startup));
         self.saved();
     }
 
@@ -607,8 +620,7 @@ impl UiSettings {
     /// in the background.
     fn set_author_photos(&self, window: &MainWindow, enabled: bool) {
         self.update_dialog(window, |dialog| dialog.author_photos = enabled);
-        self.settings
-            .set(self.settings.get().with_author_photos(enabled));
+        self.update(|settings| settings.with_author_photos(enabled));
         self.saved();
     }
 
@@ -619,34 +631,40 @@ impl UiSettings {
         window: &MainWindow,
         change: impl FnOnce(UserSettings) -> UserSettings,
     ) {
-        let settings = change(self.settings.get());
+        let settings = change(self.settings.borrow().clone());
         self.update_dialog(window, |dialog| {
             dialog.show_repository_size = settings.status_repository_size;
             dialog.show_directory_size = settings.status_directory_size;
         });
-        self.settings.set(settings);
+        *self.settings.borrow_mut() = settings;
         self.saved();
     }
 
     /// Shows `agent` in the settings dialog and saves it in the background.
     fn set_ai_agent(&self, window: &MainWindow, agent: Option<AiAgent>) {
         self.update_dialog(window, |dialog| dialog.agent = agent_choice(agent));
-        self.settings.set(self.settings.get().with_ai_agent(agent));
+        self.update(|settings| settings.with_ai_agent(agent));
         self.saved();
     }
 
     /// Saves whether the agent chat runs commands by itself.
     fn set_agent_auto_run(&self, enabled: bool) {
-        self.settings
-            .set(self.settings.get().with_agent_auto_run(enabled));
+        self.update(|settings| settings.with_agent_auto_run(enabled));
         self.saved();
+    }
+
+    /// Replaces the current settings with `change` applied to them (does
+    /// not save; see [`Self::saved`]).
+    fn update(&self, change: impl FnOnce(UserSettings) -> UserSettings) {
+        let current = self.settings.borrow().clone();
+        *self.settings.borrow_mut() = change(current);
     }
 
     /// Saves the current settings in the background and tells the change
     /// listeners.
     fn saved(&self) {
-        let settings = self.settings.get();
-        self.writer.save(settings);
+        let settings = self.settings.borrow().clone();
+        self.writer.save(settings.clone());
         for listener in self.changed.borrow().iter() {
             listener(&settings);
         }
@@ -655,8 +673,7 @@ impl UiSettings {
     /// Shows `assist` in the settings dialog and saves it in the background.
     fn set_terminal_assist(&self, window: &MainWindow, assist: TerminalAssistSettings) {
         self.update_dialog(window, |dialog| dialog.assist = assist_choices(assist));
-        self.settings
-            .set(self.settings.get().with_terminal_assist(assist));
+        self.update(|settings| settings.with_terminal_assist(assist));
         self.saved();
     }
 
@@ -666,7 +683,7 @@ impl UiSettings {
         window: &MainWindow,
         change: impl FnOnce(&mut TerminalAssistSettings),
     ) {
-        let mut assist = self.settings.get().terminal_assist;
+        let mut assist = self.settings.borrow().terminal_assist;
         change(&mut assist);
         self.set_terminal_assist(window, assist);
     }
@@ -700,8 +717,8 @@ fn wire_settings(
     }
     let state = Rc::new(UiSettings {
         title_bar: Rc::new(RefCell::new(initial_title_bar(theme))),
-        dialog: RefCell::new(settings_view_model(settings)),
-        settings: Cell::new(settings),
+        dialog: RefCell::new(settings_view_model(&settings)),
+        settings: RefCell::new(settings),
         writer: settings_writer,
         opened: RefCell::default(),
         changed: RefCell::default(),
@@ -893,6 +910,82 @@ fn agents_listener(
             });
         }
     })
+}
+
+/// Displays the interface in the font the settings pick (the system font
+/// by default, or when the pick is not installed once the installed fonts
+/// are known), code-like text in the platform's monospace font, and shows
+/// the choice in the settings dialog.
+fn show_font(window: &MainWindow, state: &UiSettings, fonts: &FontController) {
+    let catalog = fonts.catalog();
+    let preference = state.settings.borrow().font.clone();
+    apply_mono_font_family(
+        window,
+        monospace_font_family(&catalog, fonts.preferred_monospace()),
+    );
+    apply_font_family(window, applied_font_family(&catalog, &preference));
+    state.update_dialog(window, |dialog| {
+        dialog.font = font_choices(&catalog, &preference);
+    });
+}
+
+/// Shows the settings dialog's font list (the system font, then the
+/// installed families once they are known).
+fn show_font_list(window: &MainWindow, fonts: &FontController) {
+    apply_font_list(window, listed_font_families(&fonts.catalog()));
+}
+
+/// Connects the interface font: the saved font is applied at once, the
+/// installed fonts are read in the background (then the font list fills
+/// and a font that is not installed falls back to the system font), and
+/// picking a font applies and saves it. The list is rebuilt when the
+/// language changes, since its first item is translated.
+fn wire_font(window: &MainWindow, state: &Rc<UiSettings>, fonts: &Rc<FontController>) {
+    show_font_list(window, fonts);
+    show_font(window, state, fonts);
+
+    let weak = window.as_weak();
+    let ready_state = Rc::clone(state);
+    let ready_fonts = Rc::clone(fonts);
+    fonts.start(Box::new(move |_| {
+        if let Some(window) = weak.upgrade() {
+            show_font_list(&window, &ready_fonts);
+            show_font(&window, &ready_state, &ready_fonts);
+        }
+    }));
+
+    // The callbacks own the controller: it holds no window or settings
+    // handles, so no reference cycle is created.
+    let weak = window.as_weak();
+    let language_fonts = Rc::clone(fonts);
+    let language = Cell::new(state.settings.borrow().language);
+    state.changed.borrow_mut().push(Box::new(move |settings| {
+        if language.replace(settings.language) == settings.language {
+            return;
+        }
+        if let Some(window) = weak.upgrade() {
+            // Same families, so the selection stays valid.
+            show_font_list(&window, &language_fonts);
+        }
+    }));
+
+    let weak = window.as_weak();
+    let selected_state = Rc::clone(state);
+    let fonts = Rc::clone(fonts);
+    window.on_font_selected(move |index| {
+        let Some(window) = weak.upgrade() else {
+            return;
+        };
+        let preference = font_for_index(&fonts.catalog(), index);
+        if let Some(preference) = preference {
+            selected_state.update(|settings| settings.with_font(preference));
+            show_font(&window, &selected_state, &fonts);
+            selected_state.saved();
+        } else {
+            // Not in the list: keep (and show again) the current choice.
+            show_font(&window, &selected_state, &fonts);
+        }
+    });
 }
 
 /// Connects the AI agent dropdown: installed agents are looked for again
@@ -1209,7 +1302,7 @@ fn wire_terminal_assist(
     window: &MainWindow,
     state: &Rc<UiSettings>,
     terminal: &Rc<TerminalController>,
-    settings: UserSettings,
+    settings: &UserSettings,
 ) {
     let weak = window.as_weak();
     let settings_state = Rc::clone(state);
@@ -1382,14 +1475,14 @@ mod tests {
         let (writer, store) = recording_writer();
         let writer = Rc::new(writer);
         let start = UserSettings::default().with_theme(ThemePreference::Light);
-        wire_settings(&window, start, Rc::clone(&writer));
+        wire_settings(&window, start.clone(), Rc::clone(&writer));
 
         window.invoke_toggle_theme_requested();
         writer.finish();
 
         assert_eq!(
             store.saved.lock().unwrap().last(),
-            Some(&start.with_theme(ThemePreference::Dark))
+            Some(&start.clone().with_theme(ThemePreference::Dark))
         );
     }
 
@@ -3195,7 +3288,7 @@ mod tests {
             window.get_status_directory_size().state,
             SizeMetricState::Hidden
         );
-        assert!(!ui_settings.settings.get().status_directory_size);
+        assert!(!ui_settings.settings.borrow().status_directory_size);
         window.set_show_repository_size(false);
         window.invoke_show_repository_size_toggled(false);
         assert_eq!(
@@ -3273,7 +3366,7 @@ mod tests {
         window.set_author_photos(false);
         window.invoke_author_photos_toggled(false);
         assert!(!window.get_commit_detail().has_photo);
-        assert!(!ui_settings.settings.get().author_photos);
+        assert!(!ui_settings.settings.borrow().author_photos);
         // Toggling to the same state again changes nothing.
         window.invoke_author_photos_toggled(false);
 
@@ -3702,7 +3795,7 @@ mod tests {
     /// Settings saved so far, after flushing the writer.
     fn last_saved(writer: &SettingsWriter, store: &RecordingStore) -> Option<UserSettings> {
         writer.finish();
-        store.saved.lock().unwrap().last().copied()
+        store.saved.lock().unwrap().last().cloned()
     }
 
     /// Longer than any dialog present/dismiss animation.
@@ -4248,7 +4341,7 @@ mod tests {
         let (writer, store) = recording_writer();
         let writer = Rc::new(writer);
         let start = UserSettings::default().with_theme(ThemePreference::Dark);
-        wire_settings(&window, start, Rc::clone(&writer));
+        wire_settings(&window, start.clone(), Rc::clone(&writer));
 
         window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
         assert!(window.global::<Locale>().get_rtl());
@@ -4262,7 +4355,7 @@ mod tests {
         writer.finish();
 
         let saved = store.saved.lock().unwrap();
-        assert!(saved.contains(&start.with_language(Language::Hebrew)));
+        assert!(saved.contains(&start.clone().with_language(Language::Hebrew)));
         assert_eq!(
             saved.last(),
             Some(&start.with_language(Language::EnglishUs))
@@ -4494,7 +4587,7 @@ mod tests {
         settings: UserSettings,
         installed: &[AiAgent],
     ) -> (MainWindow, Rc<SettingsWriter>, Arc<RecordingStore>) {
-        let (window, writer, store) = settings_window(settings);
+        let (window, writer, store) = settings_window(settings.clone());
         let ui_settings = wire_settings(&window, settings, Rc::clone(&writer));
         let agents = AgentDetection::new(
             DetectInstalledAgents::new(Arc::new(FixedAgents(installed.iter().copied().collect()))),
@@ -5069,5 +5162,140 @@ mod tests {
             (toast.absolute_position().x - 10.0).abs() < 0.5,
             "start edge in RTL"
         );
+    }
+
+    /// Font catalog fake: fixed installed families; Monaco then Menlo are
+    /// the defaults.
+    struct FixedFonts(Vec<&'static str>);
+
+    impl cherry_git_application::FontCatalog for FixedFonts {
+        fn installed_families(
+            &self,
+        ) -> Result<Vec<String>, cherry_git_application::FontCatalogError> {
+            Ok(self.0.iter().map(|family| (*family).to_owned()).collect())
+        }
+
+        fn default_candidates(&self) -> Vec<String> {
+            vec!["Monaco".to_owned(), "Menlo".to_owned()]
+        }
+    }
+
+    /// A settings window with the interface font wired to `families`.
+    fn font_window(
+        settings: UserSettings,
+        families: Vec<&'static str>,
+        spawn: LocalSpawner,
+    ) -> (MainWindow, Rc<SettingsWriter>, Arc<RecordingStore>) {
+        let (window, writer, store) = settings_window(settings.clone());
+        let ui_settings = wire_settings(&window, settings, Rc::clone(&writer));
+        let fonts = FontController::new(
+            ListFonts::new(Arc::new(FixedFonts(families))),
+            Rc::new(RepositoryWorker::inline()),
+            spawn,
+        );
+        wire_font(&window, &ui_settings, &fonts);
+        (window, writer, store)
+    }
+
+    fn picked_font(name: &str) -> cherry_git_domain::FontPreference {
+        cherry_git_domain::FontPreference::Family(
+            cherry_git_domain::FontFamilyName::parse(name).unwrap(),
+        )
+    }
+
+    fn font_labels(window: &MainWindow) -> Vec<String> {
+        use slint::Model;
+        window
+            .get_font_items()
+            .iter()
+            .map(|item| item.label.to_string())
+            .collect()
+    }
+
+    fn mono_font(window: &MainWindow) -> String {
+        window.global::<Theme>().get_font_family_mono().to_string()
+    }
+
+    fn window_font(window: &MainWindow) -> String {
+        window.global::<Theme>().get_font_family_ui().to_string()
+    }
+
+    #[test]
+    fn saved_font_shows_selected_once_the_installed_fonts_are_read() {
+        let settings = UserSettings::default().with_font(picked_font("Fira Code"));
+        let (window, _writer, _store) =
+            font_window(settings, vec!["Menlo", "Fira Code"], immediate_spawner());
+        assert_eq!(window_font(&window), "Fira Code");
+        assert_eq!(
+            font_labels(&window),
+            vec!["System font", "Fira Code", "Menlo"]
+        );
+        assert_eq!(window.get_font_index(), 1);
+        assert!(!window.get_fonts_loading());
+        assert!(!window.get_fonts_failed());
+    }
+
+    #[test]
+    fn picking_a_font_applies_and_saves_it() {
+        let (window, writer, store) = font_window(
+            UserSettings::default(),
+            vec!["Fira Code", "Menlo"],
+            immediate_spawner(),
+        );
+        assert_eq!(window_font(&window), "", "the system font by default");
+        assert_eq!(mono_font(&window), "Menlo", "code falls back to Menlo");
+
+        window.invoke_font_selected(0);
+        assert_eq!(window_font(&window), "");
+        assert_eq!(window.get_font_index(), 0);
+
+        window.invoke_font_selected(1);
+        assert_eq!(window_font(&window), "Fira Code");
+        assert_eq!(
+            mono_font(&window),
+            "Menlo",
+            "code keeps the monospace default"
+        );
+        assert_eq!(window.get_font_index(), 1);
+
+        // Outside the list: nothing changes.
+        window.invoke_font_selected(7);
+        assert_eq!(window_font(&window), "Fira Code");
+        assert_eq!(window.get_font_index(), 1);
+        assert_eq!(
+            last_saved(&writer, &store).unwrap().font,
+            picked_font("Fira Code")
+        );
+    }
+
+    #[test]
+    fn missing_saved_font_shows_the_system_font_but_stays_saved() {
+        let pending = Rc::new(RefCell::new(Vec::new()));
+        let queue = Rc::clone(&pending);
+        let spawn: LocalSpawner = Rc::new(move |future| queue.borrow_mut().push(future));
+        let settings = UserSettings::default().with_font(picked_font("Gone Mono"));
+        let (window, writer, store) = font_window(settings, vec!["Monaco"], spawn);
+
+        // Before the scan: the pick is used as is and the list waits.
+        assert_eq!(window_font(&window), "Gone Mono");
+        assert!(window.get_fonts_loading());
+        assert_eq!(font_labels(&window), vec!["System font"]);
+
+        let scan = pending.borrow_mut().pop().unwrap();
+        immediate_spawner()(scan);
+        assert_eq!(window_font(&window), "", "falls back to the system font");
+        assert_eq!(window.get_font_index(), 0);
+        assert!(!window.get_fonts_loading());
+        assert_eq!(last_saved(&writer, &store), None, "nothing was changed");
+    }
+
+    #[test]
+    fn font_list_default_item_follows_the_language() {
+        let (window, _writer, _store) =
+            font_window(UserSettings::default(), vec!["Monaco"], immediate_spawner());
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        assert_eq!(font_labels(&window)[0], "גופן המערכת");
+        window.invoke_language_choice_selected(SlintLanguageChoice::EnglishUs);
+        assert_eq!(font_labels(&window)[0], "System font");
     }
 }

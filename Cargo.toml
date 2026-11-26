@@ -36,6 +36,10 @@ thiserror = "2"
 serde = { version = "1", features = ["derive"] }
 toml = "1"
 dirs = "6"
+# Installed font enumeration (infrastructure only); already used by Slint
+# through usvg, so no new code is downloaded. No memmap or fontconfig: the
+# catalog only reads family names, and Linux defaults come from `fc-match`.
+fontdb = { version = "0.24", default-features = false, features = ["std", "fs"] }
 tempfile = "3"
 tracing = "0.1"
 # Native folder chooser (infrastructure only). Default features: on Linux it

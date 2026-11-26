@@ -14,6 +14,51 @@ pub(super) fn window_attributes(attributes: WindowAttributes) -> WindowAttribute
     attributes
 }
 
+/// Monospace families tried after fontconfig's own choice.
+const FALLBACK_MONOSPACE_FONTS: [&str; 3] =
+    ["DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono"];
+
+/// The monospace font fontconfig is configured with (as `fc-match
+/// monospace` reports it), then common monospace families. VS Code's
+/// default Linux editor font is the generic `monospace` alias, which Slint
+/// does not resolve, so the alias is looked up here.
+pub(super) fn default_font_candidates() -> Vec<String> {
+    let mut command = std::process::Command::new("fc-match");
+    command
+        .args(["-f", "%{family[0]}", "monospace"])
+        .stdin(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null());
+    let configured = match command.output() {
+        Ok(output) if output.status.success() => fontconfig_family(&output.stdout),
+        Ok(_) => None,
+        Err(error) => {
+            tracing::debug!(%error, "could not ask fontconfig for the monospace font");
+            None
+        }
+    };
+    monospace_candidates(configured)
+}
+
+/// The family name `fc-match -f '%{family[0]}'` printed; `None` when empty.
+fn fontconfig_family(stdout: &[u8]) -> Option<String> {
+    let family = String::from_utf8_lossy(stdout).trim().to_owned();
+    (!family.is_empty()).then_some(family)
+}
+
+/// `configured` (if any), then the fallbacks, without duplicates.
+fn monospace_candidates(configured: Option<String>) -> Vec<String> {
+    let mut candidates: Vec<String> = configured.into_iter().collect();
+    for fallback in FALLBACK_MONOSPACE_FONTS {
+        if !candidates
+            .iter()
+            .any(|known| known.eq_ignore_ascii_case(fallback))
+        {
+            candidates.push(fallback.to_owned());
+        }
+    }
+    candidates
+}
+
 /// Child processes need no adjustment here.
 pub(super) fn configure_background_command(_command: &mut std::process::Command) {}
 
@@ -31,6 +76,27 @@ pub(super) fn terminal_shell() -> super::TerminalShell {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn fontconfig_family_trims_and_rejects_empty_output() {
+        assert_eq!(fontconfig_family(b"Hack\n"), Some("Hack".to_owned()));
+        assert_eq!(fontconfig_family(b"  "), None);
+    }
+
+    #[test]
+    fn configured_font_comes_first_without_duplicating_fallbacks() {
+        assert_eq!(
+            monospace_candidates(Some("DejaVu Sans Mono".to_owned())),
+            vec!["DejaVu Sans Mono", "Liberation Mono", "Noto Sans Mono"]
+        );
+        assert_eq!(monospace_candidates(Some("Hack".to_owned()))[0], "Hack");
+        assert_eq!(monospace_candidates(None).len(), 3);
+    }
+
+    #[test]
+    fn default_font_candidates_are_never_empty() {
+        assert!(!default_font_candidates().is_empty());
+    }
 
     #[test]
     fn linux_app_rounds_its_own_corners() {

@@ -1,13 +1,14 @@
 //! The [`UserSettings`] entity.
 
 use crate::value_objects::ai_agent::AiAgent;
+use crate::value_objects::font_preference::FontPreference;
 use crate::value_objects::language::Language;
 use crate::value_objects::startup_view::StartupView;
 use crate::value_objects::terminal_assist::TerminalAssistSettings;
 use crate::value_objects::theme_preference::ThemePreference;
 
 /// Per-user preferences that persist between application sessions.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq)]
 pub struct UserSettings {
     /// Preferred color theme.
     pub theme: ThemePreference,
@@ -33,6 +34,8 @@ pub struct UserSettings {
     /// asking (destructive ones still ask) and lets it continue with their
     /// results.
     pub agent_auto_run: bool,
+    /// Font the user interface is displayed in.
+    pub font: FontPreference,
 }
 
 impl Default for UserSettings {
@@ -47,6 +50,7 @@ impl Default for UserSettings {
             ai_agent: None,
             terminal_assist: TerminalAssistSettings::default(),
             agent_auto_run: true,
+            font: FontPreference::Default,
         }
     }
 }
@@ -117,6 +121,13 @@ impl UserSettings {
     #[must_use]
     pub fn with_agent_auto_run(mut self, enabled: bool) -> Self {
         self.agent_auto_run = enabled;
+        self
+    }
+
+    /// Returns a copy of these settings with `font` as the interface font.
+    #[must_use]
+    pub fn with_font(mut self, font: FontPreference) -> Self {
+        self.font = font;
         self
     }
 }
@@ -238,5 +249,21 @@ mod tests {
             .with_startup_view(StartupView::LatestRepository);
         assert_eq!(settings.startup, StartupView::LatestRepository);
         assert_eq!(settings.language, Language::Russian);
+    }
+
+    #[test]
+    fn default_settings_use_the_default_font() {
+        assert_eq!(UserSettings::default().font, FontPreference::Default);
+    }
+
+    #[test]
+    fn with_font_replaces_only_the_font() {
+        use crate::value_objects::font_preference::FontFamilyName;
+        let font = FontPreference::Family(FontFamilyName::parse("Fira Code").unwrap());
+        let settings = UserSettings::default()
+            .with_theme(ThemePreference::Dark)
+            .with_font(font.clone());
+        assert_eq!(settings.font, font);
+        assert_eq!(settings.theme, ThemePreference::Dark);
     }
 }

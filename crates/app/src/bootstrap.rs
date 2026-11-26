@@ -7,12 +7,13 @@ use std::sync::Arc;
 use cherry_git_application::{
     AbortOperation, AskSideAgent, AskTerminalAssist, BranchCheckout, ChatHistory, ChatStore,
     ClearCache, Clipboard, ConflictResolution, CreateBranch, CurrentDayPeriod,
-    DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed, GitRepository, LoadCacheUsage,
-    LoadChangeDetails, LoadConflictFile, LoadConflicts, LoadFileDiff, LoadRecentBranches,
-    LoadRecentRepositories, LoadRepositorySize, LoadSettings, LoadUserDisplayName, Merge,
-    OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull, Push, Rebase,
-    RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict,
-    RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
+    DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed, GitRepository, ListFonts,
+    LoadCacheUsage, LoadChangeDetails, LoadConflictFile, LoadConflicts, LoadFileDiff,
+    LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
+    LoadUserDisplayName, Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull,
+    Push, Rebase, RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar,
+    ResolveConflict, RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch,
+    WallClock,
 };
 use cherry_git_domain::{RecentRepositories, ShellKind, UserSettings};
 use cherry_git_gui::{
@@ -28,7 +29,7 @@ use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
     FsRepositoryDiskUsage, GitCli, InMemoryChatStore, InMemoryRecentRepositoriesStore,
     InMemorySettingsStore, JsonChatStore, PtyTerminalLauncher, RfdFolderPicker, ShellCommandRunner,
-    SystemClipboard, SystemLocalClock, SystemUserIdentity, SystemWallClock,
+    SystemClipboard, SystemFontCatalog, SystemLocalClock, SystemUserIdentity, SystemWallClock,
     TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
@@ -62,6 +63,8 @@ pub struct Services {
     pub terminal: TerminalServices,
     /// Finds the installed AI agents.
     pub detect_agents: DetectInstalledAgents,
+    /// Lists the installed fonts for the interface font setting.
+    pub list_fonts: ListFonts,
     /// The toolbar's repository operations.
     pub operations: OperationServices,
     /// Conflict resolution and finishing operations.
@@ -91,6 +94,7 @@ impl Services {
             load_repository_size: self.load_repository_size,
             terminal: self.terminal,
             detect_agents: self.detect_agents,
+            list_fonts: self.list_fonts,
             operations: self.operations,
             conflicts: self.conflicts,
             credential_prompt: self.credential_prompt,
@@ -136,6 +140,7 @@ pub fn build_services() -> Services {
         ),
         terminal: terminal_services(Arc::clone(&git_activity), clipboard, shell_integration),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
+        list_fonts: ListFonts::new(Arc::new(SystemFontCatalog::new())),
         operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
         conflicts: conflict_services(Arc::new(git_cli()), Arc::new(git_cli())),
         credential_prompt,

@@ -61,7 +61,7 @@ mod tests {
             if self.fail {
                 return Err(Box::new(io::Error::from(io::ErrorKind::PermissionDenied)));
             }
-            self.saved.lock().unwrap().push(*settings);
+            self.saved.lock().unwrap().push(settings.clone());
             Ok(())
         }
     }

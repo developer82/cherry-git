@@ -3,7 +3,7 @@ import { Locale } from "../themes/locale.slint";
 import { DirectionalRow } from "directional_row.slint";
 
 // A link row on the Welcome screen: icon, label, an optional muted second
-// line (`detail`, e.g. a path) and optional mono meta text at the reading
+// line (`detail`, e.g. a path) and optional meta text at the reading
 // end (e.g. a branch). Highlights on hover and keyboard focus; disabled
 // links are muted, ignore input, and cannot be focused.
 export component WelcomeLink inherits Rectangle {
@@ -11,7 +11,7 @@ export component WelcomeLink inherits Rectangle {
     in property <string> label;
     // Second line under the label; may be empty (single-line row).
     in property <string> detail;
-    // Short secondary text in mono at the reading end; may be empty.
+    // Short secondary text at the reading end; may be empty.
     in property <string> meta;
     in property <bool> enabled: true;
 
@@ -77,7 +77,6 @@ export component WelcomeLink inherits Rectangle {
             horizontal-alignment: Locale.text-start;
             max-width: 110px;
             text: root.meta;
-            font-family: Theme.font-family-mono;
             font-size: 10.5px;
             color: Theme.fg3;
             overflow: elide;

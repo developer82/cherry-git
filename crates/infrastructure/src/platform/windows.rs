@@ -14,6 +14,11 @@ pub(super) fn window_attributes(attributes: WindowAttributes) -> WindowAttribute
     attributes.with_corner_preference(CornerPreference::Round)
 }
 
+/// VS Code's default editor font on Windows, with its fallback.
+pub(super) fn default_font_candidates() -> Vec<String> {
+    vec!["Consolas".to_owned(), "Courier New".to_owned()]
+}
+
 /// Hides the console window a child process would otherwise open (the
 /// release build has no console of its own).
 pub(super) fn configure_background_command(command: &mut std::process::Command) {

@@ -10,6 +10,7 @@ mod bindings;
 mod branch_switch_controller;
 mod conflict_controller;
 mod credential_prompt;
+mod font_controller;
 mod greeting;
 mod operation_controller;
 pub mod presenters;

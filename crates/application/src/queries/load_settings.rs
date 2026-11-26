@@ -50,7 +50,9 @@ mod tests {
 
     impl SettingsStore for FakeStore {
         fn load(&self) -> Result<Option<UserSettings>, SettingsStoreError> {
-            self.0.map_err(|kind| Box::new(io::Error::from(kind)) as _)
+            self.0
+                .clone()
+                .map_err(|kind| Box::new(io::Error::from(kind)) as _)
         }
 
         fn save(&self, _: &UserSettings) -> Result<(), SettingsStoreError> {
@@ -65,7 +67,7 @@ mod tests {
     #[test]
     fn returns_saved_settings() {
         let saved = UserSettings::default().with_theme(ThemePreference::Light);
-        assert_eq!(query(Ok(Some(saved))).execute().unwrap(), saved);
+        assert_eq!(query(Ok(Some(saved.clone()))).execute().unwrap(), saved);
     }
 
     #[test]

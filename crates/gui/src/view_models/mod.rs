@@ -37,8 +37,8 @@ pub use operations::{
     OperationKind, StashDialogViewModel, ToolbarActionStates,
 };
 pub use settings::{
-    AgentAvailability, AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel,
-    StartupChoice, TerminalAssistChoices, ThemeChoice,
+    AgentAvailability, AgentChoice, FontChoices, LanguageChoice, RepoAccessChoice,
+    SettingsViewModel, StartupChoice, TerminalAssistChoices, ThemeChoice,
 };
 pub use sidebar::{
     RecentRepositoryItem, RepositoryErrorKind, RepositoryErrorView, SidebarItem, SidebarItemKind,

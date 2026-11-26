@@ -872,7 +872,7 @@ categories.
 
 | Category | Settings |
 | -------- | -------- |
-| **General** | Appearance → Theme, Language → Language, Startup → On startup |
+| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
 | **Display** | Author photos → Show author photos; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
@@ -907,6 +907,44 @@ categories.
   opens the list). Each language is named in itself, so you can find your way
   back whatever language is active. The change applies immediately, without a
   restart, and is saved. See [Languages](#languages).
+- **Font → Interface font** — a dropdown list with **System font** (the
+  default), followed by the fonts installed on this computer in
+  alphabetical order. The interface sizes (13 px controls, 12 px secondary
+  text, 11 px captions) are designed for a proportional interface font, so
+  the system font is the default:
+
+  | OS      | System font                                   |
+  | ------- | --------------------------------------------- |
+  | macOS   | SF Pro                                        |
+  | Windows | Segoe UI                                      |
+  | Linux   | The fontconfig `sans-serif` font (for example Cantarell, Ubuntu, or Noto Sans) |
+
+  The chosen font applies at once to all interface text (labels, buttons,
+  menus, dialogs, popups, counts and badges, shortcut hints, status texts)
+  and is saved. Code-like text, meaning the terminal grid, diffs and
+  conflict code, commit hashes, file paths, branch names, and the agent's
+  code and command output, always uses a monospace font (VS Code's editor
+  font), whatever is picked, because the terminal grid needs a fixed-width
+  font:
+
+  | OS      | Code font                                                     |
+  | ------- | ------------------------------------------------------------- |
+  | macOS   | Monaco, or Menlo if Monaco is not installed                   |
+  | Windows | Consolas, or Courier New if Consolas is not installed         |
+  | Linux   | The monospace font fontconfig is set up with (`fc-match monospace`), else DejaVu Sans Mono, Liberation Mono, or Noto Sans Mono |
+
+  The installed fonts are read in the background when Cherry Git starts.
+  Until they are read, the list holds only **System font**, cannot be
+  opened, and its description says "Reading the installed fonts…". If they
+  cannot be read, only the system font is offered and the description says
+  so. The saved font is applied right away at startup, before the fonts are
+  read. If it is no longer installed, the system font is used instead once
+  the fonts are read. The saved choice is kept, so the font comes back if
+  you install it again. Characters a font lacks (for example Hebrew,
+  Chinese, or Devanagari) are drawn with a fallback font from the OS.
+  Monospace fonts are wider than proportional ones, so picking one for the
+  interface shortens long labels (with "…") sooner. The list scrolls but
+  has no type-to-search.
 - **Startup → On startup** — **Welcome screen** (the default) or **Latest
   repository**. Saved immediately; used the next time Cherry Git starts. See
   [On startup](#on-startup).
@@ -1067,6 +1105,10 @@ Preferences are remembered between sessions. Currently saved:
   `cline`.
 - **Agent auto-run** — `agent_auto_run` (`true`): the agent chat's
   [Auto-run](#agent-chat) switch.
+- **Interface font** — `font = "Fira Code"`: the font family picked in
+  [Settings](#settings). Absent (the default; it is not written) or empty
+  means the system font. Names that are blank, longer than 256
+  characters, or that contain control characters load as the default.
 - **Terminal AI** — a `[terminal_assist]` table: `enabled` (`true`),
   `trigger` (`"#"`), `repo_access` (`"ask"`, `"always-read"`, or `"never"`),
   and `redact_secrets` (`true`). Missing keys take these defaults; an invalid
@@ -1090,6 +1132,7 @@ author_photos = true
 status_repository_size = true
 status_directory_size = true
 ai_agent = "claude"
+font = "Fira Code"
 
 [terminal_assist]
 enabled = true

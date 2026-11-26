@@ -13,6 +13,7 @@
 //! ai_agent = "claude"   # "none" | "claude" | "codex" | "gemini" | "copilot" | "opencode" | "qwen"
 //!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
 //! agent_auto_run = true   # agent chat runs proposed commands without asking
+//! font = "Fira Code"      # interface font family; absent or "" = platform default
 //!
 //! [terminal_assist]
 //! enabled = true          # recognize the trigger at the shell prompt
@@ -29,7 +30,9 @@
 //! `status_repository_size` and `status_directory_size` (both default
 //! `true`) and the `[terminal_assist]` table were added the same way; each of its keys is
 //! optional, and an invalid trigger falls back to `#`. `agent_auto_run`
-//! (default `true`) was added the same way.
+//! (default `true`) was added the same way, and so was `font` (absent, empty,
+//! or invalid names load as the platform default; the default is not
+//! written).
 
 use std::fs;
 use std::io;
@@ -38,8 +41,8 @@ use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
 use cherry_git_domain::{
-    AiAgent, AssistTrigger, Language, RepoAccess, StartupView, TerminalAssistSettings,
-    ThemePreference, UserSettings,
+    AiAgent, AssistTrigger, FontFamilyName, FontPreference, Language, RepoAccess, StartupView,
+    TerminalAssistSettings, ThemePreference, UserSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -69,6 +72,9 @@ struct SettingsFile {
     ai_agent: AiAgentEntry,
     #[serde(default = "default_auto_run")]
     agent_auto_run: bool,
+    /// Interface font family; empty for the platform default.
+    #[serde(default, skip_serializing_if = "String::is_empty")]
+    font: String,
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
@@ -327,6 +333,11 @@ impl From<&UserSettings> for SettingsFile {
             status_directory_size: settings.status_directory_size,
             ai_agent: settings.ai_agent.into(),
             agent_auto_run: settings.agent_auto_run,
+            font: settings
+                .font
+                .family()
+                .map(|family| family.as_str().to_owned())
+                .unwrap_or_default(),
             terminal_assist: (&settings.terminal_assist).into(),
         }
     }
@@ -349,6 +360,8 @@ impl From<SettingsFile> for UserSettings {
             ai_agent: file.ai_agent.into(),
             terminal_assist: file.terminal_assist.into(),
             agent_auto_run: file.agent_auto_run,
+            font: FontFamilyName::parse(&file.font)
+                .map_or(FontPreference::Default, FontPreference::Family),
         }
     }
 }
@@ -407,11 +420,15 @@ pub struct InMemorySettingsStore {
 
 impl SettingsStore for InMemorySettingsStore {
     fn load(&self) -> Result<Option<UserSettings>, SettingsStoreError> {
-        Ok(*self.settings.lock().map_err(|_| "settings lock poisoned")?)
+        Ok(self
+            .settings
+            .lock()
+            .map_err(|_| "settings lock poisoned")?
+            .clone())
     }
 
     fn save(&self, settings: &UserSettings) -> Result<(), SettingsStoreError> {
-        *self.settings.lock().map_err(|_| "settings lock poisoned")? = Some(*settings);
+        *self.settings.lock().map_err(|_| "settings lock poisoned")? = Some(settings.clone());
         Ok(())
     }
 }
@@ -479,6 +496,41 @@ mod tests {
             .terminal_assist;
         assert!(!partial.redact_secrets);
         assert!(partial.enabled);
+    }
+
+    #[test]
+    fn font_round_trips_and_the_default_is_not_written() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let font = FontPreference::Family(FontFamilyName::parse("Fira Code").unwrap());
+        let picked = UserSettings::default().with_font(font.clone());
+        store.save(&picked).unwrap();
+        assert!(
+            fs::read_to_string(store.path())
+                .unwrap()
+                .contains("font = \"Fira Code\"")
+        );
+        assert_eq!(store.load().unwrap().unwrap().font, font);
+
+        store.save(&UserSettings::default()).unwrap();
+        assert!(!fs::read_to_string(store.path()).unwrap().contains("font"));
+        assert_eq!(store.load().unwrap().unwrap().font, FontPreference::Default);
+    }
+
+    #[test]
+    fn missing_empty_or_invalid_font_loads_as_the_default() {
+        for text in [
+            "version = 1\n",
+            "font = \"\"\n",
+            "font = \"  \"\n",
+            "font = \"a\\u0007b\"\n",
+        ] {
+            assert_eq!(
+                load_text(text).unwrap().unwrap().font,
+                FontPreference::Default,
+                "{text}"
+            );
+        }
     }
 
     #[test]

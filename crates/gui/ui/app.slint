@@ -8,6 +8,7 @@ import {
 } from "dialogs/settings_dialog.slint";
 import { SizeUnit, SizeMetricState, SizeMetricData } from "components/size_text.slint";
 import { SettingsSearch } from "components/settings/settings_search.slint";
+import { FontTexts } from "components/settings/font_texts.slint";
 import { SwitchBranchDialog } from "dialogs/switch_branch_dialog.slint";
 import { CreateBranchDialog } from "dialogs/create_branch_dialog.slint";
 import { StashDialog } from "dialogs/stash_dialog.slint";
@@ -41,7 +42,7 @@ import {
 
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
-    AgentBridge, ChatTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice,
+    AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice,
     TerminalBridge, Theme, ThemeChoice,
     ToolbarAction,
 }
@@ -171,6 +172,13 @@ export component MainWindow inherits Window {
     in property <ThemeChoice> theme-choice: ThemeChoice.system;
     in property <LanguageChoice> language-choice: LanguageChoice.english-us;
     in property <StartupChoice> startup-choice: StartupChoice.welcome-screen;
+    // Settings dialog Font section: the default then the installed
+    // families, the selected item, and whether the list is still being
+    // read or could not be read.
+    in property <[DropdownItem]> font-items;
+    in property <int> font-index;
+    in property <bool> fonts-loading: true;
+    in property <bool> fonts-failed;
     in-out property <bool> author-photos: true;
     // Settings dialog Status bar section.
     in-out property <bool> show-repository-size: true;
@@ -257,6 +265,8 @@ export component MainWindow inherits Window {
     callback language-choice-selected(choice: LanguageChoice);
     callback startup-choice-selected(choice: StartupChoice);
     callback author-photos-toggled(enabled: bool);
+    // The item at `index` of `font-items` was picked.
+    callback font-selected(index: int);
     callback show-repository-size-toggled(shown: bool);
     callback show-directory-size-toggled(shown: bool);
     callback agent-choice-selected(choice: AgentChoice);
@@ -301,6 +311,8 @@ export component MainWindow inherits Window {
     min-height: Theme.window-min-height;
     preferred-width: Theme.window-preferred-width;
     preferred-height: Theme.window-preferred-height;
+    // The interface font the user picked (or the platform default).
+    default-font-family: Theme.font-family-ui;
 
     surface := Rectangle {
         background: Theme.bg;
@@ -434,6 +446,11 @@ export component MainWindow inherits Window {
             language-selected(choice) => { root.language-choice-selected(choice); }
             startup-choice: root.startup-choice;
             startup-selected(choice) => { root.startup-choice-selected(choice); }
+            font-items: root.font-items;
+            font-index: root.font-index;
+            fonts-loading: root.fonts-loading;
+            fonts-failed: root.fonts-failed;
+            font-selected(index) => { root.font-selected(index); }
             author-photos <=> root.author-photos;
             author-photos-toggled(enabled) => { root.author-photos-toggled(enabled); }
             status-repository-size <=> root.show-repository-size;

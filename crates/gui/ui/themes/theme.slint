@@ -131,13 +131,23 @@ export global Theme {
     // Window corner radius when the app rounds corners itself.
     out property <length> radius-window: 10px;
 
-    // Monospace family for badges, key hints, and hashes.
+    // Monospace family for code-like text: the terminal grid, diffs, code,
+    // commit hashes, paths, and branch names. Interface text (counts,
+    // badges, hints) uses `font-family-ui` instead. Rust sets it to the
+    // first installed of the platform's monospace defaults once the
+    // installed fonts are known, whatever interface font the user picks.
     // Named per OS: Slint does not resolve the generic "monospace" family to
     // a monospace font everywhere, and the terminal grid needs one (cells
     // are placed by the width of "M").
-    out property <string> font-family-mono: Platform.os == OperatingSystemType.macos ? "Menlo"
+    in-out property <string> font-family-mono: Platform.os == OperatingSystemType.macos ? "Monaco"
         : Platform.os == OperatingSystemType.windows ? "Consolas"
         : "DejaVu Sans Mono";
+
+    // Interface font family: the user's pick, or empty for the system's
+    // interface font (SF Pro on macOS, Segoe UI on Windows, the
+    // fontconfig sans-serif font on Linux). Set from Rust. The window uses
+    // it as its default font.
+    in-out property <string> font-family-ui;
 
     out property <length> title-bar-height: 38px;
     // Height of one sidebar item row.

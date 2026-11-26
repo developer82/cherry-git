@@ -8,18 +8,19 @@ use cherry_git_domain::{
 };
 
 use crate::view_models::{
-    AgentAvailability, AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel,
-    StartupChoice, TerminalAssistChoices, ThemeChoice,
+    AgentAvailability, AgentChoice, FontChoices, LanguageChoice, RepoAccessChoice,
+    SettingsViewModel, StartupChoice, TerminalAssistChoices, ThemeChoice,
 };
 
 /// Builds the (closed) settings dialog for the saved settings.
 #[must_use]
-pub fn settings_view_model(settings: UserSettings) -> SettingsViewModel {
+pub fn settings_view_model(settings: &UserSettings) -> SettingsViewModel {
     SettingsViewModel {
         open: false,
         theme: theme_choice(settings.theme),
         language: language_choice(settings.language),
         startup: startup_choice(settings.startup),
+        font: FontChoices::default(),
         author_photos: settings.author_photos,
         show_repository_size: settings.status_repository_size,
         show_directory_size: settings.status_directory_size,
@@ -210,7 +211,7 @@ mod tests {
     #[test]
     fn dialog_starts_closed_with_saved_theme() {
         let view_model = settings_view_model(
-            UserSettings::default()
+            &UserSettings::default()
                 .with_theme(ThemePreference::Dark)
                 .with_language(Language::Hebrew)
                 .with_startup_view(StartupView::LatestRepository),
@@ -220,11 +221,11 @@ mod tests {
         assert_eq!(view_model.language, LanguageChoice::Hebrew);
         assert_eq!(view_model.startup, StartupChoice::LatestRepository);
         assert!(view_model.author_photos);
-        let off = settings_view_model(UserSettings::default().with_author_photos(false));
+        let off = settings_view_model(&UserSettings::default().with_author_photos(false));
         assert!(!off.author_photos);
         assert!(view_model.show_repository_size && view_model.show_directory_size);
         let hidden = settings_view_model(
-            UserSettings::default()
+            &UserSettings::default()
                 .with_status_repository_size(false)
                 .with_status_directory_size(false),
         );
@@ -234,11 +235,11 @@ mod tests {
     #[test]
     fn dialog_starts_with_saved_agent_and_unknown_availability() {
         let view_model =
-            settings_view_model(UserSettings::default().with_ai_agent(Some(AiAgent::Gemini)));
+            settings_view_model(&UserSettings::default().with_ai_agent(Some(AiAgent::Gemini)));
         assert_eq!(view_model.agent, AgentChoice::Gemini);
         assert!(view_model.agents.loading);
         assert!(!is_selected_agent_missing(&view_model));
-        let none = settings_view_model(UserSettings::default());
+        let none = settings_view_model(&UserSettings::default());
         assert_eq!(none.agent, AgentChoice::None);
     }
 
@@ -291,7 +292,7 @@ mod tests {
     #[test]
     fn saved_agent_is_reported_missing_once_known_to_be_uninstalled() {
         let mut view_model =
-            settings_view_model(UserSettings::default().with_ai_agent(Some(AiAgent::Copilot)));
+            settings_view_model(&UserSettings::default().with_ai_agent(Some(AiAgent::Copilot)));
         view_model.agents = agent_availability(&[AiAgent::Claude].into());
         assert!(is_selected_agent_missing(&view_model));
         view_model.agents = agent_availability(&[AiAgent::Copilot].into());
@@ -304,7 +305,7 @@ mod tests {
     #[test]
     fn open_and_close_change_only_visibility() {
         let mut view_model = settings_view_model(
-            UserSettings::default()
+            &UserSettings::default()
                 .with_theme(ThemePreference::Light)
                 .with_language(Language::Hebrew),
         );
@@ -368,7 +369,7 @@ mod tests {
     #[test]
     fn assist_choices_follow_the_saved_settings() {
         assert_eq!(
-            settings_view_model(UserSettings::default()).assist,
+            settings_view_model(&UserSettings::default()).assist,
             TerminalAssistChoices::default()
         );
         for (access, choice) in [

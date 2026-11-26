@@ -5,7 +5,7 @@ import { DirectionalRow } from "../components/directional_row.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { PillButton } from "../components/pill_button.slint";
 import { SegmentedControl } from "../components/segmented_control.slint";
-import { Dropdown } from "../components/dropdown.slint";
+import { Dropdown, DropdownItem } from "../components/dropdown.slint";
 import { SizeText, SizeUnit } from "../components/size_text.slint";
 import { SearchField } from "../components/search_field.slint";
 import { SettingRow } from "../components/settings/settings_row.slint";
@@ -104,6 +104,14 @@ export component SettingsDialog inherits Rectangle {
     // Currently active startup choice.
     in property <StartupChoice> startup-choice;
 
+    // Font section: the default then the installed families (built by
+    // Rust), the selected item, and whether the families are still being
+    // read or could not be read.
+    in property <[DropdownItem]> font-items;
+    in property <int> font-index;
+    in property <bool> fonts-loading;
+    in property <bool> fonts-failed;
+
     // Whether authors' photos are looked up online.
     in-out property <bool> author-photos;
 
@@ -141,6 +149,8 @@ export component SettingsDialog inherits Rectangle {
     callback language-selected(choice: LanguageChoice);
     // Emitted when the user picks what to show at startup.
     callback startup-selected(choice: StartupChoice);
+    // The item at `index` of `font-items` was picked.
+    callback font-selected(index: int);
     // Emitted when the user picks an (installed) AI agent, or none.
     callback agent-selected(choice: AgentChoice);
     // Emitted when the user changes the Terminal AI settings.
@@ -262,6 +272,7 @@ export component SettingsDialog inherits Rectangle {
         property <string> storage-name: @tr("Storage");
         property <string> appearance-title: @tr("APPEARANCE");
         property <string> language-title: @tr("LANGUAGE");
+        property <string> font-title: @tr("FONT");
         property <string> startup-title: @tr("STARTUP");
         property <string> agent-title: @tr("AI AGENT");
         property <string> terminal-title: @tr("TERMINAL AI");
@@ -280,6 +291,10 @@ export component SettingsDialog inherits Rectangle {
         // Each language is named in itself, so it stays recognizable
         // whatever language is active.
         property <[string]> language-names: ["English (US)", "Español", "简体中文", "हिन्दी", "Русский", "עברית"];
+        property <string> font-name: @tr("Interface font");
+        property <string> font-caption: @tr("Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font.");
+        // Extra words that find the font setting.
+        property <string> font-keywords: @tr("Typeface");
         property <string> startup-name: @tr("On startup");
         property <string> startup-caption: @tr("What Cherry Git shows when it opens.");
         property <string> welcome-label: @tr("Welcome screen");
@@ -320,6 +335,7 @@ export component SettingsDialog inherits Rectangle {
         property <bool> hit-language: panel.hit(panel.general-name, panel.language-title, panel.language-name, panel.language-caption,
             panel.language-names[0] + "\n" + panel.language-names[1] + "\n" + panel.language-names[2] + "\n"
             + panel.language-names[3] + "\n" + panel.language-names[4] + "\n" + panel.language-names[5]);
+        property <bool> hit-font: panel.hit(panel.general-name, panel.font-title, panel.font-name, panel.font-caption, panel.font-keywords);
         property <bool> hit-startup: panel.hit(panel.general-name, panel.startup-title, panel.startup-name, panel.startup-caption,
             panel.welcome-label + "\n" + panel.latest-label);
         property <bool> hit-agent: panel.hit(panel.ai-name, panel.agent-title, panel.agent-name, panel.agent-caption, panel.agent-products);
@@ -337,7 +353,8 @@ export component SettingsDialog inherits Rectangle {
         property <bool> hit-clear-all: panel.hit(panel.storage-name, panel.storage-title, panel.clear-all-name, panel.clear-all-caption, "");
 
         // Matching settings per category.
-        property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-startup ? 1 : 0);
+        property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-font ? 1 : 0)
+            + (panel.hit-startup ? 1 : 0);
         property <int> ai-hits: (panel.hit-agent ? 1 : 0) + (panel.hit-assist ? 1 : 0) + (panel.hit-trigger ? 1 : 0)
             + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
         property <int> display-hits: (panel.hit-photos ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
@@ -553,6 +570,26 @@ export component SettingsDialog inherits Rectangle {
                                                 selected => {
                                                     root.language-selected(root.language-choices[self.current-index]);
                                                 }
+                                            }
+                                        }
+                                    }
+
+                                    if panel.shows(0, panel.hit-font): SettingsSection {
+                                        title: panel.font-title;
+
+                                        SettingRow {
+                                            title: panel.font-name;
+                                            caption: root.fonts-loading ? @tr("Reading the installed fonts…")
+                                                : root.fonts-failed ? @tr("The installed fonts could not be read. Only the default font is available.")
+                                                : panel.font-caption;
+
+                                            // Font names stay untranslated (built by Rust).
+                                            Dropdown {
+                                                label: panel.font-name;
+                                                enabled: !root.fonts-loading;
+                                                items: root.font-items;
+                                                current-index: root.font-index;
+                                                selected(index) => { root.font-selected(index); }
                                             }
                                         }
                                     }

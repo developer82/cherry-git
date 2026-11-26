@@ -49,7 +49,6 @@ export component WorkspaceRow inherits Rectangle {
         Text {
             horizontal-alignment: Locale.text-start;
             text: root.item.count;
-            font-family: Theme.font-family-mono;
             font-size: Theme.font-size-caption;
             color: Theme.fg3;
             vertical-alignment: center;
@@ -113,7 +112,6 @@ export component SidebarItemRow inherits Rectangle {
         Text {
             horizontal-alignment: Locale.text-start;
             text: root.item.meta;
-            font-family: Theme.font-family-mono;
             font-size: 10.5px;
             color: Theme.fg3;
             vertical-alignment: center;
@@ -184,7 +182,6 @@ export component SidebarSectionView inherits VerticalLayout {
             Text {
                 horizontal-alignment: Locale.text-start;
                 text: root.section.items.length;
-                font-family: Theme.font-family-mono;
                 font-size: Theme.font-size-caption;
                 color: header-touch.has-hover ? Theme.fg : Theme.fg3;
                 vertical-alignment: center;

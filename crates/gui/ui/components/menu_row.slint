@@ -14,7 +14,7 @@ export component MenuRow inherits Rectangle {
     in property <string> label;
     // Label in the monospace font (branch names).
     in property <bool> mono-label;
-    // Short secondary text in mono, e.g. a branch name; may be empty.
+    // Short secondary text, e.g. a branch name; may be empty.
     in property <string> meta;
     in property <bool> enabled: true;
     // Checkable entry and its state.
@@ -74,7 +74,6 @@ export component MenuRow inherits Rectangle {
             horizontal-alignment: Locale.text-start;
             max-width: 110px;
             text: root.meta;
-            font-family: Theme.font-family-mono;
             font-size: 10.5px;
             color: Theme.fg3;
             vertical-alignment: center;

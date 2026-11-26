@@ -803,6 +803,7 @@ dependencies = [
  "cherry-git-shared",
  "chrono",
  "dirs",
+ "fontdb",
  "getrandom 0.3.4",
  "image",
  "portable-pty",

@@ -173,7 +173,6 @@ export component TerminalView inherits Rectangle {
         height: root.cell-height;
         text: @tr("Type {0} to activate your AI agent", TerminalBridge.assist-trigger);
         color: Theme.fg4;
-        font-family: Theme.font-family-mono;
         font-size: Theme.font-size-terminal;
         vertical-alignment: center;
         horizontal-alignment: left;
@@ -198,7 +197,6 @@ export component TerminalView inherits Rectangle {
         height: root.cell-height;
         text: root.status-text;
         color: TerminalBridge.status == TerminalStatus.failed ? Theme.red : Theme.fg3;
-        font-family: Theme.font-family-mono;
         font-size: Theme.font-size-terminal;
         vertical-alignment: center;
         overflow: elide;
