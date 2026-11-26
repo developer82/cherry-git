@@ -1,0 +1,34 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+
+// Titled group of settings: an overline title above a divider.
+export component SettingsSection inherits VerticalLayout {
+    in property <string> title;
+
+    spacing: Theme.spacing-small + 2px;
+
+    Text {
+        text: root.title;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-overline;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        color: Theme.fg3;
+    }
+
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+
+    @children
+}
+
+// Category name heading the matches from that category in search results.
+export component SettingsCategoryHeading inherits Text {
+    horizontal-alignment: Locale.text-start;
+    font-size: Theme.font-size-control;
+    font-weight: 600;
+    color: Theme.fg;
+    accessible-role: none;
+}

@@ -182,3 +182,7 @@
   continues (inspect, act, fix, repeat) until the task is done. Destructive
   commands still ask first, Stop ends the loop, and it pauses after 20
   rounds until you continue.
+- Redesigned Settings: a sidebar with four categories (General, AI,
+  Display, Storage) instead of one long list, and a search field (⌘F /
+  Ctrl+F) that finds settings across all categories by title, description,
+  or option name in any interface language.

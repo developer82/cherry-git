@@ -1,0 +1,10 @@
+// Matching for the settings dialog's search, implemented in Rust
+// (`presenters::settings_search`) so the matching rules stay out of the UI.
+// Until Rust sets the handlers, nothing counts as a search.
+export global SettingsSearch {
+    // Whether `query` filters the settings (it has non-space text).
+    pure callback active(query: string) -> bool;
+    // Whether a setting described by `text` (its category, section, title,
+    // caption, and option names) matches `query`.
+    pure callback matches(query: string, text: string) -> bool;
+}

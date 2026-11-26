@@ -864,6 +864,36 @@ fades in while the card fades in and settles from slightly enlarged (120%) to
 its full size (320 ms); on closing, both fade out quickly (200 ms) without
 scaling. Reopening while it fades out brings it straight back.
 
+The card (760 × 540 px, smaller when the window is) has a sidebar at the
+reading start (the right in Hebrew) with a search field and four
+categories; the selected category's settings fill the rest of the card,
+which scrolls when they do not fit. The card keeps its size when you switch
+categories.
+
+| Category | Settings |
+| -------- | -------- |
+| **General** | Appearance → Theme, Language → Language, Startup → On startup |
+| **AI** | AI agent → AI agent; Terminal AI → its four settings |
+| **Display** | Author photos → Show author photos; Status bar → Show repository size, Show directory size |
+| **Storage** | Cached data sizes, Clear, Clear all |
+
+- **Categories** — click one, or focus the list and use Up/Down (Home/End
+  for the first/last). The highlight slides to the chosen category
+  (180 ms). The dialog always opens on **General**.
+- **Search** — the search field has focus when the dialog opens, so you can
+  start typing at once; **⌘F** (Ctrl+F on Windows and Linux) focuses it
+  again. Typing shows the matching settings from every category, each group
+  under its category name, and the sidebar shows how many settings match in
+  each category (categories without matches are dimmed). A setting matches
+  when every word you type appears, in any order and ignoring case, in its
+  category, section, title, description, or option names (for example
+  "dark", "claude", or "español" find Theme, AI agent, and Language). Words
+  may be parts of words ("photo" finds Show author photos and the author
+  photos cache). Search works in every interface language, on the
+  translated texts. When nothing matches, "No settings match “…”" is shown.
+  Clicking a category ends the search and opens it; so does clearing the
+  field. The search starts empty each time the dialog opens.
+
 - **Appearance → Theme** — **System**, **Light**, or **Dark**. Click an
   option, or focus the control and use the Left/Right arrow keys. The theme
   changes immediately (with the usual cross-fade) and is saved.
@@ -928,10 +958,9 @@ scaling. Reopening while it fades out brings it straight back.
   Author photos are stored under `avatars/v1/`, named by the SHA-256 hash
   of the email address (addresses never appear on disk).
 
-The dialog scrolls when the window is too short to show every setting.
-
 Close the dialog with the close (×) button, the Escape key, or a click on the
-dimmed area outside the card. Changes are applied as you make them, so there
+dimmed area outside the card. While a search is typed, the first Escape
+clears it and the second closes the dialog. Changes are applied as you make them, so there
 is no separate Save or Cancel.
 
 ### AI agent detection

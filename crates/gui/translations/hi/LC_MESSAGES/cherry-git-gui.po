@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 05:03+0000\n"
+"POT-Creation-Date: 2026-11-26 06:34+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:294
+#: ui/app.slint:295
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -751,6 +751,11 @@ msgstr "रद्द करें"
 msgctxt "OperationBanner"
 msgid "Continue"
 msgstr "जारी रखें"
+
+#: ui/components/settings/settings_nav.slint:97
+msgctxt "SettingsNav"
+msgid "Matching settings: {0}"
+msgstr "मेल खाती सेटिंग्स: {0}"
 
 #: ui/components/sidebar/repository_menu.slint:26
 msgctxt "RepositoryMenu"
@@ -1932,310 +1937,351 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/dialogs/settings_dialog.slint:274
+#: ui/dialogs/settings_dialog.slint:220
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "लेखकों की फ़ोटो"
 
-#: ui/dialogs/settings_dialog.slint:279
+#: ui/dialogs/settings_dialog.slint:225
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "कैश की गई लेखक फ़ोटो हटाएँ"
 
-#: ui/dialogs/settings_dialog.slint:284
+#: ui/dialogs/settings_dialog.slint:230
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "गणना हो रही है…"
 
-#: ui/dialogs/settings_dialog.slint:285
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "आकार उपलब्ध नहीं"
 
-#: ui/dialogs/settings_dialog.slint:351
+#: ui/dialogs/settings_dialog.slint:259
 msgctxt "SettingsDialog"
-msgid "Settings dialog"
-msgstr "सेटिंग्स डायलॉग"
+msgid "General"
+msgstr "सामान्य"
 
-#: ui/dialogs/settings_dialog.slint:370
+#: ui/dialogs/settings_dialog.slint:260
 msgctxt "SettingsDialog"
-msgid "Settings"
-msgstr "सेटिंग्स"
+msgid "AI"
+msgstr "AI"
 
-#: ui/dialogs/settings_dialog.slint:380
+#: ui/dialogs/settings_dialog.slint:261
 msgctxt "SettingsDialog"
-msgid "Close settings"
-msgstr "सेटिंग्स बंद करें"
+msgid "Display"
+msgstr "प्रदर्शन"
 
-#: ui/dialogs/settings_dialog.slint:387
+#: ui/dialogs/settings_dialog.slint:262
+msgctxt "SettingsDialog"
+msgid "Storage"
+msgstr "स्टोरेज"
+
+#: ui/dialogs/settings_dialog.slint:263
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "रूप-रंग"
 
-#: ui/dialogs/settings_dialog.slint:390 ui/dialogs/settings_dialog.slint:394
-msgctxt "SettingsDialog"
-msgid "Theme"
-msgstr "थीम"
-
-#: ui/dialogs/settings_dialog.slint:391
-msgctxt "SettingsDialog"
-msgid "System follows your OS appearance."
-msgstr "सिस्टम विकल्प आपके OS के रूप-रंग का पालन करता है।"
-
-#: ui/dialogs/settings_dialog.slint:396
-msgctxt "SettingsDialog"
-msgid "System"
-msgstr "सिस्टम"
-
-#: ui/dialogs/settings_dialog.slint:396
-msgctxt "SettingsDialog"
-msgid "Follow the OS light or dark appearance"
-msgstr "OS के हल्के या गहरे रूप-रंग का पालन करें"
-
-#: ui/dialogs/settings_dialog.slint:397
-msgctxt "SettingsDialog"
-msgid "Light"
-msgstr "हल्का"
-
-#: ui/dialogs/settings_dialog.slint:397
-msgctxt "SettingsDialog"
-msgid "Always use the light theme"
-msgstr "हमेशा हल्की थीम इस्तेमाल करें"
-
-#: ui/dialogs/settings_dialog.slint:398
-msgctxt "SettingsDialog"
-msgid "Dark"
-msgstr "गहरा"
-
-#: ui/dialogs/settings_dialog.slint:398
-msgctxt "SettingsDialog"
-msgid "Always use the dark theme"
-msgstr "हमेशा गहरी थीम इस्तेमाल करें"
-
-#: ui/dialogs/settings_dialog.slint:408
-msgctxt "SettingsDialog"
-msgid "STARTUP"
-msgstr "स्टार्टअप"
-
-#: ui/dialogs/settings_dialog.slint:411 ui/dialogs/settings_dialog.slint:415
-msgctxt "SettingsDialog"
-msgid "On startup"
-msgstr "शुरू होने पर"
-
-#: ui/dialogs/settings_dialog.slint:412
-msgctxt "SettingsDialog"
-msgid "What Cherry Git shows when it opens."
-msgstr "खुलने पर Cherry Git क्या दिखाता है।"
-
-#: ui/dialogs/settings_dialog.slint:417
-msgctxt "SettingsDialog"
-msgid "Welcome screen"
-msgstr "स्वागत स्क्रीन"
-
-#: ui/dialogs/settings_dialog.slint:417
-msgctxt "SettingsDialog"
-msgid "Start with the Welcome screen"
-msgstr "स्वागत स्क्रीन से शुरू करें"
-
-#: ui/dialogs/settings_dialog.slint:418
-msgctxt "SettingsDialog"
-msgid "Latest repository"
-msgstr "पिछली रिपॉज़िटरी"
-
-#: ui/dialogs/settings_dialog.slint:418
-msgctxt "SettingsDialog"
-msgid "Reopen the most recently used repository"
-msgstr "सबसे हाल में उपयोग की गई रिपॉज़िटरी फिर से खोलें"
-
-#: ui/dialogs/settings_dialog.slint:427
+#: ui/dialogs/settings_dialog.slint:264
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "भाषा"
 
-#: ui/dialogs/settings_dialog.slint:430 ui/dialogs/settings_dialog.slint:436
+#: ui/dialogs/settings_dialog.slint:265
 msgctxt "SettingsDialog"
-msgid "Language"
-msgstr "भाषा"
+msgid "STARTUP"
+msgstr "स्टार्टअप"
 
-#: ui/dialogs/settings_dialog.slint:431
-msgctxt "SettingsDialog"
-msgid "Language of the application interface."
-msgstr "ऐप्लिकेशन इंटरफ़ेस की भाषा।"
-
-#: ui/dialogs/settings_dialog.slint:449
+#: ui/dialogs/settings_dialog.slint:266
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "AI एजेंट"
 
-#: ui/dialogs/settings_dialog.slint:452 ui/dialogs/settings_dialog.slint:458
-msgctxt "SettingsDialog"
-msgid "AI agent"
-msgstr "AI एजेंट"
-
-#: ui/dialogs/settings_dialog.slint:453
-msgctxt "SettingsDialog"
-msgid "Checking which agents are installed…"
-msgstr "जाँच की जा रही है कि कौन-से एजेंट इंस्टॉल हैं…"
-
-#: ui/dialogs/settings_dialog.slint:454
-msgctxt "SettingsDialog"
-msgid "The selected agent is not installed. Install it or choose another agent."
-msgstr "चुना गया एजेंट इंस्टॉल नहीं है। इसे इंस्टॉल करें या कोई दूसरा एजेंट चुनें।"
-
-#: ui/dialogs/settings_dialog.slint:455
-msgctxt "SettingsDialog"
-msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
-msgstr "वह एजेंट जिसे Cherry Git रिपॉज़िटरी पर बैकग्राउंड काम के लिए उपयोग करता है। केवल इंस्टॉल किए गए एजेंट चुने जा सकते हैं।"
-
-#: ui/dialogs/settings_dialog.slint:459
-msgctxt "SettingsDialog"
-msgid "Not installed"
-msgstr "इंस्टॉल नहीं है"
-
-#: ui/dialogs/settings_dialog.slint:462
-msgctxt "SettingsDialog"
-msgid "None"
-msgstr "कोई नहीं"
-
-#: ui/dialogs/settings_dialog.slint:484
+#: ui/dialogs/settings_dialog.slint:267
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr "टर्मिनल AI"
 
-#: ui/dialogs/settings_dialog.slint:487 ui/dialogs/settings_dialog.slint:491
-msgctxt "SettingsDialog"
-msgid "Ask the agent from the terminal"
-msgstr "टर्मिनल से एजेंट से पूछें"
-
-#: ui/dialogs/settings_dialog.slint:488
-msgctxt "SettingsDialog"
-msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
-msgstr "अपने शेल के लिए कमांड पाने हेतु खाली टर्मिनल प्रॉम्प्ट पर {0} और अपना अनुरोध लिखें। कमांड आपकी स्वीकृति के बाद ही चलते हैं।"
-
-#: ui/dialogs/settings_dialog.slint:498 ui/dialogs/settings_dialog.slint:502
-msgctxt "SettingsDialog"
-msgid "Trigger character"
-msgstr "ट्रिगर वर्ण"
-
-#: ui/dialogs/settings_dialog.slint:499
-msgctxt "SettingsDialog"
-msgid "Typed first at the prompt, it turns the line into a request for the agent."
-msgstr "प्रॉम्प्ट पर सबसे पहले लिखने पर यह पंक्ति को एजेंट के लिए अनुरोध बना देता है।"
-
-#: ui/dialogs/settings_dialog.slint:513 ui/dialogs/settings_dialog.slint:517
-msgctxt "SettingsDialog"
-msgid "Repository file access"
-msgstr "रिपॉज़िटरी फ़ाइल पहुँच"
-
-#: ui/dialogs/settings_dialog.slint:514
-msgctxt "SettingsDialog"
-msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
-msgstr "क्या एजेंट जवाब देने के लिए रिपॉज़िटरी की फ़ाइलें पढ़ सकता है। वह स्वयं कभी फ़ाइलें नहीं बदलता या कमांड नहीं चलाता।"
-
-#: ui/dialogs/settings_dialog.slint:519
-msgctxt "SettingsDialog"
-msgid "Ask"
-msgstr "पूछें"
-
-#: ui/dialogs/settings_dialog.slint:519
-msgctxt "SettingsDialog"
-msgid "Ask the first time the agent needs to read files"
-msgstr "जब एजेंट को पहली बार फ़ाइलें पढ़नी हों तब पूछें"
-
-#: ui/dialogs/settings_dialog.slint:520
-msgctxt "SettingsDialog"
-msgid "Always"
-msgstr "हमेशा"
-
-#: ui/dialogs/settings_dialog.slint:520
-msgctxt "SettingsDialog"
-msgid "Let the agent read files without asking"
-msgstr "एजेंट को बिना पूछे फ़ाइलें पढ़ने दें"
-
-#: ui/dialogs/settings_dialog.slint:521
-msgctxt "SettingsDialog"
-msgid "Never"
-msgstr "कभी नहीं"
-
-#: ui/dialogs/settings_dialog.slint:521
-msgctxt "SettingsDialog"
-msgid "Never let the agent read files"
-msgstr "एजेंट को कभी फ़ाइलें न पढ़ने दें"
-
-#: ui/dialogs/settings_dialog.slint:530 ui/dialogs/settings_dialog.slint:534
-msgctxt "SettingsDialog"
-msgid "Hide secrets"
-msgstr "गोपनीय जानकारी छिपाएँ"
-
-#: ui/dialogs/settings_dialog.slint:531
-msgctxt "SettingsDialog"
-msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
-msgstr "एजेंट को भेजे गए टर्मिनल आउटपुट में पासवर्ड, टोकन और कुंजियाँ छिपाता है।"
-
-#: ui/dialogs/settings_dialog.slint:542
+#: ui/dialogs/settings_dialog.slint:268
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "लेखकों की फ़ोटो"
 
-#: ui/dialogs/settings_dialog.slint:545 ui/dialogs/settings_dialog.slint:549
-msgctxt "SettingsDialog"
-msgid "Show author photos"
-msgstr "लेखकों की फ़ोटो दिखाएँ"
-
-#: ui/dialogs/settings_dialog.slint:546
-msgctxt "SettingsDialog"
-msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
-msgstr "कमिट लेखकों की फ़ोटो उनके ईमेल पते से ऑनलाइन खोजता है (GitHub, GitLab, Gravatar, Libravatar और वेबसाइट आइकन)। बंद होने पर केवल आद्याक्षर दिखते हैं।"
-
-#: ui/dialogs/settings_dialog.slint:557
+#: ui/dialogs/settings_dialog.slint:269
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr "स्टेटस बार"
 
-#: ui/dialogs/settings_dialog.slint:560 ui/dialogs/settings_dialog.slint:564
-msgctxt "SettingsDialog"
-msgid "Show repository size"
-msgstr "रिपॉज़िटरी का आकार दिखाएँ"
-
-#: ui/dialogs/settings_dialog.slint:561
-msgctxt "SettingsDialog"
-msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
-msgstr "रिपॉज़िटरी के इतिहास (.git फ़ोल्डर) द्वारा उपयोग की गई डिस्क जगह। पृष्ठभूमि में मापी जाती है।"
-
-#: ui/dialogs/settings_dialog.slint:571 ui/dialogs/settings_dialog.slint:575
-msgctxt "SettingsDialog"
-msgid "Show directory size"
-msgstr "फ़ोल्डर का आकार दिखाएँ"
-
-#: ui/dialogs/settings_dialog.slint:572
-msgctxt "SettingsDialog"
-msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
-msgstr "पूरे रिपॉज़िटरी फ़ोल्डर द्वारा उपयोग की गई डिस्क जगह, जिसमें बिल्ड आउटपुट और इंस्टॉल की गई निर्भरताएँ शामिल हैं। पृष्ठभूमि में मापी जाती है।"
-
-#: ui/dialogs/settings_dialog.slint:583
+#: ui/dialogs/settings_dialog.slint:270
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "स्टोरेज"
 
-#: ui/dialogs/settings_dialog.slint:590
+#. Each setting's title and caption, shown in its row and searched.
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
-msgid "Clear"
-msgstr "साफ़ करें"
+msgid "Theme"
+msgstr "थीम"
 
-#: ui/dialogs/settings_dialog.slint:598
+#: ui/dialogs/settings_dialog.slint:274
+msgctxt "SettingsDialog"
+msgid "System follows your OS appearance."
+msgstr "सिस्टम विकल्प आपके OS के रूप-रंग का पालन करता है।"
+
+#: ui/dialogs/settings_dialog.slint:275
+msgctxt "SettingsDialog"
+msgid "System"
+msgstr "सिस्टम"
+
+#: ui/dialogs/settings_dialog.slint:276
+msgctxt "SettingsDialog"
+msgid "Light"
+msgstr "हल्का"
+
+#: ui/dialogs/settings_dialog.slint:277
+msgctxt "SettingsDialog"
+msgid "Dark"
+msgstr "गहरा"
+
+#: ui/dialogs/settings_dialog.slint:278
+msgctxt "SettingsDialog"
+msgid "Language"
+msgstr "भाषा"
+
+#: ui/dialogs/settings_dialog.slint:279
+msgctxt "SettingsDialog"
+msgid "Language of the application interface."
+msgstr "ऐप्लिकेशन इंटरफ़ेस की भाषा।"
+
+#: ui/dialogs/settings_dialog.slint:283
+msgctxt "SettingsDialog"
+msgid "On startup"
+msgstr "शुरू होने पर"
+
+#: ui/dialogs/settings_dialog.slint:284
+msgctxt "SettingsDialog"
+msgid "What Cherry Git shows when it opens."
+msgstr "खुलने पर Cherry Git क्या दिखाता है।"
+
+#: ui/dialogs/settings_dialog.slint:285
+msgctxt "SettingsDialog"
+msgid "Welcome screen"
+msgstr "स्वागत स्क्रीन"
+
+#: ui/dialogs/settings_dialog.slint:286
+msgctxt "SettingsDialog"
+msgid "Latest repository"
+msgstr "पिछली रिपॉज़िटरी"
+
+#: ui/dialogs/settings_dialog.slint:287
+msgctxt "SettingsDialog"
+msgid "AI agent"
+msgstr "AI एजेंट"
+
+#: ui/dialogs/settings_dialog.slint:288
+msgctxt "SettingsDialog"
+msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
+msgstr "वह एजेंट जिसे Cherry Git रिपॉज़िटरी पर बैकग्राउंड काम के लिए उपयोग करता है। केवल इंस्टॉल किए गए एजेंट चुने जा सकते हैं।"
+
+#: ui/dialogs/settings_dialog.slint:291
+msgctxt "SettingsDialog"
+msgid "Ask the agent from the terminal"
+msgstr "टर्मिनल से एजेंट से पूछें"
+
+#: ui/dialogs/settings_dialog.slint:292
+msgctxt "SettingsDialog"
+msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
+msgstr "अपने शेल के लिए कमांड पाने हेतु खाली टर्मिनल प्रॉम्प्ट पर {0} और अपना अनुरोध लिखें। कमांड आपकी स्वीकृति के बाद ही चलते हैं।"
+
+#: ui/dialogs/settings_dialog.slint:293
+msgctxt "SettingsDialog"
+msgid "Trigger character"
+msgstr "ट्रिगर वर्ण"
+
+#: ui/dialogs/settings_dialog.slint:294
+msgctxt "SettingsDialog"
+msgid "Typed first at the prompt, it turns the line into a request for the agent."
+msgstr "प्रॉम्प्ट पर सबसे पहले लिखने पर यह पंक्ति को एजेंट के लिए अनुरोध बना देता है।"
+
+#: ui/dialogs/settings_dialog.slint:295
+msgctxt "SettingsDialog"
+msgid "Repository file access"
+msgstr "रिपॉज़िटरी फ़ाइल पहुँच"
+
+#: ui/dialogs/settings_dialog.slint:296
+msgctxt "SettingsDialog"
+msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
+msgstr "क्या एजेंट जवाब देने के लिए रिपॉज़िटरी की फ़ाइलें पढ़ सकता है। वह स्वयं कभी फ़ाइलें नहीं बदलता या कमांड नहीं चलाता।"
+
+#: ui/dialogs/settings_dialog.slint:297
+msgctxt "SettingsDialog"
+msgid "Ask"
+msgstr "पूछें"
+
+#: ui/dialogs/settings_dialog.slint:298
+msgctxt "SettingsDialog"
+msgid "Always"
+msgstr "हमेशा"
+
+#: ui/dialogs/settings_dialog.slint:299
+msgctxt "SettingsDialog"
+msgid "Never"
+msgstr "कभी नहीं"
+
+#: ui/dialogs/settings_dialog.slint:300
+msgctxt "SettingsDialog"
+msgid "Hide secrets"
+msgstr "गोपनीय जानकारी छिपाएँ"
+
+#: ui/dialogs/settings_dialog.slint:301
+msgctxt "SettingsDialog"
+msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
+msgstr "एजेंट को भेजे गए टर्मिनल आउटपुट में पासवर्ड, टोकन और कुंजियाँ छिपाता है।"
+
+#: ui/dialogs/settings_dialog.slint:302
+msgctxt "SettingsDialog"
+msgid "Show author photos"
+msgstr "लेखकों की फ़ोटो दिखाएँ"
+
+#: ui/dialogs/settings_dialog.slint:303
+msgctxt "SettingsDialog"
+msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
+msgstr "कमिट लेखकों की फ़ोटो उनके ईमेल पते से ऑनलाइन खोजता है (GitHub, GitLab, Gravatar, Libravatar और वेबसाइट आइकन)। बंद होने पर केवल आद्याक्षर दिखते हैं।"
+
+#: ui/dialogs/settings_dialog.slint:304
+msgctxt "SettingsDialog"
+msgid "Show repository size"
+msgstr "रिपॉज़िटरी का आकार दिखाएँ"
+
+#: ui/dialogs/settings_dialog.slint:305
+msgctxt "SettingsDialog"
+msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
+msgstr "रिपॉज़िटरी के इतिहास (.git फ़ोल्डर) द्वारा उपयोग की गई डिस्क जगह। पृष्ठभूमि में मापी जाती है।"
+
+#: ui/dialogs/settings_dialog.slint:306
+msgctxt "SettingsDialog"
+msgid "Show directory size"
+msgstr "फ़ोल्डर का आकार दिखाएँ"
+
+#: ui/dialogs/settings_dialog.slint:307
+msgctxt "SettingsDialog"
+msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
+msgstr "पूरे रिपॉज़िटरी फ़ोल्डर द्वारा उपयोग की गई डिस्क जगह, जिसमें बिल्ड आउटपुट और इंस्टॉल की गई निर्भरताएँ शामिल हैं। पृष्ठभूमि में मापी जाती है।"
+
+#: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "सारा कैश डेटा"
 
-#: ui/dialogs/settings_dialog.slint:599
+#: ui/dialogs/settings_dialog.slint:309
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "Cherry Git अपने कैश फ़ोल्डर में जो कुछ भी रखता है। ज़रूरत पड़ने पर इसे फिर से डाउनलोड किया जाता है।"
 
-#: ui/dialogs/settings_dialog.slint:602
+#: ui/dialogs/settings_dialog.slint:423
+msgctxt "SettingsDialog"
+msgid "Settings dialog"
+msgstr "सेटिंग्स डायलॉग"
+
+#: ui/dialogs/settings_dialog.slint:438
+msgctxt "SettingsDialog"
+msgid "Settings"
+msgstr "सेटिंग्स"
+
+#: ui/dialogs/settings_dialog.slint:448
+msgctxt "SettingsDialog"
+msgid "Close settings"
+msgstr "सेटिंग्स बंद करें"
+
+#: ui/dialogs/settings_dialog.slint:473
+msgctxt "SettingsDialog"
+msgid "Search settings"
+msgstr "सेटिंग्स खोजें"
+
+#: ui/dialogs/settings_dialog.slint:474
+msgctxt "SettingsDialog"
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: ui/dialogs/settings_dialog.slint:480
+msgctxt "SettingsDialog"
+msgid "Settings categories"
+msgstr "सेटिंग्स की श्रेणियाँ"
+
+#: ui/dialogs/settings_dialog.slint:529
+msgctxt "SettingsDialog"
+msgid "Follow the OS light or dark appearance"
+msgstr "OS के हल्के या गहरे रूप-रंग का पालन करें"
+
+#: ui/dialogs/settings_dialog.slint:530
+msgctxt "SettingsDialog"
+msgid "Always use the light theme"
+msgstr "हमेशा हल्की थीम इस्तेमाल करें"
+
+#: ui/dialogs/settings_dialog.slint:531
+msgctxt "SettingsDialog"
+msgid "Always use the dark theme"
+msgstr "हमेशा गहरी थीम इस्तेमाल करें"
+
+#: ui/dialogs/settings_dialog.slint:570
+msgctxt "SettingsDialog"
+msgid "Start with the Welcome screen"
+msgstr "स्वागत स्क्रीन से शुरू करें"
+
+#: ui/dialogs/settings_dialog.slint:571
+msgctxt "SettingsDialog"
+msgid "Reopen the most recently used repository"
+msgstr "सबसे हाल में उपयोग की गई रिपॉज़िटरी फिर से खोलें"
+
+#: ui/dialogs/settings_dialog.slint:590
+msgctxt "SettingsDialog"
+msgid "Checking which agents are installed…"
+msgstr "जाँच की जा रही है कि कौन-से एजेंट इंस्टॉल हैं…"
+
+#: ui/dialogs/settings_dialog.slint:591
+msgctxt "SettingsDialog"
+msgid "The selected agent is not installed. Install it or choose another agent."
+msgstr "चुना गया एजेंट इंस्टॉल नहीं है। इसे इंस्टॉल करें या कोई दूसरा एजेंट चुनें।"
+
+#: ui/dialogs/settings_dialog.slint:596
+msgctxt "SettingsDialog"
+msgid "Not installed"
+msgstr "इंस्टॉल नहीं है"
+
+#: ui/dialogs/settings_dialog.slint:599
+msgctxt "SettingsDialog"
+msgid "None"
+msgstr "कोई नहीं"
+
+#: ui/dialogs/settings_dialog.slint:656
+msgctxt "SettingsDialog"
+msgid "Ask the first time the agent needs to read files"
+msgstr "जब एजेंट को पहली बार फ़ाइलें पढ़नी हों तब पूछें"
+
+#: ui/dialogs/settings_dialog.slint:657
+msgctxt "SettingsDialog"
+msgid "Let the agent read files without asking"
+msgstr "एजेंट को बिना पूछे फ़ाइलें पढ़ने दें"
+
+#: ui/dialogs/settings_dialog.slint:658
+msgctxt "SettingsDialog"
+msgid "Never let the agent read files"
+msgstr "एजेंट को कभी फ़ाइलें न पढ़ने दें"
+
+#: ui/dialogs/settings_dialog.slint:742
+msgctxt "SettingsDialog"
+msgid "Clear"
+msgstr "साफ़ करें"
+
+#: ui/dialogs/settings_dialog.slint:755
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "सब साफ़ करें"
+
+#: ui/dialogs/settings_dialog.slint:771
+msgctxt "SettingsDialog"
+msgid "No settings match “{0}”"
+msgstr "“{0}” से कोई सेटिंग मेल नहीं खाती"
 
 #: ui/dialogs/stash_dialog.slint:18 ui/dialogs/stash_dialog.slint:25
 msgctxt "StashDialog"

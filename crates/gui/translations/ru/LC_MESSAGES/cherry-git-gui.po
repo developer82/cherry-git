@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 05:03+0000\n"
+"POT-Creation-Date: 2026-11-26 06:34+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:294
+#: ui/app.slint:295
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -754,6 +754,11 @@ msgstr "Прервать"
 msgctxt "OperationBanner"
 msgid "Continue"
 msgstr "Продолжить"
+
+#: ui/components/settings/settings_nav.slint:97
+msgctxt "SettingsNav"
+msgid "Matching settings: {0}"
+msgstr "Подходящих настроек: {0}"
 
 #: ui/components/sidebar/repository_menu.slint:26
 msgctxt "RepositoryMenu"
@@ -1940,310 +1945,351 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/dialogs/settings_dialog.slint:274
+#: ui/dialogs/settings_dialog.slint:220
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "Фото авторов"
 
-#: ui/dialogs/settings_dialog.slint:279
+#: ui/dialogs/settings_dialog.slint:225
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "Удалить кэшированные фото авторов"
 
-#: ui/dialogs/settings_dialog.slint:284
+#: ui/dialogs/settings_dialog.slint:230
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "Подсчёт…"
 
-#: ui/dialogs/settings_dialog.slint:285
+#: ui/dialogs/settings_dialog.slint:231
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "Размер недоступен"
 
-#: ui/dialogs/settings_dialog.slint:351
+#: ui/dialogs/settings_dialog.slint:259
 msgctxt "SettingsDialog"
-msgid "Settings dialog"
-msgstr "Окно настроек"
+msgid "General"
+msgstr "Общие"
 
-#: ui/dialogs/settings_dialog.slint:370
+#: ui/dialogs/settings_dialog.slint:260
 msgctxt "SettingsDialog"
-msgid "Settings"
-msgstr "Настройки"
+msgid "AI"
+msgstr "ИИ"
 
-#: ui/dialogs/settings_dialog.slint:380
+#: ui/dialogs/settings_dialog.slint:261
 msgctxt "SettingsDialog"
-msgid "Close settings"
-msgstr "Закрыть настройки"
+msgid "Display"
+msgstr "Отображение"
 
-#: ui/dialogs/settings_dialog.slint:387
+#: ui/dialogs/settings_dialog.slint:262
+msgctxt "SettingsDialog"
+msgid "Storage"
+msgstr "Хранилище"
+
+#: ui/dialogs/settings_dialog.slint:263
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "ОФОРМЛЕНИЕ"
 
-#: ui/dialogs/settings_dialog.slint:390 ui/dialogs/settings_dialog.slint:394
-msgctxt "SettingsDialog"
-msgid "Theme"
-msgstr "Тема"
-
-#: ui/dialogs/settings_dialog.slint:391
-msgctxt "SettingsDialog"
-msgid "System follows your OS appearance."
-msgstr "«Системная» следует оформлению ОС."
-
-#: ui/dialogs/settings_dialog.slint:396
-msgctxt "SettingsDialog"
-msgid "System"
-msgstr "Системная"
-
-#: ui/dialogs/settings_dialog.slint:396
-msgctxt "SettingsDialog"
-msgid "Follow the OS light or dark appearance"
-msgstr "Следовать светлому или тёмному оформлению ОС"
-
-#: ui/dialogs/settings_dialog.slint:397
-msgctxt "SettingsDialog"
-msgid "Light"
-msgstr "Светлая"
-
-#: ui/dialogs/settings_dialog.slint:397
-msgctxt "SettingsDialog"
-msgid "Always use the light theme"
-msgstr "Всегда использовать светлую тему"
-
-#: ui/dialogs/settings_dialog.slint:398
-msgctxt "SettingsDialog"
-msgid "Dark"
-msgstr "Тёмная"
-
-#: ui/dialogs/settings_dialog.slint:398
-msgctxt "SettingsDialog"
-msgid "Always use the dark theme"
-msgstr "Всегда использовать тёмную тему"
-
-#: ui/dialogs/settings_dialog.slint:408
-msgctxt "SettingsDialog"
-msgid "STARTUP"
-msgstr "ЗАПУСК"
-
-#: ui/dialogs/settings_dialog.slint:411 ui/dialogs/settings_dialog.slint:415
-msgctxt "SettingsDialog"
-msgid "On startup"
-msgstr "При запуске"
-
-#: ui/dialogs/settings_dialog.slint:412
-msgctxt "SettingsDialog"
-msgid "What Cherry Git shows when it opens."
-msgstr "Что Cherry Git показывает при открытии."
-
-#: ui/dialogs/settings_dialog.slint:417
-msgctxt "SettingsDialog"
-msgid "Welcome screen"
-msgstr "Экран приветствия"
-
-#: ui/dialogs/settings_dialog.slint:417
-msgctxt "SettingsDialog"
-msgid "Start with the Welcome screen"
-msgstr "Начинать с экрана приветствия"
-
-#: ui/dialogs/settings_dialog.slint:418
-msgctxt "SettingsDialog"
-msgid "Latest repository"
-msgstr "Последний репозиторий"
-
-#: ui/dialogs/settings_dialog.slint:418
-msgctxt "SettingsDialog"
-msgid "Reopen the most recently used repository"
-msgstr "Открывать последний использованный репозиторий"
-
-#: ui/dialogs/settings_dialog.slint:427
+#: ui/dialogs/settings_dialog.slint:264
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "ЯЗЫК"
 
-#: ui/dialogs/settings_dialog.slint:430 ui/dialogs/settings_dialog.slint:436
+#: ui/dialogs/settings_dialog.slint:265
 msgctxt "SettingsDialog"
-msgid "Language"
-msgstr "Язык"
+msgid "STARTUP"
+msgstr "ЗАПУСК"
 
-#: ui/dialogs/settings_dialog.slint:431
-msgctxt "SettingsDialog"
-msgid "Language of the application interface."
-msgstr "Язык интерфейса приложения."
-
-#: ui/dialogs/settings_dialog.slint:449
+#: ui/dialogs/settings_dialog.slint:266
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "ИИ-АГЕНТ"
 
-#: ui/dialogs/settings_dialog.slint:452 ui/dialogs/settings_dialog.slint:458
-msgctxt "SettingsDialog"
-msgid "AI agent"
-msgstr "ИИ-агент"
-
-#: ui/dialogs/settings_dialog.slint:453
-msgctxt "SettingsDialog"
-msgid "Checking which agents are installed…"
-msgstr "Проверка установленных агентов…"
-
-#: ui/dialogs/settings_dialog.slint:454
-msgctxt "SettingsDialog"
-msgid "The selected agent is not installed. Install it or choose another agent."
-msgstr "Выбранный агент не установлен. Установите его или выберите другой агент."
-
-#: ui/dialogs/settings_dialog.slint:455
-msgctxt "SettingsDialog"
-msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
-msgstr "Агент, который Cherry Git использует для фоновой работы с репозиторием. Можно выбрать только установленные агенты."
-
-#: ui/dialogs/settings_dialog.slint:459
-msgctxt "SettingsDialog"
-msgid "Not installed"
-msgstr "Не установлен"
-
-#: ui/dialogs/settings_dialog.slint:462
-msgctxt "SettingsDialog"
-msgid "None"
-msgstr "Нет"
-
-#: ui/dialogs/settings_dialog.slint:484
+#: ui/dialogs/settings_dialog.slint:267
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr "ИИ В ТЕРМИНАЛЕ"
 
-#: ui/dialogs/settings_dialog.slint:487 ui/dialogs/settings_dialog.slint:491
-msgctxt "SettingsDialog"
-msgid "Ask the agent from the terminal"
-msgstr "Спрашивать агента из терминала"
-
-#: ui/dialogs/settings_dialog.slint:488
-msgctxt "SettingsDialog"
-msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
-msgstr "Введите {0} и запрос в пустой строке терминала, чтобы получить команду для вашей оболочки. Команды выполняются только после вашего подтверждения."
-
-#: ui/dialogs/settings_dialog.slint:498 ui/dialogs/settings_dialog.slint:502
-msgctxt "SettingsDialog"
-msgid "Trigger character"
-msgstr "Символ вызова"
-
-#: ui/dialogs/settings_dialog.slint:499
-msgctxt "SettingsDialog"
-msgid "Typed first at the prompt, it turns the line into a request for the agent."
-msgstr "Если ввести его первым в строке, строка станет запросом к агенту."
-
-#: ui/dialogs/settings_dialog.slint:513 ui/dialogs/settings_dialog.slint:517
-msgctxt "SettingsDialog"
-msgid "Repository file access"
-msgstr "Доступ к файлам репозитория"
-
-#: ui/dialogs/settings_dialog.slint:514
-msgctxt "SettingsDialog"
-msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
-msgstr "Может ли агент читать файлы репозитория для ответа. Сам он никогда не изменяет файлы и не выполняет команды."
-
-#: ui/dialogs/settings_dialog.slint:519
-msgctxt "SettingsDialog"
-msgid "Ask"
-msgstr "Спрашивать"
-
-#: ui/dialogs/settings_dialog.slint:519
-msgctxt "SettingsDialog"
-msgid "Ask the first time the agent needs to read files"
-msgstr "Спрашивать, когда агенту впервые понадобится читать файлы"
-
-#: ui/dialogs/settings_dialog.slint:520
-msgctxt "SettingsDialog"
-msgid "Always"
-msgstr "Всегда"
-
-#: ui/dialogs/settings_dialog.slint:520
-msgctxt "SettingsDialog"
-msgid "Let the agent read files without asking"
-msgstr "Разрешать агенту читать файлы без вопросов"
-
-#: ui/dialogs/settings_dialog.slint:521
-msgctxt "SettingsDialog"
-msgid "Never"
-msgstr "Никогда"
-
-#: ui/dialogs/settings_dialog.slint:521
-msgctxt "SettingsDialog"
-msgid "Never let the agent read files"
-msgstr "Никогда не разрешать агенту читать файлы"
-
-#: ui/dialogs/settings_dialog.slint:530 ui/dialogs/settings_dialog.slint:534
-msgctxt "SettingsDialog"
-msgid "Hide secrets"
-msgstr "Скрывать секреты"
-
-#: ui/dialogs/settings_dialog.slint:531
-msgctxt "SettingsDialog"
-msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
-msgstr "Скрывает пароли, токены и ключи в выводе терминала, который отправляется агенту."
-
-#: ui/dialogs/settings_dialog.slint:542
+#: ui/dialogs/settings_dialog.slint:268
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "ФОТО АВТОРОВ"
 
-#: ui/dialogs/settings_dialog.slint:545 ui/dialogs/settings_dialog.slint:549
-msgctxt "SettingsDialog"
-msgid "Show author photos"
-msgstr "Показывать фото авторов"
-
-#: ui/dialogs/settings_dialog.slint:546
-msgctxt "SettingsDialog"
-msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
-msgstr "Ищет фото авторов коммитов в интернете по адресу электронной почты (GitHub, GitLab, Gravatar, Libravatar и значки сайтов). Если выключено, показываются только инициалы."
-
-#: ui/dialogs/settings_dialog.slint:557
+#: ui/dialogs/settings_dialog.slint:269
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr "СТРОКА СОСТОЯНИЯ"
 
-#: ui/dialogs/settings_dialog.slint:560 ui/dialogs/settings_dialog.slint:564
-msgctxt "SettingsDialog"
-msgid "Show repository size"
-msgstr "Показывать размер репозитория"
-
-#: ui/dialogs/settings_dialog.slint:561
-msgctxt "SettingsDialog"
-msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
-msgstr "Место на диске, занятое историей репозитория (папкой .git). Измеряется в фоне."
-
-#: ui/dialogs/settings_dialog.slint:571 ui/dialogs/settings_dialog.slint:575
-msgctxt "SettingsDialog"
-msgid "Show directory size"
-msgstr "Показывать размер папки"
-
-#: ui/dialogs/settings_dialog.slint:572
-msgctxt "SettingsDialog"
-msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
-msgstr "Место на диске, занятое всей папкой репозитория, включая результаты сборки и установленные зависимости. Измеряется в фоне."
-
-#: ui/dialogs/settings_dialog.slint:583
+#: ui/dialogs/settings_dialog.slint:270
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "ХРАНИЛИЩЕ"
 
-#: ui/dialogs/settings_dialog.slint:590
+#. Each setting's title and caption, shown in its row and searched.
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
-msgid "Clear"
-msgstr "Очистить"
+msgid "Theme"
+msgstr "Тема"
 
-#: ui/dialogs/settings_dialog.slint:598
+#: ui/dialogs/settings_dialog.slint:274
+msgctxt "SettingsDialog"
+msgid "System follows your OS appearance."
+msgstr "«Системная» следует оформлению ОС."
+
+#: ui/dialogs/settings_dialog.slint:275
+msgctxt "SettingsDialog"
+msgid "System"
+msgstr "Системная"
+
+#: ui/dialogs/settings_dialog.slint:276
+msgctxt "SettingsDialog"
+msgid "Light"
+msgstr "Светлая"
+
+#: ui/dialogs/settings_dialog.slint:277
+msgctxt "SettingsDialog"
+msgid "Dark"
+msgstr "Тёмная"
+
+#: ui/dialogs/settings_dialog.slint:278
+msgctxt "SettingsDialog"
+msgid "Language"
+msgstr "Язык"
+
+#: ui/dialogs/settings_dialog.slint:279
+msgctxt "SettingsDialog"
+msgid "Language of the application interface."
+msgstr "Язык интерфейса приложения."
+
+#: ui/dialogs/settings_dialog.slint:283
+msgctxt "SettingsDialog"
+msgid "On startup"
+msgstr "При запуске"
+
+#: ui/dialogs/settings_dialog.slint:284
+msgctxt "SettingsDialog"
+msgid "What Cherry Git shows when it opens."
+msgstr "Что Cherry Git показывает при открытии."
+
+#: ui/dialogs/settings_dialog.slint:285
+msgctxt "SettingsDialog"
+msgid "Welcome screen"
+msgstr "Экран приветствия"
+
+#: ui/dialogs/settings_dialog.slint:286
+msgctxt "SettingsDialog"
+msgid "Latest repository"
+msgstr "Последний репозиторий"
+
+#: ui/dialogs/settings_dialog.slint:287
+msgctxt "SettingsDialog"
+msgid "AI agent"
+msgstr "ИИ-агент"
+
+#: ui/dialogs/settings_dialog.slint:288
+msgctxt "SettingsDialog"
+msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
+msgstr "Агент, который Cherry Git использует для фоновой работы с репозиторием. Можно выбрать только установленные агенты."
+
+#: ui/dialogs/settings_dialog.slint:291
+msgctxt "SettingsDialog"
+msgid "Ask the agent from the terminal"
+msgstr "Спрашивать агента из терминала"
+
+#: ui/dialogs/settings_dialog.slint:292
+msgctxt "SettingsDialog"
+msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
+msgstr "Введите {0} и запрос в пустой строке терминала, чтобы получить команду для вашей оболочки. Команды выполняются только после вашего подтверждения."
+
+#: ui/dialogs/settings_dialog.slint:293
+msgctxt "SettingsDialog"
+msgid "Trigger character"
+msgstr "Символ вызова"
+
+#: ui/dialogs/settings_dialog.slint:294
+msgctxt "SettingsDialog"
+msgid "Typed first at the prompt, it turns the line into a request for the agent."
+msgstr "Если ввести его первым в строке, строка станет запросом к агенту."
+
+#: ui/dialogs/settings_dialog.slint:295
+msgctxt "SettingsDialog"
+msgid "Repository file access"
+msgstr "Доступ к файлам репозитория"
+
+#: ui/dialogs/settings_dialog.slint:296
+msgctxt "SettingsDialog"
+msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
+msgstr "Может ли агент читать файлы репозитория для ответа. Сам он никогда не изменяет файлы и не выполняет команды."
+
+#: ui/dialogs/settings_dialog.slint:297
+msgctxt "SettingsDialog"
+msgid "Ask"
+msgstr "Спрашивать"
+
+#: ui/dialogs/settings_dialog.slint:298
+msgctxt "SettingsDialog"
+msgid "Always"
+msgstr "Всегда"
+
+#: ui/dialogs/settings_dialog.slint:299
+msgctxt "SettingsDialog"
+msgid "Never"
+msgstr "Никогда"
+
+#: ui/dialogs/settings_dialog.slint:300
+msgctxt "SettingsDialog"
+msgid "Hide secrets"
+msgstr "Скрывать секреты"
+
+#: ui/dialogs/settings_dialog.slint:301
+msgctxt "SettingsDialog"
+msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
+msgstr "Скрывает пароли, токены и ключи в выводе терминала, который отправляется агенту."
+
+#: ui/dialogs/settings_dialog.slint:302
+msgctxt "SettingsDialog"
+msgid "Show author photos"
+msgstr "Показывать фото авторов"
+
+#: ui/dialogs/settings_dialog.slint:303
+msgctxt "SettingsDialog"
+msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
+msgstr "Ищет фото авторов коммитов в интернете по адресу электронной почты (GitHub, GitLab, Gravatar, Libravatar и значки сайтов). Если выключено, показываются только инициалы."
+
+#: ui/dialogs/settings_dialog.slint:304
+msgctxt "SettingsDialog"
+msgid "Show repository size"
+msgstr "Показывать размер репозитория"
+
+#: ui/dialogs/settings_dialog.slint:305
+msgctxt "SettingsDialog"
+msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
+msgstr "Место на диске, занятое историей репозитория (папкой .git). Измеряется в фоне."
+
+#: ui/dialogs/settings_dialog.slint:306
+msgctxt "SettingsDialog"
+msgid "Show directory size"
+msgstr "Показывать размер папки"
+
+#: ui/dialogs/settings_dialog.slint:307
+msgctxt "SettingsDialog"
+msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
+msgstr "Место на диске, занятое всей папкой репозитория, включая результаты сборки и установленные зависимости. Измеряется в фоне."
+
+#: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "Все данные кэша"
 
-#: ui/dialogs/settings_dialog.slint:599
+#: ui/dialogs/settings_dialog.slint:309
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "Всё, что Cherry Git хранит в папке кэша. При необходимости данные загружаются снова."
 
-#: ui/dialogs/settings_dialog.slint:602
+#: ui/dialogs/settings_dialog.slint:423
+msgctxt "SettingsDialog"
+msgid "Settings dialog"
+msgstr "Окно настроек"
+
+#: ui/dialogs/settings_dialog.slint:438
+msgctxt "SettingsDialog"
+msgid "Settings"
+msgstr "Настройки"
+
+#: ui/dialogs/settings_dialog.slint:448
+msgctxt "SettingsDialog"
+msgid "Close settings"
+msgstr "Закрыть настройки"
+
+#: ui/dialogs/settings_dialog.slint:473
+msgctxt "SettingsDialog"
+msgid "Search settings"
+msgstr "Поиск настроек"
+
+#: ui/dialogs/settings_dialog.slint:474
+msgctxt "SettingsDialog"
+msgid "Ctrl+F"
+msgstr "Ctrl+F"
+
+#: ui/dialogs/settings_dialog.slint:480
+msgctxt "SettingsDialog"
+msgid "Settings categories"
+msgstr "Категории настроек"
+
+#: ui/dialogs/settings_dialog.slint:529
+msgctxt "SettingsDialog"
+msgid "Follow the OS light or dark appearance"
+msgstr "Следовать светлому или тёмному оформлению ОС"
+
+#: ui/dialogs/settings_dialog.slint:530
+msgctxt "SettingsDialog"
+msgid "Always use the light theme"
+msgstr "Всегда использовать светлую тему"
+
+#: ui/dialogs/settings_dialog.slint:531
+msgctxt "SettingsDialog"
+msgid "Always use the dark theme"
+msgstr "Всегда использовать тёмную тему"
+
+#: ui/dialogs/settings_dialog.slint:570
+msgctxt "SettingsDialog"
+msgid "Start with the Welcome screen"
+msgstr "Начинать с экрана приветствия"
+
+#: ui/dialogs/settings_dialog.slint:571
+msgctxt "SettingsDialog"
+msgid "Reopen the most recently used repository"
+msgstr "Открывать последний использованный репозиторий"
+
+#: ui/dialogs/settings_dialog.slint:590
+msgctxt "SettingsDialog"
+msgid "Checking which agents are installed…"
+msgstr "Проверка установленных агентов…"
+
+#: ui/dialogs/settings_dialog.slint:591
+msgctxt "SettingsDialog"
+msgid "The selected agent is not installed. Install it or choose another agent."
+msgstr "Выбранный агент не установлен. Установите его или выберите другой агент."
+
+#: ui/dialogs/settings_dialog.slint:596
+msgctxt "SettingsDialog"
+msgid "Not installed"
+msgstr "Не установлен"
+
+#: ui/dialogs/settings_dialog.slint:599
+msgctxt "SettingsDialog"
+msgid "None"
+msgstr "Нет"
+
+#: ui/dialogs/settings_dialog.slint:656
+msgctxt "SettingsDialog"
+msgid "Ask the first time the agent needs to read files"
+msgstr "Спрашивать, когда агенту впервые понадобится читать файлы"
+
+#: ui/dialogs/settings_dialog.slint:657
+msgctxt "SettingsDialog"
+msgid "Let the agent read files without asking"
+msgstr "Разрешать агенту читать файлы без вопросов"
+
+#: ui/dialogs/settings_dialog.slint:658
+msgctxt "SettingsDialog"
+msgid "Never let the agent read files"
+msgstr "Никогда не разрешать агенту читать файлы"
+
+#: ui/dialogs/settings_dialog.slint:742
+msgctxt "SettingsDialog"
+msgid "Clear"
+msgstr "Очистить"
+
+#: ui/dialogs/settings_dialog.slint:755
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "Очистить всё"
+
+#: ui/dialogs/settings_dialog.slint:771
+msgctxt "SettingsDialog"
+msgid "No settings match “{0}”"
+msgstr "Нет настроек, подходящих под «{0}»"
 
 #: ui/dialogs/stash_dialog.slint:18 ui/dialogs/stash_dialog.slint:25
 msgctxt "StashDialog"

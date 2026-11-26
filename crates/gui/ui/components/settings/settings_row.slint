@@ -1,0 +1,39 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+
+// One setting: title and caption at the reading start, the control (the
+// element's children) at the reading end.
+export component SettingRow inherits DirectionalRow {
+    in property <string> title;
+    in property <string> caption;
+
+    spacing: Theme.spacing-medium;
+
+    VerticalLayout {
+        horizontal-stretch: 1;
+        alignment: center;
+        spacing: 2px;
+
+        Text {
+            text: root.title;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-control;
+            color: Theme.fg;
+        }
+
+        Text {
+            text: root.caption;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            wrap: word-wrap;
+        }
+    }
+
+    VerticalLayout {
+        alignment: center;
+
+        @children
+    }
+}

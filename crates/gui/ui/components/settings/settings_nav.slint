@@ -1,0 +1,140 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+
+// One category in the settings sidebar.
+export struct SettingsCategoryItem {
+    label: string,
+    // Settings in the category matching the current search.
+    hits: int,
+}
+
+// Vertical list of settings categories. The selected one is highlighted by
+// an indicator that slides between rows. While `searching`, nothing is
+// highlighted and each row shows how many of its settings match (dimmed when
+// none do). Up/Down, Home, and End move the selection when it has focus.
+export component SettingsNav inherits Rectangle {
+    in property <[SettingsCategoryItem]> items;
+    // Index of the selected category.
+    in property <int> selected;
+    // Whether a search is filtering the settings.
+    in property <bool> searching;
+    // Accessible name of the list.
+    in property <string> label;
+
+    // Emitted when the user picks a category.
+    callback picked(index: int);
+
+    private property <length> row-height: Theme.settings-nav-row-height;
+    private property <length> row-spacing: 2px;
+
+    accessible-role: tab-list;
+    accessible-label: root.label;
+
+    focus := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.UpArrow && root.selected > 0 {
+                root.picked(root.selected - 1);
+                return accept;
+            }
+            if event.text == Key.DownArrow && root.selected < root.items.length - 1 {
+                root.picked(root.selected + 1);
+                return accept;
+            }
+            if event.text == Key.Home && root.items.length > 0 {
+                root.picked(0);
+                return accept;
+            }
+            if event.text == Key.End && root.items.length > 0 {
+                root.picked(root.items.length - 1);
+                return accept;
+            }
+            reject
+        }
+
+        // Selection indicator, behind the rows.
+        indicator := Rectangle {
+            x: 0px;
+            y: root.selected * (root.row-height + root.row-spacing);
+            width: parent.width;
+            height: root.row-height;
+            border-radius: Theme.radius-large;
+            background: Theme.acc-soft;
+            border-width: focus.has-focus ? 1px : 0px;
+            border-color: Theme.acc-line;
+            opacity: root.searching ? 0 : 1;
+            animate y { duration: Theme.settings-nav-duration; easing: ease-in-out; }
+            animate opacity { duration: Theme.settings-nav-duration; easing: ease-in-out; }
+
+            // Accent bar at the reading start edge.
+            Rectangle {
+                x: Locale.rtl ? parent.width - self.width - 4px : 4px;
+                y: (parent.height - self.height) / 2;
+                width: 3px;
+                height: parent.height - 12px;
+                border-radius: 1.5px;
+                background: Theme.acc;
+            }
+        }
+
+        VerticalLayout {
+            alignment: start;
+            spacing: root.row-spacing;
+
+            for item[index] in root.items: Rectangle {
+                property <bool> is-selected: !root.searching && index == root.selected;
+                property <bool> dimmed: root.searching && item.hits == 0;
+
+                min-height: root.row-height;
+                max-height: root.row-height;
+                border-radius: Theme.radius-large;
+                background: touch.has-hover && !self.is-selected ? Theme.hover : transparent;
+                animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+
+                accessible-role: tab;
+                accessible-label: item.label;
+                accessible-description: root.searching
+                    ? @tr("Matching settings: {0}", item.hits)
+                    : "";
+                accessible-item-selected: self.is-selected;
+                accessible-item-selectable: true;
+                accessible-action-default => { root.picked(index); }
+
+                DirectionalRow {
+                    padding-start: 14px;
+                    padding-end: 10px;
+                    spacing: 6px;
+
+                    Text {
+                        horizontal-stretch: 1;
+                        horizontal-alignment: Locale.text-start;
+                        vertical-alignment: center;
+                        text: item.label;
+                        font-size: Theme.font-size-control;
+                        font-weight: is-selected ? 600 : 400;
+                        color: dimmed ? Theme.fg4 : is-selected ? Theme.fg : Theme.fg2;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+
+                    if root.searching: Text {
+                        horizontal-alignment: Locale.text-start;
+                        vertical-alignment: center;
+                        text: item.hits;
+                        font-size: Theme.font-size-caption;
+                        color: dimmed ? Theme.fg4 : Theme.fg3;
+                        accessible-role: none;
+                    }
+                }
+
+                touch := TouchArea {
+                    mouse-cursor: pointer;
+                    clicked => {
+                        focus.focus();
+                        root.picked(index);
+                    }
+                }
+            }
+        }
+    }
+}

@@ -7,6 +7,11 @@ import { PillButton } from "../components/pill_button.slint";
 import { SegmentedControl } from "../components/segmented_control.slint";
 import { Dropdown } from "../components/dropdown.slint";
 import { SizeText, SizeUnit } from "../components/size_text.slint";
+import { SearchField } from "../components/search_field.slint";
+import { SettingRow } from "../components/settings/settings_row.slint";
+import { SettingsSection, SettingsCategoryHeading } from "../components/settings/settings_section.slint";
+import { SettingsNav } from "../components/settings/settings_nav.slint";
+import { SettingsSearch } from "../components/settings/settings_search.slint";
 
 // Color theme the user picked in the settings.
 export enum ThemeChoice {
@@ -14,65 +19,6 @@ export enum ThemeChoice {
     system,
     light,
     dark,
-}
-
-// Titled group of settings: an overline title above a divider.
-component SettingsSection inherits VerticalLayout {
-    in property <string> title;
-
-    spacing: Theme.spacing-small + 2px;
-
-    Text {
-        text: root.title;
-        horizontal-alignment: Locale.text-start;
-        font-size: Theme.font-size-overline;
-        font-weight: 600;
-        letter-spacing: 0.6px;
-        color: Theme.fg3;
-    }
-
-    Rectangle {
-        height: 1px;
-        background: Theme.line;
-    }
-
-    @children
-}
-
-// One setting: title and caption at the reading start, the control (the
-// element's children) at the reading end.
-component SettingRow inherits DirectionalRow {
-    in property <string> title;
-    in property <string> caption;
-
-    spacing: Theme.spacing-medium;
-
-    VerticalLayout {
-        horizontal-stretch: 1;
-        alignment: center;
-        spacing: 2px;
-
-        Text {
-            text: root.title;
-            horizontal-alignment: Locale.text-start;
-            font-size: Theme.font-size-control;
-            color: Theme.fg;
-        }
-
-        Text {
-            text: root.caption;
-            horizontal-alignment: Locale.text-start;
-            font-size: Theme.font-size-caption;
-            color: Theme.fg3;
-            wrap: word-wrap;
-        }
-    }
-
-    VerticalLayout {
-        alignment: center;
-
-        @children
-    }
 }
 
 // Interface language the user picked in the settings.
@@ -297,10 +243,121 @@ export component SettingsDialog inherits Rectangle {
 
     // Exists while presented or still fading out. `appear` is read first so
     // it is always a tracked dependency and its animation starts from the
-    // value on screen, even when nothing else reads it.
-    if root.appear > 0 || root.open: Rectangle {
+    // value on screen, even when nothing else reads it. Recreated on each
+    // presentation, so the search and category start over every time.
+    if root.appear > 0 || root.open: panel := Rectangle {
+        // Search text and whether it filters the settings.
+        property <string> query: search.text;
+        property <bool> searching: SettingsSearch.active(self.query);
+        // Selected category (presentation state): 0 General, 1 AI,
+        // 2 Display, 3 Storage.
+        property <int> category: 0;
+
+        // Category and section names, also searched with each setting
+        // (searching for a section finds all of its settings).
+
+        property <string> general-name: @tr("General");
+        property <string> ai-name: @tr("AI");
+        property <string> display-name: @tr("Display");
+        property <string> storage-name: @tr("Storage");
+        property <string> appearance-title: @tr("APPEARANCE");
+        property <string> language-title: @tr("LANGUAGE");
+        property <string> startup-title: @tr("STARTUP");
+        property <string> agent-title: @tr("AI AGENT");
+        property <string> terminal-title: @tr("TERMINAL AI");
+        property <string> photos-title: @tr("AUTHOR PHOTOS");
+        property <string> status-title: @tr("STATUS BAR");
+        property <string> storage-title: @tr("STORAGE");
+
+        // Each setting's title and caption, shown in its row and searched.
+        property <string> theme-name: @tr("Theme");
+        property <string> theme-caption: @tr("System follows your OS appearance.");
+        property <string> system-label: @tr("System");
+        property <string> light-label: @tr("Light");
+        property <string> dark-label: @tr("Dark");
+        property <string> language-name: @tr("Language");
+        property <string> language-caption: @tr("Language of the application interface.");
+        // Each language is named in itself, so it stays recognizable
+        // whatever language is active.
+        property <[string]> language-names: ["English (US)", "Español", "简体中文", "हिन्दी", "Русский", "עברית"];
+        property <string> startup-name: @tr("On startup");
+        property <string> startup-caption: @tr("What Cherry Git shows when it opens.");
+        property <string> welcome-label: @tr("Welcome screen");
+        property <string> latest-label: @tr("Latest repository");
+        property <string> agent-name: @tr("AI agent");
+        property <string> agent-caption: @tr("Agent Cherry Git uses for background work on the repository. Only installed agents can be selected.");
+        // Product names stay untranslated.
+        property <string> agent-products: "Claude Codex Gemini Copilot OpenCode Qwen Amp Crush Hermes Kimi Cline";
+        property <string> assist-name: @tr("Ask the agent from the terminal");
+        property <string> assist-caption: @tr("Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them.", root.assist-trigger);
+        property <string> trigger-name: @tr("Trigger character");
+        property <string> trigger-caption: @tr("Typed first at the prompt, it turns the line into a request for the agent.");
+        property <string> access-name: @tr("Repository file access");
+        property <string> access-caption: @tr("Whether the agent may read files in the repository to answer. It never changes files or runs commands itself.");
+        property <string> ask-label: @tr("Ask");
+        property <string> always-label: @tr("Always");
+        property <string> never-label: @tr("Never");
+        property <string> redact-name: @tr("Hide secrets");
+        property <string> redact-caption: @tr("Masks passwords, tokens, and keys in the terminal output sent to the agent.");
+        property <string> photos-name: @tr("Show author photos");
+        property <string> photos-caption: @tr("Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only.");
+        property <string> repo-size-name: @tr("Show repository size");
+        property <string> repo-size-caption: @tr("Disk space used by the repository's history (the .git folder). Measured in the background.");
+        property <string> dir-size-name: @tr("Show directory size");
+        property <string> dir-size-caption: @tr("Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background.");
+        property <string> clear-all-name: @tr("All cached data");
+        property <string> clear-all-caption: @tr("Everything Cherry Git keeps in its cache folder. It is downloaded again when needed.");
+
+        // Whether the setting described by these texts matches the search.
+        pure function hit(category: string, section: string, title: string, caption: string, options: string) -> bool {
+            return SettingsSearch.matches(panel.query,
+                category + "\n" + section + "\n" + title + "\n" + caption + "\n" + options);
+        }
+
+        // Search matches per setting.
+        property <bool> hit-theme: panel.hit(panel.general-name, panel.appearance-title, panel.theme-name, panel.theme-caption,
+            panel.system-label + "\n" + panel.light-label + "\n" + panel.dark-label);
+        property <bool> hit-language: panel.hit(panel.general-name, panel.language-title, panel.language-name, panel.language-caption,
+            panel.language-names[0] + "\n" + panel.language-names[1] + "\n" + panel.language-names[2] + "\n"
+            + panel.language-names[3] + "\n" + panel.language-names[4] + "\n" + panel.language-names[5]);
+        property <bool> hit-startup: panel.hit(panel.general-name, panel.startup-title, panel.startup-name, panel.startup-caption,
+            panel.welcome-label + "\n" + panel.latest-label);
+        property <bool> hit-agent: panel.hit(panel.ai-name, panel.agent-title, panel.agent-name, panel.agent-caption, panel.agent-products);
+        property <bool> hit-assist: panel.hit(panel.ai-name, panel.terminal-title, panel.assist-name, panel.assist-caption, "");
+        property <bool> hit-trigger: panel.hit(panel.ai-name, panel.terminal-title, panel.trigger-name, panel.trigger-caption, "");
+        property <bool> hit-access: panel.hit(panel.ai-name, panel.terminal-title, panel.access-name, panel.access-caption,
+            panel.ask-label + "\n" + panel.always-label + "\n" + panel.never-label);
+        property <bool> hit-redact: panel.hit(panel.ai-name, panel.terminal-title, panel.redact-name, panel.redact-caption, "");
+        property <bool> hit-photos: panel.hit(panel.display-name, panel.photos-title, panel.photos-name, panel.photos-caption, "");
+        property <bool> hit-repo-size: panel.hit(panel.display-name, panel.status-title, panel.repo-size-name, panel.repo-size-caption, "");
+        property <bool> hit-dir-size: panel.hit(panel.display-name, panel.status-title, panel.dir-size-name, panel.dir-size-caption, "");
+        // The cache rows are listed together: they show when any cache kind
+        // matches. Add each new `CacheKind`'s title here.
+        property <bool> hit-caches: panel.hit(panel.storage-name, panel.storage-title, root.cache-title(CacheKind.author-photos), "", "");
+        property <bool> hit-clear-all: panel.hit(panel.storage-name, panel.storage-title, panel.clear-all-name, panel.clear-all-caption, "");
+
+        // Matching settings per category.
+        property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-startup ? 1 : 0);
+        property <int> ai-hits: (panel.hit-agent ? 1 : 0) + (panel.hit-assist ? 1 : 0) + (panel.hit-trigger ? 1 : 0)
+            + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
+        property <int> display-hits: (panel.hit-photos ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
+        property <int> storage-hits: (panel.hit-caches ? root.cache-usage.length : 0) + (panel.hit-clear-all ? 1 : 0);
+
+        // Whether the setting shows: while searching, when it matches;
+        // otherwise, when its category is selected.
+        pure function shows(category: int, hit: bool) -> bool {
+            return panel.searching ? hit : panel.category == category;
+        }
+
+        // Opens a category, ending any search.
+        function open-category(index: int) {
+            search.text = "";
+            panel.category = index;
+            scroll.content-y = 0;
+        }
+
         init => {
-            keys.focus();
+            search.focus();
         }
 
         // Dimming. A sibling of the card (not its parent), so its fade does
@@ -310,14 +367,27 @@ export component SettingsDialog inherits Rectangle {
             opacity: root.appear;
         }
 
-        // Ancestor of every control in the dialog, so Escape reaches it even
+        // Ancestor of every control in the dialog, so its keys reach it even
         // while a control inside the card has focus.
         keys := FocusScope {
             // Keyboard handling only; must not swallow clicks.
             focus-on-click: false;
             key-pressed(event) => {
+                // Escape first ends a search, then closes the dialog.
                 if event.text == Key.Escape {
-                    root.close();
+                    if search.text != "" {
+                        search.text = "";
+                        search.focus();
+                    } else {
+                        root.close();
+                    }
+                    return accept;
+                }
+                // ⌘F (Ctrl+F elsewhere) focuses the search.
+                if (event.text == "f" || event.text == "F")
+                    && (Platform.os == OperatingSystemType.macos ? event.modifiers.meta : event.modifiers.control)
+                    && !event.modifiers.alt {
+                    search.focus();
                     return accept;
                 }
                 reject
@@ -330,14 +400,16 @@ export component SettingsDialog inherits Rectangle {
 
             Rectangle {
                 width: min(Theme.settings-dialog-width, root.width - 2 * Theme.spacing-large);
-                // Scrolls when the window is too short for every setting.
-                height: min(content.preferred-height, root.height - 2 * Theme.spacing-large);
+                // A fixed height, so the card keeps its size between
+                // categories; its content scrolls.
+                height: min(Theme.settings-dialog-height, root.height - 2 * Theme.spacing-large);
                 x: (root.width - self.width) / 2;
                 y: (root.height - self.height) / 2;
                 background: Theme.raise;
                 border-radius: Theme.radius-window;
                 border-width: 1px;
                 border-color: Theme.line;
+                clip: true;
                 drop-shadow-blur: 24px;
                 drop-shadow-offset-y: 8px;
                 drop-shadow-color: Theme.shadow;
@@ -353,255 +425,355 @@ export component SettingsDialog inherits Rectangle {
                 // Swallows clicks so only the dimmed area closes the dialog.
                 TouchArea { }
 
-                scroll := ScrollView {
-                    content-width: self.visible-width;
-                    content-height: content.preferred-height;
+                VerticalLayout {
+                    DirectionalRow {
+                        padding-start: Theme.spacing-large - 4px;
+                        padding-end: Theme.spacing-medium;
+                        padding-top: Theme.spacing-medium;
+                        padding-bottom: Theme.spacing-medium;
+                        spacing: Theme.spacing-small;
 
-                    content := VerticalLayout {
-                        width: scroll.visible-width;
-                        padding: Theme.spacing-large - 4px;
-                        spacing: Theme.spacing-medium + 4px;
-
-                        DirectionalRow {
-                            spacing: Theme.spacing-small;
-
-                            Text {
-                                horizontal-stretch: 1;
-                                text: @tr("Settings");
-                                horizontal-alignment: Locale.text-start;
-                                font-size: Theme.font-size-heading;
-                                font-weight: 600;
-                                color: Theme.fg;
-                                vertical-alignment: center;
-                            }
-
-                            IconButton {
-                                icon: @image-url("../resources/icons/close.svg");
-                                label: @tr("Close settings");
-                                icon-color: Theme.fg3;
-                                clicked => { root.close(); }
-                            }
+                        Text {
+                            horizontal-stretch: 1;
+                            text: @tr("Settings");
+                            horizontal-alignment: Locale.text-start;
+                            font-size: Theme.font-size-heading;
+                            font-weight: 600;
+                            color: Theme.fg;
+                            vertical-alignment: center;
                         }
 
-                        SettingsSection {
-                            title: @tr("APPEARANCE");
+                        IconButton {
+                            icon: @image-url("../resources/icons/close.svg");
+                            label: @tr("Close settings");
+                            icon-color: Theme.fg3;
+                            clicked => { root.close(); }
+                        }
+                    }
 
-                            SettingRow {
-                                title: @tr("Theme");
-                                caption: @tr("System follows your OS appearance.");
+                    Rectangle {
+                        height: 1px;
+                        background: Theme.line;
+                    }
 
-                                SegmentedControl {
-                                    label: @tr("Theme");
+                    DirectionalRow {
+                        vertical-stretch: 1;
+
+                        // Category sidebar: search above the categories.
+                        Rectangle {
+                            min-width: Theme.settings-sidebar-width;
+                            max-width: Theme.settings-sidebar-width;
+                            background: Theme.side;
+
+                            VerticalLayout {
+                                padding: Theme.spacing-medium;
+                                spacing: Theme.spacing-medium;
+
+                                search := SearchField {
+                                    placeholder: @tr("Search settings");
+                                    shortcut-hint: Platform.os == OperatingSystemType.macos ? "⌘F" : @tr("Ctrl+F");
+                                    min-width: 0px;
+                                }
+
+                                SettingsNav {
+                                    vertical-stretch: 1;
+                                    label: @tr("Settings categories");
                                     items: [
-                                        { label: @tr("System"), description: @tr("Follow the OS light or dark appearance") },
-                                        { label: @tr("Light"), description: @tr("Always use the light theme") },
-                                        { label: @tr("Dark"), description: @tr("Always use the dark theme") },
+                                        { label: panel.general-name, hits: panel.general-hits },
+                                        { label: panel.ai-name, hits: panel.ai-hits },
+                                        { label: panel.display-name, hits: panel.display-hits },
+                                        { label: panel.storage-name, hits: panel.storage-hits },
                                     ];
-                                    selected-index: root.theme-choice == ThemeChoice.system ? 0
-                                        : root.theme-choice == ThemeChoice.light ? 1 : 2;
-                                    selected(index) => { root.theme-selected(root.theme-choices[index]); }
+                                    selected: panel.category;
+                                    searching: panel.searching;
+                                    picked(index) => { panel.open-category(index); }
                                 }
                             }
                         }
 
-                        SettingsSection {
-                            title: @tr("STARTUP");
-
-                            SettingRow {
-                                title: @tr("On startup");
-                                caption: @tr("What Cherry Git shows when it opens.");
-
-                                SegmentedControl {
-                                    label: @tr("On startup");
-                                    items: [
-                                        { label: @tr("Welcome screen"), description: @tr("Start with the Welcome screen") },
-                                        { label: @tr("Latest repository"), description: @tr("Reopen the most recently used repository") },
-                                    ];
-                                    selected-index: root.startup-choice == StartupChoice.welcome-screen ? 0 : 1;
-                                    selected(index) => { root.startup-selected(root.startup-choices[index]); }
-                                }
-                            }
+                        Rectangle {
+                            min-width: 1px;
+                            max-width: 1px;
+                            background: Theme.line;
                         }
 
-                        SettingsSection {
-                            title: @tr("LANGUAGE");
+                        Rectangle {
+                            horizontal-stretch: 1;
 
-                            SettingRow {
-                                title: @tr("Language");
-                                caption: @tr("Language of the application interface.");
+                            scroll := ScrollView {
+                                content-width: self.visible-width;
+                                content-height: content.preferred-height;
 
-                                // The list is recreated each time the dialog opens, so
-                                // its selection always starts from `language-index`.
-                                ComboBox {
-                                    accessible-label: @tr("Language");
-                                    // Each language is named in itself, so it stays
-                                    // recognizable whatever language is active.
-                                    model: ["English (US)", "Español", "简体中文", "हिन्दी", "Русский", "עברית"];
-                                    current-index: root.language-index;
-                                    selected => {
-                                        root.language-selected(root.language-choices[self.current-index]);
+                                content := VerticalLayout {
+                                    width: scroll.visible-width;
+                                    alignment: start;
+                                    padding: Theme.spacing-large - 4px;
+                                    spacing: Theme.spacing-medium + 4px;
+
+                                    // ── General ──
+
+                                    if panel.searching && panel.general-hits > 0: SettingsCategoryHeading {
+                                        text: panel.general-name;
                                     }
-                                }
-                            }
-                        }
 
-                        SettingsSection {
-                            title: @tr("AI AGENT");
+                                    if panel.shows(0, panel.hit-theme): SettingsSection {
+                                        title: panel.appearance-title;
 
-                            SettingRow {
-                                title: @tr("AI agent");
-                                caption: root.agents-loading ? @tr("Checking which agents are installed…")
-                                    : root.agent-missing ? @tr("The selected agent is not installed. Install it or choose another agent.")
-                                    : @tr("Agent Cherry Git uses for background work on the repository. Only installed agents can be selected.");
+                                        SettingRow {
+                                            title: panel.theme-name;
+                                            caption: panel.theme-caption;
 
-                                Dropdown {
-                                    label: @tr("AI agent");
-                                    disabled-note: @tr("Not installed");
-                                    // Product names stay untranslated.
-                                    items: [
-                                        { label: @tr("None"), enabled: true },
-                                        { label: "Claude", enabled: root.agent-available(0) },
-                                        { label: "Codex", enabled: root.agent-available(1) },
-                                        { label: "Gemini", enabled: root.agent-available(2) },
-                                        { label: "Copilot", enabled: root.agent-available(3) },
-                                        { label: "OpenCode", enabled: root.agent-available(4) },
-                                        { label: "Qwen", enabled: root.agent-available(5) },
-                                        { label: "Amp", enabled: root.agent-available(6) },
-                                        { label: "Crush", enabled: root.agent-available(7) },
-                                        { label: "Hermes", enabled: root.agent-available(8) },
-                                        { label: "Kimi", enabled: root.agent-available(9) },
-                                        { label: "Cline", enabled: root.agent-available(10) },
-                                    ];
-                                    current-index: root.agent-index;
-                                    selected(index) => {
-                                        root.agent-selected(root.agent-choices[index]);
+                                            SegmentedControl {
+                                                label: panel.theme-name;
+                                                items: [
+                                                    { label: panel.system-label, description: @tr("Follow the OS light or dark appearance") },
+                                                    { label: panel.light-label, description: @tr("Always use the light theme") },
+                                                    { label: panel.dark-label, description: @tr("Always use the dark theme") },
+                                                ];
+                                                selected-index: root.theme-choice == ThemeChoice.system ? 0
+                                                    : root.theme-choice == ThemeChoice.light ? 1 : 2;
+                                                selected(index) => { root.theme-selected(root.theme-choices[index]); }
+                                            }
+                                        }
                                     }
-                                }
-                            }
-                        }
 
-                        SettingsSection {
-                            title: @tr("TERMINAL AI");
+                                    if panel.shows(0, panel.hit-language): SettingsSection {
+                                        title: panel.language-title;
 
-                            SettingRow {
-                                title: @tr("Ask the agent from the terminal");
-                                caption: @tr("Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them.", root.assist-trigger);
+                                        SettingRow {
+                                            title: panel.language-name;
+                                            caption: panel.language-caption;
 
-                                Switch {
-                                    accessible-label: @tr("Ask the agent from the terminal");
-                                    checked <=> root.assist-enabled;
-                                    toggled => { root.assist-enabled-toggled(self.checked); }
-                                }
-                            }
-
-                            SettingRow {
-                                title: @tr("Trigger character");
-                                caption: @tr("Typed first at the prompt, it turns the line into a request for the agent.");
-
-                                ComboBox {
-                                    accessible-label: @tr("Trigger character");
-                                    enabled: root.assist-enabled;
-                                    model: root.trigger-choices;
-                                    current-index: root.trigger-index;
-                                    selected => {
-                                        root.assist-trigger-selected(root.trigger-choices[self.current-index]);
+                                            // Recreated each time the dialog opens, so its
+                                            // selection always starts from `language-index`.
+                                            ComboBox {
+                                                accessible-label: panel.language-name;
+                                                model: panel.language-names;
+                                                current-index: root.language-index;
+                                                selected => {
+                                                    root.language-selected(root.language-choices[self.current-index]);
+                                                }
+                                            }
+                                        }
                                     }
-                                }
-                            }
 
-                            SettingRow {
-                                title: @tr("Repository file access");
-                                caption: @tr("Whether the agent may read files in the repository to answer. It never changes files or runs commands itself.");
+                                    if panel.shows(0, panel.hit-startup): SettingsSection {
+                                        title: panel.startup-title;
 
-                                SegmentedControl {
-                                    label: @tr("Repository file access");
-                                    items: [
-                                        { label: @tr("Ask"), description: @tr("Ask the first time the agent needs to read files") },
-                                        { label: @tr("Always"), description: @tr("Let the agent read files without asking") },
-                                        { label: @tr("Never"), description: @tr("Never let the agent read files") },
-                                    ];
-                                    selected-index: root.assist-repo-access == RepoAccessChoice.ask ? 0
-                                        : root.assist-repo-access == RepoAccessChoice.always-read ? 1 : 2;
-                                    selected(index) => { root.assist-repo-access-selected(root.repo-access-choices[index]); }
-                                }
-                            }
+                                        SettingRow {
+                                            title: panel.startup-name;
+                                            caption: panel.startup-caption;
 
-                            SettingRow {
-                                title: @tr("Hide secrets");
-                                caption: @tr("Masks passwords, tokens, and keys in the terminal output sent to the agent.");
+                                            SegmentedControl {
+                                                label: panel.startup-name;
+                                                items: [
+                                                    { label: panel.welcome-label, description: @tr("Start with the Welcome screen") },
+                                                    { label: panel.latest-label, description: @tr("Reopen the most recently used repository") },
+                                                ];
+                                                selected-index: root.startup-choice == StartupChoice.welcome-screen ? 0 : 1;
+                                                selected(index) => { root.startup-selected(root.startup-choices[index]); }
+                                            }
+                                        }
+                                    }
 
-                                Switch {
-                                    accessible-label: @tr("Hide secrets");
-                                    checked <=> root.assist-redact;
-                                    toggled => { root.assist-redact-toggled(self.checked); }
-                                }
-                            }
-                        }
+                                    // ── AI ──
 
-                        SettingsSection {
-                            title: @tr("AUTHOR PHOTOS");
+                                    if panel.searching && panel.ai-hits > 0: SettingsCategoryHeading {
+                                        text: panel.ai-name;
+                                    }
 
-                            SettingRow {
-                                title: @tr("Show author photos");
-                                caption: @tr("Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only.");
+                                    if panel.shows(1, panel.hit-agent): SettingsSection {
+                                        title: panel.agent-title;
 
-                                Switch {
-                                    accessible-label: @tr("Show author photos");
-                                    checked <=> root.author-photos;
-                                    toggled => { root.author-photos-toggled(self.checked); }
-                                }
-                            }
-                        }
+                                        SettingRow {
+                                            title: panel.agent-name;
+                                            caption: root.agents-loading ? @tr("Checking which agents are installed…")
+                                                : root.agent-missing ? @tr("The selected agent is not installed. Install it or choose another agent.")
+                                                : panel.agent-caption;
 
-                        SettingsSection {
-                            title: @tr("STATUS BAR");
+                                            Dropdown {
+                                                label: panel.agent-name;
+                                                disabled-note: @tr("Not installed");
+                                                // Product names stay untranslated.
+                                                items: [
+                                                    { label: @tr("None"), enabled: true },
+                                                    { label: "Claude", enabled: root.agent-available(0) },
+                                                    { label: "Codex", enabled: root.agent-available(1) },
+                                                    { label: "Gemini", enabled: root.agent-available(2) },
+                                                    { label: "Copilot", enabled: root.agent-available(3) },
+                                                    { label: "OpenCode", enabled: root.agent-available(4) },
+                                                    { label: "Qwen", enabled: root.agent-available(5) },
+                                                    { label: "Amp", enabled: root.agent-available(6) },
+                                                    { label: "Crush", enabled: root.agent-available(7) },
+                                                    { label: "Hermes", enabled: root.agent-available(8) },
+                                                    { label: "Kimi", enabled: root.agent-available(9) },
+                                                    { label: "Cline", enabled: root.agent-available(10) },
+                                                ];
+                                                current-index: root.agent-index;
+                                                selected(index) => {
+                                                    root.agent-selected(root.agent-choices[index]);
+                                                }
+                                            }
+                                        }
+                                    }
 
-                            SettingRow {
-                                title: @tr("Show repository size");
-                                caption: @tr("Disk space used by the repository's history (the .git folder). Measured in the background.");
+                                    if panel.shows(1, panel.hit-assist || panel.hit-trigger || panel.hit-access || panel.hit-redact): SettingsSection {
+                                        title: panel.terminal-title;
 
-                                Switch {
-                                    accessible-label: @tr("Show repository size");
-                                    checked <=> root.status-repository-size;
-                                    toggled => { root.status-repository-size-toggled(self.checked); }
-                                }
-                            }
+                                        if !panel.searching || panel.hit-assist: SettingRow {
+                                            title: panel.assist-name;
+                                            caption: panel.assist-caption;
 
-                            SettingRow {
-                                title: @tr("Show directory size");
-                                caption: @tr("Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background.");
+                                            Switch {
+                                                accessible-label: panel.assist-name;
+                                                checked <=> root.assist-enabled;
+                                                toggled => { root.assist-enabled-toggled(self.checked); }
+                                            }
+                                        }
 
-                                Switch {
-                                    accessible-label: @tr("Show directory size");
-                                    checked <=> root.status-directory-size;
-                                    toggled => { root.status-directory-size-toggled(self.checked); }
-                                }
-                            }
-                        }
+                                        if !panel.searching || panel.hit-trigger: SettingRow {
+                                            title: panel.trigger-name;
+                                            caption: panel.trigger-caption;
 
-                        SettingsSection {
-                            title: @tr("STORAGE");
+                                            ComboBox {
+                                                accessible-label: panel.trigger-name;
+                                                enabled: root.assist-enabled;
+                                                model: root.trigger-choices;
+                                                current-index: root.trigger-index;
+                                                selected => {
+                                                    root.assist-trigger-selected(root.trigger-choices[self.current-index]);
+                                                }
+                                            }
+                                        }
 
-                            for usage in root.cache-usage: SettingRow {
-                                title: root.cache-title(usage.kind);
-                                caption: root.usage-caption(usage);
+                                        if !panel.searching || panel.hit-access: SettingRow {
+                                            title: panel.access-name;
+                                            caption: panel.access-caption;
 
-                                PillButton {
-                                    label: @tr("Clear");
-                                    accessible-description: root.clear-description(usage.kind);
-                                    enabled: !root.storage-busy && !root.storage-loading;
-                                    clicked => { root.clear-cache-requested(usage.kind); }
-                                }
-                            }
+                                            SegmentedControl {
+                                                label: panel.access-name;
+                                                items: [
+                                                    { label: panel.ask-label, description: @tr("Ask the first time the agent needs to read files") },
+                                                    { label: panel.always-label, description: @tr("Let the agent read files without asking") },
+                                                    { label: panel.never-label, description: @tr("Never let the agent read files") },
+                                                ];
+                                                selected-index: root.assist-repo-access == RepoAccessChoice.ask ? 0
+                                                    : root.assist-repo-access == RepoAccessChoice.always-read ? 1 : 2;
+                                                selected(index) => { root.assist-repo-access-selected(root.repo-access-choices[index]); }
+                                            }
+                                        }
 
-                            SettingRow {
-                                title: @tr("All cached data");
-                                caption: @tr("Everything Cherry Git keeps in its cache folder. It is downloaded again when needed.");
+                                        if !panel.searching || panel.hit-redact: SettingRow {
+                                            title: panel.redact-name;
+                                            caption: panel.redact-caption;
 
-                                PillButton {
-                                    label: @tr("Clear all");
-                                    enabled: !root.storage-busy && !root.storage-loading;
-                                    clicked => { root.clear-all-caches-requested(); }
+                                            Switch {
+                                                accessible-label: panel.redact-name;
+                                                checked <=> root.assist-redact;
+                                                toggled => { root.assist-redact-toggled(self.checked); }
+                                            }
+                                        }
+                                    }
+
+                                    // ── Display ──
+
+                                    if panel.searching && panel.display-hits > 0: SettingsCategoryHeading {
+                                        text: panel.display-name;
+                                    }
+
+                                    if panel.shows(2, panel.hit-photos): SettingsSection {
+                                        title: panel.photos-title;
+
+                                        SettingRow {
+                                            title: panel.photos-name;
+                                            caption: panel.photos-caption;
+
+                                            Switch {
+                                                accessible-label: panel.photos-name;
+                                                checked <=> root.author-photos;
+                                                toggled => { root.author-photos-toggled(self.checked); }
+                                            }
+                                        }
+                                    }
+
+                                    if panel.shows(2, panel.hit-repo-size || panel.hit-dir-size): SettingsSection {
+                                        title: panel.status-title;
+
+                                        if !panel.searching || panel.hit-repo-size: SettingRow {
+                                            title: panel.repo-size-name;
+                                            caption: panel.repo-size-caption;
+
+                                            Switch {
+                                                accessible-label: panel.repo-size-name;
+                                                checked <=> root.status-repository-size;
+                                                toggled => { root.status-repository-size-toggled(self.checked); }
+                                            }
+                                        }
+
+                                        if !panel.searching || panel.hit-dir-size: SettingRow {
+                                            title: panel.dir-size-name;
+                                            caption: panel.dir-size-caption;
+
+                                            Switch {
+                                                accessible-label: panel.dir-size-name;
+                                                checked <=> root.status-directory-size;
+                                                toggled => { root.status-directory-size-toggled(self.checked); }
+                                            }
+                                        }
+                                    }
+
+                                    // ── Storage ──
+
+                                    if panel.searching && panel.storage-hits > 0: SettingsCategoryHeading {
+                                        text: panel.storage-name;
+                                    }
+
+                                    if panel.shows(3, panel.hit-caches || panel.hit-clear-all): SettingsSection {
+                                        title: panel.storage-title;
+
+                                        if !panel.searching || panel.hit-caches: VerticalLayout {
+                                            spacing: Theme.spacing-small + 2px;
+
+                                            for usage in root.cache-usage: SettingRow {
+                                                title: root.cache-title(usage.kind);
+                                                caption: root.usage-caption(usage);
+
+                                                PillButton {
+                                                    label: @tr("Clear");
+                                                    accessible-description: root.clear-description(usage.kind);
+                                                    enabled: !root.storage-busy && !root.storage-loading;
+                                                    clicked => { root.clear-cache-requested(usage.kind); }
+                                                }
+                                            }
+                                        }
+
+                                        if !panel.searching || panel.hit-clear-all: SettingRow {
+                                            title: panel.clear-all-name;
+                                            caption: panel.clear-all-caption;
+
+                                            PillButton {
+                                                label: @tr("Clear all");
+                                                enabled: !root.storage-busy && !root.storage-loading;
+                                                clicked => { root.clear-all-caches-requested(); }
+                                            }
+                                        }
+                                    }
+
+                                    // Nothing matches the search.
+                                    if panel.searching
+                                        && panel.general-hits + panel.ai-hits + panel.display-hits + panel.storage-hits == 0: Text {
+                                        // Fades in once shown.
+                                        property <float> shown: 0;
+                                        init => { self.shown = 1; }
+                                        opacity: self.shown;
+                                        animate opacity { duration: Theme.settings-empty-fade-duration; easing: ease-in-out; }
+
+                                        text: @tr("No settings match “{0}”", panel.query);
+                                        horizontal-alignment: center;
+                                        font-size: Theme.font-size-control;
+                                        color: Theme.fg3;
+                                        wrap: word-wrap;
+                                    }
                                 }
                             }
                         }

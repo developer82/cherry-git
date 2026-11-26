@@ -47,10 +47,11 @@ use crate::operation_controller::{
 };
 use crate::presenters::{
     agent_availability, agent_choice, agent_for_choice, assist_choices, close_settings,
-    initial_theme, initial_title_bar, initial_toolbar, is_agent_available, language_choice,
-    language_for_choice, open_settings, preference_for_choice, repo_access_for_choice,
-    select_layout, settings_view_model, startup_choice, startup_for_choice, theme_choice,
-    theme_preference, toggle_agent, toggle_terminal, toggle_theme, trigger_for_choice,
+    initial_theme, initial_title_bar, initial_toolbar, is_agent_available, is_search_active,
+    language_choice, language_for_choice, matches_query, open_settings, preference_for_choice,
+    repo_access_for_choice, select_layout, settings_view_model, startup_choice, startup_for_choice,
+    theme_choice, theme_preference, toggle_agent, toggle_terminal, toggle_theme,
+    trigger_for_choice,
 };
 use crate::repository_controller::{
     ControllerParts, LocalSpawner, RepositoryController, RepositoryServices,
@@ -63,7 +64,7 @@ use crate::state::repository::RepositoryState;
 use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
-use crate::ui::{AgentBridge, ChatTexts, MainWindow, TerminalBridge, Theme};
+use crate::ui::{AgentBridge, ChatTexts, MainWindow, SettingsSearch, TerminalBridge, Theme};
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
     SettingsViewModel, ThemeMode, TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
@@ -746,6 +747,10 @@ fn wire_title_bar(window: &MainWindow, state: &Rc<UiSettings>) {
 
 /// Connects the settings dialog callbacks.
 fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
+    let search = window.global::<SettingsSearch>();
+    search.on_active(|query| is_search_active(&query));
+    search.on_matches(|query, text| matches_query(&query, &text));
+
     let weak = window.as_weak();
     let open_state = Rc::clone(state);
     window.on_settings_requested(move || {
@@ -3724,7 +3729,8 @@ mod tests {
         let (window, _, _) = settings_window(UserSettings::default());
         open_dialog(&window);
         let (x, y, width, height) = bounds(&window, "Settings dialog");
-        assert_eq!(width, 480.0);
+        assert_eq!(width, 760.0);
+        assert_eq!(height, 540.0);
         assert!((x + width / 2.0 - 620.0).abs() <= 0.5, "card centered");
         assert!(y > 38.0 && y + height < 760.0);
         let theme_selector = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
@@ -3806,6 +3812,343 @@ mod tests {
         );
         click_at(&window, slint::LogicalPosition::new(x - 20.0, y));
         assert!(!window.get_settings_open());
+    }
+
+    /// Opens the settings category labelled `label` from the sidebar.
+    fn open_category(window: &MainWindow, label: &str) {
+        let tab = i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+            .find(|element| {
+                element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Tab)
+            })
+            .unwrap_or_else(|| panic!("no category labelled {label:?}"));
+        click_element(window, &tab);
+    }
+
+    /// The settings category tab labelled `label`.
+    fn category_tab(window: &MainWindow, label: &str) -> i_slint_backend_testing::ElementHandle {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+            .find(|element| {
+                element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Tab)
+            })
+            .unwrap_or_else(|| panic!("no category labelled {label:?}"))
+    }
+
+    /// The settings search field.
+    fn settings_search(window: &MainWindow) -> i_slint_backend_testing::ElementHandle {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, "Search settings")
+            .find(|element| {
+                element.accessible_role()
+                    == Some(i_slint_backend_testing::AccessibleRole::TextInput)
+            })
+            .expect("settings search field")
+    }
+
+    /// Types `query` into the settings search.
+    fn search_settings(window: &MainWindow, query: &str) {
+        settings_search(window).set_accessible_value(query);
+    }
+
+    /// Whether the element labelled `label` can be found (it is shown).
+    fn shown(window: &MainWindow, label: &str) -> bool {
+        find(window, label).is_some()
+    }
+
+    #[test]
+    fn settings_open_on_general_with_its_settings_only() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        assert_eq!(
+            category_tab(&window, "General").accessible_item_selected(),
+            Some(true)
+        );
+        assert_eq!(
+            category_tab(&window, "AI").accessible_item_selected(),
+            Some(false)
+        );
+        for label in ["Theme", "Language", "On startup"] {
+            assert!(shown(&window, label), "{label} shown");
+        }
+        for label in [
+            "AI agent",
+            "Hide secrets",
+            "Show author photos",
+            "Clear all",
+        ] {
+            assert!(!shown(&window, label), "{label} hidden");
+        }
+    }
+
+    #[test]
+    fn picking_a_category_shows_its_settings() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+
+        open_category(&window, "AI");
+        assert_eq!(
+            category_tab(&window, "AI").accessible_item_selected(),
+            Some(true)
+        );
+        for label in [
+            "AI agent",
+            "Ask the agent from the terminal",
+            "Trigger character",
+            "Repository file access",
+            "Hide secrets",
+        ] {
+            assert!(shown(&window, label), "{label} shown");
+        }
+        assert!(!shown(&window, "Theme"));
+
+        open_category(&window, "Display");
+        for label in [
+            "Show author photos",
+            "Show repository size",
+            "Show directory size",
+        ] {
+            assert!(shown(&window, label), "{label} shown");
+        }
+        assert!(!shown(&window, "AI agent"));
+
+        open_category(&window, "Storage");
+        assert!(shown(&window, "Clear all"));
+        assert!(!shown(&window, "Show author photos"));
+    }
+
+    #[test]
+    fn controls_in_other_categories_still_apply_settings() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        let toggled = Rc::new(Cell::new(None));
+        let recorded = Rc::clone(&toggled);
+        window.on_show_directory_size_toggled(move |shown| recorded.set(Some(shown)));
+        open_dialog(&window);
+        open_category(&window, "Display");
+        let switch = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "Show directory size",
+        )
+        .find(|element| element.accessible_checkable() == Some(true))
+        .expect("directory size switch");
+        click_element(&window, &switch);
+        assert!(!window.get_show_directory_size());
+        assert_eq!(toggled.get(), Some(false));
+    }
+
+    #[test]
+    fn category_indicator_slides_to_the_picked_category() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        let general_y = category_tab(&window, "General").absolute_position().y;
+        let display_y = category_tab(&window, "Display").absolute_position().y;
+        let indicator = || {
+            i_slint_backend_testing::ElementHandle::find_by_element_id(
+                &window,
+                "SettingsNav::indicator",
+            )
+            .next()
+            .expect("category indicator")
+            .absolute_position()
+            .y
+        };
+        assert!((indicator() - general_y).abs() <= 0.5);
+
+        open_category(&window, "Display");
+        advance(&window, 90);
+        let midway = indicator();
+        assert!(
+            midway > general_y + 0.5 && midway < display_y - 0.5,
+            "{midway}"
+        );
+        advance(&window, 200);
+        assert!((indicator() - display_y).abs() <= 0.5);
+    }
+
+    #[test]
+    fn arrow_keys_move_between_categories() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        open_category(&window, "General");
+        press_key(&window, slint::platform::Key::DownArrow);
+        assert_eq!(
+            category_tab(&window, "AI").accessible_item_selected(),
+            Some(true)
+        );
+        press_key(&window, slint::platform::Key::End);
+        assert_eq!(
+            category_tab(&window, "Storage").accessible_item_selected(),
+            Some(true)
+        );
+        press_key(&window, slint::platform::Key::UpArrow);
+        assert_eq!(
+            category_tab(&window, "Display").accessible_item_selected(),
+            Some(true)
+        );
+        press_key(&window, slint::platform::Key::Home);
+        assert_eq!(
+            category_tab(&window, "General").accessible_item_selected(),
+            Some(true)
+        );
+        assert!(shown(&window, "Theme"));
+    }
+
+    #[test]
+    fn search_field_is_focused_when_settings_open() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        type_text(&window, "d");
+        type_text(&window, "a");
+        assert_eq!(
+            settings_search(&window).accessible_value().as_deref(),
+            Some("da")
+        );
+    }
+
+    #[test]
+    fn searching_shows_matches_from_every_category() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        window.set_cache_usage(slint::ModelRc::new(slint::VecModel::from(vec![
+            crate::ui::CacheUsageData {
+                kind: crate::ui::CacheKind::AuthorPhotos,
+                size: "2.0".into(),
+                unit: crate::ui::SizeUnit::Megabytes,
+            },
+        ])));
+        open_dialog(&window);
+        search_settings(&window, "PHOTO");
+        assert!(shown(&window, "Show author photos"));
+        assert!(shown(&window, "Clear"), "the author photos cache row");
+        for label in ["Theme", "AI agent", "Show repository size", "Clear all"] {
+            assert!(!shown(&window, label), "{label} hidden");
+        }
+        // Categories show how many settings match; none is selected.
+        let display = category_tab(&window, "Display");
+        assert_eq!(display.accessible_item_selected(), Some(false));
+        assert_eq!(
+            display.accessible_description().as_deref(),
+            Some("Matching settings: 1")
+        );
+        assert_eq!(
+            category_tab(&window, "General")
+                .accessible_description()
+                .as_deref(),
+            Some("Matching settings: 0")
+        );
+    }
+
+    #[test]
+    fn searching_matches_section_and_option_names() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        search_settings(&window, "terminal");
+        for label in [
+            "Ask the agent from the terminal",
+            "Trigger character",
+            "Hide secrets",
+        ] {
+            assert!(shown(&window, label), "{label} shown");
+        }
+        assert!(!shown(&window, "AI agent"));
+
+        search_settings(&window, "claude");
+        assert!(shown(&window, "AI agent"), "agent names are searched");
+        search_settings(&window, "dark");
+        assert!(shown(&window, "Theme"), "option names are searched");
+    }
+
+    #[test]
+    fn search_without_matches_shows_empty_state() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        search_settings(&window, "zzzz");
+        assert!(shown(&window, "No settings match “zzzz”"));
+        assert!(!shown(&window, "Theme"));
+
+        search_settings(&window, "");
+        assert!(!shown(&window, "No settings match “”"));
+        assert!(
+            shown(&window, "Theme"),
+            "clearing the search shows the category again"
+        );
+    }
+
+    #[test]
+    fn picking_a_category_ends_the_search() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        search_settings(&window, "photo");
+        open_category(&window, "AI");
+        assert_eq!(
+            settings_search(&window).accessible_value().as_deref(),
+            Some("")
+        );
+        assert!(shown(&window, "AI agent"));
+        assert!(!shown(&window, "Show author photos"));
+    }
+
+    #[test]
+    fn escape_clears_the_search_before_closing() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        search_settings(&window, "photo");
+        press_key(&window, slint::platform::Key::Escape);
+        assert!(
+            window.get_settings_open(),
+            "first Escape only clears the search"
+        );
+        assert_eq!(
+            settings_search(&window).accessible_value().as_deref(),
+            Some("")
+        );
+        press_key(&window, slint::platform::Key::Escape);
+        assert!(!window.get_settings_open());
+    }
+
+    #[test]
+    fn reopening_the_settings_starts_over() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        open_category(&window, "Storage");
+        window.invoke_settings_close_requested();
+        advance(&window, DIALOG_ANIMATION_MS);
+        open_dialog(&window);
+        assert_eq!(
+            category_tab(&window, "General").accessible_item_selected(),
+            Some(true)
+        );
+
+        search_settings(&window, "photo");
+        window.invoke_settings_close_requested();
+        advance(&window, DIALOG_ANIMATION_MS);
+        open_dialog(&window);
+        assert_eq!(
+            settings_search(&window).accessible_value().as_deref(),
+            Some("")
+        );
+        assert!(shown(&window, "Theme"));
+    }
+
+    #[test]
+    fn shortcut_focuses_the_settings_search() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        open_category(&window, "AI");
+        // ⌘F on macOS, Ctrl+F elsewhere.
+        let modifier = if cfg!(target_os = "macos") {
+            slint::platform::Key::Meta
+        } else {
+            slint::platform::Key::Control
+        };
+        let control: slint::SharedString = modifier.into();
+        let slint_window = window.window();
+        slint_window.dispatch_event(slint::platform::WindowEvent::KeyPressed {
+            text: control.clone(),
+        });
+        type_text(&window, "f");
+        slint_window.dispatch_event(slint::platform::WindowEvent::KeyReleased { text: control });
+        type_text(&window, "x");
+        assert_eq!(
+            settings_search(&window).accessible_value().as_deref(),
+            Some("x")
+        );
     }
 
     #[test]
@@ -4201,9 +4544,15 @@ mod tests {
         );
     }
 
+    /// Opens the settings on the AI category.
+    fn open_agent_settings(window: &MainWindow) {
+        open_dialog(window);
+        open_category(window, "AI");
+    }
+
     /// Opens the AI agent dropdown's list.
     fn open_agent_list(window: &MainWindow) {
-        open_dialog(window);
+        open_agent_settings(window);
         click_element(window, &agent_dropdown(window));
         advance(window, 200);
     }
@@ -4301,7 +4650,7 @@ mod tests {
     #[test]
     fn keyboard_reaches_and_scrolls_to_agents_below_the_fold() {
         let (window, writer, store) = agent_window(UserSettings::default(), &[AiAgent::Cline]);
-        open_dialog(&window);
+        open_agent_settings(&window);
         click_element(&window, &agent_dropdown(&window));
         // None → Cline, the last agent; every agent in between is skipped.
         press_key(&window, slint::platform::Key::DownArrow);
@@ -4321,7 +4670,7 @@ mod tests {
     fn keyboard_skips_agents_that_are_not_installed() {
         let (window, writer, store) =
             agent_window(UserSettings::default(), &[AiAgent::Gemini, AiAgent::Qwen]);
-        open_dialog(&window);
+        open_agent_settings(&window);
         let dropdown = agent_dropdown(&window);
         click_element(&window, &dropdown);
         // None → Gemini (Claude and Codex are skipped) → Qwen.
@@ -4369,7 +4718,7 @@ mod tests {
         );
         assert_eq!(window.get_agent_choice(), crate::ui::AgentChoice::Copilot);
         assert!(window.get_agent_missing());
-        open_dialog(&window);
+        open_agent_settings(&window);
         assert!(has_label(
             &window,
             "The selected agent is not installed. Install it or choose another agent."
