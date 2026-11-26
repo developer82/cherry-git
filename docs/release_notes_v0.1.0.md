@@ -177,6 +177,8 @@
   rows with Cmd/Ctrl- or Shift-click, or use "Add to agent chat". Explain
   and Review in the commit details, "Ask agent" in the conflict resolver,
   and "Ask agent" on failed-operation toasts ask the agent directly.
+- "AI: Summarize commit…" in a commit's right-click menu opens the agent
+  chat with that commit in context and asks the agent to summarize it.
 - Agent chat history: Cherry Git starts every launch with a new
   conversation, and keeps each repository's earlier conversations. The
   clock button in the agent panel lists them (searchable, with how long ago

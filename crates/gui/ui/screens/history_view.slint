@@ -39,6 +39,8 @@ component CommitRowView inherits Rectangle {
     callback mark-requested(range: bool);
     // "Add to agent chat" chosen in the context menu.
     callback add-to-chat-requested();
+    // An "AI:" context-menu item: send `prompt` about this row alone.
+    callback ask-agent-requested(prompt: string);
     // The row (with the marked rows, when marked) was dropped on the agent.
     callback dropped-on-agent();
 
@@ -218,12 +220,18 @@ component CommitRowView inherits Rectangle {
     }
 
     // Right-click (or the platform's context-menu gesture) on a commit.
-    // The working-tree row has no id to copy, so it has no menu.
+    // The working-tree row has no id, so Copy and the "AI:" items are
+    // disabled on it.
     ContextMenuArea {
         Menu {
             MenuItem {
                 title: @tr("Add to agent chat");
                 activated => { root.add-to-chat-requested(); }
+            }
+            MenuItem {
+                title: @tr("AI: Summarize commit…");
+                enabled: !root.commit.working-tree;
+                activated => { root.ask-agent-requested(@tr("Summarize this commit")); }
             }
             MenuItem {
                 title: @tr("Copy");
@@ -384,6 +392,7 @@ export component HistoryView inherits Rectangle {
                 // Marking and adding to the agent chat go straight to Rust.
                 mark-requested(range) => { AgentBridge.history-mark(index, range); }
                 add-to-chat-requested => { AgentBridge.history-add(index); }
+                ask-agent-requested(prompt) => { AgentBridge.history-ask(index, prompt); }
                 dropped-on-agent => { AgentBridge.history-add(index); }
             }
         }

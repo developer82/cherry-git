@@ -1232,6 +1232,13 @@ fn wire_side_agent(
         agent.add_context(items);
     });
     let rows = Rc::clone(repository);
+    let agent = Rc::clone(side_agent);
+    bridge.on_history_ask(move |index, prompt| {
+        if let Ok(index) = usize::try_from(index) {
+            agent.ask_about(rows.row_context(index), &prompt);
+        }
+    });
+    let rows = Rc::clone(repository);
     bridge.on_history_clear_marks(move || rows.clear_marks());
     let rows = Rc::clone(repository);
     let agent = Rc::clone(side_agent);

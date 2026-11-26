@@ -654,6 +654,34 @@ fn context_mentions_links_and_entry_points() {
 }
 
 #[test]
+fn asking_about_one_history_row_pins_it_alone_and_sends_the_prompt() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.harness.repository.mark_row(1, false);
+    fixture.harness.repository.mark_row(3, false);
+    fixture.agent.reply("TEXT: It fixes the rebase.");
+    fixture.controller.ask_about(
+        fixture.harness.repository.row_context(2),
+        "Summarize this commit",
+    );
+    assert_eq!(fixture.panel_shown.get(), 1, "the panel opens");
+    let entries = fixture.entries();
+    assert_eq!(entries.len(), 2);
+    assert_eq!(entries[0].text, "Summarize this commit");
+    assert_eq!(
+        entries[0].context.row_count(),
+        1,
+        "only the row, not the marks"
+    );
+    assert_eq!(
+        fixture.harness.repository.marked_count(),
+        2,
+        "the marks stay for a later add"
+    );
+    assert!(fixture.harness.repository.row_context(500).is_empty());
+}
+
+#[test]
 fn conversations_are_kept_per_repository() {
     let fixture = fixture();
     fixture.ready();

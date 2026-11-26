@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 15:52+0000\n"
+"POT-Creation-Date: 2026-11-26 16:05+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -2718,96 +2718,106 @@ msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "सुलझा हुआ चिह्नित करें"
 
-#: ui/screens/history_view.slint:54
+#: ui/screens/history_view.slint:56
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "बिना कमिट के बदलाव · {n} फ़ाइल"
 msgstr[1] "बिना कमिट के बदलाव · {n} फ़ाइलें"
 
-#: ui/screens/history_view.slint:63
+#: ui/screens/history_view.slint:65
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "कमिट {}: {}"
 
-#: ui/screens/history_view.slint:66
+#: ui/screens/history_view.slint:68
 msgctxt "CommitRowView"
 msgid "Marked for the agent chat"
 msgstr "एजेंट चैट के लिए चिह्नित"
 
-#: ui/screens/history_view.slint:225
+#: ui/screens/history_view.slint:228
 msgctxt "CommitRowView"
 msgid "Add to agent chat"
 msgstr "एजेंट चैट में जोड़ें"
 
-#: ui/screens/history_view.slint:229
+#: ui/screens/history_view.slint:232
+msgctxt "CommitRowView"
+msgid "AI: Summarize commit…"
+msgstr "AI: कमिट का सारांश…"
+
+#: ui/screens/history_view.slint:234
+msgctxt "CommitRowView"
+msgid "Summarize this commit"
+msgstr "इस कमिट का सारांश दें"
+
+#: ui/screens/history_view.slint:237
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "कॉपी करें"
 
-#: ui/screens/history_view.slint:310
+#: ui/screens/history_view.slint:318
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "कमिट इतिहास"
 
-#: ui/screens/history_view.slint:345
+#: ui/screens/history_view.slint:353
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "ग्राफ़"
 
-#: ui/screens/history_view.slint:349
+#: ui/screens/history_view.slint:357
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "विवरण"
 
-#: ui/screens/history_view.slint:353
+#: ui/screens/history_view.slint:361
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "लेखक"
 
-#: ui/screens/history_view.slint:357
+#: ui/screens/history_view.slint:365
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "तारीख"
 
-#: ui/screens/history_view.slint:361
+#: ui/screens/history_view.slint:369
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "कमिट"
 
-#: ui/screens/history_view.slint:397
+#: ui/screens/history_view.slint:406
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "ग्राफ़ कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:408
+#: ui/screens/history_view.slint:417
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "लेखक कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:419
+#: ui/screens/history_view.slint:428
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "तारीख कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:430
+#: ui/screens/history_view.slint:439
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "कमिट कॉलम का आकार बदलें"
 
-#: ui/screens/history_view.slint:459 ui/screens/history_view.slint:468
+#: ui/screens/history_view.slint:468 ui/screens/history_view.slint:477
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
 msgstr[0] "{n} कमिट चिह्नित"
 msgstr[1] "{n} कमिट चिह्नित"
 
-#: ui/screens/history_view.slint:475
+#: ui/screens/history_view.slint:484
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr "एजेंट चैट में जोड़ें"
 
-#: ui/screens/history_view.slint:483
+#: ui/screens/history_view.slint:492
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr "साफ़ करें"

@@ -103,6 +103,9 @@ export global AgentBridge {
     // History row `index` (with the marked rows when it is marked; -1: the
     // marked rows) goes to the chat.
     callback history-add(index: int);
+    // Send `prompt` about history row `index` alone (the marks are
+    // ignored), e.g. "AI: Summarize commit…" in its context menu.
+    callback history-ask(index: int, prompt: string);
     callback history-clear-marks();
     // Explain / Review buttons of the commit details: send `prompt` about
     // the selected commit.

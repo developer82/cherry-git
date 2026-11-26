@@ -649,6 +649,10 @@ so far, and the items you put in context.
     conflict resolver (which returns to the history), and **Ask agent** on
     the toast of a failed operation (pull, push, merge, rebase, stash, …),
     which pins the error and asks why it failed.
+  - **AI: Summarize commit…** in a commit row's context menu pins that
+    commit alone (even when other rows are marked; the marks stay), opens
+    the agent panel if it is closed, and asks the agent to summarize the
+    commit. It is disabled on the uncommitted-changes row.
 - **Proposed commands** — the agent never runs anything itself. Each
   proposed command is a card with what it does, its status, and:
   - **Run** (the default) runs it in the background, one at a time with

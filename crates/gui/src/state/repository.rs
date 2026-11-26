@@ -235,19 +235,24 @@ impl RepositoryState {
             _ => self.marked.iter().copied().collect(),
         };
         rows.into_iter()
-            .filter_map(|row| {
-                let target = self.targets.get(row)?;
-                let view = self.history.rows.get(row)?;
-                Some(match target {
-                    ChangeTarget::Commit(id) => ContextItem::Commit {
-                        id: id.clone(),
-                        short_id: view.sha.clone(),
-                        subject: view.message.clone(),
-                    },
-                    ChangeTarget::WorkingTree => ContextItem::WorkingTree,
-                })
-            })
+            .filter_map(|row| self.row_context(row))
             .collect()
+    }
+
+    /// What to pin for history row `index` alone (ignoring the marks), if
+    /// it exists.
+    #[must_use]
+    pub fn row_context(&self, index: usize) -> Option<ContextItem> {
+        let target = self.targets.get(index)?;
+        let view = self.history.rows.get(index)?;
+        Some(match target {
+            ChangeTarget::Commit(id) => ContextItem::Commit {
+                id: id.clone(),
+                short_id: view.sha.clone(),
+                subject: view.message.clone(),
+            },
+            ChangeTarget::WorkingTree => ContextItem::WorkingTree,
+        })
     }
 
     /// History row of the commit whose id starts with `prefix`.
@@ -425,6 +430,28 @@ mod tests {
         state
             .finish_open(generation, Ok(opened()))
             .expect("details requested")
+    }
+
+    #[test]
+    fn row_context_is_the_row_alone_even_when_marked() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.row_context(0), None, "no repository");
+        let mut opened = opened();
+        let commit = &mut opened.snapshot.commits[1];
+        commit.id = "5d02e7a0000000000000000000000000000000ab".to_owned();
+        commit.short_id = "5d02e7a".to_owned();
+        let generation = state.begin_open(fixture_snapshot().root);
+        state.finish_open(generation, Ok(opened));
+        state.mark_row(1, false);
+        state.mark_row(2, false);
+        assert_eq!(state.row_context(0), Some(ContextItem::WorkingTree));
+        let Some(ContextItem::Commit { id, short_id, .. }) = state.row_context(2) else {
+            panic!("row 2 is a commit");
+        };
+        assert_eq!(id, "5d02e7a0000000000000000000000000000000ab");
+        assert_eq!(short_id, "5d02e7a");
+        assert_eq!(state.context_items(Some(2)).len(), 2, "marks still apply");
+        assert_eq!(state.row_context(500), None);
     }
 
     #[test]

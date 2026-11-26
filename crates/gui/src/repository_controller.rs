@@ -275,6 +275,11 @@ impl RepositoryController {
         self.state.borrow().context_items(index)
     }
 
+    /// What to pin for history row `index` alone (ignoring the marks).
+    pub(crate) fn row_context(&self, index: usize) -> Vec<cherry_git_domain::ContextItem> {
+        self.state.borrow().row_context(index).into_iter().collect()
+    }
+
     /// What to pin for the selected history row (the commit or the
     /// uncommitted changes).
     pub(crate) fn selected_context(&self) -> Vec<cherry_git_domain::ContextItem> {
