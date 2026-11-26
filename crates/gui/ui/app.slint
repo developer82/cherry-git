@@ -282,6 +282,8 @@ export component MainWindow inherits Window {
     callback open-repository-requested();
     callback recent-repository-selected(index: int);
     callback sidebar-section-toggled(kind: SidebarSectionKind);
+    // Item `index` of sidebar section `kind` was clicked.
+    callback sidebar-item-selected(kind: SidebarSectionKind, index: int);
     callback commit-selected(index: int);
     callback commit-copy-requested(index: int);
     callback file-selected(index: int);
@@ -396,6 +398,7 @@ export component MainWindow inherits Window {
             open-repository => { root.open-repository-requested(); }
             recent-repository-selected(index) => { root.recent-repository-selected(index); }
             sidebar-section-toggled(kind) => { root.sidebar-section-toggled(kind); }
+            sidebar-item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
             commit-selected(index) => { root.commit-selected(index); }
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
             file-selected(index) => { root.file-selected(index); }

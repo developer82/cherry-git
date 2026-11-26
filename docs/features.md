@@ -343,6 +343,12 @@ Every border between panes in the body can be dragged to resize them:
   collapsed; the choice is kept while the app runs, including when another
   repository is opened, but is not saved between launches. Pull requests
   need a hosting service and are not listed yet.
+- **Tags** — click a tag (or use its accessibility default action) to
+  select it: the tag is highlighted in place of the checked-out branch, and
+  the commit it points at is selected in the history, scrolled into view,
+  and shown in the inspector. Selecting another history row, or opening a
+  repository, clears the tag selection. A tag whose commit is not in the
+  loaded history is still highlighted, but the history selection stays.
 - **Footer** — time since the repository last fetched ("Synced 5 min ago",
   "Synced 3 hours ago", "Synced 2 days ago", or "Never synced"; based on
   `FETCH_HEAD`). Settings open from the gear in the [title bar](#title-bar).

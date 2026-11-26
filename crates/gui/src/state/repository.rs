@@ -42,6 +42,16 @@ pub(crate) struct DiffRequest {
     pub path: String,
 }
 
+/// Result of picking a tag in the sidebar.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub(crate) struct TagSelection {
+    /// History row now selected; `None` when the tagged commit is not in
+    /// the loaded history (or there is no such tag).
+    pub row: Option<usize>,
+    /// Request for the selected row's details.
+    pub details: Option<DetailsRequest>,
+}
+
 /// Everything the window shows about repositories.
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct RepositoryViews {
@@ -72,6 +82,9 @@ pub(crate) struct RepositoryState {
     /// Sidebar sections showing their items; kept when another repository
     /// opens.
     expanded_sections: ExpandedSections,
+    /// Name of the tag picked in the sidebar; cleared when another row is
+    /// selected or a repository opens.
+    selected_tag: Option<String>,
     /// History rows marked to add to the agent chat together.
     marked: BTreeSet<usize>,
     /// Row a Shift-click range starts from.
@@ -136,6 +149,7 @@ impl RepositoryState {
                 self.recent = opened.recent;
                 self.recent_branches.clear();
                 let selected = default_selection(&opened.snapshot);
+                self.selected_tag = None;
                 self.marked.clear();
                 self.mark_anchor = None;
                 match present_repository_history(&opened.snapshot, selected) {
@@ -270,7 +284,30 @@ impl RepositoryState {
         if index >= self.targets.len() {
             return None;
         }
+        self.selected_tag = None;
         self.select(Some(index))
+    }
+
+    /// Picks tag `index` (in the sidebar's order) and selects the history
+    /// row of the commit it points at. The tag is highlighted even when its
+    /// commit is not in the loaded history; the row selection then stays.
+    pub fn select_tag(&mut self, index: usize) -> TagSelection {
+        let Some(tag) = self
+            .snapshot
+            .as_ref()
+            .and_then(|snapshot| snapshot.tags.get(index))
+        else {
+            return TagSelection::default();
+        };
+        let (name, row) = (tag.name.clone(), self.row_of_commit(&tag.target));
+        self.selected_tag = Some(name);
+        match row {
+            Some(row) => TagSelection {
+                row: Some(row),
+                details: self.select(Some(row)),
+            },
+            None => TagSelection::default(),
+        }
     }
 
     fn select(&mut self, row: Option<usize>) -> Option<DetailsRequest> {
@@ -362,12 +399,12 @@ impl RepositoryState {
         }
     }
 
-    /// View models for everything the state affects, at time `now`.
     /// Expands sidebar section `kind` if collapsed, collapses it if expanded.
     pub fn toggle_section(&mut self, kind: SidebarSectionKind) {
         self.expanded_sections.toggle(kind);
     }
 
+    /// View models for everything the state affects, at time `now`.
     pub fn views(&self, now: SystemTime) -> RepositoryViews {
         let snapshot = self.snapshot.as_ref();
         RepositoryViews {
@@ -379,6 +416,7 @@ impl RepositoryState {
                 error: self.error.as_ref(),
                 now,
                 expanded: &self.expanded_sections,
+                selected_tag: self.selected_tag.as_deref(),
             }),
             history: self.history.clone(),
             commit_detail: self
@@ -482,6 +520,89 @@ mod tests {
         assert_eq!(views.commit_detail, CommitDetailViewModel::default());
         assert!(!views.status_bar.repository_open);
         assert_eq!(views.title, "");
+    }
+
+    fn selected_tags(state: &RepositoryState) -> Vec<String> {
+        state
+            .views(SystemTime::UNIX_EPOCH)
+            .sidebar
+            .sections
+            .iter()
+            .filter(|section| section.kind == SidebarSectionKind::Tags)
+            .flat_map(|section| &section.items)
+            .filter(|item| item.selected)
+            .map(|item| item.label.clone())
+            .collect()
+    }
+
+    #[test]
+    fn picking_a_tag_selects_its_commit_and_highlights_it() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let expected = state
+            .row_of_commit("0c9e3d5")
+            .expect("tagged commit loaded");
+
+        let selection = state.select_tag(1);
+        assert_eq!(selection.row, Some(expected));
+        let details = selection.details.expect("details requested");
+        assert_eq!(
+            details.target,
+            ChangeTarget::Commit(state.selected_commit().expect("commit").to_owned())
+        );
+        assert_eq!(state.selected_row(), Some(expected));
+        assert!(
+            state
+                .selected_commit()
+                .expect("commit")
+                .starts_with("0c9e3d5")
+        );
+        assert_eq!(selected_tags(&state), ["v2.3.1"]);
+    }
+
+    #[test]
+    fn selecting_another_row_or_reopening_clears_the_picked_tag() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        state.select_tag(0);
+        assert_eq!(selected_tags(&state), ["v2.4.0"]);
+        state.select_row(0);
+        assert!(selected_tags(&state).is_empty());
+
+        state.select_tag(0);
+        open_fixture(&mut state);
+        assert!(selected_tags(&state).is_empty());
+    }
+
+    #[test]
+    fn tag_outside_the_loaded_history_is_highlighted_without_moving_the_selection() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.tags[0].target = "fffffff".into();
+        let mut state = RepositoryState::default();
+        let generation = state.begin_open(snapshot.root.clone());
+        state.finish_open(
+            generation,
+            Ok(OpenedRepository {
+                recent: RecentRepositories::from_paths([snapshot.root.clone()]),
+                snapshot,
+            }),
+        );
+        state.select_row(2);
+
+        assert_eq!(state.select_tag(0), TagSelection::default());
+        assert_eq!(state.selected_row(), Some(2));
+        assert_eq!(selected_tags(&state), ["v2.4.0"]);
+    }
+
+    #[test]
+    fn picking_a_missing_tag_does_nothing() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.select_tag(0), TagSelection::default());
+        open_fixture(&mut state);
+        let before = state.selected_row();
+        assert_eq!(state.select_tag(99), TagSelection::default());
+        assert_eq!(state.selected_row(), before);
+        assert!(selected_tags(&state).is_empty());
     }
 
     #[test]

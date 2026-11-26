@@ -62,6 +62,9 @@ pub struct SidebarInput<'a> {
     pub now: SystemTime,
     /// Sections that show their items.
     pub expanded: &'a ExpandedSections,
+    /// Name of the tag picked in the sidebar, if any. While one is picked it
+    /// is highlighted instead of the checked-out branch.
+    pub selected_tag: Option<&'a str>,
 }
 
 /// Builds the sidebar. Without a repository only the card and its menu have
@@ -94,7 +97,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
     let (workspace, sections, sync) = match input.snapshot {
         Some(snapshot) => (
             workspace(snapshot),
-            sections(snapshot, input.expanded),
+            sections(snapshot, input.expanded, input.selected_tag),
             sync_age(snapshot.last_fetch, input.now),
         ),
         None => (Vec::new(), Vec::new(), SyncAge::Never),
@@ -138,15 +141,24 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
         tint,
         label,
         meta,
-        selected: kind == SidebarItemKind::Head,
+        selected: false,
     }
 }
 
-/// Non-empty sections, expanded as `expanded` says.
-fn sections(snapshot: &RepositorySnapshot, expanded: &ExpandedSections) -> Vec<SidebarSection> {
+/// Non-empty sections, expanded as `expanded` says. The tag named
+/// `selected_tag` is highlighted if it exists; otherwise the checked-out
+/// branch is.
+fn sections(
+    snapshot: &RepositorySnapshot,
+    expanded: &ExpandedSections,
+    selected_tag: Option<&str>,
+) -> Vec<SidebarSection> {
     use SidebarItemKind as Kind;
     use SidebarSectionKind as Section;
     use SidebarTint as Tint;
+
+    let selected_tag =
+        selected_tag.filter(|name| snapshot.tags.iter().any(|tag| tag.name == *name));
 
     let head = snapshot.head.branch_name();
     let branches = snapshot
@@ -159,12 +171,15 @@ fn sections(snapshot: &RepositorySnapshot, expanded: &ExpandedSections) -> Vec<S
             } else {
                 Kind::Branch
             };
-            item(
-                kind,
-                Tint::Lane(lane),
-                branch.name.clone(),
-                upstream_meta(branch.upstream),
-            )
+            SidebarItem {
+                selected: kind == Kind::Head && selected_tag.is_none(),
+                ..item(
+                    kind,
+                    Tint::Lane(lane),
+                    branch.name.clone(),
+                    upstream_meta(branch.upstream),
+                )
+            }
         })
         .collect();
     let remotes = snapshot
@@ -182,7 +197,10 @@ fn sections(snapshot: &RepositorySnapshot, expanded: &ExpandedSections) -> Vec<S
     let tags = snapshot
         .tags
         .iter()
-        .map(|tag| item(Kind::Tag, Tint::Amber, tag.name.clone(), tag.date.clone()))
+        .map(|tag| SidebarItem {
+            selected: Some(tag.name.as_str()) == selected_tag,
+            ..item(Kind::Tag, Tint::Amber, tag.name.clone(), tag.date.clone())
+        })
         .collect();
     let stashes = snapshot
         .stashes
@@ -309,6 +327,7 @@ mod tests {
             now: now(),
             // Leaked so the helper can return a borrowed input; tests only.
             expanded: Box::leak(Box::default()),
+            selected_tag: None,
         }
     }
 
@@ -435,6 +454,42 @@ mod tests {
         assert_eq!(selected.len(), 1);
         assert_eq!(selected[0].label, FIXTURE_BRANCH);
         assert_eq!(selected[0].kind, SidebarItemKind::Head);
+    }
+
+    #[test]
+    fn selected_tag_is_highlighted_instead_of_the_checked_out_branch() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&SidebarInput {
+            selected_tag: Some("v2.3.1"),
+            ..input(Some(&snapshot), &recent)
+        });
+        let selected: Vec<_> = sidebar
+            .sections
+            .iter()
+            .flat_map(|section| &section.items)
+            .filter(|item| item.selected)
+            .map(|item| (item.kind, item.label.as_str()))
+            .collect();
+        assert_eq!(selected, [(SidebarItemKind::Tag, "v2.3.1")]);
+    }
+
+    #[test]
+    fn unknown_selected_tag_falls_back_to_the_checked_out_branch() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&SidebarInput {
+            selected_tag: Some("deleted-tag"),
+            ..input(Some(&snapshot), &recent)
+        });
+        let selected: Vec<_> = sidebar
+            .sections
+            .iter()
+            .flat_map(|section| &section.items)
+            .filter(|item| item.selected)
+            .map(|item| item.kind)
+            .collect();
+        assert_eq!(selected, [SidebarItemKind::Head]);
     }
 
     #[test]

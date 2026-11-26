@@ -199,3 +199,5 @@
   Linux). The terminal, diffs, commit hashes, and paths always use a
   monospace font: VS Code's editor font (Monaco or Menlo on macOS, Consolas
   or Courier New on Windows, the system monospace font on Linux).
+- Click a tag in the sidebar to select it and jump to its commit in the
+  history.

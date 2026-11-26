@@ -168,6 +168,8 @@ export component Sidebar inherits Rectangle {
     callback recent-repository-selected(index: int);
     // A section header was clicked: show or hide its items.
     callback section-toggled(kind: SidebarSectionKind);
+    // Item `index` of section `kind` was clicked.
+    callback item-selected(kind: SidebarSectionKind, index: int);
     // User chose Open repository… in the repository menu.
     callback open-repository();
 
@@ -243,6 +245,7 @@ export component Sidebar inherits Rectangle {
                 for section in root.data.sections: SidebarSectionView {
                     section: section;
                     toggled => { root.section-toggled(section.kind); }
+                    item-clicked(index) => { root.item-selected(section.kind, index); }
                 }
             }
         }

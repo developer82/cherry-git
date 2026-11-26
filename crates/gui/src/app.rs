@@ -70,7 +70,8 @@ use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{AgentBridge, ChatTexts, MainWindow, SettingsSearch, TerminalBridge, Theme};
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
-    SettingsViewModel, ThemeMode, TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
+    SettingsViewModel, SidebarSectionKind, ThemeMode, TitleBarViewModel, ToolbarViewModel,
+    WindowAction, WindowFrame,
 };
 
 /// Failures starting or running the UI.
@@ -404,6 +405,15 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
     let sections = Rc::clone(controller);
     window.on_sidebar_section_toggled(move |kind| {
         sections.toggle_section(section_kind_from_slint(kind));
+    });
+
+    let items = Rc::clone(controller);
+    window.on_sidebar_item_selected(move |kind, index| {
+        if let (SidebarSectionKind::Tags, Ok(index)) =
+            (section_kind_from_slint(kind), usize::try_from(index))
+        {
+            items.select_tag(index);
+        }
     });
 
     let rows = Rc::clone(controller);
@@ -3160,6 +3170,42 @@ mod tests {
         window.invoke_file_selected(-1);
         window.invoke_recent_repository_selected(-1);
         assert!(slint::Model::row_data(&rows, 1).unwrap().selected);
+    }
+
+    #[test]
+    fn clicking_a_sidebar_tag_selects_it_and_its_commit() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_sidebar_section_toggled(crate::ui::SidebarSectionKind::Tags);
+        advance(&window, 1000);
+        let tags_section = |window: &MainWindow| {
+            slint::Model::iter(&window.get_sidebar().sections)
+                .find(|section| section.kind == crate::ui::SidebarSectionKind::Tags)
+                .expect("tags section")
+        };
+        let shown_items = tags_section(&window).items;
+        click_at(&window, center_of(&window, "v2.3.1, 2026-11-06"));
+        // The item rows are updated in place (so the highlight animates).
+        assert!(tags_section(&window).items == shown_items);
+
+        let rows = window.get_commits();
+        let selected: Vec<_> = slint::Model::iter(&rows)
+            .filter(|row| row.selected)
+            .map(|row| row.sha.to_string())
+            .collect();
+        assert_eq!(selected, ["0c9e3d5"]);
+        let highlighted: Vec<_> = slint::Model::iter(&tags_section(&window).items)
+            .filter(|item| item.selected)
+            .map(|item| item.label.to_string())
+            .collect();
+        assert_eq!(highlighted, ["v2.3.1"]);
+
+        // Items of other sections, and bad indexes, select nothing.
+        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Branches, 0);
+        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Tags, -1);
+        assert!(
+            slint::Model::iter(&window.get_commits())
+                .any(|row| row.selected && row.sha == "0c9e3d5")
+        );
     }
 
     /// History row 3 of the fixture (row 2 starts selected).

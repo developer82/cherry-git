@@ -63,6 +63,9 @@ export component WorkspaceRow inherits Rectangle {
 export component SidebarItemRow inherits Rectangle {
     in property <SidebarItemData> item;
 
+    // The row was clicked (or activated by assistive technology).
+    callback clicked();
+
     private property <color> tint: root.item.tint == SidebarTint.lane
         ? Theme.lanes[Math.mod(root.item.lane, Theme.lanes.length)]
         : root.item.tint == SidebarTint.green ? Theme.green
@@ -73,10 +76,12 @@ export component SidebarItemRow inherits Rectangle {
     max-height: Theme.sidebar-row-height;
     border-radius: Theme.radius-medium;
     background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: list-item;
     accessible-label: root.item.meta == "" ? root.item.label : root.item.label + ", " + root.item.meta;
     accessible-item-selectable: true;
     accessible-item-selected: root.item.selected;
+    accessible-action-default => { root.clicked(); }
 
     DirectionalRow {
         padding-start: 24px;
@@ -119,7 +124,9 @@ export component SidebarItemRow inherits Rectangle {
         }
     }
 
-    touch := TouchArea { }
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
 }
 
 // Section header (chevron, uppercase title, count) and, when expanded, its items.
@@ -128,6 +135,8 @@ export component SidebarSectionView inherits VerticalLayout {
 
     // The header was clicked: show or hide the items.
     callback toggled();
+    // Item `index` was clicked.
+    callback item-clicked(index: int);
 
     private property <string> title: root.section.kind == SidebarSectionKind.branches ? @tr("Branches")
         : root.section.kind == SidebarSectionKind.remotes ? @tr("Remotes")
@@ -209,8 +218,9 @@ export component SidebarSectionView inherits VerticalLayout {
             height: root.items-height;
             padding-top: 1px;
             spacing: 1px;
-            for item in root.section.items: SidebarItemRow {
+            for item[index] in root.section.items: SidebarItemRow {
                 item: item;
+                clicked => { root.item-clicked(index); }
             }
         }
     }

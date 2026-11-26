@@ -34,9 +34,10 @@ pub(crate) fn apply_repository_views(
     photos: PhotoLookup<'_>,
 ) {
     let mut sidebar = sidebar_data(&views.sidebar);
-    // Keep the shown section views (update their rows in place) so an
-    // expand/collapse animates instead of the views being rebuilt.
-    sidebar.sections = update_in_place(window.get_sidebar().sections, sidebar.sections);
+    // Keep the shown section and item views (update their rows in place) so
+    // an expand/collapse or a selection change animates instead of the views
+    // being rebuilt.
+    sidebar.sections = update_sections_in_place(window.get_sidebar().sections, sidebar.sections);
     window.set_sidebar(sidebar);
     window.set_commits(commit_rows(&views.history, photos));
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
@@ -74,6 +75,27 @@ pub(super) fn update_in_place<T: Clone + 'static>(
         rows.set_row_data(index, row);
     }
     current
+}
+
+/// [`update_in_place`] for sidebar sections, also keeping the item rows of
+/// each section that stays at the same position.
+fn update_sections_in_place(
+    current: ModelRc<SidebarSectionData>,
+    next: ModelRc<SidebarSectionData>,
+) -> ModelRc<SidebarSectionData> {
+    let next: Vec<_> = next
+        .iter()
+        .enumerate()
+        .map(|(index, mut section)| {
+            if let Some(shown) = current.row_data(index)
+                && shown.kind == section.kind
+            {
+                section.items = update_in_place(shown.items, section.items);
+            }
+            section
+        })
+        .collect();
+    update_in_place(current, ModelRc::from(Rc::new(VecModel::from(next))))
 }
 
 /// Converts a count or index to Slint's `int`, saturating at `i32::MAX`.

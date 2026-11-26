@@ -311,6 +311,21 @@ impl RepositoryController {
         self.state.borrow().selected_commit().map(str::to_owned)
     }
 
+    /// Picks sidebar tag `index`: highlights it, then selects and scrolls to
+    /// the commit it points at (when that commit is in the loaded history).
+    pub(crate) fn select_tag(self: &Rc<Self>, index: usize) {
+        let selection = self.state.borrow_mut().select_tag(index);
+        self.render();
+        if selection.row.is_some() {
+            self.reveal_selection();
+        } else {
+            tracing::debug!("tagged commit is not in the loaded history");
+        }
+        if let Some(request) = selection.details {
+            self.load_details(request);
+        }
+    }
+
     /// Shows or hides the items of sidebar section `kind`.
     pub(crate) fn toggle_section(&self, kind: SidebarSectionKind) {
         self.state.borrow_mut().toggle_section(kind);
