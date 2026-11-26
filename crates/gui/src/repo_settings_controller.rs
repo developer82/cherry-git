@@ -1171,4 +1171,41 @@ mod tests {
         advance(&s.window, 1000);
         assert!(!row_shown(&s.window, tag), "removed once closed");
     }
+
+    /// Top and bottom of the first element labelled `label`.
+    fn vertical_bounds(window: &MainWindow, label: &str) -> (f32, f32) {
+        let element =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+                .next()
+                .unwrap_or_else(|| panic!("no element labelled {label:?}"));
+        let top = element.absolute_position().y;
+        (top, top + element.size().height)
+    }
+
+    #[test]
+    fn every_page_starts_its_rows_right_under_the_title() {
+        let s = setup(&[(".editorconfig", "root = true\n")]);
+        s.window.show().unwrap();
+        s.window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        let pages = [
+            (1, "PULL, PUSH & FETCH", "Rebase when pulling"),
+            (2, "MERGE & REBASE", "Fast-forward merges"),
+            (5, "EDITORCONFIG ([*] SECTION)", "Indent with"),
+        ];
+        for (page, title, first) in pages {
+            s.settings.open(Some(page));
+            advance(&s.window, 1000);
+            let (_, title_bottom) = vertical_bounds(&s.window, title);
+            let (row_top, _) = vertical_bounds(&s.window, first);
+            let gap = row_top - title_bottom;
+            assert!(
+                (0.0..40.0).contains(&gap),
+                "page {page}: {gap}px between the title and the first row"
+            );
+            s.settings.close();
+            advance(&s.window, 1000);
+        }
+    }
 }

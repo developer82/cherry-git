@@ -400,12 +400,22 @@ export component RepositorySettingsDialog inherits Rectangle {
                                             color: Theme.fg3;
                                             wrap: word-wrap;
                                         }
-                                        for row[index] in RepoSettingsBridge.rows: RepoSettingRow {
-                                            visible: row.page == RepoSettingsBridge.page;
-                                            height: row.page == RepoSettingsBridge.page ? self.preferred-height : 0px;
-                                            setting: row;
-                                            index: index;
-                                            enabled: RepoSettingsBridge.enabled && !RepoSettingsBridge.busy;
+                                        // Every page's rows share one model; rows of other
+                                        // pages are not created and add no spacing. Rows of a
+                                        // page are contiguous, so each row but the page's
+                                        // first brings the gap above it.
+                                        VerticalLayout {
+                                            for row[index] in RepoSettingsBridge.rows: VerticalLayout {
+                                                padding-top: row.page == RepoSettingsBridge.page && index > 0
+                                                    && RepoSettingsBridge.rows[index - 1].page == row.page
+                                                    ? Theme.spacing-small + 2px : 0px;
+
+                                                if row.page == RepoSettingsBridge.page: RepoSettingRow {
+                                                    setting: row;
+                                                    index: index;
+                                                    enabled: RepoSettingsBridge.enabled && !RepoSettingsBridge.busy;
+                                                }
+                                            }
                                         }
                                         if RepoSettingsBridge.page == 5 && RepoSettingsBridge.editor-other-sections > 0: Text {
                                             text: @tr("The file has {0} more sections for specific files; edit .editorconfig to change them.", RepoSettingsBridge.editor-other-sections);
