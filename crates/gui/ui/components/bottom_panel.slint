@@ -72,8 +72,8 @@ component GitOutputView inherits Rectangle {
     scroll := ScrollView {
         content-height: lines.preferred-height;
         // Follow new lines.
-        changed viewport-height => {
-            self.viewport-y = min(0px, self.visible-height - self.viewport-height);
+        changed content-height => {
+            self.content-y = min(0px, self.visible-height - self.content-height);
         }
 
         lines := VerticalLayout {
