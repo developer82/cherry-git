@@ -87,7 +87,6 @@ export component MainScreen inherits Rectangle {
 
     callback toggle-terminal();
     callback toggle-agent();
-    callback open-settings();
     // Repository menu intents.
     callback recent-repository-selected(index: int);
     callback sidebar-section-toggled(kind: SidebarSectionKind);
@@ -142,7 +141,6 @@ export component MainScreen inherits Rectangle {
         width: root.sidebar-width;
         height: root.height;
         data: root.sidebar;
-        open-settings => { root.open-settings(); }
         recent-repository-selected(index) => { root.recent-repository-selected(index); }
         section-toggled(kind) => { root.sidebar-section-toggled(kind); }
         open-repository => { root.open-repository(); }

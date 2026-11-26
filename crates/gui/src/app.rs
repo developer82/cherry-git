@@ -3844,6 +3844,25 @@ mod tests {
     }
 
     #[test]
+    fn gear_button_sits_in_title_bar_after_theme_toggle() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        let gear = center_of(&window, "Settings");
+        let toggle = center_of(&window, "Toggle theme");
+        assert!(gear.y < 38.0, "gear is in the title bar");
+        assert!((gear.y - toggle.y).abs() <= 0.5, "same row as the toggle");
+        assert!(gear.x > toggle.x, "gear follows the theme toggle");
+    }
+
+    #[test]
+    fn gear_button_precedes_theme_toggle_in_hebrew() {
+        let (window, _) =
+            window_with_settings(UserSettings::default().with_language(Language::Hebrew));
+        let gear = center_of(&window, "הגדרות");
+        let toggle = center_of(&window, "החלפת ערכת נושא");
+        assert!(gear.x < toggle.x, "mirrored: gear left of the toggle");
+    }
+
+    #[test]
     fn close_button_closes_settings_dialog() {
         let (window, _, _) = settings_window(UserSettings::default());
         open_dialog(&window);

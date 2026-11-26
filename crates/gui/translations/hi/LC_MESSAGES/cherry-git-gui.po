@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 15:15+0000\n"
+"POT-Creation-Date: 2026-11-26 15:52+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -891,81 +891,76 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "क्लोन करें…"
 
-#: ui/components/sidebar/sidebar.slint:24
+#: ui/components/sidebar/sidebar.slint:23
 msgctxt "RepoCard"
 msgid "No repository"
 msgstr "कोई रिपॉज़िटरी नहीं"
 
-#: ui/components/sidebar/sidebar.slint:25
+#: ui/components/sidebar/sidebar.slint:24
 msgctxt "RepoCard"
 msgid "Opening…"
 msgstr "खोली जा रही है…"
 
-#: ui/components/sidebar/sidebar.slint:26
+#: ui/components/sidebar/sidebar.slint:25
 msgctxt "RepoCard"
 msgid "Open a repository to start"
 msgstr "शुरू करने के लिए कोई रिपॉज़िटरी खोलें"
 
-#: ui/components/sidebar/sidebar.slint:36
+#: ui/components/sidebar/sidebar.slint:35
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "रिपॉज़िटरी: {}"
 
-#: ui/components/sidebar/sidebar.slint:126
+#: ui/components/sidebar/sidebar.slint:125
 msgctxt "RepositoryErrorNote"
 msgid "Git was not found. Install Git and make sure it is on the PATH."
 msgstr "Git नहीं मिला। Git इंस्टॉल करें और सुनिश्चित करें कि वह PATH में है।"
 
-#: ui/components/sidebar/sidebar.slint:127
+#: ui/components/sidebar/sidebar.slint:126
 msgctxt "RepositoryErrorNote"
 msgid "Folder not found: {}"
 msgstr "फ़ोल्डर नहीं मिला: {}"
 
-#: ui/components/sidebar/sidebar.slint:128
+#: ui/components/sidebar/sidebar.slint:127
 msgctxt "RepositoryErrorNote"
 msgid "Not a Git repository: {}"
 msgstr "Git रिपॉज़िटरी नहीं है: {}"
 
-#: ui/components/sidebar/sidebar.slint:129
+#: ui/components/sidebar/sidebar.slint:128
 msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "रिपॉज़िटरी नहीं खोली जा सकी: {}"
 
-#: ui/components/sidebar/sidebar.slint:179
+#: ui/components/sidebar/sidebar.slint:176
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "साइडबार"
 
-#: ui/components/sidebar/sidebar.slint:279
+#: ui/components/sidebar/sidebar.slint:276
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "{n} मिनट पहले सिंक हुआ"
 msgstr[1] "{n} मिनट पहले सिंक हुआ"
 
-#: ui/components/sidebar/sidebar.slint:281
+#: ui/components/sidebar/sidebar.slint:278
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] "{n} घंटे पहले सिंक हुआ"
 msgstr[1] "{n} घंटे पहले सिंक हुआ"
 
-#: ui/components/sidebar/sidebar.slint:283
+#: ui/components/sidebar/sidebar.slint:280
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] "{n} दिन पहले सिंक हुआ"
 msgstr[1] "{n} दिन पहले सिंक हुआ"
 
-#: ui/components/sidebar/sidebar.slint:284
+#: ui/components/sidebar/sidebar.slint:281
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "कभी सिंक नहीं हुआ"
-
-#: ui/components/sidebar/sidebar.slint:294
-msgctxt "Sidebar"
-msgid "Settings"
-msgstr "सेटिंग्स"
 
 #: ui/components/sidebar/sidebar_rows.slint:13
 msgctxt "WorkspaceRow"
@@ -1289,85 +1284,90 @@ msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "अपने AI एजेंट को सक्रिय करने के लिए {0} लिखें"
 
-#: ui/components/title_bar.slint:81
+#: ui/components/title_bar.slint:84
 msgctxt "TitleBar"
 msgid "File"
 msgstr "फ़ाइल"
 
-#: ui/components/title_bar.slint:82
+#: ui/components/title_bar.slint:85
 msgctxt "TitleBar"
 msgid "Edit"
 msgstr "संपादन"
 
-#: ui/components/title_bar.slint:83
+#: ui/components/title_bar.slint:86
 msgctxt "TitleBar"
 msgid "View"
 msgstr "दृश्य"
 
-#: ui/components/title_bar.slint:84
+#: ui/components/title_bar.slint:87
 msgctxt "TitleBar"
 msgid "Repository"
 msgstr "रिपॉज़िटरी"
 
-#: ui/components/title_bar.slint:85
+#: ui/components/title_bar.slint:88
 msgctxt "TitleBar"
 msgid "Branch"
 msgstr "ब्रांच"
 
-#: ui/components/title_bar.slint:86
+#: ui/components/title_bar.slint:89
 msgctxt "TitleBar"
 msgid "Help"
 msgstr "सहायता"
 
-#: ui/components/title_bar.slint:97
+#: ui/components/title_bar.slint:100
 msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/title_bar.slint:129
+#: ui/components/title_bar.slint:132
 msgctxt "TitleBar"
 msgid "Layout"
 msgstr "लेआउट"
 
-#: ui/components/title_bar.slint:139
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Inspector layout"
 msgstr "इंस्पेक्टर लेआउट"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:144
 msgctxt "TitleBar"
 msgid "Tabs"
 msgstr "टैब"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:144
 msgctxt "TitleBar"
 msgid "Inspector with Commit / Agent tabs"
 msgstr "कमिट / एजेंट टैब वाला इंस्पेक्टर"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:145
 msgctxt "TitleBar"
 msgid "Stacked"
 msgstr "एक के ऊपर एक"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:145
 msgctxt "TitleBar"
 msgid "Commit details above, agent below"
 msgstr "ऊपर कमिट विवरण, नीचे एजेंट"
 
-#: ui/components/title_bar.slint:143
+#: ui/components/title_bar.slint:146
 msgctxt "TitleBar"
 msgid "Floating"
 msgstr "तैरता हुआ"
 
-#: ui/components/title_bar.slint:143
+#: ui/components/title_bar.slint:146
 msgctxt "TitleBar"
 msgid "Agent floats over the history"
 msgstr "एजेंट इतिहास के ऊपर तैरता है"
 
-#: ui/components/title_bar.slint:157
+#: ui/components/title_bar.slint:160
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr "थीम बदलें"
+
+#: ui/components/title_bar.slint:170
+msgctxt "TitleBar"
+msgid "Settings"
+msgstr "सेटिंग्स"
 
 #: ui/components/toast.slint:164
 msgctxt "Toast"
@@ -2817,12 +2817,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:191
+#: ui/screens/main_screen.slint:189
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:207
+#: ui/screens/main_screen.slint:205
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"

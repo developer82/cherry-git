@@ -1,7 +1,6 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
 import { SidebarData, SidebarSectionKind, RepositoryError, SyncAgeUnit } from "../../models.slint";
-import { IconButton } from "../icon_button.slint";
 import { WorkspaceRow, SidebarSectionView } from "sidebar_rows.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
@@ -165,8 +164,6 @@ component RepositoryErrorNote inherits Rectangle {
 export component Sidebar inherits Rectangle {
     in property <SidebarData> data;
 
-    // Emitted when the user clicks the settings (gear) button.
-    callback open-settings();
     // User picked the recent repository at `index` in the repository menu.
     callback recent-repository-selected(index: int);
     // A section header was clicked: show or hide its items.
@@ -250,7 +247,7 @@ export component Sidebar inherits Rectangle {
             }
         }
 
-        // Footer: sync status and settings.
+        // Footer: sync status.
         Rectangle {
             height: 40px;
 
@@ -286,14 +283,6 @@ export component Sidebar inherits Rectangle {
                     color: Theme.fg3;
                     vertical-alignment: center;
                     overflow: elide;
-                }
-                IconButton {
-                    cross-axis-self-alignment: center;
-                    width: 26px;
-                    icon: @image-url("../../resources/icons/settings.svg");
-                    label: @tr("Settings");
-                    icon-color: Theme.fg3;
-                    clicked => { root.open-settings(); }
                 }
             }
         }

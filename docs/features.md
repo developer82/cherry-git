@@ -35,6 +35,8 @@ The 38px bar at the top of the window contains, from left to right:
   The choice is saved and restored the next time the app opens. Until the
   theme is toggled for the first time, the app follows the OS color scheme.
   To follow the OS again, pick **System** in [Settings](#settings).
+- **Settings** — a gear button right after the theme toggle that opens
+  [Settings](#settings).
 
 Drag empty space in the bar to move the window. Double-click empty space to
 maximize or restore it. On macOS, double-clicking the top part of the bar
@@ -343,7 +345,7 @@ Every border between panes in the body can be dragged to resize them:
   need a hosting service and are not listed yet.
 - **Footer** — time since the repository last fetched ("Synced 5 min ago",
   "Synced 3 hours ago", "Synced 2 days ago", or "Never synced"; based on
-  `FETCH_HEAD`) and a settings (gear) button that opens [Settings](#settings).
+  `FETCH_HEAD`). Settings open from the gear in the [title bar](#title-bar).
 
 The section list scrolls when it does not fit.
 
@@ -871,7 +873,7 @@ shows when it starts:
 
 ## Settings
 
-Click the gear button at the bottom of the sidebar to open the settings
+Click the gear button in the title bar (after the theme toggle) to open the settings
 dialog. It appears as a card centered over the window, with everything below
 the title bar dimmed behind it (the window controls stay usable).
 

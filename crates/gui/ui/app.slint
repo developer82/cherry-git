@@ -345,6 +345,7 @@ export component MainWindow inherits Window {
             minimize => { root.minimize-requested(); }
             toggle-maximize => { root.toggle-maximize-requested(); }
             toggle-theme => { root.toggle-theme-requested(); }
+            open-settings => { root.settings-requested(); }
             select-layout(layout) => { root.layout-selected(layout); }
         }
 
@@ -392,7 +393,6 @@ export component MainWindow inherits Window {
             app-version: root.app-version;
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
-            open-settings => { root.settings-requested(); }
             open-repository => { root.open-repository-requested(); }
             recent-repository-selected(index) => { root.recent-repository-selected(index); }
             sidebar-section-toggled(kind) => { root.sidebar-section-toggled(kind); }

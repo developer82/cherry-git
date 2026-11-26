@@ -42,7 +42,8 @@
 - Resizable history columns: drag the borders between column headers to
   resize the Graph, Author, Date, and Commit columns; the Description column
   takes the rest. Double-click a border to restore the default width.
-- Settings dialog, opened from the gear button in the sidebar: choose the
+- Settings dialog, opened from the gear button in the title bar
+  (after the theme toggle): choose the
   System, Light, or Dark theme (System follows the OS appearance again).
   Close it with ×, Escape, or a click outside. It opens and closes with an
   iOS-style animation (dimmed background fades; the card fades in and

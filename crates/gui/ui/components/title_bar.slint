@@ -10,7 +10,8 @@ import { Locale } from "../themes/locale.slint";
 export enum LayoutMode { tabs, stacked, floating }
 
 // Custom window chrome for the frameless main window: window controls, menu
-// labels, the window title, the layout switcher, and the theme toggle.
+// labels, the window title, the layout switcher, the theme toggle, and the
+// settings (gear) button.
 // Dragging empty space moves the window; double-clicking it toggles maximize.
 //
 // In right-to-left languages everything after the window controls is
@@ -34,6 +35,8 @@ export component TitleBar inherits Rectangle {
     callback minimize();
     callback toggle-maximize();
     callback toggle-theme();
+    // Emitted when the user clicks the settings (gear) button.
+    callback open-settings();
     callback select-layout(layout: LayoutMode);
 
     private property <[LayoutMode]> segment-modes: [LayoutMode.tabs, LayoutMode.stacked, LayoutMode.floating];
@@ -156,6 +159,16 @@ export component TitleBar inherits Rectangle {
                                 : @image-url("../resources/icons/dark_mode.svg");
                             label: @tr("Toggle theme");
                             clicked => { root.toggle-theme(); }
+                        }
+                    }
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        IconButton {
+                            icon: @image-url("../resources/icons/settings.svg");
+                            label: @tr("Settings");
+                            clicked => { root.open-settings(); }
                         }
                     }
                 }

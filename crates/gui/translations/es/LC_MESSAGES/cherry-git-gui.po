@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 15:15+0000\n"
+"POT-Creation-Date: 2026-11-26 15:52+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -891,81 +891,76 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "Clonar…"
 
-#: ui/components/sidebar/sidebar.slint:24
+#: ui/components/sidebar/sidebar.slint:23
 msgctxt "RepoCard"
 msgid "No repository"
 msgstr "Ningún repositorio"
 
-#: ui/components/sidebar/sidebar.slint:25
+#: ui/components/sidebar/sidebar.slint:24
 msgctxt "RepoCard"
 msgid "Opening…"
 msgstr "Abriendo…"
 
-#: ui/components/sidebar/sidebar.slint:26
+#: ui/components/sidebar/sidebar.slint:25
 msgctxt "RepoCard"
 msgid "Open a repository to start"
 msgstr "Abre un repositorio para empezar"
 
-#: ui/components/sidebar/sidebar.slint:36
+#: ui/components/sidebar/sidebar.slint:35
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "Repositorio: {}"
 
-#: ui/components/sidebar/sidebar.slint:126
+#: ui/components/sidebar/sidebar.slint:125
 msgctxt "RepositoryErrorNote"
 msgid "Git was not found. Install Git and make sure it is on the PATH."
 msgstr "No se encontró Git. Instala Git y asegúrate de que esté en el PATH."
 
-#: ui/components/sidebar/sidebar.slint:127
+#: ui/components/sidebar/sidebar.slint:126
 msgctxt "RepositoryErrorNote"
 msgid "Folder not found: {}"
 msgstr "Carpeta no encontrada: {}"
 
-#: ui/components/sidebar/sidebar.slint:128
+#: ui/components/sidebar/sidebar.slint:127
 msgctxt "RepositoryErrorNote"
 msgid "Not a Git repository: {}"
 msgstr "No es un repositorio Git: {}"
 
-#: ui/components/sidebar/sidebar.slint:129
+#: ui/components/sidebar/sidebar.slint:128
 msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "No se pudo abrir el repositorio: {}"
 
-#: ui/components/sidebar/sidebar.slint:179
+#: ui/components/sidebar/sidebar.slint:176
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "Barra lateral"
 
-#: ui/components/sidebar/sidebar.slint:279
+#: ui/components/sidebar/sidebar.slint:276
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "Sincronizado hace {n} min"
 msgstr[1] "Sincronizado hace {n} min"
 
-#: ui/components/sidebar/sidebar.slint:281
+#: ui/components/sidebar/sidebar.slint:278
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] "Sincronizado hace {n} hora"
 msgstr[1] "Sincronizado hace {n} horas"
 
-#: ui/components/sidebar/sidebar.slint:283
+#: ui/components/sidebar/sidebar.slint:280
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] "Sincronizado hace {n} día"
 msgstr[1] "Sincronizado hace {n} días"
 
-#: ui/components/sidebar/sidebar.slint:284
+#: ui/components/sidebar/sidebar.slint:281
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "Nunca sincronizado"
-
-#: ui/components/sidebar/sidebar.slint:294
-msgctxt "Sidebar"
-msgid "Settings"
-msgstr "Ajustes"
 
 #: ui/components/sidebar/sidebar_rows.slint:13
 msgctxt "WorkspaceRow"
@@ -1289,85 +1284,90 @@ msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "Escriba {0} para activar su agente de IA"
 
-#: ui/components/title_bar.slint:81
+#: ui/components/title_bar.slint:84
 msgctxt "TitleBar"
 msgid "File"
 msgstr "Archivo"
 
-#: ui/components/title_bar.slint:82
+#: ui/components/title_bar.slint:85
 msgctxt "TitleBar"
 msgid "Edit"
 msgstr "Editar"
 
-#: ui/components/title_bar.slint:83
+#: ui/components/title_bar.slint:86
 msgctxt "TitleBar"
 msgid "View"
 msgstr "Ver"
 
-#: ui/components/title_bar.slint:84
+#: ui/components/title_bar.slint:87
 msgctxt "TitleBar"
 msgid "Repository"
 msgstr "Repositorio"
 
-#: ui/components/title_bar.slint:85
+#: ui/components/title_bar.slint:88
 msgctxt "TitleBar"
 msgid "Branch"
 msgstr "Rama"
 
-#: ui/components/title_bar.slint:86
+#: ui/components/title_bar.slint:89
 msgctxt "TitleBar"
 msgid "Help"
 msgstr "Ayuda"
 
-#: ui/components/title_bar.slint:97
+#: ui/components/title_bar.slint:100
 msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/title_bar.slint:129
+#: ui/components/title_bar.slint:132
 msgctxt "TitleBar"
 msgid "Layout"
 msgstr "Diseño"
 
-#: ui/components/title_bar.slint:139
+#: ui/components/title_bar.slint:142
 msgctxt "TitleBar"
 msgid "Inspector layout"
 msgstr "Diseño del inspector"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:144
 msgctxt "TitleBar"
 msgid "Tabs"
 msgstr "Pestañas"
 
-#: ui/components/title_bar.slint:141
+#: ui/components/title_bar.slint:144
 msgctxt "TitleBar"
 msgid "Inspector with Commit / Agent tabs"
 msgstr "Inspector con pestañas Commit / Agente"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:145
 msgctxt "TitleBar"
 msgid "Stacked"
 msgstr "Apilado"
 
-#: ui/components/title_bar.slint:142
+#: ui/components/title_bar.slint:145
 msgctxt "TitleBar"
 msgid "Commit details above, agent below"
 msgstr "Detalles del commit arriba, agente abajo"
 
-#: ui/components/title_bar.slint:143
+#: ui/components/title_bar.slint:146
 msgctxt "TitleBar"
 msgid "Floating"
 msgstr "Flotante"
 
-#: ui/components/title_bar.slint:143
+#: ui/components/title_bar.slint:146
 msgctxt "TitleBar"
 msgid "Agent floats over the history"
 msgstr "El agente flota sobre el historial"
 
-#: ui/components/title_bar.slint:157
+#: ui/components/title_bar.slint:160
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr "Cambiar tema"
+
+#: ui/components/title_bar.slint:170
+msgctxt "TitleBar"
+msgid "Settings"
+msgstr "Ajustes"
 
 #: ui/components/toast.slint:164
 msgctxt "Toast"
@@ -2817,12 +2817,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Cambiar tamaño del panel de terminal"
 
-#: ui/screens/main_screen.slint:191
+#: ui/screens/main_screen.slint:189
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Cambiar tamaño de la barra lateral"
 
-#: ui/screens/main_screen.slint:207
+#: ui/screens/main_screen.slint:205
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Cambiar tamaño del inspector"
