@@ -4,8 +4,10 @@ mod atomic_file;
 pub mod chat_file;
 pub mod recent_repositories_file;
 pub mod settings_file;
+pub mod window_state_file;
 
 pub(crate) use atomic_file::write_atomically;
 pub use chat_file::{InMemoryChatStore, JsonChatStore};
 pub use recent_repositories_file::{InMemoryRecentRepositoriesStore, TomlRecentRepositoriesStore};
 pub use settings_file::{InMemorySettingsStore, TomlSettingsStore};
+pub use window_state_file::{InMemoryWindowStateStore, TomlWindowStateStore};

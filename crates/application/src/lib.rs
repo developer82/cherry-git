@@ -40,6 +40,7 @@ pub use commands::stash::{PopStash, StashChanges};
 pub use commands::switch_branch::{SwitchBranch, SwitchOutcome};
 pub use commands::sync::{Fetch, Pull, PullOutcome, Push, PushOutcome};
 pub use commands::tag_folders::{ChangeTagFolders, TagFolderChange};
+pub use commands::window_state::RememberWindowState;
 pub use commands::working_copy::{ApplyHunk, ChangeFiles, CommitChanges, Committed, FileAction};
 pub use errors::{ApplicationError, ChangesProblem};
 pub use ports::agent_detector::AgentDetector;
@@ -80,6 +81,7 @@ pub use ports::terminal_assistant::{
 };
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;
+pub use ports::window_state_store::{WindowStateStore, WindowStateStoreError};
 pub use ports::working_copy::{CommitOptions, WorkingCopy};
 pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
@@ -97,6 +99,7 @@ pub use queries::repository_settings::{
 };
 pub use queries::repository_size::{LoadRepositorySize, RepositorySize, SizeMetrics};
 pub use queries::resolve_avatar::ResolveAvatar;
+pub use queries::window_state::LoadWindowState;
 pub use queries::working_copy::LoadWorkingCopy;
 pub use state::git_activity::{
     DEFAULT_GIT_ACTIVITY_CAPACITY, GitActivityFeed, GitActivityListener,

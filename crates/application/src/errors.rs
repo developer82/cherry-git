@@ -19,6 +19,14 @@ pub enum ApplicationError {
     #[error("settings could not be saved")]
     SettingsNotSaved(#[source] Box<dyn std::error::Error + Send + Sync>),
 
+    /// The main window's saved geometry could not be read.
+    #[error("window size and position could not be loaded")]
+    WindowStateUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// The main window's geometry could not be saved.
+    #[error("window size and position could not be saved")]
+    WindowStateNotSaved(#[source] Box<dyn std::error::Error + Send + Sync>),
+
     /// The saved list of recent repositories could not be read.
     #[error("recent repositories could not be loaded")]
     RecentRepositoriesUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),

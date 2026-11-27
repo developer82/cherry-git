@@ -33,8 +33,9 @@ pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
 pub use images::ImageIconImages;
 pub use networking::UreqHttpClient;
 pub use persistence::{
-    InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore,
-    TomlRecentRepositoriesStore, TomlSettingsStore,
+    InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
+    InMemoryWindowStateStore, JsonChatStore, TomlRecentRepositoriesStore, TomlSettingsStore,
+    TomlWindowStateStore,
 };
 pub use shell_commands::ShellCommandRunner;
 pub use terminal::PtyTerminalLauncher;

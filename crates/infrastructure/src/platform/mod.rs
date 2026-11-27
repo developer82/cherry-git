@@ -18,6 +18,10 @@ mod linux;
 #[cfg(not(any(target_os = "macos", target_os = "windows")))]
 use linux as os;
 
+mod window_placement;
+
+pub use window_placement::{DisplayRequests, DisplaysListener, WindowEvents};
+
 #[cfg(unix)]
 mod unix_programs;
 #[cfg(unix)]
@@ -49,7 +53,17 @@ pub enum WindowFrameSupport {
     },
 }
 
-/// Selects the winit backend with this OS's window adjustments.
+/// The installed windowing backend.
+pub struct WindowBackend {
+    /// How the OS frames the main window.
+    pub frame: WindowFrameSupport,
+    /// The connected displays, known when the event loop starts (before the
+    /// main window is created).
+    pub displays: DisplayRequests,
+}
+
+/// Selects the winit backend with this OS's window adjustments. `events`
+/// are told about the main window's geometry and the app's exit.
 ///
 /// Call once, before creating any window.
 ///
@@ -57,12 +71,20 @@ pub enum WindowFrameSupport {
 ///
 /// Returns [`slint::PlatformError`] if the backend cannot be initialized
 /// (for example, no display is available).
-pub fn install_window_backend() -> Result<WindowFrameSupport, slint::PlatformError> {
+pub fn install_window_backend(events: WindowEvents) -> Result<WindowBackend, slint::PlatformError> {
+    let displays = DisplayRequests::default();
     slint::BackendSelector::new()
         .backend_name("winit".to_owned())
         .with_winit_window_attributes_hook(os::window_attributes)
+        .with_winit_custom_application_handler(window_placement::WindowPlacementHandler::new(
+            displays.clone(),
+            events,
+        ))
         .select()?;
-    Ok(os::FRAME_SUPPORT)
+    Ok(WindowBackend {
+        frame: os::FRAME_SUPPORT,
+        displays,
+    })
 }
 
 /// Calls `listener` with `true`/`false` whenever `window` gains or loses

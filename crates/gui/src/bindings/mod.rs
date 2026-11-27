@@ -18,6 +18,7 @@ mod toast;
 mod toolbar;
 mod welcome;
 mod window_frame;
+mod window_geometry;
 
 pub(crate) use agent::{
     apply_activity, apply_chat, apply_chat_sessions, apply_draft, apply_live_output,
@@ -63,3 +64,4 @@ pub(crate) use toast::{toast_action_from_slint, toast_data};
 pub(crate) use toolbar::{apply_toolbar, toolbar_action_from_slint};
 pub(crate) use welcome::{apply_app_version, apply_greeting_name, apply_greeting_period};
 pub(crate) use window_frame::apply_window_frame;
+pub(crate) use window_geometry::apply_window_geometry;

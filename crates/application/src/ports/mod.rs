@@ -30,4 +30,5 @@ pub mod terminal;
 pub mod terminal_assistant;
 pub mod user_identity;
 pub mod wall_clock;
+pub mod window_state_store;
 pub mod working_copy;

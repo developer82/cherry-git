@@ -10,10 +10,10 @@ use cherry_git_application::{
     DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed, GitRepository, ListFonts,
     LoadCacheUsage, LoadChangeDetails, LoadConflictFile, LoadConflicts, LoadFileDiff,
     LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
-    LoadUserDisplayName, Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull,
-    Push, Rebase, RecentRepositoriesStore, RemoteSync, RepositoryOperations, ResolveAvatar,
-    ResolveConflict, RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch,
-    WallClock,
+    LoadUserDisplayName, LoadWindowState, Merge, OpenRepository, OpenTerminal, PopStash,
+    PrepareBranchSwitch, Pull, Push, Rebase, RecentRepositoriesStore, RememberWindowState,
+    RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict, RunAgentCommand,
+    SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock, WindowStateStore,
 };
 use cherry_git_application::{
     ApplyHunk, ChangeFiles, CommitChanges, DraftCommitMessage, LoadWorkingCopy, RepositoryWatcher,
@@ -25,23 +25,30 @@ use cherry_git_application::{
     RepositoryConfig, RepositoryFiles, SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting,
     SetSharedSettingsApplied, SharedSettingsPorts,
 };
-use cherry_git_domain::{RecentRepositories, ShellKind, UserSettings};
+use cherry_git_domain::{
+    Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
+};
 use cherry_git_gui::{
     ActivationSource, ChangesServices, ConflictServices, GreetingServices, GuiCredentialPrompt,
-    GuiServices, OperationServices, RepoIconServices, RepoSettingsServices, RepositoryServices,
-    SideAgentServices, StorageServices, TerminalServices, WindowFrame,
+    GuiServices, OperationServices, PlacementListener, PlacementSource, RepoIconServices,
+    RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices, TerminalServices,
+    WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
+    window_state_file_path,
 };
-use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
+use cherry_git_infrastructure::platform::{
+    self, DisplayRequests, WindowEvents, WindowFrameSupport,
+};
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
     FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryChatStore,
-    InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore, NotifyRepositoryWatcher,
-    PtyTerminalLauncher, RfdFolderPicker, RfdImagePicker, ShellCommandRunner, SystemClipboard,
-    SystemFontCatalog, SystemLocalClock, SystemUserIdentity, SystemWallClock,
-    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
+    InMemoryRecentRepositoriesStore, InMemorySettingsStore, InMemoryWindowStateStore,
+    JsonChatStore, NotifyRepositoryWatcher, PtyTerminalLauncher, RfdFolderPicker, RfdImagePicker,
+    ShellCommandRunner, SystemClipboard, SystemFontCatalog, SystemLocalClock, SystemUserIdentity,
+    SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore,
+    UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -478,14 +485,105 @@ pub fn window_frame(support: WindowFrameSupport) -> WindowFrame {
     }
 }
 
+/// The main window's geometry stored in the file at `path`, or kept in
+/// memory for this session when the OS provides no configuration directory.
+#[must_use]
+pub fn window_state_store(path: Option<PathBuf>) -> Arc<dyn WindowStateStore> {
+    match path {
+        Some(path) => {
+            tracing::debug!(path = %path.display(), "window state file");
+            Arc::new(TomlWindowStateStore::new(path))
+        }
+        None => Arc::new(InMemoryWindowStateStore::default()),
+    }
+}
+
+/// Follows the main window's geometry, starting from the geometry saved in
+/// `store` (none, with a warning, if it cannot be read). A tiny synchronous
+/// read: the window must open in place.
+#[must_use]
+pub fn remember_window_state(store: Arc<dyn WindowStateStore>) -> Arc<RememberWindowState> {
+    let saved = LoadWindowState::new(Arc::clone(&store))
+        .execute()
+        .unwrap_or_else(|error| {
+            tracing::warn!(
+                error = &error as &dyn std::error::Error,
+                "using the default window placement"
+            );
+            None
+        });
+    Arc::new(RememberWindowState::new(store, saved))
+}
+
+/// The per-user [`RememberWindowState`].
+#[must_use]
+pub fn window_state() -> Arc<RememberWindowState> {
+    remember_window_state(window_state_store(window_state_file_path()))
+}
+
+/// Window callbacks that follow the main window's geometry in `state` and
+/// save it when the app exits.
+#[must_use]
+pub fn window_events(state: &Arc<RememberWindowState>) -> WindowEvents {
+    let observed = Arc::clone(state);
+    let exiting = Arc::clone(state);
+    WindowEvents {
+        changed: Box::new(move |observation| observed.observe(observation)),
+        // The event loop is ending: the UI no longer needs to respond, so the
+        // tiny write happens right here.
+        exiting: Box::new(move || {
+            if let Err(error) = exiting.save() {
+                tracing::warn!(
+                    error = &error as &dyn std::error::Error,
+                    "window size and position not saved"
+                );
+            }
+        }),
+    }
+}
+
+/// Places the main window when the displays are known: where `state`
+/// remembers it, or covering 80% of the primary display, centered (see
+/// [`initial_window_geometry`]).
+#[must_use]
+pub fn window_placement_source(
+    displays: DisplayRequests,
+    state: Arc<RememberWindowState>,
+) -> PlacementSource {
+    Box::new(move |place| {
+        displays.when_known(Box::new(move |displays| {
+            place_window(&state, displays, place);
+        }));
+    })
+}
+
+/// Places the main window on `displays` and follows it from there.
+fn place_window(state: &RememberWindowState, displays: &[Display], place: PlacementListener) {
+    if let Some(geometry) = initial_window_geometry(state.current(), displays) {
+        state.start_from(geometry);
+        place(geometry);
+    }
+}
+
+/// The installed windowing backend, as the GUI sees it.
+pub struct WindowBackend {
+    /// How the main window is framed.
+    pub frame: WindowFrame,
+    /// The connected displays, known when the event loop starts.
+    pub displays: DisplayRequests,
+}
+
 /// Selects the windowing backend with OS-specific window adjustments and
-/// returns the frame mode for the GUI. Call once, before creating windows.
+/// `events` about the main window. Call once, before creating windows.
 ///
 /// # Errors
 ///
 /// Returns [`slint::PlatformError`] if the windowing backend cannot start.
-pub fn install_window_backend() -> Result<WindowFrame, slint::PlatformError> {
-    platform::install_window_backend().map(window_frame)
+pub fn install_window_backend(events: WindowEvents) -> Result<WindowBackend, slint::PlatformError> {
+    platform::install_window_backend(events).map(|backend| WindowBackend {
+        frame: window_frame(backend.frame),
+        displays: backend.displays,
+    })
 }
 
 /// Window activation events from the windowing backend, for the GUI.
@@ -544,6 +642,109 @@ mod tests {
         assert!(operations.pop_stash.execute(dir.path()).is_err());
         let conflicts = conflict_services(Arc::clone(&git) as _, git as _);
         assert!(conflicts.load_conflicts.execute(dir.path()).is_err());
+    }
+
+    use cherry_git_domain::WindowGeometry;
+
+    fn observation(x: i32, width: u32) -> cherry_git_domain::WindowObservation {
+        cherry_git_domain::WindowObservation {
+            position: Some(cherry_git_domain::ScreenPoint { x, y: 50 }),
+            width,
+            height: 700,
+            maximized: false,
+            minimized: false,
+            fullscreen: false,
+        }
+    }
+
+    fn primary_display() -> cherry_git_domain::Display {
+        cherry_git_domain::Display {
+            bounds: cherry_git_domain::ScreenRect {
+                origin: cherry_git_domain::ScreenPoint { x: 0, y: 0 },
+                width: 1920,
+                height: 1080,
+            },
+            scale_factor: 1.0,
+        }
+    }
+
+    #[test]
+    fn window_geometry_is_saved_on_exit_and_restored_next_session() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let path = dir.path().join("window_state.toml");
+        let state = remember_window_state(window_state_store(Some(path.clone())));
+        assert_eq!(state.current(), None, "first start");
+        let events = window_events(&state);
+        (events.changed)(&observation(100, 1000));
+        (events.exiting)();
+
+        let next = remember_window_state(window_state_store(Some(path)));
+        let expected = cherry_git_domain::WindowGeometry {
+            position: Some(cherry_git_domain::ScreenPoint { x: 100, y: 50 }),
+            width: 1000,
+            height: 700,
+            maximized: false,
+        };
+        assert_eq!(next.current(), Some(expected));
+    }
+
+    #[test]
+    fn unreadable_window_state_starts_without_saved_geometry() {
+        let dir = tempfile::TempDir::new().unwrap();
+        // A directory where the file should be cannot be read.
+        let state = remember_window_state(window_state_store(Some(dir.path().to_owned())));
+        assert_eq!(state.current(), None);
+        // Saving fails too; the failure is only logged.
+        (window_events(&state).changed)(&observation(0, 900));
+        (window_events(&state).exiting)();
+    }
+
+    fn placed_on(state: &RememberWindowState, displays: &[Display]) -> Option<WindowGeometry> {
+        let placed = Rc::new(std::cell::Cell::new(None));
+        let sink = Rc::clone(&placed);
+        place_window(
+            state,
+            displays,
+            Box::new(move |geometry| sink.set(Some(geometry))),
+        );
+        placed.get()
+    }
+
+    #[test]
+    fn first_start_places_the_window_at_80_percent_of_the_primary_display() {
+        let state = remember_window_state(window_state_store(None));
+        let expected = WindowGeometry {
+            position: Some(cherry_git_domain::ScreenPoint { x: 192, y: 108 }),
+            width: 1536,
+            height: 864,
+            maximized: false,
+        };
+        assert_eq!(placed_on(&state, &[primary_display()]), Some(expected));
+        assert_eq!(state.current(), Some(expected), "followed from there");
+    }
+
+    #[test]
+    fn remembered_window_is_placed_where_it_was() {
+        let store = window_state_store(None);
+        let remembered = WindowGeometry {
+            position: Some(cherry_git_domain::ScreenPoint { x: 10, y: 20 }),
+            width: 1000,
+            height: 700,
+            maximized: true,
+        };
+        store.save(&remembered).unwrap();
+        let state = remember_window_state(store);
+        assert_eq!(placed_on(&state, &[primary_display()]), Some(remembered));
+    }
+
+    #[test]
+    fn window_is_not_placed_without_displays_or_saved_geometry() {
+        let state = remember_window_state(window_state_store(None));
+        assert_eq!(placed_on(&state, &[]), None);
+        // The source only registers for the displays until the loop starts.
+        window_placement_source(DisplayRequests::default(), state)(Box::new(|_| {
+            unreachable!("no displays known yet")
+        }));
     }
 
     #[test]

@@ -71,6 +71,9 @@ pub use services::terminal_assist::prompt::{
 pub use services::terminal_assist::redact::{REDACTED, redact_secrets};
 pub use services::terminal_assist::risk::{CommandRisk, DestructiveReason, classify_risk};
 pub use services::terminal_input::{KeyModifiers, TerminalKey, encode_key, encode_paste};
+pub use services::window_placement::{
+    DEFAULT_DISPLAY_FRACTION, MIN_VISIBLE_TITLE_AREA, initial_window_geometry,
+};
 pub use value_objects::ai_agent::AiAgent;
 pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::branch_name::{BranchName, BranchNameError};
@@ -108,3 +111,6 @@ pub use value_objects::terminal_screen::{
 };
 pub use value_objects::terminal_size::TerminalSize;
 pub use value_objects::theme_preference::ThemePreference;
+pub use value_objects::window_geometry::{
+    Display, ScreenPoint, ScreenRect, WindowGeometry, WindowObservation,
+};

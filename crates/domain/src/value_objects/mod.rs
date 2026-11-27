@@ -18,3 +18,4 @@ pub mod terminal_assist;
 pub mod terminal_screen;
 pub mod terminal_size;
 pub mod theme_preference;
+pub mod window_geometry;

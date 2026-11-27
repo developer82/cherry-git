@@ -16,4 +16,5 @@ pub mod stash;
 pub mod switch_branch;
 pub mod sync;
 pub mod tag_folders;
+pub mod window_state;
 pub mod working_copy;

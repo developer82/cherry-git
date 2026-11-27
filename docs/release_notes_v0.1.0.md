@@ -265,3 +265,7 @@
   while the agent works.
 - The Changes screen, history, sidebar, and status bar follow files changed
   outside the app (editors, terminals, other git tools) as they change.
+- The window opens where you left it: its size, position, display, and
+  maximized state are remembered between sessions. On first start it covers
+  80% of the primary display, centered; a window whose display is gone opens
+  centered on the primary display.

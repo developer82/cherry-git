@@ -12,6 +12,29 @@ rounded corners, can be resized from any edge, and has a minimum size of
 - **Linux:** the app rounds the corners itself (requires a compositing window
   manager); corners become square when the window is maximized.
 
+### Window size and position
+
+The app remembers where its window was and opens it there next time: the
+same size, the same position (on the same display, when several are
+connected), and maximized if it was maximized. A window that was maximized
+returns to its earlier size when un-maximized. Minimized and full-screen
+states are not restored; the window opens at its last normal size instead.
+
+- **First start** (nothing remembered yet): the window covers 80% of the
+  width and height of the primary display, centered on it.
+- **Display no longer connected:** if less than the top 100×40 pixels of the
+  window would be on a display (so the title bar could not be reached), the
+  window keeps its size and is centered on the primary display.
+- **Smaller display:** a remembered size larger than the display is reduced
+  to fit it.
+- **Wayland (Linux):** apps cannot choose their window position there, so
+  only the size and maximized state are restored; the compositor places the
+  window.
+
+The size and position are saved when the app quits, in a small file next to
+the settings file (`window_state.toml`, see [Saved settings](#saved-settings)).
+If the file is missing or unreadable, the window opens as on first start.
+
 ### Title bar
 
 The 38px bar at the top of the window contains, from left to right:
@@ -1465,6 +1488,20 @@ pauses while writing. They are stored in a small, human-readable file:
 | macOS   | `~/Library/Application Support/cherry-git/settings.toml`  |
 | Linux   | `$XDG_CONFIG_HOME/cherry-git/settings.toml` (usually `~/.config/...`) |
 | Windows | `%APPDATA%\cherry-git\settings.toml`                      |
+
+The main window's size and position live in `window_state.toml` in the same
+folder (see [Window size and position](#window-size-and-position)):
+
+```toml
+version = 1
+
+[window]
+x = 192          # top-left corner, physical pixels (absent on Wayland)
+y = 108
+width = 1536     # content size, logical pixels, when not maximized
+height = 864
+maximized = false
+```
 
 ```toml
 version = 1

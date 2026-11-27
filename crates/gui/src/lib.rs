@@ -31,7 +31,10 @@ mod toast_controller;
 pub mod view_models;
 mod watch_controller;
 
-pub use app::{ActivationListener, ActivationSource, GuiError, GuiServices, run};
+pub use app::{
+    ActivationListener, ActivationSource, GuiError, GuiServices, PlacementListener,
+    PlacementSource, run,
+};
 pub use changes_controller::ChangesServices;
 pub use conflict_controller::ConflictServices;
 pub use credential_prompt::GuiCredentialPrompt;

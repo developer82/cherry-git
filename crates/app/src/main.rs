@@ -23,16 +23,19 @@ fn main() -> ExitCode {
     // frame to avoid flashing the wrong color scheme.
     let settings = bootstrap::initial_settings(&services.load_settings);
     let recent = bootstrap::initial_recent_repositories(&services.load_recent_repositories);
-    let frame = match bootstrap::install_window_backend() {
-        Ok(frame) => frame,
+    // Also a tiny synchronous read: the window must open in place.
+    let window_state = bootstrap::window_state();
+    let backend = match bootstrap::install_window_backend(bootstrap::window_events(&window_state)) {
+        Ok(backend) => backend,
         Err(error) => return lifecycle::exit_code(Err(error)),
     };
     let result = cherry_git_gui::run(
         settings,
         recent,
         services.into_gui_services(),
-        frame,
+        backend.frame,
         bootstrap::window_activation_source(),
+        bootstrap::window_placement_source(backend.displays, window_state),
     );
     drop(askpass_server);
     lifecycle::exit_code(result)

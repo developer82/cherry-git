@@ -24,7 +24,7 @@ use cherry_git_application::{
 };
 use cherry_git_domain::{
     AiAgent, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
-    TerminalAssistSettings, ThemePreference, UserSettings, describe_repository,
+    TerminalAssistSettings, ThemePreference, UserSettings, WindowGeometry, describe_repository,
 };
 use slint::ComponentHandle;
 use thiserror::Error;
@@ -34,9 +34,9 @@ use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
     agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
     apply_font_list, apply_language, apply_mono_font_family, apply_settings, apply_title_bar,
-    apply_toolbar, apply_window_frame, cache_kind_from_slint, hunk_choice_from_slint,
-    language_choice_from_slint, layout_from_slint, merge_mode_from_slint, perform_window_action,
-    repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
+    apply_toolbar, apply_window_frame, apply_window_geometry, cache_kind_from_slint,
+    hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
+    perform_window_action, repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
     startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
     toolbar_action_from_slint,
 };
@@ -105,6 +105,14 @@ pub type ActivationListener = Box<dyn Fn(bool)>;
 /// Called once, on the UI thread, right after the window is created.
 pub type ActivationSource = Box<dyn FnOnce(&slint::Window, ActivationListener)>;
 
+/// Receives the main window's starting size, position, and maximized state.
+pub type PlacementListener = Box<dyn FnOnce(WindowGeometry)>;
+
+/// Chooses where the main window opens. Called once, on the UI thread,
+/// before the window is shown; it calls the listener before the window first
+/// appears (or never, and the window opens at its preferred size).
+pub type PlacementSource = Box<dyn FnOnce(PlacementListener)>;
+
 /// Application services the GUI uses.
 pub struct GuiServices {
     /// Saves the user's settings.
@@ -169,6 +177,7 @@ pub fn run(
     services: GuiServices,
     frame: WindowFrame,
     activation: ActivationSource,
+    placement: PlacementSource,
 ) -> Result<(), GuiError> {
     let settings_writer =
         Rc::new(SettingsWriter::spawn(services.save_settings).map_err(GuiError::Worker)?);
@@ -203,6 +212,7 @@ pub fn run(
         Rc::new(RepositoryWorker::spawn_pool("font-scan", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
+    wire_placement(&window, placement);
     let ui_settings = wire_settings(&window, settings.clone(), Rc::clone(&settings_writer));
     let spawn = event_loop_spawner();
     let fonts = FontController::new(
@@ -1641,6 +1651,16 @@ fn wire_activation(
     );
 }
 
+/// Lets the platform place the window before it first appears.
+fn wire_placement(window: &MainWindow, placement: PlacementSource) {
+    let weak = window.as_weak();
+    placement(Box::new(move |geometry| {
+        if let Some(window) = weak.upgrade() {
+            apply_window_geometry(window.window(), &geometry);
+        }
+    }));
+}
+
 /// Builds a callback that performs `action` on the window, if it still exists.
 fn window_action_handler(window: &MainWindow, action: WindowAction) -> impl Fn() + 'static {
     let weak = window.as_weak();
@@ -1781,6 +1801,32 @@ mod tests {
         notify(true);
         assert!(window.get_window_active());
         assert_eq!(activations.get(), 1, "activation refreshes the greeting");
+    }
+
+    #[test]
+    fn placement_source_sizes_the_window_when_it_answers() {
+        let window = test_window();
+        let listener = Rc::new(RefCell::new(None::<PlacementListener>));
+        let slot = Rc::clone(&listener);
+        wire_placement(
+            &window,
+            Box::new(move |place| *slot.borrow_mut() = Some(place)),
+        );
+        let place = listener
+            .borrow_mut()
+            .take()
+            .expect("placement source received a listener");
+        place(WindowGeometry {
+            position: Some(cherry_git_domain::ScreenPoint { x: 30, y: 40 }),
+            width: 1111,
+            height: 666,
+            maximized: false,
+        });
+        let scale = window.window().scale_factor();
+        assert_eq!(
+            window.window().size(),
+            slint::LogicalSize::new(1111.0, 666.0).to_physical(scale)
+        );
     }
 
     #[test]

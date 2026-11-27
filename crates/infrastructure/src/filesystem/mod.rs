@@ -21,6 +21,10 @@ pub const SETTINGS_FILE_NAME: &str = "settings.toml";
 /// directory.
 pub const RECENT_REPOSITORIES_FILE_NAME: &str = "recent_repositories.toml";
 
+/// File name of the main window's size and position inside the
+/// configuration directory.
+pub const WINDOW_STATE_FILE_NAME: &str = "window_state.toml";
+
 /// Path of the user settings file, or `None` if the OS reports no
 /// configuration directory (for example, no home directory is set).
 ///
@@ -37,6 +41,13 @@ pub fn settings_file_path() -> Option<PathBuf> {
 #[must_use]
 pub fn recent_repositories_file_path() -> Option<PathBuf> {
     dirs::config_dir().map(|config| app_file_in(&config, RECENT_REPOSITORIES_FILE_NAME))
+}
+
+/// Path of the main window's size and position file (next to the settings
+/// file), or `None` if the OS reports no configuration directory.
+#[must_use]
+pub fn window_state_file_path() -> Option<PathBuf> {
+    dirs::config_dir().map(|config| app_file_in(&config, WINDOW_STATE_FILE_NAME))
 }
 
 /// The application's cache directory (author photos and other disposable
@@ -93,6 +104,14 @@ mod tests {
         {
             assert_eq!(recent.parent(), settings.parent());
             assert!(recent.ends_with(RECENT_REPOSITORIES_FILE_NAME));
+        }
+    }
+
+    #[test]
+    fn window_state_file_sits_next_to_settings() {
+        if let (Some(window), Some(settings)) = (window_state_file_path(), settings_file_path()) {
+            assert_eq!(window.parent(), settings.parent());
+            assert!(window.ends_with(WINDOW_STATE_FILE_NAME));
         }
     }
 
