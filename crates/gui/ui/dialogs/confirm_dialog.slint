@@ -6,8 +6,8 @@ import { ConfirmData, ConfirmKind, OperationKindData } from "../models.slint";
 import { OperationTexts } from "../components/operation_banner.slint";
 
 // Asks the user to confirm a risky or surprising step: force pushing,
-// pulling with uncommitted changes (stashed around the pull), or aborting
-// an unfinished operation.
+// pulling with uncommitted changes (stashed around the pull), amending a
+// pushed commit, discarding changes, or aborting an unfinished operation.
 export component ConfirmDialog inherits ModalFrame {
     in property <ConfirmData> data;
 
@@ -22,6 +22,7 @@ export component ConfirmDialog inherits ModalFrame {
         : root.data.kind == ConfirmKind.discard-file ? @tr("Discard changes to {}?", root.data.arg)
         : root.data.kind == ConfirmKind.discard-all ? @tr("Discard all unstaged changes?")
         : root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard this hunk of {}?", root.data.arg)
+        : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend a pushed commit?")
         : @tr("Abort the {}?", OperationTexts.name(root.data.operation));
 
     DialogTitle {
@@ -41,6 +42,8 @@ export component ConfirmDialog inherits ModalFrame {
             ? @tr("The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone.", root.data.arg)
             : root.data.kind == ConfirmKind.discard-hunk
             ? @tr("These lines go back to their staged version. This can't be undone.")
+            : root.data.kind == ConfirmKind.amend-pushed
+            ? @tr("The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards.")
             : @tr("The repository goes back to where it was before. Conflicts you resolved are lost.");
     }
 
@@ -60,6 +63,7 @@ export component ConfirmDialog inherits ModalFrame {
                 : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Stash & pull")
                 : root.data.kind == ConfirmKind.discard-file || root.data.kind == ConfirmKind.discard-all
                     || root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard")
+                : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend")
                 : @tr("Abort");
             variant: PillVariant.solid;
             clicked => { root.accepted(); }

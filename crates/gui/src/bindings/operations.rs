@@ -167,6 +167,11 @@ pub(crate) fn confirm_data(kind: &ConfirmKind) -> ConfirmData {
             arg: name.as_str().into(),
             operation: OperationKindData::None,
         },
+        ConfirmKind::AmendPushed => ConfirmData {
+            kind: SlintConfirmKind::AmendPushed,
+            arg: SharedString::new(),
+            operation: OperationKindData::None,
+        },
     }
 }
 

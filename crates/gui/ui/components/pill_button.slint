@@ -20,16 +20,21 @@ export component PillButton inherits Rectangle {
     in property <PillVariant> variant: PillVariant.outline;
     // A disabled button is dimmed and ignores clicks and keys.
     in property <bool> enabled: true;
+    // Height of the button; regular pills keep the compact default.
+    in property <length> button-height: 26px;
+    // Centers the icon and label in a button wider than its content.
+    in property <bool> centered: false;
+    // Label and icon color; defaults to the variant's color.
+    in property <color> foreground: root.variant == PillVariant.solid ? Theme.on-acc
+        : root.variant == PillVariant.soft ? Theme.acc-text : Theme.fg;
 
     callback clicked();
 
     private property <bool> highlighted: touch.has-hover || focus.has-focus;
-    private property <color> foreground: root.variant == PillVariant.solid ? Theme.on-acc
-        : root.variant == PillVariant.soft ? Theme.acc-text : Theme.fg;
 
     // Fixed height as constraints (also honored by flexbox rows).
-    min-height: 26px;
-    max-height: 26px;
+    min-height: root.button-height;
+    max-height: root.button-height;
     border-radius: Theme.radius-medium;
     border-width: root.variant == PillVariant.solid ? 0px : 1px;
     border-color: root.variant == PillVariant.soft ? Theme.acc-line : Theme.line2;
@@ -50,6 +55,7 @@ export component PillButton inherits Rectangle {
     }
 
     DirectionalRow {
+        alignment: root.centered ? LayoutAlignment.center : LayoutAlignment.stretch;
         cross-axis-alignment: center;
         padding-start: 9px;
         padding-end: 9px;
@@ -63,7 +69,7 @@ export component PillButton inherits Rectangle {
             accessible-role: none;
         }
         Text {
-            horizontal-alignment: Locale.text-start;
+            horizontal-alignment: root.centered ? TextHorizontalAlignment.center : Locale.text-start;
             text: root.label;
             font-size: Theme.font-size-small;
             font-weight: root.variant == PillVariant.solid ? 600 : 400;

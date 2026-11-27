@@ -38,7 +38,7 @@ use crate::repository_worker::RepositoryWorker;
 use crate::toast_controller::{ToastActionHandler, ToastController};
 use crate::ui::MainWindow;
 use crate::view_models::{
-    BranchBase, ConfirmKind, IntegrateKind, ToastActionKind, ToastIcon, ToastMessage,
+    BranchBase, CommitKind, ConfirmKind, IntegrateKind, ToastActionKind, ToastIcon, ToastMessage,
     ToastViewModel, ToolbarAction, ToolbarViewModel,
 };
 
@@ -148,6 +148,9 @@ struct Report {
     on_action: Option<ToastActionHandler>,
     /// The error, for asking the agent about it (failures only).
     error: Option<String>,
+    /// Runs after the toast is shown and the operation is no longer
+    /// running (Commit & Sync pushes after its pull).
+    then: Option<Box<dyn FnOnce()>>,
 }
 
 impl Report {
@@ -159,7 +162,13 @@ impl Report {
             actions: Vec::new(),
             on_action: None,
             error: None,
+            then: None,
         }
+    }
+
+    fn then(mut self, then: Option<Box<dyn FnOnce()>>) -> Self {
+        self.then = then;
+        self
     }
 
     fn with_actions(mut self, actions: Vec<ToastActionKind>, handler: ToastActionHandler) -> Self {
@@ -273,17 +282,8 @@ impl OperationController {
             ToolbarAction::SwitchBranch => {}
             ToolbarAction::Fetch => self.fetch(root),
             ToolbarAction::Pull => {
-                let Some(branch) = branch else { return };
-                if changed > 0 {
-                    let this = Rc::clone(self);
-                    self.parts.confirmations.ask(
-                        ConfirmKind::PullWithChanges {
-                            changed_files: changed,
-                        },
-                        Box::new(move || this.pull(root, branch, None, true)),
-                    );
-                } else {
-                    self.pull(root, branch, None, false);
+                if let Some(branch) = branch {
+                    self.pull_checked_out(root, branch, changed, None);
                 }
             }
             ToolbarAction::Push => {
@@ -300,6 +300,57 @@ impl OperationController {
                     self.open_integrate(root, IntegrateKind::Rebase);
                 }
             }
+        }
+    }
+
+    /// A commit was made by Commit & Push (`CommitKind::Push`) or Commit &
+    /// Sync (`CommitKind::Sync`, pull and then push): runs the rest.
+    pub(crate) fn after_commit(self: &Rc<Self>, kind: CommitKind) {
+        match kind {
+            CommitKind::Push => self.action(ToolbarAction::Push),
+            CommitKind::Sync => self.sync(),
+            CommitKind::Commit | CommitKind::Amend => {}
+        }
+    }
+
+    /// Pulls the checked-out branch, then pushes it if the pull brought it
+    /// up to date (not after conflicts, divergence, or a failure).
+    fn sync(self: &Rc<Self>) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        let Some((root, Some(branch), changed)) = self.repository() else {
+            return;
+        };
+        let weak = Rc::downgrade(self);
+        let (push_root, push_branch) = (root.clone(), branch.clone());
+        let push: Box<dyn FnOnce()> = Box::new(move || {
+            if let Some(this) = weak.upgrade() {
+                this.push(push_root, push_branch, false);
+            }
+        });
+        self.pull_checked_out(root, branch, changed, Some(push));
+    }
+
+    /// Pulls `branch`, asking first (and stashing around the pull) when
+    /// `changed` files are uncommitted; `then` runs after a successful pull.
+    fn pull_checked_out(
+        self: &Rc<Self>,
+        root: PathBuf,
+        branch: String,
+        changed: u32,
+        then: Option<Box<dyn FnOnce()>>,
+    ) {
+        if changed > 0 {
+            let this = Rc::clone(self);
+            self.parts.confirmations.ask(
+                ConfirmKind::PullWithChanges {
+                    changed_files: changed,
+                },
+                Box::new(move || this.pull_then(root, branch, None, true, then)),
+            );
+        } else {
+            self.pull_then(root, branch, None, false, then);
         }
     }
 
@@ -487,6 +538,18 @@ impl OperationController {
         strategy: Option<PullStrategy>,
         autostash: bool,
     ) {
+        self.pull_then(root, branch, strategy, autostash, None);
+    }
+
+    /// Pulls; `then` runs after the branch is up to date or updated.
+    fn pull_then(
+        self: &Rc<Self>,
+        root: PathBuf,
+        branch: String,
+        strategy: Option<PullStrategy>,
+        autostash: bool,
+        then: Option<Box<dyn FnOnce()>>,
+    ) {
         let command = self.parts.services.pull.clone();
         let job_root = root.clone();
         let weak = Rc::downgrade(self);
@@ -506,14 +569,12 @@ impl OperationController {
             Some((ToastMessage::Pulling, branch.clone())),
             Box::new(move |cancel| command.execute(&job_root, strategy, autostash, cancel)),
             Box::new(move |result| match result {
-                Ok(PullOutcome::UpToDate) => Next::Report(Report::new(
-                    ToastMessage::PullUpToDate,
-                    label,
-                    ToastIcon::Success,
-                )),
-                Ok(PullOutcome::Updated) => {
-                    Next::Report(Report::new(ToastMessage::Pulled, label, ToastIcon::Success))
-                }
+                Ok(PullOutcome::UpToDate) => Next::Report(
+                    Report::new(ToastMessage::PullUpToDate, label, ToastIcon::Success).then(then),
+                ),
+                Ok(PullOutcome::Updated) => Next::Report(
+                    Report::new(ToastMessage::Pulled, label, ToastIcon::Success).then(then),
+                ),
                 Ok(PullOutcome::Conflicts) => Next::Conflicts,
                 Ok(PullOutcome::Diverged) => Next::Report(
                     Report::new(ToastMessage::PullDiverged, label, ToastIcon::Warning)
@@ -731,8 +792,10 @@ impl OperationController {
             }
             this.set_running(None);
             let Some(outcome) = outcome else { return };
+            let mut then = None;
             match finish(outcome) {
-                Next::Report(report) => {
+                Next::Report(mut report) => {
+                    then = report.then.take();
                     let report = this.offer_agent(report);
                     let toast = ToastViewModel::new(report.message, report.arg, report.icon);
                     let toast = if report.actions.is_empty() {
@@ -752,6 +815,9 @@ impl OperationController {
                 }
             }
             this.parts.repository.open(root);
+            if let Some(then) = then {
+                then();
+            }
         }));
     }
 }

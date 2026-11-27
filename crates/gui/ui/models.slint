@@ -234,11 +234,15 @@ export enum ChangesLoad { loading, ready, failed }
 // Why the Commit button is disabled (`none`: it is enabled).
 export enum CommitBlock { none, empty-message, nothing-staged, conflicts, busy }
 
+// What the Commit button's menu runs: commit, amend the last commit, or
+// commit and then push or sync (pull, then push) the branch.
+export enum CommitKind { commit, amend, push, sync }
+
 export struct ChangesData {
     load: ChangesLoad,
     // Checked-out branch; empty when HEAD is detached.
     branch: string,
-    // Number of staged files (the Commit button label).
+    // Number of staged files.
     staged-count: int,
     // The diff pane: file shown and from which list.
     has-diff: bool,
@@ -249,11 +253,10 @@ export struct ChangesData {
     diff-loading: bool,
     // Commit box.
     commit-block: CommitBlock,
-    amend: bool,
-    // There is a commit to amend.
+    // The last commit can be amended now.
     can-amend: bool,
-    // The commit an amend replaces is already on the upstream branch.
-    amend-pushed: bool,
+    // A branch is checked out, so a commit can be pushed or synced.
+    can-push: bool,
     // Characters in the summary line, and the soft limit.
     summary-length: int,
     summary-limit: int,
@@ -612,7 +615,7 @@ export struct IntegrateDialogData {
 }
 
 // What a confirmation dialog asks.
-export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk }
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed }
 
 export struct ConfirmData {
     kind: ConfirmKind,

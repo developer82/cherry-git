@@ -1,5 +1,6 @@
 import {
-    ActiveView, ChangeListKind, ChangeRowData, ChangesData, DiffLineData, HunkActionKind,
+    ActiveView, ChangeListKind, ChangeRowData, ChangesData, CommitKind, DiffLineData,
+    HunkActionKind,
 } from "../../models.slint";
 
 // State and intents of the Changes screen (and which screen the main
@@ -40,8 +41,9 @@ export global ChangesBridge {
     // A hunk button in the diff was clicked.
     callback hunk-action(hunk: int, action: HunkActionKind);
     callback message-edited(text: string);
-    callback amend-toggled(amend: bool);
-    callback commit();
+    // The Commit button or its menu: commit, amend the last commit, or
+    // commit and then push or sync the branch.
+    callback commit(kind: CommitKind);
     // Open the conflict resolver.
     callback resolve-conflicts();
 

@@ -28,7 +28,8 @@ pub use agent::{
 };
 pub use branch_menu::{BranchMenuRow, BranchMenuRowKind, BranchMenuViewModel};
 pub use changes::{
-    ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, DiffPane,
+    ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, CommitKind,
+    DiffPane,
 };
 pub use commit_detail::{
     CommitDetailViewModel, DiffEditorNotes, DiffLine, DiffLineKind, FileChange, FileStatus,

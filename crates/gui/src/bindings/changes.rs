@@ -6,12 +6,12 @@ use slint::{ComponentHandle, ModelRc, SharedString};
 use super::main_area::{diff_line, model, slint_int, update_in_place};
 use crate::ui::{
     ActiveView, ChangeListKind, ChangeRowData, ChangeStatus as SlintChangeStatus, ChangesBridge,
-    ChangesData, ChangesLoad as SlintChangesLoad, CommitBlock as SlintCommitBlock, DiffLineData,
-    HunkActionKind, MainWindow,
+    ChangesData, ChangesLoad as SlintChangesLoad, CommitBlock as SlintCommitBlock,
+    CommitKind as SlintCommitKind, DiffLineData, HunkActionKind, MainWindow,
 };
 use crate::view_models::{
-    ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, DiffLine,
-    WorkspaceKind,
+    ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, CommitKind,
+    DiffLine, WorkspaceKind,
 };
 use cherry_git_domain::HunkAction;
 
@@ -79,6 +79,16 @@ pub(crate) fn change_list_from_slint(list: ChangeListKind) -> ChangeList {
     }
 }
 
+/// The commit a Slint `CommitKind` names.
+pub(crate) fn commit_kind_from_slint(kind: SlintCommitKind) -> CommitKind {
+    match kind {
+        SlintCommitKind::Commit => CommitKind::Commit,
+        SlintCommitKind::Amend => CommitKind::Amend,
+        SlintCommitKind::Push => CommitKind::Push,
+        SlintCommitKind::Sync => CommitKind::Sync,
+    }
+}
+
 /// The hunk action a Slint `HunkActionKind` names.
 pub(crate) fn hunk_action_from_slint(action: HunkActionKind) -> HunkAction {
     match action {
@@ -121,9 +131,8 @@ fn changes_data(view: &ChangesViewModel) -> ChangesData {
             CommitBlock::Conflicts => SlintCommitBlock::Conflicts,
             CommitBlock::Busy => SlintCommitBlock::Busy,
         },
-        amend: view.amend,
         can_amend: view.can_amend,
-        amend_pushed: view.amend_pushed,
+        can_push: view.can_push,
         summary_length: slint_int(view.summary_length),
         summary_limit: slint_int(view.summary_limit),
         busy: view.busy,
@@ -252,6 +261,14 @@ mod tests {
             active_view_from_slint(ActiveView::Changes),
             WorkspaceKind::Changes
         );
+        for (slint, kind) in [
+            (SlintCommitKind::Commit, CommitKind::Commit),
+            (SlintCommitKind::Amend, CommitKind::Amend),
+            (SlintCommitKind::Push, CommitKind::Push),
+            (SlintCommitKind::Sync, CommitKind::Sync),
+        ] {
+            assert_eq!(commit_kind_from_slint(slint), kind);
+        }
         for list in [
             ChangeList::Unstaged,
             ChangeList::Staged,

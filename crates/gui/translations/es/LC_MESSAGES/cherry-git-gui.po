@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 09:31+0000\n"
+"POT-Creation-Date: 2026-11-27 11:50+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -454,6 +454,36 @@ msgstr "CAMBIANDO…"
 msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "RAMA"
+
+#: ui/components/changes/commit_button.slint:140
+msgctxt "CommitButton"
+msgid "More commit options"
+msgstr "Más opciones de commit"
+
+#: ui/components/changes/commit_button.slint:186
+msgctxt "CommitButton"
+msgid "Commit options"
+msgstr "Opciones de commit"
+
+#: ui/components/changes/commit_button.slint:215
+msgctxt "CommitButton"
+msgid "Commit"
+msgstr "Commit"
+
+#: ui/components/changes/commit_button.slint:222
+msgctxt "CommitButton"
+msgid "Commit (Amend)"
+msgstr "Commit (modificar)"
+
+#: ui/components/changes/commit_button.slint:240
+msgctxt "CommitButton"
+msgid "Commit & Push"
+msgstr "Commit y push"
+
+#: ui/components/changes/commit_button.slint:247
+msgctxt "CommitButton"
+msgid "Commit & Sync"
+msgstr "Commit y sincronizar"
 
 #: ui/components/diff/diff_view.slint:91
 msgctxt "DiffView"
@@ -2006,60 +2036,75 @@ msgstr "¿Descartar este fragmento de {}?"
 
 #: ui/dialogs/confirm_dialog.slint:25
 msgctxt "ConfirmDialog"
+msgid "Amend a pushed commit?"
+msgstr "¿Modificar un commit ya enviado?"
+
+#: ui/dialogs/confirm_dialog.slint:26
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr "¿Abortar la {}?"
 
-#: ui/dialogs/confirm_dialog.slint:35
+#: ui/dialogs/confirm_dialog.slint:36
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr "La rama remota se reemplazará por la tuya. Los commits que otros hayan subido desde tu último fetch están a salvo: el push se detiene si hay alguno."
 
-#: ui/dialogs/confirm_dialog.slint:37
+#: ui/dialogs/confirm_dialog.slint:38
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr "Tus {} archivos modificados se guardarán en un stash antes del pull y se restaurarán después."
 
-#: ui/dialogs/confirm_dialog.slint:39
+#: ui/dialogs/confirm_dialog.slint:40
 msgctxt "ConfirmDialog"
 msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
 msgstr "Se pierden sus cambios sin preparar; los preparados se conservan. Si el archivo no tiene seguimiento, se elimina. No se puede deshacer."
 
-#: ui/dialogs/confirm_dialog.slint:41
+#: ui/dialogs/confirm_dialog.slint:42
 msgctxt "ConfirmDialog"
 msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
 msgstr "Se pierden los cambios sin preparar de {} archivos y se eliminan los archivos sin seguimiento. Los cambios preparados y los archivos ignorados se conservan. No se puede deshacer."
 
-#: ui/dialogs/confirm_dialog.slint:43
+#: ui/dialogs/confirm_dialog.slint:44
 msgctxt "ConfirmDialog"
 msgid "These lines go back to their staged version. This can't be undone."
 msgstr "Estas líneas vuelven a su versión preparada. No se puede deshacer."
 
-#: ui/dialogs/confirm_dialog.slint:44
+#: ui/dialogs/confirm_dialog.slint:46
+msgctxt "ConfirmDialog"
+msgid "The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards."
+msgstr "El último commit ya está en el remoto. Modificarlo reescribe el historial, así que después habrá que forzar el push de la rama."
+
+#: ui/dialogs/confirm_dialog.slint:47
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr "El repositorio vuelve a su estado anterior. Se perderán los conflictos que hayas resuelto."
 
-#: ui/dialogs/confirm_dialog.slint:54
+#: ui/dialogs/confirm_dialog.slint:57
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: ui/dialogs/confirm_dialog.slint:59
+#: ui/dialogs/confirm_dialog.slint:62
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr "Forzar push"
 
-#: ui/dialogs/confirm_dialog.slint:60
+#: ui/dialogs/confirm_dialog.slint:63
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr "Hacer stash y pull"
 
-#: ui/dialogs/confirm_dialog.slint:62
+#: ui/dialogs/confirm_dialog.slint:65
 msgctxt "ConfirmDialog"
 msgid "Discard"
 msgstr "Descartar"
 
-#: ui/dialogs/confirm_dialog.slint:63
+#: ui/dialogs/confirm_dialog.slint:66
+msgctxt "ConfirmDialog"
+msgid "Amend"
+msgstr "Modificar"
+
+#: ui/dialogs/confirm_dialog.slint:67
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr "Abortar"
@@ -3501,241 +3546,218 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "Guardar"
 
-#: ui/screens/changes_view.slint:66
+#: ui/screens/changes_view.slint:67
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "agregado"
 
-#: ui/screens/changes_view.slint:67
+#: ui/screens/changes_view.slint:68
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "eliminado"
 
-#: ui/screens/changes_view.slint:68
+#: ui/screens/changes_view.slint:69
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "renombrado"
 
-#: ui/screens/changes_view.slint:69
+#: ui/screens/changes_view.slint:70
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "tipo cambiado"
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "sin seguimiento"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "con conflictos"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "modificado"
 
-#: ui/screens/changes_view.slint:82
+#: ui/screens/changes_view.slint:83
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "renombrado desde {}"
 
-#: ui/screens/changes_view.slint:104
+#: ui/screens/changes_view.slint:105
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "Quitar {} de preparados"
 
-#: ui/screens/changes_view.slint:104
+#: ui/screens/changes_view.slint:105
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "Preparar {}"
 
-#: ui/screens/changes_view.slint:145
+#: ui/screens/changes_view.slint:146
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "Preparar"
 
-#: ui/screens/changes_view.slint:149
+#: ui/screens/changes_view.slint:150
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "Quitar de preparados"
 
-#: ui/screens/changes_view.slint:153
+#: ui/screens/changes_view.slint:154
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "Descartar cambios…"
 
-#: ui/screens/changes_view.slint:157
+#: ui/screens/changes_view.slint:158
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "Copiar ruta"
 
-#: ui/screens/changes_view.slint:213 ui/screens/changes_view.slint:295
-msgctxt "CommitBox"
-msgid "Amend last commit"
-msgstr "Modificar el último commit"
-
-#: ui/screens/changes_view.slint:215
-msgctxt "CommitBox"
-msgid "Commit {n} file"
-msgid_plural "Commit {n} files"
-msgstr[0] "Hacer commit de {n} archivo"
-msgstr[1] "Hacer commit de {n} archivos"
-
+#. Why committing is disabled; an empty message needs no explanation.
 #: ui/screens/changes_view.slint:216
-msgctxt "CommitBox"
-msgid "Commit {n} file to {}"
-msgid_plural "Commit {n} files to {}"
-msgstr[0] "Hacer commit de {n} archivo en {}"
-msgstr[1] "Hacer commit de {n} archivos en {}"
-
-#: ui/screens/changes_view.slint:217
-msgctxt "CommitBox"
-msgid "Write a commit message"
-msgstr "Escribe un mensaje de commit"
-
-#: ui/screens/changes_view.slint:218
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "Prepara archivos para hacer commit"
 
-#: ui/screens/changes_view.slint:219
+#: ui/screens/changes_view.slint:217
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "Primero resuelve los conflictos"
 
-#: ui/screens/changes_view.slint:229
+#: ui/screens/changes_view.slint:227 ui/screens/changes_view.slint:304
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "Commit"
 
-#: ui/screens/changes_view.slint:255 ui/screens/changes_view.slint:276
+#: ui/screens/changes_view.slint:253
+msgctxt "CommitBox"
+msgid "Describe your change…"
+msgstr "Describe tu cambio…"
+
+#: ui/screens/changes_view.slint:275
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "Mensaje de commit"
 
-#: ui/screens/changes_view.slint:307
+#: ui/screens/changes_view.slint:298
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "El resumen tiene {} caracteres, más de {}"
 
-#: ui/screens/changes_view.slint:308
+#: ui/screens/changes_view.slint:299
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "El resumen tiene {} caracteres"
 
-#: ui/screens/changes_view.slint:329
-msgctxt "CommitBox"
-msgid "This commit was already pushed. Amending it rewrites history."
-msgstr "Este commit ya se envió. Modificarlo reescribe el historial."
-
-#: ui/screens/changes_view.slint:337
+#: ui/screens/changes_view.slint:304
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "Procesando…"
 
-#: ui/screens/changes_view.slint:371
+#: ui/screens/changes_view.slint:339
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "Cambios"
 
-#: ui/screens/changes_view.slint:384
+#: ui/screens/changes_view.slint:354
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "Archivos modificados"
 
-#: ui/screens/changes_view.slint:412
+#: ui/screens/changes_view.slint:382
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "Leyendo cambios…"
 
-#: ui/screens/changes_view.slint:421
+#: ui/screens/changes_view.slint:391
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "No se pudieron leer los cambios."
 
-#: ui/screens/changes_view.slint:440
+#: ui/screens/changes_view.slint:410
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "Sin cambios"
 
-#: ui/screens/changes_view.slint:446
+#: ui/screens/changes_view.slint:416
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "Los archivos editados aparecen aquí."
 
-#: ui/screens/changes_view.slint:463
+#: ui/screens/changes_view.slint:433
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "Conflictos"
 
-#: ui/screens/changes_view.slint:466 ui/screens/changes_view.slint:628
+#: ui/screens/changes_view.slint:436 ui/screens/changes_view.slint:596
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "Resolver…"
 
-#: ui/screens/changes_view.slint:480
+#: ui/screens/changes_view.slint:450
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "Sin preparar"
 
-#: ui/screens/changes_view.slint:484
+#: ui/screens/changes_view.slint:454
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "Preparar todo"
 
-#: ui/screens/changes_view.slint:486
+#: ui/screens/changes_view.slint:456
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "Descartar todo…"
 
-#: ui/screens/changes_view.slint:513
+#: ui/screens/changes_view.slint:483
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "Preparados"
 
-#: ui/screens/changes_view.slint:517
+#: ui/screens/changes_view.slint:487
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "Quitar todo"
 
-#: ui/screens/changes_view.slint:559
+#: ui/screens/changes_view.slint:527
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "Selecciona un archivo para ver sus cambios"
 
-#: ui/screens/changes_view.slint:596
+#: ui/screens/changes_view.slint:564
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "Cambios preparados"
 
-#: ui/screens/changes_view.slint:597
+#: ui/screens/changes_view.slint:565
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "Con conflictos"
 
-#: ui/screens/changes_view.slint:598
+#: ui/screens/changes_view.slint:566
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "Cambios sin preparar"
 
-#: ui/screens/changes_view.slint:622
+#: ui/screens/changes_view.slint:590
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "Este archivo tiene conflictos sin resolver. Resuélvelos en el solucionador de conflictos."
 
-#: ui/screens/changes_view.slint:644
+#: ui/screens/changes_view.slint:612
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "No hay cambios de texto que mostrar (archivo binario o cambio de modo)."
 
-#: ui/screens/changes_view.slint:645
+#: ui/screens/changes_view.slint:613
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "Este archivo se prepara completo."
 
-#: ui/screens/changes_view.slint:666
+#: ui/screens/changes_view.slint:634
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "Cambiar el tamaño de la lista de archivos"
@@ -4160,3 +4182,23 @@ msgstr "No hay repositorios recientes"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Versión {}"
+
+#~ msgctxt "CommitBox"
+#~ msgid "Write a commit message"
+#~ msgstr "Escribe un mensaje de commit"
+
+#~ msgctxt "CommitBox"
+#~ msgid "This commit was already pushed. Amending it rewrites history."
+#~ msgstr "Este commit ya se envió. Modificarlo reescribe el historial."
+
+#~ msgctxt "CommitBox"
+#~ msgid "Commit {n} file"
+#~ msgid_plural "Commit {n} files"
+#~ msgstr[0] "Hacer commit de {n} archivo"
+#~ msgstr[1] "Hacer commit de {n} archivos"
+
+#~ msgctxt "CommitBox"
+#~ msgid "Commit {n} file to {}"
+#~ msgid_plural "Commit {n} files to {}"
+#~ msgstr[0] "Hacer commit de {n} archivo en {}"
+#~ msgstr[1] "Hacer commit de {n} archivos en {}"

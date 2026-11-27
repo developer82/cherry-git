@@ -452,7 +452,7 @@ A table of commits, newest first, with columns **Graph**, **Description**,
 
 Shown in place of the history when **Changes** is picked in the sidebar. It
 prepares commits: the uncommitted files on the left, the diff of the
-selected file on the right, and the commit box under the files. Drag the
+selected file on the right, and the commit box above the files. Drag the
 border between the two to resize the file lists (220px minimum; double-click
 to restore 300px). Mirrored in right-to-left languages.
 
@@ -494,23 +494,35 @@ to restore 300px). Mirrored in right-to-left languages.
 - **Context menu** — right-click a row for Stage or Unstage, Discard
   changes… (unstaged rows), and Copy path (the path from the repository
   root).
-- **Commit box** — a multi-line message, a summary length hint
-  (characters in the first line out of 72, red when longer), **Amend last
-  commit**, and the Commit button, labeled "Commit *n* files to *branch*".
-  Cmd+Return (macOS) or Ctrl+Return in the message commits.
-  - The button is disabled, with the reason under it, while the message is
-    empty, nothing is staged (except when amending), or files have
-    conflicts.
+- **Commit box** — at the top of the side panel: a multi-line message with
+  a summary length hint in its bottom corner at the reading end (characters
+  in the first line out of 72, red when longer), and the Commit button right
+  below it. Cmd+Return (macOS) or Ctrl+Return in the message commits.
+  - The Commit button is split: its main part commits, and the arrow at its
+    end opens a menu with **Commit**, **Commit (Amend)**, and, after a
+    separator, **Commit & Push** and **Commit & Sync**. The menu fades in,
+    and Up/Down, Return, and Escape work in it. Options that can't run now
+    are dimmed and skipped by the keyboard.
+  - Committing is disabled while the message is empty, nothing is staged,
+    or files have conflicts; for the last two the reason shows under the
+    button.
   - Commits run the repository's hooks. A failing hook (or any git error)
     keeps the message and shows what git and the hook printed in a toast.
   - After a commit the message is cleared, a toast shows the new commit's
     id, and the history, sidebar, and status bar are read again.
-  - **Amend last commit** replaces the last commit with the staged changes
-    and the message; with nothing staged it only rewords. Turning it on fills
-    an empty message with the last commit's message; turning it off brings
-    back what was written before (unless the message was edited). When the
-    last commit is already on the upstream branch, a warning says amending
-    rewrites pushed history. Not available before the first commit.
+  - **Commit (Amend)** replaces the last commit with the staged changes and
+    the written message; with nothing staged it only rewords, and with no
+    message written it keeps the last commit's message. When the last
+    commit is already on the upstream branch, a confirmation first says
+    amending rewrites pushed history. Not available before the first commit
+    or while files have conflicts.
+  - **Commit & Push** commits, then pushes the checked-out branch as the
+    toolbar's Push does (progress toast with Cancel; a rejected push offers
+    Pull or Force push). **Commit & Sync** commits, then pulls as the
+    toolbar's Pull does (asking to stash files still uncommitted), and
+    pushes once the branch is up to date; it stops without pushing after
+    conflicts, a diverged branch, or a failed pull. Neither is available
+    with a detached `HEAD`, and nothing is pushed when the commit fails.
   - The message is kept while switching screens, and cleared when another
     repository opens.
 - **Conflicts** — conflicted files can't be staged, unstaged, or discarded

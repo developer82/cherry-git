@@ -28,8 +28,13 @@ use crate::state::changes::{ChangesState, DiffRequest, HeadInfo};
 use crate::toast_controller::ToastController;
 use crate::ui::MainWindow;
 use crate::view_models::{
-    ChangeList, ConfirmKind, ToastIcon, ToastMessage, ToastViewModel, WorkspaceKind,
+    ChangeList, CommitBlock, CommitKind, ConfirmKind, ToastIcon, ToastMessage, ToastViewModel,
+    WorkspaceKind,
 };
+
+/// Pushes (`CommitKind::Push`) or syncs (`CommitKind::Sync`) the
+/// checked-out branch after a commit.
+pub(crate) type CommitFollowUp = Rc<dyn Fn(CommitKind)>;
 
 /// Use cases of the Changes screen.
 #[derive(Clone)]
@@ -67,6 +72,11 @@ pub(crate) struct ChangesController {
     state: RefCell<ChangesState>,
     /// Repository the state describes.
     root: RefCell<Option<PathBuf>>,
+    /// Pushes or syncs after a commit (set once the operations exist).
+    follow_up: RefCell<Option<CommitFollowUp>>,
+    /// A push or sync waiting for the repository to be read again after
+    /// its commit, and the repository it is for.
+    pending_follow_up: RefCell<Option<(PathBuf, CommitKind)>>,
 }
 
 /// What a change does with whole files.
@@ -84,7 +94,15 @@ impl ChangesController {
             parts,
             state: RefCell::default(),
             root: RefCell::default(),
+            follow_up: RefCell::default(),
+            pending_follow_up: RefCell::default(),
         })
+    }
+
+    /// Commit & Push and Commit & Sync call `follow_up` once the commit is
+    /// made and the repository was read again.
+    pub(crate) fn set_follow_up(&self, follow_up: CommitFollowUp) {
+        *self.follow_up.borrow_mut() = Some(follow_up);
     }
 
     fn is_shown(&self) -> bool {
@@ -125,6 +143,22 @@ impl ChangesController {
             self.refresh();
         } else {
             self.render();
+        }
+        self.run_pending_follow_up();
+    }
+
+    /// Pushes or syncs after a commit, now that the repository was read
+    /// again (dropped when another repository was opened meanwhile).
+    fn run_pending_follow_up(&self) {
+        let Some((root, kind)) = self.pending_follow_up.borrow_mut().take() else {
+            return;
+        };
+        if self.root.borrow().as_ref() != Some(&root) {
+            return;
+        }
+        let follow_up = self.follow_up.borrow().clone();
+        if let Some(follow_up) = follow_up {
+            follow_up(kind);
         }
     }
 
@@ -400,34 +434,6 @@ impl ChangesController {
         self.render();
     }
 
-    /// Turns amending the last commit on or off (on: reads its message).
-    pub(crate) fn set_amend(self: &Rc<Self>, amend: bool) {
-        if !amend {
-            self.state.borrow_mut().set_amend(false, None);
-            self.show_message();
-            return;
-        }
-        let Some(root) = self.root() else { return };
-        let load = self.parts.services.load.clone();
-        let result = self.parts.worker.run(move || load.head_message(&root));
-        let this = Rc::clone(self);
-        (self.parts.spawn)(Box::pin(async move {
-            let message = match result.await {
-                Some(Ok(message)) => message,
-                Some(Err(error)) => {
-                    tracing::warn!(
-                        error = &error as &dyn std::error::Error,
-                        "could not read the last commit message"
-                    );
-                    None
-                }
-                None => None,
-            };
-            this.state.borrow_mut().set_amend(true, message);
-            this.show_message();
-        }));
-    }
-
     fn show_message(&self) {
         let message = self.state.borrow().message().to_owned();
         if let Some(window) = self.parts.window.upgrade() {
@@ -436,16 +442,80 @@ impl ChangesController {
         self.render();
     }
 
-    /// Commits the staged changes (or amends) with the written message.
-    pub(crate) fn commit(self: &Rc<Self>) {
-        let (message, amend) = {
+    /// Runs `kind` from the Commit button or its menu: commits the staged
+    /// changes (then pushes or syncs), or amends the last commit.
+    pub(crate) fn commit(self: &Rc<Self>, kind: CommitKind) {
+        if kind == CommitKind::Amend {
+            self.amend();
+            return;
+        }
+        let message = {
             let state = self.state.borrow();
-            (state.message().to_owned(), state.amend())
+            let blocked = state.commit_block() != CommitBlock::None
+                || (kind != CommitKind::Commit && !state.can_push());
+            if blocked {
+                return;
+            }
+            state.message().to_owned()
         };
         let command = self.parts.services.commit.clone();
+        let follow_up = (kind != CommitKind::Commit).then_some(kind);
+        self.run_commit(
+            move |root| command.execute(root, &message, false),
+            follow_up,
+        );
+    }
+
+    /// Amends the last commit, asking first when it was already pushed.
+    fn amend(self: &Rc<Self>) {
+        let (allowed, pushed) = {
+            let state = self.state.borrow();
+            (state.can_amend(), state.head_pushed())
+        };
+        if !allowed {
+            return;
+        }
+        if pushed {
+            let this = Rc::clone(self);
+            self.parts
+                .confirmations
+                .ask(ConfirmKind::AmendPushed, Box::new(move || this.amend_now()));
+        } else {
+            self.amend_now();
+        }
+    }
+
+    /// Amends with the written message, or keeps the last commit's message
+    /// when none is written.
+    fn amend_now(self: &Rc<Self>) {
+        let message = self.state.borrow().message().to_owned();
+        let command = self.parts.services.commit.clone();
+        let load = self.parts.services.load.clone();
+        self.run_commit(
+            move |root| {
+                let message = if message.trim().is_empty() {
+                    load.head_message(root)?.unwrap_or_default()
+                } else {
+                    message
+                };
+                command.execute(root, &message, true)
+            },
+            None,
+        );
+    }
+
+    /// Runs the commit `job`; on success clears the message, reports it,
+    /// and queues `follow_up` (push or sync) for after the repository is
+    /// read again.
+    fn run_commit(
+        self: &Rc<Self>,
+        job: impl FnOnce(&Path) -> Result<Committed, ApplicationError> + Send + 'static,
+        follow_up: Option<CommitKind>,
+    ) {
+        let root = self.root();
         self.write(
-            move |root| command.execute(root, &message, amend),
-            |this, result: Result<Committed, ApplicationError>| match result {
+            job,
+            move |this, result: Result<Committed, ApplicationError>| match result {
                 Ok(committed) => {
                     this.state.borrow_mut().committed();
                     this.show_message();
@@ -459,6 +529,9 @@ impl ChangesController {
                             .dismissable(),
                         None,
                     );
+                    if let (Some(root), Some(kind)) = (root, follow_up) {
+                        *this.pending_follow_up.borrow_mut() = Some((root, kind));
+                    }
                 }
                 Err(error) => this.report_failure(&error, ToastMessage::CommitFailed),
             },

@@ -251,7 +251,9 @@
   are kept).
 - Commit from the app with a multi-line message, a summary length hint, and
   Cmd/Ctrl+Return. Hooks run; their output shows when they fail.
-- Amend the last commit (reword it or add staged changes), with a warning
-  when that commit was already pushed.
+- Split Commit button with a menu: Commit, Commit (Amend), Commit & Push,
+  and Commit & Sync (commit, pull, then push).
+- Amend the last commit (reword it or add staged changes) from the Commit
+  menu, after confirming when that commit was already pushed.
 - The Changes screen, history, sidebar, and status bar follow files changed
   outside the app (editors, terminals, other git tools) as they change.

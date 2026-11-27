@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 09:31+0000\n"
+"POT-Creation-Date: 2026-11-27 11:50+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -454,6 +454,36 @@ msgstr "מחליף…"
 msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "ענף"
+
+#: ui/components/changes/commit_button.slint:140
+msgctxt "CommitButton"
+msgid "More commit options"
+msgstr "אפשרויות קומיט נוספות"
+
+#: ui/components/changes/commit_button.slint:186
+msgctxt "CommitButton"
+msgid "Commit options"
+msgstr "אפשרויות קומיט"
+
+#: ui/components/changes/commit_button.slint:215
+msgctxt "CommitButton"
+msgid "Commit"
+msgstr "קומיט"
+
+#: ui/components/changes/commit_button.slint:222
+msgctxt "CommitButton"
+msgid "Commit (Amend)"
+msgstr "קומיט (תיקון)"
+
+#: ui/components/changes/commit_button.slint:240
+msgctxt "CommitButton"
+msgid "Commit & Push"
+msgstr "קומיט ודחיפה"
+
+#: ui/components/changes/commit_button.slint:247
+msgctxt "CommitButton"
+msgid "Commit & Sync"
+msgstr "קומיט וסנכרון"
 
 #: ui/components/diff/diff_view.slint:91
 msgctxt "DiffView"
@@ -2006,60 +2036,75 @@ msgstr "לבטל את המקטע הזה ב-{}?"
 
 #: ui/dialogs/confirm_dialog.slint:25
 msgctxt "ConfirmDialog"
+msgid "Amend a pushed commit?"
+msgstr "לתקן קומיט שכבר נדחף?"
+
+#: ui/dialogs/confirm_dialog.slint:26
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr "לבטל את ה{}?"
 
-#: ui/dialogs/confirm_dialog.slint:35
+#: ui/dialogs/confirm_dialog.slint:36
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr "הענף המרוחק יוחלף בענף שלך. קומיטים שאחרים דחפו מאז האחזור האחרון שלך נשמרים: אם יש כאלה, הדחיפה נעצרת."
 
-#: ui/dialogs/confirm_dialog.slint:37
+#: ui/dialogs/confirm_dialog.slint:38
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr "{} הקבצים ששינית יישמרו זמנית לפני המשיכה וישוחזרו אחריה."
 
-#: ui/dialogs/confirm_dialog.slint:39
+#: ui/dialogs/confirm_dialog.slint:40
 msgctxt "ConfirmDialog"
 msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
 msgstr "השינויים שאינם מוכנים יאבדו; שינויים מוכנים יישמרו. אם הקובץ אינו במעקב, הוא יימחק. אי אפשר לבטל פעולה זו."
 
-#: ui/dialogs/confirm_dialog.slint:41
+#: ui/dialogs/confirm_dialog.slint:42
 msgctxt "ConfirmDialog"
 msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
 msgstr "השינויים שאינם מוכנים ב-{} קבצים יאבדו וקבצים שאינם במעקב יימחקו. שינויים מוכנים וקבצים מוחרגים יישמרו. אי אפשר לבטל פעולה זו."
 
-#: ui/dialogs/confirm_dialog.slint:43
+#: ui/dialogs/confirm_dialog.slint:44
 msgctxt "ConfirmDialog"
 msgid "These lines go back to their staged version. This can't be undone."
 msgstr "השורות האלה יחזרו לגרסה המוכנה שלהן. אי אפשר לבטל פעולה זו."
 
-#: ui/dialogs/confirm_dialog.slint:44
+#: ui/dialogs/confirm_dialog.slint:46
+msgctxt "ConfirmDialog"
+msgid "The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards."
+msgstr "הקומיט האחרון כבר נמצא בשרת המרוחק. תיקון שלו משכתב את ההיסטוריה, ולכן יהיה צורך לדחוף את הענף בכפייה לאחר מכן."
+
+#: ui/dialogs/confirm_dialog.slint:47
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr "המאגר יחזור למצבו הקודם. קונפליקטים שפתרת יאבדו."
 
-#: ui/dialogs/confirm_dialog.slint:54
+#: ui/dialogs/confirm_dialog.slint:57
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/dialogs/confirm_dialog.slint:59
+#: ui/dialogs/confirm_dialog.slint:62
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr "דחיפה בכפייה"
 
-#: ui/dialogs/confirm_dialog.slint:60
+#: ui/dialogs/confirm_dialog.slint:63
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr "שמירה זמנית ומשיכה"
 
-#: ui/dialogs/confirm_dialog.slint:62
+#: ui/dialogs/confirm_dialog.slint:65
 msgctxt "ConfirmDialog"
 msgid "Discard"
 msgstr "ביטול שינויים"
 
-#: ui/dialogs/confirm_dialog.slint:63
+#: ui/dialogs/confirm_dialog.slint:66
+msgctxt "ConfirmDialog"
+msgid "Amend"
+msgstr "תיקון"
+
+#: ui/dialogs/confirm_dialog.slint:67
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr "ביטול הפעולה"
@@ -3501,241 +3546,218 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "שמירה"
 
-#: ui/screens/changes_view.slint:66
+#: ui/screens/changes_view.slint:67
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "נוסף"
 
-#: ui/screens/changes_view.slint:67
+#: ui/screens/changes_view.slint:68
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "נמחק"
 
-#: ui/screens/changes_view.slint:68
+#: ui/screens/changes_view.slint:69
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "שם שונה"
 
-#: ui/screens/changes_view.slint:69
+#: ui/screens/changes_view.slint:70
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "הסוג שונה"
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "לא במעקב"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "בהתנגשות"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "שונה"
 
-#: ui/screens/changes_view.slint:82
+#: ui/screens/changes_view.slint:83
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "שם שונה מ-{}"
 
-#: ui/screens/changes_view.slint:104
+#: ui/screens/changes_view.slint:105
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "הסרת {} מההכנה"
 
-#: ui/screens/changes_view.slint:104
+#: ui/screens/changes_view.slint:105
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "הוספת {} להכנה"
 
-#: ui/screens/changes_view.slint:145
+#: ui/screens/changes_view.slint:146
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "הוספה להכנה"
 
-#: ui/screens/changes_view.slint:149
+#: ui/screens/changes_view.slint:150
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "הסרה מההכנה"
 
-#: ui/screens/changes_view.slint:153
+#: ui/screens/changes_view.slint:154
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "ביטול שינויים…"
 
-#: ui/screens/changes_view.slint:157
+#: ui/screens/changes_view.slint:158
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "העתקת הנתיב"
 
-#: ui/screens/changes_view.slint:213 ui/screens/changes_view.slint:295
-msgctxt "CommitBox"
-msgid "Amend last commit"
-msgstr "תיקון הקומיט האחרון"
-
-#: ui/screens/changes_view.slint:215
-msgctxt "CommitBox"
-msgid "Commit {n} file"
-msgid_plural "Commit {n} files"
-msgstr[0] "קומיט לקובץ אחד"
-msgstr[1] "קומיט ל-{n} קבצים"
-
+#. Why committing is disabled; an empty message needs no explanation.
 #: ui/screens/changes_view.slint:216
-msgctxt "CommitBox"
-msgid "Commit {n} file to {}"
-msgid_plural "Commit {n} files to {}"
-msgstr[0] "קומיט לקובץ אחד ב-{}"
-msgstr[1] "קומיט ל-{n} קבצים ב-{}"
-
-#: ui/screens/changes_view.slint:217
-msgctxt "CommitBox"
-msgid "Write a commit message"
-msgstr "כתוב הודעת קומיט"
-
-#: ui/screens/changes_view.slint:218
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "הוסף קבצים להכנה כדי לבצע קומיט"
 
-#: ui/screens/changes_view.slint:219
+#: ui/screens/changes_view.slint:217
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "תחילה יש לפתור את ההתנגשויות"
 
-#: ui/screens/changes_view.slint:229
+#: ui/screens/changes_view.slint:227 ui/screens/changes_view.slint:304
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "קומיט"
 
-#: ui/screens/changes_view.slint:255 ui/screens/changes_view.slint:276
+#: ui/screens/changes_view.slint:253
+msgctxt "CommitBox"
+msgid "Describe your change…"
+msgstr "תאר את השינוי…"
+
+#: ui/screens/changes_view.slint:275
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "הודעת קומיט"
 
-#: ui/screens/changes_view.slint:307
+#: ui/screens/changes_view.slint:298
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "הסיכום באורך {} תווים, יותר מ-{}"
 
-#: ui/screens/changes_view.slint:308
+#: ui/screens/changes_view.slint:299
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "הסיכום באורך {} תווים"
 
-#: ui/screens/changes_view.slint:329
-msgctxt "CommitBox"
-msgid "This commit was already pushed. Amending it rewrites history."
-msgstr "הקומיט הזה כבר נדחף. תיקון שלו משכתב את ההיסטוריה."
-
-#: ui/screens/changes_view.slint:337
+#: ui/screens/changes_view.slint:304
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "מעבד…"
 
-#: ui/screens/changes_view.slint:371
+#: ui/screens/changes_view.slint:339
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "שינויים"
 
-#: ui/screens/changes_view.slint:384
+#: ui/screens/changes_view.slint:354
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "קבצים ששונו"
 
-#: ui/screens/changes_view.slint:412
+#: ui/screens/changes_view.slint:382
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "קורא שינויים…"
 
-#: ui/screens/changes_view.slint:421
+#: ui/screens/changes_view.slint:391
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "לא ניתן היה לקרוא את השינויים."
 
-#: ui/screens/changes_view.slint:440
+#: ui/screens/changes_view.slint:410
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "אין שינויים"
 
-#: ui/screens/changes_view.slint:446
+#: ui/screens/changes_view.slint:416
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "קבצים שנערכו יופיעו כאן."
 
-#: ui/screens/changes_view.slint:463
+#: ui/screens/changes_view.slint:433
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "התנגשויות"
 
-#: ui/screens/changes_view.slint:466 ui/screens/changes_view.slint:628
+#: ui/screens/changes_view.slint:436 ui/screens/changes_view.slint:596
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "פתרון…"
 
-#: ui/screens/changes_view.slint:480
+#: ui/screens/changes_view.slint:450
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "לא מוכנים"
 
-#: ui/screens/changes_view.slint:484
+#: ui/screens/changes_view.slint:454
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "הוספת הכול להכנה"
 
-#: ui/screens/changes_view.slint:486
+#: ui/screens/changes_view.slint:456
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "ביטול הכול…"
 
-#: ui/screens/changes_view.slint:513
+#: ui/screens/changes_view.slint:483
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "מוכנים לקומיט"
 
-#: ui/screens/changes_view.slint:517
+#: ui/screens/changes_view.slint:487
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "הסרת הכול מההכנה"
 
-#: ui/screens/changes_view.slint:559
+#: ui/screens/changes_view.slint:527
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "בחר קובץ כדי לראות את השינויים בו"
 
-#: ui/screens/changes_view.slint:596
+#: ui/screens/changes_view.slint:564
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "שינויים מוכנים"
 
-#: ui/screens/changes_view.slint:597
+#: ui/screens/changes_view.slint:565
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "בהתנגשות"
 
-#: ui/screens/changes_view.slint:598
+#: ui/screens/changes_view.slint:566
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "שינויים שאינם מוכנים"
 
-#: ui/screens/changes_view.slint:622
+#: ui/screens/changes_view.slint:590
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "בקובץ הזה יש התנגשויות שלא נפתרו. יש לפתור אותן בכלי פתרון ההתנגשויות."
 
-#: ui/screens/changes_view.slint:644
+#: ui/screens/changes_view.slint:612
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "אין שינויי טקסט להצגה (קובץ בינארי או שינוי הרשאות)."
 
-#: ui/screens/changes_view.slint:645
+#: ui/screens/changes_view.slint:613
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "הקובץ הזה נוסף להכנה בשלמותו."
 
-#: ui/screens/changes_view.slint:666
+#: ui/screens/changes_view.slint:634
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "שינוי גודל רשימת הקבצים"
@@ -4160,3 +4182,23 @@ msgstr "אין מאגרים אחרונים"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "גרסה {}"
+
+#~ msgctxt "CommitBox"
+#~ msgid "Write a commit message"
+#~ msgstr "כתוב הודעת קומיט"
+
+#~ msgctxt "CommitBox"
+#~ msgid "This commit was already pushed. Amending it rewrites history."
+#~ msgstr "הקומיט הזה כבר נדחף. תיקון שלו משכתב את ההיסטוריה."
+
+#~ msgctxt "CommitBox"
+#~ msgid "Commit {n} file"
+#~ msgid_plural "Commit {n} files"
+#~ msgstr[0] "קומיט לקובץ אחד"
+#~ msgstr[1] "קומיט ל-{n} קבצים"
+
+#~ msgctxt "CommitBox"
+#~ msgid "Commit {n} file to {}"
+#~ msgid_plural "Commit {n} files to {}"
+#~ msgstr[0] "קומיט לקובץ אחד ב-{}"
+#~ msgstr[1] "קומיט ל-{n} קבצים ב-{}"

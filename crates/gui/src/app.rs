@@ -311,6 +311,12 @@ pub fn run(
     });
     wire_branch_switch(&window, &branch_switch, &operations);
     wire_operations(&window, &operations, &confirmations);
+    let follow_up = Rc::downgrade(&operations);
+    changes.set_follow_up(Rc::new(move |kind| {
+        if let Some(operations) = follow_up.upgrade() {
+            operations.after_commit(kind);
+        }
+    }));
     wire_conflicts(&window, &conflicts);
     let banner = Rc::clone(&conflicts);
     controller.add_render_listener(Box::new(move || banner.render_banner()));
@@ -677,7 +683,10 @@ fn wire_changes(
     changes: &Rc<ChangesController>,
     repository: &Rc<RepositoryController>,
 ) {
-    use crate::bindings::{active_view_from_slint, change_list_from_slint, hunk_action_from_slint};
+    use crate::bindings::{
+        active_view_from_slint, change_list_from_slint, commit_kind_from_slint,
+        hunk_action_from_slint,
+    };
     let bridge = window.global::<ChangesBridge>();
     let controller = Rc::clone(changes);
     bridge.on_view_selected(move |view| controller.show_view(active_view_from_slint(view)));
@@ -726,9 +735,7 @@ fn wire_changes(
     let controller = Rc::clone(changes);
     bridge.on_message_edited(move |text| controller.message_edited(&text));
     let controller = Rc::clone(changes);
-    bridge.on_amend_toggled(move |amend| controller.set_amend(amend));
-    let controller = Rc::clone(changes);
-    bridge.on_commit(move || controller.commit());
+    bridge.on_commit(move |kind| controller.commit(commit_kind_from_slint(kind)));
     let controller = Rc::clone(changes);
     bridge.on_resolve_conflicts(move || controller.resolve_conflicts());
     let controller = Rc::clone(changes);
@@ -5149,6 +5156,110 @@ mod tests {
                 })
                 .expect("language dropdown");
         assert_eq!(dropdown.accessible_value().as_deref(), Some("Русский"));
+    }
+
+    // ── Changes: Commit button ───────────────────────────────────────────
+
+    /// A window showing the Changes screen with the commit options given,
+    /// recording the commit kinds the Commit button asks for.
+    fn commit_button_window(
+        can_commit: bool,
+        can_push: bool,
+    ) -> (MainWindow, Rc<RefCell<Vec<crate::ui::CommitKind>>>) {
+        use crate::ui::{ActiveView, ChangesData, CommitBlock};
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<ChangesBridge>();
+        bridge.set_active_view(ActiveView::Changes);
+        bridge.set_data(ChangesData {
+            commit_block: if can_commit {
+                CommitBlock::None
+            } else {
+                CommitBlock::EmptyMessage
+            },
+            can_amend: true,
+            can_push,
+            ..ChangesData::default()
+        });
+        let picked = Rc::new(RefCell::new(Vec::new()));
+        let record = Rc::clone(&picked);
+        bridge.on_commit(move |kind| record.borrow_mut().push(kind));
+        advance(&window, 1_000);
+        (window, picked)
+    }
+
+    /// Presses the button labelled `label` with the pointer.
+    fn click_button(window: &MainWindow, label: &str) {
+        let button =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+                .find(|element| {
+                    element.accessible_role()
+                        == Some(i_slint_backend_testing::AccessibleRole::Button)
+                })
+                .unwrap_or_else(|| panic!("no button labelled {label:?}"));
+        let position = button.absolute_position();
+        let size = button.size();
+        click_at(
+            window,
+            slint::LogicalPosition::new(
+                position.x + size.width / 2.0,
+                position.y + size.height / 2.0,
+            ),
+        );
+    }
+
+    #[test]
+    fn commit_button_commits_and_its_menu_offers_the_other_kinds() {
+        use crate::ui::CommitKind as SlintCommitKind;
+        let (window, picked) = commit_button_window(true, true);
+        click_button(&window, "Commit");
+        assert!(find(&window, "Commit (Amend)").is_none(), "menu closed");
+
+        click_button(&window, "More commit options");
+        advance(&window, 300);
+        for label in ["Commit (Amend)", "Commit & Push", "Commit & Sync"] {
+            assert!(find(&window, label).is_some(), "{label} offered");
+        }
+        activate(&window, "Commit & Push");
+        assert!(
+            find(&window, "Commit & Push").is_none(),
+            "picking closes it"
+        );
+
+        click_button(&window, "More commit options");
+        press_key(&window, slint::platform::Key::DownArrow);
+        press_key(&window, slint::platform::Key::DownArrow);
+        press_key(&window, slint::platform::Key::Return);
+        assert_eq!(
+            *picked.borrow(),
+            [
+                SlintCommitKind::Commit,
+                SlintCommitKind::Push,
+                SlintCommitKind::Amend
+            ]
+        );
+    }
+
+    #[test]
+    fn commit_menu_without_a_message_only_amends() {
+        use crate::ui::CommitKind as SlintCommitKind;
+        let (window, picked) = commit_button_window(false, true);
+        click_button(&window, "Commit");
+        assert!(picked.borrow().is_empty(), "the main part is disabled");
+        click_button(&window, "More commit options");
+        activate(&window, "Commit & Sync");
+        press_key(&window, slint::platform::Key::DownArrow);
+        press_key(&window, slint::platform::Key::Return);
+        assert_eq!(*picked.borrow(), [SlintCommitKind::Amend]);
+    }
+
+    #[test]
+    fn commit_menu_without_a_branch_skips_push_and_sync() {
+        use crate::ui::CommitKind as SlintCommitKind;
+        let (window, picked) = commit_button_window(true, false);
+        click_button(&window, "More commit options");
+        press_key(&window, slint::platform::Key::UpArrow);
+        press_key(&window, slint::platform::Key::Return);
+        assert_eq!(*picked.borrow(), [SlintCommitKind::Amend]);
     }
 
     // ── AI agent ────────────────────────────────────────────────────────

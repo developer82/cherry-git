@@ -156,6 +156,9 @@ pub enum ConfirmKind {
         /// File name.
         name: String,
     },
+    /// Amend the last commit although it is already on the upstream branch
+    /// (rewrites published history).
+    AmendPushed,
 }
 
 /// What the credential dialog asks for.

@@ -1,0 +1,256 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { MenuRow } from "../menu_row.slint";
+import { CommitKind } from "../../models.slint";
+
+// One segment of the split button: a solid accent area that dims when
+// disabled and brightens on hover.
+component Segment inherits Rectangle {
+    in property <bool> enabled: true;
+    in property <string> label;
+
+    callback clicked();
+
+    private property <bool> highlighted: root.enabled && (touch.has-hover || focus.has-focus);
+
+    background: root.highlighted ? Theme.acc.brighter(0.08) : Theme.acc;
+    opacity: root.enabled ? 1 : 0.5;
+    animate background, opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    @children
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// The Commit button: the main part commits; the arrow at the reading end
+// opens a menu with Commit, Commit (Amend), Commit & Push, and Commit &
+// Sync. Holds no logic: the parent says which options are enabled and
+// handles `picked`.
+//
+// Menu keyboard: Up/Down move between enabled options, Return picks,
+// Escape closes.
+export component CommitButton inherits Rectangle {
+    // Text of the main part.
+    in property <string> label;
+    // Which options can run now.
+    in property <bool> can-commit;
+    in property <bool> can-amend;
+    in property <bool> can-push;
+
+    callback picked(kind: CommitKind);
+
+    private property <bool> menu-enabled: root.can-commit || root.can-amend;
+    // Option under the keyboard in the menu, or -1.
+    private property <int> highlighted-index: -1;
+
+    function option-enabled(index: int) -> bool {
+        return index == 0 ? root.can-commit
+            : index == 1 ? root.can-amend
+            : (index == 2 || index == 3) && root.can-commit && root.can-push;
+    }
+
+    function option-kind(index: int) -> CommitKind {
+        return index == 1 ? CommitKind.amend
+            : index == 2 ? CommitKind.push
+            : index == 3 ? CommitKind.sync : CommitKind.commit;
+    }
+
+    // The next enabled option after `from` in `step` (+1 / -1) direction,
+    // or `from` when there is none.
+    function step-from(from: int, step: int) -> int {
+        if root.option-enabled(from + step) { return from + step; }
+        if root.option-enabled(from + 2 * step) { return from + 2 * step; }
+        if root.option-enabled(from + 3 * step) { return from + 3 * step; }
+        if root.option-enabled(from + 4 * step) { return from + 4 * step; }
+        return from;
+    }
+
+    function pick(index: int) {
+        if root.option-enabled(index) {
+            // Report first: closing the popup destroys the row.
+            root.picked(root.option-kind(index));
+            menu.close();
+        }
+    }
+
+    min-height: Theme.commit-button-height;
+    max-height: Theme.commit-button-height;
+    border-radius: Theme.radius-medium;
+    // Shows through dimmed segments.
+    background: Theme.bg1;
+    clip: true;
+    accessible-role: groupbox;
+    accessible-label: root.label;
+
+    DirectionalRow {
+        Segment {
+            horizontal-stretch: 1;
+            label: root.label;
+            enabled: root.can-commit;
+            clicked => { root.picked(CommitKind.commit); }
+
+            Text {
+                width: 100%;
+                height: 100%;
+                text: root.label;
+                horizontal-alignment: center;
+                vertical-alignment: center;
+                overflow: elide;
+                font-size: Theme.font-size-small;
+                font-weight: 600;
+                color: Theme.commit-button-text;
+                accessible-role: none;
+            }
+        }
+        // Divider between the two parts.
+        Rectangle {
+            min-width: 1px;
+            max-width: 1px;
+            background: Theme.commit-button-text.with-alpha(0.35);
+        }
+        Segment {
+            min-width: Theme.commit-button-arrow-width;
+            max-width: Theme.commit-button-arrow-width;
+            label: @tr("More commit options");
+            enabled: root.menu-enabled;
+            clicked => {
+                root.highlighted-index = -1;
+                menu.show();
+            }
+
+            Image {
+                x: (parent.width - self.width) / 2;
+                y: (parent.height - self.height) / 2;
+                width: 16px;
+                height: 16px;
+                source: @image-url("../../resources/icons/expand_more.svg");
+                colorize: Theme.commit-button-text;
+                accessible-role: none;
+            }
+        }
+    }
+
+    menu := PopupWindow {
+        // Under the button, aligned with its reading-end edge.
+        x: Locale.rtl ? 0px : root.width - Theme.commit-menu-width;
+        y: root.height + 4px;
+        width: Theme.commit-menu-width;
+        // The default policy closes on the press, before a row's `clicked`
+        // (on release) could run.
+        close-policy: close-on-click-outside;
+
+        // Recreated each time the menu opens, so it always fades in.
+        Rectangle {
+            private property <float> appear: 0;
+            animate appear { duration: Theme.menu-appear-duration; easing: ease-out; }
+            init => {
+                self.appear = 1;
+                keys.focus();
+            }
+
+            opacity: self.appear;
+            border-radius: 9px;
+            border-width: 1px;
+            border-color: Theme.line2;
+            background: Theme.raise;
+            drop-shadow-offset-y: 12px;
+            drop-shadow-blur: 32px;
+            drop-shadow-color: Theme.shadow;
+            accessible-role: groupbox;
+            accessible-label: @tr("Commit options");
+
+            keys := FocusScope {
+                key-pressed(event) => {
+                    if event.text == Key.DownArrow {
+                        root.highlighted-index = root.step-from(root.highlighted-index, 1);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        root.highlighted-index = root.step-from(
+                            root.highlighted-index < 0 ? 4 : root.highlighted-index, -1);
+                        return accept;
+                    }
+                    if event.text == Key.Return || event.text == " " {
+                        root.pick(root.highlighted-index);
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        menu.close();
+                        return accept;
+                    }
+                    reject
+                }
+
+                VerticalLayout {
+                    padding: 5px;
+
+                    MenuRow {
+                        has-icon-column: false;
+                        label: @tr("Commit");
+                        enabled: root.option-enabled(0);
+                        highlighted: root.highlighted-index == 0;
+                        clicked => { root.pick(0); }
+                    }
+                    MenuRow {
+                        has-icon-column: false;
+                        label: @tr("Commit (Amend)");
+                        enabled: root.option-enabled(1);
+                        highlighted: root.highlighted-index == 1;
+                        clicked => { root.pick(1); }
+                    }
+                    Rectangle {
+                        height: 9px;
+                        accessible-role: none;
+
+                        Rectangle {
+                            x: 8px;
+                            width: parent.width - 16px;
+                            height: 1px;
+                            background: Theme.line;
+                        }
+                    }
+                    MenuRow {
+                        has-icon-column: false;
+                        label: @tr("Commit & Push");
+                        enabled: root.option-enabled(2);
+                        highlighted: root.highlighted-index == 2;
+                        clicked => { root.pick(2); }
+                    }
+                    MenuRow {
+                        has-icon-column: false;
+                        label: @tr("Commit & Sync");
+                        enabled: root.option-enabled(3);
+                        highlighted: root.highlighted-index == 3;
+                        clicked => { root.pick(3); }
+                    }
+                }
+            }
+        }
+    }
+}

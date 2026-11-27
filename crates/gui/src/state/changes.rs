@@ -59,11 +59,6 @@ pub(crate) struct ChangesState {
     load_generation: u64,
     diff_generation: u64,
     message: String,
-    /// The message before turning on amend filled in the last commit's.
-    draft: Option<String>,
-    /// The last commit's message, as filled in by amend.
-    amend_message: Option<String>,
-    amend: bool,
     head: HeadInfo,
     busy: bool,
 }
@@ -87,10 +82,13 @@ impl ChangesState {
     }
 
     pub fn set_head(&mut self, head: HeadInfo) {
-        if !head.has_commit {
-            self.amend = false;
-        }
         self.head = head;
+    }
+
+    /// The last commit is already on the upstream branch (amending it
+    /// rewrites published history).
+    pub fn head_pushed(&self) -> bool {
+        self.head.pushed
     }
 
     /// Starts reading the changes. The lists shown stay until the result.
@@ -283,36 +281,6 @@ impl ChangesState {
         text.clone_into(&mut self.message);
     }
 
-    pub fn amend(&self) -> bool {
-        self.amend
-    }
-
-    /// Turns amending on or off. On: an empty message gets the last
-    /// commit's `head_message`. Off: a message still equal to that gets
-    /// the draft written before back.
-    pub fn set_amend(&mut self, amend: bool, head_message: Option<String>) {
-        if amend == self.amend || (amend && !self.head.has_commit) {
-            return;
-        }
-        self.amend = amend;
-        if amend {
-            self.draft = Some(self.message.clone());
-            if self.message.trim().is_empty()
-                && let Some(message) = head_message
-            {
-                self.message.clone_from(&message);
-                self.amend_message = Some(message);
-            }
-        } else {
-            let draft = self.draft.take();
-            if self.amend_message.take().as_deref() == Some(self.message.as_str())
-                && let Some(draft) = draft
-            {
-                self.message = draft;
-            }
-        }
-    }
-
     pub fn set_busy(&mut self, busy: bool) {
         self.busy = busy;
     }
@@ -321,12 +289,9 @@ impl ChangesState {
         self.busy
     }
 
-    /// A commit succeeded: the message and amend are cleared.
+    /// A commit succeeded: the message is cleared.
     pub fn committed(&mut self) {
         self.message.clear();
-        self.draft = None;
-        self.amend_message = None;
-        self.amend = false;
     }
 
     /// Why a commit cannot be made now, if it cannot.
@@ -337,11 +302,24 @@ impl ChangesState {
             CommitBlock::EmptyMessage
         } else if self.changes.has_conflicts() {
             CommitBlock::Conflicts
-        } else if !self.amend && self.changes.count(ChangeSide::Staged) == 0 {
+        } else if self.changes.count(ChangeSide::Staged) == 0 {
             CommitBlock::NothingStaged
         } else {
             CommitBlock::None
         }
+    }
+
+    /// Whether the last commit can be amended now. The message may be
+    /// empty (the last commit's is kept) and nothing needs to be staged
+    /// (amending can only reword).
+    pub fn can_amend(&self) -> bool {
+        !self.busy && self.head.has_commit && !self.changes.has_conflicts()
+    }
+
+    /// Whether the commit can be pushed after committing (a branch is
+    /// checked out).
+    pub fn can_push(&self) -> bool {
+        self.head.branch.is_some()
     }
 
     /// The Changes screen view model.
@@ -357,9 +335,8 @@ impl ChangesState {
             diff_loading: self.diff_loading,
             branch: self.head.branch.as_deref(),
             commit_block: self.commit_block(),
-            amend: self.amend,
-            can_amend: self.head.has_commit,
-            amend_pushed: self.head.pushed,
+            can_amend: self.can_amend(),
+            can_push: self.can_push(),
             summary_length: summary_length(&self.message),
             summary_limit: COMMIT_SUMMARY_SOFT_LIMIT,
             busy: self.busy,
@@ -575,8 +552,6 @@ mod tests {
         let generation = state.begin_load();
         state.finish_load(generation, Some(changes(vec![modified("b")])));
         assert_eq!(state.commit_block(), CommitBlock::NothingStaged);
-        state.set_amend(true, None);
-        assert_eq!(state.commit_block(), CommitBlock::None, "amend can reword");
         let generation = state.begin_load();
         state.finish_load(
             generation,
@@ -586,45 +561,44 @@ mod tests {
     }
 
     #[test]
-    fn amend_fills_an_empty_message_and_restores_the_draft() {
+    fn amend_needs_a_commit_no_conflicts_and_no_running_work() {
+        let state = with_head(false);
+        assert!(!state.can_amend());
         let mut state = with_head(true);
-        state.set_amend(true, Some("Last commit".into()));
-        assert_eq!(state.message(), "Last commit");
-        state.set_amend(false, None);
-        assert_eq!(state.message(), "");
-
-        state.set_message("My draft");
-        state.set_amend(true, Some("Last commit".into()));
-        assert_eq!(state.message(), "My draft", "a written message is kept");
-        state.set_amend(false, None);
-        assert_eq!(state.message(), "My draft");
-
-        state.set_message("");
-        state.set_amend(true, Some("Last commit".into()));
-        state.set_message("Edited");
-        state.set_amend(false, None);
-        assert_eq!(state.message(), "Edited", "edits are kept");
+        assert!(state.can_amend(), "an empty message keeps the last one");
+        state.set_busy(true);
+        assert!(!state.can_amend());
+        state.set_busy(false);
+        let generation = state.begin_load();
+        state.finish_load(generation, Some(changes(vec![modified("b")])));
+        assert!(state.can_amend(), "nothing staged: amending rewords");
+        let generation = state.begin_load();
+        state.finish_load(
+            generation,
+            Some(changes(vec![WorkingTreeEntry::conflict("c")])),
+        );
+        assert!(!state.can_amend());
     }
 
     #[test]
-    fn amend_needs_a_commit() {
-        let mut state = with_head(false);
-        state.set_amend(true, Some("x".into()));
-        assert!(!state.amend());
+    fn pushing_needs_a_checked_out_branch() {
         let mut state = with_head(true);
-        state.set_amend(true, None);
-        state.set_head(HeadInfo::default());
-        assert!(!state.amend(), "turned off when the commit is gone");
+        assert!(state.can_push());
+        state.set_head(HeadInfo {
+            branch: None,
+            has_commit: true,
+            pushed: true,
+        });
+        assert!(!state.can_push());
+        assert!(state.head_pushed());
     }
 
     #[test]
-    fn committing_clears_the_message_and_amend() {
+    fn committing_clears_the_message() {
         let mut state = with_head(true);
         state.set_message("Fix");
-        state.set_amend(true, None);
         state.committed();
         assert_eq!(state.message(), "");
-        assert!(!state.amend());
         assert_eq!(state.view().summary_length, 0);
     }
 

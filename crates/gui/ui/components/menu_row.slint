@@ -11,6 +11,8 @@ export component MenuRow inherits Rectangle {
     in property <bool> accent-icon;
     // Whether the icon is drawn (rows keep its space either way).
     in property <bool> show-icon: true;
+    // Whether the row has an icon column at all (off: text-only menus).
+    in property <bool> has-icon-column: true;
     in property <string> label;
     // Label in the monospace font (branch names).
     in property <bool> mono-label;
@@ -49,7 +51,7 @@ export component MenuRow inherits Rectangle {
         padding-end: 8px;
         spacing: 8px;
 
-        Image {
+        if root.has-icon-column: Image {
             cross-axis-self-alignment: center;
             width: 16px;
             height: 16px;

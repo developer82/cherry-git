@@ -11,7 +11,8 @@ use cherry_git_domain::{
 use slint::{ComponentHandle, Model};
 
 use super::*;
-use crate::operation_controller::tests::{Harness, harness, toasts};
+use crate::operation_controller::tests::{Harness, harness_with, toasts};
+use crate::presenters::fixtures::fixture_snapshot;
 use crate::repository_controller::tests::{RecordingClipboard, immediate_spawner};
 use crate::ui::{ActiveView, ChangeListKind, ChangesBridge, CommitBlock as SlintCommitBlock};
 
@@ -178,7 +179,15 @@ fn staged(path: &str) -> WorkingTreeEntry {
 }
 
 fn setup_with(entries: Vec<WorkingTreeEntry>) -> Setup {
-    let harness = harness();
+    setup_in(entries, None)
+}
+
+/// A setup with `snapshot` (or the fixture) open.
+fn setup_in(
+    entries: Vec<WorkingTreeEntry>,
+    snapshot: Option<cherry_git_domain::RepositorySnapshot>,
+) -> Setup {
+    let harness = harness_with(snapshot);
     let fixture = FixtureWorkingCopy::with(entries);
     let clipboard = Arc::new(RecordingClipboard::default());
     let working_copy: Arc<dyn WorkingCopy> = fixture.clone();
@@ -203,6 +212,12 @@ fn setup_with(entries: Vec<WorkingTreeEntry>) -> Setup {
     harness.repository.add_opened_listener(Box::new(move || {
         if let Some(changes) = listener.upgrade() {
             changes.repository_changed();
+        }
+    }));
+    let operations = Rc::downgrade(&harness.operations);
+    changes.set_follow_up(Rc::new(move |kind| {
+        if let Some(operations) = operations.upgrade() {
+            operations.after_commit(kind);
         }
     }));
     changes.repository_changed();
@@ -418,7 +433,7 @@ fn committing_clears_the_message_and_reports_the_commit() {
     setup.changes.message_edited("Add a");
     assert_eq!(bridge.get_data().commit_block, SlintCommitBlock::None);
     assert_eq!(bridge.get_data().summary_length, 5);
-    setup.changes.commit();
+    setup.changes.commit(CommitKind::Commit);
     assert_eq!(setup.fixture.calls(), [Call::Commit("Add a".into(), false)]);
     assert_eq!(bridge.get_message(), "");
     assert_eq!(names(&bridge.get_staged()), Vec::<String>::new());
@@ -441,7 +456,7 @@ fn a_failing_hook_keeps_the_message() {
         command: "commit".into(),
         message: "lint failed: a".into(),
     });
-    setup.changes.commit();
+    setup.changes.commit(CommitKind::Commit);
     let (message, arg, _) = toasts(&setup.harness).pop().expect("toast");
     assert_eq!(
         (message, arg.as_str()),
@@ -451,26 +466,118 @@ fn a_failing_hook_keeps_the_message() {
 }
 
 #[test]
-fn amend_fills_in_the_last_message_and_reports_amended() {
+fn amend_without_a_message_keeps_the_last_one_and_reports_amended() {
     let setup = shown(vec![modified("b")]);
     let bridge = bridge(&setup);
-    assert!(bridge.get_data().can_amend);
-    assert!(!bridge.get_data().amend_pushed, "the fixture is ahead");
-    setup.changes.set_amend(true);
-    assert!(bridge.get_data().amend);
-    assert_eq!(bridge.get_message(), "Last commit");
-    setup.changes.commit();
+    assert!(bridge.get_data().can_amend, "nothing staged: amend rewords");
+    setup.changes.commit(CommitKind::Amend);
+    assert!(
+        !setup.harness.window.get_confirm_open(),
+        "the fixture is ahead"
+    );
     assert_eq!(
         setup.fixture.calls(),
         [Call::Commit("Last commit".into(), true)]
     );
     let (message, _, _) = toasts(&setup.harness).pop().expect("toast");
     assert_eq!(message, ToastMessage::Amended);
-    assert!(!bridge.get_data().amend);
+}
 
-    setup.changes.set_amend(true);
-    setup.changes.set_amend(false);
-    assert_eq!(bridge.get_message(), "");
+#[test]
+fn amend_uses_the_written_message() {
+    let setup = shown(vec![staged("a")]);
+    setup.changes.message_edited("Reworded");
+    setup.changes.commit(CommitKind::Amend);
+    assert_eq!(
+        setup.fixture.calls(),
+        [Call::Commit("Reworded".into(), true)]
+    );
+    assert_eq!(bridge(&setup).get_message(), "");
+}
+
+#[test]
+fn amending_a_pushed_commit_asks_first() {
+    let mut snapshot = fixture_snapshot();
+    snapshot.upstream = Some(cherry_git_domain::AheadBehind {
+        ahead: 0,
+        behind: 0,
+    });
+    let setup = setup_in(vec![staged("a")], Some(snapshot));
+    setup.changes.show_view(WorkspaceKind::Changes);
+    setup.changes.commit(CommitKind::Amend);
+    assert!(setup.harness.window.get_confirm_open());
+    assert!(setup.fixture.calls().is_empty());
+    setup.harness.confirmations.cancel();
+    assert!(setup.fixture.calls().is_empty());
+    setup.changes.commit(CommitKind::Amend);
+    setup.harness.confirmations.accept();
+    assert_eq!(
+        setup.fixture.calls(),
+        [Call::Commit("Last commit".into(), true)]
+    );
+}
+
+#[test]
+fn blocked_commits_do_nothing() {
+    let setup = shown(vec![staged("a")]);
+    setup.changes.commit(CommitKind::Commit);
+    setup.changes.commit(CommitKind::Push);
+    assert!(setup.fixture.calls().is_empty(), "no message");
+    assert!(setup.harness.fake.calls().is_empty());
+}
+
+#[test]
+fn commit_and_push_pushes_after_the_commit() {
+    let setup = shown(vec![staged("a")]);
+    assert!(bridge(&setup).get_data().can_push);
+    setup.changes.message_edited("Add a");
+    setup.changes.commit(CommitKind::Push);
+    assert_eq!(setup.fixture.calls(), [Call::Commit("Add a".into(), false)]);
+    assert_eq!(setup.harness.fake.calls(), vec!["push main false"]);
+    let (message, _, _) = toasts(&setup.harness).pop().expect("toast");
+    assert_eq!(message, ToastMessage::Pushed);
+}
+
+#[test]
+fn commit_and_sync_pulls_then_pushes() {
+    let setup = shown(vec![staged("a")]);
+    setup.changes.message_edited("Add a");
+    setup.changes.commit(CommitKind::Sync);
+    // The fixture repository still has changed files: asks to stash.
+    assert!(setup.harness.window.get_confirm_open());
+    setup.harness.confirmations.accept();
+    assert_eq!(
+        setup.harness.fake.calls(),
+        vec!["pull FastForwardOnly true", "push main false"]
+    );
+}
+
+#[test]
+fn sync_stops_when_the_pull_does_not_finish() {
+    let setup = shown(vec![staged("a")]);
+    setup.harness.fake.queue(Err(GitError::Diverged));
+    setup.changes.message_edited("Add a");
+    setup.changes.commit(CommitKind::Sync);
+    setup.harness.confirmations.accept();
+    assert_eq!(
+        setup.harness.fake.calls(),
+        vec!["pull FastForwardOnly true"]
+    );
+}
+
+#[test]
+fn a_failed_commit_is_not_pushed() {
+    let setup = shown(vec![staged("a")]);
+    setup.changes.message_edited("Add a");
+    *setup.fixture.fail.lock().unwrap() = Some(GitError::CommandFailed {
+        command: "commit".into(),
+        message: "hook".into(),
+    });
+    setup.changes.commit(CommitKind::Push);
+    assert!(setup.harness.fake.calls().is_empty());
+    // A later reload does not push either.
+    setup.harness.repository.reload();
+    assert!(setup.harness.fake.calls().is_empty());
 }
 
 #[test]

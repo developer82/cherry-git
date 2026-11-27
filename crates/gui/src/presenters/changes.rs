@@ -22,9 +22,8 @@ pub struct ChangesInput<'a> {
     pub diff_loading: bool,
     pub branch: Option<&'a str>,
     pub commit_block: CommitBlock,
-    pub amend: bool,
     pub can_amend: bool,
-    pub amend_pushed: bool,
+    pub can_push: bool,
     pub summary_length: usize,
     pub summary_limit: usize,
     pub busy: bool,
@@ -64,9 +63,8 @@ pub fn present_changes(input: &ChangesInput<'_>) -> ChangesViewModel {
             loading: input.diff_loading,
         }),
         commit_block: input.commit_block,
-        amend: input.amend,
         can_amend: input.can_amend,
-        amend_pushed: input.amend_pushed,
+        can_push: input.can_push,
         summary_length: input.summary_length,
         summary_limit: input.summary_limit,
         busy: input.busy,
@@ -124,9 +122,8 @@ mod tests {
             diff_loading: false,
             branch: Some("main"),
             commit_block: CommitBlock::None,
-            amend: false,
             can_amend: true,
-            amend_pushed: false,
+            can_push: true,
             summary_length: 3,
             summary_limit: 72,
             busy: false,
@@ -229,14 +226,14 @@ mod tests {
         let view = present_changes(&ChangesInput {
             branch: None,
             commit_block: CommitBlock::NothingStaged,
-            amend: true,
-            amend_pushed: true,
+            can_amend: false,
+            can_push: false,
             busy: true,
             ..input(&changes)
         });
         assert_eq!(view.branch, "");
         assert_eq!(view.commit_block, CommitBlock::NothingStaged);
-        assert!(view.amend && view.amend_pushed && view.busy && view.can_amend);
+        assert!(view.busy && !view.can_amend && !view.can_push);
         assert_eq!((view.summary_length, view.summary_limit), (3, 72));
         assert!(view.unstaged.is_empty() && view.diff.is_none());
     }

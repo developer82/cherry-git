@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 09:31+0000\n"
+"POT-Creation-Date: 2026-11-27 11:50+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -454,6 +454,36 @@ msgstr ""
 #: ui/components/branch_selector.slint:60
 msgctxt "BranchSelector"
 msgid "BRANCH"
+msgstr ""
+
+#: ui/components/changes/commit_button.slint:140
+msgctxt "CommitButton"
+msgid "More commit options"
+msgstr ""
+
+#: ui/components/changes/commit_button.slint:186
+msgctxt "CommitButton"
+msgid "Commit options"
+msgstr ""
+
+#: ui/components/changes/commit_button.slint:215
+msgctxt "CommitButton"
+msgid "Commit"
+msgstr ""
+
+#: ui/components/changes/commit_button.slint:222
+msgctxt "CommitButton"
+msgid "Commit (Amend)"
+msgstr ""
+
+#: ui/components/changes/commit_button.slint:240
+msgctxt "CommitButton"
+msgid "Commit & Push"
+msgstr ""
+
+#: ui/components/changes/commit_button.slint:247
+msgctxt "CommitButton"
+msgid "Commit & Sync"
 msgstr ""
 
 #: ui/components/diff/diff_view.slint:91
@@ -2007,60 +2037,75 @@ msgstr ""
 
 #: ui/dialogs/confirm_dialog.slint:25
 msgctxt "ConfirmDialog"
+msgid "Amend a pushed commit?"
+msgstr ""
+
+#: ui/dialogs/confirm_dialog.slint:26
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:35
+#: ui/dialogs/confirm_dialog.slint:36
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:37
+#: ui/dialogs/confirm_dialog.slint:38
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:39
+#: ui/dialogs/confirm_dialog.slint:40
 msgctxt "ConfirmDialog"
 msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:41
+#: ui/dialogs/confirm_dialog.slint:42
 msgctxt "ConfirmDialog"
 msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:43
+#: ui/dialogs/confirm_dialog.slint:44
 msgctxt "ConfirmDialog"
 msgid "These lines go back to their staged version. This can't be undone."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:44
+#: ui/dialogs/confirm_dialog.slint:46
+msgctxt "ConfirmDialog"
+msgid "The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards."
+msgstr ""
+
+#: ui/dialogs/confirm_dialog.slint:47
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:54
+#: ui/dialogs/confirm_dialog.slint:57
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:59
+#: ui/dialogs/confirm_dialog.slint:62
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:60
+#: ui/dialogs/confirm_dialog.slint:63
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:62
+#: ui/dialogs/confirm_dialog.slint:65
 msgctxt "ConfirmDialog"
 msgid "Discard"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:63
+#: ui/dialogs/confirm_dialog.slint:66
+msgctxt "ConfirmDialog"
+msgid "Amend"
+msgstr ""
+
+#: ui/dialogs/confirm_dialog.slint:67
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr ""
@@ -3502,241 +3547,218 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr ""
 
-#: ui/screens/changes_view.slint:66
+#: ui/screens/changes_view.slint:67
 msgctxt "ChangeRow"
 msgid "added"
 msgstr ""
 
-#: ui/screens/changes_view.slint:67
+#: ui/screens/changes_view.slint:68
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr ""
 
-#: ui/screens/changes_view.slint:68
+#: ui/screens/changes_view.slint:69
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr ""
 
-#: ui/screens/changes_view.slint:69
+#: ui/screens/changes_view.slint:70
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr ""
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr ""
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr ""
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr ""
 
-#: ui/screens/changes_view.slint:82
+#: ui/screens/changes_view.slint:83
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:104
+#: ui/screens/changes_view.slint:105
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:104
+#: ui/screens/changes_view.slint:105
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:145
+#: ui/screens/changes_view.slint:146
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr ""
 
-#: ui/screens/changes_view.slint:149
+#: ui/screens/changes_view.slint:150
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr ""
 
-#: ui/screens/changes_view.slint:153
+#: ui/screens/changes_view.slint:154
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:157
+#: ui/screens/changes_view.slint:158
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr ""
 
-#: ui/screens/changes_view.slint:213 ui/screens/changes_view.slint:295
-msgctxt "CommitBox"
-msgid "Amend last commit"
-msgstr ""
-
-#: ui/screens/changes_view.slint:215
-msgctxt "CommitBox"
-msgid "Commit {n} file"
-msgid_plural "Commit {n} files"
-msgstr[0] ""
-msgstr[1] ""
-
+#. Why committing is disabled; an empty message needs no explanation.
 #: ui/screens/changes_view.slint:216
-msgctxt "CommitBox"
-msgid "Commit {n} file to {}"
-msgid_plural "Commit {n} files to {}"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/screens/changes_view.slint:217
-msgctxt "CommitBox"
-msgid "Write a commit message"
-msgstr ""
-
-#: ui/screens/changes_view.slint:218
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr ""
 
-#: ui/screens/changes_view.slint:219
+#: ui/screens/changes_view.slint:217
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr ""
 
-#: ui/screens/changes_view.slint:229
+#: ui/screens/changes_view.slint:227 ui/screens/changes_view.slint:304
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr ""
 
-#: ui/screens/changes_view.slint:255 ui/screens/changes_view.slint:276
+#: ui/screens/changes_view.slint:253
+msgctxt "CommitBox"
+msgid "Describe your change…"
+msgstr ""
+
+#: ui/screens/changes_view.slint:275
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr ""
 
-#: ui/screens/changes_view.slint:307
+#: ui/screens/changes_view.slint:298
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:308
+#: ui/screens/changes_view.slint:299
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr ""
 
-#: ui/screens/changes_view.slint:329
-msgctxt "CommitBox"
-msgid "This commit was already pushed. Amending it rewrites history."
-msgstr ""
-
-#: ui/screens/changes_view.slint:337
+#: ui/screens/changes_view.slint:304
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:371
+#: ui/screens/changes_view.slint:339
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:384
+#: ui/screens/changes_view.slint:354
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr ""
 
-#: ui/screens/changes_view.slint:412
+#: ui/screens/changes_view.slint:382
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:421
+#: ui/screens/changes_view.slint:391
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr ""
 
-#: ui/screens/changes_view.slint:440
+#: ui/screens/changes_view.slint:410
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:446
+#: ui/screens/changes_view.slint:416
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr ""
 
-#: ui/screens/changes_view.slint:463
+#: ui/screens/changes_view.slint:433
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr ""
 
-#: ui/screens/changes_view.slint:466 ui/screens/changes_view.slint:628
+#: ui/screens/changes_view.slint:436 ui/screens/changes_view.slint:596
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:480
+#: ui/screens/changes_view.slint:450
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr ""
 
-#: ui/screens/changes_view.slint:484
+#: ui/screens/changes_view.slint:454
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr ""
 
-#: ui/screens/changes_view.slint:486
+#: ui/screens/changes_view.slint:456
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:513
+#: ui/screens/changes_view.slint:483
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr ""
 
-#: ui/screens/changes_view.slint:517
+#: ui/screens/changes_view.slint:487
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr ""
 
-#: ui/screens/changes_view.slint:559
+#: ui/screens/changes_view.slint:527
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:596
+#: ui/screens/changes_view.slint:564
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:597
+#: ui/screens/changes_view.slint:565
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr ""
 
-#: ui/screens/changes_view.slint:598
+#: ui/screens/changes_view.slint:566
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:622
+#: ui/screens/changes_view.slint:590
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr ""
 
-#: ui/screens/changes_view.slint:644
+#: ui/screens/changes_view.slint:612
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr ""
 
-#: ui/screens/changes_view.slint:645
+#: ui/screens/changes_view.slint:613
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr ""
 
-#: ui/screens/changes_view.slint:666
+#: ui/screens/changes_view.slint:634
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr ""

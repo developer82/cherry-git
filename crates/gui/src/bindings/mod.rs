@@ -26,7 +26,7 @@ pub(crate) use agent::{
 pub(crate) use branch_menu::{SwitchPrompt, apply_branch_menu, apply_switch_prompt};
 pub(crate) use changes::{
     active_view_from_slint, apply_active_view, apply_changes, apply_commit_message,
-    change_list_from_slint, hunk_action_from_slint,
+    change_list_from_slint, commit_kind_from_slint, hunk_action_from_slint,
 };
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{

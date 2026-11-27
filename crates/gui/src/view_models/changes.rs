@@ -14,6 +14,19 @@ pub enum ChangeList {
     Conflicts,
 }
 
+/// What the Commit button (or its menu) runs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitKind {
+    /// Commit the staged changes.
+    Commit,
+    /// Replace the last commit (rewording it and adding staged changes).
+    Amend,
+    /// Commit, then push the checked-out branch.
+    Push,
+    /// Commit, then pull and push the checked-out branch.
+    Sync,
+}
+
 /// How a listed file changed (on that list's side).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ChangeStatus {
@@ -89,11 +102,10 @@ pub struct ChangesViewModel {
     /// Diff of the selected file, if one is selected.
     pub diff: Option<DiffPane>,
     pub commit_block: CommitBlock,
-    pub amend: bool,
-    /// There is a commit to amend.
+    /// The last commit can be amended now.
     pub can_amend: bool,
-    /// The commit an amend replaces is already on the upstream.
-    pub amend_pushed: bool,
+    /// A branch is checked out, so a commit can be pushed or synced.
+    pub can_push: bool,
     /// Characters in the message's summary line, and the soft limit.
     pub summary_length: usize,
     pub summary_limit: usize,
