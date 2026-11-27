@@ -1,5 +1,5 @@
-//! Port for small text files inside a repository's working tree
-//! (`.gitconfig`, `.editorconfig`).
+//! Port for small files inside a repository's working tree
+//! (`.gitconfig`, `.editorconfig`, the repository icon).
 
 use std::path::Path;
 
@@ -22,7 +22,7 @@ pub enum RepositoryFileError {
     },
 }
 
-/// Reads and atomically writes text files in a working tree.
+/// Reads, atomically writes, and removes small files in a working tree.
 ///
 /// Implementations block on the file system; call them off the UI thread.
 pub trait RepositoryFiles: Send + Sync {
@@ -46,4 +46,34 @@ pub trait RepositoryFiles: Send + Sync {
         relative: &str,
         text: &str,
     ) -> Result<(), RepositoryFileError>;
+
+    /// The bytes of `relative`, or `None` when it does not exist.
+    ///
+    /// # Errors
+    ///
+    /// The path leaves the repository, or reading fails.
+    fn read_bytes(
+        &self,
+        root: &Path,
+        relative: &str,
+    ) -> Result<Option<Vec<u8>>, RepositoryFileError>;
+
+    /// Replaces (or creates) `relative` with `bytes`.
+    ///
+    /// # Errors
+    ///
+    /// The path leaves the repository, or writing fails.
+    fn write_bytes(
+        &self,
+        root: &Path,
+        relative: &str,
+        bytes: &[u8],
+    ) -> Result<(), RepositoryFileError>;
+
+    /// Deletes `relative`; a missing file is not an error.
+    ///
+    /// # Errors
+    ///
+    /// The path leaves the repository, or deleting fails.
+    fn remove(&self, root: &Path, relative: &str) -> Result<(), RepositoryFileError>;
 }

@@ -5,6 +5,7 @@ use thiserror::Error;
 
 use crate::ports::disk_usage::DiskUsageError;
 use crate::ports::git_repository::GitError;
+use crate::ports::icon_images::IconImageError;
 use crate::ports::repository_files::RepositoryFileError;
 
 /// Failures that can occur while running a use case or query.
@@ -65,6 +66,10 @@ pub enum ApplicationError {
     /// A tag folder change was rejected.
     #[error(transparent)]
     TagFolder(#[from] TagFolderError),
+
+    /// A picked image or saved icon could not be used.
+    #[error(transparent)]
+    IconImage(#[from] IconImageError),
 
     /// Data from a port violated a domain invariant.
     #[error("invalid domain data")]

@@ -8,7 +8,7 @@ use cherry_git_application::{RepositoryFileError, RepositoryFiles};
 
 use crate::persistence::write_atomically;
 
-/// Reads and atomically replaces small text files in a working tree.
+/// Reads, atomically replaces, and removes small files in a working tree.
 /// Paths that would leave the repository (`..`, absolute paths, or a
 /// symbolic link pointing outside) are refused.
 #[derive(Debug, Clone, Copy, Default)]
@@ -66,15 +66,9 @@ impl RepositoryFiles for FsRepositoryFiles {
         root: &Path,
         relative: &str,
     ) -> Result<Option<String>, RepositoryFileError> {
-        let path = resolve(root, relative)?;
-        ensure_inside(root, &path, relative)?;
-        match fs::read(&path) {
-            Ok(bytes) => Ok(Some(String::from_utf8_lossy(&bytes).into_owned())),
-            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
-            // A directory with that name: treat as absent.
-            Err(_) if path.is_dir() => Ok(None),
-            Err(error) => Err(io_error(relative, error)),
-        }
+        Ok(self
+            .read_bytes(root, relative)?
+            .map(|bytes| String::from_utf8_lossy(&bytes).into_owned()))
     }
 
     fn write_text(
@@ -83,11 +77,46 @@ impl RepositoryFiles for FsRepositoryFiles {
         relative: &str,
         text: &str,
     ) -> Result<(), RepositoryFileError> {
+        self.write_bytes(root, relative, text.as_bytes())
+    }
+
+    fn read_bytes(
+        &self,
+        root: &Path,
+        relative: &str,
+    ) -> Result<Option<Vec<u8>>, RepositoryFileError> {
+        let path = resolve(root, relative)?;
+        ensure_inside(root, &path, relative)?;
+        match fs::read(&path) {
+            Ok(bytes) => Ok(Some(bytes)),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(None),
+            // A directory with that name: treat as absent.
+            Err(_) if path.is_dir() => Ok(None),
+            Err(error) => Err(io_error(relative, error)),
+        }
+    }
+
+    fn write_bytes(
+        &self,
+        root: &Path,
+        relative: &str,
+        bytes: &[u8],
+    ) -> Result<(), RepositoryFileError> {
         let path = resolve(root, relative)?;
         if let Some(parent) = path.parent() {
             ensure_inside(root, parent, relative)?;
         }
-        write_atomically(&path, text.as_bytes()).map_err(|source| io_error(relative, source))
+        write_atomically(&path, bytes).map_err(|source| io_error(relative, source))
+    }
+
+    fn remove(&self, root: &Path, relative: &str) -> Result<(), RepositoryFileError> {
+        let path = resolve(root, relative)?;
+        ensure_inside(root, &path, relative)?;
+        match fs::remove_file(&path) {
+            Ok(()) => Ok(()),
+            Err(error) if error.kind() == io::ErrorKind::NotFound => Ok(()),
+            Err(error) => Err(io_error(relative, error)),
+        }
     }
 }
 
@@ -117,6 +146,39 @@ mod tests {
     }
 
     #[test]
+    fn binary_files_round_trip_and_can_be_removed() {
+        let dir = TempDir::new().expect("temp dir");
+        let bytes = [0_u8, 159, 146, 150, 255];
+        FsRepositoryFiles
+            .write_bytes(dir.path(), "icon.gitcherry.png", &bytes)
+            .expect("write");
+        assert_eq!(
+            FsRepositoryFiles
+                .read_bytes(dir.path(), "icon.gitcherry.png")
+                .expect("read"),
+            Some(bytes.to_vec())
+        );
+        FsRepositoryFiles
+            .remove(dir.path(), "icon.gitcherry.png")
+            .expect("remove");
+        assert!(!dir.path().join("icon.gitcherry.png").exists());
+        // Removing a missing file is fine.
+        FsRepositoryFiles
+            .remove(dir.path(), "icon.gitcherry.png")
+            .expect("remove missing");
+    }
+
+    #[test]
+    fn removing_a_directory_reports_an_io_error() {
+        let dir = TempDir::new().expect("temp dir");
+        fs::create_dir(dir.path().join("icon.gitcherry.png")).expect("mkdir");
+        assert!(matches!(
+            FsRepositoryFiles.remove(dir.path(), "icon.gitcherry.png"),
+            Err(RepositoryFileError::Io { .. })
+        ));
+    }
+
+    #[test]
     fn directories_read_as_absent() {
         let dir = TempDir::new().expect("temp dir");
         fs::create_dir(dir.path().join(".editorconfig")).expect("mkdir");
@@ -143,6 +205,7 @@ mod tests {
                 FsRepositoryFiles.write_text(dir.path(), bad, "x").is_err(),
                 "{bad}"
             );
+            assert!(FsRepositoryFiles.remove(dir.path(), bad).is_err(), "{bad}");
         }
     }
 
@@ -163,6 +226,11 @@ mod tests {
             FsRepositoryFiles.write_text(dir.path(), "linked/.editorconfig", "x"),
             Err(RepositoryFileError::OutsideRepository(_))
         ));
+        assert!(matches!(
+            FsRepositoryFiles.remove(dir.path(), ".gitconfig"),
+            Err(RepositoryFileError::OutsideRepository(_))
+        ));
+        assert!(outside.path().join("secret").exists());
     }
 
     #[cfg(unix)]

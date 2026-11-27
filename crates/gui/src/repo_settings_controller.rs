@@ -742,6 +742,23 @@ mod tests {
                 .insert(relative.to_owned(), text.to_owned());
             Ok(())
         }
+
+        fn read_bytes(&self, _: &Path, _: &str) -> Result<Option<Vec<u8>>, RepositoryFileError> {
+            Ok(None)
+        }
+
+        fn write_bytes(
+            &self,
+            _: &Path,
+            relative: &str,
+            _: &[u8],
+        ) -> Result<(), RepositoryFileError> {
+            Err(RepositoryFileError::OutsideRepository(relative.to_owned()))
+        }
+
+        fn remove(&self, _: &Path, _: &str) -> Result<(), RepositoryFileError> {
+            Ok(())
+        }
     }
 
     /// Parses the simple `.gitconfig` text the commands write.
@@ -822,6 +839,10 @@ mod tests {
         }
 
         fn stage(&self, _: &Path, _: &[&str]) -> Result<(), GitError> {
+            Ok(())
+        }
+
+        fn stage_removal(&self, _: &Path, _: &[&str]) -> Result<(), GitError> {
             Ok(())
         }
     }

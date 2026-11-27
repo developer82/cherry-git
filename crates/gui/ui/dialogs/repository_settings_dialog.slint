@@ -11,6 +11,7 @@ import { SettingsNav } from "../components/settings/settings_nav.slint";
 import {
     RepoSettingsBridge, RepoSettingId, RepoSettingRowData, ConfigScopeData,
 } from "../components/repo_settings/repo_settings_bridge.slint";
+import { RepoIconBridge } from "../components/repo_settings/repo_icon_bridge.slint";
 
 // Translated names of the repository settings.
 global RepoSettingNames {
@@ -237,6 +238,80 @@ component OverviewPage inherits VerticalLayout {
     }
 }
 
+// Icon page: the repository's icon (or its initials) and buttons to choose
+// or remove it. Independent of the shared settings files.
+component IconPage inherits VerticalLayout {
+    spacing: Theme.spacing-medium + 4px;
+
+    SettingsSection {
+        title: @tr("REPOSITORY ICON");
+
+        DirectionalRow {
+            spacing: Theme.spacing-medium;
+
+            Rectangle {
+                cross-axis-self-alignment: start;
+                min-width: 64px;
+                max-width: 64px;
+                min-height: 64px;
+                max-height: 64px;
+                border-radius: 32px;
+                background: Theme.acc-soft;
+                clip: true;
+                accessible-role: image;
+                accessible-label: RepoIconBridge.has-icon ? @tr("Current repository icon") : @tr("No icon: the initials show instead");
+
+                if !RepoIconBridge.has-icon: Text {
+                    text: RepoIconBridge.initials;
+                    horizontal-alignment: center;
+                    vertical-alignment: center;
+                    font-size: Theme.font-size-heading;
+                    font-weight: 600;
+                    color: Theme.acc-text;
+                    accessible-role: none;
+                }
+                if RepoIconBridge.has-icon: Image {
+                    width: 64px;
+                    height: 64px;
+                    source: RepoIconBridge.icon;
+                    image-fit: cover;
+                    accessible-role: none;
+                }
+            }
+            VerticalLayout {
+                horizontal-stretch: 1;
+                spacing: Theme.spacing-small + 2px;
+
+                Text {
+                    text: @tr("Shown next to the repository name in the sidebar. Cherry Git saves it as icon.gitcherry.png at the repository root and stages it; commit it to share the icon with everyone.");
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg2;
+                    wrap: word-wrap;
+                }
+                DirectionalRow {
+                    spacing: Theme.spacing-small;
+
+                    PillButton {
+                        label: @tr("Choose image…");
+                        variant: PillVariant.solid;
+                        enabled: !RepoIconBridge.busy;
+                        clicked => { RepoIconBridge.choose-requested(); }
+                    }
+                    if RepoIconBridge.has-icon: PillButton {
+                        label: @tr("Remove icon");
+                        enabled: !RepoIconBridge.busy;
+                        clicked => { RepoIconBridge.remove-requested(); }
+                    }
+                    Rectangle {
+                        horizontal-stretch: 1;
+                    }
+                }
+            }
+        }
+    }
+}
+
 // Modal dialog with the repository's shared settings. Holds no logic; Rust
 // loads and saves through `RepoSettingsBridge`.
 export component RepositorySettingsDialog inherits Rectangle {
@@ -254,9 +329,10 @@ export component RepositorySettingsDialog inherits Rectangle {
         property <string> diff-name: @tr("Diff & blame");
         property <string> other-name: @tr("Commit & other");
         property <string> editor-name: @tr("Editor");
+        property <string> icon-name: @tr("Icon");
         property <[string]> page-titles: [
             @tr("STATUS"), @tr("PULL, PUSH & FETCH"), @tr("MERGE & REBASE"), @tr("DIFF & BLAME"),
-            @tr("COMMIT & OTHER"), @tr("EDITORCONFIG ([*] SECTION)"),
+            @tr("COMMIT & OTHER"), @tr("EDITORCONFIG ([*] SECTION)"), @tr("REPOSITORY ICON"),
         ];
 
         Rectangle {
@@ -351,6 +427,7 @@ export component RepositorySettingsDialog inherits Rectangle {
                                         { label: panel.diff-name, hits: 0 },
                                         { label: panel.other-name, hits: 0 },
                                         { label: panel.editor-name, hits: 0 },
+                                        { label: panel.icon-name, hits: 0 },
                                     ];
                                     selected: RepoSettingsBridge.page;
                                     picked(index) => {
@@ -390,7 +467,8 @@ export component RepositorySettingsDialog inherits Rectangle {
                                         wrap: word-wrap;
                                     }
                                     if !RepoSettingsBridge.loading && RepoSettingsBridge.page == 0: OverviewPage { }
-                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page > 0: SettingsSection {
+                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page == 6: IconPage { }
+                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page > 0 && RepoSettingsBridge.page < 6: SettingsSection {
                                         title: panel.page-titles[RepoSettingsBridge.page];
 
                                         if !RepoSettingsBridge.enabled: Text {

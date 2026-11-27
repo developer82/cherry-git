@@ -81,6 +81,9 @@ pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::operations::{
     ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,
 };
+pub use value_objects::repository_icon::{
+    CropRect, IconFraming, IconView, MAX_ICON_ZOOM, REPOSITORY_ICON_FILE_NAME, REPOSITORY_ICON_SIZE,
+};
 pub use value_objects::shared_git_setting::{
     CHERRY_GIT_SECTION_PREFIX, DEFAULT_SHARED_GITCONFIG, KeyClass, SHARED_GITCONFIG_FILE_NAME,
     SHARED_GITCONFIG_INCLUDE_PATH, SettingGroup, SettingKind, SharedGitSetting, SharedValueError,

@@ -188,6 +188,15 @@ export global Theme {
     out property <length> operation-dialog-width: 440px;
     // An author's photo cross-fading in over their initials.
     out property <duration> avatar-photo-fade-duration: 200ms;
+    // The repository icon cross-fading in over the initials tile.
+    out property <duration> repo-icon-fade-duration: 200ms;
+    // Repository icon editor: the framing circle's diameter, the margin
+    // around it where the rest of the image shows dimmed, and how long the
+    // image takes to glide to a new framing (reset, slider, keys).
+    out property <length> icon-editor-circle-size: 240px;
+    out property <length> icon-editor-margin: 32px;
+    out property <duration> icon-editor-glide-duration: 180ms;
+    out property <float> icon-editor-outside-opacity: 0.3;
     // Dialog present/dismiss animation (modeled on iOS alerts): the card
     // starts at `dialog-present-scale` and settles to full size.
     out property <duration> dialog-present-duration: 320ms;

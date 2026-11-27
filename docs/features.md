@@ -321,7 +321,8 @@ Every border between panes in the body can be dragged to resize them:
 
 ### Sidebar
 
-- **Repository card** — initials tile, repository name, and path. Click it
+- **Repository card** — the repository's [icon](#repository-icon) (or an
+  initials tile when it has none), repository name, and path. Click it
   (or focus it and press Space or Enter) to open the
   [repository menu](#repository-menu). Without a repository it reads
   "No repository · Open a repository to start"; while a repository is being
@@ -914,8 +915,8 @@ Settings committed with the repository, so every clone shares them. Open
 them with ⌘⇧, (Ctrl+Shift+, on Windows and Linux), from the repository
 card's context menu, or from **Settings → Repository → Open repository
 settings**. The dialog has a page list (Overview, Pull & push, Merge &
-rebase, Diff & blame, Commit & other, Editor) and closes with Escape, the
-close button, or a click outside it.
+rebase, Diff & blame, Commit & other, Editor, Icon) and closes with Escape,
+the close button, or a click outside it.
 
 - **Turning them on** — repository settings are on when `.gitconfig` or
   `.editorconfig` exists at the repository root. **Turn on** (Overview
@@ -961,6 +962,39 @@ close button, or a click outside it.
   many there are).
 - **Saving** — every change is written at once (comments and other content
   are kept) and the file is staged. Failures show a notification.
+
+### Repository icon
+
+A picture shown in a circle next to the repository name on the sidebar's
+repository card, set on the **Icon** page of the repository settings. It
+does not need repository settings to be turned on.
+
+- **Default** — without an icon (or when `icon.gitcherry.png` is missing or
+  is not a readable image) the card shows the repository's initials, as
+  before.
+- **Choosing** — **Choose image…** opens the system file chooser for PNG,
+  JPEG, GIF, WebP, BMP, and ICO images (up to 64 MB and 8192 pixels on a
+  side; photos are turned upright from their EXIF orientation). A file
+  that cannot be read shows a notification.
+- **Framing** — the icon editor shows the image inside a 240 px circle with
+  the rest of it dimmed around. Drag to move it; scroll, use the slider, or
+  the zoom buttons to zoom (up to 8×, around the pointer when scrolling).
+  The arrow keys move it and + / − zoom; **Reset** centers it again. The
+  image always covers the whole circle. Zooming and resetting glide
+  (180 ms); dragging follows the pointer. Escape cancels, Enter saves.
+- **Saving** — **Save icon** crops the framed square from the original
+  image, scales it to 128 × 128 pixels (sharp on high-density displays,
+  at most about 64 KB), and writes `icon.gitcherry.png` at the repository root,
+  replacing any earlier icon. The file is staged; commit it to share the
+  icon with everyone who clones the repository. Cherry Git never commits on
+  its own.
+- **Removing** — **Remove icon** deletes the file and stages the deletion
+  (a never-committed icon is simply deleted). The initials come back.
+- **Updates** — the icon is read again every time the repository reloads,
+  so an icon pulled from the remote, replaced, or deleted outside the app
+  shows up after a refresh. New icons fade in over the initials (200 ms).
+- An `icon.gitcherry.png` placed by hand may have any size up to 2048
+  pixels; Cherry Git shows its centered square.
 
 ### EditorConfig in the diff view
 

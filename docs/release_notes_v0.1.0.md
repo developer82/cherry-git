@@ -218,3 +218,9 @@
 - The diff view follows `.editorconfig`: tab width, trailing-whitespace
   markers, line-ending, final-newline, and byte-order-mark notes, and a
   `max_line_length` guide.
+- Repository icon: choose a picture for a repository on the new Icon page
+  of the repository settings, then drag and zoom it inside a circle. It is
+  saved as a small 128 × 128 `icon.gitcherry.png` at the repository root
+  and staged, so committing it shares the icon with the team; the sidebar
+  shows it in a circle next to the repository name. Without an icon the
+  initials show as before.

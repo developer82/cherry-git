@@ -113,4 +113,12 @@ pub trait RepositoryConfig: Send + Sync {
     ///
     /// git fails.
     fn stage(&self, root: &Path, paths: &[&str]) -> Result<(), GitError>;
+
+    /// Stages the deletion of `paths` (relative to `root`) that were
+    /// removed from the working tree; paths git does not track are skipped.
+    ///
+    /// # Errors
+    ///
+    /// git fails.
+    fn stage_removal(&self, root: &Path, paths: &[&str]) -> Result<(), GitError>;
 }

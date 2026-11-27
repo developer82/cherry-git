@@ -10,6 +10,7 @@ pub mod font_preference;
 pub mod glob;
 pub mod language;
 pub mod operations;
+pub mod repository_icon;
 pub mod shared_git_setting;
 pub mod shell_kind;
 pub mod startup_view;

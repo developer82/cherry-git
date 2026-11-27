@@ -26,6 +26,9 @@ export global ToastTexts {
             : message == ToastMessage.repo-settings-enabled ? @tr("Repository settings turned on")
             : message == ToastMessage.repo-settings-failed ? @tr("Couldn't change repository settings")
             : message == ToastMessage.tag-folders-failed ? @tr("Couldn't change tag folders")
+            : message == ToastMessage.repo-icon-saved ? @tr("Repository icon saved")
+            : message == ToastMessage.repo-icon-failed ? @tr("Couldn't change the repository icon")
+            : message == ToastMessage.repo-icon-unreadable ? @tr("Couldn't open the image")
             : "";
     }
 
@@ -71,6 +74,9 @@ export global ToastTexts {
             : message == ToastMessage.repo-settings-enabled ? @tr("Created .gitconfig and .editorconfig and staged them. Commit them to share the settings.")
             : message == ToastMessage.repo-settings-failed ? @tr("Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again.")
             : message == ToastMessage.tag-folders-failed ? @tr("Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again.")
+            : message == ToastMessage.repo-icon-saved ? @tr("Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon.")
+            : message == ToastMessage.repo-icon-failed ? @tr("Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again.")
+            : message == ToastMessage.repo-icon-unreadable ? @tr("Choose a PNG, JPEG, GIF, WebP, BMP or ICO image.")
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 

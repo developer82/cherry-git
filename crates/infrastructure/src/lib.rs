@@ -13,6 +13,7 @@ pub mod filesystem;
 pub mod fonts;
 pub mod git;
 pub mod identity;
+pub mod images;
 pub mod networking;
 pub mod persistence;
 pub mod platform;
@@ -24,11 +25,12 @@ pub use askpass::{AskpassEnvironment, AskpassServer};
 pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use clipboard::SystemClipboard;
-pub use dialogs::RfdFolderPicker;
+pub use dialogs::{RfdFolderPicker, RfdImagePicker};
 pub use filesystem::{FsRepositoryDiskUsage, FsRepositoryFiles};
 pub use fonts::SystemFontCatalog;
 pub use git::GitCli;
 pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
+pub use images::ImageIconImages;
 pub use networking::UreqHttpClient;
 pub use persistence::{
     InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore,

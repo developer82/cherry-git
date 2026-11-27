@@ -6,8 +6,10 @@ import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepositoryMenu } from "repository_menu.slint";
 import { RepoSettingsBridge } from "../repo_settings/repo_settings_bridge.slint";
+import { RepoIconBridge } from "../repo_settings/repo_icon_bridge.slint";
 
-// Repository card at the top of the sidebar: initials tile, name, path.
+// Repository card at the top of the sidebar: icon (or initials tile), name,
+// path.
 // Clicking it opens the repository menu. Without an open repository it
 // invites the user to open one.
 component RepoCard inherits Rectangle {
@@ -18,6 +20,9 @@ component RepoCard inherits Rectangle {
     in property <string> name;
     in property <string> path;
     in property <string> initials;
+    // The repository's own icon, shown in a circle instead of the initials.
+    in property <bool> has-icon;
+    in property <image> icon;
 
     callback clicked();
 
@@ -44,25 +49,51 @@ component RepoCard inherits Rectangle {
 
         Rectangle {
             cross-axis-self-alignment: center;
-            width: 28px;
-            height: 28px;
-            border-radius: Theme.radius-large;
-            background: Theme.acc-soft;
+            min-width: 28px;
+            max-width: 28px;
+            min-height: 28px;
+            max-height: 28px;
 
-            if !root.has-repository && root.initials == "": Image {
-                width: 16px;
-                height: 16px;
-                source: @image-url("../../resources/icons/folder_open.svg");
-                colorize: Theme.acc-text;
-                accessible-role: none;
+            Rectangle {
+                border-radius: Theme.radius-large;
+                background: Theme.acc-soft;
+                opacity: root.has-icon ? 0 : 1;
+                animate opacity { duration: Theme.repo-icon-fade-duration; easing: ease-in-out; }
+
+                if !root.has-repository && root.initials == "": Image {
+                    width: 16px;
+                    height: 16px;
+                    source: @image-url("../../resources/icons/folder_open.svg");
+                    colorize: Theme.acc-text;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    text: root.initials;
+                    font-size: Theme.font-size-caption;
+                    font-weight: 600;
+                    color: Theme.acc-text;
+                    accessible-role: none;
+                }
             }
-            Text {
-                horizontal-alignment: Locale.text-start;
-                text: root.initials;
-                font-size: Theme.font-size-caption;
-                font-weight: 600;
-                color: Theme.acc-text;
-                accessible-role: none;
+            // Decorative (the card's label names the repository); hidden
+            // once faded out.
+            icon-circle := Rectangle {
+                visible: self.opacity > 0;
+                width: 28px;
+                height: 28px;
+                border-radius: 14px;
+                clip: true;
+                opacity: root.has-icon ? 1 : 0;
+                animate opacity { duration: Theme.repo-icon-fade-duration; easing: ease-in-out; }
+
+                Image {
+                    width: 28px;
+                    height: 28px;
+                    source: root.icon;
+                    image-fit: cover;
+                    accessible-role: none;
+                }
             }
         }
         VerticalLayout {
@@ -197,6 +228,8 @@ export component Sidebar inherits Rectangle {
                 name: root.data.repo-name;
                 path: root.data.repo-path;
                 initials: root.data.repo-initials;
+                has-icon: root.data.has-repository && RepoIconBridge.has-icon;
+                icon: RepoIconBridge.icon;
                 clicked => { menu.show(); }
 
                 // Right-click (or the platform's context-menu gesture).

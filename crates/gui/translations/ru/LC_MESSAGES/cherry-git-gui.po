@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 19:19+0000\n"
+"POT-Creation-Date: 2026-11-26 20:29+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:318
+#: ui/app.slint:321
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -956,57 +956,57 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "Клонировать…"
 
-#: ui/components/sidebar/sidebar.slint:24
+#: ui/components/sidebar/sidebar.slint:29
 msgctxt "RepoCard"
 msgid "No repository"
 msgstr "Нет репозитория"
 
-#: ui/components/sidebar/sidebar.slint:25
+#: ui/components/sidebar/sidebar.slint:30
 msgctxt "RepoCard"
 msgid "Opening…"
 msgstr "Открытие…"
 
-#: ui/components/sidebar/sidebar.slint:26
+#: ui/components/sidebar/sidebar.slint:31
 msgctxt "RepoCard"
 msgid "Open a repository to start"
 msgstr "Откройте репозиторий, чтобы начать"
 
-#: ui/components/sidebar/sidebar.slint:36
+#: ui/components/sidebar/sidebar.slint:41
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "Репозиторий: {}"
 
-#: ui/components/sidebar/sidebar.slint:126
+#: ui/components/sidebar/sidebar.slint:157
 msgctxt "RepositoryErrorNote"
 msgid "Git was not found. Install Git and make sure it is on the PATH."
 msgstr "Git не найден. Установите Git и убедитесь, что он доступен в PATH."
 
-#: ui/components/sidebar/sidebar.slint:127
+#: ui/components/sidebar/sidebar.slint:158
 msgctxt "RepositoryErrorNote"
 msgid "Folder not found: {}"
 msgstr "Папка не найдена: {}"
 
-#: ui/components/sidebar/sidebar.slint:128
+#: ui/components/sidebar/sidebar.slint:159
 msgctxt "RepositoryErrorNote"
 msgid "Not a Git repository: {}"
 msgstr "Не является репозиторием Git: {}"
 
-#: ui/components/sidebar/sidebar.slint:129
+#: ui/components/sidebar/sidebar.slint:160
 msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "Не удалось открыть репозиторий: {}"
 
-#: ui/components/sidebar/sidebar.slint:179
+#: ui/components/sidebar/sidebar.slint:210
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "Боковая панель"
 
-#: ui/components/sidebar/sidebar.slint:206
+#: ui/components/sidebar/sidebar.slint:239
 msgctxt "Sidebar"
 msgid "Repository Settings…"
 msgstr "Настройки репозитория…"
 
-#: ui/components/sidebar/sidebar.slint:291
+#: ui/components/sidebar/sidebar.slint:324
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
@@ -1014,7 +1014,7 @@ msgstr[0] "Синхронизировано {n} мин назад"
 msgstr[1] "Синхронизировано {n} мин назад"
 msgstr[2] "Синхронизировано {n} мин назад"
 
-#: ui/components/sidebar/sidebar.slint:293
+#: ui/components/sidebar/sidebar.slint:326
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
@@ -1022,7 +1022,7 @@ msgstr[0] "Синхронизировано {n} час назад"
 msgstr[1] "Синхронизировано {n} часа назад"
 msgstr[2] "Синхронизировано {n} часов назад"
 
-#: ui/components/sidebar/sidebar.slint:295
+#: ui/components/sidebar/sidebar.slint:328
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
@@ -1030,7 +1030,7 @@ msgstr[0] "Синхронизировано {n} день назад"
 msgstr[1] "Синхронизировано {n} дня назад"
 msgstr[2] "Синхронизировано {n} дней назад"
 
-#: ui/components/sidebar/sidebar.slint:296
+#: ui/components/sidebar/sidebar.slint:329
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "Ещё не синхронизировано"
@@ -1598,247 +1598,277 @@ msgctxt "ToastTexts"
 msgid "Couldn't change tag folders"
 msgstr "Не удалось изменить папки тегов"
 
-#: ui/components/toast_texts.slint:34
+#: ui/components/toast_texts.slint:29
+msgctxt "ToastTexts"
+msgid "Repository icon saved"
+msgstr "Значок репозитория сохранён"
+
+#: ui/components/toast_texts.slint:30
+msgctxt "ToastTexts"
+msgid "Couldn't change the repository icon"
+msgstr "Не удалось изменить значок репозитория"
+
+#: ui/components/toast_texts.slint:31
+msgctxt "ToastTexts"
+msgid "Couldn't open the image"
+msgstr "Не удалось открыть изображение"
+
+#: ui/components/toast_texts.slint:37
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "Выполнено переключение на {}"
 
-#: ui/components/toast_texts.slint:35
+#: ui/components/toast_texts.slint:38
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "Изменения отложены, выполнено переключение на {}"
 
-#: ui/components/toast_texts.slint:36
+#: ui/components/toast_texts.slint:39
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git не удалось переключиться на {}. Убедитесь, что репозиторий не используется другой программой, и повторите попытку."
 
-#: ui/components/toast_texts.slint:37
+#: ui/components/toast_texts.slint:40
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git не удалось прочитать незафиксированные изменения, поэтому переключение на {} не выполнено."
 
-#: ui/components/toast_texts.slint:38
+#: ui/components/toast_texts.slint:41
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "Выполняется fetch всех удалённых репозиториев…"
 
-#: ui/components/toast_texts.slint:39
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "Выполняется pull в {}…"
 
-#: ui/components/toast_texts.slint:40
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "Выполняется push {}…"
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "Fetch всех удалённых репозиториев выполнен"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git не удалось выполнить fetch удалённых репозиториев. Проверьте подключение и повторите попытку."
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} уже в актуальном состоянии"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "Последние изменения загружены в {}"
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "В {} и в её upstream-ветке есть новые коммиты. Выполните слияние или rebase, чтобы объединить их."
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git не удалось выполнить pull в {}. Проверьте подключение и незафиксированные изменения и повторите попытку."
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "Выполнен push {}"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "В удалённом репозитории есть коммиты, которых нет в {}. Сначала выполните pull или принудительный push, чтобы заменить их."
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git не удалось выполнить push {}. Проверьте подключение и повторите попытку."
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "В этом репозитории нет удалённого репозитория для push {}."
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "Удалённый репозиторий не принял ваши учётные данные. Проверьте их и повторите попытку."
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "Отменено"
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "Создана ветка {}"
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "Создана ветка {}, выполнено переключение на неё"
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git не удалось создать {}."
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "{} слита"
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "Изменения из {} добавлены в индекс. Проверьте их и сделайте коммит."
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git не удалось слить {}."
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "Выполнен rebase на {}"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git не удалось выполнить rebase на {}."
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "Уже соответствует {}"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "Ваши изменения отложены"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git не удалось отложить ваши изменения."
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "Последние отложенные изменения применены и удалены"
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git не удалось применить последние отложенные изменения. Сначала зафиксируйте или отложите свои изменения и повторите попытку."
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "В некоторых файлах есть конфликты. Разрешите их и продолжите."
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "Все конфликты разрешены, операция завершена"
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git не удалось продолжить. Убедитесь, что все конфликты разрешены, и повторите попытку."
 
-#: ui/components/toast_texts.slint:69
+#: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "Прервано. Репозиторий возвращён в прежнее состояние."
 
-#: ui/components/toast_texts.slint:70
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git не удалось прервать операцию."
 
-#: ui/components/toast_texts.slint:71
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr "Файлы .gitconfig и .editorconfig созданы и добавлены в индекс. Закоммитьте их, чтобы поделиться настройками."
 
-#: ui/components/toast_texts.slint:72
+#: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr "Cherry Git не удалось сохранить настройки репозитория. Убедитесь, что файлы доступны для записи, и повторите попытку."
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:76
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr "Cherry Git не удалось сохранить папки тегов в .gitconfig. Убедитесь, что файл доступен для записи, и повторите попытку."
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
+msgstr "Файл icon.gitcherry.png сохранён в корне репозитория и добавлен в индекс. Сделайте коммит, чтобы поделиться значком."
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
+msgstr "Cherry Git не удалось сохранить icon.gitcherry.png. Убедитесь, что в корень репозитория можно записывать, и повторите попытку."
+
+#: ui/components/toast_texts.slint:79
+msgctxt "ToastTexts"
+msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
+msgstr "Выберите изображение PNG, JPEG, GIF, WebP, BMP или ICO."
+
+#: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git не удалось сохранить разрешение {}."
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "Повторить"
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/components/toast_texts.slint:81
+#: ui/components/toast_texts.slint:87
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "Слить"
 
-#: ui/components/toast_texts.slint:82
+#: ui/components/toast_texts.slint:88
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toast_texts.slint:83
+#: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/components/toast_texts.slint:84
+#: ui/components/toast_texts.slint:90
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "Принудительный push…"
 
-#: ui/components/toast_texts.slint:85
+#: ui/components/toast_texts.slint:91
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "Спросить агента"
 
-#: ui/components/toast_texts.slint:86
+#: ui/components/toast_texts.slint:92
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "Закрыть"
@@ -2196,472 +2226,572 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/dialogs/repository_settings_dialog.slint:19
+#: ui/dialogs/repository_icon_dialog.slint:42
+msgctxt "RepositoryIconDialog"
+msgid "Repository icon editor"
+msgstr "Редактор значка репозитория"
+
+#: ui/dialogs/repository_icon_dialog.slint:54
+msgctxt "RepositoryIconDialog"
+msgid "Frame the icon"
+msgstr "Кадрирование значка"
+
+#: ui/dialogs/repository_icon_dialog.slint:57
+msgctxt "RepositoryIconDialog"
+msgid "Drag to move the image. Scroll or use the slider to zoom."
+msgstr "Перетащите, чтобы сдвинуть изображение. Прокрутите или используйте ползунок для масштабирования."
+
+#: ui/dialogs/repository_icon_dialog.slint:71
+msgctxt "RepositoryIconDialog"
+msgid "Icon framing"
+msgstr "Кадрирование значка"
+
+#: ui/dialogs/repository_icon_dialog.slint:72
+msgctxt "RepositoryIconDialog"
+msgid "Arrow keys move the image; plus and minus zoom."
+msgstr "Стрелки сдвигают изображение; плюс и минус меняют масштаб."
+
+#: ui/dialogs/repository_icon_dialog.slint:170
+msgctxt "RepositoryIconDialog"
+msgid "Zoom out"
+msgstr "Уменьшить"
+
+#: ui/dialogs/repository_icon_dialog.slint:181
+msgctxt "RepositoryIconDialog"
+msgid "Zoom"
+msgstr "Масштаб"
+
+#: ui/dialogs/repository_icon_dialog.slint:187
+msgctxt "RepositoryIconDialog"
+msgid "Zoom in"
+msgstr "Увеличить"
+
+#: ui/dialogs/repository_icon_dialog.slint:197
+msgctxt "RepositoryIconDialog"
+msgid "Reset"
+msgstr "Сбросить"
+
+#: ui/dialogs/repository_icon_dialog.slint:205
+msgctxt "RepositoryIconDialog"
+msgid "Cancel"
+msgstr "Отмена"
+
+#: ui/dialogs/repository_icon_dialog.slint:209
+msgctxt "RepositoryIconDialog"
+msgid "Saving…"
+msgstr "Сохранение…"
+
+#: ui/dialogs/repository_icon_dialog.slint:209
+msgctxt "RepositoryIconDialog"
+msgid "Save icon"
+msgstr "Сохранить значок"
+
+#: ui/dialogs/repository_settings_dialog.slint:20
 msgctxt "RepoSettingNames"
 msgid "Rebase when pulling"
 msgstr "Rebase при pull"
 
-#: ui/dialogs/repository_settings_dialog.slint:20
+#: ui/dialogs/repository_settings_dialog.slint:21
 msgctxt "RepoSettingNames"
 msgid "Fast-forward when pulling"
 msgstr "Перемотка при pull"
 
-#: ui/dialogs/repository_settings_dialog.slint:21
+#: ui/dialogs/repository_settings_dialog.slint:22
 msgctxt "RepoSettingNames"
 msgid "Prune deleted remote branches"
 msgstr "Удалять удалённые на сервере ветки"
 
-#: ui/dialogs/repository_settings_dialog.slint:22
+#: ui/dialogs/repository_settings_dialog.slint:23
 msgctxt "RepoSettingNames"
 msgid "Prune deleted remote tags"
 msgstr "Удалять удалённые на сервере теги"
 
-#: ui/dialogs/repository_settings_dialog.slint:23
+#: ui/dialogs/repository_settings_dialog.slint:24
 msgctxt "RepoSettingNames"
 msgid "Set upstream on first push"
 msgstr "Задавать upstream при первой отправке"
 
-#: ui/dialogs/repository_settings_dialog.slint:24
+#: ui/dialogs/repository_settings_dialog.slint:25
 msgctxt "RepoSettingNames"
 msgid "Push annotated tags with commits"
 msgstr "Отправлять аннотированные теги вместе с коммитами"
 
-#: ui/dialogs/repository_settings_dialog.slint:25
+#: ui/dialogs/repository_settings_dialog.slint:26
 msgctxt "RepoSettingNames"
 msgid "Fast-forward merges"
 msgstr "Слияния перемоткой"
 
-#: ui/dialogs/repository_settings_dialog.slint:26
+#: ui/dialogs/repository_settings_dialog.slint:27
 msgctxt "RepoSettingNames"
 msgid "Conflict marker style"
 msgstr "Стиль маркеров конфликтов"
 
-#: ui/dialogs/repository_settings_dialog.slint:27
+#: ui/dialogs/repository_settings_dialog.slint:28
 msgctxt "RepoSettingNames"
 msgid "Stash changes around a rebase"
 msgstr "Прятать изменения на время rebase"
 
-#: ui/dialogs/repository_settings_dialog.slint:28
+#: ui/dialogs/repository_settings_dialog.slint:29
 msgctxt "RepoSettingNames"
 msgid "Update stacked branches when rebasing"
 msgstr "Обновлять стопки веток при rebase"
 
-#: ui/dialogs/repository_settings_dialog.slint:29
+#: ui/dialogs/repository_settings_dialog.slint:30
 msgctxt "RepoSettingNames"
 msgid "Reuse recorded conflict resolutions"
 msgstr "Повторять записанные разрешения конфликтов"
 
-#: ui/dialogs/repository_settings_dialog.slint:30
+#: ui/dialogs/repository_settings_dialog.slint:31
 msgctxt "RepoSettingNames"
 msgid "Diff algorithm"
 msgstr "Алгоритм сравнения"
 
-#: ui/dialogs/repository_settings_dialog.slint:31
+#: ui/dialogs/repository_settings_dialog.slint:32
 msgctxt "RepoSettingNames"
 msgid "Highlight moved lines"
 msgstr "Выделять перемещённые строки"
 
-#: ui/dialogs/repository_settings_dialog.slint:32
+#: ui/dialogs/repository_settings_dialog.slint:33
 msgctxt "RepoSettingNames"
 msgid "Commits ignored by blame"
 msgstr "Коммиты, пропускаемые blame"
 
-#: ui/dialogs/repository_settings_dialog.slint:33
+#: ui/dialogs/repository_settings_dialog.slint:34
 msgctxt "RepoSettingNames"
 msgid "Commit message template"
 msgstr "Шаблон сообщения коммита"
 
-#: ui/dialogs/repository_settings_dialog.slint:34
+#: ui/dialogs/repository_settings_dialog.slint:35
 msgctxt "RepoSettingNames"
 msgid "Update submodules with commands"
 msgstr "Обновлять подмодули командами"
 
-#: ui/dialogs/repository_settings_dialog.slint:35
+#: ui/dialogs/repository_settings_dialog.slint:36
 msgctxt "RepoSettingNames"
 msgid "Convert line endings"
 msgstr "Преобразовывать концы строк"
 
-#: ui/dialogs/repository_settings_dialog.slint:36
+#: ui/dialogs/repository_settings_dialog.slint:37
 msgctxt "RepoSettingNames"
 msgid "Indent with"
 msgstr "Отступ"
 
-#: ui/dialogs/repository_settings_dialog.slint:37
+#: ui/dialogs/repository_settings_dialog.slint:38
 msgctxt "RepoSettingNames"
 msgid "Indent size"
 msgstr "Размер отступа"
 
-#: ui/dialogs/repository_settings_dialog.slint:38
+#: ui/dialogs/repository_settings_dialog.slint:39
 msgctxt "RepoSettingNames"
 msgid "Tab width"
 msgstr "Ширина табуляции"
 
-#: ui/dialogs/repository_settings_dialog.slint:39
+#: ui/dialogs/repository_settings_dialog.slint:40
 msgctxt "RepoSettingNames"
 msgid "Line endings"
 msgstr "Концы строк"
 
-#: ui/dialogs/repository_settings_dialog.slint:40
+#: ui/dialogs/repository_settings_dialog.slint:41
 msgctxt "RepoSettingNames"
 msgid "Character set"
 msgstr "Кодировка"
 
-#: ui/dialogs/repository_settings_dialog.slint:41
+#: ui/dialogs/repository_settings_dialog.slint:42
 msgctxt "RepoSettingNames"
 msgid "Trim trailing whitespace"
 msgstr "Удалять пробелы в конце строк"
 
-#: ui/dialogs/repository_settings_dialog.slint:42
+#: ui/dialogs/repository_settings_dialog.slint:43
 msgctxt "RepoSettingNames"
 msgid "End files with a newline"
 msgstr "Завершать файлы переводом строки"
 
-#: ui/dialogs/repository_settings_dialog.slint:43
+#: ui/dialogs/repository_settings_dialog.slint:44
 msgctxt "RepoSettingNames"
 msgid "Maximum line length"
 msgstr "Максимальная длина строки"
 
-#: ui/dialogs/repository_settings_dialog.slint:48
+#: ui/dialogs/repository_settings_dialog.slint:49
 msgctxt "RepoSettingNames"
 msgid "Replays your commits on top of the pulled ones instead of creating a merge commit."
 msgstr "Переносит ваши коммиты поверх полученных вместо создания коммита слияния."
 
-#: ui/dialogs/repository_settings_dialog.slint:49
+#: ui/dialogs/repository_settings_dialog.slint:50
 msgctxt "RepoSettingNames"
 msgid "“only” refuses to pull when the branches have diverged."
 msgstr "«only» отклоняет pull, если ветки разошлись."
 
-#: ui/dialogs/repository_settings_dialog.slint:50
+#: ui/dialogs/repository_settings_dialog.slint:51
 msgctxt "RepoSettingNames"
 msgid "Removes remote-tracking branches that no longer exist on the remote."
 msgstr "Удаляет отслеживающие ветки, которых больше нет на сервере."
 
-#: ui/dialogs/repository_settings_dialog.slint:51
+#: ui/dialogs/repository_settings_dialog.slint:52
 msgctxt "RepoSettingNames"
 msgid "Also removes local tags deleted on the remote."
 msgstr "Также удаляет локальные теги, удалённые на сервере."
 
-#: ui/dialogs/repository_settings_dialog.slint:52
+#: ui/dialogs/repository_settings_dialog.slint:53
 msgctxt "RepoSettingNames"
 msgid "A new branch's first push creates and tracks the remote branch."
 msgstr "Первая отправка новой ветки создаёт удалённую ветку и отслеживает её."
 
-#: ui/dialogs/repository_settings_dialog.slint:53
+#: ui/dialogs/repository_settings_dialog.slint:54
 msgctxt "RepoSettingNames"
 msgid "Pushes annotated tags that point at pushed commits."
 msgstr "Отправляет аннотированные теги, указывающие на отправляемые коммиты."
 
-#: ui/dialogs/repository_settings_dialog.slint:54
+#: ui/dialogs/repository_settings_dialog.slint:55
 msgctxt "RepoSettingNames"
 msgid "“false” always creates a merge commit; “only” refuses merges that need one."
 msgstr "«false» всегда создаёт коммит слияния; «only» отклоняет слияния, которым он нужен."
 
-#: ui/dialogs/repository_settings_dialog.slint:55
+#: ui/dialogs/repository_settings_dialog.slint:56
 msgctxt "RepoSettingNames"
 msgid "zdiff3 also shows the original text, which makes conflicts easier to resolve."
 msgstr "zdiff3 также показывает исходный текст, что упрощает разрешение конфликтов."
 
-#: ui/dialogs/repository_settings_dialog.slint:56
+#: ui/dialogs/repository_settings_dialog.slint:57
 msgctxt "RepoSettingNames"
 msgid "Stashes uncommitted changes before a rebase and restores them after."
 msgstr "Прячет незакоммиченные изменения перед rebase и восстанавливает их после."
 
-#: ui/dialogs/repository_settings_dialog.slint:57
+#: ui/dialogs/repository_settings_dialog.slint:58
 msgctxt "RepoSettingNames"
 msgid "Moves branches that point into the rebased commits along with them."
 msgstr "Переносит вместе с ними ветки, указывающие на перебазируемые коммиты."
 
-#: ui/dialogs/repository_settings_dialog.slint:58
+#: ui/dialogs/repository_settings_dialog.slint:59
 msgctxt "RepoSettingNames"
 msgid "Remembers how you resolved a conflict and resolves it the same way next time."
 msgstr "Запоминает, как вы разрешили конфликт, и в следующий раз разрешает его так же."
 
-#: ui/dialogs/repository_settings_dialog.slint:59
+#: ui/dialogs/repository_settings_dialog.slint:60
 msgctxt "RepoSettingNames"
 msgid "histogram usually gives more readable diffs."
 msgstr "histogram обычно даёт более понятные изменения."
 
-#: ui/dialogs/repository_settings_dialog.slint:60
+#: ui/dialogs/repository_settings_dialog.slint:61
 msgctxt "RepoSettingNames"
 msgid "Shows moved lines differently from added and deleted lines in the terminal."
 msgstr "Показывает в терминале перемещённые строки иначе, чем добавленные и удалённые."
 
-#: ui/dialogs/repository_settings_dialog.slint:61
+#: ui/dialogs/repository_settings_dialog.slint:62
 msgctxt "RepoSettingNames"
 msgid "File listing commits (such as reformatting) that blame skips."
 msgstr "Файл со списком коммитов (например, переформатирования), которые пропускает blame."
 
-#: ui/dialogs/repository_settings_dialog.slint:62
+#: ui/dialogs/repository_settings_dialog.slint:63
 msgctxt "RepoSettingNames"
 msgid "File whose text starts every new commit message."
 msgstr "Файл, текст которого начинает каждое новое сообщение коммита."
 
-#: ui/dialogs/repository_settings_dialog.slint:63
+#: ui/dialogs/repository_settings_dialog.slint:64
 msgctxt "RepoSettingNames"
 msgid "Checkout, pull and other commands also update submodules."
 msgstr "Checkout, pull и другие команды также обновляют подмодули."
 
-#: ui/dialogs/repository_settings_dialog.slint:64
+#: ui/dialogs/repository_settings_dialog.slint:65
 msgctxt "RepoSettingNames"
 msgid "Prefer a .gitattributes file for line endings; this setting depends on each person's system."
 msgstr "Для концов строк лучше использовать файл .gitattributes; эта настройка зависит от системы каждого."
 
-#: ui/dialogs/repository_settings_dialog.slint:65
+#: ui/dialogs/repository_settings_dialog.slint:66
 msgctxt "RepoSettingNames"
 msgid "Tabs or spaces."
 msgstr "Табуляция или пробелы."
 
-#: ui/dialogs/repository_settings_dialog.slint:66
+#: ui/dialogs/repository_settings_dialog.slint:67
 msgctxt "RepoSettingNames"
 msgid "Columns per indentation level."
 msgstr "Столбцов на уровень отступа."
 
-#: ui/dialogs/repository_settings_dialog.slint:67
+#: ui/dialogs/repository_settings_dialog.slint:68
 msgctxt "RepoSettingNames"
 msgid "Columns a tab takes. Diffs use it to show tabs."
 msgstr "Сколько столбцов занимает табуляция. Используется при показе изменений."
 
-#: ui/dialogs/repository_settings_dialog.slint:68
+#: ui/dialogs/repository_settings_dialog.slint:69
 msgctxt "RepoSettingNames"
 msgid "Diffs flag added lines with other line endings."
 msgstr "В изменениях отмечаются добавленные строки с другими концами строк."
 
-#: ui/dialogs/repository_settings_dialog.slint:69
+#: ui/dialogs/repository_settings_dialog.slint:70
 msgctxt "RepoSettingNames"
 msgid "Diffs flag a byte-order mark that doesn't match."
 msgstr "В изменениях отмечается несовпадающая метка порядка байтов."
 
-#: ui/dialogs/repository_settings_dialog.slint:70
+#: ui/dialogs/repository_settings_dialog.slint:71
 msgctxt "RepoSettingNames"
 msgid "Diffs highlight added lines that end with spaces or tabs."
 msgstr "В изменениях выделяются добавленные строки, оканчивающиеся пробелами или табуляцией."
 
-#: ui/dialogs/repository_settings_dialog.slint:71
+#: ui/dialogs/repository_settings_dialog.slint:72
 msgctxt "RepoSettingNames"
 msgid "Diffs flag files whose last line has no newline."
 msgstr "В изменениях отмечаются файлы, последняя строка которых не заканчивается переводом строки."
 
-#: ui/dialogs/repository_settings_dialog.slint:72
+#: ui/dialogs/repository_settings_dialog.slint:73
 msgctxt "RepoSettingNames"
 msgid "Diffs draw a guide at this column."
 msgstr "В изменениях рисуется направляющая в этом столбце."
 
-#: ui/dialogs/repository_settings_dialog.slint:77
+#: ui/dialogs/repository_settings_dialog.slint:78
 msgctxt "RepoSettingNames"
 msgid "shared settings"
 msgstr "общие настройки"
 
-#: ui/dialogs/repository_settings_dialog.slint:78
+#: ui/dialogs/repository_settings_dialog.slint:79
 msgctxt "RepoSettingNames"
 msgid "this clone"
 msgstr "этот клон"
 
-#: ui/dialogs/repository_settings_dialog.slint:79
+#: ui/dialogs/repository_settings_dialog.slint:80
 msgctxt "RepoSettingNames"
 msgid "your global settings"
 msgstr "ваши глобальные настройки"
 
-#: ui/dialogs/repository_settings_dialog.slint:80
+#: ui/dialogs/repository_settings_dialog.slint:81
 msgctxt "RepoSettingNames"
 msgid "this worktree"
 msgstr "это рабочее дерево"
 
-#: ui/dialogs/repository_settings_dialog.slint:81
+#: ui/dialogs/repository_settings_dialog.slint:82
 msgctxt "RepoSettingNames"
 msgid "the command line"
 msgstr "командная строка"
 
-#: ui/dialogs/repository_settings_dialog.slint:82
+#: ui/dialogs/repository_settings_dialog.slint:83
 msgctxt "RepoSettingNames"
 msgid "the system settings"
 msgstr "системные настройки"
 
-#: ui/dialogs/repository_settings_dialog.slint:111
+#: ui/dialogs/repository_settings_dialog.slint:112
 msgctxt "RepoSettingRow"
 msgid "Not set"
 msgstr "Не задано"
 
-#: ui/dialogs/repository_settings_dialog.slint:129
+#: ui/dialogs/repository_settings_dialog.slint:130
 msgctxt "RepoSettingRow"
 msgid "Used here: {0} (from {1})"
 msgstr "Действует здесь: {0} (источник: {1})"
 
-#: ui/dialogs/repository_settings_dialog.slint:148
+#: ui/dialogs/repository_settings_dialog.slint:149
 msgctxt "RepoSettingRow"
 msgid "Overridden: a value set outside the shared settings wins in this clone."
 msgstr "Переопределено: в этом клоне действует значение, заданное вне общих настроек."
 
-#: ui/dialogs/repository_settings_dialog.slint:162
+#: ui/dialogs/repository_settings_dialog.slint:163
 msgctxt "OverviewPage"
 msgid "STATUS"
 msgstr "СОСТОЯНИЕ"
 
-#: ui/dialogs/repository_settings_dialog.slint:165
+#: ui/dialogs/repository_settings_dialog.slint:166
 msgctxt "OverviewPage"
 msgid "Repository settings are off"
 msgstr "Настройки репозитория выключены"
 
-#: ui/dialogs/repository_settings_dialog.slint:166
+#: ui/dialogs/repository_settings_dialog.slint:167
 msgctxt "OverviewPage"
 msgid "Turning them on creates .gitconfig and .editorconfig at the repository root and stages them. Commit them to share the settings with everyone. They can't be turned off once committed."
 msgstr "При включении в корне репозитория создаются .gitconfig и .editorconfig и добавляются в индекс. Закоммитьте их, чтобы поделиться настройками со всеми. После коммита их нельзя выключить."
 
-#: ui/dialogs/repository_settings_dialog.slint:168
+#: ui/dialogs/repository_settings_dialog.slint:169
 msgctxt "OverviewPage"
 msgid "Turn on"
 msgstr "Включить"
 
-#: ui/dialogs/repository_settings_dialog.slint:175
+#: ui/dialogs/repository_settings_dialog.slint:176
 msgctxt "OverviewPage"
 msgid "Shared Git settings apply in this clone"
 msgstr "Общие настройки Git действуют в этом клоне"
 
-#: ui/dialogs/repository_settings_dialog.slint:175
+#: ui/dialogs/repository_settings_dialog.slint:176
 msgctxt "OverviewPage"
 msgid "Shared Git settings don't apply in this clone"
 msgstr "Общие настройки Git не действуют в этом клоне"
 
-#: ui/dialogs/repository_settings_dialog.slint:176
+#: ui/dialogs/repository_settings_dialog.slint:177
 msgctxt "OverviewPage"
 msgid "Git reads the committed .gitconfig only after each clone opts in (include.path). Command-line Git then uses the same settings."
 msgstr "Git читает закоммиченный .gitconfig, только если клон подключил его (include.path). Тогда Git в командной строке использует те же настройки."
 
-#: ui/dialogs/repository_settings_dialog.slint:178
+#: ui/dialogs/repository_settings_dialog.slint:179
 msgctxt "OverviewPage"
 msgid "Stop applying"
 msgstr "Перестать применять"
 
-#: ui/dialogs/repository_settings_dialog.slint:178
+#: ui/dialogs/repository_settings_dialog.slint:179
 msgctxt "OverviewPage"
 msgid "Apply to this clone"
 msgstr "Применить к этому клону"
 
-#: ui/dialogs/repository_settings_dialog.slint:185
+#: ui/dialogs/repository_settings_dialog.slint:186
 msgctxt "OverviewPage"
 msgid "Only .editorconfig exists. Changing a Git setting creates .gitconfig."
 msgstr "Есть только .editorconfig. Изменение настройки Git создаст .gitconfig."
 
-#: ui/dialogs/repository_settings_dialog.slint:194
+#: ui/dialogs/repository_settings_dialog.slint:195
 msgctxt "OverviewPage"
 msgid "OTHER KEYS IN .GITCONFIG"
 msgstr "ДРУГИЕ КЛЮЧИ В .GITCONFIG"
 
-#: ui/dialogs/repository_settings_dialog.slint:198
+#: ui/dialogs/repository_settings_dialog.slint:199
 msgctxt "OverviewPage"
 msgid "Some of these keys can make Git run programs. Apply the shared settings only if you trust everyone who can push to this repository."
 msgstr "Некоторые из этих ключей могут заставить Git запускать программы. Применяйте общие настройки, только если доверяете всем, кто может отправлять изменения в этот репозиторий."
 
-#: ui/dialogs/repository_settings_dialog.slint:199
+#: ui/dialogs/repository_settings_dialog.slint:200
 msgctxt "OverviewPage"
 msgid "Cherry Git doesn't manage these keys. They apply too when the shared settings apply."
 msgstr "Cherry Git не управляет этими ключами. Они тоже действуют, когда применяются общие настройки."
 
-#: ui/dialogs/repository_settings_dialog.slint:208
+#: ui/dialogs/repository_settings_dialog.slint:209
 msgctxt "OverviewPage"
 msgid "{0}, can run programs"
 msgstr "{0}, может запускать программы"
 
-#: ui/dialogs/repository_settings_dialog.slint:231
+#: ui/dialogs/repository_settings_dialog.slint:232
 msgctxt "OverviewPage"
 msgid "Can run programs"
 msgstr "Может запускать программы"
 
-#: ui/dialogs/repository_settings_dialog.slint:251
+#: ui/dialogs/repository_settings_dialog.slint:247
+msgctxt "IconPage"
+msgid "REPOSITORY ICON"
+msgstr "ЗНАЧОК РЕПОЗИТОРИЯ"
+
+#: ui/dialogs/repository_settings_dialog.slint:262
+msgctxt "IconPage"
+msgid "Current repository icon"
+msgstr "Текущий значок репозитория"
+
+#: ui/dialogs/repository_settings_dialog.slint:262
+msgctxt "IconPage"
+msgid "No icon: the initials show instead"
+msgstr "Нет значка: вместо него показаны инициалы"
+
+#: ui/dialogs/repository_settings_dialog.slint:286
+msgctxt "IconPage"
+msgid "Shown next to the repository name in the sidebar. Cherry Git saves it as icon.gitcherry.png at the repository root and stages it; commit it to share the icon with everyone."
+msgstr "Показывается рядом с именем репозитория на боковой панели. Cherry Git сохраняет его как icon.gitcherry.png в корне репозитория и добавляет в индекс; сделайте коммит, чтобы поделиться значком со всеми."
+
+#: ui/dialogs/repository_settings_dialog.slint:296
+msgctxt "IconPage"
+msgid "Choose image…"
+msgstr "Выбрать изображение…"
+
+#: ui/dialogs/repository_settings_dialog.slint:302
+msgctxt "IconPage"
+msgid "Remove icon"
+msgstr "Удалить значок"
+
+#: ui/dialogs/repository_settings_dialog.slint:326
 msgctxt "RepositorySettingsDialog"
 msgid "Overview"
 msgstr "Обзор"
 
-#: ui/dialogs/repository_settings_dialog.slint:252
+#: ui/dialogs/repository_settings_dialog.slint:327
 msgctxt "RepositorySettingsDialog"
 msgid "Pull & push"
 msgstr "Pull и push"
 
-#: ui/dialogs/repository_settings_dialog.slint:253
+#: ui/dialogs/repository_settings_dialog.slint:328
 msgctxt "RepositorySettingsDialog"
 msgid "Merge & rebase"
 msgstr "Слияние и rebase"
 
-#: ui/dialogs/repository_settings_dialog.slint:254
+#: ui/dialogs/repository_settings_dialog.slint:329
 msgctxt "RepositorySettingsDialog"
 msgid "Diff & blame"
 msgstr "Изменения и blame"
 
-#: ui/dialogs/repository_settings_dialog.slint:255
+#: ui/dialogs/repository_settings_dialog.slint:330
 msgctxt "RepositorySettingsDialog"
 msgid "Commit & other"
 msgstr "Коммиты и прочее"
 
-#: ui/dialogs/repository_settings_dialog.slint:256
+#: ui/dialogs/repository_settings_dialog.slint:331
 msgctxt "RepositorySettingsDialog"
 msgid "Editor"
 msgstr "Редактор"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:332
+msgctxt "RepositorySettingsDialog"
+msgid "Icon"
+msgstr "Значок"
+
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "STATUS"
 msgstr "СОСТОЯНИЕ"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "PULL, PUSH & FETCH"
 msgstr "PULL, PUSH И FETCH"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "MERGE & REBASE"
 msgstr "СЛИЯНИЕ И REBASE"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "DIFF & BLAME"
 msgstr "ИЗМЕНЕНИЯ И BLAME"
 
-#: ui/dialogs/repository_settings_dialog.slint:259
+#: ui/dialogs/repository_settings_dialog.slint:335
 msgctxt "RepositorySettingsDialog"
 msgid "COMMIT & OTHER"
 msgstr "КОММИТЫ И ПРОЧЕЕ"
 
-#: ui/dialogs/repository_settings_dialog.slint:259
+#: ui/dialogs/repository_settings_dialog.slint:335
 msgctxt "RepositorySettingsDialog"
 msgid "EDITORCONFIG ([*] SECTION)"
 msgstr "EDITORCONFIG (РАЗДЕЛ [*])"
 
-#: ui/dialogs/repository_settings_dialog.slint:300
+#: ui/dialogs/repository_settings_dialog.slint:335
+msgctxt "RepositorySettingsDialog"
+msgid "REPOSITORY ICON"
+msgstr "ЗНАЧОК РЕПОЗИТОРИЯ"
+
+#: ui/dialogs/repository_settings_dialog.slint:376
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings dialog"
 msgstr "Диалог настроек репозитория"
 
-#: ui/dialogs/repository_settings_dialog.slint:315
+#: ui/dialogs/repository_settings_dialog.slint:391
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings: {0}"
 msgstr "Настройки репозитория: {0}"
 
-#: ui/dialogs/repository_settings_dialog.slint:325
+#: ui/dialogs/repository_settings_dialog.slint:401
 msgctxt "RepositorySettingsDialog"
 msgid "Close repository settings"
 msgstr "Закрыть настройки репозитория"
 
-#: ui/dialogs/repository_settings_dialog.slint:346
+#: ui/dialogs/repository_settings_dialog.slint:422
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings pages"
 msgstr "Страницы настроек репозитория"
 
-#: ui/dialogs/repository_settings_dialog.slint:382
+#: ui/dialogs/repository_settings_dialog.slint:459
 msgctxt "RepositorySettingsDialog"
 msgid "Reading the repository settings…"
 msgstr "Чтение настроек репозитория…"
 
-#: ui/dialogs/repository_settings_dialog.slint:387
+#: ui/dialogs/repository_settings_dialog.slint:464
 msgctxt "RepositorySettingsDialog"
 msgid "The repository settings could not be read."
 msgstr "Не удалось прочитать настройки репозитория."
 
-#: ui/dialogs/repository_settings_dialog.slint:397
+#: ui/dialogs/repository_settings_dialog.slint:475
 msgctxt "RepositorySettingsDialog"
 msgid "Turn on repository settings on the Overview page to change these."
 msgstr "Чтобы изменить эти параметры, включите настройки репозитория на странице «Обзор»."
 
-#: ui/dialogs/repository_settings_dialog.slint:411
+#: ui/dialogs/repository_settings_dialog.slint:499
 msgctxt "RepositorySettingsDialog"
 msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
 msgstr "В файле есть ещё разделы для отдельных файлов ({0}); чтобы изменить их, отредактируйте .editorconfig."

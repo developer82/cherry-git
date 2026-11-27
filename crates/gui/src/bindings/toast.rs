@@ -54,6 +54,9 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::RepoSettingsEnabled => SlintToastMessage::RepoSettingsEnabled,
             ToastMessage::RepoSettingsFailed => SlintToastMessage::RepoSettingsFailed,
             ToastMessage::TagFoldersFailed => SlintToastMessage::TagFoldersFailed,
+            ToastMessage::RepoIconSaved => SlintToastMessage::RepoIconSaved,
+            ToastMessage::RepoIconFailed => SlintToastMessage::RepoIconFailed,
+            ToastMessage::RepoIconUnreadable => SlintToastMessage::RepoIconUnreadable,
         },
         arg: toast.arg.as_str().into(),
         icon: match toast.icon {
@@ -215,6 +218,18 @@ mod tests {
             (
                 ToastMessage::TagFoldersFailed,
                 SlintToastMessage::TagFoldersFailed,
+            ),
+            (
+                ToastMessage::RepoIconSaved,
+                SlintToastMessage::RepoIconSaved,
+            ),
+            (
+                ToastMessage::RepoIconFailed,
+                SlintToastMessage::RepoIconFailed,
+            ),
+            (
+                ToastMessage::RepoIconUnreadable,
+                SlintToastMessage::RepoIconUnreadable,
             ),
         ];
         for (message, expected) in messages {

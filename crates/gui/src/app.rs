@@ -19,7 +19,8 @@ use std::rc::{Rc, Weak};
 use std::time::SystemTime;
 
 use cherry_git_application::{
-    DetectInstalledAgents, FolderPicker, ListFonts, LoadRepositorySize, ResolveAvatar, SaveSettings,
+    DetectInstalledAgents, FolderPicker, ImageFilePicker, ListFonts, LoadRepositorySize,
+    ResolveAvatar, SaveSettings,
 };
 use cherry_git_domain::{
     AiAgent, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
@@ -55,6 +56,9 @@ use crate::presenters::{
     preference_for_choice, repo_access_for_choice, select_layout, settings_view_model,
     startup_choice, startup_for_choice, theme_choice, theme_preference, toggle_agent,
     toggle_terminal, toggle_theme, trigger_for_choice,
+};
+use crate::repo_icon_controller::{
+    RepoIconController, RepoIconParts, RepoIconServices, wire_repo_icon,
 };
 use crate::repo_settings_controller::{
     RepoSettingsController, RepoSettingsParts, RepoSettingsServices,
@@ -134,6 +138,10 @@ pub struct GuiServices {
     pub side_agent: SideAgentServices,
     /// Repository settings and tag folders (run on the repository worker).
     pub repo_settings: RepoSettingsServices,
+    /// The repository icon (run on the repository worker).
+    pub repo_icon: RepoIconServices,
+    /// Shows the OS image chooser for the repository icon (UI thread).
+    pub image_picker: Rc<dyn ImageFilePicker>,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -239,6 +247,16 @@ pub fn run(
         toasts: Rc::clone(&toasts),
     });
     wire_repo_settings(&window, &repo_settings, &controller);
+    let repo_icon = RepoIconController::new(RepoIconParts {
+        window: window.as_weak(),
+        services: services.repo_icon,
+        picker: services.image_picker,
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+    });
+    wire_repo_icon(&window, &repo_icon, &controller);
     let branch_switch = BranchSwitchController::new(BranchSwitchParts {
         window: window.as_weak(),
         prepare: prepare_branch_switch,

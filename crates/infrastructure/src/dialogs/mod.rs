@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use cherry_git_application::{FolderPicker, PickFolderFuture};
+use cherry_git_application::{FolderPicker, ImageFilePicker, PickFileFuture, PickFolderFuture};
 
 /// Shows the operating system's folder chooser through `rfd`: an
 /// `NSOpenPanel` on macOS, the common item dialog on Windows, and the XDG
@@ -21,5 +21,26 @@ impl FolderPicker for RfdFolderPicker {
         }
         let picked = dialog.pick_folder();
         Box::pin(async move { picked.await.map(|folder| folder.path().to_owned()) })
+    }
+}
+
+/// Image file extensions offered by [`RfdImagePicker`] (the formats the
+/// icon decoder reads).
+pub const IMAGE_EXTENSIONS: [&str; 7] = ["png", "jpg", "jpeg", "gif", "webp", "bmp", "ico"];
+
+/// Shows the operating system's file chooser limited to images, through
+/// `rfd` (see [`RfdFolderPicker`] for the per-OS dialogs and the
+/// main-thread requirement).
+#[derive(Debug, Clone, Copy, Default)]
+pub struct RfdImagePicker;
+
+impl ImageFilePicker for RfdImagePicker {
+    fn pick_image(&self, start_dir: Option<&Path>) -> PickFileFuture {
+        let mut dialog = rfd::AsyncFileDialog::new().add_filter("Images", &IMAGE_EXTENSIONS);
+        if let Some(dir) = start_dir {
+            dialog = dialog.set_directory(dir);
+        }
+        let picked = dialog.pick_file();
+        Box::pin(async move { picked.await.map(|file| file.path().to_owned()) })
     }
 }

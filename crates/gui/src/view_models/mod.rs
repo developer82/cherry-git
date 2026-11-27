@@ -6,6 +6,7 @@ pub mod commit_detail;
 pub mod conflicts;
 pub mod history;
 pub mod operations;
+pub mod repository_icon;
 pub mod repository_settings;
 pub mod settings;
 pub mod sidebar;
@@ -40,6 +41,7 @@ pub use operations::{
     CredentialViewModel, IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel,
     OperationKind, StashDialogViewModel, ToolbarActionStates,
 };
+pub use repository_icon::IconEditorView;
 pub use repository_settings::{
     FolderDialogKind, FolderNameProblemView, RepoBanner, RepoSettingKey, RepoSettingRow,
     RepositorySettingsView, UnreviewedKeyView,

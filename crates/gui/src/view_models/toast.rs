@@ -89,6 +89,12 @@ pub enum ToastMessage {
     RepoSettingsFailed,
     /// A tag folder change could not be saved.
     TagFoldersFailed,
+    /// The repository icon was saved (and staged).
+    RepoIconSaved,
+    /// The repository icon could not be saved or removed.
+    RepoIconFailed,
+    /// The picked file is not a usable image.
+    RepoIconUnreadable,
 }
 
 /// Icon shown at the reading start of a toast.

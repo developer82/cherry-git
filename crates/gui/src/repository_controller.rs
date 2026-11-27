@@ -808,6 +808,31 @@ pub(crate) mod tests {
         ) -> Result<(), cherry_git_application::RepositoryFileError> {
             Err(cherry_git_application::RepositoryFileError::OutsideRepository(relative.to_owned()))
         }
+
+        fn read_bytes(
+            &self,
+            _root: &std::path::Path,
+            _relative: &str,
+        ) -> Result<Option<Vec<u8>>, cherry_git_application::RepositoryFileError> {
+            Ok(None)
+        }
+
+        fn write_bytes(
+            &self,
+            _root: &std::path::Path,
+            relative: &str,
+            _bytes: &[u8],
+        ) -> Result<(), cherry_git_application::RepositoryFileError> {
+            Err(cherry_git_application::RepositoryFileError::OutsideRepository(relative.to_owned()))
+        }
+
+        fn remove(
+            &self,
+            _root: &std::path::Path,
+            _relative: &str,
+        ) -> Result<(), cherry_git_application::RepositoryFileError> {
+            Ok(())
+        }
     }
 
     pub(crate) fn services(git: Arc<FixtureGit>) -> RepositoryServices {

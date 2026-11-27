@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 19:19+0000\n"
+"POT-Creation-Date: 2026-11-26 20:29+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:318
+#: ui/app.slint:321
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -946,78 +946,78 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "שכפול…"
 
-#: ui/components/sidebar/sidebar.slint:24
+#: ui/components/sidebar/sidebar.slint:29
 msgctxt "RepoCard"
 msgid "No repository"
 msgstr "אין מאגר"
 
-#: ui/components/sidebar/sidebar.slint:25
+#: ui/components/sidebar/sidebar.slint:30
 msgctxt "RepoCard"
 msgid "Opening…"
 msgstr "בפתיחה…"
 
-#: ui/components/sidebar/sidebar.slint:26
+#: ui/components/sidebar/sidebar.slint:31
 msgctxt "RepoCard"
 msgid "Open a repository to start"
 msgstr "יש לפתוח מאגר כדי להתחיל"
 
-#: ui/components/sidebar/sidebar.slint:36
+#: ui/components/sidebar/sidebar.slint:41
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr "מאגר: {}"
 
-#: ui/components/sidebar/sidebar.slint:126
+#: ui/components/sidebar/sidebar.slint:157
 msgctxt "RepositoryErrorNote"
 msgid "Git was not found. Install Git and make sure it is on the PATH."
 msgstr "Git לא נמצא. יש להתקין את Git ולוודא שהוא נמצא ב-PATH."
 
-#: ui/components/sidebar/sidebar.slint:127
+#: ui/components/sidebar/sidebar.slint:158
 msgctxt "RepositoryErrorNote"
 msgid "Folder not found: {}"
 msgstr "התיקייה לא נמצאה: {}"
 
-#: ui/components/sidebar/sidebar.slint:128
+#: ui/components/sidebar/sidebar.slint:159
 msgctxt "RepositoryErrorNote"
 msgid "Not a Git repository: {}"
 msgstr "זה לא מאגר Git: {}"
 
-#: ui/components/sidebar/sidebar.slint:129
+#: ui/components/sidebar/sidebar.slint:160
 msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "לא ניתן לפתוח את המאגר: {}"
 
-#: ui/components/sidebar/sidebar.slint:179
+#: ui/components/sidebar/sidebar.slint:210
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "סרגל צד"
 
-#: ui/components/sidebar/sidebar.slint:206
+#: ui/components/sidebar/sidebar.slint:239
 msgctxt "Sidebar"
 msgid "Repository Settings…"
 msgstr "הגדרות המאגר…"
 
-#: ui/components/sidebar/sidebar.slint:291
+#: ui/components/sidebar/sidebar.slint:324
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "סונכרן לפני דקה"
 msgstr[1] "סונכרן לפני {n} דקות"
 
-#: ui/components/sidebar/sidebar.slint:293
+#: ui/components/sidebar/sidebar.slint:326
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] "סונכרן לפני שעה"
 msgstr[1] "סונכרן לפני {n} שעות"
 
-#: ui/components/sidebar/sidebar.slint:295
+#: ui/components/sidebar/sidebar.slint:328
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] "סונכרן לפני יום"
 msgstr[1] "סונכרן לפני {n} ימים"
 
-#: ui/components/sidebar/sidebar.slint:296
+#: ui/components/sidebar/sidebar.slint:329
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "לא סונכרן מעולם"
@@ -1584,247 +1584,277 @@ msgctxt "ToastTexts"
 msgid "Couldn't change tag folders"
 msgstr "לא ניתן היה לשנות את תיקיות התגיות"
 
-#: ui/components/toast_texts.slint:34
+#: ui/components/toast_texts.slint:29
+msgctxt "ToastTexts"
+msgid "Repository icon saved"
+msgstr "סמל המאגר נשמר"
+
+#: ui/components/toast_texts.slint:30
+msgctxt "ToastTexts"
+msgid "Couldn't change the repository icon"
+msgstr "לא ניתן לשנות את סמל המאגר"
+
+#: ui/components/toast_texts.slint:31
+msgctxt "ToastTexts"
+msgid "Couldn't open the image"
+msgstr "לא ניתן לפתוח את התמונה"
+
+#: ui/components/toast_texts.slint:37
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "הענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:35
+#: ui/components/toast_texts.slint:38
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "השינויים נשמרו שמירה זמנית והענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:36
+#: ui/components/toast_texts.slint:39
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "‏Git לא הצליח לעבור אל {}. יש לוודא שאף תוכנה אחרת לא משתמשת במאגר, ואז לנסות שוב."
 
-#: ui/components/toast_texts.slint:37
+#: ui/components/toast_texts.slint:40
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "‏Cherry Git לא הצליח לקרוא את השינויים שטרם נשמרו בקומיט, ולכן לא עבר אל {}."
 
-#: ui/components/toast_texts.slint:38
+#: ui/components/toast_texts.slint:41
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "מאחזרים מכל המאגרים המרוחקים…"
 
-#: ui/components/toast_texts.slint:39
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "מושכים אל {}…"
 
-#: ui/components/toast_texts.slint:40
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "דוחפים את {}…"
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "האחזור מכל המאגרים המרוחקים הושלם"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git לא הצליח לאחזר מהמאגרים המרוחקים. בדקו את החיבור ונסו שוב."
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} כבר מעודכן"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "השינויים האחרונים נמשכו אל {}"
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "גם ב-{} וגם בענף ה-upstream שלו יש קומיטים חדשים. מזגו או בצעו rebase כדי לשלב אותם."
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git לא הצליח למשוך אל {}. בדקו את החיבור ואת השינויים שטרם נשמרו בקומיט ונסו שוב."
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "{} נדחף"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "במאגר המרוחק יש קומיטים שאין ב-{}. משכו אותם קודם, או בצעו דחיפה בכפייה כדי להחליף אותם."
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git לא הצליח לדחוף את {}. בדקו את החיבור ונסו שוב."
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "למאגר הזה אין מאגר מרוחק שאליו אפשר לדחוף את {}."
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "המאגר המרוחק לא קיבל את פרטי ההתחברות שלך. בדקו אותם ונסו שוב."
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "בוטל"
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "הענף {} נוצר"
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "הענף {} נוצר והוחלף אליו"
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git לא הצליח ליצור את {}."
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "{} מוזג"
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "השינויים של {} הוכנו לקומיט. סקרו אותם ובצעו קומיט."
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git לא הצליח למזג את {}."
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "בוצע rebase על {}"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git לא הצליח לבצע rebase על {}."
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "כבר מעודכן ביחס ל-{}"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "השינויים שלך נשמרו זמנית"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git לא הצליח לשמור זמנית את השינויים שלך."
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "השמירה הזמנית האחרונה הוחלה והוסרה"
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git לא הצליח להחיל את השמירה הזמנית האחרונה. בצעו קודם קומיט או שמירה זמנית של השינויים ונסו שוב."
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "בחלק מהקבצים יש קונפליקטים. פתרו אותם ואז המשיכו."
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "כל הקונפליקטים נפתרו והפעולה הושלמה"
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git לא הצליח להמשיך. ודאו שכל הקונפליקטים נפתרו ונסו שוב."
 
-#: ui/components/toast_texts.slint:69
+#: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "הפעולה בוטלה. המאגר חזר למצבו הקודם."
 
-#: ui/components/toast_texts.slint:70
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git לא הצליח לבטל את הפעולה."
 
-#: ui/components/toast_texts.slint:71
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr "הקבצים ‎.gitconfig ו-‎.editorconfig נוצרו והוכנו לקומיט. יש לבצע להם קומיט כדי לשתף את ההגדרות."
 
-#: ui/components/toast_texts.slint:72
+#: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr "Cherry Git לא הצליח לשמור את הגדרות המאגר. יש לוודא שאפשר לכתוב לקבצים ולנסות שוב."
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:76
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr "Cherry Git לא הצליח לשמור את תיקיות התגיות ב-‎.gitconfig. יש לוודא שאפשר לכתוב לקובץ ולנסות שוב."
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
+msgstr "הקובץ icon.gitcherry.png נשמר בשורש המאגר והוכן לקומיט. יש לבצע לו קומיט כדי לשתף את הסמל."
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
+msgstr "‏Cherry Git לא הצליח לשמור את icon.gitcherry.png. יש לוודא שאפשר לכתוב לשורש המאגר ולנסות שוב."
+
+#: ui/components/toast_texts.slint:79
+msgctxt "ToastTexts"
+msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
+msgstr "יש לבחור תמונה מסוג PNG‏, JPEG‏, GIF‏, WebP‏, BMP או ICO."
+
+#: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git לא הצליח לשמור את הפתרון של {}."
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "ניסיון חוזר"
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/components/toast_texts.slint:81
+#: ui/components/toast_texts.slint:87
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "מיזוג"
 
-#: ui/components/toast_texts.slint:82
+#: ui/components/toast_texts.slint:88
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toast_texts.slint:83
+#: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/components/toast_texts.slint:84
+#: ui/components/toast_texts.slint:90
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "דחיפה בכפייה…"
 
-#: ui/components/toast_texts.slint:85
+#: ui/components/toast_texts.slint:91
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "שאל את הסוכן"
 
-#: ui/components/toast_texts.slint:86
+#: ui/components/toast_texts.slint:92
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "סגירה"
@@ -2181,472 +2211,572 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/dialogs/repository_settings_dialog.slint:19
+#: ui/dialogs/repository_icon_dialog.slint:42
+msgctxt "RepositoryIconDialog"
+msgid "Repository icon editor"
+msgstr "עורך סמל המאגר"
+
+#: ui/dialogs/repository_icon_dialog.slint:54
+msgctxt "RepositoryIconDialog"
+msgid "Frame the icon"
+msgstr "מיקום הסמל"
+
+#: ui/dialogs/repository_icon_dialog.slint:57
+msgctxt "RepositoryIconDialog"
+msgid "Drag to move the image. Scroll or use the slider to zoom."
+msgstr "גרירה מזיזה את התמונה. גלילה או המחוון משנים את התקריב."
+
+#: ui/dialogs/repository_icon_dialog.slint:71
+msgctxt "RepositoryIconDialog"
+msgid "Icon framing"
+msgstr "מיקום הסמל"
+
+#: ui/dialogs/repository_icon_dialog.slint:72
+msgctxt "RepositoryIconDialog"
+msgid "Arrow keys move the image; plus and minus zoom."
+msgstr "מקשי החיצים מזיזים את התמונה; פלוס ומינוס משנים את התקריב."
+
+#: ui/dialogs/repository_icon_dialog.slint:170
+msgctxt "RepositoryIconDialog"
+msgid "Zoom out"
+msgstr "התרחקות"
+
+#: ui/dialogs/repository_icon_dialog.slint:181
+msgctxt "RepositoryIconDialog"
+msgid "Zoom"
+msgstr "תקריב"
+
+#: ui/dialogs/repository_icon_dialog.slint:187
+msgctxt "RepositoryIconDialog"
+msgid "Zoom in"
+msgstr "התקרבות"
+
+#: ui/dialogs/repository_icon_dialog.slint:197
+msgctxt "RepositoryIconDialog"
+msgid "Reset"
+msgstr "איפוס"
+
+#: ui/dialogs/repository_icon_dialog.slint:205
+msgctxt "RepositoryIconDialog"
+msgid "Cancel"
+msgstr "ביטול"
+
+#: ui/dialogs/repository_icon_dialog.slint:209
+msgctxt "RepositoryIconDialog"
+msgid "Saving…"
+msgstr "שומר…"
+
+#: ui/dialogs/repository_icon_dialog.slint:209
+msgctxt "RepositoryIconDialog"
+msgid "Save icon"
+msgstr "שמירת הסמל"
+
+#: ui/dialogs/repository_settings_dialog.slint:20
 msgctxt "RepoSettingNames"
 msgid "Rebase when pulling"
 msgstr "Rebase במשיכה"
 
-#: ui/dialogs/repository_settings_dialog.slint:20
+#: ui/dialogs/repository_settings_dialog.slint:21
 msgctxt "RepoSettingNames"
 msgid "Fast-forward when pulling"
 msgstr "הרצה קדימה במשיכה"
 
-#: ui/dialogs/repository_settings_dialog.slint:21
+#: ui/dialogs/repository_settings_dialog.slint:22
 msgctxt "RepoSettingNames"
 msgid "Prune deleted remote branches"
 msgstr "ניקוי ענפים מרוחקים שנמחקו"
 
-#: ui/dialogs/repository_settings_dialog.slint:22
+#: ui/dialogs/repository_settings_dialog.slint:23
 msgctxt "RepoSettingNames"
 msgid "Prune deleted remote tags"
 msgstr "ניקוי תגיות מרוחקות שנמחקו"
 
-#: ui/dialogs/repository_settings_dialog.slint:23
+#: ui/dialogs/repository_settings_dialog.slint:24
 msgctxt "RepoSettingNames"
 msgid "Set upstream on first push"
 msgstr "הגדרת upstream בדחיפה הראשונה"
 
-#: ui/dialogs/repository_settings_dialog.slint:24
+#: ui/dialogs/repository_settings_dialog.slint:25
 msgctxt "RepoSettingNames"
 msgid "Push annotated tags with commits"
 msgstr "דחיפת תגיות מוערות עם הקומיטים"
 
-#: ui/dialogs/repository_settings_dialog.slint:25
+#: ui/dialogs/repository_settings_dialog.slint:26
 msgctxt "RepoSettingNames"
 msgid "Fast-forward merges"
 msgstr "מיזוגים בהרצה קדימה"
 
-#: ui/dialogs/repository_settings_dialog.slint:26
+#: ui/dialogs/repository_settings_dialog.slint:27
 msgctxt "RepoSettingNames"
 msgid "Conflict marker style"
 msgstr "סגנון סימוני התנגשות"
 
-#: ui/dialogs/repository_settings_dialog.slint:27
+#: ui/dialogs/repository_settings_dialog.slint:28
 msgctxt "RepoSettingNames"
 msgid "Stash changes around a rebase"
 msgstr "שמירת שינויים ב-stash סביב rebase"
 
-#: ui/dialogs/repository_settings_dialog.slint:28
+#: ui/dialogs/repository_settings_dialog.slint:29
 msgctxt "RepoSettingNames"
 msgid "Update stacked branches when rebasing"
 msgstr "עדכון ענפים מוערמים ב-rebase"
 
-#: ui/dialogs/repository_settings_dialog.slint:29
+#: ui/dialogs/repository_settings_dialog.slint:30
 msgctxt "RepoSettingNames"
 msgid "Reuse recorded conflict resolutions"
 msgstr "שימוש חוזר בפתרונות התנגשות שנשמרו"
 
-#: ui/dialogs/repository_settings_dialog.slint:30
+#: ui/dialogs/repository_settings_dialog.slint:31
 msgctxt "RepoSettingNames"
 msgid "Diff algorithm"
 msgstr "אלגוריתם השוואה"
 
-#: ui/dialogs/repository_settings_dialog.slint:31
+#: ui/dialogs/repository_settings_dialog.slint:32
 msgctxt "RepoSettingNames"
 msgid "Highlight moved lines"
 msgstr "הדגשת שורות שהוזזו"
 
-#: ui/dialogs/repository_settings_dialog.slint:32
+#: ui/dialogs/repository_settings_dialog.slint:33
 msgctxt "RepoSettingNames"
 msgid "Commits ignored by blame"
 msgstr "קומיטים ש-blame מדלג עליהם"
 
-#: ui/dialogs/repository_settings_dialog.slint:33
+#: ui/dialogs/repository_settings_dialog.slint:34
 msgctxt "RepoSettingNames"
 msgid "Commit message template"
 msgstr "תבנית הודעת קומיט"
 
-#: ui/dialogs/repository_settings_dialog.slint:34
+#: ui/dialogs/repository_settings_dialog.slint:35
 msgctxt "RepoSettingNames"
 msgid "Update submodules with commands"
 msgstr "עדכון תת-מודולים עם הפקודות"
 
-#: ui/dialogs/repository_settings_dialog.slint:35
+#: ui/dialogs/repository_settings_dialog.slint:36
 msgctxt "RepoSettingNames"
 msgid "Convert line endings"
 msgstr "המרת סופי שורות"
 
-#: ui/dialogs/repository_settings_dialog.slint:36
+#: ui/dialogs/repository_settings_dialog.slint:37
 msgctxt "RepoSettingNames"
 msgid "Indent with"
 msgstr "הזחה באמצעות"
 
-#: ui/dialogs/repository_settings_dialog.slint:37
+#: ui/dialogs/repository_settings_dialog.slint:38
 msgctxt "RepoSettingNames"
 msgid "Indent size"
 msgstr "גודל הזחה"
 
-#: ui/dialogs/repository_settings_dialog.slint:38
+#: ui/dialogs/repository_settings_dialog.slint:39
 msgctxt "RepoSettingNames"
 msgid "Tab width"
 msgstr "רוחב טאב"
 
-#: ui/dialogs/repository_settings_dialog.slint:39
+#: ui/dialogs/repository_settings_dialog.slint:40
 msgctxt "RepoSettingNames"
 msgid "Line endings"
 msgstr "סופי שורות"
 
-#: ui/dialogs/repository_settings_dialog.slint:40
+#: ui/dialogs/repository_settings_dialog.slint:41
 msgctxt "RepoSettingNames"
 msgid "Character set"
 msgstr "ערכת תווים"
 
-#: ui/dialogs/repository_settings_dialog.slint:41
+#: ui/dialogs/repository_settings_dialog.slint:42
 msgctxt "RepoSettingNames"
 msgid "Trim trailing whitespace"
 msgstr "הסרת רווחים בסוף שורה"
 
-#: ui/dialogs/repository_settings_dialog.slint:42
+#: ui/dialogs/repository_settings_dialog.slint:43
 msgctxt "RepoSettingNames"
 msgid "End files with a newline"
 msgstr "סיום קבצים במעבר שורה"
 
-#: ui/dialogs/repository_settings_dialog.slint:43
+#: ui/dialogs/repository_settings_dialog.slint:44
 msgctxt "RepoSettingNames"
 msgid "Maximum line length"
 msgstr "אורך שורה מרבי"
 
-#: ui/dialogs/repository_settings_dialog.slint:48
+#: ui/dialogs/repository_settings_dialog.slint:49
 msgctxt "RepoSettingNames"
 msgid "Replays your commits on top of the pulled ones instead of creating a merge commit."
 msgstr "מחיל מחדש את הקומיטים שלך מעל אלה שנמשכו במקום ליצור קומיט מיזוג."
 
-#: ui/dialogs/repository_settings_dialog.slint:49
+#: ui/dialogs/repository_settings_dialog.slint:50
 msgctxt "RepoSettingNames"
 msgid "“only” refuses to pull when the branches have diverged."
 msgstr "‏“only” דוחה משיכה כשהענפים התפצלו."
 
-#: ui/dialogs/repository_settings_dialog.slint:50
+#: ui/dialogs/repository_settings_dialog.slint:51
 msgctxt "RepoSettingNames"
 msgid "Removes remote-tracking branches that no longer exist on the remote."
 msgstr "מסיר ענפי מעקב שכבר לא קיימים בשרת המרוחק."
 
-#: ui/dialogs/repository_settings_dialog.slint:51
+#: ui/dialogs/repository_settings_dialog.slint:52
 msgctxt "RepoSettingNames"
 msgid "Also removes local tags deleted on the remote."
 msgstr "מסיר גם תגיות מקומיות שנמחקו בשרת המרוחק."
 
-#: ui/dialogs/repository_settings_dialog.slint:52
+#: ui/dialogs/repository_settings_dialog.slint:53
 msgctxt "RepoSettingNames"
 msgid "A new branch's first push creates and tracks the remote branch."
 msgstr "הדחיפה הראשונה של ענף חדש יוצרת את הענף המרוחק ועוקבת אחריו."
 
-#: ui/dialogs/repository_settings_dialog.slint:53
+#: ui/dialogs/repository_settings_dialog.slint:54
 msgctxt "RepoSettingNames"
 msgid "Pushes annotated tags that point at pushed commits."
 msgstr "דוחף תגיות מוערות שמצביעות על קומיטים שנדחפים."
 
-#: ui/dialogs/repository_settings_dialog.slint:54
+#: ui/dialogs/repository_settings_dialog.slint:55
 msgctxt "RepoSettingNames"
 msgid "“false” always creates a merge commit; “only” refuses merges that need one."
 msgstr "‏“false” תמיד יוצר קומיט מיזוג; “only” דוחה מיזוגים שצריכים אחד."
 
-#: ui/dialogs/repository_settings_dialog.slint:55
+#: ui/dialogs/repository_settings_dialog.slint:56
 msgctxt "RepoSettingNames"
 msgid "zdiff3 also shows the original text, which makes conflicts easier to resolve."
 msgstr "zdiff3 מציג גם את הטקסט המקורי, וכך קל יותר לפתור התנגשויות."
 
-#: ui/dialogs/repository_settings_dialog.slint:56
+#: ui/dialogs/repository_settings_dialog.slint:57
 msgctxt "RepoSettingNames"
 msgid "Stashes uncommitted changes before a rebase and restores them after."
 msgstr "שומר ב-stash שינויים שלא נשמרו בקומיט לפני rebase ומשחזר אותם אחריו."
 
-#: ui/dialogs/repository_settings_dialog.slint:57
+#: ui/dialogs/repository_settings_dialog.slint:58
 msgctxt "RepoSettingNames"
 msgid "Moves branches that point into the rebased commits along with them."
 msgstr "מעביר יחד איתם ענפים שמצביעים על הקומיטים שעוברים rebase."
 
-#: ui/dialogs/repository_settings_dialog.slint:58
+#: ui/dialogs/repository_settings_dialog.slint:59
 msgctxt "RepoSettingNames"
 msgid "Remembers how you resolved a conflict and resolves it the same way next time."
 msgstr "זוכר איך פתרת התנגשות ופותר אותה באותה דרך בפעם הבאה."
 
-#: ui/dialogs/repository_settings_dialog.slint:59
+#: ui/dialogs/repository_settings_dialog.slint:60
 msgctxt "RepoSettingNames"
 msgid "histogram usually gives more readable diffs."
 msgstr "histogram בדרך כלל נותן השוואות קריאות יותר."
 
-#: ui/dialogs/repository_settings_dialog.slint:60
+#: ui/dialogs/repository_settings_dialog.slint:61
 msgctxt "RepoSettingNames"
 msgid "Shows moved lines differently from added and deleted lines in the terminal."
 msgstr "מציג במסוף שורות שהוזזו באופן שונה משורות שנוספו או נמחקו."
 
-#: ui/dialogs/repository_settings_dialog.slint:61
+#: ui/dialogs/repository_settings_dialog.slint:62
 msgctxt "RepoSettingNames"
 msgid "File listing commits (such as reformatting) that blame skips."
 msgstr "קובץ עם רשימת קומיטים (כמו עיצוב מחדש) ש-blame מדלג עליהם."
 
-#: ui/dialogs/repository_settings_dialog.slint:62
+#: ui/dialogs/repository_settings_dialog.slint:63
 msgctxt "RepoSettingNames"
 msgid "File whose text starts every new commit message."
 msgstr "קובץ שהטקסט שלו פותח כל הודעת קומיט חדשה."
 
-#: ui/dialogs/repository_settings_dialog.slint:63
+#: ui/dialogs/repository_settings_dialog.slint:64
 msgctxt "RepoSettingNames"
 msgid "Checkout, pull and other commands also update submodules."
 msgstr "Checkout,‏ pull ופקודות אחרות מעדכנות גם תת-מודולים."
 
-#: ui/dialogs/repository_settings_dialog.slint:64
+#: ui/dialogs/repository_settings_dialog.slint:65
 msgctxt "RepoSettingNames"
 msgid "Prefer a .gitattributes file for line endings; this setting depends on each person's system."
 msgstr "עדיף להשתמש בקובץ ‎.gitattributes לסופי שורות; ההגדרה הזו תלויה במערכת של כל אחד."
 
-#: ui/dialogs/repository_settings_dialog.slint:65
+#: ui/dialogs/repository_settings_dialog.slint:66
 msgctxt "RepoSettingNames"
 msgid "Tabs or spaces."
 msgstr "טאבים או רווחים."
 
-#: ui/dialogs/repository_settings_dialog.slint:66
+#: ui/dialogs/repository_settings_dialog.slint:67
 msgctxt "RepoSettingNames"
 msgid "Columns per indentation level."
 msgstr "עמודות לכל רמת הזחה."
 
-#: ui/dialogs/repository_settings_dialog.slint:67
+#: ui/dialogs/repository_settings_dialog.slint:68
 msgctxt "RepoSettingNames"
 msgid "Columns a tab takes. Diffs use it to show tabs."
 msgstr "מספר העמודות שתופס טאב. תצוגת השינויים משתמשת בו להצגת טאבים."
 
-#: ui/dialogs/repository_settings_dialog.slint:68
+#: ui/dialogs/repository_settings_dialog.slint:69
 msgctxt "RepoSettingNames"
 msgid "Diffs flag added lines with other line endings."
 msgstr "תצוגת השינויים מסמנת שורות שנוספו עם סופי שורה אחרים."
 
-#: ui/dialogs/repository_settings_dialog.slint:69
+#: ui/dialogs/repository_settings_dialog.slint:70
 msgctxt "RepoSettingNames"
 msgid "Diffs flag a byte-order mark that doesn't match."
 msgstr "תצוגת השינויים מסמנת סימן סדר בתים שאינו תואם."
 
-#: ui/dialogs/repository_settings_dialog.slint:70
+#: ui/dialogs/repository_settings_dialog.slint:71
 msgctxt "RepoSettingNames"
 msgid "Diffs highlight added lines that end with spaces or tabs."
 msgstr "תצוגת השינויים מדגישה שורות שנוספו ומסתיימות ברווחים או בטאבים."
 
-#: ui/dialogs/repository_settings_dialog.slint:71
+#: ui/dialogs/repository_settings_dialog.slint:72
 msgctxt "RepoSettingNames"
 msgid "Diffs flag files whose last line has no newline."
 msgstr "תצוגת השינויים מסמנת קבצים שהשורה האחרונה שלהם לא מסתיימת במעבר שורה."
 
-#: ui/dialogs/repository_settings_dialog.slint:72
+#: ui/dialogs/repository_settings_dialog.slint:73
 msgctxt "RepoSettingNames"
 msgid "Diffs draw a guide at this column."
 msgstr "תצוגת השינויים מציירת קו מנחה בעמודה הזו."
 
-#: ui/dialogs/repository_settings_dialog.slint:77
+#: ui/dialogs/repository_settings_dialog.slint:78
 msgctxt "RepoSettingNames"
 msgid "shared settings"
 msgstr "ההגדרות המשותפות"
 
-#: ui/dialogs/repository_settings_dialog.slint:78
+#: ui/dialogs/repository_settings_dialog.slint:79
 msgctxt "RepoSettingNames"
 msgid "this clone"
 msgstr "השכפול הזה"
 
-#: ui/dialogs/repository_settings_dialog.slint:79
+#: ui/dialogs/repository_settings_dialog.slint:80
 msgctxt "RepoSettingNames"
 msgid "your global settings"
 msgstr "ההגדרות הגלובליות שלך"
 
-#: ui/dialogs/repository_settings_dialog.slint:80
+#: ui/dialogs/repository_settings_dialog.slint:81
 msgctxt "RepoSettingNames"
 msgid "this worktree"
 msgstr "עץ העבודה הזה"
 
-#: ui/dialogs/repository_settings_dialog.slint:81
+#: ui/dialogs/repository_settings_dialog.slint:82
 msgctxt "RepoSettingNames"
 msgid "the command line"
 msgstr "שורת הפקודה"
 
-#: ui/dialogs/repository_settings_dialog.slint:82
+#: ui/dialogs/repository_settings_dialog.slint:83
 msgctxt "RepoSettingNames"
 msgid "the system settings"
 msgstr "הגדרות המערכת"
 
-#: ui/dialogs/repository_settings_dialog.slint:111
+#: ui/dialogs/repository_settings_dialog.slint:112
 msgctxt "RepoSettingRow"
 msgid "Not set"
 msgstr "לא מוגדר"
 
-#: ui/dialogs/repository_settings_dialog.slint:129
+#: ui/dialogs/repository_settings_dialog.slint:130
 msgctxt "RepoSettingRow"
 msgid "Used here: {0} (from {1})"
 msgstr "בשימוש כאן: {0} (מתוך {1})"
 
-#: ui/dialogs/repository_settings_dialog.slint:148
+#: ui/dialogs/repository_settings_dialog.slint:149
 msgctxt "RepoSettingRow"
 msgid "Overridden: a value set outside the shared settings wins in this clone."
 msgstr "נדרס: בשכפול הזה גובר ערך שהוגדר מחוץ להגדרות המשותפות."
 
-#: ui/dialogs/repository_settings_dialog.slint:162
+#: ui/dialogs/repository_settings_dialog.slint:163
 msgctxt "OverviewPage"
 msgid "STATUS"
 msgstr "מצב"
 
-#: ui/dialogs/repository_settings_dialog.slint:165
+#: ui/dialogs/repository_settings_dialog.slint:166
 msgctxt "OverviewPage"
 msgid "Repository settings are off"
 msgstr "הגדרות המאגר כבויות"
 
-#: ui/dialogs/repository_settings_dialog.slint:166
+#: ui/dialogs/repository_settings_dialog.slint:167
 msgctxt "OverviewPage"
 msgid "Turning them on creates .gitconfig and .editorconfig at the repository root and stages them. Commit them to share the settings with everyone. They can't be turned off once committed."
 msgstr "ההפעלה יוצרת ‎.gitconfig ו-‎.editorconfig בשורש המאגר ומכינה אותם לקומיט. יש לבצע להם קומיט כדי לשתף את ההגדרות עם כולם. אחרי הקומיט אי אפשר לכבות אותן."
 
-#: ui/dialogs/repository_settings_dialog.slint:168
+#: ui/dialogs/repository_settings_dialog.slint:169
 msgctxt "OverviewPage"
 msgid "Turn on"
 msgstr "הפעלה"
 
-#: ui/dialogs/repository_settings_dialog.slint:175
+#: ui/dialogs/repository_settings_dialog.slint:176
 msgctxt "OverviewPage"
 msgid "Shared Git settings apply in this clone"
 msgstr "הגדרות Git המשותפות חלות בשכפול הזה"
 
-#: ui/dialogs/repository_settings_dialog.slint:175
+#: ui/dialogs/repository_settings_dialog.slint:176
 msgctxt "OverviewPage"
 msgid "Shared Git settings don't apply in this clone"
 msgstr "הגדרות Git המשותפות לא חלות בשכפול הזה"
 
-#: ui/dialogs/repository_settings_dialog.slint:176
+#: ui/dialogs/repository_settings_dialog.slint:177
 msgctxt "OverviewPage"
 msgid "Git reads the committed .gitconfig only after each clone opts in (include.path). Command-line Git then uses the same settings."
 msgstr "Git קורא את ‎.gitconfig שבמאגר רק אחרי שכל שכפול מצטרף (include.path). אז גם Git בשורת הפקודה משתמש באותן הגדרות."
 
-#: ui/dialogs/repository_settings_dialog.slint:178
+#: ui/dialogs/repository_settings_dialog.slint:179
 msgctxt "OverviewPage"
 msgid "Stop applying"
 msgstr "הפסקת ההחלה"
 
-#: ui/dialogs/repository_settings_dialog.slint:178
+#: ui/dialogs/repository_settings_dialog.slint:179
 msgctxt "OverviewPage"
 msgid "Apply to this clone"
 msgstr "החלה על השכפול הזה"
 
-#: ui/dialogs/repository_settings_dialog.slint:185
+#: ui/dialogs/repository_settings_dialog.slint:186
 msgctxt "OverviewPage"
 msgid "Only .editorconfig exists. Changing a Git setting creates .gitconfig."
 msgstr "קיים רק ‎.editorconfig. שינוי הגדרת Git ייצור ‎.gitconfig."
 
-#: ui/dialogs/repository_settings_dialog.slint:194
+#: ui/dialogs/repository_settings_dialog.slint:195
 msgctxt "OverviewPage"
 msgid "OTHER KEYS IN .GITCONFIG"
 msgstr "מפתחות נוספים ב-‎.GITCONFIG"
 
-#: ui/dialogs/repository_settings_dialog.slint:198
+#: ui/dialogs/repository_settings_dialog.slint:199
 msgctxt "OverviewPage"
 msgid "Some of these keys can make Git run programs. Apply the shared settings only if you trust everyone who can push to this repository."
 msgstr "חלק מהמפתחות האלה יכולים לגרום ל-Git להריץ תוכנות. יש להחיל את ההגדרות המשותפות רק אם יש לך אמון בכל מי שיכול לדחוף למאגר הזה."
 
-#: ui/dialogs/repository_settings_dialog.slint:199
+#: ui/dialogs/repository_settings_dialog.slint:200
 msgctxt "OverviewPage"
 msgid "Cherry Git doesn't manage these keys. They apply too when the shared settings apply."
 msgstr "Cherry Git לא מנהל את המפתחות האלה. גם הם חלים כשההגדרות המשותפות חלות."
 
-#: ui/dialogs/repository_settings_dialog.slint:208
+#: ui/dialogs/repository_settings_dialog.slint:209
 msgctxt "OverviewPage"
 msgid "{0}, can run programs"
 msgstr "{0}, יכול להריץ תוכנות"
 
-#: ui/dialogs/repository_settings_dialog.slint:231
+#: ui/dialogs/repository_settings_dialog.slint:232
 msgctxt "OverviewPage"
 msgid "Can run programs"
 msgstr "יכול להריץ תוכנות"
 
-#: ui/dialogs/repository_settings_dialog.slint:251
+#: ui/dialogs/repository_settings_dialog.slint:247
+msgctxt "IconPage"
+msgid "REPOSITORY ICON"
+msgstr "סמל המאגר"
+
+#: ui/dialogs/repository_settings_dialog.slint:262
+msgctxt "IconPage"
+msgid "Current repository icon"
+msgstr "סמל המאגר הנוכחי"
+
+#: ui/dialogs/repository_settings_dialog.slint:262
+msgctxt "IconPage"
+msgid "No icon: the initials show instead"
+msgstr "אין סמל: מוצגות ראשי התיבות"
+
+#: ui/dialogs/repository_settings_dialog.slint:286
+msgctxt "IconPage"
+msgid "Shown next to the repository name in the sidebar. Cherry Git saves it as icon.gitcherry.png at the repository root and stages it; commit it to share the icon with everyone."
+msgstr "מוצג ליד שם המאגר בסרגל הצד. ‏Cherry Git שומר אותו כ-icon.gitcherry.png בשורש המאגר ומכין אותו לקומיט; יש לבצע לו קומיט כדי לשתף את הסמל עם כולם."
+
+#: ui/dialogs/repository_settings_dialog.slint:296
+msgctxt "IconPage"
+msgid "Choose image…"
+msgstr "בחירת תמונה…"
+
+#: ui/dialogs/repository_settings_dialog.slint:302
+msgctxt "IconPage"
+msgid "Remove icon"
+msgstr "הסרת הסמל"
+
+#: ui/dialogs/repository_settings_dialog.slint:326
 msgctxt "RepositorySettingsDialog"
 msgid "Overview"
 msgstr "סקירה"
 
-#: ui/dialogs/repository_settings_dialog.slint:252
+#: ui/dialogs/repository_settings_dialog.slint:327
 msgctxt "RepositorySettingsDialog"
 msgid "Pull & push"
 msgstr "משיכה ודחיפה"
 
-#: ui/dialogs/repository_settings_dialog.slint:253
+#: ui/dialogs/repository_settings_dialog.slint:328
 msgctxt "RepositorySettingsDialog"
 msgid "Merge & rebase"
 msgstr "מיזוג ו-rebase"
 
-#: ui/dialogs/repository_settings_dialog.slint:254
+#: ui/dialogs/repository_settings_dialog.slint:329
 msgctxt "RepositorySettingsDialog"
 msgid "Diff & blame"
 msgstr "שינויים ו-blame"
 
-#: ui/dialogs/repository_settings_dialog.slint:255
+#: ui/dialogs/repository_settings_dialog.slint:330
 msgctxt "RepositorySettingsDialog"
 msgid "Commit & other"
 msgstr "קומיט ועוד"
 
-#: ui/dialogs/repository_settings_dialog.slint:256
+#: ui/dialogs/repository_settings_dialog.slint:331
 msgctxt "RepositorySettingsDialog"
 msgid "Editor"
 msgstr "עורך"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:332
+msgctxt "RepositorySettingsDialog"
+msgid "Icon"
+msgstr "סמל"
+
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "STATUS"
 msgstr "מצב"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "PULL, PUSH & FETCH"
 msgstr "משיכה, דחיפה ו-FETCH"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "MERGE & REBASE"
 msgstr "מיזוג ו-REBASE"
 
-#: ui/dialogs/repository_settings_dialog.slint:258
+#: ui/dialogs/repository_settings_dialog.slint:334
 msgctxt "RepositorySettingsDialog"
 msgid "DIFF & BLAME"
 msgstr "שינויים ו-BLAME"
 
-#: ui/dialogs/repository_settings_dialog.slint:259
+#: ui/dialogs/repository_settings_dialog.slint:335
 msgctxt "RepositorySettingsDialog"
 msgid "COMMIT & OTHER"
 msgstr "קומיט ועוד"
 
-#: ui/dialogs/repository_settings_dialog.slint:259
+#: ui/dialogs/repository_settings_dialog.slint:335
 msgctxt "RepositorySettingsDialog"
 msgid "EDITORCONFIG ([*] SECTION)"
 msgstr "EDITORCONFIG (המקטע [*])"
 
-#: ui/dialogs/repository_settings_dialog.slint:300
+#: ui/dialogs/repository_settings_dialog.slint:335
+msgctxt "RepositorySettingsDialog"
+msgid "REPOSITORY ICON"
+msgstr "סמל המאגר"
+
+#: ui/dialogs/repository_settings_dialog.slint:376
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings dialog"
 msgstr "חלון הגדרות המאגר"
 
-#: ui/dialogs/repository_settings_dialog.slint:315
+#: ui/dialogs/repository_settings_dialog.slint:391
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings: {0}"
 msgstr "הגדרות המאגר: {0}"
 
-#: ui/dialogs/repository_settings_dialog.slint:325
+#: ui/dialogs/repository_settings_dialog.slint:401
 msgctxt "RepositorySettingsDialog"
 msgid "Close repository settings"
 msgstr "סגירת הגדרות המאגר"
 
-#: ui/dialogs/repository_settings_dialog.slint:346
+#: ui/dialogs/repository_settings_dialog.slint:422
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings pages"
 msgstr "עמודי הגדרות המאגר"
 
-#: ui/dialogs/repository_settings_dialog.slint:382
+#: ui/dialogs/repository_settings_dialog.slint:459
 msgctxt "RepositorySettingsDialog"
 msgid "Reading the repository settings…"
 msgstr "קורא את הגדרות המאגר…"
 
-#: ui/dialogs/repository_settings_dialog.slint:387
+#: ui/dialogs/repository_settings_dialog.slint:464
 msgctxt "RepositorySettingsDialog"
 msgid "The repository settings could not be read."
 msgstr "לא ניתן היה לקרוא את הגדרות המאגר."
 
-#: ui/dialogs/repository_settings_dialog.slint:397
+#: ui/dialogs/repository_settings_dialog.slint:475
 msgctxt "RepositorySettingsDialog"
 msgid "Turn on repository settings on the Overview page to change these."
 msgstr "כדי לשנות את אלה יש להפעיל את הגדרות המאגר בעמוד הסקירה."
 
-#: ui/dialogs/repository_settings_dialog.slint:411
+#: ui/dialogs/repository_settings_dialog.slint:499
 msgctxt "RepositorySettingsDialog"
 msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
 msgstr "בקובץ יש עוד {0} מקטעים לקבצים מסוימים; כדי לשנות אותם יש לערוך את ‎.editorconfig."

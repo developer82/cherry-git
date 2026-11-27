@@ -11,6 +11,7 @@ pub mod fixtures;
 pub mod font;
 pub mod history;
 pub mod operations;
+pub mod repository_icon;
 pub mod repository_settings;
 pub mod settings;
 pub mod settings_search;
@@ -37,6 +38,7 @@ pub use operations::{
     action_states, branch_name_problem, checked_out_branch, operation_kind, present_banner,
     present_create_branch, present_integrate_dialog, present_stash_dialog,
 };
+pub use repository_icon::{present_icon_editor, zoom_after_wheel};
 pub use repository_settings::{
     EDITOR_PAGE, choice_value, folder_name_problem, present_repository_settings, repo_banner,
     setting_key_text,

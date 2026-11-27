@@ -340,6 +340,7 @@ pub(crate) mod fakes {
         pub effective: Mutex<Vec<ScopedEntry>>,
         pub included: Mutex<bool>,
         pub staged: Mutex<Vec<String>>,
+        pub staged_removals: Mutex<Vec<String>>,
         pub fail: bool,
     }
 
@@ -404,12 +405,23 @@ pub(crate) mod fakes {
                 .extend(paths.iter().map(|path| (*path).to_owned()));
             Ok(())
         }
+
+        fn stage_removal(&self, _root: &Path, paths: &[&str]) -> Result<(), GitError> {
+            self.check()?;
+            self.staged_removals
+                .lock()
+                .expect("lock")
+                .extend(paths.iter().map(|path| (*path).to_owned()));
+            Ok(())
+        }
     }
 
-    /// Fake working tree: relative path → text.
+    /// Fake working tree: relative path → text (and → bytes for binary
+    /// files).
     #[derive(Default)]
     pub(crate) struct FakeFiles {
         pub files: Mutex<HashMap<String, String>>,
+        pub binary: Mutex<HashMap<String, Vec<u8>>>,
         pub fail: bool,
     }
 
@@ -422,7 +434,7 @@ pub(crate) mod fakes {
                         .map(|(path, text)| ((*path).to_owned(), (*text).to_owned()))
                         .collect(),
                 ),
-                fail: false,
+                ..Self::default()
             }
         }
 
@@ -463,6 +475,42 @@ pub(crate) mod fakes {
                 .lock()
                 .expect("lock")
                 .insert(relative.to_owned(), text.to_owned());
+            Ok(())
+        }
+
+        fn read_bytes(
+            &self,
+            _root: &Path,
+            relative: &str,
+        ) -> Result<Option<Vec<u8>>, RepositoryFileError> {
+            if self.fail {
+                return Err(Self::error(relative));
+            }
+            Ok(self.binary.lock().expect("lock").get(relative).cloned())
+        }
+
+        fn write_bytes(
+            &self,
+            _root: &Path,
+            relative: &str,
+            bytes: &[u8],
+        ) -> Result<(), RepositoryFileError> {
+            if self.fail {
+                return Err(Self::error(relative));
+            }
+            self.binary
+                .lock()
+                .expect("lock")
+                .insert(relative.to_owned(), bytes.to_vec());
+            Ok(())
+        }
+
+        fn remove(&self, _root: &Path, relative: &str) -> Result<(), RepositoryFileError> {
+            if self.fail {
+                return Err(Self::error(relative));
+            }
+            self.binary.lock().expect("lock").remove(relative);
+            self.files.lock().expect("lock").remove(relative);
             Ok(())
         }
     }

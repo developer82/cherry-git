@@ -1,0 +1,223 @@
+import { Slider } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { ModalFrame, DialogTitle, DialogText } from "../components/modal_frame.slint";
+import { RepoIconBridge } from "../components/repo_settings/repo_icon_bridge.slint";
+
+// The picked image at the bridge's framing, relative to a square of
+// `size` whose top-left corner is at (`origin-x`, `origin-y`).
+component FramedImage inherits Image {
+    in property <length> size;
+    in property <length> origin-x;
+    in property <length> origin-y;
+
+    x: root.origin-x + RepoIconBridge.view-x * root.size;
+    y: root.origin-y + RepoIconBridge.view-y * root.size;
+    width: RepoIconBridge.view-width * root.size;
+    height: RepoIconBridge.view-height * root.size;
+    source: RepoIconBridge.source;
+    image-fit: fill;
+    accessible-role: none;
+
+    animate x, y, width, height {
+        duration: RepoIconBridge.animate-view ? Theme.icon-editor-glide-duration : 0ms;
+        easing: ease-in-out;
+    }
+}
+
+// Frames a picked image as the repository icon: drag to move it, scroll or
+// use the slider to zoom. The circle shows the icon; the rest of the image
+// shows dimmed around it. Rust owns the framing (`RepoIconBridge`).
+export component RepositoryIconDialog inherits ModalFrame {
+    private property <length> circle: Theme.icon-editor-circle-size;
+    private property <length> margin: Theme.icon-editor-margin;
+    // Keyboard steps: a tenth of the circle, and one wheel notch.
+    private property <float> pan-step: 0.1;
+    private property <float> zoom-step: 60;
+    // The zoom Rust settled on. The slider writes its own `value` while
+    // dragged, which would drop a plain binding, so every change (wheel,
+    // keys, buttons, reset, a new image) is pushed into it explicitly.
+    private property <float> zoom: RepoIconBridge.zoom;
+    changed zoom => { zoom-slider.value = self.zoom; }
+
+    open: RepoIconBridge.editor-open;
+    label: @tr("Repository icon editor");
+    card-width: root.circle + 2 * root.margin + 2 * (Theme.spacing-large - 4px);
+    opened => {
+        zoom-slider.value = root.zoom;
+        stage-keys.focus();
+    }
+    cancel => { RepoIconBridge.cancel(); }
+    confirm => {
+        if !RepoIconBridge.busy {
+            RepoIconBridge.save();
+        }
+    }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/image.svg");
+        text: @tr("Frame the icon");
+    }
+    DialogText {
+        text: @tr("Drag to move the image. Scroll or use the slider to zoom.");
+    }
+
+    // The image is not mirrored in right-to-left languages: left to right.
+    HorizontalLayout {
+        alignment: center;
+
+        stage := Rectangle {
+            width: root.circle + 2 * root.margin;
+            height: root.circle + 2 * root.margin;
+            border-radius: Theme.radius-card;
+            background: Theme.side;
+            clip: true;
+            accessible-role: image;
+            accessible-label: @tr("Icon framing");
+            accessible-description: @tr("Arrow keys move the image; plus and minus zoom.");
+
+            // The whole image, dimmed outside the circle.
+            FramedImage {
+                size: root.circle;
+                origin-x: root.margin;
+                origin-y: root.margin;
+                opacity: Theme.icon-editor-outside-opacity;
+            }
+            // The icon: the same image clipped to the circle.
+            Rectangle {
+                x: root.margin;
+                y: root.margin;
+                width: root.circle;
+                height: root.circle;
+                border-radius: self.width / 2;
+                clip: true;
+
+                framed := FramedImage {
+                    size: root.circle;
+                    origin-x: 0px;
+                    origin-y: 0px;
+                }
+            }
+            Rectangle {
+                x: root.margin - 1px;
+                y: root.margin - 1px;
+                width: root.circle + 2px;
+                height: root.circle + 2px;
+                border-radius: self.width / 2;
+                border-width: 2px;
+                border-color: stage-keys.has-focus ? Theme.acc : Theme.fg2;
+            }
+
+            drag := TouchArea {
+                private property <length> last-x;
+                private property <length> last-y;
+
+                mouse-cursor: self.pressed ? grabbing : grab;
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        self.last-x = self.mouse-x;
+                        self.last-y = self.mouse-y;
+                        stage-keys.focus();
+                    }
+                }
+                moved => {
+                    if self.pressed {
+                        RepoIconBridge.pan((self.mouse-x - self.last-x) / root.circle, (self.mouse-y - self.last-y) / root.circle);
+                        self.last-x = self.mouse-x;
+                        self.last-y = self.mouse-y;
+                    }
+                }
+                scroll-event(event) => {
+                    RepoIconBridge.zoom-by(event.delta-y / 1px, (self.mouse-x - root.margin) / root.circle, (self.mouse-y - root.margin) / root.circle);
+                    accept
+                }
+            }
+
+            stage-keys := FocusScope {
+                focus-on-click: false;
+                key-pressed(event) => {
+                    if event.text == Key.LeftArrow {
+                        RepoIconBridge.pan(root.pan-step, 0);
+                        return accept;
+                    }
+                    if event.text == Key.RightArrow {
+                        RepoIconBridge.pan(-root.pan-step, 0);
+                        return accept;
+                    }
+                    if event.text == Key.UpArrow {
+                        RepoIconBridge.pan(0, root.pan-step);
+                        return accept;
+                    }
+                    if event.text == Key.DownArrow {
+                        RepoIconBridge.pan(0, -root.pan-step);
+                        return accept;
+                    }
+                    if event.text == "+" || event.text == "=" {
+                        RepoIconBridge.zoom-by(root.zoom-step, 0.5, 0.5);
+                        return accept;
+                    }
+                    if event.text == "-" {
+                        RepoIconBridge.zoom-by(-root.zoom-step, 0.5, 0.5);
+                        return accept;
+                    }
+                    reject
+                }
+            }
+        }
+    }
+
+    DirectionalRow {
+        spacing: Theme.spacing-small;
+
+        IconButton {
+            cross-axis-self-alignment: center;
+            icon: @image-url("../resources/icons/zoom_out.svg");
+            label: @tr("Zoom out");
+            icon-color: Theme.fg3;
+            clicked => { RepoIconBridge.zoom-by(-root.zoom-step, 0.5, 0.5); }
+        }
+        zoom-slider := Slider {
+            horizontal-stretch: 1;
+            cross-axis-self-alignment: center;
+            minimum: 1;
+            maximum: max(RepoIconBridge.max-zoom, 1.001);
+            value: root.zoom;
+            enabled: RepoIconBridge.max-zoom > 1;
+            accessible-label: @tr("Zoom");
+            changed(value) => { RepoIconBridge.zoom-set(value, 0.5, 0.5); }
+        }
+        IconButton {
+            cross-axis-self-alignment: center;
+            icon: @image-url("../resources/icons/zoom_in.svg");
+            label: @tr("Zoom in");
+            icon-color: Theme.fg3;
+            clicked => { RepoIconBridge.zoom-by(root.zoom-step, 0.5, 0.5); }
+        }
+    }
+
+    DirectionalRow {
+        spacing: Theme.spacing-small;
+
+        PillButton {
+            label: @tr("Reset");
+            enabled: !RepoIconBridge.busy;
+            clicked => { RepoIconBridge.reset(); }
+        }
+        Rectangle {
+            horizontal-stretch: 1;
+        }
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { RepoIconBridge.cancel(); }
+        }
+        PillButton {
+            label: RepoIconBridge.busy ? @tr("Saving…") : @tr("Save icon");
+            variant: PillVariant.solid;
+            enabled: !RepoIconBridge.busy;
+            clicked => { RepoIconBridge.save(); }
+        }
+    }
+}

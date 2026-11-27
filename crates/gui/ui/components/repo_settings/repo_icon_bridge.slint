@@ -1,0 +1,41 @@
+// The repository icon: state set by Rust and intents handled in Rust. The
+// sidebar card and the settings page show it; the icon editor frames a
+// picked image inside the circle.
+export global RepoIconBridge {
+    // ── Saved icon ──
+    // The open repository has a readable icon.
+    in property <bool> has-icon;
+    in property <image> icon;
+    // Initials shown when there is no icon.
+    in property <string> initials;
+    // A picked image is being read, or the icon is being saved or removed.
+    in property <bool> busy;
+    callback choose-requested();
+    callback remove-requested();
+
+    // ── Editor ──
+    in property <bool> editor-open;
+    // The picked image (scaled down for the screen).
+    in property <image> source;
+    // Where the image lies relative to the circle's bounding square, in
+    // widths of that square (0..1 is the square).
+    in property <float> view-x;
+    in property <float> view-y;
+    in property <float> view-width: 1;
+    in property <float> view-height: 1;
+    in property <float> zoom: 1;
+    in property <float> max-zoom: 1;
+    // The last change came from a button, the slider or a key (animated),
+    // not from dragging (follows the pointer).
+    in property <bool> animate-view;
+
+    // Moves the image by `dx`, `dy` square widths.
+    callback pan(dx: float, dy: float);
+    // Zooms to `zoom` around (`anchor-x`, `anchor-y`), in square widths.
+    callback zoom-set(zoom: float, anchor-x: float, anchor-y: float);
+    // Zooms by `steps` wheel pixels (positive: in) around the anchor.
+    callback zoom-by(steps: float, anchor-x: float, anchor-y: float);
+    callback reset();
+    callback save();
+    callback cancel();
+}

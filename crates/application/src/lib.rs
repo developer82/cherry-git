@@ -27,6 +27,7 @@ pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::open_terminal::OpenTerminal;
+pub use commands::repository_icon::{RemoveRepositoryIcon, SetRepositoryIcon};
 pub use commands::repository_settings::{
     EnableSharedSettings, SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied,
     SharedSettingsPorts,
@@ -51,10 +52,12 @@ pub use ports::command_runner::{CommandExit, CommandRunError, CommandRunner};
 pub use ports::conflict_resolution::ConflictResolution;
 pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
 pub use ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
+pub use ports::file_picker::{ImageFilePicker, PickFileFuture};
 pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
 pub use ports::font_catalog::{FontCatalog, FontCatalogError};
 pub use ports::git_activity::{GitActivityObserver, GitCommandRecord};
 pub use ports::git_repository::{GitError, GitRepository};
+pub use ports::icon_images::{IconImageError, IconImages, SourceImage};
 pub use ports::local_clock::LocalClock;
 pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentRepositoriesStoreError};
 pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
@@ -79,6 +82,7 @@ pub use queries::list_fonts::{FontCatalogSnapshot, ListFonts};
 pub use queries::load_settings::LoadSettings;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
 pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};
+pub use queries::repository_icon::{LoadRepositoryIcon, PrepareIconSource};
 pub use queries::repository_settings::{
     EditorPropertyState, GitSettingState, LoadEditorRules, LoadRepositorySettings, LoadTagFolders,
     RepositorySettingsSnapshot, SharedFiles, TagFoldersSnapshot, UnreviewedKey,

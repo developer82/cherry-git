@@ -6,6 +6,7 @@ mod branch_menu;
 mod locale;
 mod main_area;
 mod operations;
+mod repository_icon;
 mod repository_settings;
 mod settings;
 mod status_bar;
@@ -32,6 +33,9 @@ pub(crate) use operations::{
     apply_banner, apply_branch_name_problem, apply_confirm, apply_create_branch, apply_credential,
     apply_integrate_dialog, apply_resolver, apply_stash_dialog, hunk_choice_from_slint,
     merge_mode_from_slint,
+};
+pub(crate) use repository_icon::{
+    apply_icon_editor_source, apply_icon_editor_view, apply_repo_icon, close_icon_editor,
 };
 pub(crate) use repository_settings::{
     DialogStatus, FolderDialogView, apply_folder_dialog, apply_folder_name_problem,

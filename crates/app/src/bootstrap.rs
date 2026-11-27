@@ -16,15 +16,16 @@ use cherry_git_application::{
     WallClock,
 };
 use cherry_git_application::{
-    ChangeTagFolders, EnableSharedSettings, LoadEditorRules, LoadRepositorySettings,
-    LoadTagFolders, RepositoryConfig, RepositoryFiles, SetEditorProperty, SetSharedGitSetting,
+    ChangeTagFolders, EnableSharedSettings, IconImages, LoadEditorRules, LoadRepositoryIcon,
+    LoadRepositorySettings, LoadTagFolders, PrepareIconSource, RemoveRepositoryIcon,
+    RepositoryConfig, RepositoryFiles, SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting,
     SetSharedSettingsApplied, SharedSettingsPorts,
 };
 use cherry_git_domain::{RecentRepositories, ShellKind, UserSettings};
 use cherry_git_gui::{
     ActivationSource, ConflictServices, GreetingServices, GuiCredentialPrompt, GuiServices,
-    OperationServices, RepoSettingsServices, RepositoryServices, SideAgentServices,
-    StorageServices, TerminalServices, WindowFrame,
+    OperationServices, RepoIconServices, RepoSettingsServices, RepositoryServices,
+    SideAgentServices, StorageServices, TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
@@ -32,11 +33,11 @@ use cherry_git_infrastructure::filesystem::{
 use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
-    FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, InMemoryChatStore,
+    FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryChatStore,
     InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore, PtyTerminalLauncher,
-    RfdFolderPicker, ShellCommandRunner, SystemClipboard, SystemFontCatalog, SystemLocalClock,
-    SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore,
-    UreqHttpClient, avatar_providers,
+    RfdFolderPicker, RfdImagePicker, ShellCommandRunner, SystemClipboard, SystemFontCatalog,
+    SystemLocalClock, SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore,
+    TomlSettingsStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -79,6 +80,8 @@ pub struct Services {
     pub side_agent: SideAgentServices,
     /// Repository settings and tag folders.
     pub repo_settings: RepoSettingsServices,
+    /// The repository icon.
+    pub repo_icon: RepoIconServices,
     /// The in-app credential prompt (answered in the window).
     pub credential_prompt: Arc<GuiCredentialPrompt>,
     /// Serves credential prompts to git's askpass helper; must stay alive
@@ -88,8 +91,8 @@ pub struct Services {
 }
 
 impl Services {
-    /// The services the GUI needs, with the native folder chooser. Call on
-    /// the UI thread.
+    /// The services the GUI needs, with the native folder and image
+    /// choosers. Call on the UI thread.
     #[must_use]
     pub fn into_gui_services(self) -> GuiServices {
         GuiServices {
@@ -108,6 +111,8 @@ impl Services {
             credential_prompt: self.credential_prompt,
             side_agent: self.side_agent,
             repo_settings: self.repo_settings,
+            repo_icon: self.repo_icon,
+            image_picker: Rc::new(RfdImagePicker),
         }
     }
 }
@@ -156,6 +161,11 @@ pub fn build_services() -> Services {
             Arc::new(git_cli()),
             Arc::new(FsRepositoryFiles::new()),
         ),
+        repo_icon: repo_icon_services(
+            Arc::new(git_cli()),
+            Arc::new(FsRepositoryFiles::new()),
+            Arc::new(ImageIconImages::new()),
+        ),
         credential_prompt,
         askpass,
     }
@@ -176,6 +186,22 @@ pub fn repo_settings_services(
         set_git_setting: SetSharedGitSetting::new(ports.clone()),
         set_editor_property: SetEditorProperty::new(ports.clone()),
         change_tag_folders: ChangeTagFolders::new(ports),
+    }
+}
+
+/// The repository icon backed by `config` (staging), `files`, and
+/// `images`.
+#[must_use]
+pub fn repo_icon_services(
+    config: Arc<dyn RepositoryConfig>,
+    files: Arc<dyn RepositoryFiles>,
+    images: Arc<dyn IconImages>,
+) -> RepoIconServices {
+    RepoIconServices {
+        load: LoadRepositoryIcon::new(Arc::clone(&files), Arc::clone(&images)),
+        prepare: PrepareIconSource::new(Arc::clone(&images)),
+        set: SetRepositoryIcon::new(Arc::clone(&files), images, Arc::clone(&config)),
+        remove: RemoveRepositoryIcon::new(files, config),
     }
 }
 

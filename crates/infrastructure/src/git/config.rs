@@ -166,6 +166,16 @@ impl RepositoryConfig for GitCli {
         self.text(root, &args)?;
         Ok(())
     }
+
+    fn stage_removal(&self, root: &Path, paths: &[&str]) -> Result<(), GitError> {
+        // `git add` refuses a deleted path git never tracked; `rm --cached
+        // --ignore-unmatch` stages the deletion of tracked paths and skips
+        // the rest.
+        let mut args = vec!["rm", "--cached", "--quiet", "--ignore-unmatch", "--"];
+        args.extend_from_slice(paths);
+        self.text(root, &args)?;
+        Ok(())
+    }
 }
 
 /// Parses `git config --list -z`: `key\nvalue\0`, or `key\0` for a key
