@@ -202,6 +202,8 @@ export component Sidebar inherits Rectangle {
     callback section-toggled(kind: SidebarSectionKind);
     // Item `index` of section `kind` was clicked.
     callback item-selected(kind: SidebarSectionKind, index: int);
+    // Checkout was chosen in the context menu of local branch `index`.
+    callback branch-checkout-requested(index: int);
     // User chose Open repository… in the repository menu.
     callback open-repository();
 
@@ -291,6 +293,7 @@ export component Sidebar inherits Rectangle {
                     folder-targets: root.data.folder-targets;
                     toggled => { root.section-toggled(section.kind); }
                     item-clicked(index) => { root.item-selected(section.kind, index); }
+                    item-checkout-requested(index) => { root.branch-checkout-requested(index); }
                 }
             }
         }

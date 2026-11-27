@@ -309,6 +309,8 @@ export component MainWindow inherits Window {
     callback sidebar-section-toggled(kind: SidebarSectionKind);
     // Item `index` of sidebar section `kind` was clicked.
     callback sidebar-item-selected(kind: SidebarSectionKind, index: int);
+    // Checkout chosen in the context menu of sidebar local branch `index`.
+    callback branch-checkout-requested(index: int);
     callback commit-selected(index: int);
     callback commit-copy-requested(index: int);
     // Checkout chosen in the context menu of history row `index`.
@@ -525,6 +527,7 @@ export component MainWindow inherits Window {
             recent-repository-selected(index) => { root.recent-repository-selected(index); }
             sidebar-section-toggled(kind) => { root.sidebar-section-toggled(kind); }
             sidebar-item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
+            branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
             commit-selected(index) => { root.commit-selected(index); }
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
             commit-checkout-requested(index) => { root.commit-checkout-requested(index); }

@@ -405,6 +405,14 @@ Every border between panes in the body can be dragged to resize them:
   repository, returns the highlight to the checked-out branch. A branch
   whose tip is not in the loaded history is still highlighted, but the
   history selection stays.
+- **Branch context menu** — right-click a local branch under Branches (or
+  use the platform's context-menu gesture) and choose **Checkout** to switch
+  to it. This takes the same path as [switching branches](#branch-menu):
+  with no uncommitted changes the switch starts at once; otherwise the
+  Uncommitted changes dialog offers to cancel, bring the changes along
+  (when git allows it), or stash them first. The outcome is shown as a
+  notification and the repository is reloaded. Checkout is disabled for the
+  checked-out branch.
 - **Tags** — click a tag (or use its accessibility default action) to
   select it: the tag is highlighted in place of the checked-out branch, and
   the commit it points at is selected in the history, scrolled into view,

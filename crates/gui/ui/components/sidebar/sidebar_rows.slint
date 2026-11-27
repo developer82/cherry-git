@@ -82,9 +82,14 @@ export component SidebarItemRow inherits Rectangle {
     in property <int> index;
     // "Parent / Child" names of every tag folder ("Move to" menu).
     in property <[string]> folder-targets;
+    // A row of the Branches section (local branches): offers Checkout in
+    // its context menu.
+    in property <bool> branch-row;
 
     // The row was clicked (or activated by assistive technology).
     callback clicked();
+    // Checkout was chosen in the row's context menu (branch rows only).
+    callback checkout-requested();
 
     private property <color> tint: root.item.tint == SidebarTint.lane
         ? Theme.lanes[Math.mod(root.item.lane, Theme.lanes.length)]
@@ -222,6 +227,18 @@ export component SidebarItemRow inherits Rectangle {
         }
     }
 
+    // Right-click (or the platform's context-menu gesture) on a local
+    // branch. The checked-out branch cannot be checked out again.
+    if root.branch-row: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Checkout");
+                enabled: root.item.kind != SidebarItemKind.head;
+                activated => { root.checkout-requested(); }
+            }
+        }
+    }
+
     // Right-click (or the platform's context-menu gesture) on a tag or
     // folder. Moving by menu is the keyboard alternative to dragging.
     if root.tag-row: ContextMenuArea {
@@ -272,6 +289,8 @@ export component SidebarSectionView inherits VerticalLayout {
     callback toggled();
     // Item `index` was clicked.
     callback item-clicked(index: int);
+    // Checkout was chosen in the context menu of item `index` (Branches).
+    callback item-checkout-requested(index: int);
 
     private property <string> title: root.section.kind == SidebarSectionKind.branches ? @tr("Branches")
         : root.section.kind == SidebarSectionKind.remotes ? @tr("Remotes")
@@ -395,9 +414,11 @@ export component SidebarSectionView inherits VerticalLayout {
                     height: Theme.sidebar-row-height;
                     item: item;
                     tag-row: root.tags;
+                    branch-row: root.section.kind == SidebarSectionKind.branches;
                     index: index;
                     folder-targets: root.folder-targets;
                     clicked => { root.item-clicked(index); }
+                    checkout-requested => { root.item-checkout-requested(index); }
                 }
             }
         }

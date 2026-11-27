@@ -129,6 +129,8 @@ export component MainScreen inherits Rectangle {
     callback recent-repository-selected(index: int);
     callback sidebar-section-toggled(kind: SidebarSectionKind);
     callback sidebar-item-selected(kind: SidebarSectionKind, index: int);
+    // Checkout chosen in the context menu of sidebar local branch `index`.
+    callback branch-checkout-requested(index: int);
     callback open-repository();
     // History row and changed-file selection.
     callback commit-selected(index: int);
@@ -195,6 +197,7 @@ export component MainScreen inherits Rectangle {
         recent-repository-selected(index) => { root.recent-repository-selected(index); }
         section-toggled(kind) => { root.sidebar-section-toggled(kind); }
         item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
+        branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
         open-repository => { root.open-repository(); }
     }
 

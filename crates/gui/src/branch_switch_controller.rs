@@ -8,7 +8,8 @@
 //! reloaded.
 //!
 //! Checkout in a history row's context menu takes the same path for a
-//! commit (detached `HEAD`).
+//! commit (detached `HEAD`), and Checkout in a sidebar branch's context
+//! menu for that local branch.
 //!
 //! Thread ownership: the [`BranchSwitchController`] and its state live on
 //! the UI thread (Slint callbacks and futures run by the injected local
@@ -120,6 +121,20 @@ impl BranchSwitchController {
     pub(crate) fn checkout_commit(self: &Rc<Self>, index: usize) {
         if let Some((id, short_id)) = self.parts.repository.commit_ids(index) {
             self.start(BranchTarget::Commit { id, short_id });
+        }
+    }
+
+    /// The user chose Checkout on sidebar local branch `index` (in the
+    /// sidebar's order). The branch already checked out does nothing.
+    pub(crate) fn checkout_branch(self: &Rc<Self>, index: usize) {
+        let name = self.parts.repository.with_snapshot(|snapshot| {
+            snapshot?
+                .local_branches
+                .get(index)
+                .map(|branch| branch.name.clone())
+        });
+        if let Some(name) = name {
+            self.start(BranchTarget::Local(name));
         }
     }
 
@@ -651,6 +666,60 @@ mod tests {
         let harness = harness(FixtureCheckout::default());
         harness.controller.checkout_commit(0);
         harness.controller.checkout_commit(10_000);
+        assert!(harness.checkout.calls().is_empty());
+        assert!(harness.toasts.toasts().is_empty());
+    }
+
+    #[test]
+    fn checkout_on_a_sidebar_branch_switches_to_it() {
+        let harness = harness(FixtureCheckout::default());
+        // Sidebar branch 1 of the fixture.
+        harness.controller.checkout_branch(1);
+        assert_eq!(harness.checkout.calls(), ["switch fix/rebase-conflict"]);
+        assert_eq!(
+            toast_messages(&harness),
+            [(
+                ToastMessage::BranchSwitched,
+                "fix/rebase-conflict".to_owned()
+            )]
+        );
+    }
+
+    #[test]
+    fn checkout_on_a_sidebar_branch_with_blocking_changes_asks_first() {
+        let harness = harness(dirty(true));
+        harness.controller.checkout_branch(0);
+        assert_eq!(
+            harness.window.get_switch_prompt().branch,
+            "feature/agent-panel"
+        );
+        assert!(
+            !harness
+                .checkout
+                .calls()
+                .iter()
+                .any(|call| call.starts_with("switch"))
+        );
+        harness.controller.cancelled();
+        assert!(
+            !harness
+                .checkout
+                .calls()
+                .iter()
+                .any(|call| call.starts_with("switch"))
+        );
+    }
+
+    #[test]
+    fn checkout_on_the_current_or_a_missing_sidebar_branch_does_nothing() {
+        let harness = harness(FixtureCheckout::default());
+        let current = fixture_snapshot()
+            .local_branches
+            .iter()
+            .position(|branch| branch.name == "main")
+            .unwrap();
+        harness.controller.checkout_branch(current);
+        harness.controller.checkout_branch(10_000);
         assert!(harness.checkout.calls().is_empty());
         assert!(harness.toasts.toasts().is_empty());
     }
