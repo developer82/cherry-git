@@ -413,6 +413,20 @@ Every border between panes in the body can be dragged to resize them:
   (when git allows it), or stash them first. The outcome is shown as a
   notification and the repository is reloaded. Checkout is disabled for the
   checked-out branch.
+
+  The same menu offers **Merge _branch_ into _current_** (for example
+  "Merge feature/login into main"), naming both branches so it is clear
+  which one receives the commits. It merges the clicked branch into the
+  checked-out branch at once, without the Merge dialog, the default way:
+  fast-forward when possible, otherwise a merge commit. Uncommitted changes
+  are not stashed; if git refuses because of them, the failure is shown as
+  a notification. Conflicts open the conflict resolver, and the outcome is
+  shown as a notification. Merging the other way (the checked-out branch
+  into the clicked one) is not offered, since git merges only into the
+  checked-out branch. The item is disabled for the checked-out branch,
+  with a detached `HEAD` (it then reads "Merge _branch_ into the current
+  branch"), and does nothing while another operation runs or a merge or
+  rebase is unfinished.
 - **Tags** — click a tag (or use its accessibility default action) to
   select it: the tag is highlighted in place of the checked-out branch, and
   the commit it points at is selected in the history, scrolled into view,

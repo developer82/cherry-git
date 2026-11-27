@@ -100,6 +100,9 @@ export struct SidebarData {
     sync-amount: int,
     // Every tag folder as "Parent / Child", in tree order ("Move to" menu).
     folder-targets: [string],
+    // Checked-out branch (the Merge item of a branch's context menu); empty
+    // without a repository or with a detached HEAD.
+    current-branch: string,
 }
 
 // ── History ──────────────────────────────────────────────────────────────

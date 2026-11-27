@@ -10,6 +10,9 @@
 //! diverged pull, Pull / Force push after a rejected push), conflicts open
 //! the resolver, and the repository is reloaded.
 //!
+//! Merge in a sidebar branch's context menu merges that branch into the
+//! checked-out one at once, without the dialog.
+//!
 //! Thread ownership: the [`OperationController`], [`Confirmations`], and
 //! their state live on the UI thread; no borrow is held across work or UI
 //! callbacks.
@@ -30,8 +33,8 @@ use crate::bindings::{
 };
 use crate::conflict_controller::ConflictController;
 use crate::presenters::{
-    branch_name_problem, checked_out_branch, present_create_branch, present_integrate_dialog,
-    present_stash_dialog,
+    action_states, branch_name_problem, checked_out_branch, present_create_branch,
+    present_integrate_dialog, present_stash_dialog,
 };
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
@@ -300,6 +303,27 @@ impl OperationController {
                     self.open_integrate(root, IntegrateKind::Rebase);
                 }
             }
+        }
+    }
+
+    /// The user chose Merge in the context menu of sidebar local branch
+    /// `index` (in the sidebar's order): merges it into the checked-out
+    /// branch at once, the default way (fast-forward if possible). Nothing
+    /// happens for the checked-out branch, a detached `HEAD`, an unfinished
+    /// operation, or while another operation runs.
+    pub(crate) fn merge_branch(self: &Rc<Self>, index: usize) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        let target = self.parts.repository.with_snapshot(|snapshot| {
+            let snapshot = snapshot?;
+            let current = snapshot.head.branch_name()?;
+            let branch = snapshot.local_branches.get(index)?;
+            (action_states(Some(snapshot)).merge && branch.name.as_str() != current)
+                .then(|| (snapshot.root.clone(), branch.name.as_str().to_owned()))
+        });
+        if let Some((root, branch)) = target {
+            self.merge(root, branch, MergeMode::default(), false);
         }
     }
 
@@ -1595,6 +1619,73 @@ pub(crate) mod tests {
         assert!(harness.conflicts.is_open());
         assert!(harness.window.get_resolver_open());
         assert_eq!(crate::bindings::resolver_hunk_count(&harness.window), 1);
+    }
+
+    #[test]
+    fn merge_from_a_sidebar_branch_merges_it_into_the_checked_out_one() {
+        let harness = harness();
+        // Sidebar branch 1 of the fixture.
+        harness.operations.merge_branch(1);
+        assert_eq!(
+            harness.fake.calls(),
+            ["merge fix/rebase-conflict FastForwardIfPossible false"]
+        );
+        assert!(!harness.window.get_integrate_open());
+        assert_eq!(
+            last_toast(&harness).0,
+            ToastMessage::Merged,
+            "the outcome is reported"
+        );
+        harness.fake.fail("merge", GitError::GitNotFound);
+        harness.operations.merge_branch(0);
+        assert_eq!(last_toast(&harness).0, ToastMessage::MergeFailed);
+    }
+
+    #[test]
+    fn merge_from_a_sidebar_branch_with_conflicts_opens_the_resolver() {
+        let harness = harness();
+        *harness.fake.conflicted.lock().unwrap() = vec![ConflictedFile {
+            path: "a.txt".into(),
+            kind: ConflictKind::Content,
+        }];
+        *harness.fake.conflict_text.lock().unwrap() =
+            "<<<<<<< HEAD\na\n=======\nb\n>>>>>>> x\n".into();
+        harness.fake.queue(Ok(IntegrationResult::Conflicts));
+        harness.operations.merge_branch(0);
+        assert!(harness.conflicts.is_open());
+    }
+
+    #[test]
+    fn merge_from_a_sidebar_branch_needs_another_idle_branch() {
+        let harness = harness();
+        let current = fixture_snapshot()
+            .local_branches
+            .iter()
+            .position(|branch| branch.name == "main")
+            .unwrap();
+        harness.operations.merge_branch(current);
+        harness.operations.merge_branch(10_000);
+        harness.toolbar.borrow_mut().running = Some(ToolbarAction::Fetch);
+        harness.operations.merge_branch(0);
+        assert!(harness.fake.calls().is_empty());
+    }
+
+    #[test]
+    fn merge_from_a_sidebar_branch_needs_a_checked_out_branch() {
+        let mut detached = fixture_snapshot();
+        detached.head = cherry_git_domain::Head::Detached("5d02e7a".into());
+        let harness = harness_with(Some(detached));
+        harness.operations.merge_branch(0);
+        assert!(harness.fake.calls().is_empty());
+    }
+
+    #[test]
+    fn merge_from_a_sidebar_branch_waits_for_an_unfinished_operation() {
+        let mut merging = fixture_snapshot();
+        merging.operation = Some(InProgressOperation::Merge);
+        let harness = harness_with(Some(merging));
+        harness.operations.merge_branch(0);
+        assert!(harness.fake.calls().is_empty());
     }
 
     #[test]

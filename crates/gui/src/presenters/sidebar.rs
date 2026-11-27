@@ -142,6 +142,11 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
         } else {
             Vec::new()
         },
+        current_branch: input
+            .snapshot
+            .and_then(|snapshot| snapshot.head.branch_name())
+            .unwrap_or_default()
+            .to_owned(),
     }
 }
 
@@ -420,6 +425,19 @@ mod tests {
         assert_eq!(selected, [WorkspaceKind::History]);
         assert_eq!(sidebar.workspace[0].count, Some(FIXTURE_CHANGED_FILES));
         assert_eq!(sidebar.sync, SyncAge::Never);
+    }
+
+    #[test]
+    fn current_branch_names_the_checked_out_branch() {
+        let recent = RecentRepositories::default();
+        let mut snapshot = fixture_snapshot();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert_eq!(sidebar.current_branch, FIXTURE_BRANCH);
+        snapshot.head = cherry_git_domain::Head::Detached("5d02e7a".into());
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert_eq!(sidebar.current_branch, "");
+        let sidebar = present_sidebar(&input(None, &recent));
+        assert_eq!(sidebar.current_branch, "");
     }
 
     #[test]

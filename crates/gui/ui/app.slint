@@ -311,6 +311,9 @@ export component MainWindow inherits Window {
     callback sidebar-item-selected(kind: SidebarSectionKind, index: int);
     // Checkout chosen in the context menu of sidebar local branch `index`.
     callback branch-checkout-requested(index: int);
+    // Merge (into the checked-out branch) chosen in the context menu of
+    // sidebar local branch `index`.
+    callback branch-merge-requested(index: int);
     callback commit-selected(index: int);
     callback commit-copy-requested(index: int);
     // Checkout chosen in the context menu of history row `index`.
@@ -528,6 +531,7 @@ export component MainWindow inherits Window {
             sidebar-section-toggled(kind) => { root.sidebar-section-toggled(kind); }
             sidebar-item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
             branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
+            branch-merge-requested(index) => { root.branch-merge-requested(index); }
             commit-selected(index) => { root.commit-selected(index); }
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
             commit-checkout-requested(index) => { root.commit-checkout-requested(index); }

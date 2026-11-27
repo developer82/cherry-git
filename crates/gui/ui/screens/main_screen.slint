@@ -131,6 +131,8 @@ export component MainScreen inherits Rectangle {
     callback sidebar-item-selected(kind: SidebarSectionKind, index: int);
     // Checkout chosen in the context menu of sidebar local branch `index`.
     callback branch-checkout-requested(index: int);
+    // Merge chosen in the context menu of sidebar local branch `index`.
+    callback branch-merge-requested(index: int);
     callback open-repository();
     // History row and changed-file selection.
     callback commit-selected(index: int);
@@ -198,6 +200,7 @@ export component MainScreen inherits Rectangle {
         section-toggled(kind) => { root.sidebar-section-toggled(kind); }
         item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
         branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
+        branch-merge-requested(index) => { root.branch-merge-requested(index); }
         open-repository => { root.open-repository(); }
     }
 

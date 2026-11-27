@@ -107,6 +107,9 @@
 - **Checkout** in a sidebar branch's context menu (right-click a branch under
   Branches) switches to that branch, asking first whether to keep or stash
   uncommitted changes.
+- **Merge _branch_ into _current_** in a sidebar branch's context menu merges
+  that branch into the checked-out one right away (fast-forward when
+  possible); the label names both branches.
 - Settings → AI agent: choose the AI coding agent (Claude, Codex, Gemini,
   Copilot, OpenCode, Qwen, Amp, Crush, Hermes, Kimi, or Cline) Cherry Git will use for background work on
   your repository, or None. Cherry Git detects which agents are installed —

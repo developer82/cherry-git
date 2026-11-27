@@ -82,14 +82,19 @@ export component SidebarItemRow inherits Rectangle {
     in property <int> index;
     // "Parent / Child" names of every tag folder ("Move to" menu).
     in property <[string]> folder-targets;
-    // A row of the Branches section (local branches): offers Checkout in
-    // its context menu.
+    // A row of the Branches section (local branches): offers Checkout and
+    // Merge in its context menu.
     in property <bool> branch-row;
+    // The checked-out branch (Merge menu label); empty when detached.
+    in property <string> current-branch;
 
     // The row was clicked (or activated by assistive technology).
     callback clicked();
     // Checkout was chosen in the row's context menu (branch rows only).
     callback checkout-requested();
+    // Merge into the checked-out branch was chosen in the row's context
+    // menu (branch rows only).
+    callback merge-requested();
 
     private property <color> tint: root.item.tint == SidebarTint.lane
         ? Theme.lanes[Math.mod(root.item.lane, Theme.lanes.length)]
@@ -228,13 +233,22 @@ export component SidebarItemRow inherits Rectangle {
     }
 
     // Right-click (or the platform's context-menu gesture) on a local
-    // branch. The checked-out branch cannot be checked out again.
+    // branch. The checked-out branch cannot be checked out again, nor
+    // merged into itself; with a detached HEAD there is nothing to merge
+    // into.
     if root.branch-row: ContextMenuArea {
         Menu {
             MenuItem {
                 title: @tr("Checkout");
                 enabled: root.item.kind != SidebarItemKind.head;
                 activated => { root.checkout-requested(); }
+            }
+            MenuItem {
+                title: root.current-branch == ""
+                    ? @tr("Merge {0} into the current branch", root.item.label)
+                    : @tr("Merge {0} into {1}", root.item.label, root.current-branch);
+                enabled: root.item.kind != SidebarItemKind.head && root.current-branch != "";
+                activated => { root.merge-requested(); }
             }
         }
     }
@@ -284,6 +298,8 @@ export component SidebarSectionView inherits VerticalLayout {
     in property <SidebarSectionData> section;
     // "Parent / Child" names of every tag folder (Tags section menus).
     in property <[string]> folder-targets;
+    // The checked-out branch (Branches menus); empty when detached.
+    in property <string> current-branch;
 
     // The header was clicked: show or hide the items.
     callback toggled();
@@ -291,6 +307,8 @@ export component SidebarSectionView inherits VerticalLayout {
     callback item-clicked(index: int);
     // Checkout was chosen in the context menu of item `index` (Branches).
     callback item-checkout-requested(index: int);
+    // Merge was chosen in the context menu of item `index` (Branches).
+    callback item-merge-requested(index: int);
 
     private property <string> title: root.section.kind == SidebarSectionKind.branches ? @tr("Branches")
         : root.section.kind == SidebarSectionKind.remotes ? @tr("Remotes")
@@ -417,8 +435,10 @@ export component SidebarSectionView inherits VerticalLayout {
                     branch-row: root.section.kind == SidebarSectionKind.branches;
                     index: index;
                     folder-targets: root.folder-targets;
+                    current-branch: root.current-branch;
                     clicked => { root.item-clicked(index); }
                     checkout-requested => { root.item-checkout-requested(index); }
+                    merge-requested => { root.item-merge-requested(index); }
                 }
             }
         }

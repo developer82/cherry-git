@@ -145,6 +145,7 @@ pub(crate) fn sidebar_data(view_model: &SidebarViewModel) -> SidebarData {
         sync_unit,
         sync_amount: slint_int(sync_amount),
         folder_targets: model(&view_model.folder_targets, |label| label.as_str().into()),
+        current_branch: view_model.current_branch.as_str().into(),
     }
 }
 
@@ -439,8 +440,10 @@ mod tests {
             }],
             sync: SyncAge::Minutes(7),
             folder_targets: vec!["A".to_owned()],
+            current_branch: "main".to_owned(),
         };
         let data = sidebar_data(&view_model);
+        assert_eq!(data.current_branch, "main");
         assert!(data.has_repository);
         assert!(!data.loading);
         assert_eq!(data.repo_name, "repo");

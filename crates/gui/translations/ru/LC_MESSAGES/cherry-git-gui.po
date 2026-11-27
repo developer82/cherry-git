@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 17:21+0000\n"
+"POT-Creation-Date: 2026-11-27 17:44+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,92 +11,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:337
+#: ui/app.slint:340
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:356
+#: ui/app.slint:359
 msgctxt "MainWindow"
 msgid "File"
 msgstr "Файл"
 
-#: ui/app.slint:358
+#: ui/app.slint:361
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "Открыть репозиторий…"
 
-#: ui/app.slint:362
+#: ui/app.slint:365
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "Настройки…"
 
-#: ui/app.slint:369
+#: ui/app.slint:372
 msgctxt "MainWindow"
 msgid "View"
 msgstr "Вид"
 
-#: ui/app.slint:371
+#: ui/app.slint:374
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "Тёмная тема"
 
-#: ui/app.slint:377
+#: ui/app.slint:380
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "Терминал"
 
-#: ui/app.slint:382
+#: ui/app.slint:385
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/app.slint:389
+#: ui/app.slint:392
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "Репозиторий"
 
-#: ui/app.slint:391
+#: ui/app.slint:394
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "Fetch"
 
-#: ui/app.slint:396
+#: ui/app.slint:399
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/app.slint:401
+#: ui/app.slint:404
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "Push"
 
-#: ui/app.slint:407
+#: ui/app.slint:410
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "Stash…"
 
-#: ui/app.slint:412
+#: ui/app.slint:415
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "Pop stash"
 
-#: ui/app.slint:419
+#: ui/app.slint:422
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "Ветка"
 
-#: ui/app.slint:421
+#: ui/app.slint:424
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "Новая ветка…"
 
-#: ui/app.slint:426
+#: ui/app.slint:429
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "Слить…"
 
-#: ui/app.slint:431
+#: ui/app.slint:434
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
@@ -1136,17 +1136,17 @@ msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "Не удалось открыть репозиторий: {}"
 
-#: ui/components/sidebar/sidebar.slint:212
+#: ui/components/sidebar/sidebar.slint:215
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "Боковая панель"
 
-#: ui/components/sidebar/sidebar.slint:241
+#: ui/components/sidebar/sidebar.slint:244
 msgctxt "Sidebar"
 msgid "Repository Settings…"
 msgstr "Настройки репозитория…"
 
-#: ui/components/sidebar/sidebar.slint:327
+#: ui/components/sidebar/sidebar.slint:332
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
@@ -1154,7 +1154,7 @@ msgstr[0] "Синхронизировано {n} мин назад"
 msgstr[1] "Синхронизировано {n} мин назад"
 msgstr[2] "Синхронизировано {n} мин назад"
 
-#: ui/components/sidebar/sidebar.slint:329
+#: ui/components/sidebar/sidebar.slint:334
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
@@ -1162,7 +1162,7 @@ msgstr[0] "Синхронизировано {n} час назад"
 msgstr[1] "Синхронизировано {n} часа назад"
 msgstr[2] "Синхронизировано {n} часов назад"
 
-#: ui/components/sidebar/sidebar.slint:331
+#: ui/components/sidebar/sidebar.slint:336
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
@@ -1170,7 +1170,7 @@ msgstr[0] "Синхронизировано {n} день назад"
 msgstr[1] "Синхронизировано {n} дня назад"
 msgstr[2] "Синхронизировано {n} дней назад"
 
-#: ui/components/sidebar/sidebar.slint:332
+#: ui/components/sidebar/sidebar.slint:337
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "Ещё не синхронизировано"
@@ -1185,87 +1185,97 @@ msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "История"
 
-#: ui/components/sidebar/sidebar_rows.slint:126
+#: ui/components/sidebar/sidebar_rows.slint:131
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "Папка {0}, тегов: {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:235
+#: ui/components/sidebar/sidebar_rows.slint:242
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "Переключиться на ветку"
 
-#: ui/components/sidebar/sidebar_rows.slint:247
+#: ui/components/sidebar/sidebar_rows.slint:248
+msgctxt "SidebarItemRow"
+msgid "Merge {0} into the current branch"
+msgstr "Слить {0} в текущую ветку"
+
+#: ui/components/sidebar/sidebar_rows.slint:249
+msgctxt "SidebarItemRow"
+msgid "Merge {0} into {1}"
+msgstr "Слить {0} в {1}"
+
+#: ui/components/sidebar/sidebar_rows.slint:261
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "Новая вложенная папка…"
 
-#: ui/components/sidebar/sidebar_rows.slint:251
+#: ui/components/sidebar/sidebar_rows.slint:265
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "Переименовать папку…"
 
-#: ui/components/sidebar/sidebar_rows.slint:255
+#: ui/components/sidebar/sidebar_rows.slint:269
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "Задать шаблон…"
 
-#: ui/components/sidebar/sidebar_rows.slint:259
+#: ui/components/sidebar/sidebar_rows.slint:273
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "Переместить в"
 
-#: ui/components/sidebar/sidebar_rows.slint:262
+#: ui/components/sidebar/sidebar_rows.slint:276
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "Верхний уровень"
 
-#: ui/components/sidebar/sidebar_rows.slint:271
+#: ui/components/sidebar/sidebar_rows.slint:285
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "Убрать отсутствующие теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:275
+#: ui/components/sidebar/sidebar_rows.slint:289
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "Удалить папку"
 
-#: ui/components/sidebar/sidebar_rows.slint:295
+#: ui/components/sidebar/sidebar_rows.slint:313
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ветки"
 
-#: ui/components/sidebar/sidebar_rows.slint:296
+#: ui/components/sidebar/sidebar_rows.slint:314
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Удалённые"
 
-#: ui/components/sidebar/sidebar_rows.slint:297
+#: ui/components/sidebar/sidebar_rows.slint:315
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:298
+#: ui/components/sidebar/sidebar_rows.slint:316
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:299
+#: ui/components/sidebar/sidebar_rows.slint:317
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Отложенное"
 
-#: ui/components/sidebar/sidebar_rows.slint:300
+#: ui/components/sidebar/sidebar_rows.slint:318
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Подмодули"
 
-#: ui/components/sidebar/sidebar_rows.slint:301
+#: ui/components/sidebar/sidebar_rows.slint:319
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Рабочие деревья"
 
-#: ui/components/sidebar/sidebar_rows.slint:379
+#: ui/components/sidebar/sidebar_rows.slint:397
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "Создать папку…"
@@ -4271,12 +4281,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Изменить размер панели терминала"
 
-#: ui/screens/main_screen.slint:257
+#: ui/screens/main_screen.slint:260
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
-#: ui/screens/main_screen.slint:273
+#: ui/screens/main_screen.slint:276
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Изменить размер инспектора"

@@ -694,6 +694,12 @@ fn wire_operations(
         }
     });
     let controller = Rc::clone(operations);
+    window.on_branch_merge_requested(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.merge_branch(index);
+        }
+    });
+    let controller = Rc::clone(operations);
     window.on_operation_dialog_cancelled(move || controller.dialog_cancelled());
     let confirm = Rc::clone(confirmations);
     window.on_confirm_accepted(move || confirm.accept());
@@ -5802,6 +5808,19 @@ mod tests {
         MainWindow,
         Arc<crate::repository_controller::tests::FixtureCheckout>,
     ) {
+        let (window, checkout, _) = branch_window_with_operations(checkout);
+        (window, checkout)
+    }
+
+    /// [`branch_window`] with the toolbar operations also wired, to the
+    /// returned fake.
+    fn branch_window_with_operations(
+        checkout: crate::repository_controller::tests::FixtureCheckout,
+    ) -> (
+        MainWindow,
+        Arc<crate::repository_controller::tests::FixtureCheckout>,
+        Arc<crate::operation_controller::tests::FixtureOperations>,
+    ) {
         use crate::repository_controller::tests::services_with;
         i_slint_backend_testing::init_no_event_loop();
         let window = MainWindow::new().unwrap();
@@ -5851,20 +5870,21 @@ mod tests {
             services: crate::operation_controller::tests::operation_services(&fake),
             repository: Rc::clone(&controller),
             conflicts,
-            confirmations,
+            confirmations: Rc::clone(&confirmations),
             toasts: Rc::clone(&toasts),
             worker: Rc::new(RepositoryWorker::inline()),
             spawn: immediate_spawner(),
             toolbar: Rc::clone(&toolbar),
         });
         wire_branch_switch(&window, &branch_switch, &operations);
+        wire_operations(&window, &operations, &confirmations);
         controller.open(fixture_snapshot().root);
         apply_window_frame(&window, FRAMELESS);
         window.show().unwrap();
         window
             .window()
             .set_size(slint::LogicalSize::new(1240.0, 760.0));
-        (window, checkout)
+        (window, checkout, fake)
     }
 
     fn open_branch_menu(window: &MainWindow) {
@@ -5933,6 +5953,35 @@ mod tests {
         assert!(checkout.calls().is_empty());
         window.invoke_branch_checkout_requested(1);
         assert_eq!(checkout.calls(), ["switch fix/rebase-conflict"]);
+    }
+
+    #[test]
+    fn merge_in_a_sidebar_branch_menu_merges_it_into_the_checked_out_branch() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (window, _, operations) = branch_window_with_operations(Default::default());
+        let position = center_of(&window, "fix/rebase-conflict");
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+        assert!(
+            find(&window, "Merge fix/rebase-conflict into main").is_some(),
+            "the menu names both branches"
+        );
+        // Negative indexes from the UI are ignored.
+        window.invoke_branch_merge_requested(-1);
+        assert!(operations.calls().is_empty());
+        window.invoke_branch_merge_requested(1);
+        assert_eq!(
+            operations.calls(),
+            ["merge fix/rebase-conflict FastForwardIfPossible false"]
+        );
     }
 
     #[test]

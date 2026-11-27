@@ -184,4 +184,7 @@ pub struct SidebarViewModel {
     /// Every tag folder as "Parent / Child", in tree order (the "Move to"
     /// menu).
     pub folder_targets: Vec<String>,
+    /// The checked-out branch (Merge in a branch's context menu); empty
+    /// without a repository or with a detached `HEAD`.
+    pub current_branch: String,
 }
