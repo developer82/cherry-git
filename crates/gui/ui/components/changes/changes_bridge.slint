@@ -1,0 +1,52 @@
+import {
+    ActiveView, ChangeListKind, ChangeRowData, ChangesData, DiffLineData, HunkActionKind,
+} from "../../models.slint";
+
+// State and intents of the Changes screen (and which screen the main
+// content shows), shared between Rust, the sidebar, and the screen, so they
+// need not be threaded through every component in between. Rust sets the
+// `in` properties and handles the callbacks.
+export global ChangesBridge {
+    in property <ActiveView> active-view: ActiveView.history;
+    in property <ChangesData> data;
+    // Files in each list (rows are updated in place).
+    in property <[ChangeRowData]> unstaged;
+    in property <[ChangeRowData]> staged;
+    in property <[ChangeRowData]> conflicts;
+    // Diff of the selected file.
+    in property <[DiffLineData]> diff;
+    // The commit message being written (kept while switching screens).
+    in-out property <string> message;
+
+    // The user picked a screen in the sidebar.
+    callback view-selected(view: ActiveView);
+    // Show the diff of row `index` of `list`.
+    callback row-selected(list: ChangeListKind, index: int);
+    // Stage (unstaged list) or unstage (staged list) row `index`.
+    callback row-toggled(list: ChangeListKind, index: int);
+    // Stage every unstaged file, or unstage every staged file.
+    callback all-toggled(list: ChangeListKind);
+    // Throw away the unstaged changes of row `index` (asks first).
+    callback row-discarded(index: int);
+    // Throw away every unstaged change (asks first).
+    callback discard-all();
+    // Copy the path of row `index` of `list`.
+    callback copy-path(list: ChangeListKind, index: int);
+    // Keyboard: move the selection by `delta` rows across the lists, and
+    // stage/unstage or discard the selected row.
+    callback move-selection(delta: int);
+    callback toggle-selected();
+    callback discard-selected();
+    // A hunk button in the diff was clicked.
+    callback hunk-action(hunk: int, action: HunkActionKind);
+    callback message-edited(text: string);
+    callback amend-toggled(amend: bool);
+    callback commit();
+    // Open the conflict resolver.
+    callback resolve-conflicts();
+
+    // Not a user intent: Rust's file watcher reports (on the event loop)
+    // that files changed on disk; `repository` when branches, tags, or HEAD
+    // changed too.
+    callback files-changed(repository: bool);
+}

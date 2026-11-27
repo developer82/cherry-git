@@ -41,6 +41,7 @@ use crate::bindings::{
     toolbar_action_from_slint,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
+use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
 use crate::credential_prompt::GuiCredentialPrompt;
 use crate::font_controller::FontController;
@@ -75,13 +76,15 @@ use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
-    AgentBridge, ChatTexts, MainWindow, RepoSettingsBridge, SettingsSearch, TerminalBridge, Theme,
+    AgentBridge, ChangesBridge, ChatTexts, MainWindow, RepoSettingsBridge, SettingsSearch,
+    TerminalBridge, Theme,
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
     SettingsViewModel, SidebarSectionKind, ThemeMode, TitleBarViewModel, ToolbarViewModel,
     WindowAction, WindowFrame,
 };
+use crate::watch_controller::WatchController;
 
 /// Failures starting or running the UI.
 #[derive(Debug, Error)]
@@ -130,6 +133,11 @@ pub struct GuiServices {
     pub operations: OperationServices,
     /// Conflict resolution and finishing operations (operation worker).
     pub conflicts: ConflictServices,
+    /// The Changes screen: reading (repository worker), staging and
+    /// committing (operation worker).
+    pub changes: ChangesServices,
+    /// Notices files changed outside the app in the open repository.
+    pub watcher: std::sync::Arc<dyn cherry_git_application::RepositoryWatcher>,
     /// Asks the user for credentials git or ssh need; attached to the
     /// window while it is open.
     pub credential_prompt: std::sync::Arc<GuiCredentialPrompt>,
@@ -277,6 +285,18 @@ pub fn run(
         worker: Rc::clone(&operation_worker),
         spawn: Rc::clone(&spawn),
     });
+    let changes = ChangesController::new(ChangesParts {
+        window: window.as_weak(),
+        services: services.changes,
+        repository: Rc::clone(&controller),
+        conflicts: Rc::clone(&conflicts),
+        toasts: Rc::clone(&toasts),
+        confirmations: Rc::clone(&confirmations),
+        worker: Rc::clone(&worker),
+        operation_worker: Rc::clone(&operation_worker),
+        spawn: Rc::clone(&spawn),
+    });
+    wire_changes(&window, &changes, &controller);
     let agent_toolbar = Rc::clone(&toolbar);
     let operations = OperationController::new(OperationParts {
         window: window.as_weak(),
@@ -345,7 +365,9 @@ pub fn run(
         });
     let repository_terminal = Rc::clone(&terminal);
     let repository_agent = Rc::downgrade(&side_agent);
+    let watch = WatchController::new(window.as_weak(), services.watcher);
     controller.set_repository_listener(Box::new(move |root| {
+        watch.set_repository(root);
         repository_terminal.set_repository(root);
         if let Some(agent) = repository_agent.upgrade() {
             agent.set_repository(root);
@@ -380,7 +402,12 @@ pub fn run(
     wire_ai_agent(&window, &ui_settings, &agents);
     agents.refresh();
     controller.start(settings.startup == StartupView::LatestRepository);
-    wire_activation(&window, activation, refresh_greeting);
+    let activated_changes = Rc::clone(&changes);
+    wire_activation(&window, activation, move || {
+        refresh_greeting();
+        // Files may have changed in other programs.
+        activated_changes.refresh_if_shown();
+    });
 
     let result = window.run();
 
@@ -643,6 +670,77 @@ fn wire_credentials(window: &MainWindow, prompt: &std::sync::Arc<GuiCredentialPr
 }
 
 /// Connects the banner and the conflict resolver.
+/// Connects the Changes screen (and the sidebar's workspace entries) to
+/// `changes`, and keeps it following the repository `repository` opens.
+fn wire_changes(
+    window: &MainWindow,
+    changes: &Rc<ChangesController>,
+    repository: &Rc<RepositoryController>,
+) {
+    use crate::bindings::{active_view_from_slint, change_list_from_slint, hunk_action_from_slint};
+    let bridge = window.global::<ChangesBridge>();
+    let controller = Rc::clone(changes);
+    bridge.on_view_selected(move |view| controller.show_view(active_view_from_slint(view)));
+    let controller = Rc::clone(changes);
+    bridge.on_row_selected(move |list, index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.select(change_list_from_slint(list), index);
+        }
+    });
+    let controller = Rc::clone(changes);
+    bridge.on_row_toggled(move |list, index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.toggle_row(change_list_from_slint(list), index);
+        }
+    });
+    let controller = Rc::clone(changes);
+    bridge.on_all_toggled(move |list| controller.toggle_all(change_list_from_slint(list)));
+    let controller = Rc::clone(changes);
+    bridge.on_row_discarded(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.discard_row(index);
+        }
+    });
+    let controller = Rc::clone(changes);
+    bridge.on_discard_all(move || controller.discard_all());
+    let controller = Rc::clone(changes);
+    bridge.on_copy_path(move |list, index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.copy_path(change_list_from_slint(list), index);
+        }
+    });
+    let controller = Rc::clone(changes);
+    bridge.on_move_selection(move |delta| {
+        controller.move_selection(isize::try_from(delta).unwrap_or_default());
+    });
+    let controller = Rc::clone(changes);
+    bridge.on_toggle_selected(move || controller.toggle_selected());
+    let controller = Rc::clone(changes);
+    bridge.on_discard_selected(move || controller.discard_selected());
+    let controller = Rc::clone(changes);
+    bridge.on_hunk_action(move |hunk, action| {
+        if let Ok(hunk) = usize::try_from(hunk) {
+            controller.hunk_action(hunk, hunk_action_from_slint(action));
+        }
+    });
+    let controller = Rc::clone(changes);
+    bridge.on_message_edited(move |text| controller.message_edited(&text));
+    let controller = Rc::clone(changes);
+    bridge.on_amend_toggled(move |amend| controller.set_amend(amend));
+    let controller = Rc::clone(changes);
+    bridge.on_commit(move || controller.commit());
+    let controller = Rc::clone(changes);
+    bridge.on_resolve_conflicts(move || controller.resolve_conflicts());
+    let controller = Rc::clone(changes);
+    bridge.on_files_changed(move |repository| controller.files_changed(repository));
+    let controller = Rc::downgrade(changes);
+    repository.add_opened_listener(Box::new(move || {
+        if let Some(controller) = controller.upgrade() {
+            controller.repository_changed();
+        }
+    }));
+}
+
 fn wire_conflicts(window: &MainWindow, conflicts: &Rc<ConflictController>) {
     let controller = Rc::clone(conflicts);
     window.on_banner_resolve_requested(move || controller.open());

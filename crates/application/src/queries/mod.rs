@@ -13,3 +13,4 @@ pub mod repository_icon;
 pub mod repository_settings;
 pub mod repository_size;
 pub mod resolve_avatar;
+pub mod working_copy;

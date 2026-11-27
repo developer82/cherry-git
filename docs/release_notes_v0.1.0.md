@@ -240,3 +240,18 @@
   operating system's font rasterizer (through the Skia renderer), so it
   matches the weight and crispness of other applications, most visibly on
   non-Retina displays.
+- Changes screen: pick **Changes** in the sidebar to see unstaged, staged,
+  and conflicted files with the diff of the selected file, in place of the
+  history (the two cross-fade).
+- Stage and unstage files one at a time or all at once, with the mouse or
+  the keyboard (Space, Up/Down).
+- Stage, unstage, or discard single hunks from the diff.
+- Discard unstaged changes of a file, a hunk, or everything, always after
+  confirming (untracked files are deleted; staged changes and ignored files
+  are kept).
+- Commit from the app with a multi-line message, a summary length hint, and
+  Cmd/Ctrl+Return. Hooks run; their output shows when they fail.
+- Amend the last commit (reword it or add staged changes), with a warning
+  when that commit was already pushed.
+- The Changes screen, history, sidebar, and status bar follow files changed
+  outside the app (editors, terminals, other git tools) as they change.

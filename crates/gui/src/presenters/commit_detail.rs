@@ -51,7 +51,7 @@ pub fn present_change_details(
         deletions: details.deletions(),
         files,
         diff_path,
-        diff: diff.iter().map(diff_line).collect(),
+        diff: diff.iter().map(present_diff_line).collect(),
         editor: DiffEditorNotes::default(),
     }
 }
@@ -65,7 +65,8 @@ fn file_status(kind: ChangeKind) -> FileStatus {
     }
 }
 
-fn diff_line(line: &domain::DiffLine) -> DiffLine {
+/// A domain diff line as shown (without EditorConfig notes).
+pub(crate) fn present_diff_line(line: &domain::DiffLine) -> DiffLine {
     DiffLine {
         kind: match line.kind {
             domain::DiffLineKind::Hunk => DiffLineKind::Hunk,

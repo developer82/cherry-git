@@ -139,6 +139,23 @@ pub enum ConfirmKind {
     },
     /// Abort the unfinished operation, losing its conflict resolutions.
     AbortOperation(OperationKind),
+    /// Discard the unstaged changes of the file `name` (deleting it when
+    /// it is untracked).
+    DiscardFile {
+        /// File name.
+        name: String,
+    },
+    /// Discard every unstaged change, deleting `count` files' worth of
+    /// changes including untracked files.
+    DiscardAll {
+        /// Files with unstaged changes.
+        count: usize,
+    },
+    /// Discard one hunk of the file `name`.
+    DiscardHunk {
+        /// File name.
+        name: String,
+    },
 }
 
 /// What the credential dialog asks for.

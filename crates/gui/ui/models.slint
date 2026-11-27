@@ -172,7 +172,15 @@ export struct DiffLineData {
     text: string,
     // Added line ending in whitespace that .editorconfig asks to trim.
     trailing-whitespace: bool,
+    // On a hunk header: which hunk it is (for hunk buttons); -1 when the
+    // hunk cannot be staged, unstaged, or discarded on its own.
+    hunk-index: int,
 }
+
+// Which hunk buttons a diff shows.
+export enum HunkActionSet { none, unstaged, staged }
+
+export enum HunkActionKind { stage, unstage, discard }
 
 export struct CommitDetailData {
     // Uncommitted changes instead of a commit (no title, author, or id).
@@ -198,6 +206,59 @@ export struct CommitDetailData {
     line-ending-mismatch: bool,
     missing-final-newline: bool,
     charset-mismatch: bool,
+}
+
+// ── Changes ──────────────────────────────────────────────────────────────
+
+// Which screen the main content shows.
+export enum ActiveView { history, changes }
+
+// A list on the Changes screen.
+export enum ChangeListKind { unstaged, staged, conflicts }
+
+export enum ChangeStatus { modified, added, deleted, renamed, type-changed, untracked, conflicted }
+
+// A file in a Changes list.
+export struct ChangeRowData {
+    status: ChangeStatus,
+    // Directory with trailing separator; may be empty.
+    dir: string,
+    name: string,
+    // Previous path of a staged rename; empty otherwise.
+    old-path: string,
+    selected: bool,
+}
+
+export enum ChangesLoad { loading, ready, failed }
+
+// Why the Commit button is disabled (`none`: it is enabled).
+export enum CommitBlock { none, empty-message, nothing-staged, conflicts, busy }
+
+export struct ChangesData {
+    load: ChangesLoad,
+    // Checked-out branch; empty when HEAD is detached.
+    branch: string,
+    // Number of staged files (the Commit button label).
+    staged-count: int,
+    // The diff pane: file shown and from which list.
+    has-diff: bool,
+    diff-list: ChangeListKind,
+    diff-path: string,
+    // The diff of an untracked or binary file can't be split into hunks.
+    diff-whole-file: bool,
+    diff-loading: bool,
+    // Commit box.
+    commit-block: CommitBlock,
+    amend: bool,
+    // There is a commit to amend.
+    can-amend: bool,
+    // The commit an amend replaces is already on the upstream branch.
+    amend-pushed: bool,
+    // Characters in the summary line, and the soft limit.
+    summary-length: int,
+    summary-limit: int,
+    // A stage, unstage, discard, or commit is running.
+    busy: bool,
 }
 
 // ── Terminal ─────────────────────────────────────────────────────────────
@@ -472,6 +533,7 @@ export enum ToastMessage {
     resolve-failed,
     repo-settings-enabled, repo-settings-failed, tag-folders-failed,
     repo-icon-saved, repo-icon-failed, repo-icon-unreadable,
+    committed, amended, commit-failed, stage-failed, discard-failed, hunk-changed,
 }
 
 export enum ToastIcon { none, info, success, warning, error }
@@ -550,11 +612,12 @@ export struct IntegrateDialogData {
 }
 
 // What a confirmation dialog asks.
-export enum ConfirmKind { force-push, pull-with-changes, abort-operation }
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk }
 
 export struct ConfirmData {
     kind: ConfirmKind,
-    // Branch (force push) or changed-file count (pull), as text.
+    // Branch (force push), changed-file count (pull, discard all), or file
+    // name (discard), as text.
     arg: string,
     // The operation to abort.
     operation: OperationKindData,

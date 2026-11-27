@@ -385,6 +385,36 @@ impl RepositoryController {
         self.render();
     }
 
+    /// Shows the `view` workspace screen (highlighted in the sidebar).
+    pub(crate) fn set_active_view(&self, view: crate::view_models::WorkspaceKind) {
+        self.state.borrow_mut().set_active_view(view);
+        self.render();
+    }
+
+    /// The workspace screen shown in the main content.
+    pub(crate) fn active_view(&self) -> crate::view_models::WorkspaceKind {
+        self.state.borrow().active_view()
+    }
+
+    /// Shows newly read counts of the uncommitted changes (files changed on
+    /// disk), reading the whole repository again only when the history's
+    /// uncommitted-changes row appears or goes away.
+    pub(crate) fn update_working_tree(
+        self: &Rc<Self>,
+        status: cherry_git_domain::WorkingTreeStatus,
+    ) {
+        let update = self.state.borrow_mut().update_working_tree(status);
+        match update {
+            None => self.reload(),
+            Some(request) => {
+                self.render();
+                if let Some(request) = request {
+                    self.load_details(request);
+                }
+            }
+        }
+    }
+
     /// Reads the open repository again (after a change to its files).
     pub(crate) fn reload(self: &Rc<Self>) {
         if let Some(root) = self.repository_root() {

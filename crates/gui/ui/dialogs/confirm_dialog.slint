@@ -19,6 +19,9 @@ export component ConfirmDialog inherits ModalFrame {
 
     private property <string> title: root.data.kind == ConfirmKind.force-push ? @tr("Force push {}?", root.data.arg)
         : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Pull with uncommitted changes?")
+        : root.data.kind == ConfirmKind.discard-file ? @tr("Discard changes to {}?", root.data.arg)
+        : root.data.kind == ConfirmKind.discard-all ? @tr("Discard all unstaged changes?")
+        : root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard this hunk of {}?", root.data.arg)
         : @tr("Abort the {}?", OperationTexts.name(root.data.operation));
 
     DialogTitle {
@@ -32,6 +35,12 @@ export component ConfirmDialog inherits ModalFrame {
             ? @tr("The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any.")
             : root.data.kind == ConfirmKind.pull-with-changes
             ? @tr("Your {} changed files will be stashed before pulling and restored afterwards.", root.data.arg)
+            : root.data.kind == ConfirmKind.discard-file
+            ? @tr("Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone.")
+            : root.data.kind == ConfirmKind.discard-all
+            ? @tr("The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone.", root.data.arg)
+            : root.data.kind == ConfirmKind.discard-hunk
+            ? @tr("These lines go back to their staged version. This can't be undone.")
             : @tr("The repository goes back to where it was before. Conflicts you resolved are lost.");
     }
 
@@ -49,6 +58,8 @@ export component ConfirmDialog inherits ModalFrame {
         PillButton {
             label: root.data.kind == ConfirmKind.force-push ? @tr("Force push")
                 : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Stash & pull")
+                : root.data.kind == ConfirmKind.discard-file || root.data.kind == ConfirmKind.discard-all
+                    || root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard")
                 : @tr("Abort");
             variant: PillVariant.solid;
             clicked => { root.accepted(); }

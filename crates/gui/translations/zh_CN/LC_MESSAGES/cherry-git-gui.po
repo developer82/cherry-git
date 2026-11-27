@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 08:29+0000\n"
+"POT-Creation-Date: 2026-11-27 09:31+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:325
+#: ui/app.slint:330
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -448,6 +448,41 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "分支"
 
+#: ui/components/diff/diff_view.slint:91
+msgctxt "DiffView"
+msgid "Diff"
+msgstr "差异"
+
+#: ui/components/diff/diff_view.slint:115
+msgctxt "DiffView"
+msgid "Added: "
+msgstr "已添加："
+
+#: ui/components/diff/diff_view.slint:116
+msgctxt "DiffView"
+msgid "Deleted: "
+msgstr "已删除："
+
+#: ui/components/diff/diff_view.slint:117
+msgctxt "DiffView"
+msgid ", trailing whitespace"
+msgstr "，行尾有空白"
+
+#: ui/components/diff/diff_view.slint:178
+msgctxt "DiffView"
+msgid "Discard"
+msgstr "丢弃"
+
+#: ui/components/diff/diff_view.slint:184
+msgctxt "DiffView"
+msgid "Stage hunk"
+msgstr "暂存区块"
+
+#: ui/components/diff/diff_view.slint:189
+msgctxt "DiffView"
+msgid "Unstage hunk"
+msgstr "取消暂存区块"
+
 #: ui/components/inspector/agent_panel.slint:37
 msgctxt "WorkingLine"
 msgid "Running commands…"
@@ -649,128 +684,108 @@ msgid "Add {n} commit to the chat"
 msgid_plural "Add {n} commits to the chat"
 msgstr[0] "将 {n} 个提交添加到对话"
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:20
 msgctxt "FileRow"
 msgid "added"
 msgstr "已添加"
 
-#: ui/components/inspector/commit_details.slint:26
+#: ui/components/inspector/commit_details.slint:21
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "已删除"
 
-#: ui/components/inspector/commit_details.slint:26
+#: ui/components/inspector/commit_details.slint:21
 msgctxt "FileRow"
 msgid "modified"
 msgstr "已修改"
 
 #: ui/components/inspector/commit_details.slint:109
-msgctxt "DiffView"
-msgid "Diff"
-msgstr "差异"
-
-#: ui/components/inspector/commit_details.slint:133
-msgctxt "DiffView"
-msgid "Added: "
-msgstr "已添加："
-
-#: ui/components/inspector/commit_details.slint:134
-msgctxt "DiffView"
-msgid "Deleted: "
-msgstr "已删除："
-
-#: ui/components/inspector/commit_details.slint:135
-msgctxt "DiffView"
-msgid ", trailing whitespace"
-msgstr "，行尾有空白"
-
-#: ui/components/inspector/commit_details.slint:216
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "提交详情"
 
-#: ui/components/inspector/commit_details.slint:234
+#: ui/components/inspector/commit_details.slint:127
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "未提交的更改"
 
-#: ui/components/inspector/commit_details.slint:243
+#: ui/components/inspector/commit_details.slint:136
 msgctxt "CommitDetails"
 msgid "Close inspector"
 msgstr "关闭检查器"
 
-#: ui/components/inspector/commit_details.slint:291
+#: ui/components/inspector/commit_details.slint:184
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "合并"
 
-#: ui/components/inspector/commit_details.slint:302
+#: ui/components/inspector/commit_details.slint:195
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "解释"
 
-#: ui/components/inspector/commit_details.slint:306
+#: ui/components/inspector/commit_details.slint:199
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "解释这个提交"
 
-#: ui/components/inspector/commit_details.slint:309
+#: ui/components/inspector/commit_details.slint:202
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "审查"
 
-#: ui/components/inspector/commit_details.slint:313
+#: ui/components/inspector/commit_details.slint:206
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "审查这个提交"
 
-#: ui/components/inspector/commit_details.slint:316
+#: ui/components/inspector/commit_details.slint:209
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "拣选"
 
-#: ui/components/inspector/commit_details.slint:319
+#: ui/components/inspector/commit_details.slint:212
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "还原"
 
-#: ui/components/inspector/commit_details.slint:332
+#: ui/components/inspector/commit_details.slint:225
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "更多操作"
 
-#: ui/components/inspector/commit_details.slint:350
+#: ui/components/inspector/commit_details.slint:243
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/components/inspector/commit_details.slint:361
+#: ui/components/inspector/commit_details.slint:254
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} 个文件已更改"
 
-#: ui/components/inspector/commit_details.slint:424
+#: ui/components/inspector/commit_details.slint:317
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "统一视图"
 
-#: ui/components/inspector/commit_details.slint:446
+#: ui/components/inspector/commit_details.slint:339
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "EditorConfig 提示"
 
-#: ui/components/inspector/commit_details.slint:461
+#: ui/components/inspector/commit_details.slint:354
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "换行符与 .editorconfig 不一致。"
 
-#: ui/components/inspector/commit_details.slint:462
+#: ui/components/inspector/commit_details.slint:355
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "文件未以换行符结尾。"
 
-#: ui/components/inspector/commit_details.slint:463
+#: ui/components/inspector/commit_details.slint:356
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "字节顺序标记与字符集不匹配。"
@@ -1019,92 +1034,92 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "从未同步"
 
-#: ui/components/sidebar/sidebar_rows.slint:14
+#: ui/components/sidebar/sidebar_rows.slint:16
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "更改"
 
-#: ui/components/sidebar/sidebar_rows.slint:14
+#: ui/components/sidebar/sidebar_rows.slint:16
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "历史"
 
-#: ui/components/sidebar/sidebar_rows.slint:110
+#: ui/components/sidebar/sidebar_rows.slint:121
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "文件夹 {0}，{1} 个标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:219
+#: ui/components/sidebar/sidebar_rows.slint:230
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "新建子文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:223
+#: ui/components/sidebar/sidebar_rows.slint:234
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "重命名文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:227
+#: ui/components/sidebar/sidebar_rows.slint:238
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "设置模式…"
 
-#: ui/components/sidebar/sidebar_rows.slint:231
+#: ui/components/sidebar/sidebar_rows.slint:242
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "移动到"
 
-#: ui/components/sidebar/sidebar_rows.slint:234
+#: ui/components/sidebar/sidebar_rows.slint:245
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "顶层"
 
-#: ui/components/sidebar/sidebar_rows.slint:243
+#: ui/components/sidebar/sidebar_rows.slint:254
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "清理缺失的标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:247
+#: ui/components/sidebar/sidebar_rows.slint:258
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "删除文件夹"
 
-#: ui/components/sidebar/sidebar_rows.slint:265
+#: ui/components/sidebar/sidebar_rows.slint:276
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:266
+#: ui/components/sidebar/sidebar_rows.slint:277
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:267
+#: ui/components/sidebar/sidebar_rows.slint:278
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:268
+#: ui/components/sidebar/sidebar_rows.slint:279
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:269
+#: ui/components/sidebar/sidebar_rows.slint:280
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:270
+#: ui/components/sidebar/sidebar_rows.slint:281
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:271
+#: ui/components/sidebar/sidebar_rows.slint:282
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
 
-#: ui/components/sidebar/sidebar_rows.slint:349
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "新建文件夹…"
@@ -1555,262 +1570,322 @@ msgctxt "ToastTexts"
 msgid "Couldn't open the image"
 msgstr "无法打开图片"
 
-#: ui/components/toast_texts.slint:37
+#: ui/components/toast_texts.slint:32
+msgctxt "ToastTexts"
+msgid "Couldn't commit"
+msgstr "无法提交"
+
+#: ui/components/toast_texts.slint:33
+msgctxt "ToastTexts"
+msgid "Couldn't change the staged files"
+msgstr "无法更改暂存的文件"
+
+#: ui/components/toast_texts.slint:34
+msgctxt "ToastTexts"
+msgid "Couldn't discard the changes"
+msgstr "无法丢弃更改"
+
+#: ui/components/toast_texts.slint:40
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "已切换到 {}"
 
-#: ui/components/toast_texts.slint:38
+#: ui/components/toast_texts.slint:41
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "已贮藏你的更改并切换到 {}"
 
-#: ui/components/toast_texts.slint:39
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git 无法切换到 {}。请确保没有其他程序正在使用该仓库，然后重试。"
 
-#: ui/components/toast_texts.slint:40
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git 无法读取未提交的更改，因此没有切换到 {}。"
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "正在从所有远程仓库获取…"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "正在拉取到 {}…"
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "正在推送 {}…"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "已从所有远程仓库获取"
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git 无法从远程仓库获取。请检查网络连接后重试。"
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} 已是最新"
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "已将最新更改拉取到 {}"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "{} 和其上游分支都有新的提交。请合并或变基以整合它们。"
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git 无法拉取到 {}。请检查网络连接和未提交的更改后重试。"
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "已推送 {}"
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "远程仓库中有 {} 没有的提交。请先拉取，或强制推送以替换它们。"
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git 无法推送 {}。请检查网络连接后重试。"
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "此仓库没有可推送 {} 的远程仓库。"
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "远程仓库不接受你的凭据。请检查后重试。"
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "已取消"
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "已创建分支 {}"
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "已创建分支 {} 并切换到该分支"
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git 无法创建 {}。"
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "已合并 {}"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "已暂存 {} 的更改。请检查后提交。"
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git 无法合并 {}。"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "已变基到 {}"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git 无法变基到 {}。"
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "已与 {} 保持同步"
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "已贮藏你的更改"
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git 无法贮藏你的更改。"
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "已应用并删除最新的贮藏"
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git 无法应用最新的贮藏。请先提交或贮藏你的更改，然后重试。"
 
-#: ui/components/toast_texts.slint:69
+#: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "部分文件存在冲突。请解决后继续。"
 
-#: ui/components/toast_texts.slint:70
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "所有冲突均已解决，操作已完成"
 
-#: ui/components/toast_texts.slint:71
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git 无法继续。请确保所有冲突均已解决后重试。"
 
-#: ui/components/toast_texts.slint:72
+#: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "已中止。仓库已恢复到之前的状态。"
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:76
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git 无法中止该操作。"
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:77
 msgctxt "ToastTexts"
 msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr "已创建并暂存 .gitconfig 和 .editorconfig。提交它们即可共享设置。"
 
-#: ui/components/toast_texts.slint:75
+#: ui/components/toast_texts.slint:78
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr "Cherry Git 无法保存仓库设置。请确认文件可写，然后重试。"
 
-#: ui/components/toast_texts.slint:76
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr "Cherry Git 无法将标签文件夹保存到 .gitconfig。请确认文件可写，然后重试。"
 
-#: ui/components/toast_texts.slint:77
+#: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
 msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
 msgstr "已将 icon.gitcherry.png 保存到仓库根目录并暂存。提交它即可共享图标。"
 
-#: ui/components/toast_texts.slint:78
+#: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
 msgstr "Cherry Git 无法保存 icon.gitcherry.png。请确保仓库根目录可写，然后重试。"
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
 msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
 msgstr "请选择 PNG、JPEG、GIF、WebP、BMP 或 ICO 图片。"
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:83
+msgctxt "ToastTexts"
+msgid "Committed {}"
+msgstr "已提交 {}"
+
+#: ui/components/toast_texts.slint:84
+msgctxt "ToastTexts"
+msgid "Amended the last commit, now {}"
+msgstr "已修改最近的提交，现在为 {}"
+
+#: ui/components/toast_texts.slint:85
+msgctxt "ToastTexts"
+msgid "Git couldn't commit the staged changes."
+msgstr "Git 无法提交已暂存的更改。"
+
+#: ui/components/toast_texts.slint:85
+msgctxt "ToastTexts"
+msgid "Git couldn't commit: {}"
+msgstr "Git 无法提交：{}"
+
+#: ui/components/toast_texts.slint:86
+msgctxt "ToastTexts"
+msgid "Git couldn't stage or unstage the files."
+msgstr "Git 无法暂存或取消暂存这些文件。"
+
+#: ui/components/toast_texts.slint:86
+msgctxt "ToastTexts"
+msgid "Git couldn't stage or unstage the files: {}"
+msgstr "Git 无法暂存或取消暂存这些文件：{}"
+
+#: ui/components/toast_texts.slint:87
+msgctxt "ToastTexts"
+msgid "Git couldn't discard the changes."
+msgstr "Git 无法丢弃这些更改。"
+
+#: ui/components/toast_texts.slint:87
+msgctxt "ToastTexts"
+msgid "Git couldn't discard the changes: {}"
+msgstr "Git 无法丢弃这些更改：{}"
+
+#: ui/components/toast_texts.slint:88
+msgctxt "ToastTexts"
+msgid "The file changed, so its diff was reloaded. Try again."
+msgstr "文件已更改，因此已重新加载其差异。请重试。"
+
+#: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git 无法保存 {} 的解决结果。"
 
-#: ui/components/toast_texts.slint:85
+#: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "重试"
 
-#: ui/components/toast_texts.slint:86
+#: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/components/toast_texts.slint:87
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "合并"
 
-#: ui/components/toast_texts.slint:88
+#: ui/components/toast_texts.slint:97
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "变基"
 
-#: ui/components/toast_texts.slint:89
+#: ui/components/toast_texts.slint:98
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/components/toast_texts.slint:90
+#: ui/components/toast_texts.slint:99
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "强制推送…"
 
-#: ui/components/toast_texts.slint:91
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "询问智能体"
 
-#: ui/components/toast_texts.slint:92
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "关闭"
@@ -1902,40 +1977,75 @@ msgstr "在有未提交更改时拉取？"
 
 #: ui/dialogs/confirm_dialog.slint:22
 msgctxt "ConfirmDialog"
+msgid "Discard changes to {}?"
+msgstr "丢弃对 {} 的更改？"
+
+#: ui/dialogs/confirm_dialog.slint:23
+msgctxt "ConfirmDialog"
+msgid "Discard all unstaged changes?"
+msgstr "丢弃所有未暂存的更改？"
+
+#: ui/dialogs/confirm_dialog.slint:24
+msgctxt "ConfirmDialog"
+msgid "Discard this hunk of {}?"
+msgstr "丢弃 {} 中的这个区块？"
+
+#: ui/dialogs/confirm_dialog.slint:25
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr "中止{}？"
 
-#: ui/dialogs/confirm_dialog.slint:32
+#: ui/dialogs/confirm_dialog.slint:35
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr "远程分支将被你的分支替换。自你上次获取以来他人推送的提交会受到保护：如有此类提交，推送将停止。"
 
-#: ui/dialogs/confirm_dialog.slint:34
+#: ui/dialogs/confirm_dialog.slint:37
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr "你的 {} 个已更改文件将在拉取前贮藏，并在之后恢复。"
 
-#: ui/dialogs/confirm_dialog.slint:35
+#: ui/dialogs/confirm_dialog.slint:39
+msgctxt "ConfirmDialog"
+msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
+msgstr "其未暂存的更改将丢失，已暂存的更改会保留。如果文件未被跟踪，它将被删除。此操作无法撤销。"
+
+#: ui/dialogs/confirm_dialog.slint:41
+msgctxt "ConfirmDialog"
+msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
+msgstr "{} 个文件中未暂存的更改将丢失，未跟踪的文件将被删除。已暂存的更改和被忽略的文件会保留。此操作无法撤销。"
+
+#: ui/dialogs/confirm_dialog.slint:43
+msgctxt "ConfirmDialog"
+msgid "These lines go back to their staged version. This can't be undone."
+msgstr "这些行将恢复为已暂存的版本。此操作无法撤销。"
+
+#: ui/dialogs/confirm_dialog.slint:44
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr "仓库将恢复到之前的状态。你已解决的冲突将丢失。"
 
-#: ui/dialogs/confirm_dialog.slint:45
+#: ui/dialogs/confirm_dialog.slint:54
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/confirm_dialog.slint:50
+#: ui/dialogs/confirm_dialog.slint:59
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr "强制推送"
 
-#: ui/dialogs/confirm_dialog.slint:51
+#: ui/dialogs/confirm_dialog.slint:60
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr "贮藏并拉取"
 
-#: ui/dialogs/confirm_dialog.slint:52
+#: ui/dialogs/confirm_dialog.slint:62
+msgctxt "ConfirmDialog"
+msgid "Discard"
+msgstr "丢弃"
+
+#: ui/dialogs/confirm_dialog.slint:63
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr "中止"
@@ -3372,6 +3482,243 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "保存"
 
+#: ui/screens/changes_view.slint:66
+msgctxt "ChangeRow"
+msgid "added"
+msgstr "已添加"
+
+#: ui/screens/changes_view.slint:67
+msgctxt "ChangeRow"
+msgid "deleted"
+msgstr "已删除"
+
+#: ui/screens/changes_view.slint:68
+msgctxt "ChangeRow"
+msgid "renamed"
+msgstr "已重命名"
+
+#: ui/screens/changes_view.slint:69
+msgctxt "ChangeRow"
+msgid "type changed"
+msgstr "类型已更改"
+
+#: ui/screens/changes_view.slint:70
+msgctxt "ChangeRow"
+msgid "untracked"
+msgstr "未跟踪"
+
+#: ui/screens/changes_view.slint:71
+msgctxt "ChangeRow"
+msgid "conflicted"
+msgstr "有冲突"
+
+#: ui/screens/changes_view.slint:71
+msgctxt "ChangeRow"
+msgid "modified"
+msgstr "已修改"
+
+#: ui/screens/changes_view.slint:82
+msgctxt "ChangeRow"
+msgid "renamed from {}"
+msgstr "从 {} 重命名"
+
+#: ui/screens/changes_view.slint:104
+msgctxt "ChangeRow"
+msgid "Unstage {}"
+msgstr "取消暂存 {}"
+
+#: ui/screens/changes_view.slint:104
+msgctxt "ChangeRow"
+msgid "Stage {}"
+msgstr "暂存 {}"
+
+#: ui/screens/changes_view.slint:145
+msgctxt "ChangeRow"
+msgid "Stage"
+msgstr "暂存"
+
+#: ui/screens/changes_view.slint:149
+msgctxt "ChangeRow"
+msgid "Unstage"
+msgstr "取消暂存"
+
+#: ui/screens/changes_view.slint:153
+msgctxt "ChangeRow"
+msgid "Discard changes…"
+msgstr "丢弃更改…"
+
+#: ui/screens/changes_view.slint:157
+msgctxt "ChangeRow"
+msgid "Copy path"
+msgstr "复制路径"
+
+#: ui/screens/changes_view.slint:213 ui/screens/changes_view.slint:295
+msgctxt "CommitBox"
+msgid "Amend last commit"
+msgstr "修改最近的提交"
+
+#: ui/screens/changes_view.slint:215
+msgctxt "CommitBox"
+msgid "Commit {n} file"
+msgid_plural "Commit {n} files"
+msgstr[0] "提交 {n} 个文件"
+
+#: ui/screens/changes_view.slint:216
+msgctxt "CommitBox"
+msgid "Commit {n} file to {}"
+msgid_plural "Commit {n} files to {}"
+msgstr[0] "向 {} 提交 {n} 个文件"
+
+#: ui/screens/changes_view.slint:217
+msgctxt "CommitBox"
+msgid "Write a commit message"
+msgstr "请填写提交信息"
+
+#: ui/screens/changes_view.slint:218
+msgctxt "CommitBox"
+msgid "Stage files to commit"
+msgstr "暂存要提交的文件"
+
+#: ui/screens/changes_view.slint:219
+msgctxt "CommitBox"
+msgid "Resolve the conflicts first"
+msgstr "请先解决冲突"
+
+#: ui/screens/changes_view.slint:229
+msgctxt "CommitBox"
+msgid "Commit"
+msgstr "提交"
+
+#: ui/screens/changes_view.slint:255 ui/screens/changes_view.slint:276
+msgctxt "CommitBox"
+msgid "Commit message"
+msgstr "提交信息"
+
+#: ui/screens/changes_view.slint:307
+msgctxt "CommitBox"
+msgid "Summary is {} characters, longer than {}"
+msgstr "摘要有 {} 个字符，超过 {}"
+
+#: ui/screens/changes_view.slint:308
+msgctxt "CommitBox"
+msgid "Summary is {} characters"
+msgstr "摘要有 {} 个字符"
+
+#: ui/screens/changes_view.slint:329
+msgctxt "CommitBox"
+msgid "This commit was already pushed. Amending it rewrites history."
+msgstr "此提交已推送。修改它会改写历史。"
+
+#: ui/screens/changes_view.slint:337
+msgctxt "CommitBox"
+msgid "Working…"
+msgstr "处理中…"
+
+#: ui/screens/changes_view.slint:371
+msgctxt "ChangesView"
+msgid "Changes"
+msgstr "更改"
+
+#: ui/screens/changes_view.slint:384
+msgctxt "ChangesView"
+msgid "Changed files"
+msgstr "已更改的文件"
+
+#: ui/screens/changes_view.slint:412
+msgctxt "ChangesView"
+msgid "Reading changes…"
+msgstr "正在读取更改…"
+
+#: ui/screens/changes_view.slint:421
+msgctxt "ChangesView"
+msgid "The changes could not be read."
+msgstr "无法读取更改。"
+
+#: ui/screens/changes_view.slint:440
+msgctxt "ChangesView"
+msgid "No changes"
+msgstr "没有更改"
+
+#: ui/screens/changes_view.slint:446
+msgctxt "ChangesView"
+msgid "Edited files appear here."
+msgstr "编辑过的文件会显示在这里。"
+
+#: ui/screens/changes_view.slint:463
+msgctxt "ChangesView"
+msgid "Conflicts"
+msgstr "冲突"
+
+#: ui/screens/changes_view.slint:466 ui/screens/changes_view.slint:628
+msgctxt "ChangesView"
+msgid "Resolve…"
+msgstr "解决…"
+
+#: ui/screens/changes_view.slint:480
+msgctxt "ChangesView"
+msgid "Unstaged"
+msgstr "未暂存"
+
+#: ui/screens/changes_view.slint:484
+msgctxt "ChangesView"
+msgid "Stage all"
+msgstr "全部暂存"
+
+#: ui/screens/changes_view.slint:486
+msgctxt "ChangesView"
+msgid "Discard all…"
+msgstr "全部丢弃…"
+
+#: ui/screens/changes_view.slint:513
+msgctxt "ChangesView"
+msgid "Staged"
+msgstr "已暂存"
+
+#: ui/screens/changes_view.slint:517
+msgctxt "ChangesView"
+msgid "Unstage all"
+msgstr "全部取消暂存"
+
+#: ui/screens/changes_view.slint:559
+msgctxt "ChangesView"
+msgid "Select a file to see its changes"
+msgstr "选择一个文件以查看其更改"
+
+#: ui/screens/changes_view.slint:596
+msgctxt "ChangesView"
+msgid "Staged changes"
+msgstr "已暂存的更改"
+
+#: ui/screens/changes_view.slint:597
+msgctxt "ChangesView"
+msgid "Conflicted"
+msgstr "有冲突"
+
+#: ui/screens/changes_view.slint:598
+msgctxt "ChangesView"
+msgid "Unstaged changes"
+msgstr "未暂存的更改"
+
+#: ui/screens/changes_view.slint:622
+msgctxt "ChangesView"
+msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
+msgstr "此文件有未解决的冲突。请在冲突解决器中解决。"
+
+#: ui/screens/changes_view.slint:644
+msgctxt "ChangesView"
+msgid "No text changes to show (binary file or file mode change)."
+msgstr "没有可显示的文本更改（二进制文件或文件模式更改）。"
+
+#: ui/screens/changes_view.slint:645
+msgctxt "ChangesView"
+msgid "This file is staged as a whole."
+msgstr "此文件将整体暂存。"
+
+#: ui/screens/changes_view.slint:666
+msgctxt "ChangesView"
+msgid "Resize file list"
+msgstr "调整文件列表大小"
+
 #: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
 msgid "Conflict {}"
@@ -3685,17 +4032,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/screens/main_screen.slint:70
+#: ui/screens/main_screen.slint:89
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:230
+#: ui/screens/main_screen.slint:249
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:246
+#: ui/screens/main_screen.slint:265
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

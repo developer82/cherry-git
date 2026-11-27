@@ -6,8 +6,9 @@ use std::collections::HashMap;
 use std::path::PathBuf;
 
 use cherry_git_domain::{
-    AheadBehind, ChangeKind, Commit, DiffLine, DiffLineKind, FileChange, Head, LocalBranch,
-    RemoteBranch, Stash, Tag, UpstreamState, WorkingTreeStatus, Worktree,
+    AheadBehind, ChangeKind, Commit, DiffLine, DiffLineKind, EntryState, FileChange, Head, HunkId,
+    LocalBranch, RemoteBranch, Stash, Tag, UpstreamState, WorkingTreeChanges, WorkingTreeEntry,
+    WorkingTreeStatus, Worktree,
 };
 
 /// Field separator used in `--format` strings (`%x1f` / `%1f`).
@@ -40,6 +41,8 @@ pub(crate) struct Status {
     pub head_commit: Option<String>,
     pub upstream: Option<AheadBehind>,
     pub working_tree: WorkingTreeStatus,
+    /// The changed files the counts were made from.
+    pub changes: WorkingTreeChanges,
 }
 
 /// Parses `git status --porcelain=v2 --branch -z` output.
@@ -49,6 +52,7 @@ pub(crate) fn parse_status(output: &str) -> Result<Status, ParseError> {
     let mut upstream = None;
     let mut has_upstream = false;
     let mut working_tree = WorkingTreeStatus::default();
+    let mut entries = Vec::new();
 
     let mut records = nul_records(output);
     while let Some(record) = records.next() {
@@ -66,22 +70,42 @@ pub(crate) fn parse_status(output: &str) -> Result<Status, ParseError> {
         let (kind, rest) = record.split_once(' ').unwrap_or((record, ""));
         match kind {
             "1" | "2" => {
+                let codes = rest.as_bytes();
+                let fields = if kind == "1" { 8 } else { 9 };
+                let path = rest.splitn(fields, ' ').nth(fields - 1);
+                let path = path.ok_or_else(|| ParseError::new("status entry without a path"))?;
+                // Renames are followed by a record with the original path.
+                let old_path = if kind == "2" {
+                    records.next().map(str::to_owned)
+                } else {
+                    None
+                };
+                let entry = WorkingTreeEntry {
+                    path: path.to_owned(),
+                    old_path,
+                    staged: entry_state(codes.first().copied()),
+                    unstaged: entry_state(codes.get(1).copied()),
+                    conflicted: false,
+                };
                 working_tree.changed += 1;
-                if !rest.starts_with('.') {
+                if entry.staged.is_changed() {
                     working_tree.staged += 1;
                 }
-                if kind == "2" {
-                    // Renames are followed by a record with the original path.
-                    records.next();
-                }
+                entries.push(entry);
             }
             "u" => {
+                let path = rest
+                    .splitn(10, ' ')
+                    .nth(9)
+                    .ok_or_else(|| ParseError::new("conflict entry without a path"))?;
                 working_tree.changed += 1;
                 working_tree.conflicted += 1;
+                entries.push(WorkingTreeEntry::conflict(path));
             }
             "?" => {
                 working_tree.changed += 1;
                 working_tree.untracked += 1;
+                entries.push(WorkingTreeEntry::untracked(rest));
             }
             _ => {}
         }
@@ -103,7 +127,21 @@ pub(crate) fn parse_status(output: &str) -> Result<Status, ParseError> {
         head_commit,
         upstream,
         working_tree,
+        changes: WorkingTreeChanges::new(entries),
     })
+}
+
+/// One side of a porcelain v2 `XY` status code.
+fn entry_state(code: Option<u8>) -> EntryState {
+    match code {
+        Some(b'M') => EntryState::Modified,
+        Some(b'T') => EntryState::TypeChanged,
+        // Copies are new files as far as the index is concerned.
+        Some(b'A' | b'C') => EntryState::Added,
+        Some(b'D') => EntryState::Deleted,
+        Some(b'R') => EntryState::Renamed,
+        _ => EntryState::Unchanged,
+    }
 }
 
 /// Parses `+A -B`.
@@ -444,6 +482,64 @@ pub(crate) fn parse_unified_diff(output: &str) -> Vec<DiffLine> {
     lines
 }
 
+/// The raw parts of a single file's unified diff: everything before the
+/// first hunk (the `diff --git`, mode, index, and `---`/`+++` lines) and
+/// each hunk exactly as git printed it.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct RawDiff {
+    /// File header, with line endings.
+    pub header: String,
+    /// The hunks, in order.
+    pub hunks: Vec<HunkId>,
+}
+
+impl RawDiff {
+    /// A patch with the file header and only `hunk`, for `git apply`.
+    pub fn patch(&self, hunk: &HunkId) -> String {
+        format!("{}{}\n{}", self.header, hunk.header, hunk.body)
+    }
+}
+
+/// Splits unified diff output of a single file into its file header and
+/// raw hunks. Binary diffs have no hunks.
+pub(crate) fn split_hunks(output: &str) -> RawDiff {
+    let mut diff = RawDiff::default();
+    for line in output.split_inclusive('\n') {
+        if line.starts_with("@@") {
+            diff.hunks.push(HunkId {
+                header: line.trim_end_matches(['\n', '\r']).to_owned(),
+                body: String::new(),
+            });
+        } else if let Some(hunk) = diff.hunks.last_mut() {
+            hunk.body.push_str(line);
+        } else {
+            diff.header.push_str(line);
+        }
+    }
+    diff
+}
+
+/// The hunks of `diff` that [`parse_unified_diff`] shows completely: a hunk
+/// cut off by [`MAX_DIFF_LINES`], and any after it, cannot be applied from
+/// what is shown.
+pub(crate) fn complete_hunks(diff: &RawDiff) -> Vec<HunkId> {
+    let mut shown = 0usize;
+    let mut complete = Vec::new();
+    for hunk in &diff.hunks {
+        // The header plus every line except `\ No newline at end of file`.
+        shown += 1 + hunk
+            .body
+            .split_inclusive('\n')
+            .filter(|line| !line.starts_with('\\'))
+            .count();
+        if shown > MAX_DIFF_LINES {
+            break;
+        }
+        complete.push(hunk.clone());
+    }
+    complete
+}
+
 /// The lines of `output` like [`str::lines`], with whether each ended in
 /// `\r\n` (the `\r` removed).
 fn split_lines(output: &str) -> impl Iterator<Item = (&str, bool)> {
@@ -581,6 +677,44 @@ mod tests {
                 conflicted: 1,
             }
         );
+        let entries = &status.changes.entries;
+        assert_eq!(
+            entries[0],
+            WorkingTreeEntry::tracked("src/a.rs", EntryState::Modified, EntryState::Unchanged)
+        );
+        assert_eq!(
+            entries[1],
+            WorkingTreeEntry::tracked("src/b.rs", EntryState::Unchanged, EntryState::Modified)
+        );
+        assert_eq!(entries[2].path, "new.rs");
+        assert_eq!(entries[2].old_path.as_deref(), Some("old.rs"));
+        assert_eq!(entries[2].staged, EntryState::Renamed);
+        assert_eq!(entries[3], WorkingTreeEntry::conflict("conflict.rs"));
+        assert_eq!(entries[4], WorkingTreeEntry::untracked("untracked.txt"));
+        assert_eq!(entries.len(), 5, "ignored files are not listed");
+    }
+
+    #[test]
+    fn status_paths_may_contain_spaces() {
+        let output = "# branch.oid 1\0# branch.head main\0\
+                      1 AD N... 000000 100644 000000 a b dir/my file.txt\0\
+                      1 .T N... 100644 100644 120000 a b link\0\
+                      2 C. N... 100644 100644 100644 a b C75 copy name\0orig name\0";
+        let entries = parse_status(output).unwrap().changes.entries;
+        assert_eq!(entries[0].path, "dir/my file.txt");
+        assert_eq!(entries[0].staged, EntryState::Added);
+        assert_eq!(entries[0].unstaged, EntryState::Deleted);
+        assert_eq!(entries[1].unstaged, EntryState::TypeChanged);
+        assert_eq!(entries[2].path, "copy name");
+        assert_eq!(entries[2].staged, EntryState::Added);
+        assert_eq!(entries[2].old_path.as_deref(), Some("orig name"));
+    }
+
+    #[test]
+    fn status_rejects_entries_without_paths() {
+        let head = "# branch.oid 1\0# branch.head main\0";
+        assert!(parse_status(&format!("{head}1 M. N... 100644\0")).is_err());
+        assert!(parse_status(&format!("{head}u UU N... 1 2\0")).is_err());
     }
 
     #[test]
@@ -866,6 +1000,45 @@ mod tests {
     fn hunk_header_without_counts() {
         assert_eq!(hunk_starts("@@ -0,0 +1 @@"), (0, 1));
         assert_eq!(hunk_starts("@@ junk @@"), (0, 0));
+    }
+
+    #[test]
+    fn hunks_are_split_with_their_exact_text() {
+        let output = "diff --git a/f b/f\nindex 1..2 100644\n--- a/f\n+++ b/f\n\
+                      @@ -1,2 +1,2 @@ fn a()\n-old\r\n+new\r\n ctx\n\
+                      @@ -9 +9 @@\n-x\n+y\n\\ No newline at end of file\n";
+        let diff = split_hunks(output);
+        assert_eq!(
+            diff.header,
+            "diff --git a/f b/f\nindex 1..2 100644\n--- a/f\n+++ b/f\n"
+        );
+        assert_eq!(diff.hunks.len(), 2);
+        assert_eq!(diff.hunks[0].header, "@@ -1,2 +1,2 @@ fn a()");
+        assert_eq!(diff.hunks[0].body, "-old\r\n+new\r\n ctx\n");
+        assert_eq!(diff.hunks[1].body, "-x\n+y\n\\ No newline at end of file\n");
+        assert_eq!(
+            diff.patch(&diff.hunks[1]),
+            "diff --git a/f b/f\nindex 1..2 100644\n--- a/f\n+++ b/f\n\
+             @@ -9 +9 @@\n-x\n+y\n\\ No newline at end of file\n"
+        );
+        assert_eq!(complete_hunks(&diff), diff.hunks);
+    }
+
+    #[test]
+    fn binary_diffs_have_no_hunks() {
+        let diff = split_hunks("diff --git a/b b/b\nBinary files a/b and b/b differ\n");
+        assert!(diff.hunks.is_empty());
+        assert!(complete_hunks(&diff).is_empty());
+    }
+
+    #[test]
+    fn hunks_cut_off_by_the_line_limit_are_not_complete() {
+        let small = "@@ -1 +1 @@\n-a\n+b\n";
+        let big_body = "+x\n".repeat(MAX_DIFF_LINES);
+        let output = format!("--- a/f\n+++ b/f\n{small}@@ -5,0 +5,9 @@\n{big_body}{small}");
+        let diff = split_hunks(&output);
+        assert_eq!(diff.hunks.len(), 3);
+        assert_eq!(complete_hunks(&diff), diff.hunks[..1]);
     }
 
     #[test]

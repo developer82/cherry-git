@@ -71,6 +71,8 @@ pub(crate) struct RunOptions<'a> {
     pub env: &'a [(&'a str, OsString)],
     /// Stops git when cancelled.
     pub cancel: Option<&'a CancellationToken>,
+    /// Written to git's standard input (which is otherwise empty).
+    pub input: Option<&'a [u8]>,
 }
 
 impl GitRunner {
@@ -161,7 +163,11 @@ impl GitRunner {
             .args(args)
             .env("GIT_TERMINAL_PROMPT", "0")
             .env("GIT_OPTIONAL_LOCKS", "0")
-            .stdin(Stdio::null());
+            .stdin(if options.input.is_some() {
+                Stdio::piped()
+            } else {
+                Stdio::null()
+            });
         for (key, value) in options.env {
             command.env(key, value);
         }
@@ -171,7 +177,20 @@ impl GitRunner {
             _ => GitError::Io(error),
         };
         let Some(cancel) = options.cancel else {
-            let output = command.output().map_err(start_error)?;
+            let output = match options.input {
+                None => command.output().map_err(start_error)?,
+                Some(input) => {
+                    let mut child = command
+                        .stdout(Stdio::piped())
+                        .stderr(Stdio::piped())
+                        .spawn()
+                        .map_err(start_error)?;
+                    let writer = write_input(&mut child, input);
+                    let output = child.wait_with_output().map_err(GitError::Io)?;
+                    join_input(writer)?;
+                    output
+                }
+            };
             return Ok(GitOutput {
                 code: output.status.code(),
                 stdout: output.stdout,
@@ -183,7 +202,13 @@ impl GitRunner {
             .stderr(Stdio::piped())
             .spawn()
             .map_err(start_error)?;
-        wait_cancellable(child, cancel)
+        let mut child = child;
+        let writer = options.input.map(|input| write_input(&mut child, input));
+        let output = wait_cancellable(child, cancel)?;
+        if let Some(writer) = writer {
+            join_input(writer)?;
+        }
+        Ok(output)
     }
 
     /// Runs `git <args>` in `dir` and returns its standard output.
@@ -221,6 +246,33 @@ impl GitRunner {
                 message: output.stderr,
             })
         }
+    }
+}
+
+/// Writes `input` to the standard input of `child` on a helper thread (so
+/// a large input never blocks while git's output fills its pipe), then
+/// closes it so git sees the end.
+fn write_input(child: &mut Child, input: &[u8]) -> std::thread::JoinHandle<io::Result<()>> {
+    let stdin = child.stdin.take();
+    let input = input.to_vec();
+    std::thread::spawn(move || {
+        use std::io::Write;
+        match stdin {
+            Some(mut stdin) => match stdin.write_all(&input) {
+                // git may exit without reading everything (e.g. on a bad
+                // argument); its exit code reports that.
+                Err(error) if error.kind() == io::ErrorKind::BrokenPipe => Ok(()),
+                result => result,
+            },
+            None => Ok(()),
+        }
+    })
+}
+
+fn join_input(writer: std::thread::JoinHandle<io::Result<()>>) -> Result<(), GitError> {
+    match writer.join() {
+        Ok(result) => result.map_err(GitError::Io),
+        Err(_) => Err(GitError::Io(io::Error::other("input writer panicked"))),
     }
 }
 
@@ -338,7 +390,7 @@ mod tests {
         let env = [("GIT_CONFIG_PARAMETERS", OsString::from("'cherry.test=yes'"))];
         let options = RunOptions {
             env: &env,
-            cancel: None,
+            ..RunOptions::default()
         };
         let output = runner
             .run_with(Path::new("."), ["config", "--get", "cherry.test"], options)
@@ -353,6 +405,7 @@ mod tests {
         let options = RunOptions {
             env: &[],
             cancel: Some(&token),
+            ..RunOptions::default()
         };
         let output = runner
             .run_raw_with(Path::new("."), ["--version"], options)
@@ -369,6 +422,7 @@ mod tests {
         let options = RunOptions {
             env: &[],
             cancel: Some(&token),
+            ..RunOptions::default()
         };
         // `git var GIT_EDITOR` would finish quickly; the token is checked
         // before waiting, so git is killed right away either way.
@@ -399,6 +453,7 @@ mod tests {
         let options = RunOptions {
             env: &[],
             cancel: Some(&token),
+            ..RunOptions::default()
         };
         let error = runner
             .run_raw_with(directory.path(), ["fetch"], options)
@@ -406,6 +461,30 @@ mod tests {
         thread.join().unwrap();
         assert!(matches!(error, GitError::Cancelled));
         assert!(started.elapsed() < Duration::from_secs(10));
+    }
+
+    #[test]
+    fn input_is_written_to_standard_input() {
+        let runner = GitRunner::new(PathBuf::from("git"));
+        let input = b"hello\n".repeat(20_000);
+        let plain = RunOptions {
+            input: Some(&input),
+            ..RunOptions::default()
+        };
+        let output = runner
+            .run_with(Path::new("."), ["hash-object", "--stdin"], plain)
+            .unwrap();
+        let token = CancellationToken::new();
+        let cancellable = RunOptions {
+            input: Some(&input),
+            cancel: Some(&token),
+            ..RunOptions::default()
+        };
+        let again = runner
+            .run_with(Path::new("."), ["hash-object", "--stdin"], cancellable)
+            .unwrap();
+        assert_eq!(output.text().trim().len(), 40);
+        assert_eq!(output.text(), again.text());
     }
 
     #[test]

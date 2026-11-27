@@ -332,7 +332,7 @@ pub(crate) fn commit_detail_data(
         additions: slint_int(view_model.additions),
         deletions: slint_int(view_model.deletions),
         diff_path: view_model.diff_path.as_str().into(),
-        diff: model(&view_model.diff, diff_line),
+        diff: model(&view_model.diff, |line| diff_line(line, -1)),
         guide_column: view_model.editor.guide_column.map_or(0, i32::from),
         line_ending_mismatch: view_model.editor.line_ending_mismatch,
         missing_final_newline: view_model.editor.missing_final_newline,
@@ -355,7 +355,9 @@ fn file_change(file: &FileChange) -> FileChangeData {
     }
 }
 
-fn diff_line(line: &DiffLine) -> DiffLineData {
+/// A diff line for Slint; `hunk_index` names the hunk of a header row
+/// that has hunk buttons (-1: none).
+pub(super) fn diff_line(line: &DiffLine, hunk_index: i32) -> DiffLineData {
     DiffLineData {
         kind: match line.kind {
             DiffLineKind::Hunk => SlintDiffLineKind::Hunk,
@@ -367,6 +369,7 @@ fn diff_line(line: &DiffLine) -> DiffLineData {
         new_line: optional_number(line.new_line),
         text: line.text.as_str().into(),
         trailing_whitespace: line.trailing_whitespace,
+        hunk_index,
     }
 }
 

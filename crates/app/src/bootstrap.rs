@@ -16,6 +16,9 @@ use cherry_git_application::{
     WallClock,
 };
 use cherry_git_application::{
+    ApplyHunk, ChangeFiles, CommitChanges, LoadWorkingCopy, RepositoryWatcher, WorkingCopy,
+};
+use cherry_git_application::{
     ChangeTagFolders, EnableSharedSettings, IconImages, LoadEditorRules, LoadRepositoryIcon,
     LoadRepositorySettings, LoadTagFolders, PrepareIconSource, RemoveRepositoryIcon,
     RepositoryConfig, RepositoryFiles, SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting,
@@ -23,8 +26,8 @@ use cherry_git_application::{
 };
 use cherry_git_domain::{RecentRepositories, ShellKind, UserSettings};
 use cherry_git_gui::{
-    ActivationSource, ConflictServices, GreetingServices, GuiCredentialPrompt, GuiServices,
-    OperationServices, RepoIconServices, RepoSettingsServices, RepositoryServices,
+    ActivationSource, ChangesServices, ConflictServices, GreetingServices, GuiCredentialPrompt,
+    GuiServices, OperationServices, RepoIconServices, RepoSettingsServices, RepositoryServices,
     SideAgentServices, StorageServices, TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
@@ -34,10 +37,10 @@ use cherry_git_infrastructure::platform::{self, WindowFrameSupport};
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
     FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryChatStore,
-    InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore, PtyTerminalLauncher,
-    RfdFolderPicker, RfdImagePicker, ShellCommandRunner, SystemClipboard, SystemFontCatalog,
-    SystemLocalClock, SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore,
-    TomlSettingsStore, UreqHttpClient, avatar_providers,
+    InMemoryRecentRepositoriesStore, InMemorySettingsStore, JsonChatStore, NotifyRepositoryWatcher,
+    PtyTerminalLauncher, RfdFolderPicker, RfdImagePicker, ShellCommandRunner, SystemClipboard,
+    SystemFontCatalog, SystemLocalClock, SystemUserIdentity, SystemWallClock,
+    TomlRecentRepositoriesStore, TomlSettingsStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -76,6 +79,10 @@ pub struct Services {
     pub operations: OperationServices,
     /// Conflict resolution and finishing operations.
     pub conflicts: ConflictServices,
+    /// The Changes screen: staging, discarding, and committing.
+    pub changes: ChangesServices,
+    /// Notices files changed outside the app.
+    pub watcher: Arc<dyn RepositoryWatcher>,
     /// The agent chat.
     pub side_agent: SideAgentServices,
     /// Repository settings and tag folders.
@@ -108,6 +115,8 @@ impl Services {
             list_fonts: self.list_fonts,
             operations: self.operations,
             conflicts: self.conflicts,
+            changes: self.changes,
+            watcher: self.watcher,
             credential_prompt: self.credential_prompt,
             side_agent: self.side_agent,
             repo_settings: self.repo_settings,
@@ -152,11 +161,17 @@ pub fn build_services() -> Services {
             askpass_environment.clone(),
             chats_dir_path(),
         ),
-        terminal: terminal_services(Arc::clone(&git_activity), clipboard, shell_integration),
+        terminal: terminal_services(
+            Arc::clone(&git_activity),
+            Arc::clone(&clipboard),
+            shell_integration,
+        ),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
         list_fonts: ListFonts::new(Arc::new(SystemFontCatalog::new())),
         operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
         conflicts: conflict_services(Arc::new(git_cli()), Arc::new(git_cli())),
+        changes: changes_services(Arc::new(git_cli()), Arc::clone(&clipboard)),
+        watcher: Arc::new(NotifyRepositoryWatcher::new()),
         repo_settings: repo_settings_services(
             Arc::new(git_cli()),
             Arc::new(FsRepositoryFiles::new()),
@@ -255,6 +270,22 @@ pub fn conflict_services(
         resolve: ResolveConflict::new(conflicts),
         finish: FinishConflicts::new(Arc::clone(&operations)),
         abort: AbortOperation::new(operations),
+    }
+}
+
+/// The Changes screen backed by `working_copy`, copying paths to
+/// `clipboard`.
+#[must_use]
+pub fn changes_services(
+    working_copy: Arc<dyn WorkingCopy>,
+    clipboard: Arc<dyn Clipboard>,
+) -> ChangesServices {
+    ChangesServices {
+        load: LoadWorkingCopy::new(Arc::clone(&working_copy)),
+        files: ChangeFiles::new(Arc::clone(&working_copy)),
+        hunk: ApplyHunk::new(Arc::clone(&working_copy)),
+        commit: CommitChanges::new(working_copy),
+        clipboard,
     }
 }
 

@@ -14,7 +14,7 @@ use std::collections::BTreeSet;
 
 use cherry_git_domain::{
     ChangeDetails, ChangeTarget, ContextItem, DiffLine, EditorRules, FolderPath,
-    RecentRepositories, RepositorySnapshot, TagFolderTree,
+    RecentRepositories, RepositorySnapshot, TagFolderTree, WorkingTreeStatus,
 };
 
 use crate::presenters::{
@@ -24,7 +24,7 @@ use crate::presenters::{
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRowKind, HistoryViewModel, RepositoryErrorKind,
-    RepositoryErrorView, SidebarSectionKind, SidebarViewModel, StatusBarViewModel,
+    RepositoryErrorView, SidebarSectionKind, SidebarViewModel, StatusBarViewModel, WorkspaceKind,
 };
 
 /// A request to load the details (and first file's diff) of a history row.
@@ -105,6 +105,9 @@ pub(crate) struct RepositoryState {
     expanded_folders: BTreeSet<FolderPath>,
     /// EditorConfig rules of the file whose diff is shown (by path).
     diff_rules: Option<(String, EditorRules)>,
+    /// The workspace screen in the main content (presentation state; kept
+    /// when another repository opens).
+    active_view: WorkspaceKind,
 }
 
 impl RepositoryState {
@@ -529,6 +532,52 @@ impl RepositoryState {
         self.expanded_sections.toggle(kind);
     }
 
+    /// Takes newly read counts of the uncommitted changes without reading
+    /// the whole repository again (files changed on disk). Returns `None`
+    /// when the history must be read again instead (the uncommitted-changes
+    /// row appears or goes away), otherwise the request to read the
+    /// uncommitted changes' details again when that row is selected.
+    pub fn update_working_tree(
+        &mut self,
+        status: WorkingTreeStatus,
+    ) -> Option<Option<DetailsRequest>> {
+        let snapshot = self.snapshot.as_mut()?;
+        if snapshot.working_tree.is_clean() != status.is_clean() {
+            return None;
+        }
+        snapshot.working_tree = status;
+        let root = snapshot.root.clone();
+        for row in &mut self.history.rows {
+            if let CommitRowKind::WorkingTree { changed_files } = &mut row.kind {
+                *changed_files = status.changed;
+            }
+        }
+        let selected = self
+            .selected_row
+            .and_then(|row| self.targets.get(row))
+            .is_some_and(|target| *target == ChangeTarget::WorkingTree);
+        if !selected {
+            return Some(None);
+        }
+        // The shown details stay until the new ones arrive.
+        self.details_generation += 1;
+        Some(Some(DetailsRequest {
+            generation: self.details_generation,
+            root,
+            target: ChangeTarget::WorkingTree,
+        }))
+    }
+
+    /// The workspace screen shown in the main content.
+    pub fn active_view(&self) -> WorkspaceKind {
+        self.active_view
+    }
+
+    /// Shows the `view` workspace screen.
+    pub fn set_active_view(&mut self, view: WorkspaceKind) {
+        self.active_view = view;
+    }
+
     /// View models for everything the state affects, at time `now`.
     pub fn views(&self, now: SystemTime) -> RepositoryViews {
         let snapshot = self.snapshot.as_ref();
@@ -544,6 +593,7 @@ impl RepositoryState {
                 picked: self.picked.as_ref(),
                 tag_folders: &self.tag_folders,
                 expanded_folders: &self.expanded_folders,
+                active_view: self.active_view,
             }),
             history: self.history.clone(),
             commit_detail: self
@@ -716,6 +766,49 @@ mod tests {
         assert_eq!(state.short_commit_id(0), None, "working-tree row");
         assert_eq!(state.short_commit_id(2), Some("5d02e7a"));
         assert_eq!(state.short_commit_id(500), None);
+    }
+
+    #[test]
+    fn working_tree_counts_update_without_reading_the_history() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let before = state.snapshot().expect("open").working_tree;
+        assert!(!before.is_clean(), "the fixture has changes");
+        let status = WorkingTreeStatus {
+            changed: before.changed + 4,
+            ..before
+        };
+        let request = state.update_working_tree(status).expect("applied");
+        assert_eq!(state.snapshot().expect("open").working_tree, status);
+        let row = state
+            .views(SystemTime::UNIX_EPOCH)
+            .history
+            .rows
+            .into_iter()
+            .find(|row| matches!(row.kind, CommitRowKind::WorkingTree { .. }))
+            .expect("working tree row");
+        assert_eq!(
+            row.kind,
+            CommitRowKind::WorkingTree {
+                changed_files: before.changed + 4
+            }
+        );
+        // The uncommitted changes are selected on opening: read again.
+        assert_eq!(
+            request.expect("details request").target,
+            ChangeTarget::WorkingTree
+        );
+        assert!(
+            state
+                .update_working_tree(WorkingTreeStatus::default())
+                .is_none(),
+            "the row goes away: read everything again"
+        );
+        assert!(
+            RepositoryState::default()
+                .update_working_tree(status)
+                .is_none()
+        );
     }
 
     #[test]

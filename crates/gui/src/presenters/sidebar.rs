@@ -73,6 +73,8 @@ pub struct SidebarInput<'a> {
     pub tag_folders: &'a TagFolderTree,
     /// Tag folders that show their contents.
     pub expanded_folders: &'a BTreeSet<FolderPath>,
+    /// The workspace screen shown in the main content.
+    pub active_view: WorkspaceKind,
 }
 
 /// A branch or tag the user picked in the sidebar, by name.
@@ -115,7 +117,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
 
     let (workspace, sections, sync) = match input.snapshot {
         Some(snapshot) => (
-            workspace(snapshot),
+            workspace(snapshot, input.active_view),
             sections(snapshot, input),
             sync_age(snapshot.last_fetch, input.now),
         ),
@@ -143,18 +145,18 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
     }
 }
 
-fn workspace(snapshot: &RepositorySnapshot) -> Vec<WorkspaceItem> {
+fn workspace(snapshot: &RepositorySnapshot, active: WorkspaceKind) -> Vec<WorkspaceItem> {
     let changed = snapshot.working_tree.changed;
     vec![
         WorkspaceItem {
             kind: WorkspaceKind::Changes,
             count: (changed > 0).then_some(changed),
-            selected: false,
+            selected: active == WorkspaceKind::Changes,
         },
         WorkspaceItem {
             kind: WorkspaceKind::History,
             count: None,
-            selected: true,
+            selected: active == WorkspaceKind::History,
         },
     ]
 }
@@ -364,7 +366,30 @@ mod tests {
             picked: None,
             tag_folders: Box::leak(Box::default()),
             expanded_folders: Box::leak(Box::default()),
+            active_view: WorkspaceKind::History,
         }
+    }
+
+    #[test]
+    fn the_active_view_is_the_selected_workspace_entry() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&SidebarInput {
+            active_view: WorkspaceKind::Changes,
+            ..input(Some(&snapshot), &recent)
+        });
+        let selected: Vec<_> = sidebar
+            .workspace
+            .iter()
+            .map(|item| (item.kind, item.selected))
+            .collect();
+        assert_eq!(
+            selected,
+            [
+                (WorkspaceKind::Changes, true),
+                (WorkspaceKind::History, false)
+            ]
+        );
     }
 
     #[test]

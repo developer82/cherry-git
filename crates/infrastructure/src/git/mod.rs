@@ -13,6 +13,7 @@ mod operations;
 mod parse;
 mod remote;
 mod runner;
+mod working_copy;
 
 use std::ffi::OsString;
 use std::path::{Path, PathBuf};
@@ -108,8 +109,15 @@ impl GitCli {
         cancel: Option<&CancellationToken>,
     ) -> Result<GitOutput, GitError> {
         let env = self.operation_env(network);
-        self.runner
-            .run_raw_with(root, args, RunOptions { env: &env, cancel })
+        self.runner.run_raw_with(
+            root,
+            args,
+            RunOptions {
+                env: &env,
+                cancel,
+                input: None,
+            },
+        )
     }
 
     /// Id of the `HEAD` commit, if there is one.

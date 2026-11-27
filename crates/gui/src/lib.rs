@@ -8,6 +8,7 @@ mod app;
 mod avatar_loader;
 mod bindings;
 mod branch_switch_controller;
+mod changes_controller;
 mod conflict_controller;
 mod credential_prompt;
 mod font_controller;
@@ -28,8 +29,10 @@ mod terminal_assist;
 mod terminal_controller;
 mod toast_controller;
 pub mod view_models;
+mod watch_controller;
 
 pub use app::{ActivationListener, ActivationSource, GuiError, GuiServices, run};
+pub use changes_controller::ChangesServices;
 pub use conflict_controller::ConflictServices;
 pub use credential_prompt::GuiCredentialPrompt;
 pub use greeting::GreetingServices;

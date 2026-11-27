@@ -74,6 +74,35 @@ pub enum ApplicationError {
     /// Data from a port violated a domain invariant.
     #[error("invalid domain data")]
     InvalidData(#[from] DomainError),
+
+    /// A change to the staged or unstaged files, or a commit, was refused
+    /// before running git.
+    #[error("{0}")]
+    ChangesRejected(ChangesProblem),
+}
+
+/// Why [`ApplicationError::ChangesRejected`] refused a request.
+#[derive(Debug, Clone, PartialEq, Eq, Error)]
+pub enum ChangesProblem {
+    /// The commit message is blank.
+    #[error("the commit message is empty")]
+    EmptyMessage,
+    /// Nothing is staged, and the last commit is not being amended.
+    #[error("nothing is staged")]
+    NothingStaged,
+    /// There is no commit to amend yet.
+    #[error("there is no commit to amend")]
+    NoCommitToAmend,
+    /// Files still have unresolved conflicts.
+    #[error("files have unresolved conflicts")]
+    Conflicts,
+    /// The file has unresolved conflicts; resolve them in the conflict
+    /// resolver instead.
+    #[error("{0} has unresolved conflicts")]
+    Conflicted(String),
+    /// No files were given.
+    #[error("no files were given")]
+    NoFiles,
 }
 
 impl ApplicationError {
@@ -81,6 +110,15 @@ impl ApplicationError {
     #[must_use]
     pub fn is_cancelled_measurement(&self) -> bool {
         matches!(self, Self::DiskUsage(DiskUsageError::Cancelled))
+    }
+
+    /// The reason a changes request was refused, if it was.
+    #[must_use]
+    pub fn changes_problem(&self) -> Option<&ChangesProblem> {
+        match self {
+            Self::ChangesRejected(problem) => Some(problem),
+            _ => None,
+        }
     }
 
     /// The git failure behind this error, if it is one.
@@ -104,6 +142,17 @@ mod tests {
         assert_eq!(error.to_string(), "repository could not be read");
         let other = ApplicationError::SettingsNotSaved("x".into());
         assert!(other.git_error().is_none());
+    }
+
+    #[test]
+    fn changes_problem_is_exposed_only_for_rejected_changes() {
+        let error = ApplicationError::ChangesRejected(ChangesProblem::NothingStaged);
+        assert_eq!(
+            error.changes_problem(),
+            Some(&ChangesProblem::NothingStaged)
+        );
+        assert_eq!(error.to_string(), "nothing is staged");
+        assert!(ApplicationError::NoPushRemote.changes_problem().is_none());
     }
 
     #[test]

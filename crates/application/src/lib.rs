@@ -37,7 +37,8 @@ pub use commands::stash::{PopStash, StashChanges};
 pub use commands::switch_branch::{SwitchBranch, SwitchOutcome};
 pub use commands::sync::{Fetch, Pull, PullOutcome, Push, PushOutcome};
 pub use commands::tag_folders::{ChangeTagFolders, TagFolderChange};
-pub use errors::ApplicationError;
+pub use commands::working_copy::{ApplyHunk, ChangeFiles, CommitChanges, Committed, FileAction};
+pub use errors::{ApplicationError, ChangesProblem};
 pub use ports::agent_detector::AgentDetector;
 pub use ports::app_cache::{AppCache, AppCacheError, CacheCategory, CacheUsage};
 pub use ports::avatar_cache::{AvatarCache, AvatarCacheError, CachedAvatar, CachedAvatarEntry};
@@ -64,6 +65,9 @@ pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync
 pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, ScopedEntry};
 pub use ports::repository_files::{RepositoryFileError, RepositoryFiles};
 pub use ports::repository_operations::{IntegrationResult, RepositoryOperations};
+pub use ports::repository_watcher::{
+    RepositoryWatcher, WatchError, WatchEvent, WatchGuard, WatchSink,
+};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
 pub use ports::terminal::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
@@ -73,6 +77,7 @@ pub use ports::terminal_assistant::{
 };
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;
+pub use ports::working_copy::{CommitOptions, WorkingCopy};
 pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
@@ -89,6 +94,7 @@ pub use queries::repository_settings::{
 };
 pub use queries::repository_size::{LoadRepositorySize, RepositorySize, SizeMetrics};
 pub use queries::resolve_avatar::ResolveAvatar;
+pub use queries::working_copy::LoadWorkingCopy;
 pub use state::git_activity::{
     DEFAULT_GIT_ACTIVITY_CAPACITY, GitActivityFeed, GitActivityListener,
 };

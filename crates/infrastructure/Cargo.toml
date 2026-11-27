@@ -17,6 +17,7 @@ dirs.workspace = true
 fontdb.workspace = true
 getrandom.workspace = true
 image.workspace = true
+notify.workspace = true
 portable-pty.workspace = true
 rfd.workspace = true
 serde.workspace = true

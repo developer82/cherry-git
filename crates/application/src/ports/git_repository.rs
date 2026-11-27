@@ -57,6 +57,10 @@ pub enum GitError {
     /// impossible.
     #[error("branches have diverged")]
     Diverged,
+    /// A hunk to stage, unstage, or discard is no longer in the file's diff
+    /// (the file changed since the diff was read).
+    #[error("the file changed; its diff is out of date")]
+    HunkChanged,
 }
 
 /// Read access to git repositories.

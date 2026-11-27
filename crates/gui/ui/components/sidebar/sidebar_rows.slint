@@ -6,6 +6,8 @@ import {
 } from "../../models.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
+import { ChangesBridge } from "../changes/changes_bridge.slint";
+import { ActiveView } from "../../models.slint";
 
 // Workspace entry (Changes / History): icon, label, optional count.
 export component WorkspaceRow inherits Rectangle {
@@ -22,6 +24,12 @@ export component WorkspaceRow inherits Rectangle {
     accessible-label: root.item.count == "" ? root.label : root.label + " (" + root.item.count + ")";
     accessible-item-selectable: true;
     accessible-item-selected: root.item.selected;
+    accessible-action-default => { root.pick(); }
+
+    // Shows this entry's screen.
+    function pick() {
+        ChangesBridge.view-selected(root.item.kind == WorkspaceKind.changes ? ActiveView.changes : ActiveView.history);
+    }
 
     DirectionalRow {
         padding-start: 8px;
@@ -57,7 +65,10 @@ export component WorkspaceRow inherits Rectangle {
         }
     }
 
-    touch := TouchArea { }
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.pick(); }
+    }
 }
 
 // One object in a sidebar section: tinted icon, label (elided), meta text.

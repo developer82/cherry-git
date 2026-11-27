@@ -1,0 +1,646 @@
+//! State of the Changes screen: the uncommitted files, which one is
+//! selected and its diff, and the commit message being written.
+//!
+//! Pure state with explicit transitions; the changes controller performs
+//! the git work and feeds the results in. Loads carry a generation number
+//! so a result that arrives after a newer request is dropped.
+
+use cherry_git_domain::{
+    COMMIT_SUMMARY_SOFT_LIMIT, ChangeSide, HunkAction, HunkId, WorkingDiff, WorkingTreeChanges,
+    WorkingTreeEntry, summary_length,
+};
+
+use crate::presenters::ChangesInput;
+use crate::presenters::present_changes;
+use crate::view_models::{ChangeList, ChangesLoad, ChangesViewModel, CommitBlock};
+
+/// Lists in the order they are shown (and keyboard navigation follows).
+const LIST_ORDER: [ChangeList; 3] = [
+    ChangeList::Conflicts,
+    ChangeList::Unstaged,
+    ChangeList::Staged,
+];
+
+/// A file picked in a list.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct Selection {
+    pub list: ChangeList,
+    pub path: String,
+}
+
+/// A diff to read for the selected file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct DiffRequest {
+    pub generation: u64,
+    pub side: ChangeSide,
+    pub path: String,
+}
+
+/// What the commit box needs to know about `HEAD`.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub(crate) struct HeadInfo {
+    /// Checked-out branch; `None` when detached.
+    pub branch: Option<String>,
+    /// There is a commit (so it can be amended).
+    pub has_commit: bool,
+    /// The commit is already on the upstream branch.
+    pub pushed: bool,
+}
+
+/// UI-thread state of the Changes screen. See the module documentation.
+#[derive(Debug, Default)]
+pub(crate) struct ChangesState {
+    load: ChangesLoad,
+    changes: WorkingTreeChanges,
+    selection: Option<Selection>,
+    /// The diff shown, and the selection it belongs to.
+    diff: Option<(Selection, WorkingDiff)>,
+    diff_loading: bool,
+    load_generation: u64,
+    diff_generation: u64,
+    message: String,
+    /// The message before turning on amend filled in the last commit's.
+    draft: Option<String>,
+    /// The last commit's message, as filled in by amend.
+    amend_message: Option<String>,
+    amend: bool,
+    head: HeadInfo,
+    busy: bool,
+}
+
+/// The side a list's diff comes from; conflicted files have none.
+fn side(list: ChangeList) -> Option<ChangeSide> {
+    match list {
+        ChangeList::Unstaged => Some(ChangeSide::Unstaged),
+        ChangeList::Staged => Some(ChangeSide::Staged),
+        ChangeList::Conflicts => None,
+    }
+}
+
+impl ChangesState {
+    /// Forgets everything (another repository was opened).
+    pub fn reset(&mut self) {
+        let generations = (self.load_generation, self.diff_generation);
+        *self = Self::default();
+        // Results of the old repository's requests must be dropped.
+        (self.load_generation, self.diff_generation) = (generations.0 + 1, generations.1 + 1);
+    }
+
+    pub fn set_head(&mut self, head: HeadInfo) {
+        if !head.has_commit {
+            self.amend = false;
+        }
+        self.head = head;
+    }
+
+    /// Starts reading the changes. The lists shown stay until the result.
+    pub fn begin_load(&mut self) -> u64 {
+        self.load_generation += 1;
+        if self.load != ChangesLoad::Ready {
+            self.load = ChangesLoad::Loading;
+        }
+        self.load_generation
+    }
+
+    /// The changes were read (`None`: reading failed). Keeps the selection
+    /// on the same file when it still has changes (moving to the other list
+    /// if it was fully staged or unstaged), otherwise selects the row now at
+    /// its place. Returns the diff to read for the selection.
+    pub fn finish_load(
+        &mut self,
+        generation: u64,
+        changes: Option<WorkingTreeChanges>,
+    ) -> Option<DiffRequest> {
+        if generation != self.load_generation {
+            return None;
+        }
+        let Some(changes) = changes else {
+            self.load = ChangesLoad::Failed;
+            return None;
+        };
+        let previous_index = self.selection.as_ref().and_then(|selection| {
+            self.rows(selection.list)
+                .iter()
+                .position(|entry| entry.path == selection.path)
+                .map(|index| (selection.list, index))
+        });
+        self.changes = changes;
+        self.load = ChangesLoad::Ready;
+        self.selection = self.next_selection(previous_index);
+        if self.selection.is_none() {
+            self.diff = None;
+            self.diff_loading = false;
+        }
+        self.request_diff()
+    }
+
+    fn next_selection(&self, previous: Option<(ChangeList, usize)>) -> Option<Selection> {
+        let selection = |list: ChangeList, entry: &WorkingTreeEntry| Selection {
+            list,
+            path: entry.path.clone(),
+        };
+        if let Some(current) = &self.selection {
+            if self.is_listed(current.list, &current.path) {
+                return Some(current.clone());
+            }
+            if let Some(list) = LIST_ORDER
+                .into_iter()
+                .find(|list| self.is_listed(*list, &current.path))
+            {
+                return Some(Selection {
+                    list,
+                    path: current.path.clone(),
+                });
+            }
+        }
+        if let Some((list, index)) = previous {
+            let rows = self.rows(list);
+            if let Some(entry) = rows.get(index).or(rows.last()) {
+                return Some(selection(list, entry));
+            }
+        }
+        LIST_ORDER
+            .into_iter()
+            .find_map(|list| self.rows(list).first().map(|entry| selection(list, entry)))
+    }
+
+    fn is_listed(&self, list: ChangeList, path: &str) -> bool {
+        self.rows(list).iter().any(|entry| entry.path == path)
+    }
+
+    /// Files in `list`, in order.
+    pub fn rows(&self, list: ChangeList) -> Vec<&WorkingTreeEntry> {
+        match side(list) {
+            Some(side) => self.changes.side(side).collect(),
+            None => self.changes.conflicted().collect(),
+        }
+    }
+
+    /// The file at `index` of `list`.
+    pub fn entry(&self, list: ChangeList, index: usize) -> Option<&WorkingTreeEntry> {
+        self.rows(list).get(index).copied()
+    }
+
+    /// The selected file and its list.
+    pub fn selected(&self) -> Option<(ChangeList, &WorkingTreeEntry)> {
+        let selection = self.selection.as_ref()?;
+        self.changes
+            .entry(&selection.path)
+            .filter(|entry| self.is_listed(selection.list, &entry.path))
+            .map(|entry| (selection.list, entry))
+    }
+
+    /// Selects file `index` of `list`; returns the diff to read.
+    pub fn select(&mut self, list: ChangeList, index: usize) -> Option<DiffRequest> {
+        let path = self.entry(list, index)?.path.clone();
+        let selection = Selection { list, path };
+        if self.selection.as_ref() == Some(&selection) {
+            return None;
+        }
+        self.selection = Some(selection);
+        self.request_diff()
+    }
+
+    /// Moves the selection `delta` rows through the lists (conflicts,
+    /// unstaged, staged), stopping at the ends.
+    pub fn move_selection(&mut self, delta: isize) -> Option<DiffRequest> {
+        let flat: Vec<(ChangeList, usize)> = LIST_ORDER
+            .into_iter()
+            .flat_map(|list| (0..self.rows(list).len()).map(move |index| (list, index)))
+            .collect();
+        if flat.is_empty() {
+            return None;
+        }
+        let current = self.selected().and_then(|(list, entry)| {
+            let index = self
+                .rows(list)
+                .iter()
+                .position(|row| row.path == entry.path)?;
+            flat.iter().position(|&item| item == (list, index))
+        });
+        let target = match current {
+            Some(position) => position.saturating_add_signed(delta).min(flat.len() - 1),
+            None => 0,
+        };
+        let (list, index) = flat[target];
+        self.select(list, index)
+    }
+
+    /// Starts reading the selection's diff (none for conflicted files,
+    /// whose pane is shown empty right away).
+    fn request_diff(&mut self) -> Option<DiffRequest> {
+        let selection = self.selection.clone()?;
+        self.diff_generation += 1;
+        match side(selection.list) {
+            Some(side) => {
+                self.diff_loading = true;
+                Some(DiffRequest {
+                    generation: self.diff_generation,
+                    side,
+                    path: selection.path,
+                })
+            }
+            None => {
+                self.diff_loading = false;
+                self.diff = Some((selection, WorkingDiff::default()));
+                None
+            }
+        }
+    }
+
+    /// The diff of request `generation` was read (`None`: reading failed;
+    /// an empty diff is shown).
+    pub fn finish_diff(&mut self, generation: u64, diff: Option<WorkingDiff>) {
+        if generation != self.diff_generation {
+            return;
+        }
+        self.diff_loading = false;
+        if let Some(selection) = self.selection.clone() {
+            self.diff = Some((selection, diff.unwrap_or_default()));
+        }
+    }
+
+    /// The selected file's path, `action`, and hunk `index` of the shown
+    /// diff, if that hunk can be applied on its own.
+    pub fn hunk(&self, index: usize, action: HunkAction) -> Option<(String, HunkId)> {
+        if self.diff_loading {
+            return None;
+        }
+        let (selection, diff) = self.diff.as_ref()?;
+        if side(selection.list) != Some(action.side()) {
+            return None;
+        }
+        let hunk = diff.hunks.get(index)?;
+        Some((selection.path.clone(), hunk.clone()))
+    }
+
+    pub fn message(&self) -> &str {
+        &self.message
+    }
+
+    /// The user edited the message.
+    pub fn set_message(&mut self, text: &str) {
+        text.clone_into(&mut self.message);
+    }
+
+    pub fn amend(&self) -> bool {
+        self.amend
+    }
+
+    /// Turns amending on or off. On: an empty message gets the last
+    /// commit's `head_message`. Off: a message still equal to that gets
+    /// the draft written before back.
+    pub fn set_amend(&mut self, amend: bool, head_message: Option<String>) {
+        if amend == self.amend || (amend && !self.head.has_commit) {
+            return;
+        }
+        self.amend = amend;
+        if amend {
+            self.draft = Some(self.message.clone());
+            if self.message.trim().is_empty()
+                && let Some(message) = head_message
+            {
+                self.message.clone_from(&message);
+                self.amend_message = Some(message);
+            }
+        } else {
+            let draft = self.draft.take();
+            if self.amend_message.take().as_deref() == Some(self.message.as_str())
+                && let Some(draft) = draft
+            {
+                self.message = draft;
+            }
+        }
+    }
+
+    pub fn set_busy(&mut self, busy: bool) {
+        self.busy = busy;
+    }
+
+    pub fn is_busy(&self) -> bool {
+        self.busy
+    }
+
+    /// A commit succeeded: the message and amend are cleared.
+    pub fn committed(&mut self) {
+        self.message.clear();
+        self.draft = None;
+        self.amend_message = None;
+        self.amend = false;
+    }
+
+    /// Why a commit cannot be made now, if it cannot.
+    pub fn commit_block(&self) -> CommitBlock {
+        if self.busy {
+            CommitBlock::Busy
+        } else if self.message.trim().is_empty() {
+            CommitBlock::EmptyMessage
+        } else if self.changes.has_conflicts() {
+            CommitBlock::Conflicts
+        } else if !self.amend && self.changes.count(ChangeSide::Staged) == 0 {
+            CommitBlock::NothingStaged
+        } else {
+            CommitBlock::None
+        }
+    }
+
+    /// The Changes screen view model.
+    pub fn view(&self) -> ChangesViewModel {
+        present_changes(&ChangesInput {
+            load: self.load,
+            changes: &self.changes,
+            selection: self.selection.as_ref().map(|s| (s.list, s.path.as_str())),
+            diff: self
+                .diff
+                .as_ref()
+                .map(|(selection, diff)| (selection.list, selection.path.as_str(), diff)),
+            diff_loading: self.diff_loading,
+            branch: self.head.branch.as_deref(),
+            commit_block: self.commit_block(),
+            amend: self.amend,
+            can_amend: self.head.has_commit,
+            amend_pushed: self.head.pushed,
+            summary_length: summary_length(&self.message),
+            summary_limit: COMMIT_SUMMARY_SOFT_LIMIT,
+            busy: self.busy,
+        })
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use cherry_git_domain::{DiffLine, DiffLineKind, EntryState};
+
+    fn changes(entries: Vec<WorkingTreeEntry>) -> WorkingTreeChanges {
+        WorkingTreeChanges::new(entries)
+    }
+
+    fn modified(path: &str) -> WorkingTreeEntry {
+        WorkingTreeEntry::tracked(path, EntryState::Unchanged, EntryState::Modified)
+    }
+
+    fn staged(path: &str) -> WorkingTreeEntry {
+        WorkingTreeEntry::tracked(path, EntryState::Modified, EntryState::Unchanged)
+    }
+
+    fn loaded(entries: Vec<WorkingTreeEntry>) -> (ChangesState, Option<DiffRequest>) {
+        let mut state = ChangesState::default();
+        let generation = state.begin_load();
+        let request = state.finish_load(generation, Some(changes(entries)));
+        (state, request)
+    }
+
+    fn selected_path(state: &ChangesState) -> Option<(ChangeList, String)> {
+        state
+            .selected()
+            .map(|(list, entry)| (list, entry.path.clone()))
+    }
+
+    #[test]
+    fn the_first_file_is_selected_and_its_diff_requested() {
+        let (state, request) = loaded(vec![modified("a"), staged("b")]);
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Unstaged, "a".into()))
+        );
+        let request = request.expect("diff requested");
+        assert_eq!(request.side, ChangeSide::Unstaged);
+        assert_eq!(request.path, "a");
+        assert_eq!(state.view().load, ChangesLoad::Ready);
+    }
+
+    #[test]
+    fn a_staged_file_keeps_the_selection_in_the_other_list() {
+        let (mut state, _) = loaded(vec![modified("a"), modified("b")]);
+        let generation = state.begin_load();
+        let request =
+            state.finish_load(generation, Some(changes(vec![staged("a"), modified("b")])));
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Staged, "a".into()))
+        );
+        assert_eq!(request.expect("diff").side, ChangeSide::Staged);
+    }
+
+    #[test]
+    fn a_vanished_file_selects_the_row_at_its_place() {
+        let (mut state, _) = loaded(vec![modified("a"), modified("b"), modified("c")]);
+        state.select(ChangeList::Unstaged, 1);
+        let generation = state.begin_load();
+        state.finish_load(
+            generation,
+            Some(changes(vec![modified("a"), modified("c")])),
+        );
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Unstaged, "c".into()))
+        );
+        let generation = state.begin_load();
+        state.finish_load(generation, Some(changes(vec![modified("a")])));
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Unstaged, "a".into()))
+        );
+        let generation = state.begin_load();
+        state.finish_load(generation, Some(changes(vec![])));
+        assert_eq!(selected_path(&state), None);
+        assert!(state.view().diff.is_none());
+    }
+
+    #[test]
+    fn stale_and_failed_loads() {
+        let mut state = ChangesState::default();
+        let old = state.begin_load();
+        let new = state.begin_load();
+        assert!(
+            state
+                .finish_load(old, Some(changes(vec![modified("a")])))
+                .is_none()
+        );
+        assert_eq!(state.view().load, ChangesLoad::Loading);
+        state.finish_load(new, None);
+        assert_eq!(state.view().load, ChangesLoad::Failed);
+    }
+
+    #[test]
+    fn reloading_keeps_the_lists_shown() {
+        let (mut state, _) = loaded(vec![modified("a")]);
+        state.begin_load();
+        assert_eq!(state.view().load, ChangesLoad::Ready);
+        assert_eq!(state.view().unstaged.len(), 1);
+    }
+
+    #[test]
+    fn keyboard_moves_through_all_lists_and_stops_at_the_ends() {
+        let (mut state, _) = loaded(vec![
+            WorkingTreeEntry::conflict("c"),
+            modified("a"),
+            staged("b"),
+        ]);
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Conflicts, "c".into()))
+        );
+        assert!(state.move_selection(1).is_some());
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Unstaged, "a".into()))
+        );
+        state.move_selection(5);
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Staged, "b".into()))
+        );
+        assert!(state.move_selection(1).is_none(), "already at the end");
+        state.move_selection(-10);
+        assert_eq!(
+            selected_path(&state),
+            Some((ChangeList::Conflicts, "c".into()))
+        );
+    }
+
+    #[test]
+    fn conflicted_files_show_an_empty_diff_without_reading_one() {
+        let (state, request) = loaded(vec![WorkingTreeEntry::conflict("c")]);
+        assert!(request.is_none());
+        let diff = state.view().diff.expect("pane shown");
+        assert_eq!(diff.list, ChangeList::Conflicts);
+        assert!(!diff.loading);
+    }
+
+    fn hunk_diff() -> WorkingDiff {
+        WorkingDiff {
+            lines: vec![DiffLine::new(DiffLineKind::Hunk, None, None, "@@ -1 +1 @@")],
+            hunks: vec![HunkId {
+                header: "@@ -1 +1 @@".into(),
+                body: "-a\n+b\n".into(),
+            }],
+        }
+    }
+
+    #[test]
+    fn hunks_come_from_the_shown_diff_of_the_matching_side() {
+        let (mut state, request) = loaded(vec![modified("a")]);
+        let request = request.expect("diff");
+        assert!(state.hunk(0, HunkAction::Stage).is_none(), "still loading");
+        state.finish_diff(request.generation, Some(hunk_diff()));
+        let (path, hunk) = state.hunk(0, HunkAction::Stage).expect("hunk");
+        assert_eq!(path, "a");
+        assert_eq!(hunk.header, "@@ -1 +1 @@");
+        assert!(state.hunk(0, HunkAction::Discard).is_some());
+        assert!(state.hunk(0, HunkAction::Unstage).is_none(), "wrong side");
+        assert!(state.hunk(1, HunkAction::Stage).is_none());
+        assert_eq!(state.view().diff.expect("pane").hunk_count, 1);
+    }
+
+    #[test]
+    fn stale_diffs_are_dropped() {
+        let (mut state, first) = loaded(vec![modified("a"), modified("b")]);
+        let second = state.select(ChangeList::Unstaged, 1).expect("diff");
+        state.finish_diff(first.expect("diff").generation, Some(hunk_diff()));
+        assert!(state.view().diff.is_none());
+        state.finish_diff(second.generation, None);
+        let pane = state.view().diff.expect("pane");
+        assert_eq!(pane.path, "b");
+        assert!(pane.lines.is_empty());
+    }
+
+    #[test]
+    fn selecting_the_selected_row_again_reads_nothing() {
+        let (mut state, _) = loaded(vec![modified("a")]);
+        assert!(state.select(ChangeList::Unstaged, 0).is_none());
+        assert!(state.select(ChangeList::Staged, 0).is_none(), "no such row");
+    }
+
+    fn with_head(has_commit: bool) -> ChangesState {
+        let (mut state, _) = loaded(vec![staged("a")]);
+        state.set_head(HeadInfo {
+            branch: Some("main".into()),
+            has_commit,
+            pushed: false,
+        });
+        state
+    }
+
+    #[test]
+    fn commit_needs_a_message_staged_files_no_conflicts_and_no_running_work() {
+        let mut state = with_head(true);
+        assert_eq!(state.commit_block(), CommitBlock::EmptyMessage);
+        state.set_message("Fix");
+        assert_eq!(state.commit_block(), CommitBlock::None);
+        state.set_busy(true);
+        assert_eq!(state.commit_block(), CommitBlock::Busy);
+        state.set_busy(false);
+        let generation = state.begin_load();
+        state.finish_load(generation, Some(changes(vec![modified("b")])));
+        assert_eq!(state.commit_block(), CommitBlock::NothingStaged);
+        state.set_amend(true, None);
+        assert_eq!(state.commit_block(), CommitBlock::None, "amend can reword");
+        let generation = state.begin_load();
+        state.finish_load(
+            generation,
+            Some(changes(vec![WorkingTreeEntry::conflict("c")])),
+        );
+        assert_eq!(state.commit_block(), CommitBlock::Conflicts);
+    }
+
+    #[test]
+    fn amend_fills_an_empty_message_and_restores_the_draft() {
+        let mut state = with_head(true);
+        state.set_amend(true, Some("Last commit".into()));
+        assert_eq!(state.message(), "Last commit");
+        state.set_amend(false, None);
+        assert_eq!(state.message(), "");
+
+        state.set_message("My draft");
+        state.set_amend(true, Some("Last commit".into()));
+        assert_eq!(state.message(), "My draft", "a written message is kept");
+        state.set_amend(false, None);
+        assert_eq!(state.message(), "My draft");
+
+        state.set_message("");
+        state.set_amend(true, Some("Last commit".into()));
+        state.set_message("Edited");
+        state.set_amend(false, None);
+        assert_eq!(state.message(), "Edited", "edits are kept");
+    }
+
+    #[test]
+    fn amend_needs_a_commit() {
+        let mut state = with_head(false);
+        state.set_amend(true, Some("x".into()));
+        assert!(!state.amend());
+        let mut state = with_head(true);
+        state.set_amend(true, None);
+        state.set_head(HeadInfo::default());
+        assert!(!state.amend(), "turned off when the commit is gone");
+    }
+
+    #[test]
+    fn committing_clears_the_message_and_amend() {
+        let mut state = with_head(true);
+        state.set_message("Fix");
+        state.set_amend(true, None);
+        state.committed();
+        assert_eq!(state.message(), "");
+        assert!(!state.amend());
+        assert_eq!(state.view().summary_length, 0);
+    }
+
+    #[test]
+    fn reset_forgets_the_repository_but_drops_old_results() {
+        let (mut state, _) = loaded(vec![modified("a")]);
+        state.set_message("x");
+        let old = state.begin_load();
+        state.reset();
+        assert!(
+            state
+                .finish_load(old, Some(changes(vec![modified("z")])))
+                .is_none()
+        );
+        assert_eq!(state.message(), "");
+        assert_eq!(state.view().load, ChangesLoad::Loading);
+        assert!(state.view().unstaged.is_empty());
+    }
+}

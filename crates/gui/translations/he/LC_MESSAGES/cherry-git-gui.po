@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 08:29+0000\n"
+"POT-Creation-Date: 2026-11-27 09:31+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:325
+#: ui/app.slint:330
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -455,6 +455,41 @@ msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "ענף"
 
+#: ui/components/diff/diff_view.slint:91
+msgctxt "DiffView"
+msgid "Diff"
+msgstr "הבדלים"
+
+#: ui/components/diff/diff_view.slint:115
+msgctxt "DiffView"
+msgid "Added: "
+msgstr "נוסף: "
+
+#: ui/components/diff/diff_view.slint:116
+msgctxt "DiffView"
+msgid "Deleted: "
+msgstr "נמחק: "
+
+#: ui/components/diff/diff_view.slint:117
+msgctxt "DiffView"
+msgid ", trailing whitespace"
+msgstr ", רווחים בסוף השורה"
+
+#: ui/components/diff/diff_view.slint:178
+msgctxt "DiffView"
+msgid "Discard"
+msgstr "ביטול שינויים"
+
+#: ui/components/diff/diff_view.slint:184
+msgctxt "DiffView"
+msgid "Stage hunk"
+msgstr "הוספת המקטע להכנה"
+
+#: ui/components/diff/diff_view.slint:189
+msgctxt "DiffView"
+msgid "Unstage hunk"
+msgstr "הסרת המקטע מההכנה"
+
 #: ui/components/inspector/agent_panel.slint:37
 msgctxt "WorkingLine"
 msgid "Running commands…"
@@ -657,129 +692,109 @@ msgid_plural "Add {n} commits to the chat"
 msgstr[0] "הוסף קומיט {n} לצ׳אט"
 msgstr[1] "הוסף {n} קומיטים לצ׳אט"
 
-#: ui/components/inspector/commit_details.slint:25
+#: ui/components/inspector/commit_details.slint:20
 msgctxt "FileRow"
 msgid "added"
 msgstr "נוסף"
 
-#: ui/components/inspector/commit_details.slint:26
+#: ui/components/inspector/commit_details.slint:21
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "נמחק"
 
-#: ui/components/inspector/commit_details.slint:26
+#: ui/components/inspector/commit_details.slint:21
 msgctxt "FileRow"
 msgid "modified"
 msgstr "שונה"
 
 #: ui/components/inspector/commit_details.slint:109
-msgctxt "DiffView"
-msgid "Diff"
-msgstr "הבדלים"
-
-#: ui/components/inspector/commit_details.slint:133
-msgctxt "DiffView"
-msgid "Added: "
-msgstr "נוסף: "
-
-#: ui/components/inspector/commit_details.slint:134
-msgctxt "DiffView"
-msgid "Deleted: "
-msgstr "נמחק: "
-
-#: ui/components/inspector/commit_details.slint:135
-msgctxt "DiffView"
-msgid ", trailing whitespace"
-msgstr ", רווחים בסוף השורה"
-
-#: ui/components/inspector/commit_details.slint:216
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "פרטי הקומיט"
 
-#: ui/components/inspector/commit_details.slint:234
+#: ui/components/inspector/commit_details.slint:127
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "שינויים שטרם נשמרו בקומיט"
 
-#: ui/components/inspector/commit_details.slint:243
+#: ui/components/inspector/commit_details.slint:136
 msgctxt "CommitDetails"
 msgid "Close inspector"
 msgstr "סגירת חלונית הפרטים"
 
-#: ui/components/inspector/commit_details.slint:291
+#: ui/components/inspector/commit_details.slint:184
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "מיזוג"
 
-#: ui/components/inspector/commit_details.slint:302
+#: ui/components/inspector/commit_details.slint:195
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "הסבר"
 
-#: ui/components/inspector/commit_details.slint:306
+#: ui/components/inspector/commit_details.slint:199
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "הסבר את הקומיט הזה"
 
-#: ui/components/inspector/commit_details.slint:309
+#: ui/components/inspector/commit_details.slint:202
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "סקירה"
 
-#: ui/components/inspector/commit_details.slint:313
+#: ui/components/inspector/commit_details.slint:206
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "סקור את הקומיט הזה"
 
-#: ui/components/inspector/commit_details.slint:316
+#: ui/components/inspector/commit_details.slint:209
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:319
+#: ui/components/inspector/commit_details.slint:212
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "ביטול"
 
-#: ui/components/inspector/commit_details.slint:332
+#: ui/components/inspector/commit_details.slint:225
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "פעולות נוספות"
 
-#: ui/components/inspector/commit_details.slint:350
+#: ui/components/inspector/commit_details.slint:243
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "קבצים ששונו"
 
-#: ui/components/inspector/commit_details.slint:361
+#: ui/components/inspector/commit_details.slint:254
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "קובץ אחד שונה"
 msgstr[1] "{n} קבצים שונו"
 
-#: ui/components/inspector/commit_details.slint:424
+#: ui/components/inspector/commit_details.slint:317
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "מאוחד"
 
-#: ui/components/inspector/commit_details.slint:446
+#: ui/components/inspector/commit_details.slint:339
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "הערות EditorConfig"
 
-#: ui/components/inspector/commit_details.slint:461
+#: ui/components/inspector/commit_details.slint:354
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "סופי השורות שונים מ-‎.editorconfig. "
 
-#: ui/components/inspector/commit_details.slint:462
+#: ui/components/inspector/commit_details.slint:355
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "הקובץ לא מסתיים במעבר שורה. "
 
-#: ui/components/inspector/commit_details.slint:463
+#: ui/components/inspector/commit_details.slint:356
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "סימן סדר הבתים לא תואם לערכת התווים."
@@ -1032,92 +1047,92 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "לא סונכרן מעולם"
 
-#: ui/components/sidebar/sidebar_rows.slint:14
+#: ui/components/sidebar/sidebar_rows.slint:16
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "שינויים"
 
-#: ui/components/sidebar/sidebar_rows.slint:14
+#: ui/components/sidebar/sidebar_rows.slint:16
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "היסטוריה"
 
-#: ui/components/sidebar/sidebar_rows.slint:110
+#: ui/components/sidebar/sidebar_rows.slint:121
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "תיקייה {0}, {1} תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:219
+#: ui/components/sidebar/sidebar_rows.slint:230
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "תת-תיקייה חדשה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:223
+#: ui/components/sidebar/sidebar_rows.slint:234
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "שינוי שם התיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:227
+#: ui/components/sidebar/sidebar_rows.slint:238
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "הגדרת תבנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:231
+#: ui/components/sidebar/sidebar_rows.slint:242
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "העברה אל"
 
-#: ui/components/sidebar/sidebar_rows.slint:234
+#: ui/components/sidebar/sidebar_rows.slint:245
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "רמה עליונה"
 
-#: ui/components/sidebar/sidebar_rows.slint:243
+#: ui/components/sidebar/sidebar_rows.slint:254
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "ניקוי תגיות חסרות"
 
-#: ui/components/sidebar/sidebar_rows.slint:247
+#: ui/components/sidebar/sidebar_rows.slint:258
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "מחיקת תיקייה"
 
-#: ui/components/sidebar/sidebar_rows.slint:265
+#: ui/components/sidebar/sidebar_rows.slint:276
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ענפים"
 
-#: ui/components/sidebar/sidebar_rows.slint:266
+#: ui/components/sidebar/sidebar_rows.slint:277
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "מאגרים מרוחקים"
 
-#: ui/components/sidebar/sidebar_rows.slint:267
+#: ui/components/sidebar/sidebar_rows.slint:278
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "בקשות משיכה"
 
-#: ui/components/sidebar/sidebar_rows.slint:268
+#: ui/components/sidebar/sidebar_rows.slint:279
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:269
+#: ui/components/sidebar/sidebar_rows.slint:280
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "שמירות זמניות"
 
-#: ui/components/sidebar/sidebar_rows.slint:270
+#: ui/components/sidebar/sidebar_rows.slint:281
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "תת-מודולים"
 
-#: ui/components/sidebar/sidebar_rows.slint:271
+#: ui/components/sidebar/sidebar_rows.slint:282
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "עצי עבודה"
 
-#: ui/components/sidebar/sidebar_rows.slint:349
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "יצירת תיקייה…"
@@ -1569,262 +1584,322 @@ msgctxt "ToastTexts"
 msgid "Couldn't open the image"
 msgstr "לא ניתן לפתוח את התמונה"
 
-#: ui/components/toast_texts.slint:37
+#: ui/components/toast_texts.slint:32
+msgctxt "ToastTexts"
+msgid "Couldn't commit"
+msgstr "לא ניתן היה לבצע קומיט"
+
+#: ui/components/toast_texts.slint:33
+msgctxt "ToastTexts"
+msgid "Couldn't change the staged files"
+msgstr "לא ניתן היה לשנות את הקבצים המוכנים"
+
+#: ui/components/toast_texts.slint:34
+msgctxt "ToastTexts"
+msgid "Couldn't discard the changes"
+msgstr "לא ניתן היה לבטל את השינויים"
+
+#: ui/components/toast_texts.slint:40
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "הענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:38
+#: ui/components/toast_texts.slint:41
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "השינויים נשמרו שמירה זמנית והענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:39
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "‏Git לא הצליח לעבור אל {}. יש לוודא שאף תוכנה אחרת לא משתמשת במאגר, ואז לנסות שוב."
 
-#: ui/components/toast_texts.slint:40
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "‏Cherry Git לא הצליח לקרוא את השינויים שטרם נשמרו בקומיט, ולכן לא עבר אל {}."
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "מאחזרים מכל המאגרים המרוחקים…"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "מושכים אל {}…"
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "דוחפים את {}…"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "האחזור מכל המאגרים המרוחקים הושלם"
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git לא הצליח לאחזר מהמאגרים המרוחקים. בדקו את החיבור ונסו שוב."
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} כבר מעודכן"
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "השינויים האחרונים נמשכו אל {}"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "גם ב-{} וגם בענף ה-upstream שלו יש קומיטים חדשים. מזגו או בצעו rebase כדי לשלב אותם."
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git לא הצליח למשוך אל {}. בדקו את החיבור ואת השינויים שטרם נשמרו בקומיט ונסו שוב."
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "{} נדחף"
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "במאגר המרוחק יש קומיטים שאין ב-{}. משכו אותם קודם, או בצעו דחיפה בכפייה כדי להחליף אותם."
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git לא הצליח לדחוף את {}. בדקו את החיבור ונסו שוב."
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "למאגר הזה אין מאגר מרוחק שאליו אפשר לדחוף את {}."
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "המאגר המרוחק לא קיבל את פרטי ההתחברות שלך. בדקו אותם ונסו שוב."
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "בוטל"
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "הענף {} נוצר"
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "הענף {} נוצר והוחלף אליו"
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git לא הצליח ליצור את {}."
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "{} מוזג"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "השינויים של {} הוכנו לקומיט. סקרו אותם ובצעו קומיט."
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git לא הצליח למזג את {}."
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "בוצע rebase על {}"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git לא הצליח לבצע rebase על {}."
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "כבר מעודכן ביחס ל-{}"
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "השינויים שלך נשמרו זמנית"
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git לא הצליח לשמור זמנית את השינויים שלך."
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "השמירה הזמנית האחרונה הוחלה והוסרה"
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git לא הצליח להחיל את השמירה הזמנית האחרונה. בצעו קודם קומיט או שמירה זמנית של השינויים ונסו שוב."
 
-#: ui/components/toast_texts.slint:69
+#: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "בחלק מהקבצים יש קונפליקטים. פתרו אותם ואז המשיכו."
 
-#: ui/components/toast_texts.slint:70
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "כל הקונפליקטים נפתרו והפעולה הושלמה"
 
-#: ui/components/toast_texts.slint:71
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git לא הצליח להמשיך. ודאו שכל הקונפליקטים נפתרו ונסו שוב."
 
-#: ui/components/toast_texts.slint:72
+#: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "הפעולה בוטלה. המאגר חזר למצבו הקודם."
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:76
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git לא הצליח לבטל את הפעולה."
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:77
 msgctxt "ToastTexts"
 msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr "הקבצים ‎.gitconfig ו-‎.editorconfig נוצרו והוכנו לקומיט. יש לבצע להם קומיט כדי לשתף את ההגדרות."
 
-#: ui/components/toast_texts.slint:75
+#: ui/components/toast_texts.slint:78
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr "Cherry Git לא הצליח לשמור את הגדרות המאגר. יש לוודא שאפשר לכתוב לקבצים ולנסות שוב."
 
-#: ui/components/toast_texts.slint:76
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr "Cherry Git לא הצליח לשמור את תיקיות התגיות ב-‎.gitconfig. יש לוודא שאפשר לכתוב לקובץ ולנסות שוב."
 
-#: ui/components/toast_texts.slint:77
+#: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
 msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
 msgstr "הקובץ icon.gitcherry.png נשמר בשורש המאגר והוכן לקומיט. יש לבצע לו קומיט כדי לשתף את הסמל."
 
-#: ui/components/toast_texts.slint:78
+#: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
 msgstr "‏Cherry Git לא הצליח לשמור את icon.gitcherry.png. יש לוודא שאפשר לכתוב לשורש המאגר ולנסות שוב."
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
 msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
 msgstr "יש לבחור תמונה מסוג PNG‏, JPEG‏, GIF‏, WebP‏, BMP או ICO."
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:83
+msgctxt "ToastTexts"
+msgid "Committed {}"
+msgstr "בוצע קומיט {}"
+
+#: ui/components/toast_texts.slint:84
+msgctxt "ToastTexts"
+msgid "Amended the last commit, now {}"
+msgstr "הקומיט האחרון תוקן, כעת {}"
+
+#: ui/components/toast_texts.slint:85
+msgctxt "ToastTexts"
+msgid "Git couldn't commit the staged changes."
+msgstr "Git לא הצליח לבצע קומיט לשינויים המוכנים."
+
+#: ui/components/toast_texts.slint:85
+msgctxt "ToastTexts"
+msgid "Git couldn't commit: {}"
+msgstr "Git לא הצליח לבצע קומיט: {}"
+
+#: ui/components/toast_texts.slint:86
+msgctxt "ToastTexts"
+msgid "Git couldn't stage or unstage the files."
+msgstr "Git לא הצליח להוסיף את הקבצים להכנה או להסיר אותם ממנה."
+
+#: ui/components/toast_texts.slint:86
+msgctxt "ToastTexts"
+msgid "Git couldn't stage or unstage the files: {}"
+msgstr "Git לא הצליח להוסיף את הקבצים להכנה או להסיר אותם ממנה: {}"
+
+#: ui/components/toast_texts.slint:87
+msgctxt "ToastTexts"
+msgid "Git couldn't discard the changes."
+msgstr "Git לא הצליח לבטל את השינויים."
+
+#: ui/components/toast_texts.slint:87
+msgctxt "ToastTexts"
+msgid "Git couldn't discard the changes: {}"
+msgstr "Git לא הצליח לבטל את השינויים: {}"
+
+#: ui/components/toast_texts.slint:88
+msgctxt "ToastTexts"
+msgid "The file changed, so its diff was reloaded. Try again."
+msgstr "הקובץ השתנה, ולכן ההבדלים נטענו מחדש. נסה שוב."
+
+#: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git לא הצליח לשמור את הפתרון של {}."
 
-#: ui/components/toast_texts.slint:85
+#: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "ניסיון חוזר"
 
-#: ui/components/toast_texts.slint:86
+#: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/components/toast_texts.slint:87
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "מיזוג"
 
-#: ui/components/toast_texts.slint:88
+#: ui/components/toast_texts.slint:97
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toast_texts.slint:89
+#: ui/components/toast_texts.slint:98
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/components/toast_texts.slint:90
+#: ui/components/toast_texts.slint:99
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "דחיפה בכפייה…"
 
-#: ui/components/toast_texts.slint:91
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "שאל את הסוכן"
 
-#: ui/components/toast_texts.slint:92
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "סגירה"
@@ -1916,40 +1991,75 @@ msgstr "למשוך כשיש שינויים שטרם נשמרו בקומיט?"
 
 #: ui/dialogs/confirm_dialog.slint:22
 msgctxt "ConfirmDialog"
+msgid "Discard changes to {}?"
+msgstr "לבטל את השינויים ב-{}?"
+
+#: ui/dialogs/confirm_dialog.slint:23
+msgctxt "ConfirmDialog"
+msgid "Discard all unstaged changes?"
+msgstr "לבטל את כל השינויים שאינם מוכנים?"
+
+#: ui/dialogs/confirm_dialog.slint:24
+msgctxt "ConfirmDialog"
+msgid "Discard this hunk of {}?"
+msgstr "לבטל את המקטע הזה ב-{}?"
+
+#: ui/dialogs/confirm_dialog.slint:25
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr "לבטל את ה{}?"
 
-#: ui/dialogs/confirm_dialog.slint:32
+#: ui/dialogs/confirm_dialog.slint:35
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr "הענף המרוחק יוחלף בענף שלך. קומיטים שאחרים דחפו מאז האחזור האחרון שלך נשמרים: אם יש כאלה, הדחיפה נעצרת."
 
-#: ui/dialogs/confirm_dialog.slint:34
+#: ui/dialogs/confirm_dialog.slint:37
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr "{} הקבצים ששינית יישמרו זמנית לפני המשיכה וישוחזרו אחריה."
 
-#: ui/dialogs/confirm_dialog.slint:35
+#: ui/dialogs/confirm_dialog.slint:39
+msgctxt "ConfirmDialog"
+msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
+msgstr "השינויים שאינם מוכנים יאבדו; שינויים מוכנים יישמרו. אם הקובץ אינו במעקב, הוא יימחק. אי אפשר לבטל פעולה זו."
+
+#: ui/dialogs/confirm_dialog.slint:41
+msgctxt "ConfirmDialog"
+msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
+msgstr "השינויים שאינם מוכנים ב-{} קבצים יאבדו וקבצים שאינם במעקב יימחקו. שינויים מוכנים וקבצים מוחרגים יישמרו. אי אפשר לבטל פעולה זו."
+
+#: ui/dialogs/confirm_dialog.slint:43
+msgctxt "ConfirmDialog"
+msgid "These lines go back to their staged version. This can't be undone."
+msgstr "השורות האלה יחזרו לגרסה המוכנה שלהן. אי אפשר לבטל פעולה זו."
+
+#: ui/dialogs/confirm_dialog.slint:44
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr "המאגר יחזור למצבו הקודם. קונפליקטים שפתרת יאבדו."
 
-#: ui/dialogs/confirm_dialog.slint:45
+#: ui/dialogs/confirm_dialog.slint:54
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/dialogs/confirm_dialog.slint:50
+#: ui/dialogs/confirm_dialog.slint:59
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr "דחיפה בכפייה"
 
-#: ui/dialogs/confirm_dialog.slint:51
+#: ui/dialogs/confirm_dialog.slint:60
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr "שמירה זמנית ומשיכה"
 
-#: ui/dialogs/confirm_dialog.slint:52
+#: ui/dialogs/confirm_dialog.slint:62
+msgctxt "ConfirmDialog"
+msgid "Discard"
+msgstr "ביטול שינויים"
+
+#: ui/dialogs/confirm_dialog.slint:63
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr "ביטול הפעולה"
@@ -3391,6 +3501,245 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "שמירה"
 
+#: ui/screens/changes_view.slint:66
+msgctxt "ChangeRow"
+msgid "added"
+msgstr "נוסף"
+
+#: ui/screens/changes_view.slint:67
+msgctxt "ChangeRow"
+msgid "deleted"
+msgstr "נמחק"
+
+#: ui/screens/changes_view.slint:68
+msgctxt "ChangeRow"
+msgid "renamed"
+msgstr "שם שונה"
+
+#: ui/screens/changes_view.slint:69
+msgctxt "ChangeRow"
+msgid "type changed"
+msgstr "הסוג שונה"
+
+#: ui/screens/changes_view.slint:70
+msgctxt "ChangeRow"
+msgid "untracked"
+msgstr "לא במעקב"
+
+#: ui/screens/changes_view.slint:71
+msgctxt "ChangeRow"
+msgid "conflicted"
+msgstr "בהתנגשות"
+
+#: ui/screens/changes_view.slint:71
+msgctxt "ChangeRow"
+msgid "modified"
+msgstr "שונה"
+
+#: ui/screens/changes_view.slint:82
+msgctxt "ChangeRow"
+msgid "renamed from {}"
+msgstr "שם שונה מ-{}"
+
+#: ui/screens/changes_view.slint:104
+msgctxt "ChangeRow"
+msgid "Unstage {}"
+msgstr "הסרת {} מההכנה"
+
+#: ui/screens/changes_view.slint:104
+msgctxt "ChangeRow"
+msgid "Stage {}"
+msgstr "הוספת {} להכנה"
+
+#: ui/screens/changes_view.slint:145
+msgctxt "ChangeRow"
+msgid "Stage"
+msgstr "הוספה להכנה"
+
+#: ui/screens/changes_view.slint:149
+msgctxt "ChangeRow"
+msgid "Unstage"
+msgstr "הסרה מההכנה"
+
+#: ui/screens/changes_view.slint:153
+msgctxt "ChangeRow"
+msgid "Discard changes…"
+msgstr "ביטול שינויים…"
+
+#: ui/screens/changes_view.slint:157
+msgctxt "ChangeRow"
+msgid "Copy path"
+msgstr "העתקת הנתיב"
+
+#: ui/screens/changes_view.slint:213 ui/screens/changes_view.slint:295
+msgctxt "CommitBox"
+msgid "Amend last commit"
+msgstr "תיקון הקומיט האחרון"
+
+#: ui/screens/changes_view.slint:215
+msgctxt "CommitBox"
+msgid "Commit {n} file"
+msgid_plural "Commit {n} files"
+msgstr[0] "קומיט לקובץ אחד"
+msgstr[1] "קומיט ל-{n} קבצים"
+
+#: ui/screens/changes_view.slint:216
+msgctxt "CommitBox"
+msgid "Commit {n} file to {}"
+msgid_plural "Commit {n} files to {}"
+msgstr[0] "קומיט לקובץ אחד ב-{}"
+msgstr[1] "קומיט ל-{n} קבצים ב-{}"
+
+#: ui/screens/changes_view.slint:217
+msgctxt "CommitBox"
+msgid "Write a commit message"
+msgstr "כתוב הודעת קומיט"
+
+#: ui/screens/changes_view.slint:218
+msgctxt "CommitBox"
+msgid "Stage files to commit"
+msgstr "הוסף קבצים להכנה כדי לבצע קומיט"
+
+#: ui/screens/changes_view.slint:219
+msgctxt "CommitBox"
+msgid "Resolve the conflicts first"
+msgstr "תחילה יש לפתור את ההתנגשויות"
+
+#: ui/screens/changes_view.slint:229
+msgctxt "CommitBox"
+msgid "Commit"
+msgstr "קומיט"
+
+#: ui/screens/changes_view.slint:255 ui/screens/changes_view.slint:276
+msgctxt "CommitBox"
+msgid "Commit message"
+msgstr "הודעת קומיט"
+
+#: ui/screens/changes_view.slint:307
+msgctxt "CommitBox"
+msgid "Summary is {} characters, longer than {}"
+msgstr "הסיכום באורך {} תווים, יותר מ-{}"
+
+#: ui/screens/changes_view.slint:308
+msgctxt "CommitBox"
+msgid "Summary is {} characters"
+msgstr "הסיכום באורך {} תווים"
+
+#: ui/screens/changes_view.slint:329
+msgctxt "CommitBox"
+msgid "This commit was already pushed. Amending it rewrites history."
+msgstr "הקומיט הזה כבר נדחף. תיקון שלו משכתב את ההיסטוריה."
+
+#: ui/screens/changes_view.slint:337
+msgctxt "CommitBox"
+msgid "Working…"
+msgstr "מעבד…"
+
+#: ui/screens/changes_view.slint:371
+msgctxt "ChangesView"
+msgid "Changes"
+msgstr "שינויים"
+
+#: ui/screens/changes_view.slint:384
+msgctxt "ChangesView"
+msgid "Changed files"
+msgstr "קבצים ששונו"
+
+#: ui/screens/changes_view.slint:412
+msgctxt "ChangesView"
+msgid "Reading changes…"
+msgstr "קורא שינויים…"
+
+#: ui/screens/changes_view.slint:421
+msgctxt "ChangesView"
+msgid "The changes could not be read."
+msgstr "לא ניתן היה לקרוא את השינויים."
+
+#: ui/screens/changes_view.slint:440
+msgctxt "ChangesView"
+msgid "No changes"
+msgstr "אין שינויים"
+
+#: ui/screens/changes_view.slint:446
+msgctxt "ChangesView"
+msgid "Edited files appear here."
+msgstr "קבצים שנערכו יופיעו כאן."
+
+#: ui/screens/changes_view.slint:463
+msgctxt "ChangesView"
+msgid "Conflicts"
+msgstr "התנגשויות"
+
+#: ui/screens/changes_view.slint:466 ui/screens/changes_view.slint:628
+msgctxt "ChangesView"
+msgid "Resolve…"
+msgstr "פתרון…"
+
+#: ui/screens/changes_view.slint:480
+msgctxt "ChangesView"
+msgid "Unstaged"
+msgstr "לא מוכנים"
+
+#: ui/screens/changes_view.slint:484
+msgctxt "ChangesView"
+msgid "Stage all"
+msgstr "הוספת הכול להכנה"
+
+#: ui/screens/changes_view.slint:486
+msgctxt "ChangesView"
+msgid "Discard all…"
+msgstr "ביטול הכול…"
+
+#: ui/screens/changes_view.slint:513
+msgctxt "ChangesView"
+msgid "Staged"
+msgstr "מוכנים לקומיט"
+
+#: ui/screens/changes_view.slint:517
+msgctxt "ChangesView"
+msgid "Unstage all"
+msgstr "הסרת הכול מההכנה"
+
+#: ui/screens/changes_view.slint:559
+msgctxt "ChangesView"
+msgid "Select a file to see its changes"
+msgstr "בחר קובץ כדי לראות את השינויים בו"
+
+#: ui/screens/changes_view.slint:596
+msgctxt "ChangesView"
+msgid "Staged changes"
+msgstr "שינויים מוכנים"
+
+#: ui/screens/changes_view.slint:597
+msgctxt "ChangesView"
+msgid "Conflicted"
+msgstr "בהתנגשות"
+
+#: ui/screens/changes_view.slint:598
+msgctxt "ChangesView"
+msgid "Unstaged changes"
+msgstr "שינויים שאינם מוכנים"
+
+#: ui/screens/changes_view.slint:622
+msgctxt "ChangesView"
+msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
+msgstr "בקובץ הזה יש התנגשויות שלא נפתרו. יש לפתור אותן בכלי פתרון ההתנגשויות."
+
+#: ui/screens/changes_view.slint:644
+msgctxt "ChangesView"
+msgid "No text changes to show (binary file or file mode change)."
+msgstr "אין שינויי טקסט להצגה (קובץ בינארי או שינוי הרשאות)."
+
+#: ui/screens/changes_view.slint:645
+msgctxt "ChangesView"
+msgid "This file is staged as a whole."
+msgstr "הקובץ הזה נוסף להכנה בשלמותו."
+
+#: ui/screens/changes_view.slint:666
+msgctxt "ChangesView"
+msgid "Resize file list"
+msgstr "שינוי גודל רשימת הקבצים"
+
 #: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
 msgid "Conflict {}"
@@ -3707,17 +4056,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "נקה"
 
-#: ui/screens/main_screen.slint:70
+#: ui/screens/main_screen.slint:89
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:230
+#: ui/screens/main_screen.slint:249
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:246
+#: ui/screens/main_screen.slint:265
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"

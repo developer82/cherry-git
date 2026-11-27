@@ -6,3 +6,4 @@ pub mod recent_repositories;
 pub mod repository;
 pub mod tag_folders;
 pub mod user_settings;
+pub mod working_tree;

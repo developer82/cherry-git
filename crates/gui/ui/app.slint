@@ -33,6 +33,7 @@ import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
 import { AgentBridge } from "components/agent/agent_bridge.slint";
+import { ChangesBridge } from "components/changes/changes_bridge.slint";
 import { ChatTexts } from "components/agent/composer.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -48,13 +49,15 @@ import {
     ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
     BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
     ConfirmKind, ConfirmData, CredentialKindData, CredentialData, ConflictKindData,
-    ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem, LayoutMode,
+    ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
+    ActiveView, ChangeListKind, ChangeStatus, ChangeRowData, ChangesLoad, CommitBlock, ChangesData,
+    HunkActionSet, HunkActionKind, LayoutMode,
 } from "models.slint";
 
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice,
-    TerminalBridge, Theme, ThemeChoice,
+    TerminalBridge, Theme, ThemeChoice, ChangesBridge,
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
@@ -75,6 +78,8 @@ export {
     BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
     ConfirmKind, ConfirmData, CredentialKindData, CredentialData, ConflictKindData,
     ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
+    ActiveView, ChangeListKind, ChangeStatus, ChangeRowData, ChangesLoad, CommitBlock, ChangesData,
+    HunkActionSet, HunkActionKind,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.

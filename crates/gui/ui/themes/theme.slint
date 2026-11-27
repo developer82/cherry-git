@@ -185,6 +185,14 @@ export global Theme {
     out property <length> banner-height: 40px;
     // Conflict resolver.
     out property <length> resolver-file-list-width: 260px;
+    // Changes screen: default and minimum width of the file lists column,
+    // the minimum diff width, and the commit message box height.
+    out property <length> changes-list-width: 300px;
+    out property <length> changes-list-width-min: 220px;
+    out property <length> changes-diff-min-width: 200px;
+    out property <length> commit-message-height: 84px;
+    // Cross-fade between the History and Changes screens.
+    out property <duration> view-switch-duration: 160ms;
     out property <length> resolver-result-min-height: 160px;
     // Operation dialogs.
     out property <length> operation-dialog-width: 440px;

@@ -332,7 +332,10 @@ Every border between panes in the body can be dragged to resize them:
   says why (Git not found, folder not found, not a Git repository, or another
   failure) with the folder path.
 - **Workspace** — **Changes** (with the number of changed files, hidden
-  when there are none) and **History** (the active view).
+  when there are none) and **History**. Click one (or focus it and use its
+  default action) to show that screen in the main content; the screen shown
+  is highlighted. The two cross-fade (160 ms). History is shown when the app
+  starts; the choice is kept when another repository opens.
 - **Sections** — Branches, Remotes, Tags, Stashes, Submodules, and
   Worktrees, each with an item count; sections with no items are not shown.
   Expanded sections list their items with an icon for the kind of object
@@ -444,6 +447,107 @@ A table of commits, newest first, with columns **Graph**, **Description**,
     each border as a slider ("Resize Graph column", …) whose value is the
     column width.
   - Mirrored in right-to-left languages. Column widths last for the session.
+
+### Changes view
+
+Shown in place of the history when **Changes** is picked in the sidebar. It
+prepares commits: the uncommitted files on the left, the diff of the
+selected file on the right, and the commit box under the files. Drag the
+border between the two to resize the file lists (220px minimum; double-click
+to restore 300px). Mirrored in right-to-left languages.
+
+- **Lists** — **Conflicts** (only while files have unresolved conflicts),
+  **Unstaged** (changes in the working tree that are not staged, including
+  untracked files), and **Staged** (changes in the index), each with its
+  number of files. A file with some changes staged and others not is listed
+  in both. Each row shows a status letter (M modified, A added, D deleted,
+  R renamed, T type changed, U untracked, ! conflicted; also told to screen
+  readers), the directory, and the file name. Ignored files are not listed.
+- **Staging** — click a row's box (or double-click the row, or press Space
+  with the row selected) to stage an unstaged file or unstage a staged one.
+  **Stage all** and **Unstage all** move every file of their list. Staging
+  includes deletions and untracked files; unstaging a renamed file unstages
+  both its paths. Files keep their content when unstaged.
+- **Selection** — click a row to show its diff. The selection stays on the
+  same file when it moves to the other list (for example after staging it),
+  or moves to the row at its place when the file is gone. Up/Down move
+  through all lists. Delete (or Backspace) discards the selected unstaged
+  file after asking.
+- **Diff** — the unstaged diff compares the working tree with the index,
+  the staged diff compares the index with `HEAD` (or with nothing before the
+  first commit). Untracked files show their whole content; binary files and
+  mode changes show a note instead of lines. Diffs longer than 5,000 lines
+  are cut off.
+- **Hunks** — each hunk header in a diff has buttons: **Discard** and
+  **Stage hunk** in an unstaged diff, **Unstage hunk** in a staged diff.
+  The buttons stay at the visible edge while the diff scrolls sideways.
+  A hunk is only applied if the file still has exactly that hunk; when the
+  file changed in the meantime, nothing is applied, the diff is read again,
+  and a toast says so. Untracked and binary files are staged as a whole (a
+  note says so). Hunks cut off by the 5,000-line limit have no buttons.
+- **Discard** — **Discard changes…** in a row's context menu, Delete on the
+  selected row, **Discard all…** on the Unstaged list, and **Discard** on a
+  hunk always ask first. Discarding throws away unstaged changes: tracked
+  files get their staged (or committed) content back, and untracked files
+  are deleted. Staged changes and ignored files are never touched. It can't
+  be undone.
+- **Context menu** — right-click a row for Stage or Unstage, Discard
+  changes… (unstaged rows), and Copy path (the path from the repository
+  root).
+- **Commit box** — a multi-line message, a summary length hint
+  (characters in the first line out of 72, red when longer), **Amend last
+  commit**, and the Commit button, labeled "Commit *n* files to *branch*".
+  Cmd+Return (macOS) or Ctrl+Return in the message commits.
+  - The button is disabled, with the reason under it, while the message is
+    empty, nothing is staged (except when amending), or files have
+    conflicts.
+  - Commits run the repository's hooks. A failing hook (or any git error)
+    keeps the message and shows what git and the hook printed in a toast.
+  - After a commit the message is cleared, a toast shows the new commit's
+    id, and the history, sidebar, and status bar are read again.
+  - **Amend last commit** replaces the last commit with the staged changes
+    and the message; with nothing staged it only rewords. Turning it on fills
+    an empty message with the last commit's message; turning it off brings
+    back what was written before (unless the message was edited). When the
+    last commit is already on the upstream branch, a warning says amending
+    rewrites pushed history. Not available before the first commit.
+  - The message is kept while switching screens, and cleared when another
+    repository opens.
+- **Conflicts** — conflicted files can't be staged, unstaged, or discarded
+  here; **Resolve…** opens the [conflict resolver](#conflict-resolver).
+  Commits wait until every conflict is resolved.
+- **Busy** — staging, discarding, and committing run one at a time in the
+  background; the buttons are disabled meanwhile and the Commit button reads
+  "Working…".
+- **Empty and error states** — "No changes" when the working tree is clean,
+  "Reading changes…" the first time the files are read, and a note when they
+  can't be read.
+- **Keeping up to date** — the files are read again when the screen is
+  shown, after every change made in the app, when the window is activated,
+  and when files change on disk (see below).
+
+#### Files changed outside the app
+
+Cherry Git watches the open repository's folder (and its git folder, also
+for linked worktrees) with the operating system's file notifications
+(FSEvents on macOS, inotify on Linux, ReadDirectoryChangesW on Windows).
+
+- Edits, new files, and changes to the index (e.g. `git add` in a terminal)
+  update the Changes lists, the uncommitted-changes row of the history, the
+  sidebar count, and the status bar, without reading the history again (the
+  history keeps its selection and scroll position). When the
+  uncommitted-changes row appears or goes away, the whole repository is read
+  again.
+- New commits, branches, tags, a checkout, or a merge or rebase starting or
+  ending read the whole repository again.
+- Changes are reported once a burst settles (300 ms without changes, at most
+  2 s while files keep changing), so a build writing many files causes one
+  update. Git's own object, log, and lock files are ignored.
+- Reports that arrive while the app itself stages, discards, or commits are
+  skipped (it reads everything when it finishes).
+- If the folder can't be watched (for example, Linux's inotify watch limit
+  is reached, or a network drive has no notifications), a warning is logged
+  and the changes are read again whenever the window is activated instead.
 
 ### Bottom panel (terminal)
 

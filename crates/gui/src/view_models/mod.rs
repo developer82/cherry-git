@@ -2,6 +2,7 @@
 
 pub mod agent;
 pub mod branch_menu;
+pub mod changes;
 pub mod commit_detail;
 pub mod conflicts;
 pub mod history;
@@ -26,6 +27,9 @@ pub use agent::{
     SuggestionKind, SuggestionView,
 };
 pub use branch_menu::{BranchMenuRow, BranchMenuRowKind, BranchMenuViewModel};
+pub use changes::{
+    ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, DiffPane,
+};
 pub use commit_detail::{
     CommitDetailViewModel, DiffEditorNotes, DiffLine, DiffLineKind, FileChange, FileStatus,
 };

@@ -26,7 +26,7 @@ pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use clipboard::SystemClipboard;
 pub use dialogs::{RfdFolderPicker, RfdImagePicker};
-pub use filesystem::{FsRepositoryDiskUsage, FsRepositoryFiles};
+pub use filesystem::{FsRepositoryDiskUsage, FsRepositoryFiles, NotifyRepositoryWatcher};
 pub use fonts::SystemFontCatalog;
 pub use git::GitCli;
 pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};

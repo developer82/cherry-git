@@ -1,11 +1,12 @@
 //! View model for the repository sidebar.
 
-/// Workspace entry at the top of the sidebar.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+/// Workspace entry at the top of the sidebar, and the screen it shows.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum WorkspaceKind {
     /// Uncommitted changes in the working tree.
     Changes,
     /// Commit history.
+    #[default]
     History,
 }
 

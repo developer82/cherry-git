@@ -1,18 +1,13 @@
 import { ScrollView } from "std-widgets.slint";
+import { DiffView, MonoText } from "../diff/diff_view.slint";
 import { Theme } from "../../themes/theme.slint";
-import { CommitDetailData, FileChangeData, FileStatus, DiffLineData, DiffLineKind } from "../../models.slint";
+import { CommitDetailData, FileChangeData, FileStatus } from "../../models.slint";
 import { Avatar } from "../avatar.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
 import { AgentBridge } from "../agent/agent_bridge.slint";
 import { IconButton } from "../icon_button.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
-
-// Mono text used in file and diff rows (code: left aligned, never mirrored).
-component MonoText inherits Text {
-    font-family: Theme.font-family-mono;
-    vertical-alignment: center;
-}
 
 // Changed file: status letter, directory and name, added/deleted counts.
 component FileRow inherits Rectangle {
@@ -91,108 +86,6 @@ component FileRow inherits Rectangle {
 
     touch := TouchArea {
         clicked => { root.clicked(); }
-    }
-}
-
-// Unified diff: old/new line numbers, sign, and text, tinted by line kind.
-// Scrolls both ways; long lines are not wrapped.
-component DiffView inherits Rectangle {
-    in property <[DiffLineData]> lines;
-    // Column of the .editorconfig max_line_length guide; 0 draws none.
-    in property <int> guide-column;
-
-    // Start of the code text: line numbers, gaps, and the sign column.
-    private property <length> code-start: 34px + 6px + 28px + 6px + 16px;
-
-    background: Theme.bg;
-    accessible-role: list;
-    accessible-label: @tr("Diff");
-
-    scroll := ScrollView {
-        content-height: column.preferred-height;
-        content-width: max(scroll.visible-width, column.preferred-width);
-
-        // Width of one monospace character, for the line-length guide.
-        measure := MonoText {
-            visible: false;
-            text: "0";
-            font-size: Theme.font-size-code;
-        }
-
-        column := VerticalLayout {
-            width: scroll.content-width;
-            padding-top: 4px;
-            padding-bottom: 4px;
-
-            for line in root.lines: diff-row := Rectangle {
-                height: 19px;
-                background: line.kind == DiffLineKind.hunk ? Theme.hunk-bg
-                    : line.kind == DiffLineKind.added ? Theme.add-bg
-                    : line.kind == DiffLineKind.deleted ? Theme.del-bg : transparent;
-                accessible-role: list-item;
-                accessible-label: (line.kind == DiffLineKind.added ? @tr("Added: ")
-                    : line.kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + line.text
-                    + (line.trailing-whitespace ? @tr(", trailing whitespace") : "");
-
-                property <color> fg: line.kind == DiffLineKind.hunk ? Theme.fg3
-                    : line.kind == DiffLineKind.added ? Theme.add-fg
-                    : line.kind == DiffLineKind.deleted ? Theme.del-fg : Theme.fg2;
-
-                // Code: never mirrored.
-                HorizontalLayout {
-                    MonoText {
-                        width: 34px;
-                        text: line.old-line;
-                        font-size: Theme.font-size-code;
-                        color: Theme.fg4;
-                        horizontal-alignment: right;
-                        accessible-role: none;
-                    }
-                    Rectangle { width: 6px; }
-                    MonoText {
-                        width: 28px;
-                        text: line.new-line;
-                        font-size: Theme.font-size-code;
-                        color: Theme.fg4;
-                        horizontal-alignment: right;
-                        accessible-role: none;
-                    }
-                    Rectangle { width: 6px; }
-                    MonoText {
-                        width: 16px;
-                        text: line.kind == DiffLineKind.added ? "+" : line.kind == DiffLineKind.deleted ? "−" : "";
-                        font-size: Theme.font-size-code;
-                        color: diff-row.fg;
-                        accessible-role: none;
-                    }
-                    MonoText {
-                        text: line.text;
-                        font-size: Theme.font-size-code;
-                        color: diff-row.fg;
-                        wrap: no-wrap;
-                        accessible-role: none;
-                    }
-                    // Marks whitespace .editorconfig asks to trim.
-                    if line.trailing-whitespace: Rectangle {
-                        width: 10px;
-                        background: Theme.red.with-alpha(0.35);
-                        border-radius: 2px;
-                    }
-                    Rectangle { horizontal-stretch: 1; }
-                    Rectangle { width: 12px; }
-                }
-            }
-        }
-
-        // .editorconfig max_line_length guide (code: never mirrored).
-        if root.guide-column > 0: Rectangle {
-            x: root.code-start + root.guide-column * measure.preferred-width;
-            y: 0px;
-            width: 1px;
-            height: max(column.preferred-height, scroll.visible-height);
-            background: Theme.line2;
-            accessible-role: none;
-        }
     }
 }
 

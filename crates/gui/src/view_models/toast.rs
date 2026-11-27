@@ -95,6 +95,18 @@ pub enum ToastMessage {
     RepoIconFailed,
     /// The picked file is not a usable image.
     RepoIconUnreadable,
+    /// Committed as `arg` (abbreviated id).
+    Committed,
+    /// Amended the last commit, now `arg`.
+    Amended,
+    /// git (or a hook) refused the commit; `arg` holds what it printed.
+    CommitFailed,
+    /// Files could not be staged or unstaged; `arg` holds git's message.
+    StageFailed,
+    /// Changes could not be discarded; `arg` holds git's message.
+    DiscardFailed,
+    /// A hunk was out of date: the file changed and its diff was reloaded.
+    HunkChanged,
 }
 
 /// Icon shown at the reading start of a toast.

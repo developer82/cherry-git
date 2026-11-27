@@ -547,3 +547,117 @@ impl RepositoryDiskUsage for FakeDiskUsage {
         self.measure("directory", root, cancel, self.directory_bytes)
     }
 }
+
+/// A call recorded by [`FakeWorkingCopy`].
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) enum WorkingCopyCall {
+    Stage(Vec<String>),
+    Unstage(Vec<String>),
+    Discard(Vec<String>),
+    Hunk(
+        String,
+        cherry_git_domain::HunkAction,
+        cherry_git_domain::HunkId,
+    ),
+    /// Message and whether it amended.
+    Commit(String, bool),
+}
+
+/// Fake working copy: fixed changes, recorded calls, and an optional
+/// failure for the next call.
+#[derive(Default)]
+pub(crate) struct FakeWorkingCopy {
+    changes: cherry_git_domain::WorkingTreeChanges,
+    head_message: Mutex<Option<String>>,
+    calls: Mutex<Vec<WorkingCopyCall>>,
+    fail: Mutex<Option<GitError>>,
+}
+
+impl FakeWorkingCopy {
+    pub fn with_changes(entries: Vec<cherry_git_domain::WorkingTreeEntry>) -> Self {
+        Self {
+            changes: cherry_git_domain::WorkingTreeChanges::new(entries),
+            ..Self::default()
+        }
+    }
+
+    pub fn set_head_message(&self, message: Option<&str>) {
+        *self.head_message.lock().expect("lock") = message.map(str::to_owned);
+    }
+
+    pub fn fail_next(&self, error: GitError) {
+        *self.fail.lock().expect("lock") = Some(error);
+    }
+
+    pub fn calls(&self) -> Vec<WorkingCopyCall> {
+        self.calls.lock().expect("lock").clone()
+    }
+
+    fn check(&self) -> Result<(), GitError> {
+        self.fail.lock().expect("lock").take().map_or(Ok(()), Err)
+    }
+
+    fn record(&self, call: WorkingCopyCall) -> Result<(), GitError> {
+        self.check()?;
+        self.calls.lock().expect("lock").push(call);
+        Ok(())
+    }
+}
+
+impl crate::ports::working_copy::WorkingCopy for FakeWorkingCopy {
+    fn changes(&self, _root: &Path) -> Result<cherry_git_domain::WorkingTreeChanges, GitError> {
+        // Never fails: a queued failure is meant for the operation that
+        // follows the commands' re-read of the changes.
+        Ok(self.changes.clone())
+    }
+
+    fn diff(
+        &self,
+        _root: &Path,
+        _side: cherry_git_domain::ChangeSide,
+        _path: &str,
+    ) -> Result<cherry_git_domain::WorkingDiff, GitError> {
+        self.check()?;
+        Ok(cherry_git_domain::WorkingDiff::default())
+    }
+
+    fn stage(&self, _root: &Path, paths: &[String]) -> Result<(), GitError> {
+        self.record(WorkingCopyCall::Stage(paths.to_vec()))
+    }
+
+    fn unstage(&self, _root: &Path, paths: &[String]) -> Result<(), GitError> {
+        self.record(WorkingCopyCall::Unstage(paths.to_vec()))
+    }
+
+    fn discard(&self, _root: &Path, paths: &[String]) -> Result<(), GitError> {
+        self.record(WorkingCopyCall::Discard(paths.to_vec()))
+    }
+
+    fn apply_hunk(
+        &self,
+        _root: &Path,
+        path: &str,
+        action: cherry_git_domain::HunkAction,
+        hunk: &cherry_git_domain::HunkId,
+    ) -> Result<(), GitError> {
+        self.record(WorkingCopyCall::Hunk(path.to_owned(), action, hunk.clone()))
+    }
+
+    fn commit(
+        &self,
+        _root: &Path,
+        message: &cherry_git_domain::CommitMessage,
+        options: crate::ports::working_copy::CommitOptions,
+    ) -> Result<String, GitError> {
+        self.record(WorkingCopyCall::Commit(
+            message.as_str().to_owned(),
+            options.amend,
+        ))?;
+        Ok("abc1234".to_owned())
+    }
+
+    fn head_message(&self, _root: &Path) -> Result<Option<String>, GitError> {
+        self.check()?;
+        Ok(self.head_message.lock().expect("lock").clone())
+    }
+}

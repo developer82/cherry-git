@@ -152,6 +152,21 @@ pub(crate) fn confirm_data(kind: &ConfirmKind) -> ConfirmData {
             arg: SharedString::new(),
             operation: operation_data(Some(*operation)).0,
         },
+        ConfirmKind::DiscardFile { name } => ConfirmData {
+            kind: SlintConfirmKind::DiscardFile,
+            arg: name.as_str().into(),
+            operation: OperationKindData::None,
+        },
+        ConfirmKind::DiscardAll { count } => ConfirmData {
+            kind: SlintConfirmKind::DiscardAll,
+            arg: count.to_string().into(),
+            operation: OperationKindData::None,
+        },
+        ConfirmKind::DiscardHunk { name } => ConfirmData {
+            kind: SlintConfirmKind::DiscardHunk,
+            arg: name.as_str().into(),
+            operation: OperationKindData::None,
+        },
     }
 }
 

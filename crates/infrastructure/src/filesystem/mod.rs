@@ -1,11 +1,14 @@
-//! Per-user file locations and disk usage of file trees.
+//! Per-user file locations, disk usage of file trees, and watching
+//! repositories for changes.
 
 mod disk_usage;
 mod repository_files;
+mod watcher;
 
 pub use disk_usage::FsRepositoryDiskUsage;
 pub(crate) use disk_usage::{WalkError, tree_size};
 pub use repository_files::FsRepositoryFiles;
+pub use watcher::NotifyRepositoryWatcher;
 
 use std::path::{Path, PathBuf};
 

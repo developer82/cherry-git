@@ -29,6 +29,9 @@ export global ToastTexts {
             : message == ToastMessage.repo-icon-saved ? @tr("Repository icon saved")
             : message == ToastMessage.repo-icon-failed ? @tr("Couldn't change the repository icon")
             : message == ToastMessage.repo-icon-unreadable ? @tr("Couldn't open the image")
+            : message == ToastMessage.commit-failed ? @tr("Couldn't commit")
+            : message == ToastMessage.stage-failed ? @tr("Couldn't change the staged files")
+            : message == ToastMessage.discard-failed ? @tr("Couldn't discard the changes")
             : "";
     }
 
@@ -77,6 +80,12 @@ export global ToastTexts {
             : message == ToastMessage.repo-icon-saved ? @tr("Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon.")
             : message == ToastMessage.repo-icon-failed ? @tr("Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again.")
             : message == ToastMessage.repo-icon-unreadable ? @tr("Choose a PNG, JPEG, GIF, WebP, BMP or ICO image.")
+            : message == ToastMessage.committed ? @tr("Committed {}", arg)
+            : message == ToastMessage.amended ? @tr("Amended the last commit, now {}", arg)
+            : message == ToastMessage.commit-failed ? (arg == "" ? @tr("Git couldn't commit the staged changes.") : @tr("Git couldn't commit: {}", arg))
+            : message == ToastMessage.stage-failed ? (arg == "" ? @tr("Git couldn't stage or unstage the files.") : @tr("Git couldn't stage or unstage the files: {}", arg))
+            : message == ToastMessage.discard-failed ? (arg == "" ? @tr("Git couldn't discard the changes.") : @tr("Git couldn't discard the changes: {}", arg))
+            : message == ToastMessage.hunk-changed ? @tr("The file changed, so its diff was reloaded. Try again.")
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 
