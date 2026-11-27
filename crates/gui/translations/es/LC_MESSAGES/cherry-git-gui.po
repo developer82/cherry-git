@@ -1201,8 +1201,8 @@ msgstr "{} por delante, {} por detrás"
 
 #: ui/components/status_bar.slint:129
 msgctxt "StatusBar"
-msgid "Size {}"
-msgstr "Tamaño {}"
+msgid "size {}"
+msgstr "tamaño {}"
 
 #: ui/components/status_bar.slint:130
 msgctxt "StatusBar"
@@ -1211,8 +1211,8 @@ msgstr "Tamaño del repositorio: {}"
 
 #: ui/components/status_bar.slint:135
 msgctxt "StatusBar"
-msgid "Directory {}"
-msgstr "Carpeta {}"
+msgid "directory {}"
+msgstr "carpeta {}"
 
 #: ui/components/status_bar.slint:136
 msgctxt "StatusBar"

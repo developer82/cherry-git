@@ -1201,7 +1201,7 @@ msgstr "{} לפני, {} מאחור"
 
 #: ui/components/status_bar.slint:129
 msgctxt "StatusBar"
-msgid "Size {}"
+msgid "size {}"
 msgstr "גודל {}"
 
 #: ui/components/status_bar.slint:130
@@ -1211,7 +1211,7 @@ msgstr "גודל המאגר: {}"
 
 #: ui/components/status_bar.slint:135
 msgctxt "StatusBar"
-msgid "Directory {}"
+msgid "directory {}"
 msgstr "תיקייה {}"
 
 #: ui/components/status_bar.slint:136

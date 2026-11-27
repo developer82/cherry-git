@@ -126,13 +126,13 @@ export component StatusBar inherits Rectangle {
 
         if root.repository-open && root.repository-size.state != SizeMetricState.hidden: SizeItem {
             metric: root.repository-size;
-            text: @tr("Size {}", self.value-text);
+            text: @tr("size {}", self.value-text);
             accessible-label: @tr("Repository size: {}", self.value-description);
         }
 
         if root.repository-open && root.directory-size.state != SizeMetricState.hidden: SizeItem {
             metric: root.directory-size;
-            text: @tr("Directory {}", self.value-text);
+            text: @tr("directory {}", self.value-text);
             accessible-label: @tr("Directory size: {}", self.value-description);
         }
 

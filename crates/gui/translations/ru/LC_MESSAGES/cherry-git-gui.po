@@ -1215,8 +1215,8 @@ msgstr "{} впереди, {} позади"
 
 #: ui/components/status_bar.slint:129
 msgctxt "StatusBar"
-msgid "Size {}"
-msgstr "Размер {}"
+msgid "size {}"
+msgstr "размер {}"
 
 #: ui/components/status_bar.slint:130
 msgctxt "StatusBar"
@@ -1225,8 +1225,8 @@ msgstr "Размер репозитория: {}"
 
 #: ui/components/status_bar.slint:135
 msgctxt "StatusBar"
-msgid "Directory {}"
-msgstr "Папка {}"
+msgid "directory {}"
+msgstr "папка {}"
 
 #: ui/components/status_bar.slint:136
 msgctxt "StatusBar"

@@ -1202,7 +1202,7 @@ msgstr ""
 
 #: ui/components/status_bar.slint:129
 msgctxt "StatusBar"
-msgid "Size {}"
+msgid "size {}"
 msgstr ""
 
 #: ui/components/status_bar.slint:130
@@ -1212,7 +1212,7 @@ msgstr ""
 
 #: ui/components/status_bar.slint:135
 msgctxt "StatusBar"
-msgid "Directory {}"
+msgid "directory {}"
 msgstr ""
 
 #: ui/components/status_bar.slint:136

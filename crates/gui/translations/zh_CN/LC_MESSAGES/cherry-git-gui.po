@@ -1187,7 +1187,7 @@ msgstr "领先 {}，落后 {}"
 
 #: ui/components/status_bar.slint:129
 msgctxt "StatusBar"
-msgid "Size {}"
+msgid "size {}"
 msgstr "大小 {}"
 
 #: ui/components/status_bar.slint:130
@@ -1197,7 +1197,7 @@ msgstr "仓库大小：{}"
 
 #: ui/components/status_bar.slint:135
 msgctxt "StatusBar"
-msgid "Directory {}"
+msgid "directory {}"
 msgstr "目录 {}"
 
 #: ui/components/status_bar.slint:136
