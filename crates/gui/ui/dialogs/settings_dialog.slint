@@ -13,6 +13,7 @@ import { SettingsSection, SettingsCategoryHeading } from "../components/settings
 import { SettingsNav } from "../components/settings/settings_nav.slint";
 import { SettingsSearch } from "../components/settings/settings_search.slint";
 import { RepoSettingsBridge } from "../components/repo_settings/repo_settings_bridge.slint";
+import { LayoutMode } from "../models.slint";
 
 // Color theme the user picked in the settings.
 export enum ThemeChoice {
@@ -98,6 +99,8 @@ export component SettingsDialog inherits Rectangle {
     in property <bool> open;
     // Currently active theme choice.
     in property <ThemeChoice> theme-choice;
+    // Currently selected inspector layout.
+    in property <LayoutMode> layout-mode: LayoutMode.tabs;
 
     // Currently active language choice.
     in property <LanguageChoice> language-choice;
@@ -146,6 +149,8 @@ export component SettingsDialog inherits Rectangle {
 
     // Emitted when the user picks a theme.
     callback theme-selected(choice: ThemeChoice);
+    // Emitted when the user picks an inspector layout.
+    callback layout-selected(layout: LayoutMode);
     // Emitted when the user picks a language.
     callback language-selected(choice: LanguageChoice);
     // Emitted when the user picks what to show at startup.
@@ -173,6 +178,8 @@ export component SettingsDialog inherits Rectangle {
 
     // Theme choices in segment order.
     private property <[ThemeChoice]> theme-choices: [ThemeChoice.system, ThemeChoice.light, ThemeChoice.dark];
+    // Inspector layouts in segment order.
+    private property <[LayoutMode]> layout-modes: [LayoutMode.tabs, LayoutMode.stacked, LayoutMode.floating];
     // Startup choices in segment order.
     private property <[StartupChoice]> startup-choices: [StartupChoice.welcome-screen, StartupChoice.latest-repository];
     // Language choices in list order.
@@ -292,6 +299,11 @@ export component SettingsDialog inherits Rectangle {
         property <string> system-label: @tr("System");
         property <string> light-label: @tr("Light");
         property <string> dark-label: @tr("Dark");
+        property <string> layout-name: @tr("Inspector layout");
+        property <string> layout-caption: @tr("How commit details and the agent share the inspector.");
+        property <string> tabs-label: @tr("Tabs");
+        property <string> stacked-label: @tr("Stacked");
+        property <string> floating-label: @tr("Floating");
         property <string> language-name: @tr("Language");
         property <string> language-caption: @tr("Language of the application interface.");
         // Each language is named in itself, so it stays recognizable
@@ -338,6 +350,8 @@ export component SettingsDialog inherits Rectangle {
         // Search matches per setting.
         property <bool> hit-theme: panel.hit(panel.general-name, panel.appearance-title, panel.theme-name, panel.theme-caption,
             panel.system-label + "\n" + panel.light-label + "\n" + panel.dark-label);
+        property <bool> hit-layout: panel.hit(panel.general-name, panel.appearance-title, panel.layout-name, panel.layout-caption,
+            panel.tabs-label + "\n" + panel.stacked-label + "\n" + panel.floating-label);
         property <bool> hit-language: panel.hit(panel.general-name, panel.language-title, panel.language-name, panel.language-caption,
             panel.language-names[0] + "\n" + panel.language-names[1] + "\n" + panel.language-names[2] + "\n"
             + panel.language-names[3] + "\n" + panel.language-names[4] + "\n" + panel.language-names[5]);
@@ -361,7 +375,7 @@ export component SettingsDialog inherits Rectangle {
             panel.repository-row-caption, panel.repository-keywords);
 
         // Matching settings per category.
-        property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-font ? 1 : 0)
+        property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-layout ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-font ? 1 : 0)
             + (panel.hit-startup ? 1 : 0);
         property <int> ai-hits: (panel.hit-agent ? 1 : 0) + (panel.hit-assist ? 1 : 0) + (panel.hit-trigger ? 1 : 0)
             + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
@@ -543,10 +557,10 @@ export component SettingsDialog inherits Rectangle {
                                         text: panel.general-name;
                                     }
 
-                                    if panel.shows(0, panel.hit-theme): SettingsSection {
+                                    if panel.shows(0, panel.hit-theme || panel.hit-layout): SettingsSection {
                                         title: panel.appearance-title;
 
-                                        SettingRow {
+                                        if !panel.searching || panel.hit-theme: SettingRow {
                                             title: panel.theme-name;
                                             caption: panel.theme-caption;
 
@@ -560,6 +574,23 @@ export component SettingsDialog inherits Rectangle {
                                                 selected-index: root.theme-choice == ThemeChoice.system ? 0
                                                     : root.theme-choice == ThemeChoice.light ? 1 : 2;
                                                 selected(index) => { root.theme-selected(root.theme-choices[index]); }
+                                            }
+                                        }
+
+                                        if !panel.searching || panel.hit-layout: SettingRow {
+                                            title: panel.layout-name;
+                                            caption: panel.layout-caption;
+
+                                            SegmentedControl {
+                                                label: panel.layout-name;
+                                                items: [
+                                                    { label: panel.tabs-label, description: @tr("Inspector with Commit / Agent tabs") },
+                                                    { label: panel.stacked-label, description: @tr("Commit details above, agent below") },
+                                                    { label: panel.floating-label, description: @tr("Agent floats over the history") },
+                                                ];
+                                                selected-index: root.layout-mode == LayoutMode.tabs ? 0
+                                                    : root.layout-mode == LayoutMode.stacked ? 1 : 2;
+                                                selected(index) => { root.layout-selected(root.layout-modes[index]); }
                                             }
                                         }
                                     }

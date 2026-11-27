@@ -3,7 +3,7 @@
 ## Features
 
 - Custom title bar with window controls (close, minimize, maximize), menu
-  labels, window title, inspector layout switcher, and dark/light theme toggle.
+  labels, window title, and dark/light theme toggle.
 - Dark and light color themes; the app follows the OS color scheme until you
   pick a theme.
 - Your theme choice is remembered between sessions (saved in a per-user
@@ -44,7 +44,8 @@
   takes the rest. Double-click a border to restore the default width.
 - Settings dialog, opened from the gear button in the title bar
   (after the theme toggle): choose the
-  System, Light, or Dark theme (System follows the OS appearance again).
+  System, Light, or Dark theme (System follows the OS appearance again) and
+  the inspector layout (Tabs, Stacked, or Floating).
   Close it with ×, Escape, or a click outside. It opens and closes with an
   iOS-style animation (dimmed background fades; the card fades in and
   settles from slightly enlarged).

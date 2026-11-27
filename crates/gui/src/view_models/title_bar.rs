@@ -32,7 +32,7 @@ impl ThemeMode {
     }
 }
 
-/// Inspector layout chosen in the title bar. Presentation state only.
+/// Inspector layout chosen in the settings. Presentation state only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum LayoutMode {
     /// Inspector with Commit / Agent tabs.

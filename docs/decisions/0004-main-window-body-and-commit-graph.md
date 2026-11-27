@@ -47,7 +47,7 @@ width when the design assumes 1240px.
   stores a ratio so it scales with the window height. Drags use absolute
   pointer positions because the splitter moves with the pointer.
 - **Inspector layouts** (Tabs, Stacked, Floating) are driven by the existing
-  title-bar `layout-mode` and toolbar `agent-open` properties. The floating
+  main-window `layout-mode` (picked in the settings dialog) and toolbar `agent-open` properties. The floating
   agent is drawn by `MainScreen` on top of the history.
 - **Greeting scaffold removed.** The placeholder home screen and its
   greeting query, port, adapter, and value object were dead code once the

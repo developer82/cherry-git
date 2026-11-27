@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-26 20:29+0000\n"
+"POT-Creation-Date: 2026-11-27 08:01+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:321
+#: ui/app.slint:323
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -770,22 +770,22 @@ msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "字节顺序标记与字符集不匹配。"
 
-#: ui/components/inspector/inspector.slint:108
+#: ui/components/inspector/inspector.slint:107
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr "检查器"
 
-#: ui/components/inspector/inspector.slint:132
+#: ui/components/inspector/inspector.slint:131
 msgctxt "Inspector"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/components/inspector/inspector.slint:143
+#: ui/components/inspector/inspector.slint:142
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/components/inspector/inspector.slint:188
+#: ui/components/inspector/inspector.slint:187
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "调整助手面板大小"
@@ -1375,87 +1375,47 @@ msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "输入 {0} 以启用你的 AI 智能体"
 
-#: ui/components/title_bar.slint:84
+#: ui/components/title_bar.slint:75
 msgctxt "TitleBar"
 msgid "File"
 msgstr "文件"
 
-#: ui/components/title_bar.slint:85
+#: ui/components/title_bar.slint:76
 msgctxt "TitleBar"
 msgid "Edit"
 msgstr "编辑"
 
-#: ui/components/title_bar.slint:86
+#: ui/components/title_bar.slint:77
 msgctxt "TitleBar"
 msgid "View"
 msgstr "视图"
 
-#: ui/components/title_bar.slint:87
+#: ui/components/title_bar.slint:78
 msgctxt "TitleBar"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/components/title_bar.slint:88
+#: ui/components/title_bar.slint:79
 msgctxt "TitleBar"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/components/title_bar.slint:89
+#: ui/components/title_bar.slint:80
 msgctxt "TitleBar"
 msgid "Help"
 msgstr "帮助"
 
-#: ui/components/title_bar.slint:100
+#: ui/components/title_bar.slint:91
 msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/title_bar.slint:132
-msgctxt "TitleBar"
-msgid "Layout"
-msgstr "布局"
-
-#: ui/components/title_bar.slint:142
-msgctxt "TitleBar"
-msgid "Inspector layout"
-msgstr "检查器布局"
-
-#: ui/components/title_bar.slint:144
-msgctxt "TitleBar"
-msgid "Tabs"
-msgstr "标签页"
-
-#: ui/components/title_bar.slint:144
-msgctxt "TitleBar"
-msgid "Inspector with Commit / Agent tabs"
-msgstr "带有提交 / 助手标签页的检查器"
-
-#: ui/components/title_bar.slint:145
-msgctxt "TitleBar"
-msgid "Stacked"
-msgstr "堆叠"
-
-#: ui/components/title_bar.slint:145
-msgctxt "TitleBar"
-msgid "Commit details above, agent below"
-msgstr "提交详情在上，助手在下"
-
-#: ui/components/title_bar.slint:146
-msgctxt "TitleBar"
-msgid "Floating"
-msgstr "浮动"
-
-#: ui/components/title_bar.slint:146
-msgctxt "TitleBar"
-msgid "Agent floats over the history"
-msgstr "助手浮于历史记录之上"
-
-#: ui/components/title_bar.slint:160
+#: ui/components/title_bar.slint:127
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr "切换主题"
 
-#: ui/components/title_bar.slint:170
+#: ui/components/title_bar.slint:137
 msgctxt "TitleBar"
 msgid "Settings"
 msgstr "设置"
@@ -2196,62 +2156,62 @@ msgctxt "IntegrateDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/repository_icon_dialog.slint:42
+#: ui/dialogs/repository_icon_dialog.slint:47
 msgctxt "RepositoryIconDialog"
 msgid "Repository icon editor"
 msgstr "仓库图标编辑器"
 
-#: ui/dialogs/repository_icon_dialog.slint:54
+#: ui/dialogs/repository_icon_dialog.slint:62
 msgctxt "RepositoryIconDialog"
 msgid "Frame the icon"
 msgstr "调整图标取景"
 
-#: ui/dialogs/repository_icon_dialog.slint:57
+#: ui/dialogs/repository_icon_dialog.slint:65
 msgctxt "RepositoryIconDialog"
 msgid "Drag to move the image. Scroll or use the slider to zoom."
 msgstr "拖动以移动图片。滚动或使用滑块进行缩放。"
 
-#: ui/dialogs/repository_icon_dialog.slint:71
+#: ui/dialogs/repository_icon_dialog.slint:79
 msgctxt "RepositoryIconDialog"
 msgid "Icon framing"
 msgstr "图标取景"
 
-#: ui/dialogs/repository_icon_dialog.slint:72
+#: ui/dialogs/repository_icon_dialog.slint:80
 msgctxt "RepositoryIconDialog"
 msgid "Arrow keys move the image; plus and minus zoom."
 msgstr "方向键移动图片；加号和减号缩放。"
 
-#: ui/dialogs/repository_icon_dialog.slint:170
+#: ui/dialogs/repository_icon_dialog.slint:178
 msgctxt "RepositoryIconDialog"
 msgid "Zoom out"
 msgstr "缩小"
 
-#: ui/dialogs/repository_icon_dialog.slint:181
+#: ui/dialogs/repository_icon_dialog.slint:189
 msgctxt "RepositoryIconDialog"
 msgid "Zoom"
 msgstr "缩放"
 
-#: ui/dialogs/repository_icon_dialog.slint:187
+#: ui/dialogs/repository_icon_dialog.slint:195
 msgctxt "RepositoryIconDialog"
 msgid "Zoom in"
 msgstr "放大"
 
-#: ui/dialogs/repository_icon_dialog.slint:197
+#: ui/dialogs/repository_icon_dialog.slint:205
 msgctxt "RepositoryIconDialog"
 msgid "Reset"
 msgstr "重置"
 
-#: ui/dialogs/repository_icon_dialog.slint:205
+#: ui/dialogs/repository_icon_dialog.slint:213
 msgctxt "RepositoryIconDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/repository_icon_dialog.slint:209
+#: ui/dialogs/repository_icon_dialog.slint:217
 msgctxt "RepositoryIconDialog"
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: ui/dialogs/repository_icon_dialog.slint:209
+#: ui/dialogs/repository_icon_dialog.slint:217
 msgctxt "RepositoryIconDialog"
 msgid "Save icon"
 msgstr "保存图标"
@@ -2766,419 +2726,459 @@ msgctxt "RepositorySettingsDialog"
 msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
 msgstr "该文件还有 {0} 个针对特定文件的节；请编辑 .editorconfig 进行更改。"
 
-#: ui/dialogs/settings_dialog.slint:231
+#: ui/dialogs/settings_dialog.slint:238
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "作者头像"
 
-#: ui/dialogs/settings_dialog.slint:236
+#: ui/dialogs/settings_dialog.slint:243
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "删除缓存的作者头像"
 
-#: ui/dialogs/settings_dialog.slint:241
+#: ui/dialogs/settings_dialog.slint:248
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "正在计算…"
 
-#: ui/dialogs/settings_dialog.slint:242
+#: ui/dialogs/settings_dialog.slint:249
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "无法获取大小"
 
-#: ui/dialogs/settings_dialog.slint:270
+#: ui/dialogs/settings_dialog.slint:277
 msgctxt "SettingsDialog"
 msgid "General"
 msgstr "通用"
 
-#: ui/dialogs/settings_dialog.slint:271
+#: ui/dialogs/settings_dialog.slint:278
 msgctxt "SettingsDialog"
 msgid "AI"
 msgstr "AI"
 
-#: ui/dialogs/settings_dialog.slint:272
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "Display"
 msgstr "显示"
 
-#: ui/dialogs/settings_dialog.slint:273
+#: ui/dialogs/settings_dialog.slint:280
 msgctxt "SettingsDialog"
 msgid "Storage"
 msgstr "存储"
 
-#: ui/dialogs/settings_dialog.slint:274
+#: ui/dialogs/settings_dialog.slint:281
 msgctxt "SettingsDialog"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/dialogs/settings_dialog.slint:275
+#: ui/dialogs/settings_dialog.slint:282
 msgctxt "SettingsDialog"
 msgid "REPOSITORY SETTINGS"
 msgstr "仓库设置"
 
-#: ui/dialogs/settings_dialog.slint:276
+#: ui/dialogs/settings_dialog.slint:283
 msgctxt "SettingsDialog"
 msgid "Shared repository settings"
 msgstr "共享仓库设置"
 
-#: ui/dialogs/settings_dialog.slint:277
+#: ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them."
 msgstr "随仓库提交的 Git 和编辑器设置（.gitconfig 和 .editorconfig）以及标签文件夹。按 ⌘⇧, 或 Ctrl+Shift+, 打开。"
 
-#: ui/dialogs/settings_dialog.slint:278
+#: ui/dialogs/settings_dialog.slint:285
 msgctxt "SettingsDialog"
 msgid "gitconfig editorconfig pull rebase merge diff tag folders"
 msgstr "gitconfig editorconfig 拉取 变基 合并 差异 标签 文件夹"
 
-#: ui/dialogs/settings_dialog.slint:279
+#: ui/dialogs/settings_dialog.slint:286
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "外观"
 
-#: ui/dialogs/settings_dialog.slint:280
+#: ui/dialogs/settings_dialog.slint:287
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:281
+#: ui/dialogs/settings_dialog.slint:288
 msgctxt "SettingsDialog"
 msgid "FONT"
 msgstr "字体"
 
-#: ui/dialogs/settings_dialog.slint:282
+#: ui/dialogs/settings_dialog.slint:289
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "启动"
 
-#: ui/dialogs/settings_dialog.slint:283
+#: ui/dialogs/settings_dialog.slint:290
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "AI 助手"
 
-#: ui/dialogs/settings_dialog.slint:284
+#: ui/dialogs/settings_dialog.slint:291
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr "终端 AI"
 
-#: ui/dialogs/settings_dialog.slint:285
+#: ui/dialogs/settings_dialog.slint:292
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "作者头像"
 
-#: ui/dialogs/settings_dialog.slint:286
+#: ui/dialogs/settings_dialog.slint:293
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr "状态栏"
 
-#: ui/dialogs/settings_dialog.slint:287
+#: ui/dialogs/settings_dialog.slint:294
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "存储"
 
 #. Each setting's title and caption, shown in its row and searched.
-#: ui/dialogs/settings_dialog.slint:290
+#: ui/dialogs/settings_dialog.slint:297
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "主题"
 
-#: ui/dialogs/settings_dialog.slint:291
+#: ui/dialogs/settings_dialog.slint:298
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "“跟随系统”使用操作系统的外观。"
 
-#: ui/dialogs/settings_dialog.slint:292
+#: ui/dialogs/settings_dialog.slint:299
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "跟随系统"
 
-#: ui/dialogs/settings_dialog.slint:293
+#: ui/dialogs/settings_dialog.slint:300
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "浅色"
 
-#: ui/dialogs/settings_dialog.slint:294
+#: ui/dialogs/settings_dialog.slint:301
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "深色"
 
-#: ui/dialogs/settings_dialog.slint:295
+#: ui/dialogs/settings_dialog.slint:302
+msgctxt "SettingsDialog"
+msgid "Inspector layout"
+msgstr "检查器布局"
+
+#: ui/dialogs/settings_dialog.slint:303
+msgctxt "SettingsDialog"
+msgid "How commit details and the agent share the inspector."
+msgstr "提交详情与智能体如何共享检查器面板。"
+
+#: ui/dialogs/settings_dialog.slint:304
+msgctxt "SettingsDialog"
+msgid "Tabs"
+msgstr "标签页"
+
+#: ui/dialogs/settings_dialog.slint:305
+msgctxt "SettingsDialog"
+msgid "Stacked"
+msgstr "堆叠"
+
+#: ui/dialogs/settings_dialog.slint:306
+msgctxt "SettingsDialog"
+msgid "Floating"
+msgstr "浮动"
+
+#: ui/dialogs/settings_dialog.slint:307
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "语言"
 
-#: ui/dialogs/settings_dialog.slint:296
+#: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "应用程序界面的语言。"
 
-#: ui/dialogs/settings_dialog.slint:300
+#: ui/dialogs/settings_dialog.slint:312
 msgctxt "SettingsDialog"
 msgid "Interface font"
 msgstr "界面字体"
 
-#: ui/dialogs/settings_dialog.slint:301
+#: ui/dialogs/settings_dialog.slint:313
 msgctxt "SettingsDialog"
 msgid "Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font."
 msgstr "应用程序所有文字的字体。终端、提交哈希和差异仍使用等宽字体。"
 
 #. Extra words that find the font setting.
-#: ui/dialogs/settings_dialog.slint:303
+#: ui/dialogs/settings_dialog.slint:315
 msgctxt "SettingsDialog"
 msgid "Typeface"
 msgstr "字型"
 
-#: ui/dialogs/settings_dialog.slint:304
+#: ui/dialogs/settings_dialog.slint:316
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "启动时"
 
-#: ui/dialogs/settings_dialog.slint:305
+#: ui/dialogs/settings_dialog.slint:317
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "Cherry Git 打开时显示的内容。"
 
-#: ui/dialogs/settings_dialog.slint:306
+#: ui/dialogs/settings_dialog.slint:318
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "欢迎屏幕"
 
-#: ui/dialogs/settings_dialog.slint:307
+#: ui/dialogs/settings_dialog.slint:319
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "上次使用的仓库"
 
-#: ui/dialogs/settings_dialog.slint:308
+#: ui/dialogs/settings_dialog.slint:320
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr "AI 助手"
 
-#: ui/dialogs/settings_dialog.slint:309
+#: ui/dialogs/settings_dialog.slint:321
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr "Cherry Git 在后台处理仓库时使用的助手。只能选择已安装的助手。"
 
-#: ui/dialogs/settings_dialog.slint:312
+#: ui/dialogs/settings_dialog.slint:324
 msgctxt "SettingsDialog"
 msgid "Ask the agent from the terminal"
 msgstr "在终端中询问智能体"
 
-#: ui/dialogs/settings_dialog.slint:313
+#: ui/dialogs/settings_dialog.slint:325
 msgctxt "SettingsDialog"
 msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
 msgstr "在空的终端提示符处输入 {0} 和请求，即可获得适用于你的 shell 的命令。命令只有在你批准后才会运行。"
 
-#: ui/dialogs/settings_dialog.slint:314
+#: ui/dialogs/settings_dialog.slint:326
 msgctxt "SettingsDialog"
 msgid "Trigger character"
 msgstr "触发字符"
 
-#: ui/dialogs/settings_dialog.slint:315
+#: ui/dialogs/settings_dialog.slint:327
 msgctxt "SettingsDialog"
 msgid "Typed first at the prompt, it turns the line into a request for the agent."
 msgstr "在提示符处首先输入它，即可将该行变为发给智能体的请求。"
 
-#: ui/dialogs/settings_dialog.slint:316
+#: ui/dialogs/settings_dialog.slint:328
 msgctxt "SettingsDialog"
 msgid "Repository file access"
 msgstr "仓库文件访问"
 
-#: ui/dialogs/settings_dialog.slint:317
+#: ui/dialogs/settings_dialog.slint:329
 msgctxt "SettingsDialog"
 msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
 msgstr "智能体回答时是否可以读取仓库中的文件。它从不自行修改文件或运行命令。"
 
-#: ui/dialogs/settings_dialog.slint:318
+#: ui/dialogs/settings_dialog.slint:330
 msgctxt "SettingsDialog"
 msgid "Ask"
 msgstr "询问"
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:331
 msgctxt "SettingsDialog"
 msgid "Always"
 msgstr "始终"
 
-#: ui/dialogs/settings_dialog.slint:320
+#: ui/dialogs/settings_dialog.slint:332
 msgctxt "SettingsDialog"
 msgid "Never"
 msgstr "从不"
 
-#: ui/dialogs/settings_dialog.slint:321
+#: ui/dialogs/settings_dialog.slint:333
 msgctxt "SettingsDialog"
 msgid "Hide secrets"
 msgstr "隐藏机密信息"
 
-#: ui/dialogs/settings_dialog.slint:322
+#: ui/dialogs/settings_dialog.slint:334
 msgctxt "SettingsDialog"
 msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
 msgstr "在发送给智能体的终端输出中遮盖密码、令牌和密钥。"
 
-#: ui/dialogs/settings_dialog.slint:323
+#: ui/dialogs/settings_dialog.slint:335
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr "显示作者头像"
 
-#: ui/dialogs/settings_dialog.slint:324
+#: ui/dialogs/settings_dialog.slint:336
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr "按电子邮件地址在线查找提交作者的头像（GitHub、GitLab、Gravatar、Libravatar 和网站图标）。关闭后仅显示姓名首字母。"
 
-#: ui/dialogs/settings_dialog.slint:325
+#: ui/dialogs/settings_dialog.slint:337
 msgctxt "SettingsDialog"
 msgid "Show repository size"
 msgstr "显示仓库大小"
 
-#: ui/dialogs/settings_dialog.slint:326
+#: ui/dialogs/settings_dialog.slint:338
 msgctxt "SettingsDialog"
 msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
 msgstr "仓库历史（.git 文件夹）占用的磁盘空间。在后台计算。"
 
-#: ui/dialogs/settings_dialog.slint:327
+#: ui/dialogs/settings_dialog.slint:339
 msgctxt "SettingsDialog"
 msgid "Show directory size"
 msgstr "显示目录大小"
 
-#: ui/dialogs/settings_dialog.slint:328
+#: ui/dialogs/settings_dialog.slint:340
 msgctxt "SettingsDialog"
 msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
 msgstr "整个仓库文件夹占用的磁盘空间，包括构建输出和已安装的依赖项。在后台计算。"
 
-#: ui/dialogs/settings_dialog.slint:329
+#: ui/dialogs/settings_dialog.slint:341
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "所有缓存数据"
 
-#: ui/dialogs/settings_dialog.slint:330
+#: ui/dialogs/settings_dialog.slint:342
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "Cherry Git 在其缓存文件夹中保存的所有内容。需要时会重新下载。"
 
-#: ui/dialogs/settings_dialog.slint:449
+#: ui/dialogs/settings_dialog.slint:463
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "设置对话框"
 
-#: ui/dialogs/settings_dialog.slint:464
+#: ui/dialogs/settings_dialog.slint:478
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "设置"
 
-#: ui/dialogs/settings_dialog.slint:474
+#: ui/dialogs/settings_dialog.slint:488
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "关闭设置"
 
-#: ui/dialogs/settings_dialog.slint:499
+#: ui/dialogs/settings_dialog.slint:513
 msgctxt "SettingsDialog"
 msgid "Search settings"
 msgstr "搜索设置"
 
-#: ui/dialogs/settings_dialog.slint:500
+#: ui/dialogs/settings_dialog.slint:514
 msgctxt "SettingsDialog"
 msgid "Ctrl+F"
 msgstr "Ctrl+F"
 
-#: ui/dialogs/settings_dialog.slint:506
+#: ui/dialogs/settings_dialog.slint:520
 msgctxt "SettingsDialog"
 msgid "Settings categories"
 msgstr "设置类别"
 
-#: ui/dialogs/settings_dialog.slint:556
+#: ui/dialogs/settings_dialog.slint:570
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "跟随操作系统的浅色或深色外观"
 
-#: ui/dialogs/settings_dialog.slint:557
+#: ui/dialogs/settings_dialog.slint:571
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "始终使用浅色主题"
 
-#: ui/dialogs/settings_dialog.slint:558
+#: ui/dialogs/settings_dialog.slint:572
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "始终使用深色主题"
 
-#: ui/dialogs/settings_dialog.slint:592
+#: ui/dialogs/settings_dialog.slint:587
+msgctxt "SettingsDialog"
+msgid "Inspector with Commit / Agent tabs"
+msgstr "带有提交 / 助手标签页的检查器"
+
+#: ui/dialogs/settings_dialog.slint:588
+msgctxt "SettingsDialog"
+msgid "Commit details above, agent below"
+msgstr "提交详情在上，助手在下"
+
+#: ui/dialogs/settings_dialog.slint:589
+msgctxt "SettingsDialog"
+msgid "Agent floats over the history"
+msgstr "助手浮于历史记录之上"
+
+#: ui/dialogs/settings_dialog.slint:623
 msgctxt "SettingsDialog"
 msgid "Reading the installed fonts…"
 msgstr "正在读取已安装的字体…"
 
-#: ui/dialogs/settings_dialog.slint:593
+#: ui/dialogs/settings_dialog.slint:624
 msgctxt "SettingsDialog"
 msgid "The installed fonts could not be read. Only the default font is available."
 msgstr "无法读取已安装的字体。只能使用默认字体。"
 
-#: ui/dialogs/settings_dialog.slint:617
+#: ui/dialogs/settings_dialog.slint:648
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "从欢迎屏幕开始"
 
-#: ui/dialogs/settings_dialog.slint:618
+#: ui/dialogs/settings_dialog.slint:649
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "重新打开最近使用的仓库"
 
-#: ui/dialogs/settings_dialog.slint:637
+#: ui/dialogs/settings_dialog.slint:668
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr "正在检查已安装的助手…"
 
-#: ui/dialogs/settings_dialog.slint:638
+#: ui/dialogs/settings_dialog.slint:669
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr "所选助手未安装。请安装它或选择其他助手。"
 
-#: ui/dialogs/settings_dialog.slint:643
+#: ui/dialogs/settings_dialog.slint:674
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr "未安装"
 
-#: ui/dialogs/settings_dialog.slint:646
+#: ui/dialogs/settings_dialog.slint:677
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr "无"
 
-#: ui/dialogs/settings_dialog.slint:703
+#: ui/dialogs/settings_dialog.slint:734
 msgctxt "SettingsDialog"
 msgid "Ask the first time the agent needs to read files"
 msgstr "智能体首次需要读取文件时询问"
 
-#: ui/dialogs/settings_dialog.slint:704
+#: ui/dialogs/settings_dialog.slint:735
 msgctxt "SettingsDialog"
 msgid "Let the agent read files without asking"
 msgstr "允许智能体直接读取文件，无需询问"
 
-#: ui/dialogs/settings_dialog.slint:705
+#: ui/dialogs/settings_dialog.slint:736
 msgctxt "SettingsDialog"
 msgid "Never let the agent read files"
 msgstr "从不允许智能体读取文件"
 
-#: ui/dialogs/settings_dialog.slint:789
+#: ui/dialogs/settings_dialog.slint:820
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/dialogs/settings_dialog.slint:802
+#: ui/dialogs/settings_dialog.slint:833
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "全部清除"
 
-#: ui/dialogs/settings_dialog.slint:819
+#: ui/dialogs/settings_dialog.slint:850
 msgctxt "SettingsDialog"
 msgid "{0}: shared settings"
 msgstr "{0}：共享设置"
 
-#: ui/dialogs/settings_dialog.slint:821
+#: ui/dialogs/settings_dialog.slint:852
 msgctxt "SettingsDialog"
 msgid "Open a repository to change its settings."
 msgstr "打开仓库以更改其设置。"
 
-#: ui/dialogs/settings_dialog.slint:825
+#: ui/dialogs/settings_dialog.slint:856
 msgctxt "SettingsDialog"
 msgid "Open repository settings"
 msgstr "打开仓库设置"
 
-#: ui/dialogs/settings_dialog.slint:845
+#: ui/dialogs/settings_dialog.slint:876
 msgctxt "SettingsDialog"
 msgid "No settings match “{0}”"
 msgstr "没有与“{0}”匹配的设置"
@@ -3675,17 +3675,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/screens/main_screen.slint:58
+#: ui/screens/main_screen.slint:70
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:191
+#: ui/screens/main_screen.slint:227
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:207
+#: ui/screens/main_screen.slint:243
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

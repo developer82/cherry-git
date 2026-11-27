@@ -1,6 +1,6 @@
 import { Palette } from "std-widgets.slint";
 import { MainScreen } from "screens/main_screen.slint";
-import { TitleBar, LayoutMode } from "components/title_bar.slint";
+import { TitleBar } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
 import {
@@ -48,7 +48,7 @@ import {
     ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
     BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
     ConfirmKind, ConfirmData, CredentialKindData, CredentialData, ConflictKindData,
-    ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
+    ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem, LayoutMode,
 } from "models.slint";
 
 export {
@@ -361,7 +361,6 @@ export component MainWindow inherits Window {
         VerticalLayout {
         TitleBar {
             repo-name: root.repo-name;
-            layout-mode: root.layout-mode;
             dark: Theme.dark;
             os-double-click-height: root.native-title-bar-height;
             window-active: root.window-active;
@@ -370,7 +369,6 @@ export component MainWindow inherits Window {
             toggle-maximize => { root.toggle-maximize-requested(); }
             toggle-theme => { root.toggle-theme-requested(); }
             open-settings => { root.settings-requested(); }
-            select-layout(layout) => { root.layout-selected(layout); }
         }
 
         Toolbar {
@@ -471,6 +469,8 @@ export component MainWindow inherits Window {
             height: parent.height - Theme.title-bar-height;
             theme-choice: root.theme-choice;
             theme-selected(choice) => { root.theme-choice-selected(choice); }
+            layout-mode: root.layout-mode;
+            layout-selected(layout) => { root.layout-selected(layout); }
             language-choice: root.language-choice;
             language-selected(choice) => { root.language-choice-selected(choice); }
             startup-choice: root.startup-choice;

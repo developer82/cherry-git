@@ -6,6 +6,9 @@ export { DropdownItem }
 // User-facing labels (section titles, column headers, button text) are not
 // part of this data: components pick them from enum values with @tr.
 
+// Inspector layout, picked in the settings. Presentation state only.
+export enum LayoutMode { tabs, stacked, floating }
+
 // ── Sidebar ──────────────────────────────────────────────────────────────
 
 export enum WorkspaceKind { changes, history }

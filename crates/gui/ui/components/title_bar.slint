@@ -3,25 +3,19 @@ import { DirectionalRow } from "directional_row.slint";
 import { TrafficLights } from "traffic_lights.slint";
 import { MenuLabel } from "menu_label.slint";
 import { IconButton } from "icon_button.slint";
-import { SegmentedControl, SegmentItem } from "segmented_control.slint";
 import { Locale } from "../themes/locale.slint";
 
-// Inspector layouts selectable from the title bar. Presentation state only.
-export enum LayoutMode { tabs, stacked, floating }
-
 // Custom window chrome for the frameless main window: window controls, menu
-// labels, the window title, the layout switcher, the theme toggle, and the
+// labels, the window title, the theme toggle, and the
 // settings (gear) button.
 // Dragging empty space moves the window; double-clicking it toggles maximize.
 //
 // In right-to-left languages everything after the window controls is
-// mirrored (menus at the right edge, layout switcher next to the window
-// controls); the window controls keep their OS position.
+// mirrored (menus at the right edge, theme and settings buttons next to
+// the window controls); the window controls keep their OS position.
 export component TitleBar inherits Rectangle {
     // Name of the open repository, shown after the application name.
     in property <string> repo-name;
-    // Currently selected inspector layout.
-    in property <LayoutMode> layout-mode: LayoutMode.tabs;
     // Whether the dark theme is active (selects the toggle icon).
     in property <bool> dark;
     // Top strip of the bar where the OS already handles double-clicks
@@ -37,9 +31,6 @@ export component TitleBar inherits Rectangle {
     callback toggle-theme();
     // Emitted when the user clicks the settings (gear) button.
     callback open-settings();
-    callback select-layout(layout: LayoutMode);
-
-    private property <[LayoutMode]> segment-modes: [LayoutMode.tabs, LayoutMode.stacked, LayoutMode.floating];
 
     height: Theme.title-bar-height;
     background: Theme.bg0;
@@ -126,30 +117,6 @@ export component TitleBar inherits Rectangle {
                 DirectionalRow {
                     spacing: 6px;
                     alignment: end;
-
-                    Text {
-                        horizontal-alignment: Locale.text-start;
-                        text: @tr("Layout");
-                        font-size: Theme.font-size-caption;
-                        color: Theme.fg3;
-                        vertical-alignment: center;
-                    }
-
-                    VerticalLayout {
-                        alignment: center;
-
-                        SegmentedControl {
-                            label: @tr("Inspector layout");
-                            items: [
-                                { key: "A", label: @tr("Tabs"), description: @tr("Inspector with Commit / Agent tabs") },
-                                { key: "B", label: @tr("Stacked"), description: @tr("Commit details above, agent below") },
-                                { key: "C", label: @tr("Floating"), description: @tr("Agent floats over the history") },
-                            ];
-                            selected-index: root.layout-mode == LayoutMode.tabs ? 0
-                                : root.layout-mode == LayoutMode.stacked ? 1 : 2;
-                            selected(index) => { root.select-layout(root.segment-modes[index]); }
-                        }
-                    }
 
                     VerticalLayout {
                         alignment: center;

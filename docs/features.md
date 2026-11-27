@@ -26,10 +26,6 @@ The 38px bar at the top of the window contains, from left to right:
   that highlight on hover; they do not open menus yet.
 - **Window title** — "Cherry Git — *repository name*" while a repository is
   open, otherwise just "Cherry Git".
-- **Layout switcher** — choose the inspector layout: **A Tabs**,
-  **B Stacked**, or **C Floating**. Click an option, or focus the control and
-  use the Left/Right arrow keys. The choice is remembered for the session only.
-  See [Inspector](#inspector) for what each layout does.
 - **Theme toggle** — switches between dark and light themes with a short
   (250 ms) color cross-fade (sun icon in dark mode, moon icon in light mode).
   The choice is saved and restored the next time the app opens. Until the
@@ -637,7 +633,8 @@ layouts). Once opened for commit details it stays open for the session.
   selected commit (or the uncommitted changes) in context and ask it to
   explain or review it.
 
-How the two are arranged depends on the layout chosen in the title bar:
+How the two are arranged depends on the layout chosen in
+[Settings](#settings) (**Appearance → Inspector layout**):
 
 - **A Tabs** — Commit and Agent tabs. The Agent tab is shown while the Agent
   toggle is on; clicking a tab switches the toggle.
@@ -1076,6 +1073,10 @@ categories.
   **System** follows the OS light/dark appearance, including later changes;
   Light and Dark stay fixed. The title-bar theme toggle and this setting stay
   in sync: toggling in the title bar selects Light or Dark here.
+- **Appearance → Inspector layout** — **Tabs**, **Stacked**, or
+  **Floating**. Click an option, or focus the control and use the Left/Right
+  arrow keys. The inspector changes immediately. The choice is remembered for
+  the session only. See [Inspector](#inspector) for what each layout does.
 - **Language → Language** — a dropdown list with **English (US)** (the
   default), **Español** (Spanish), **简体中文** (Chinese, Simplified),
   **हिन्दी** (Hindi), **Русский** (Russian), and **עברית** (Hebrew). Click it

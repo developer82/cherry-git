@@ -4642,6 +4642,31 @@ mod tests {
     }
 
     #[test]
+    fn inspector_layout_is_chosen_in_settings_not_title_bar() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        assert!(
+            !shown(&window, "Inspector layout"),
+            "title bar has no layout switcher"
+        );
+        open_dialog(&window);
+        assert!(shown(&window, "Inspector layout"), "row under General");
+        click_at(&window, center_of(&window, "Stacked"));
+        assert_eq!(window.get_layout_mode(), SlintLayoutMode::Stacked);
+        click_at(&window, center_of(&window, "Floating"));
+        assert_eq!(window.get_layout_mode(), SlintLayoutMode::Floating);
+        assert!(window.get_settings_open(), "choosing keeps the dialog open");
+    }
+
+    #[test]
+    fn settings_search_finds_inspector_layout_by_option_name() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        open_dialog(&window);
+        search_settings(&window, "floating");
+        assert!(shown(&window, "Inspector layout"));
+        assert!(!shown(&window, "Theme"), "theme row filtered out");
+    }
+
+    #[test]
     fn choosing_light_or_dark_applies_and_saves_explicit_theme() {
         let (window, writer, store) = settings_window(UserSettings::default());
         open_dialog(&window);
