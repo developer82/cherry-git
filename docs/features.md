@@ -45,8 +45,10 @@ The 38px bar at the top of the window contains, from left to right:
   and two diagonal arrows). While the window is not focused the controls are
   gray; hovering them fades their colors back in. Closing the window quits
   the app.
-- **Menus** — File, Edit, View, Repository, Branch, Help. Currently labels
-  that highlight on hover; they do not open menus yet.
+- **Menus** (Windows and Linux) — File, Edit, View, Repository, Branch, Help.
+  Currently labels that highlight on hover; they do not open menus yet. On
+  macOS the title bar leaves them out: the menus are in the
+  [macOS menu bar](#macos-menu-bar) instead.
 - **Window title** — "Cherry Git — *repository name*" while a repository is
   open, otherwise just "Cherry Git".
 - **Theme toggle** — switches between dark and light themes with a short
@@ -61,6 +63,29 @@ Drag empty space in the bar to move the window. Double-click empty space to
 maximize or restore it. On macOS, double-clicking the top part of the bar
 follows the system setting ("Double-click a window's title bar to"), like
 other Mac apps.
+
+
+### macOS menu bar
+
+On macOS the application menus are in the system menu bar at the top of the
+screen, not in the window. The application menu next to the Apple logo is
+named **Cherry Git** (also when the app runs outside an app bundle, such as
+with `cargo run`) and holds the standard About, Services, Hide, and Quit
+items, plus **Settings…** (⌘,), which opens [Settings](#settings).
+
+The other menus hold the actions the window already offers:
+
+- **File** — Open repository…, which opens the folder chooser like the
+  Welcome screen's button.
+- **View** — Dark theme (checked while the dark theme is on; choosing it
+  switches themes like the title bar toggle), Terminal, and Agent (checked
+  while their panel is open; choosing one shows or hides it).
+- **Repository** — Fetch, Pull, Push, Stash…, and Pop stash.
+- **Branch** — New branch…, Merge…, and Rebase….
+
+Repository and Branch items are enabled exactly when the matching
+[toolbar](#toolbar) button is. Edit and Help have no items yet, so they are
+not shown.
 
 ### Toolbar
 

@@ -6,6 +6,8 @@ edition.workspace = true
 rust-version.workspace = true
 license.workspace = true
 publish.workspace = true
+# Embeds the macOS Info.plist (application name) into the executable.
+build = "build.rs"
 
 [[bin]]
 name = "cherry-git"

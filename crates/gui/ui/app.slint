@@ -97,6 +97,9 @@ export component MainWindow inherits Window {
     // Whether the app must clip rounded window corners itself (frameless
     // windows on systems that do not round them).
     in property <bool> round-corners;
+    // Whether the application menus go in the OS menu bar (macOS) instead of
+    // the app's title bar.
+    in property <bool> native-menu-bar;
     // Height of the native title-bar strip under the app's title bar, where
     // the OS handles double-clicks itself (0 when there is none).
     in property <length> native-title-bar-height;
@@ -341,6 +344,95 @@ export component MainWindow inherits Window {
     // The interface font the user picked (or the platform default).
     default-font-family: Theme.font-family-ui;
 
+    // The application menus in the OS menu bar (macOS); elsewhere the title
+    // bar shows them. The OS adds the application menu (About, Hide, Quit),
+    // named after the app bundle; Settings joins it through its role.
+    // Items mirror the actions the window already offers. Menus without
+    // items (Edit, Help) are left out: macOS would hide them anyway.
+    if root.native-menu-bar: MenuBar {
+        Menu {
+            title: @tr("File");
+            MenuItem {
+                title: @tr("Open repository…");
+                activated => { root.open-repository-requested(); }
+            }
+            MenuItem {
+                title: @tr("Settings…");
+                role: preferences;
+                activated => { root.settings-requested(); }
+            }
+        }
+
+        Menu {
+            title: @tr("View");
+            MenuItem {
+                title: @tr("Dark theme");
+                checked: Theme.dark;
+                activated => { root.toggle-theme-requested(); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Terminal");
+                checked: root.terminal-open;
+                activated => { root.toggle-terminal-requested(); }
+            }
+            MenuItem {
+                title: @tr("Agent");
+                checked: root.agent-open;
+                activated => { root.toggle-agent-requested(); }
+            }
+        }
+
+        Menu {
+            title: @tr("Repository");
+            MenuItem {
+                title: @tr("Fetch");
+                enabled: root.repository-open && root.toolbar-actions.fetch;
+                activated => { root.toolbar-action-requested(ToolbarAction.fetch); }
+            }
+            MenuItem {
+                title: @tr("Pull");
+                enabled: root.repository-open && root.toolbar-actions.pull;
+                activated => { root.toolbar-action-requested(ToolbarAction.pull); }
+            }
+            MenuItem {
+                title: @tr("Push");
+                enabled: root.repository-open && root.toolbar-actions.push;
+                activated => { root.toolbar-action-requested(ToolbarAction.push); }
+            }
+            MenuSeparator { }
+            MenuItem {
+                title: @tr("Stash…");
+                enabled: root.repository-open && root.toolbar-actions.stash;
+                activated => { root.toolbar-action-requested(ToolbarAction.stash); }
+            }
+            MenuItem {
+                title: @tr("Pop stash");
+                enabled: root.repository-open && root.toolbar-actions.pop;
+                activated => { root.toolbar-action-requested(ToolbarAction.pop); }
+            }
+        }
+
+        Menu {
+            title: @tr("Branch");
+            MenuItem {
+                title: @tr("New branch…");
+                enabled: root.repository-open && root.toolbar-actions.create-branch;
+                activated => { root.toolbar-action-requested(ToolbarAction.create-branch); }
+            }
+            MenuItem {
+                title: @tr("Merge…");
+                enabled: root.repository-open && root.toolbar-actions.merge;
+                activated => { root.toolbar-action-requested(ToolbarAction.merge); }
+            }
+            MenuItem {
+                title: @tr("Rebase…");
+                enabled: root.repository-open && root.toolbar-actions.rebase;
+                activated => { root.toolbar-action-requested(ToolbarAction.rebase); }
+            }
+        }
+    }
+
     surface := Rectangle {
         background: Theme.bg;
         border-radius: root.round-corners && !root.maximized && !root.full-screen ? Theme.radius-window : 0;
@@ -373,6 +465,7 @@ export component MainWindow inherits Window {
             dark: Theme.dark;
             os-double-click-height: root.native-title-bar-height;
             window-active: root.window-active;
+            show-menus: !root.native-menu-bar;
             close => { root.close-requested(); }
             minimize => { root.minimize-requested(); }
             toggle-maximize => { root.toggle-maximize-requested(); }

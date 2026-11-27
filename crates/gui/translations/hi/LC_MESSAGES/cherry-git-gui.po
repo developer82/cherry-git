@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 16:20+0000\n"
+"POT-Creation-Date: 2026-11-27 16:51+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,10 +11,95 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:332
+#: ui/app.slint:335
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
+
+#: ui/app.slint:354
+msgctxt "MainWindow"
+msgid "File"
+msgstr "फ़ाइल"
+
+#: ui/app.slint:356
+msgctxt "MainWindow"
+msgid "Open repository…"
+msgstr "रिपॉज़िटरी खोलें…"
+
+#: ui/app.slint:360
+msgctxt "MainWindow"
+msgid "Settings…"
+msgstr "सेटिंग्स…"
+
+#: ui/app.slint:367
+msgctxt "MainWindow"
+msgid "View"
+msgstr "दृश्य"
+
+#: ui/app.slint:369
+msgctxt "MainWindow"
+msgid "Dark theme"
+msgstr "गहरी थीम"
+
+#: ui/app.slint:375
+msgctxt "MainWindow"
+msgid "Terminal"
+msgstr "टर्मिनल"
+
+#: ui/app.slint:380
+msgctxt "MainWindow"
+msgid "Agent"
+msgstr "एजेंट"
+
+#: ui/app.slint:387
+msgctxt "MainWindow"
+msgid "Repository"
+msgstr "रिपॉज़िटरी"
+
+#: ui/app.slint:389
+msgctxt "MainWindow"
+msgid "Fetch"
+msgstr "फ़ेच"
+
+#: ui/app.slint:394
+msgctxt "MainWindow"
+msgid "Pull"
+msgstr "पुल"
+
+#: ui/app.slint:399
+msgctxt "MainWindow"
+msgid "Push"
+msgstr "पुश"
+
+#: ui/app.slint:405
+msgctxt "MainWindow"
+msgid "Stash…"
+msgstr "स्टैश…"
+
+#: ui/app.slint:410
+msgctxt "MainWindow"
+msgid "Pop stash"
+msgstr "स्टैश पॉप करें"
+
+#: ui/app.slint:417
+msgctxt "MainWindow"
+msgid "Branch"
+msgstr "ब्रांच"
+
+#: ui/app.slint:419
+msgctxt "MainWindow"
+msgid "New branch…"
+msgstr "नई ब्रांच…"
+
+#: ui/app.slint:424
+msgctxt "MainWindow"
+msgid "Merge…"
+msgstr "मर्ज…"
+
+#: ui/app.slint:429
+msgctxt "MainWindow"
+msgid "Rebase…"
+msgstr "रीबेस…"
 
 #: ui/components/agent/chat_history_menu.slint:13
 msgctxt "ChatAgeTexts"
@@ -1444,47 +1529,47 @@ msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "अपने AI एजेंट को सक्रिय करने के लिए {0} लिखें"
 
-#: ui/components/title_bar.slint:75
+#: ui/components/title_bar.slint:78
 msgctxt "TitleBar"
 msgid "File"
 msgstr "फ़ाइल"
 
-#: ui/components/title_bar.slint:76
+#: ui/components/title_bar.slint:79
 msgctxt "TitleBar"
 msgid "Edit"
 msgstr "संपादन"
 
-#: ui/components/title_bar.slint:77
+#: ui/components/title_bar.slint:80
 msgctxt "TitleBar"
 msgid "View"
 msgstr "दृश्य"
 
-#: ui/components/title_bar.slint:78
+#: ui/components/title_bar.slint:81
 msgctxt "TitleBar"
 msgid "Repository"
 msgstr "रिपॉज़िटरी"
 
-#: ui/components/title_bar.slint:79
+#: ui/components/title_bar.slint:82
 msgctxt "TitleBar"
 msgid "Branch"
 msgstr "ब्रांच"
 
-#: ui/components/title_bar.slint:80
+#: ui/components/title_bar.slint:83
 msgctxt "TitleBar"
 msgid "Help"
 msgstr "सहायता"
 
-#: ui/components/title_bar.slint:91
+#: ui/components/title_bar.slint:94
 msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/title_bar.slint:127
+#: ui/components/title_bar.slint:130
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr "थीम बदलें"
 
-#: ui/components/title_bar.slint:137
+#: ui/components/title_bar.slint:140
 msgctxt "TitleBar"
 msgid "Settings"
 msgstr "सेटिंग्स"

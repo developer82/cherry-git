@@ -12,6 +12,9 @@ use super::WindowFrameSupport;
 /// Height of the standard AppKit title bar (macOS 11 and later).
 const NATIVE_TITLE_BAR_HEIGHT: f32 = 28.0;
 
+/// The application menus go in the macOS menu bar, not the window.
+pub(super) const NATIVE_MENU_BAR: bool = true;
+
 pub(super) const FRAME_SUPPORT: WindowFrameSupport = WindowFrameSupport::NativeOverlay {
     title_bar_height: NATIVE_TITLE_BAR_HEIGHT,
 };

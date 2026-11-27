@@ -6,7 +6,7 @@ import { IconButton } from "icon_button.slint";
 import { Locale } from "../themes/locale.slint";
 
 // Custom window chrome for the frameless main window: window controls, menu
-// labels, the window title, the theme toggle, and the
+// labels (unless the OS menu bar shows the menus), the window title, the theme toggle, and the
 // settings (gear) button.
 // Dragging empty space moves the window; double-clicking it toggles maximize.
 //
@@ -24,6 +24,9 @@ export component TitleBar inherits Rectangle {
     in property <length> os-double-click-height: 0px;
     // Whether the window is active; inactive windows gray the window controls.
     in property <bool> window-active: true;
+    // Whether the menu labels are shown. Off when the OS shows the menus in
+    // its own menu bar (macOS).
+    in property <bool> show-menus: true;
 
     callback close();
     callback minimize();
@@ -65,7 +68,7 @@ export component TitleBar inherits Rectangle {
                 horizontal-stretch: 1;
                 spacing: 14px;
 
-                VerticalLayout {
+                if root.show-menus: VerticalLayout {
                     alignment: center;
 
                     DirectionalRow {

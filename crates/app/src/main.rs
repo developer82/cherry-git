@@ -34,6 +34,7 @@ fn main() -> ExitCode {
         recent,
         services.into_gui_services(),
         backend.frame,
+        backend.menu_bar,
         bootstrap::window_activation_source(),
         bootstrap::window_placement_source(backend.displays, window_state),
     );

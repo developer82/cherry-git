@@ -33,12 +33,12 @@ use crate::agent_detection::AgentDetection;
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
     agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
-    apply_font_list, apply_language, apply_mono_font_family, apply_settings, apply_title_bar,
-    apply_toolbar, apply_window_frame, apply_window_geometry, cache_kind_from_slint,
-    hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
-    perform_window_action, repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
-    startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
-    toolbar_action_from_slint,
+    apply_font_list, apply_language, apply_menu_bar_placement, apply_mono_font_family,
+    apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, apply_window_geometry,
+    cache_kind_from_slint, hunk_choice_from_slint, language_choice_from_slint, layout_from_slint,
+    merge_mode_from_slint, perform_window_action, repo_access_from_slint, run_mode_from_slint,
+    section_kind_from_slint, startup_choice_from_slint, terminal_tab_from_slint,
+    theme_choice_from_slint, toolbar_action_from_slint,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
@@ -81,8 +81,8 @@ use crate::ui::{
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
-    SettingsViewModel, SidebarSectionKind, ThemeMode, TitleBarViewModel, ToolbarViewModel,
-    WindowAction, WindowFrame,
+    MenuBarPlacement, SettingsViewModel, SidebarSectionKind, ThemeMode, TitleBarViewModel,
+    ToolbarViewModel, WindowAction, WindowFrame,
 };
 use crate::watch_controller::WatchController;
 
@@ -166,7 +166,8 @@ pub struct GuiServices {
 /// `settings` are the user's saved settings, applied before the window is
 /// shown; changes are saved in the background. `recent` are the recently
 /// used repositories; the most recent one is reopened when the settings ask
-/// for it, otherwise the Welcome screen shows.
+/// for it, otherwise the Welcome screen shows. `frame` and `menu_bar` are
+/// how the OS frames the window and where it shows the application menus.
 ///
 /// # Errors
 ///
@@ -176,6 +177,7 @@ pub fn run(
     recent: RecentRepositories,
     services: GuiServices,
     frame: WindowFrame,
+    menu_bar: MenuBarPlacement,
     activation: ActivationSource,
     placement: PlacementSource,
 ) -> Result<(), GuiError> {
@@ -212,6 +214,7 @@ pub fn run(
         Rc::new(RepositoryWorker::spawn_pool("font-scan", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
+    apply_menu_bar_placement(&window, menu_bar);
     wire_placement(&window, placement);
     let ui_settings = wire_settings(&window, settings.clone(), Rc::clone(&settings_writer));
     let spawn = event_loop_spawner();

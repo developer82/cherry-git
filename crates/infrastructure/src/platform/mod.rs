@@ -1,7 +1,8 @@
 //! OS-specific window integration for the Slint (winit) backend.
 //!
-//! Each OS module provides `FRAME_SUPPORT` and a `window_attributes` hook that
-//! adjusts the native window before it is created.
+//! Each OS module provides `FRAME_SUPPORT`, `NATIVE_MENU_BAR`, and a
+//! `window_attributes` hook that adjusts the native window before it is
+//! created.
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -57,6 +58,9 @@ pub enum WindowFrameSupport {
 pub struct WindowBackend {
     /// How the OS frames the main window.
     pub frame: WindowFrameSupport,
+    /// Whether the OS shows the application menus in its own menu bar
+    /// (macOS) rather than in the window.
+    pub native_menu_bar: bool,
     /// The connected displays, known when the event loop starts (before the
     /// main window is created).
     pub displays: DisplayRequests,
@@ -83,6 +87,7 @@ pub fn install_window_backend(events: WindowEvents) -> Result<WindowBackend, sli
         .select()?;
     Ok(WindowBackend {
         frame: os::FRAME_SUPPORT,
+        native_menu_bar: os::NATIVE_MENU_BAR,
         displays,
     })
 }

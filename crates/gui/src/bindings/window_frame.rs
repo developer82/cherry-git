@@ -1,7 +1,7 @@
-//! Window frame mode → Slint properties.
+//! Window frame mode and menu bar placement → Slint properties.
 
 use crate::ui::MainWindow;
-use crate::view_models::WindowFrame;
+use crate::view_models::{MenuBarPlacement, WindowFrame};
 
 /// Slint property values derived from a [`WindowFrame`].
 #[derive(Debug, Clone, Copy, PartialEq)]
@@ -40,9 +40,44 @@ pub(crate) fn apply_window_frame(window: &MainWindow, frame: WindowFrame) {
     window.set_native_title_bar_height(properties.native_title_bar_height);
 }
 
+/// Shows the application menus in the OS menu bar or in the title bar.
+pub(crate) fn apply_menu_bar_placement(window: &MainWindow, placement: MenuBarPlacement) {
+    window.set_native_menu_bar(placement == MenuBarPlacement::Native);
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn menu_bar_placement_sets_native_menu_bar() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        assert!(!window.get_native_menu_bar());
+        apply_menu_bar_placement(&window, MenuBarPlacement::Native);
+        assert!(window.get_native_menu_bar());
+        apply_menu_bar_placement(&window, MenuBarPlacement::InWindow);
+        assert!(!window.get_native_menu_bar());
+    }
+
+    #[test]
+    fn native_menu_bar_removes_title_bar_menus() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let menu_labels = |window: &MainWindow| {
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(window, "MenuLabel")
+                .count()
+        };
+        apply_menu_bar_placement(&window, MenuBarPlacement::InWindow);
+        assert_eq!(menu_labels(&window), 6);
+        apply_menu_bar_placement(&window, MenuBarPlacement::Native);
+        assert_eq!(menu_labels(&window), 0);
+    }
+
+    #[test]
+    fn menus_default_to_the_title_bar() {
+        assert_eq!(MenuBarPlacement::default(), MenuBarPlacement::InWindow);
+    }
 
     #[test]
     fn native_overlay_keeps_native_frame_without_app_corners() {

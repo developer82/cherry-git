@@ -30,9 +30,9 @@ use cherry_git_domain::{
 };
 use cherry_git_gui::{
     ActivationSource, ChangesServices, ConflictServices, GreetingServices, GuiCredentialPrompt,
-    GuiServices, OperationServices, PlacementListener, PlacementSource, RepoIconServices,
-    RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices, TerminalServices,
-    WindowFrame,
+    GuiServices, MenuBarPlacement, OperationServices, PlacementListener, PlacementSource,
+    RepoIconServices, RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices,
+    TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
@@ -485,6 +485,17 @@ pub fn window_frame(support: WindowFrameSupport) -> WindowFrame {
     }
 }
 
+/// Maps whether the OS has a native menu bar to where the GUI shows the
+/// application menus.
+#[must_use]
+pub fn menu_bar_placement(native_menu_bar: bool) -> MenuBarPlacement {
+    if native_menu_bar {
+        MenuBarPlacement::Native
+    } else {
+        MenuBarPlacement::InWindow
+    }
+}
+
 /// The main window's geometry stored in the file at `path`, or kept in
 /// memory for this session when the OS provides no configuration directory.
 #[must_use]
@@ -569,6 +580,8 @@ fn place_window(state: &RememberWindowState, displays: &[Display], place: Placem
 pub struct WindowBackend {
     /// How the main window is framed.
     pub frame: WindowFrame,
+    /// Where the application menus are shown.
+    pub menu_bar: MenuBarPlacement,
     /// The connected displays, known when the event loop starts.
     pub displays: DisplayRequests,
 }
@@ -582,6 +595,7 @@ pub struct WindowBackend {
 pub fn install_window_backend(events: WindowEvents) -> Result<WindowBackend, slint::PlatformError> {
     platform::install_window_backend(events).map(|backend| WindowBackend {
         frame: window_frame(backend.frame),
+        menu_bar: menu_bar_placement(backend.native_menu_bar),
         displays: backend.displays,
     })
 }
@@ -911,6 +925,12 @@ mod tests {
                 native_title_bar_height: 28.0
             }
         );
+    }
+
+    #[test]
+    fn native_menu_bar_support_maps_to_menu_placement() {
+        assert_eq!(menu_bar_placement(true), MenuBarPlacement::Native);
+        assert_eq!(menu_bar_placement(false), MenuBarPlacement::InWindow);
     }
 
     #[test]

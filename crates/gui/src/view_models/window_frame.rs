@@ -16,3 +16,14 @@ pub enum WindowFrame {
         round_corners: bool,
     },
 }
+
+/// Where the application menus are shown, chosen by the composition root
+/// from platform support.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MenuBarPlacement {
+    /// In the app's title bar.
+    #[default]
+    InWindow,
+    /// In the OS menu bar (macOS); the title bar leaves the menus out.
+    Native,
+}

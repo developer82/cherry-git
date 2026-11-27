@@ -72,4 +72,4 @@ pub use terminal_assist::{
 pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
 pub use toast::{ToastActionKind, ToastIcon, ToastMessage, ToastViewModel};
 pub use toolbar::{ToolbarAction, ToolbarViewModel};
-pub use window_frame::WindowFrame;
+pub use window_frame::{MenuBarPlacement, WindowFrame};

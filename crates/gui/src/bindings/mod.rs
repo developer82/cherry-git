@@ -63,5 +63,5 @@ pub(crate) use title_bar::{apply_title_bar, layout_from_slint, perform_window_ac
 pub(crate) use toast::{toast_action_from_slint, toast_data};
 pub(crate) use toolbar::{apply_toolbar, toolbar_action_from_slint};
 pub(crate) use welcome::{apply_app_version, apply_greeting_name, apply_greeting_period};
-pub(crate) use window_frame::apply_window_frame;
+pub(crate) use window_frame::{apply_menu_bar_placement, apply_window_frame};
 pub(crate) use window_geometry::apply_window_geometry;

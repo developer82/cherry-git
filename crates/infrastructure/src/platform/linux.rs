@@ -6,6 +6,9 @@ use slint::winit_030::winit::window::WindowAttributes;
 
 use super::WindowFrameSupport;
 
+/// The title bar shows the menus (no global menu bar is assumed).
+pub(super) const NATIVE_MENU_BAR: bool = false;
+
 pub(super) const FRAME_SUPPORT: WindowFrameSupport = WindowFrameSupport::Frameless {
     app_rounds_corners: true,
 };

@@ -46,7 +46,7 @@ pub use repository_controller::RepositoryServices;
 pub use side_agent_controller::SideAgentServices;
 pub use storage_controller::StorageServices;
 pub use terminal_controller::TerminalServices;
-pub use view_models::WindowFrame;
+pub use view_models::{MenuBarPlacement, WindowFrame};
 
 // Generated Slint code. Kept private; exposed only through `bindings`.
 mod ui {

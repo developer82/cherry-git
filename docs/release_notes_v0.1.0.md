@@ -271,3 +271,7 @@
   maximized state are remembered between sessions. On first start it covers
   80% of the primary display, centered; a window whose display is gone opens
   centered on the primary display.
+- On macOS the application menus are in the system menu bar instead of the
+  window's title bar, and the application menu is named "Cherry Git". File,
+  View, Repository, and Branch hold the app's existing actions, and
+  Settings… (⌘,) is in the Cherry Git menu.
