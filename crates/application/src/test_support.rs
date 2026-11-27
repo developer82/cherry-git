@@ -292,6 +292,10 @@ impl BranchCheckout for FakeCheckout {
         self.record("track", format!("track {remote} {local}"))
     }
 
+    fn detach_at(&self, _: &Path, commit: &str) -> Result<(), GitError> {
+        self.record("detach", format!("detach {commit}"))
+    }
+
     fn stash_all(&self, _: &Path, message: &str) -> Result<(), GitError> {
         self.record("stash", format!("stash {message}"))
     }

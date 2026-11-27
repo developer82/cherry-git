@@ -223,6 +223,16 @@ impl RepositoryState {
         }
     }
 
+    /// Full and abbreviated ids of the commit in history row `index`, or
+    /// `None` for the working-tree row or a missing row.
+    #[must_use]
+    pub fn commit_ids(&self, index: usize) -> Option<(&str, &str)> {
+        match self.targets.get(index)? {
+            ChangeTarget::Commit(id) => Some((id, self.short_commit_id(index)?)),
+            ChangeTarget::WorkingTree => None,
+        }
+    }
+
     /// Marks history row `index` for the agent chat (or unmarks it). With
     /// `range`, marks every row from the last marked (or selected) row to
     /// `index` instead.
@@ -766,6 +776,12 @@ mod tests {
         assert_eq!(state.short_commit_id(0), None, "working-tree row");
         assert_eq!(state.short_commit_id(2), Some("5d02e7a"));
         assert_eq!(state.short_commit_id(500), None);
+        assert_eq!(state.commit_ids(0), None, "working-tree row");
+        assert_eq!(
+            state.commit_ids(2),
+            Some(("5d02e7a0000000000000000000000000000000ab", "5d02e7a"))
+        );
+        assert_eq!(state.commit_ids(500), None);
     }
 
     #[test]

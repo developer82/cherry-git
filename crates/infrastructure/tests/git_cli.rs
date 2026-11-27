@@ -531,6 +531,34 @@ fn stashing_clears_all_changes_and_allows_the_switch() {
 }
 
 #[test]
+fn checks_out_a_commit_detached() {
+    let (_dir, root) = branches_fixture();
+    let cli = GitCli::new();
+    let commit = git(&root, &["rev-parse", "dev"]);
+    write(&root, "notes.txt", "more notes\n");
+    let differing = cli.paths_differing_from_head(&root, &commit).unwrap();
+    assert!(
+        !differing.contains(&"notes.txt".to_owned()),
+        "{differing:?}"
+    );
+    cli.detach_at(&root, &commit).unwrap();
+    assert_eq!(cli.current_branch(&root).unwrap(), None);
+    assert_eq!(git(&root, &["rev-parse", "HEAD"]), commit);
+    assert_eq!(cli.changed_paths(&root).unwrap(), vec!["notes.txt"]);
+}
+
+#[test]
+fn unknown_commit_is_not_checked_out() {
+    let (_dir, root) = branches_fixture();
+    let cli = GitCli::new();
+    let error = cli
+        .detach_at(&root, "0000000000000000000000000000000000000000")
+        .unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }));
+    assert_eq!(cli.current_branch(&root).unwrap().as_deref(), Some("main"));
+}
+
+#[test]
 fn remote_branch_gets_a_tracking_local_branch() {
     let (_origin_dir, origin) = branches_fixture();
     let clone_dir = TempDir::new().unwrap();

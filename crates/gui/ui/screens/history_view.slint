@@ -35,6 +35,8 @@ component CommitRowView inherits Rectangle {
     callback clicked();
     // Copy chosen in the row's context menu (commit rows only).
     callback copy-requested();
+    // Checkout chosen in the row's context menu (commit rows only).
+    callback checkout-requested();
     // Cmd/Ctrl-click (toggle) or Shift-click (`range`): mark for the agent.
     callback mark-requested(range: bool);
     // "Add to agent chat" chosen in the context menu.
@@ -220,8 +222,8 @@ component CommitRowView inherits Rectangle {
     }
 
     // Right-click (or the platform's context-menu gesture) on a commit.
-    // The working-tree row has no id, so Copy and the "AI:" items are
-    // disabled on it.
+    // The working-tree row has no id, so Checkout, Copy, and the "AI:"
+    // items are disabled on it.
     ContextMenuArea {
         Menu {
             MenuItem {
@@ -232,6 +234,11 @@ component CommitRowView inherits Rectangle {
                 title: @tr("AI: Summarize commit…");
                 enabled: !root.commit.working-tree;
                 activated => { root.ask-agent-requested(@tr("Summarize this commit")); }
+            }
+            MenuItem {
+                title: @tr("Checkout");
+                enabled: !root.commit.working-tree;
+                activated => { root.checkout-requested(); }
             }
             MenuItem {
                 title: @tr("Copy");
@@ -268,6 +275,8 @@ export component HistoryView inherits Rectangle {
     callback commit-selected(index: int);
     // User chose Copy in the context menu of the row at `index`.
     callback commit-copy-requested(index: int);
+    // User chose Checkout in the context menu of the row at `index`.
+    callback commit-checkout-requested(index: int);
 
     // Column widths the user dragged to (defaults until then).
     private property <length> graph-user-width: Theme.history-graph-width;
@@ -389,6 +398,7 @@ export component HistoryView inherits Rectangle {
                 sha-width: root.sha-width;
                 clicked => { root.commit-selected(index); }
                 copy-requested => { root.commit-copy-requested(index); }
+                checkout-requested => { root.commit-checkout-requested(index); }
                 // Marking and adding to the agent chat go straight to Rust.
                 mark-requested(range) => { AgentBridge.history-mark(index, range); }
                 add-to-chat-requested => { AgentBridge.history-add(index); }

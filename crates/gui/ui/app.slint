@@ -308,6 +308,8 @@ export component MainWindow inherits Window {
     callback sidebar-item-selected(kind: SidebarSectionKind, index: int);
     callback commit-selected(index: int);
     callback commit-copy-requested(index: int);
+    // Checkout chosen in the context menu of history row `index`.
+    callback commit-checkout-requested(index: int);
     callback file-selected(index: int);
 
     // Switches the color scheme of the whole window (theme tokens and std
@@ -432,6 +434,7 @@ export component MainWindow inherits Window {
             sidebar-item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
             commit-selected(index) => { root.commit-selected(index); }
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
+            commit-checkout-requested(index) => { root.commit-checkout-requested(index); }
             file-selected(index) => { root.file-selected(index); }
         }
 

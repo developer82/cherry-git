@@ -644,6 +644,13 @@ fn wire_branch_switch(
         }
     });
 
+    let checkout = Rc::clone(controller);
+    window.on_commit_checkout_requested(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            checkout.checkout_commit(index);
+        }
+    });
+
     let cancel = Rc::clone(controller);
     window.on_switch_cancelled(move || cancel.cancelled());
     let plain = Rc::clone(controller);
@@ -5752,6 +5759,30 @@ mod tests {
         menu_item(window, label)
             .unwrap_or_else(|| panic!("no branch menu row {label:?}"))
             .invoke_accessible_default_action();
+    }
+
+    #[test]
+    fn checkout_in_a_commit_row_menu_checks_out_that_commit() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (window, checkout) = branch_window(Default::default());
+        let position = center_of(&window, ROW_3_LABEL);
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+        assert!(find(&window, "Checkout").is_some(), "context menu shown");
+        // Negative indexes from the UI are ignored.
+        window.invoke_commit_checkout_requested(-1);
+        assert!(checkout.calls().is_empty());
+        window.invoke_commit_checkout_requested(3);
+        let id = &fixture_snapshot().commits[2].id;
+        assert_eq!(checkout.calls(), [format!("detach {id}")]);
     }
 
     #[test]

@@ -1,8 +1,10 @@
-//! What the user asked to switch to, and how the switch is carried out.
+//! What the user asked to switch to (a branch or a commit), and how the
+//! switch is carried out.
 
 use crate::entities::repository::LocalBranch;
 
-/// A branch picked in the branch switcher.
+/// A branch picked in the branch switcher, or a commit picked for checkout
+/// in the history.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BranchTarget {
     /// A local branch, by short name (e.g. `feature/x`).
@@ -10,10 +12,18 @@ pub enum BranchTarget {
     /// A remote-tracking branch, by short name including the remote
     /// (e.g. `origin/feature/x`).
     Remote(String),
+    /// A commit, checked out directly (detached `HEAD`).
+    Commit {
+        /// Full commit id.
+        id: String,
+        /// Abbreviated id, as shown to the user.
+        short_id: String,
+    },
 }
 
 impl BranchTarget {
-    /// Name of the local branch that is checked out after switching.
+    /// Name of the local branch that is checked out after switching (the
+    /// abbreviated id for a commit).
     ///
     /// For a remote branch this drops the remote (the part before the first
     /// `/`); remote names containing `/` are not supported.
@@ -22,6 +32,7 @@ impl BranchTarget {
         match self {
             Self::Local(name) => name,
             Self::Remote(name) => name.split_once('/').map_or(name.as_str(), |(_, rest)| rest),
+            Self::Commit { short_id, .. } => short_id,
         }
     }
 
@@ -43,6 +54,10 @@ impl BranchTarget {
                     }
                 }
             }
+            Self::Commit { id, short_id } => SwitchKind::Detach {
+                commit: id.clone(),
+                short_id: short_id.clone(),
+            },
         }
     }
 }
@@ -60,23 +75,34 @@ pub enum SwitchKind {
         /// New local branch, e.g. `feature`.
         local: String,
     },
+    /// Check out commit `commit` directly (detached `HEAD`).
+    Detach {
+        /// Full commit id.
+        commit: String,
+        /// Abbreviated id, as shown to the user.
+        short_id: String,
+    },
 }
 
 impl SwitchKind {
-    /// Full ref of the commit that is checked out after switching.
+    /// Full ref (or, for a commit, the full id) of the commit that is
+    /// checked out after switching.
     #[must_use]
     pub fn target_ref(&self) -> String {
         match self {
             Self::Existing(name) => format!("refs/heads/{name}"),
             Self::Track { remote, .. } => format!("refs/remotes/{remote}"),
+            Self::Detach { commit, .. } => commit.clone(),
         }
     }
 
-    /// Name of the branch checked out after switching.
+    /// Name of the branch checked out after switching; for a commit, its
+    /// abbreviated id.
     #[must_use]
     pub fn branch_name(&self) -> &str {
         match self {
             Self::Existing(name) | Self::Track { local: name, .. } => name,
+            Self::Detach { short_id, .. } => short_id,
         }
     }
 }
@@ -142,5 +168,27 @@ mod tests {
         );
         assert_eq!(kind.target_ref(), "refs/remotes/origin/feature/x");
         assert_eq!(kind.branch_name(), "feature/x");
+    }
+
+    #[test]
+    fn commit_target_detaches_at_the_commit() {
+        let target = BranchTarget::Commit {
+            id: "5d02e7a0000000000000000000000000000000ab".into(),
+            short_id: "5d02e7a".into(),
+        };
+        assert_eq!(target.local_name(), "5d02e7a");
+        let kind = target.resolve(&[local("main")]);
+        assert_eq!(
+            kind,
+            SwitchKind::Detach {
+                commit: "5d02e7a0000000000000000000000000000000ab".into(),
+                short_id: "5d02e7a".into(),
+            }
+        );
+        assert_eq!(
+            kind.target_ref(),
+            "5d02e7a0000000000000000000000000000000ab"
+        );
+        assert_eq!(kind.branch_name(), "5d02e7a");
     }
 }

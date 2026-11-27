@@ -7,6 +7,9 @@
 //! stash them first. The outcome is shown as a toast and the repository is
 //! reloaded.
 //!
+//! Checkout in a history row's context menu takes the same path for a
+//! commit (detached `HEAD`).
+//!
 //! Thread ownership: the [`BranchSwitchController`] and its state live on
 //! the UI thread (Slint callbacks and futures run by the injected local
 //! spawner). Git work runs on the [`RepositoryWorker`]; no lock is held
@@ -17,7 +20,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{PrepareBranchSwitch, SwitchBranch, SwitchCheck};
-use cherry_git_domain::{BranchTarget, SwitchKind, SwitchMode};
+use cherry_git_domain::{BranchTarget, Head, SwitchKind, SwitchMode};
 
 use crate::bindings::{SwitchPrompt, apply_branch_menu, apply_switch_prompt, apply_toolbar};
 use crate::presenters::present_branch_menu;
@@ -56,6 +59,15 @@ struct BranchSwitchState {
     pending: Option<PendingSwitch>,
     /// Whether a check or switch is running (further picks are ignored).
     busy: bool,
+}
+
+/// Whether `kind` would switch to what `head` already has checked out.
+fn is_checked_out(kind: &SwitchKind, head: &Head) -> bool {
+    match (kind, head) {
+        (SwitchKind::Existing(name), head) => head.branch_name() == Some(name.as_str()),
+        (SwitchKind::Detach { commit, .. }, Head::Detached(current)) => commit == current,
+        _ => false,
+    }
 }
 
 /// UI-thread handle for the branch menu and switching; see the module
@@ -103,15 +115,21 @@ impl BranchSwitchController {
         }
     }
 
+    /// The user chose Checkout on history row `index`. The working-tree row
+    /// and the commit already checked out (detached) do nothing.
+    pub(crate) fn checkout_commit(self: &Rc<Self>, index: usize) {
+        if let Some((id, short_id)) = self.parts.repository.commit_ids(index) {
+            self.start(BranchTarget::Commit { id, short_id });
+        }
+    }
+
     /// Checks the changes for switching to `target`, then switches or asks.
     fn start(self: &Rc<Self>, target: BranchTarget) {
         let Some((root, local_branches)) = self.parts.repository.with_snapshot(|snapshot| {
             let snapshot = snapshot?;
-            let current = snapshot.head.branch_name();
             let kind = target.resolve(&snapshot.local_branches);
-            let is_current =
-                matches!(&kind, SwitchKind::Existing(name) if Some(name.as_str()) == current);
-            (!is_current).then(|| (snapshot.root.clone(), snapshot.local_branches.clone()))
+            (!is_checked_out(&kind, &snapshot.head))
+                .then(|| (snapshot.root.clone(), snapshot.local_branches.clone()))
         }) else {
             return;
         };
@@ -556,6 +574,85 @@ mod tests {
         let id = harness.toasts.toasts()[0].id;
         harness.toasts.invoke(id, ToastActionKind::Dismiss);
         assert_eq!(harness.checkout.calls(), ["track origin/develop develop"]);
+    }
+
+    fn detach(commit: &str) -> SwitchKind {
+        SwitchKind::Detach {
+            commit: commit.to_owned(),
+            short_id: commit[..3].to_owned(),
+        }
+    }
+
+    #[test]
+    fn only_the_checked_out_branch_or_commit_counts_as_current() {
+        let main = SwitchKind::Existing("main".into());
+        assert!(is_checked_out(&main, &Head::Branch("main".into())));
+        assert!(is_checked_out(&main, &Head::Unborn("main".into())));
+        assert!(!is_checked_out(&main, &Head::Branch("dev".into())));
+        assert!(!is_checked_out(&main, &Head::Detached("abcd".into())));
+        let track = SwitchKind::Track {
+            remote: "origin/main".into(),
+            local: "main".into(),
+        };
+        assert!(!is_checked_out(&track, &Head::Branch("main".into())));
+        assert!(is_checked_out(
+            &detach("abcd"),
+            &Head::Detached("abcd".into())
+        ));
+        assert!(!is_checked_out(
+            &detach("abcd"),
+            &Head::Detached("ef01".into())
+        ));
+        assert!(!is_checked_out(
+            &detach("abcd"),
+            &Head::Branch("abcd".into())
+        ));
+    }
+
+    /// Full and abbreviated ids of fixture history row `index`.
+    fn row_ids(index: usize) -> (String, String) {
+        let commit = &fixture_snapshot().commits[index - 1];
+        (commit.id.clone(), commit.short_id.clone())
+    }
+
+    #[test]
+    fn checkout_on_a_commit_row_detaches_at_it() {
+        let harness = harness(FixtureCheckout::default());
+        let (id, short_id) = row_ids(3);
+        harness.controller.checkout_commit(3);
+        assert_eq!(harness.checkout.calls(), [format!("detach {id}")]);
+        assert_eq!(
+            toast_messages(&harness),
+            [(ToastMessage::BranchSwitched, short_id)]
+        );
+    }
+
+    #[test]
+    fn checkout_with_blocking_changes_asks_and_can_stash_first() {
+        let harness = harness(dirty(true));
+        let (id, short_id) = row_ids(2);
+        harness.controller.checkout_commit(2);
+        let prompt = harness.window.get_switch_prompt();
+        assert_eq!(prompt.branch, short_id.as_str());
+        assert_eq!(prompt.blocked_count, 1);
+        harness.controller.confirmed(SwitchMode::StashFirst);
+        assert_eq!(
+            harness.checkout.calls(),
+            [
+                format!("diff {id}"),
+                "stash".to_owned(),
+                format!("detach {id}")
+            ]
+        );
+    }
+
+    #[test]
+    fn checkout_on_the_working_tree_or_a_missing_row_does_nothing() {
+        let harness = harness(FixtureCheckout::default());
+        harness.controller.checkout_commit(0);
+        harness.controller.checkout_commit(10_000);
+        assert!(harness.checkout.calls().is_empty());
+        assert!(harness.toasts.toasts().is_empty());
     }
 
     /// Futures waiting to be run by the test.

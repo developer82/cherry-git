@@ -26,6 +26,7 @@ component MainContent inherits Rectangle {
     callback close-bottom-panel();
     callback commit-selected(index: int);
     callback commit-copy-requested(index: int);
+    callback commit-checkout-requested(index: int);
 
     // Height the user dragged the bottom panel to, kept within limits that
     // leave the history at least `Theme.history-min-height`.
@@ -62,6 +63,7 @@ component MainContent inherits Rectangle {
                 rows: root.commits;
                 commit-selected(index) => { root.commit-selected(index); }
                 commit-copy-requested(index) => { root.commit-copy-requested(index); }
+                commit-checkout-requested(index) => { root.commit-checkout-requested(index); }
             }
             // Created when shown and removed once faded out, so its controls
             // leave the accessibility tree.
@@ -132,6 +134,8 @@ export component MainScreen inherits Rectangle {
     callback commit-selected(index: int);
     // Copy chosen in the context menu of history row `index`.
     callback commit-copy-requested(index: int);
+    // Checkout chosen in the context menu of history row `index`.
+    callback commit-checkout-requested(index: int);
     callback file-selected(index: int);
 
     // Scrolls the history so row `index` is in view.
@@ -219,6 +223,7 @@ export component MainScreen inherits Rectangle {
         close-bottom-panel => { root.toggle-terminal(); }
         commit-selected(index) => { root.commit-selected(index); }
         commit-copy-requested(index) => { root.commit-copy-requested(index); }
+        commit-checkout-requested(index) => { root.commit-checkout-requested(index); }
     }
 
     // The inspector keeps its full width and is clipped, so it slides in

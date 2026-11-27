@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 15:20+0000\n"
+"POT-Creation-Date: 2026-11-27 16:20+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:330
+#: ui/app.slint:332
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -4020,119 +4020,124 @@ msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "标记为已解决"
 
-#: ui/screens/history_view.slint:56
+#: ui/screens/history_view.slint:58
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "未提交的更改 · {n} 个文件"
 
-#: ui/screens/history_view.slint:65
+#: ui/screens/history_view.slint:67
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "提交 {}：{}"
 
-#: ui/screens/history_view.slint:68
+#: ui/screens/history_view.slint:70
 msgctxt "CommitRowView"
 msgid "Marked for the agent chat"
 msgstr "已标记，用于智能体对话"
 
-#: ui/screens/history_view.slint:228
+#: ui/screens/history_view.slint:230
 msgctxt "CommitRowView"
 msgid "Add to agent chat"
 msgstr "添加到智能体对话"
 
-#: ui/screens/history_view.slint:232
+#: ui/screens/history_view.slint:234
 msgctxt "CommitRowView"
 msgid "AI: Summarize commit…"
 msgstr "AI：总结提交…"
 
-#: ui/screens/history_view.slint:234
+#: ui/screens/history_view.slint:236
 msgctxt "CommitRowView"
 msgid "Summarize this commit"
 msgstr "总结此提交"
 
-#: ui/screens/history_view.slint:237
+#: ui/screens/history_view.slint:239
+msgctxt "CommitRowView"
+msgid "Checkout"
+msgstr "检出"
+
+#: ui/screens/history_view.slint:244
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "复制"
 
-#: ui/screens/history_view.slint:318
+#: ui/screens/history_view.slint:327
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "提交历史"
 
-#: ui/screens/history_view.slint:353
+#: ui/screens/history_view.slint:362
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "图形"
 
-#: ui/screens/history_view.slint:357
+#: ui/screens/history_view.slint:366
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "描述"
 
-#: ui/screens/history_view.slint:361
+#: ui/screens/history_view.slint:370
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "作者"
 
-#: ui/screens/history_view.slint:365
+#: ui/screens/history_view.slint:374
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "日期"
 
-#: ui/screens/history_view.slint:369
+#: ui/screens/history_view.slint:378
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/history_view.slint:406
+#: ui/screens/history_view.slint:416
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "调整“图形”列宽度"
 
-#: ui/screens/history_view.slint:417
+#: ui/screens/history_view.slint:427
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "调整“作者”列宽度"
 
-#: ui/screens/history_view.slint:428
+#: ui/screens/history_view.slint:438
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "调整“日期”列宽度"
 
-#: ui/screens/history_view.slint:439
+#: ui/screens/history_view.slint:449
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "调整“提交”列宽度"
 
-#: ui/screens/history_view.slint:468 ui/screens/history_view.slint:477
+#: ui/screens/history_view.slint:478 ui/screens/history_view.slint:487
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
 msgstr[0] "已标记 {n} 个提交"
 
-#: ui/screens/history_view.slint:484
+#: ui/screens/history_view.slint:494
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr "添加到智能体对话"
 
-#: ui/screens/history_view.slint:492
+#: ui/screens/history_view.slint:502
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/screens/main_screen.slint:89
+#: ui/screens/main_screen.slint:91
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:249
+#: ui/screens/main_screen.slint:254
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:265
+#: ui/screens/main_screen.slint:270
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

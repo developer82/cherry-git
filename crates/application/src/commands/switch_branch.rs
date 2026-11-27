@@ -1,4 +1,4 @@
-//! Command switching the checked-out branch.
+//! Command switching the checked-out branch (or checking out a commit).
 
 use std::path::Path;
 use std::sync::Arc;
@@ -11,7 +11,7 @@ use crate::ports::branch_checkout::BranchCheckout;
 /// Result of a successful switch.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct SwitchOutcome {
-    /// The branch now checked out.
+    /// The branch now checked out (the abbreviated id for a commit).
     pub branch: String,
     /// Whether uncommitted changes were stashed first.
     pub stashed: bool,
@@ -56,6 +56,7 @@ impl SwitchBranch {
             SwitchKind::Track { remote, local } => {
                 self.checkout.create_tracking(root, remote, local)?;
             }
+            SwitchKind::Detach { commit, .. } => self.checkout.detach_at(root, commit)?,
         }
         tracing::info!(branch = kind.branch_name(), stashed, "switched branch");
         Ok(SwitchOutcome {
@@ -106,6 +107,32 @@ mod tests {
             .unwrap();
         assert_eq!(outcome.branch, "x");
         assert_eq!(checkout.calls(), vec!["track origin/x x"]);
+    }
+
+    #[test]
+    fn checks_out_a_commit_detached() {
+        let checkout = Arc::new(FakeCheckout::default());
+        let kind = SwitchKind::Detach {
+            commit: "5d02e7a0000000000000000000000000000000ab".into(),
+            short_id: "5d02e7a".into(),
+        };
+        let outcome = SwitchBranch::new(checkout.clone())
+            .execute(root(), &kind, SwitchMode::StashFirst)
+            .unwrap();
+        assert_eq!(
+            outcome,
+            SwitchOutcome {
+                branch: "5d02e7a".into(),
+                stashed: true
+            }
+        );
+        assert_eq!(
+            checkout.calls(),
+            vec![
+                "stash Before switching to 5d02e7a",
+                "detach 5d02e7a0000000000000000000000000000000ab"
+            ]
+        );
     }
 
     #[test]

@@ -314,6 +314,14 @@ impl RepositoryController {
         read(self.state.borrow().snapshot())
     }
 
+    /// Full and abbreviated ids of the commit in history row `index`, if
+    /// it is a commit row.
+    pub(crate) fn commit_ids(&self, index: usize) -> Option<(String, String)> {
+        let state = self.state.borrow();
+        let (id, short_id) = state.commit_ids(index)?;
+        Some((id.to_owned(), short_id.to_owned()))
+    }
+
     /// Full id of the commit selected in the history, if any.
     pub(crate) fn selected_commit(&self) -> Option<String> {
         self.state.borrow().selected_commit().map(str::to_owned)
@@ -835,6 +843,10 @@ pub(crate) mod tests {
 
         fn create_tracking(&self, _: &Path, remote: &str, local: &str) -> Result<(), GitError> {
             self.check("track", Some(format!("track {remote} {local}")))
+        }
+
+        fn detach_at(&self, _: &Path, commit: &str) -> Result<(), GitError> {
+            self.check("detach", Some(format!("detach {commit}")))
         }
 
         fn stash_all(&self, _: &Path, _: &str) -> Result<(), GitError> {

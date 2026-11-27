@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 15:20+0000\n"
+"POT-Creation-Date: 2026-11-27 16:20+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:330
+#: ui/app.slint:332
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -4040,121 +4040,126 @@ msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "Marcar como resuelto"
 
-#: ui/screens/history_view.slint:56
+#: ui/screens/history_view.slint:58
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "Cambios sin confirmar · {n} archivo"
 msgstr[1] "Cambios sin confirmar · {n} archivos"
 
-#: ui/screens/history_view.slint:65
+#: ui/screens/history_view.slint:67
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "Commit {}: {}"
 
-#: ui/screens/history_view.slint:68
+#: ui/screens/history_view.slint:70
 msgctxt "CommitRowView"
 msgid "Marked for the agent chat"
 msgstr "Marcado para el chat del agente"
 
-#: ui/screens/history_view.slint:228
+#: ui/screens/history_view.slint:230
 msgctxt "CommitRowView"
 msgid "Add to agent chat"
 msgstr "Añadir al chat del agente"
 
-#: ui/screens/history_view.slint:232
+#: ui/screens/history_view.slint:234
 msgctxt "CommitRowView"
 msgid "AI: Summarize commit…"
 msgstr "IA: Resumir commit…"
 
-#: ui/screens/history_view.slint:234
+#: ui/screens/history_view.slint:236
 msgctxt "CommitRowView"
 msgid "Summarize this commit"
 msgstr "Resume este commit"
 
-#: ui/screens/history_view.slint:237
+#: ui/screens/history_view.slint:239
+msgctxt "CommitRowView"
+msgid "Checkout"
+msgstr "Hacer checkout"
+
+#: ui/screens/history_view.slint:244
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "Copiar"
 
-#: ui/screens/history_view.slint:318
+#: ui/screens/history_view.slint:327
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "Historial de commits"
 
-#: ui/screens/history_view.slint:353
+#: ui/screens/history_view.slint:362
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Gráfico"
 
-#: ui/screens/history_view.slint:357
+#: ui/screens/history_view.slint:366
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Descripción"
 
-#: ui/screens/history_view.slint:361
+#: ui/screens/history_view.slint:370
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Autor"
 
-#: ui/screens/history_view.slint:365
+#: ui/screens/history_view.slint:374
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Fecha"
 
-#: ui/screens/history_view.slint:369
+#: ui/screens/history_view.slint:378
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Commit"
 
-#: ui/screens/history_view.slint:406
+#: ui/screens/history_view.slint:416
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "Cambiar tamaño de la columna Gráfico"
 
-#: ui/screens/history_view.slint:417
+#: ui/screens/history_view.slint:427
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "Cambiar tamaño de la columna Autor"
 
-#: ui/screens/history_view.slint:428
+#: ui/screens/history_view.slint:438
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "Cambiar tamaño de la columna Fecha"
 
-#: ui/screens/history_view.slint:439
+#: ui/screens/history_view.slint:449
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "Cambiar tamaño de la columna Commit"
 
-#: ui/screens/history_view.slint:468 ui/screens/history_view.slint:477
+#: ui/screens/history_view.slint:478 ui/screens/history_view.slint:487
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
 msgstr[0] "{n} commit marcado"
 msgstr[1] "{n} commits marcados"
 
-#: ui/screens/history_view.slint:484
+#: ui/screens/history_view.slint:494
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr "Añadir al chat del agente"
 
-#: ui/screens/history_view.slint:492
+#: ui/screens/history_view.slint:502
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr "Limpiar"
 
-#: ui/screens/main_screen.slint:89
+#: ui/screens/main_screen.slint:91
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Cambiar tamaño del panel de terminal"
 
-#: ui/screens/main_screen.slint:249
+#: ui/screens/main_screen.slint:254
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Cambiar tamaño de la barra lateral"
 
-#: ui/screens/main_screen.slint:265
+#: ui/screens/main_screen.slint:270
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Cambiar tamaño del inspector"

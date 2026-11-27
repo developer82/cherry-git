@@ -102,6 +102,8 @@
 - Clear button for the terminal and the Git output.
 - Right-click a commit in the history for a context menu; **Copy** puts the
   commit's abbreviated SHA (as shown in the table) on the clipboard.
+- **Checkout** in a commit's context menu checks out that commit (detached
+  `HEAD`), asking first whether to keep or stash uncommitted changes.
 - Settings → AI agent: choose the AI coding agent (Claude, Codex, Gemini,
   Copilot, OpenCode, Qwen, Amp, Crush, Hermes, Kimi, or Cline) Cherry Git will use for background work on
   your repository, or None. Cherry Git detects which agents are installed —

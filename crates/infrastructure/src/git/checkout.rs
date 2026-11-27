@@ -1,4 +1,5 @@
-//! [`BranchCheckout`] for [`GitCli`]: switching branches and stashing.
+//! [`BranchCheckout`] for [`GitCli`]: switching branches, checking out
+//! commits, and stashing.
 
 use std::path::Path;
 
@@ -85,6 +86,11 @@ impl BranchCheckout for GitCli {
         self.run_quiet(root, &["switch", "--track", "-c", local, "--", remote])
     }
 
+    fn detach_at(&self, root: &Path, commit: &str) -> Result<(), GitError> {
+        check_name("switch", commit)?;
+        self.run_quiet(root, &["switch", "--detach", commit])
+    }
+
     fn stash_all(&self, root: &Path, message: &str) -> Result<(), GitError> {
         // The explicit `.` pathspec is needed: with `--literal-pathspecs`
         // (always set by the runner) and no pathspec, git leaves untracked
@@ -123,6 +129,8 @@ mod tests {
             git.switch_to(root, ""),
             git.create_tracking(root, "-x", "x"),
             git.create_tracking(root, "origin/x", "-x"),
+            git.detach_at(root, "--orphan"),
+            git.detach_at(root, ""),
         ] {
             assert!(matches!(result, Err(GitError::CommandFailed { .. })));
         }

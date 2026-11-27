@@ -1,4 +1,5 @@
-//! Port for switching branches (changes the working tree).
+//! Port for switching branches or checking out commits (changes the working
+//! tree).
 
 use std::path::Path;
 
@@ -48,6 +49,14 @@ pub trait BranchCheckout: Send + Sync {
     ///
     /// Returns a [`GitError`] if git refuses or fails.
     fn create_tracking(&self, root: &Path, remote: &str, local: &str) -> Result<(), GitError>;
+
+    /// Checks out commit `commit` (a full id) directly, detaching `HEAD`.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`GitError`] if git refuses (e.g. changes would be
+    /// overwritten) or fails.
+    fn detach_at(&self, root: &Path, commit: &str) -> Result<(), GitError>;
 
     /// Stashes all uncommitted changes, including untracked files, with
     /// `message`.
