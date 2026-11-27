@@ -11,6 +11,9 @@ See [AGENTS.md](agents.md) for development rules and
 - Rust 1.95+ (toolchain pinned to 1.96.0 in `rust-toolchain.toml`; rustup picks it up automatically).
 - Linux only: `libfontconfig1-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev`
   (Debian/Ubuntu names).
+- Network access on the first build: the app uses Slint's Skia renderer,
+  whose build downloads prebuilt Skia binaries from GitHub (ADR 0019).
+  Set `SKIA_BINARIES_URL` to a local copy for offline builds.
 - Runtime: [Git](https://git-scm.com/) 2.30 or later on the `PATH` (Cherry
   Git runs the `git` command for all repository access; the integration tests
   in `crates/infrastructure/tests/` need it too). Force push uses

@@ -233,3 +233,7 @@
   branch or tag.
 - The inspector and the terminal panel slide in and out when shown or
   hidden, instead of appearing and disappearing at once.
+- Sharper, native-looking text: the interface now draws text with the
+  operating system's font rasterizer (through the Skia renderer), so it
+  matches the weight and crispness of other applications, most visibly on
+  non-Retina displays.

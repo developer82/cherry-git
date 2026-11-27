@@ -1109,6 +1109,12 @@ categories.
   | Windows | Consolas, or Courier New if Consolas is not installed         |
   | Linux   | The monospace font fontconfig is set up with (`fc-match monospace`), else DejaVu Sans Mono, Liberation Mono, or Noto Sans Mono |
 
+  All text is drawn with the operating system's font rasterizer (CoreText
+  on macOS, DirectWrite on Windows, FreeType on Linux, through Slint's Skia
+  renderer), so it has the same weight and sharpness as in other
+  applications. If Skia cannot start on a machine, the app falls back to
+  Slint's FemtoVG renderer, whose text is lighter and softer.
+
   The installed fonts are read in the background when Cherry Git starts.
   Until they are read, the list holds only **System font**, cannot be
   opened, and its description says "Reading the installed fonts…". If they
