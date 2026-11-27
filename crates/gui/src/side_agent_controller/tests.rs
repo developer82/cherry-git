@@ -860,6 +860,9 @@ fn the_chat_history_menu_opens_and_resumes_a_chat() {
     window
         .window()
         .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    // Let the inspector finish sliding in.
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
 
     ElementHandle::find_by_accessible_label(window, "Chat history")
         .next()

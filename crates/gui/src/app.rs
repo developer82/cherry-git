@@ -1701,7 +1701,13 @@ mod tests {
         window
             .window()
             .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        settle(&window);
         window
+    }
+
+    /// Lets the panel slide animations finish.
+    fn settle(window: &MainWindow) {
+        advance(window, 1000);
     }
 
     /// Center of the first element with the given accessible label.
@@ -1924,17 +1930,20 @@ mod tests {
         let (_, _, history_width, _) = bounds(&window, "Commit history");
 
         window.invoke_toggle_agent_requested();
+        settle(&window);
         assert!(
             find(&window, "Agent panel").is_some(),
             "agent opens the inspector"
         );
         window.invoke_toggle_agent_requested();
+        settle(&window);
         assert!(
             find(&window, "Inspector").is_none(),
             "closing the agent closes it"
         );
 
         window.invoke_commit_selected(1);
+        settle(&window);
         assert!(window.get_details_open());
         assert!(find(&window, "Commit details").is_some());
         let (_, _, narrower, _) = bounds(&window, "Commit history");
@@ -2365,9 +2374,87 @@ mod tests {
         let open_history_height = bounds(&window, "Commit history").3;
 
         window.invoke_toggle_terminal_requested();
+        settle(&window);
         assert!(find(&window, "Terminal panel").is_none());
         let closed_history_height = bounds(&window, "Commit history").3;
         assert_eq!(closed_history_height, open_history_height + 220.0);
+    }
+
+    /// Reads the body layout so a just-triggered slide starts now (the
+    /// testing backend does not render, and an animation starts when its
+    /// property is first read after the change).
+    fn start_slide(window: &MainWindow) {
+        bounds(window, "Commit history");
+    }
+
+    #[test]
+    fn bottom_panel_slides_out_and_back_in() {
+        let window = shown_window(FRAMELESS);
+        let open_history_height = bounds(&window, "Commit history").3;
+
+        window.invoke_toggle_terminal_requested();
+        start_slide(&window);
+        advance(&window, 110);
+        // Halfway through, the panel still shows and the history has grown
+        // by part of the panel's height.
+        assert!(
+            find(&window, "Terminal panel").is_some(),
+            "kept while sliding"
+        );
+        let sliding = bounds(&window, "Commit history").3 - open_history_height;
+        assert!(sliding > 0.0 && sliding < 220.0, "partly hidden: {sliding}");
+        settle(&window);
+        assert!(
+            find(&window, "Terminal panel").is_none(),
+            "removed after slide"
+        );
+        assert_eq!(
+            bounds(&window, "Commit history").3,
+            open_history_height + 220.0
+        );
+
+        window.invoke_toggle_terminal_requested();
+        start_slide(&window);
+        advance(&window, 110);
+        let sliding = open_history_height + 220.0 - bounds(&window, "Commit history").3;
+        assert!(sliding > 0.0 && sliding < 220.0, "partly shown: {sliding}");
+        // The panel keeps its full height while it slides.
+        assert_eq!(bounds(&window, "Terminal panel").3, 220.0);
+        settle(&window);
+        assert_eq!(bounds(&window, "Commit history").3, open_history_height);
+    }
+
+    #[test]
+    fn inspector_slides_out_and_back_in() {
+        let window = shown_window(FRAMELESS);
+        // Only the agent keeps the inspector open.
+        window.set_details_open(false);
+        assert_eq!(bounds(&window, "Commit history").2, 1240.0 - 244.0 - 430.0);
+
+        window.invoke_toggle_agent_requested();
+        start_slide(&window);
+        advance(&window, 110);
+        assert!(find(&window, "Inspector").is_some(), "kept while sliding");
+        assert_eq!(bounds(&window, "Inspector").2, 430.0, "keeps full width");
+        let history_width = bounds(&window, "Commit history").2;
+        assert!(
+            history_width > 1240.0 - 244.0 - 430.0 && history_width < 1240.0 - 244.0,
+            "partly hidden: {history_width}"
+        );
+        settle(&window);
+        assert!(find(&window, "Inspector").is_none(), "removed after slide");
+        assert_eq!(bounds(&window, "Commit history").2, 1240.0 - 244.0);
+
+        window.invoke_toggle_agent_requested();
+        start_slide(&window);
+        advance(&window, 110);
+        let history_width = bounds(&window, "Commit history").2;
+        assert!(
+            history_width > 1240.0 - 244.0 - 430.0 && history_width < 1240.0 - 244.0,
+            "partly shown: {history_width}"
+        );
+        settle(&window);
+        assert_eq!(bounds(&window, "Commit history").2, 1240.0 - 244.0 - 430.0);
     }
 
     #[test]
@@ -2414,8 +2501,10 @@ mod tests {
     /// Closes and reopens the bottom panel (recreating the terminal view).
     fn reopen_terminal(window: &MainWindow) {
         window.invoke_toggle_terminal_requested();
+        settle(window);
         assert!(find(window, "Terminal panel").is_none());
         window.invoke_toggle_terminal_requested();
+        settle(window);
         assert!(find(window, "Terminal panel").is_some());
     }
 
@@ -2911,6 +3000,7 @@ mod tests {
 
         // Without the terminal, the card drops to the bottom of the body.
         window.invoke_toggle_terminal_requested();
+        settle(&window);
         let (_, agent_y, _, agent_height) = bounds(&window, "Agent panel");
         assert!((agent_y + agent_height - (BODY_BOTTOM - 16.0)).abs() <= 0.5);
 
@@ -3827,7 +3917,9 @@ mod tests {
         drag_splitter(&window, "Resize terminal panel", 0.0, -80.0);
         window.invoke_toggle_terminal_requested();
         assert!(find(&window, "Resize terminal panel").is_none());
+        settle(&window);
         window.invoke_toggle_terminal_requested();
+        settle(&window);
         assert_eq!(bounds(&window, "Terminal panel").3, 300.0);
     }
 

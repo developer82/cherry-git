@@ -231,3 +231,5 @@
   inspector (commit details and agent) start closed. They open only when you
   ask: the Terminal or Agent toggle, selecting a commit, or clicking a
   branch or tag.
+- The inspector and the terminal panel slide in and out when shown or
+  hidden, instead of appearing and disappearing at once.

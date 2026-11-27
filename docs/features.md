@@ -287,6 +287,10 @@ replaces the main content and the inspector. The [terminal](#bottom-panel-termin
 is a real shell in the open repository, and the [agent chat](#agent-chat)
 talks to your AI agent about it.
 
+When the inspector or the bottom panel is shown or hidden, it slides in or
+out from its window edge (about 220ms) while the history widens or narrows
+to make room. In right-to-left languages the inspector slides from the left.
+
 Pane widths adapt to the window: the sidebar is 244px wide (208px when the
 window is narrower than 1180px), and the inspector takes 35% of the window
 width, between 320px and 430px. The history gets the rest. This keeps the

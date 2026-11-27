@@ -16,8 +16,9 @@ import { WelcomeView } from "welcome_view.slint";
 component MainContent inherits Rectangle {
     in property <[CommitRowData]> commits;
     in property <bool> terminal-open;
-    // Vertical space taken by the bottom panel (0 when closed).
-    out property <length> bottom-panel-space: root.terminal-open ? root.bottom-panel-height : 0px;
+    // Vertical space taken by the bottom panel (0 when closed; follows the
+    // panel while it slides in or out).
+    out property <length> bottom-panel-space: root.bottom-panel-shown-height;
 
     callback close-bottom-panel();
     callback commit-selected(index: int);
@@ -30,6 +31,10 @@ component MainContent inherits Rectangle {
         root.height - Theme.history-min-height);
     private property <length> bottom-panel-height: clamp(root.bottom-panel-user-height,
         Theme.bottom-panel-height-min, root.bottom-panel-height-max);
+    // How far the bottom panel has slid in: 0 (hidden) to 1 (fully shown).
+    private property <float> bottom-panel-reveal: root.terminal-open ? 1 : 0;
+    animate bottom-panel-reveal { duration: Theme.panel-slide-duration; easing: ease-in-out; }
+    private property <length> bottom-panel-shown-height: root.bottom-panel-height * root.bottom-panel-reveal;
 
     background: Theme.bg;
 
@@ -47,16 +52,24 @@ component MainContent inherits Rectangle {
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
         }
 
-        if root.terminal-open: BottomPanel {
-            height: root.bottom-panel-height;
-            close => { root.close-bottom-panel(); }
+        // The panel keeps its full height and is clipped, so it slides up
+        // from the bottom edge. It stays until the slide-out ends.
+        if root.bottom-panel-reveal > 0: Rectangle {
+            height: root.bottom-panel-shown-height;
+            clip: true;
+
+            BottomPanel {
+                y: 0px;
+                height: root.bottom-panel-height;
+                close => { root.close-bottom-panel(); }
+            }
         }
     }
 
     if root.terminal-open: Splitter {
         orientation: Orientation.vertical;
         label: @tr("Resize terminal panel");
-        y: root.height - root.bottom-panel-height - self.height / 2;
+        y: root.height - root.bottom-panel-shown-height - self.height / 2;
         height: Theme.splitter-hit-size;
         size: root.bottom-panel-height;
         minimum: Theme.bottom-panel-height-min;
@@ -132,10 +145,16 @@ export component MainScreen inherits Rectangle {
         Theme.sidebar-width-min, root.sidebar-width-max);
     private property <length> inspector-width-max: max(Theme.inspector-width-min,
         min(Theme.inspector-width-max, root.width - root.sidebar-width - Theme.history-min-width));
-    private property <length> inspector-width: !root.inspector-open ? 0px : clamp(
+    // Width of the inspector when fully shown.
+    private property <length> inspector-full-width: clamp(
         root.inspector-resized ? root.inspector-user-width
             : clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width),
         Theme.inspector-width-min, root.inspector-width-max);
+    // How far the inspector has slid in: 0 (hidden) to 1 (fully shown).
+    private property <float> inspector-reveal: root.inspector-open ? 1 : 0;
+    animate inspector-reveal { duration: Theme.panel-slide-duration; easing: ease-in-out; }
+    // Width the inspector takes in the body (follows the slide).
+    private property <length> inspector-width: root.inspector-full-width * root.inspector-reveal;
     private property <length> bottom-panel-space: content.bottom-panel-space;
 
     background: Theme.bg;
@@ -182,16 +201,27 @@ export component MainScreen inherits Rectangle {
         commit-copy-requested(index) => { root.commit-copy-requested(index); }
     }
 
-    if root.inspector-open: Inspector {
+    // The inspector keeps its full width and is clipped, so it slides in
+    // from the outer edge. It stays until the slide-out ends.
+    if root.inspector-reveal > 0: Rectangle {
         x: Locale.rtl ? 0px : root.width - self.width;
         y: 0px;
         width: root.inspector-width;
         height: root.height;
-        layout-mode: root.layout-mode;
-        agent-open: root.agent-open;
-        detail: root.commit-detail;
-        toggle-agent => { root.toggle-agent(); }
-        file-selected(index) => { root.file-selected(index); }
+        clip: true;
+
+        Inspector {
+            // Anchored to the inner edge (next to the history).
+            x: Locale.rtl ? parent.width - self.width : 0px;
+            y: 0px;
+            width: root.inspector-full-width;
+            height: root.height;
+            layout-mode: root.layout-mode;
+            agent-open: root.agent-open;
+            detail: root.commit-detail;
+            toggle-agent => { root.toggle-agent(); }
+            file-selected(index) => { root.file-selected(index); }
+        }
     }
 
     Splitter {
