@@ -1,0 +1,43 @@
+import { Theme } from "../themes/theme.slint";
+
+// Shows that the AI agent is working on an input box: a ribbon of light
+// circling just inside the box's border (one turn per
+// `Theme.draft-ribbon-period`), with a soft glow under it. Fades in and out,
+// and leaves the tree once faded out.
+//
+// Place it last among the box's children, covering it (`width`/`height` of
+// the box), with the box's `radius`. It takes no input.
+export component AgentRibbon inherits Rectangle {
+    // Whether the agent is working.
+    in property <bool> active;
+    // The box's corner radius.
+    in property <length> radius: Theme.radius-medium;
+
+    // Only ticks while active, so an idle box needs no redraws.
+    private property <angle> angle: root.active
+        ? Math.mod(animation-tick() / 1ms, Theme.draft-ribbon-period / 1ms) / (Theme.draft-ribbon-period / 1ms) * 360deg
+        : 0deg;
+
+    opacity: root.active ? 1 : 0;
+    visible: self.opacity > 0;
+    animate opacity { duration: Theme.draft-ribbon-fade-duration; easing: ease-in-out; }
+    border-radius: root.radius;
+    border-width: Theme.draft-ribbon-width;
+    border-color: @conic-gradient(from root.angle,
+        Theme.acc.with-alpha(0) 0deg, Theme.acc.with-alpha(0) 220deg,
+        Theme.acc 310deg, Theme.acc-text 345deg, Theme.acc.with-alpha(0) 360deg);
+    accessible-role: none;
+
+    Rectangle {
+        x: Theme.draft-ribbon-width;
+        y: Theme.draft-ribbon-width;
+        width: parent.width - 2 * Theme.draft-ribbon-width;
+        height: parent.height - 2 * Theme.draft-ribbon-width;
+        border-radius: max(0px, root.radius - Theme.draft-ribbon-width);
+        border-width: Theme.draft-ribbon-glow-width;
+        border-color: @conic-gradient(from root.angle,
+            Theme.acc.with-alpha(0) 0deg, Theme.acc.with-alpha(0) 200deg,
+            Theme.acc-soft 300deg, Theme.acc-soft 345deg, Theme.acc.with-alpha(0) 360deg);
+        accessible-role: none;
+    }
+}

@@ -1,3 +1,4 @@
+import { AgentRibbon } from "../agent_ribbon.slint";
 import { Theme } from "../../themes/theme.slint";
 import { Locale } from "../../themes/locale.slint";
 import { DirectionalRow } from "../directional_row.slint";
@@ -389,6 +390,17 @@ export component Composer inherits Rectangle {
                 }
             }
         }
+    }
+
+    // While the agent works: a ribbon of light circling inside the border
+    // (as in the commit message box).
+    ribbon := AgentRibbon {
+        x: 0px;
+        y: 0px;
+        width: parent.width;
+        height: parent.height;
+        active: root.busy;
+        radius: root.border-radius;
     }
 
     // Matches for an `@` mention, above the box.

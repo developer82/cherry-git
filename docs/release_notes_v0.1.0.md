@@ -260,5 +260,7 @@
   nothing is staged) in the background, following the style of recent
   commits, while a ribbon of light circles the message box. A replaced
   message can be restored with Undo.
+- The agent chat's message box shows the same circling ribbon of light
+  while the agent works.
 - The Changes screen, history, sidebar, and status bar follow files changed
   outside the app (editors, terminals, other git tools) as they change.

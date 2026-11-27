@@ -7,6 +7,7 @@ import {
 } from "../models.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { Tooltip } from "../components/tooltip.slint";
+import { AgentRibbon } from "../components/agent_ribbon.slint";
 import { ChangesBridge } from "../components/changes/changes_bridge.slint";
 import { CommitButton } from "../components/changes/commit_button.slint";
 import { DiffView, MonoText } from "../components/diff/diff_view.slint";
@@ -221,11 +222,6 @@ component CommitBox inherits Rectangle {
     private property <string> draft-reason: root.drafting ? @tr("The AI agent is writing a commit message…")
         : ChangesBridge.data.draft-block == DraftBlock.no-agent ? @tr("Choose an AI agent in Settings to write commit messages")
         : ChangesBridge.data.draft-block == DraftBlock.no-changes ? @tr("There are no changes to describe") : "";
-    // Where the ribbon of light circling the message box's border is, one
-    // turn per `Theme.draft-ribbon-period` while the agent writes.
-    private property <angle> ribbon-angle: root.drafting
-        ? Math.mod(animation-tick() / 1ms, Theme.draft-ribbon-period / 1ms) / (Theme.draft-ribbon-period / 1ms) * 360deg
-        : 0deg;
     private property <bool> over-limit: ChangesBridge.data.summary-length > ChangesBridge.data.summary-limit;
     // Why committing is disabled; an empty message needs no explanation.
     private property <string> block-reason: ChangesBridge.data.commit-block == CommitBlock.nothing-staged ? @tr("Stage files to commit")
@@ -317,33 +313,12 @@ component CommitBox inherits Rectangle {
                     : @tr("Summary is {} characters", ChangesBridge.data.summary-length);
             }
             // While the agent writes: a ribbon of light circling inside the
-            // border, with a soft glow under it. Fades in and out; removed
-            // from the tree once faded out.
-            draft-ribbon := Rectangle {
+            // border.
+            draft-ribbon := AgentRibbon {
                 width: parent.width;
                 height: parent.height;
-                opacity: root.drafting ? 1 : 0;
-                visible: self.opacity > 0;
-                animate opacity { duration: Theme.draft-ribbon-fade-duration; easing: ease-in-out; }
-                border-radius: Theme.radius-medium;
-                border-width: Theme.draft-ribbon-width;
-                border-color: @conic-gradient(from root.ribbon-angle,
-                    Theme.acc.with-alpha(0) 0deg, Theme.acc.with-alpha(0) 220deg,
-                    Theme.acc 310deg, Theme.acc-text 345deg, Theme.acc.with-alpha(0) 360deg);
-                accessible-role: none;
-
-                Rectangle {
-                    x: Theme.draft-ribbon-width;
-                    y: Theme.draft-ribbon-width;
-                    width: parent.width - 2 * Theme.draft-ribbon-width;
-                    height: parent.height - 2 * Theme.draft-ribbon-width;
-                    border-radius: max(0px, Theme.radius-medium - Theme.draft-ribbon-width);
-                    border-width: Theme.draft-ribbon-glow-width;
-                    border-color: @conic-gradient(from root.ribbon-angle,
-                        Theme.acc.with-alpha(0) 0deg, Theme.acc.with-alpha(0) 200deg,
-                        Theme.acc-soft 300deg, Theme.acc-soft 345deg, Theme.acc.with-alpha(0) 360deg);
-                    accessible-role: none;
-                }
+                active: root.drafting;
+                radius: Theme.radius-medium;
             }
             // Has the AI agent write the message (disabled while it does),
             // in the top corner at the reading end.

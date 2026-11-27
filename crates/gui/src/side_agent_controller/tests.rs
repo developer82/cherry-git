@@ -886,3 +886,51 @@ fn the_chat_history_menu_opens_and_resumes_a_chat() {
         "the menu closed"
     );
 }
+
+#[test]
+fn a_ribbon_circles_the_message_box_while_the_agent_works() {
+    use i_slint_backend_testing::ElementHandle;
+
+    let fixture = fixture();
+    fixture.ready();
+    let window = &fixture.harness.window;
+    window.set_agent_open(true);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    let advance = |millis: u64| {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(millis));
+        slint::platform::update_timers_and_animations();
+    };
+    advance(1000);
+    let ribbon = || ElementHandle::find_by_element_id(window, "Composer::ribbon").next();
+    assert!(ribbon().is_none(), "no ribbon while idle");
+
+    let bridge = fixture.bridge();
+    bridge.set_status(crate::ui::ChatStatus::Working);
+    advance(100);
+    let fading_in = ribbon().expect("the ribbon fades in").computed_opacity();
+    assert!(
+        fading_in > 0.05 && fading_in < 0.95,
+        "mid-fade: {fading_in}"
+    );
+    advance(1000);
+    let shown = ribbon().expect("the ribbon circles the box");
+    assert!(shown.computed_opacity() > 0.99);
+    let input = ElementHandle::find_by_accessible_label(window, "Message to the agent")
+        .next()
+        .expect("the message input");
+    assert!(
+        shown.size().width > input.size().width,
+        "it follows the box border"
+    );
+
+    bridge.set_status(crate::ui::ChatStatus::Running);
+    advance(1000);
+    assert!(ribbon().is_some(), "kept while the agent's commands run");
+
+    bridge.set_status(crate::ui::ChatStatus::Idle);
+    advance(1000);
+    assert!(ribbon().is_none(), "gone once the agent is done");
+}

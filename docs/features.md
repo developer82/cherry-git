@@ -823,7 +823,9 @@ so far, and the items you put in context.
   the agent reports it: Claude and Codex show "Reading src/main.rs",
   "Searching for “…”", "Running git log…"; other agents show
   "… is thinking…"), the seconds spent, and **Stop**. The send button turns
-  into a stop button. An answer may take up to 5 minutes.
+  into a stop button, and a ribbon of light circles inside the message
+  box's border (as in the commit message box) until the agent and the
+  commands it runs are done. An answer may take up to 5 minutes.
 - **Quick prompts** — bubbles above the message box send their text when
   clicked. After each answer the agent suggests 2–4 follow-ups; in a new
   conversation (or when it suggests none) Cherry Git offers prompts that fit
