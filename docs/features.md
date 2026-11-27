@@ -611,7 +611,12 @@ The right-hand column shows the selected commit and the agent. It is closed
 when the app starts, even though a history row is selected when a repository
 opens: it opens the first time you select a history row or click a branch or
 tag in the sidebar, or when you open the agent (in the Tabs and Stacked
-layouts). Once opened for commit details it stays open for the session.
+layouts). It stays open until you close it with its **Close inspector**
+button (×): in the Tabs layout at the end of the Commit / Agent tab strip,
+otherwise next to the commit title. Closing it hides the commit details and,
+in the Tabs and Stacked layouts, turns the Agent toggle off; the floating
+agent card (Floating layout) stays open. The history selection is kept;
+selecting a row or a branch or tag opens the inspector again.
 
 - **Commit details** — for the row selected in the history: the commit
   message, author (with their [photo](#author-photos)), date, and SHA (marked "merge" for merge commits), or
@@ -636,8 +641,9 @@ layouts). Once opened for commit details it stays open for the session.
 How the two are arranged depends on the layout chosen in
 [Settings](#settings) (**Appearance → Inspector layout**):
 
-- **A Tabs** — Commit and Agent tabs. The Agent tab is shown while the Agent
-  toggle is on; clicking a tab switches the toggle.
+- **A Tabs** — Commit and Agent tabs, and the Close inspector button. The
+  Agent tab is shown while the Agent toggle is on; clicking a tab switches
+  the toggle.
 - **B Stacked** — commit details on top, and the agent below (about half of
   the column by default; [resizable](#resizable-panes)) while the Agent
   toggle is on.

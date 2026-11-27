@@ -529,6 +529,20 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
         }
     });
 
+    // Closing the inspector hides the commit details and, where the agent
+    // lives in the inspector (not floating), the agent too.
+    let close = Rc::clone(controller);
+    let weak = window.as_weak();
+    window.on_inspector_close_requested(move || {
+        close.close_details();
+        if let Some(window) = weak.upgrade()
+            && window.get_agent_open()
+            && window.get_layout_mode() != crate::ui::LayoutMode::Floating
+        {
+            window.invoke_toggle_agent_requested();
+        }
+    });
+
     let copy = Rc::clone(controller);
     window.on_commit_copy_requested(move |index| {
         if let Ok(index) = usize::try_from(index) {
@@ -1951,6 +1965,41 @@ mod tests {
             narrower < history_width,
             "the inspector takes room from the history"
         );
+
+        // Tabs layout: the tab strip's close button closes the inspector,
+        // agent included.
+        window.invoke_toggle_agent_requested();
+        settle(&window);
+        assert_close_at_end(&window);
+        click_at(&window, center_of(&window, "Close inspector"));
+        settle(&window);
+        assert!(!window.get_details_open());
+        assert!(!window.get_agent_open(), "the agent closes with it");
+        assert!(find(&window, "Inspector").is_none());
+        assert_eq!(
+            bounds(&window, "Commit history").2,
+            history_width,
+            "the history takes the room back"
+        );
+
+        // Stacked: the close button sits in the commit details header.
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        window.invoke_commit_selected(1);
+        settle(&window);
+        assert_close_at_end(&window);
+        click_at(&window, center_of(&window, "Close inspector"));
+        settle(&window);
+        assert!(find(&window, "Inspector").is_none());
+
+        // Floating: closing the inspector leaves the floating agent open.
+        window.invoke_layout_selected(SlintLayoutMode::Floating);
+        window.invoke_toggle_agent_requested();
+        window.invoke_commit_selected(1);
+        settle(&window);
+        click_at(&window, center_of(&window, "Close inspector"));
+        settle(&window);
+        assert!(find(&window, "Inspector").is_none());
+        assert!(window.get_agent_open(), "floating agent stays");
     }
 
     #[test]
@@ -2225,6 +2274,18 @@ mod tests {
         let position = element.absolute_position();
         let size = element.size();
         (position.x, position.y, size.width, size.height)
+    }
+
+    /// Asserts the "Close inspector" button sits at the inspector's right
+    /// edge (the end edge in left-to-right languages).
+    fn assert_close_at_end(window: &MainWindow) {
+        let (inspector_x, _, inspector_width, _) = bounds(window, "Inspector");
+        let (close_x, _, close_width, _) = bounds(window, "Close inspector");
+        let gap = inspector_x + inspector_width - (close_x + close_width);
+        assert!(
+            (0.0..=24.0).contains(&gap),
+            "close button {gap}px from the inspector's right edge"
+        );
     }
 
     fn resize(window: &MainWindow, width: f32) {

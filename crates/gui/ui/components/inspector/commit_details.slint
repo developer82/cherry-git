@@ -200,6 +200,12 @@ component DiffView inherits Rectangle {
 // the diff of the selected file. Clicking a file shows its diff.
 export component CommitDetails inherits Rectangle {
     in property <CommitDetailData> detail;
+    // Whether the summary shows a close button (hidden when a tab strip
+    // above already offers one).
+    in property <bool> closable;
+
+    // User clicked the close button.
+    callback close();
 
     // User clicked the changed file at `index`.
     callback file-selected(index: int);
@@ -218,13 +224,27 @@ export component CommitDetails inherits Rectangle {
             padding-right: 16px;
             spacing: 10px;
 
-            Text {
-                horizontal-alignment: Locale.text-start;
-                text: root.detail.working-tree ? @tr("Uncommitted changes") : root.detail.title;
-                font-size: Theme.font-size-detail-title;
-                font-weight: 600;
-                color: Theme.fg;
-                wrap: word-wrap;
+            DirectionalRow {
+                spacing: 8px;
+
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    text: root.detail.working-tree ? @tr("Uncommitted changes") : root.detail.title;
+                    font-size: Theme.font-size-detail-title;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                }
+                if root.closable: IconButton {
+                    cross-axis-self-alignment: start;
+                    icon: @image-url("../../resources/icons/close.svg");
+                    label: @tr("Close inspector");
+                    icon-size: 17px;
+                    icon-color: Theme.fg3;
+                    clicked => { root.close(); }
+                }
             }
             if !root.detail.working-tree: DirectionalRow {
                 spacing: 8px;

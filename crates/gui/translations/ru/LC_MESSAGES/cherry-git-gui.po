@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 08:01+0000\n"
+"POT-Creation-Date: 2026-11-27 08:29+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,7 +11,7 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:323
+#: ui/app.slint:325
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -700,62 +700,67 @@ msgctxt "DiffView"
 msgid ", trailing whitespace"
 msgstr ", пробелы в конце строки"
 
-#: ui/components/inspector/commit_details.slint:210
+#: ui/components/inspector/commit_details.slint:216
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "Сведения о коммите"
 
-#: ui/components/inspector/commit_details.slint:223
+#: ui/components/inspector/commit_details.slint:234
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "Незафиксированные изменения"
 
-#: ui/components/inspector/commit_details.slint:271
+#: ui/components/inspector/commit_details.slint:243
+msgctxt "CommitDetails"
+msgid "Close inspector"
+msgstr "Закрыть инспектор"
+
+#: ui/components/inspector/commit_details.slint:291
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "слияние"
 
-#: ui/components/inspector/commit_details.slint:282
+#: ui/components/inspector/commit_details.slint:302
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "Объяснить"
 
-#: ui/components/inspector/commit_details.slint:286
+#: ui/components/inspector/commit_details.slint:306
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "Объясни этот коммит"
 
-#: ui/components/inspector/commit_details.slint:289
+#: ui/components/inspector/commit_details.slint:309
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "Проверить"
 
-#: ui/components/inspector/commit_details.slint:293
+#: ui/components/inspector/commit_details.slint:313
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "Проверь этот коммит"
 
-#: ui/components/inspector/commit_details.slint:296
+#: ui/components/inspector/commit_details.slint:316
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:299
+#: ui/components/inspector/commit_details.slint:319
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "Отменить"
 
-#: ui/components/inspector/commit_details.slint:312
+#: ui/components/inspector/commit_details.slint:332
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "Другие действия"
 
-#: ui/components/inspector/commit_details.slint:330
+#: ui/components/inspector/commit_details.slint:350
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "Изменённые файлы"
 
-#: ui/components/inspector/commit_details.slint:341
+#: ui/components/inspector/commit_details.slint:361
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
@@ -763,47 +768,52 @@ msgstr[0] "{n} файл изменён"
 msgstr[1] "{n} файла изменено"
 msgstr[2] "{n} файлов изменено"
 
-#: ui/components/inspector/commit_details.slint:404
+#: ui/components/inspector/commit_details.slint:424
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "Единый вид"
 
-#: ui/components/inspector/commit_details.slint:426
+#: ui/components/inspector/commit_details.slint:446
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "Замечания EditorConfig"
 
-#: ui/components/inspector/commit_details.slint:441
+#: ui/components/inspector/commit_details.slint:461
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "Концы строк не совпадают с .editorconfig. "
 
-#: ui/components/inspector/commit_details.slint:442
+#: ui/components/inspector/commit_details.slint:462
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "Файл не заканчивается переводом строки. "
 
-#: ui/components/inspector/commit_details.slint:443
+#: ui/components/inspector/commit_details.slint:463
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "Метка порядка байтов не соответствует кодировке."
 
-#: ui/components/inspector/inspector.slint:107
+#: ui/components/inspector/inspector.slint:111
 msgctxt "Inspector"
 msgid "Inspector"
 msgstr "Инспектор"
 
-#: ui/components/inspector/inspector.slint:131
+#: ui/components/inspector/inspector.slint:137
 msgctxt "Inspector"
 msgid "Commit"
 msgstr "Коммит"
 
-#: ui/components/inspector/inspector.slint:142
+#: ui/components/inspector/inspector.slint:149
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/components/inspector/inspector.slint:187
+#: ui/components/inspector/inspector.slint:164
+msgctxt "Inspector"
+msgid "Close inspector"
+msgstr "Закрыть инспектор"
+
+#: ui/components/inspector/inspector.slint:208
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "Изменить размер панели агента"
@@ -3724,12 +3734,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Изменить размер панели терминала"
 
-#: ui/screens/main_screen.slint:227
+#: ui/screens/main_screen.slint:230
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
-#: ui/screens/main_screen.slint:243
+#: ui/screens/main_screen.slint:246
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Изменить размер инспектора"

@@ -236,6 +236,8 @@ export component MainWindow inherits Window {
     callback toolbar-action-requested(action: ToolbarAction);
     callback toggle-terminal-requested();
     callback toggle-agent-requested();
+    // User closed the inspector (side panel).
+    callback inspector-close-requested();
     // ⌘I / Ctrl+I: show the agent chat and focus its message box.
     callback agent-shortcut();
     callback branch-search-changed(text: string);
@@ -418,6 +420,7 @@ export component MainWindow inherits Window {
             app-version: root.app-version;
             toggle-terminal => { root.toggle-terminal-requested(); }
             toggle-agent => { root.toggle-agent-requested(); }
+            close-inspector => { root.inspector-close-requested(); }
             open-repository => { root.open-repository-requested(); }
             recent-repository-selected(index) => { root.recent-repository-selected(index); }
             sidebar-section-toggled(kind) => { root.sidebar-section-toggled(kind); }

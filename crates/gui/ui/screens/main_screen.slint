@@ -102,6 +102,8 @@ export component MainScreen inherits Rectangle {
 
     callback toggle-terminal();
     callback toggle-agent();
+    // User clicked the inspector's close button.
+    callback close-inspector();
     // Repository menu intents.
     callback recent-repository-selected(index: int);
     callback sidebar-section-toggled(kind: SidebarSectionKind);
@@ -219,6 +221,7 @@ export component MainScreen inherits Rectangle {
             agent-open: root.agent-open;
             detail: root.commit-detail;
             toggle-agent => { root.toggle-agent(); }
+            close => { root.close-inspector(); }
             file-selected(index) => { root.file-selected(index); }
         }
     }

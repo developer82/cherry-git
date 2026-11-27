@@ -79,8 +79,8 @@ pub(crate) struct RepositoryState {
     history: HistoryViewModel,
     targets: Vec<ChangeTarget>,
     selected_row: Option<usize>,
-    /// Set once the user selects a history row or a ref; stays set for the
-    /// session.
+    /// Set when the user selects a history row or a ref; cleared when they
+    /// close the inspector. Kept when another repository opens.
     details_open: bool,
     details: Option<ChangeDetails>,
     selected_file: Option<usize>,
@@ -308,6 +308,12 @@ impl RepositoryState {
         self.picked = None;
         self.details_open = true;
         self.select(Some(index))
+    }
+
+    /// Hides the commit details (the user closed the inspector). The
+    /// selection stays; selecting a row or a ref shows the details again.
+    pub fn close_details(&mut self) {
+        self.details_open = false;
     }
 
     /// Picks tag `index` (in the sidebar's order) and selects the history
@@ -1013,6 +1019,24 @@ mod tests {
             state.views(SystemTime::UNIX_EPOCH).details_open,
             "reopening keeps the inspector the user opened"
         );
+    }
+
+    #[test]
+    fn closing_details_keeps_the_selection_until_a_row_is_selected_again() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        state.select_row(2);
+        state.close_details();
+        assert!(!state.views(SystemTime::UNIX_EPOCH).details_open);
+        assert_eq!(state.selected_row(), Some(2), "selection stays");
+        state.select_row(2);
+        assert!(
+            state.views(SystemTime::UNIX_EPOCH).details_open,
+            "selecting again reopens"
+        );
+        state.close_details();
+        assert!(state.select_branch(0).row.is_some());
+        assert!(state.views(SystemTime::UNIX_EPOCH).details_open);
     }
 
     #[test]

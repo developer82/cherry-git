@@ -224,6 +224,12 @@ impl RepositoryController {
         }
     }
 
+    /// Hides the commit details in the inspector; the selection stays.
+    pub(crate) fn close_details(&self) {
+        self.state.borrow_mut().close_details();
+        self.render();
+    }
+
     /// Copies the abbreviated id of the commit in history row `index` (as
     /// shown in the table) to the clipboard, in the background. The working-tree row and out-of-range
     /// rows have no id and copy nothing.
