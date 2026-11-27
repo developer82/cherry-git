@@ -50,7 +50,7 @@ pub use settings::{
     startup_choice, startup_for_choice, theme_choice, trigger_for_choice,
 };
 pub use settings_search::{is_search_active, matches_query};
-pub use sidebar::{ExpandedSections, SidebarInput, present_sidebar};
+pub use sidebar::{ExpandedSections, PickedRef, SidebarInput, present_sidebar};
 pub use status_bar::{
     present_status_bar, sizes_calculating, sizes_failed, sizes_for_new_repository, sizes_measured,
 };

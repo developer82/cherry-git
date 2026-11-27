@@ -344,6 +344,15 @@ Every border between panes in the body can be dragged to resize them:
   collapsed; the choice is kept while the app runs, including when another
   repository is opened, but is not saved between launches. Pull requests
   need a hosting service and are not listed yet.
+- **Branches** — when a repository opens, the checked-out branch (marked
+  with a check icon) is highlighted. Click a local or remote branch (or use
+  its accessibility default action) to select it: the branch is
+  highlighted in place of the checked-out branch (which keeps its check
+  icon), and its tip commit is selected in the history, scrolled into view,
+  and shown in the inspector. Selecting another history row, or opening a
+  repository, returns the highlight to the checked-out branch. A branch
+  whose tip is not in the loaded history is still highlighted, but the
+  history selection stays.
 - **Tags** — click a tag (or use its accessibility default action) to
   select it: the tag is highlighted in place of the checked-out branch, and
   the commit it points at is selected in the history, scrolled into view,

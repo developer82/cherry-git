@@ -66,13 +66,24 @@ pub struct SidebarInput<'a> {
     pub now: SystemTime,
     /// Sections that show their items.
     pub expanded: &'a ExpandedSections,
-    /// Name of the tag picked in the sidebar, if any. While one is picked it
-    /// is highlighted instead of the checked-out branch.
-    pub selected_tag: Option<&'a str>,
+    /// Branch or tag picked in the sidebar, if any. While one that exists is
+    /// picked it is highlighted instead of the checked-out branch.
+    pub picked: Option<&'a PickedRef>,
     /// The repository's tag folders.
     pub tag_folders: &'a TagFolderTree,
     /// Tag folders that show their contents.
     pub expanded_folders: &'a BTreeSet<FolderPath>,
+}
+
+/// A branch or tag the user picked in the sidebar, by name.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum PickedRef {
+    /// A local branch.
+    Branch(String),
+    /// A remote-tracking branch, e.g. `origin/main`.
+    Remote(String),
+    /// A tag.
+    Tag(String),
 }
 
 /// Builds the sidebar. Without a repository only the card and its menu have
@@ -161,18 +172,23 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
     }
 }
 
-/// Non-empty sections, expanded as `expanded` says. The tag named
-/// `selected_tag` is highlighted if it exists; otherwise the checked-out
-/// branch is.
+/// Non-empty sections, expanded as `expanded` says. The picked branch or
+/// tag is highlighted if it exists; otherwise the checked-out branch is.
 fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<SidebarSection> {
     use SidebarItemKind as Kind;
     use SidebarSectionKind as Section;
     use SidebarTint as Tint;
 
     let expanded = input.expanded;
-    let selected_tag = input
-        .selected_tag
-        .filter(|name| snapshot.tags.iter().any(|tag| tag.name == *name));
+    let picked = input.picked.filter(|picked| match picked {
+        PickedRef::Branch(name) => snapshot.local_branches.iter().any(|b| b.name == *name),
+        PickedRef::Remote(name) => snapshot.remote_branches.iter().any(|b| b.name == *name),
+        PickedRef::Tag(name) => snapshot.tags.iter().any(|tag| tag.name == *name),
+    });
+    let selected_tag = match picked {
+        Some(PickedRef::Tag(name)) => Some(name.as_str()),
+        _ => None,
+    };
 
     let head = snapshot.head.branch_name();
     let branches = snapshot
@@ -186,7 +202,11 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
                 Kind::Branch
             };
             SidebarItem {
-                selected: kind == Kind::Head && selected_tag.is_none(),
+                selected: match picked {
+                    Some(PickedRef::Branch(name)) => *name == branch.name,
+                    Some(_) => false,
+                    None => kind == Kind::Head,
+                },
                 ..item(
                     kind,
                     Tint::Lane(lane),
@@ -199,8 +219,9 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
     let remotes = snapshot
         .remote_branches
         .iter()
-        .map(|branch| {
-            item(
+        .map(|branch| SidebarItem {
+            selected: matches!(picked, Some(PickedRef::Remote(name)) if *name == branch.name),
+            ..item(
                 Kind::Remote,
                 Tint::Muted,
                 branch.name.clone(),
@@ -340,7 +361,7 @@ mod tests {
             now: now(),
             // Leaked so the helper can return a borrowed input; tests only.
             expanded: Box::leak(Box::default()),
-            selected_tag: None,
+            picked: None,
             tag_folders: Box::leak(Box::default()),
             expanded_folders: Box::leak(Box::default()),
         }
@@ -476,7 +497,7 @@ mod tests {
         let snapshot = fixture_snapshot();
         let recent = RecentRepositories::default();
         let sidebar = present_sidebar(&SidebarInput {
-            selected_tag: Some("v2.3.1"),
+            picked: Some(&PickedRef::Tag("v2.3.1".into())),
             ..input(Some(&snapshot), &recent)
         });
         let selected: Vec<_> = sidebar
@@ -489,22 +510,64 @@ mod tests {
         assert_eq!(selected, [(SidebarItemKind::Tag, "v2.3.1")]);
     }
 
-    #[test]
-    fn unknown_selected_tag_falls_back_to_the_checked_out_branch() {
+    fn picked_items(picked: &PickedRef) -> Vec<(SidebarItemKind, String)> {
         let snapshot = fixture_snapshot();
         let recent = RecentRepositories::default();
         let sidebar = present_sidebar(&SidebarInput {
-            selected_tag: Some("deleted-tag"),
+            picked: Some(picked),
             ..input(Some(&snapshot), &recent)
         });
-        let selected: Vec<_> = sidebar
+        sidebar
             .sections
             .iter()
             .flat_map(|section| &section.items)
             .filter(|item| item.selected)
-            .map(|item| item.kind)
+            .map(|item| (item.kind, item.label.clone()))
+            .collect()
+    }
+
+    #[test]
+    fn picked_branch_is_highlighted_and_the_checked_out_branch_keeps_its_check() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let picked = PickedRef::Branch("release/2.4".into());
+        let sidebar = present_sidebar(&SidebarInput {
+            picked: Some(&picked),
+            ..input(Some(&snapshot), &recent)
+        });
+        let branches = &sidebar.sections[0].items;
+        let head: Vec<_> = branches
+            .iter()
+            .filter(|item| item.kind == SidebarItemKind::Head)
+            .map(|item| item.label.as_str())
             .collect();
-        assert_eq!(selected, [SidebarItemKind::Head]);
+        assert_eq!(head, [FIXTURE_BRANCH]);
+        assert_eq!(
+            picked_items(&picked),
+            [(SidebarItemKind::Branch, "release/2.4".to_owned())]
+        );
+    }
+
+    #[test]
+    fn picked_remote_branch_is_highlighted() {
+        assert_eq!(
+            picked_items(&PickedRef::Remote("origin/develop".into())),
+            [(SidebarItemKind::Remote, "origin/develop".to_owned())]
+        );
+    }
+
+    #[test]
+    fn unknown_picked_ref_falls_back_to_the_checked_out_branch() {
+        for picked in [
+            PickedRef::Tag("deleted-tag".into()),
+            PickedRef::Branch("deleted-branch".into()),
+            PickedRef::Remote("origin/gone".into()),
+        ] {
+            assert_eq!(
+                picked_items(&picked),
+                [(SidebarItemKind::Head, FIXTURE_BRANCH.to_owned())]
+            );
+        }
     }
 
     #[test]

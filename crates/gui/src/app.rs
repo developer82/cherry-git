@@ -506,15 +506,19 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
 
     let items = Rc::clone(controller);
     window.on_sidebar_item_selected(move |kind, index| {
-        if let (SidebarSectionKind::Tags, Ok(index)) =
-            (section_kind_from_slint(kind), usize::try_from(index))
-        {
+        let Ok(index) = usize::try_from(index) else {
+            return;
+        };
+        match section_kind_from_slint(kind) {
+            SidebarSectionKind::Branches => items.select_branch(index),
+            SidebarSectionKind::Remotes => items.select_remote(index),
             // A folder opens or closes; a tag is picked.
-            match items.tag_row(index) {
+            SidebarSectionKind::Tags => match items.tag_row(index) {
                 Some(crate::presenters::TagRow::Folder(path)) => items.toggle_folder(&path),
                 Some(crate::presenters::TagRow::Tag(tag)) => items.select_tag(tag),
                 None => {}
-            }
+            },
+            _ => {}
         }
     });
 
@@ -3301,13 +3305,46 @@ mod tests {
             .collect();
         assert_eq!(highlighted, ["v2.3.1"]);
 
-        // Items of other sections, and bad indexes, select nothing.
-        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Branches, 0);
+        // Items of sections without a target, and bad indexes, select
+        // nothing.
+        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Stashes, 0);
         window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Tags, -1);
+        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Branches, -1);
         assert!(
             slint::Model::iter(&window.get_commits())
                 .any(|row| row.selected && row.sha == "0c9e3d5")
         );
+    }
+
+    fn highlighted_sidebar_items(window: &MainWindow) -> Vec<String> {
+        slint::Model::iter(&window.get_sidebar().sections)
+            .flat_map(|section| slint::Model::iter(&section.items).collect::<Vec<_>>())
+            .filter(|item| item.selected)
+            .map(|item| item.label.to_string())
+            .collect()
+    }
+
+    fn selected_commits(window: &MainWindow) -> Vec<String> {
+        slint::Model::iter(&window.get_commits())
+            .filter(|row| row.selected)
+            .map(|row| row.sha.to_string())
+            .collect()
+    }
+
+    #[test]
+    fn clicking_a_sidebar_branch_selects_it_and_its_tip() {
+        let window = shown_window(FRAMELESS);
+        // The checked-out branch starts highlighted.
+        assert_eq!(highlighted_sidebar_items(&window), ["main"]);
+
+        click_at(&window, center_of(&window, "fix/rebase-conflict"));
+        assert_eq!(highlighted_sidebar_items(&window), ["fix/rebase-conflict"]);
+        assert_eq!(selected_commits(&window), ["9f2b6d3"]);
+
+        // Remote-tracking branches are picked the same way.
+        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Remotes, 2);
+        assert_eq!(highlighted_sidebar_items(&window), ["origin/main"]);
+        assert_eq!(selected_commits(&window), ["5d02e7a"]);
     }
 
     /// History row 3 of the fixture (row 2 starts selected).

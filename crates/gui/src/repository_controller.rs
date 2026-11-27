@@ -29,7 +29,7 @@ use crate::bindings::{
 };
 use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
-use crate::state::repository::{DetailsRequest, DiffRequest, RepositoryState};
+use crate::state::repository::{DetailsRequest, DiffRequest, RefSelection, RepositoryState};
 use crate::ui::MainWindow;
 use crate::view_models::{SidebarSectionKind, TitleBarViewModel, ToolbarViewModel};
 
@@ -317,11 +317,29 @@ impl RepositoryController {
     /// the commit it points at (when that commit is in the loaded history).
     pub(crate) fn select_tag(self: &Rc<Self>, index: usize) {
         let selection = self.state.borrow_mut().select_tag(index);
+        self.apply_ref_selection(selection);
+    }
+
+    /// Picks sidebar local branch `index`, like [`Self::select_tag`].
+    pub(crate) fn select_branch(self: &Rc<Self>, index: usize) {
+        let selection = self.state.borrow_mut().select_branch(index);
+        self.apply_ref_selection(selection);
+    }
+
+    /// Picks sidebar remote-tracking branch `index`, like
+    /// [`Self::select_tag`].
+    pub(crate) fn select_remote(self: &Rc<Self>, index: usize) {
+        let selection = self.state.borrow_mut().select_remote(index);
+        self.apply_ref_selection(selection);
+    }
+
+    /// Shows a picked branch or tag and reveals and loads its commit.
+    fn apply_ref_selection(self: &Rc<Self>, selection: RefSelection) {
         self.render();
         if selection.row.is_some() {
             self.reveal_selection();
         } else {
-            tracing::debug!("tagged commit is not in the loaded history");
+            tracing::debug!("picked ref's commit is not in the loaded history");
         }
         if let Some(request) = selection.details {
             self.load_details(request);

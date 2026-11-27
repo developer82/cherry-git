@@ -224,3 +224,6 @@
   and staged, so committing it shares the icon with the team; the sidebar
   shows it in a circle next to the repository name. Without an icon the
   initials show as before.
+- Click a branch (local or remote) in the sidebar to select it and jump to
+  its tip commit in the history. The checked-out branch is selected when a
+  repository opens and is marked with a check icon.

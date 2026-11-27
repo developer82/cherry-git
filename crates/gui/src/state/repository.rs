@@ -18,7 +18,7 @@ use cherry_git_domain::{
 };
 
 use crate::presenters::{
-    ExpandedSections, SidebarInput, TagRow, apply_editor_rules, default_selection,
+    ExpandedSections, PickedRef, SidebarInput, TagRow, apply_editor_rules, default_selection,
     present_change_details, present_repository_history, present_sidebar, present_status_bar,
     present_tag_tree, select_row,
 };
@@ -44,11 +44,11 @@ pub(crate) struct DiffRequest {
     pub path: String,
 }
 
-/// Result of picking a tag in the sidebar.
+/// Result of picking a branch or tag in the sidebar.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
-pub(crate) struct TagSelection {
-    /// History row now selected; `None` when the tagged commit is not in
-    /// the loaded history (or there is no such tag).
+pub(crate) struct RefSelection {
+    /// History row now selected; `None` when the commit the branch or tag
+    /// points at is not in the loaded history (or there is no such ref).
     pub row: Option<usize>,
     /// Request for the selected row's details.
     pub details: Option<DetailsRequest>,
@@ -84,9 +84,10 @@ pub(crate) struct RepositoryState {
     /// Sidebar sections showing their items; kept when another repository
     /// opens.
     expanded_sections: ExpandedSections,
-    /// Name of the tag picked in the sidebar; cleared when another row is
-    /// selected or a repository opens.
-    selected_tag: Option<String>,
+    /// Branch or tag picked in the sidebar; cleared when another row is
+    /// selected or a repository opens (the checked-out branch is then
+    /// highlighted).
+    picked: Option<PickedRef>,
     /// History rows marked to add to the agent chat together.
     marked: BTreeSet<usize>,
     /// Row a Shift-click range starts from.
@@ -163,7 +164,7 @@ impl RepositoryState {
                     self.tag_folders = TagFolderTree::default();
                     self.expanded_folders.clear();
                 }
-                self.selected_tag = None;
+                self.picked = None;
                 self.marked.clear();
                 self.mark_anchor = None;
                 match present_repository_history(&opened.snapshot, selected) {
@@ -298,29 +299,57 @@ impl RepositoryState {
         if index >= self.targets.len() {
             return None;
         }
-        self.selected_tag = None;
+        self.picked = None;
         self.select(Some(index))
     }
 
     /// Picks tag `index` (in the sidebar's order) and selects the history
     /// row of the commit it points at. The tag is highlighted even when its
     /// commit is not in the loaded history; the row selection then stays.
-    pub fn select_tag(&mut self, index: usize) -> TagSelection {
-        let Some(tag) = self
+    pub fn select_tag(&mut self, index: usize) -> RefSelection {
+        let picked = self
             .snapshot
             .as_ref()
             .and_then(|snapshot| snapshot.tags.get(index))
-        else {
-            return TagSelection::default();
+            .map(|tag| (PickedRef::Tag(tag.name.clone()), tag.target.clone()));
+        self.pick(picked)
+    }
+
+    /// Picks local branch `index` (in the sidebar's order) and selects the
+    /// history row of its tip, like [`Self::select_tag`].
+    pub fn select_branch(&mut self, index: usize) -> RefSelection {
+        let picked = self
+            .snapshot
+            .as_ref()
+            .and_then(|snapshot| snapshot.local_branches.get(index))
+            .map(|branch| (PickedRef::Branch(branch.name.clone()), branch.tip.clone()));
+        self.pick(picked)
+    }
+
+    /// Picks remote-tracking branch `index` (in the sidebar's order) and
+    /// selects the history row of its tip, like [`Self::select_tag`].
+    pub fn select_remote(&mut self, index: usize) -> RefSelection {
+        let picked = self
+            .snapshot
+            .as_ref()
+            .and_then(|snapshot| snapshot.remote_branches.get(index))
+            .map(|branch| (PickedRef::Remote(branch.name.clone()), branch.tip.clone()));
+        self.pick(picked)
+    }
+
+    /// Highlights `picked` (a ref and the commit it points at) and selects
+    /// that commit's history row when it is loaded.
+    fn pick(&mut self, picked: Option<(PickedRef, String)>) -> RefSelection {
+        let Some((picked, commit)) = picked else {
+            return RefSelection::default();
         };
-        let (name, row) = (tag.name.clone(), self.row_of_commit(&tag.target));
-        self.selected_tag = Some(name);
-        match row {
-            Some(row) => TagSelection {
+        self.picked = Some(picked);
+        match self.row_of_commit(&commit) {
+            Some(row) => RefSelection {
                 row: Some(row),
                 details: self.select(Some(row)),
             },
-            None => TagSelection::default(),
+            None => RefSelection::default(),
         }
     }
 
@@ -496,7 +525,7 @@ impl RepositoryState {
                 error: self.error.as_ref(),
                 now,
                 expanded: &self.expanded_sections,
-                selected_tag: self.selected_tag.as_deref(),
+                picked: self.picked.as_ref(),
                 tag_folders: &self.tag_folders,
                 expanded_folders: &self.expanded_folders,
             }),
@@ -539,7 +568,9 @@ fn repository_error(path: &Path, error: &ApplicationError) -> RepositoryErrorVie
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::presenters::fixtures::{fixture_details, fixture_diff, fixture_snapshot};
+    use crate::presenters::fixtures::{
+        FIXTURE_BRANCH, fixture_details, fixture_diff, fixture_snapshot,
+    };
 
     fn opened() -> OpenedRepository {
         let snapshot = fixture_snapshot();
@@ -697,6 +728,79 @@ mod tests {
             .collect()
     }
 
+    fn selected_items(state: &RepositoryState) -> Vec<String> {
+        state
+            .views(SystemTime::UNIX_EPOCH)
+            .sidebar
+            .sections
+            .iter()
+            .flat_map(|section| &section.items)
+            .filter(|item| item.selected)
+            .map(|item| item.label.clone())
+            .collect()
+    }
+
+    #[test]
+    fn checked_out_branch_is_highlighted_when_a_repository_opens() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        assert_eq!(selected_items(&state), [FIXTURE_BRANCH]);
+    }
+
+    #[test]
+    fn picking_a_branch_selects_its_tip_and_highlights_it() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let expected = state.row_of_commit("9f2b6d3").expect("tip loaded");
+
+        // `fix/rebase-conflict`, the second local branch.
+        let selection = state.select_branch(1);
+        assert_eq!(selection.row, Some(expected));
+        assert!(selection.details.is_some());
+        assert_eq!(state.selected_row(), Some(expected));
+        assert_eq!(selected_items(&state), ["fix/rebase-conflict"]);
+
+        // Selecting a history row returns the highlight to the checked-out
+        // branch.
+        state.select_row(0);
+        assert_eq!(selected_items(&state), [FIXTURE_BRANCH]);
+    }
+
+    #[test]
+    fn picking_a_remote_branch_selects_its_tip_and_highlights_it() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let expected = state.row_of_commit("5d02e7a").expect("tip loaded");
+
+        let selection = state.select_remote(2);
+        assert_eq!(selection.row, Some(expected));
+        assert_eq!(selected_items(&state), ["origin/main"]);
+    }
+
+    #[test]
+    fn branch_outside_the_loaded_history_is_highlighted_without_moving_the_selection() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        state.select_row(2);
+        // `origin/develop` points at a commit that is not loaded.
+        assert_eq!(state.select_remote(0), RefSelection::default());
+        assert_eq!(state.selected_row(), Some(2));
+        assert_eq!(selected_items(&state), ["origin/develop"]);
+    }
+
+    #[test]
+    fn picking_a_missing_branch_does_nothing() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.select_branch(0), RefSelection::default());
+        assert_eq!(state.select_remote(0), RefSelection::default());
+        open_fixture(&mut state);
+        let before = state.selected_row();
+        assert_eq!(state.select_branch(99), RefSelection::default());
+        assert_eq!(state.select_remote(99), RefSelection::default());
+        assert_eq!(state.selected_row(), before);
+        assert_eq!(selected_items(&state), [FIXTURE_BRANCH]);
+    }
+
     #[test]
     fn picking_a_tag_selects_its_commit_and_highlights_it() {
         let mut state = RepositoryState::default();
@@ -751,7 +855,7 @@ mod tests {
         );
         state.select_row(2);
 
-        assert_eq!(state.select_tag(0), TagSelection::default());
+        assert_eq!(state.select_tag(0), RefSelection::default());
         assert_eq!(state.selected_row(), Some(2));
         assert_eq!(selected_tags(&state), ["v2.4.0"]);
     }
@@ -759,10 +863,10 @@ mod tests {
     #[test]
     fn picking_a_missing_tag_does_nothing() {
         let mut state = RepositoryState::default();
-        assert_eq!(state.select_tag(0), TagSelection::default());
+        assert_eq!(state.select_tag(0), RefSelection::default());
         open_fixture(&mut state);
         let before = state.selected_row();
-        assert_eq!(state.select_tag(99), TagSelection::default());
+        assert_eq!(state.select_tag(99), RefSelection::default());
         assert_eq!(state.selected_row(), before);
         assert!(selected_tags(&state).is_empty());
     }
