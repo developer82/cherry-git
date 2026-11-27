@@ -4729,6 +4729,123 @@ mod tests {
         assert!(opened.get());
     }
 
+    /// Bounds (x, y, width, height) of the settings control labelled
+    /// `label`, skipping the setting's own title text.
+    fn control_bounds(window: &MainWindow, label: &str) -> (f32, f32, f32, f32) {
+        let element =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+                .find(|element| {
+                    element.accessible_role() != Some(i_slint_backend_testing::AccessibleRole::Text)
+                })
+                .unwrap_or_else(|| panic!("no control labelled {label:?}"));
+        let position = element.absolute_position();
+        let size = element.size();
+        (position.x, position.y, size.width, size.height)
+    }
+
+    /// Asserts the list-like controls labelled `labels` all have the control
+    /// column's width and start at `column_x`.
+    fn assert_fill_column(window: &MainWindow, labels: &[&str], column_x: f32) {
+        for label in labels {
+            let (x, _, width, _) = control_bounds(window, label);
+            assert!((width - 220.0).abs() < 0.5, "{label}: width {width}");
+            assert!(
+                (x - column_x).abs() < 0.5,
+                "{label}: x {x}, column {column_x}"
+            );
+        }
+    }
+
+    /// Asserts the compact controls labelled `labels` end at `edge`: the
+    /// column's right edge, or its left edge when `mirrored`.
+    fn assert_at_column_end(window: &MainWindow, labels: &[&str], edge: f32, mirrored: bool) {
+        for label in labels {
+            let (x, _, width, _) = control_bounds(window, label);
+            let end = if mirrored { x } else { x + width };
+            assert!((end - edge).abs() < 0.5, "{label}: end {end}, edge {edge}");
+        }
+    }
+
+    /// Checks every settings category lays its controls out in one column
+    /// of fixed width, at the reading end of the rows.
+    fn assert_settings_columns(window: &MainWindow, mirrored: bool) {
+        open_dialog(window);
+        let (column_x, _, column_width, _) = control_bounds(window, "Theme");
+        let column_end = if mirrored {
+            column_x
+        } else {
+            column_x + column_width
+        };
+        let (dialog_x, _, dialog_width, _) = bounds(window, "Settings dialog");
+        let dialog_middle = dialog_x + dialog_width / 2.0;
+        assert!(
+            if mirrored {
+                column_x < dialog_middle
+            } else {
+                column_x > dialog_middle
+            },
+            "controls at the reading end"
+        );
+
+        assert_fill_column(
+            window,
+            &[
+                "Theme",
+                "Inspector layout",
+                "Language",
+                "Interface font",
+                "On startup",
+            ],
+            column_x,
+        );
+
+        open_category(window, "AI");
+        assert_fill_column(
+            window,
+            &["AI agent", "Trigger character", "Repository file access"],
+            column_x,
+        );
+        assert_at_column_end(
+            window,
+            &["Ask the agent from the terminal", "Hide secrets"],
+            column_end,
+            mirrored,
+        );
+
+        open_category(window, "Display");
+        assert_at_column_end(
+            window,
+            &[
+                "Show author photos",
+                "Show repository size",
+                "Show directory size",
+            ],
+            column_end,
+            mirrored,
+        );
+
+        open_category(window, "Storage");
+        let (_, _, clear_all_width, _) = control_bounds(window, "Clear all");
+        assert!(
+            (clear_all_width - 140.0).abs() < 0.5,
+            "button width {clear_all_width}"
+        );
+        assert_at_column_end(window, &["Clear all"], column_end, mirrored);
+    }
+
+    #[test]
+    fn settings_controls_share_one_column() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        assert_settings_columns(&window, false);
+    }
+
+    #[test]
+    fn settings_controls_share_one_column_when_mirrored() {
+        let (window, _, _) = settings_window(UserSettings::default());
+        window.global::<Locale>().set_rtl(true);
+        assert_settings_columns(&window, true);
+    }
+
     #[test]
     fn search_field_is_focused_when_settings_open() {
         let (window, _, _) = settings_window(UserSettings::default());

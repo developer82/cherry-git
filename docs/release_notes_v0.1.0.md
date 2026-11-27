@@ -278,3 +278,7 @@
   window's title bar, and the application menu is named "Cherry Git". File,
   View, Repository, and Branch hold the app's existing actions, and
   Settings… (⌘,) is in the Cherry Git menu.
+- The Settings and Repository settings dialogs lay out every setting in two
+  aligned columns: title and description at the reading start, and the
+  control in a fixed-width column at the reading end. Lists, text fields,
+  and segmented choices share one width, and buttons share another.

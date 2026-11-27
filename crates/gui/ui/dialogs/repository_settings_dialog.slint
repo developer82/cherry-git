@@ -5,7 +5,9 @@ import { DirectionalRow } from "../components/directional_row.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
 import { Dropdown } from "../components/dropdown.slint";
-import { SettingRow } from "../components/settings/settings_row.slint";
+import {
+    SettingRow, SettingText, SettingControl, SettingEndAligned,
+} from "../components/settings/settings_row.slint";
 import { SettingsSection } from "../components/settings/settings_section.slint";
 import { SettingsNav } from "../components/settings/settings_nav.slint";
 import {
@@ -84,21 +86,63 @@ global RepoSettingNames {
     }
 }
 
-// One setting: title, caption, git key, the value git uses here, and its
-// control (a list of choices, or a text field for paths).
-component RepoSettingRow inherits VerticalLayout {
+// One setting: title, caption, git key and the value git uses here in the
+// text column; its control (a list of choices, or a text field for paths) in
+// the control column.
+component RepoSettingRow inherits DirectionalRow {
     in property <RepoSettingRowData> setting;
     in property <int> index;
     in property <bool> enabled;
 
-    spacing: 2px;
+    spacing: Theme.spacing-medium;
 
-    SettingRow {
+    SettingText {
         title: RepoSettingNames.title(root.setting.id);
         caption: RepoSettingNames.caption(root.setting.id);
 
+        // The key (code: never mirrored or translated) and the value in use.
+        HorizontalLayout {
+            spacing: Theme.spacing-small;
+            alignment: Locale.rtl ? end : start;
+            Text {
+                text: root.setting.key;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
+        }
+        if root.setting.scope != ConfigScopeData.none: Text {
+            text: @tr("Used here: {0} (from {1})", root.setting.effective, RepoSettingNames.scope(root.setting.scope));
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            overflow: elide;
+        }
+        if root.setting.overridden: DirectionalRow {
+            spacing: 4px;
+            Image {
+                cross-axis-self-alignment: center;
+                min-width: 14px;
+                max-width: 14px;
+                min-height: 14px;
+                max-height: 14px;
+                source: @image-url("../resources/icons/warning.svg");
+                colorize: Theme.amber;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                text: @tr("Overridden: a value set outside the shared settings wins in this clone.");
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg2;
+                wrap: word-wrap;
+            }
+        }
+    }
+
+    SettingControl {
         if !root.setting.free-text: Dropdown {
-            min-width: 150px;
             label: RepoSettingNames.title(root.setting.id);
             enabled: root.enabled;
             items: root.setting.items;
@@ -106,51 +150,11 @@ component RepoSettingRow inherits VerticalLayout {
             selected(choice) => { RepoSettingsBridge.choice-selected(root.index, choice); }
         }
         if root.setting.free-text: LineEdit {
-            min-width: 180px;
             enabled: root.enabled;
             text: root.setting.text;
             placeholder-text: root.setting.recommended != "" ? root.setting.recommended : @tr("Not set");
             accessible-label: RepoSettingNames.title(root.setting.id);
             accepted(text) => { RepoSettingsBridge.text-entered(root.index, text); }
-        }
-    }
-
-    // The key (code: never mirrored or translated) and the value in use.
-    HorizontalLayout {
-        spacing: Theme.spacing-small;
-        alignment: Locale.rtl ? end : start;
-        Text {
-            text: root.setting.key;
-            font-family: Theme.font-family-mono;
-            font-size: Theme.font-size-caption;
-            color: Theme.fg3;
-        }
-    }
-    if root.setting.scope != ConfigScopeData.none: Text {
-        text: @tr("Used here: {0} (from {1})", root.setting.effective, RepoSettingNames.scope(root.setting.scope));
-        horizontal-alignment: Locale.text-start;
-        font-size: Theme.font-size-caption;
-        color: Theme.fg3;
-    }
-    if root.setting.overridden: DirectionalRow {
-        spacing: 4px;
-        Image {
-            cross-axis-self-alignment: center;
-            min-width: 14px;
-            max-width: 14px;
-            min-height: 14px;
-            max-height: 14px;
-            source: @image-url("../resources/icons/warning.svg");
-            colorize: Theme.amber;
-            accessible-role: none;
-        }
-        Text {
-            horizontal-stretch: 1;
-            text: @tr("Overridden: a value set outside the shared settings wins in this clone.");
-            horizontal-alignment: Locale.text-start;
-            font-size: Theme.font-size-caption;
-            color: Theme.fg2;
-            wrap: word-wrap;
         }
     }
 }
@@ -165,21 +169,31 @@ component OverviewPage inherits VerticalLayout {
         if !RepoSettingsBridge.enabled: SettingRow {
             title: @tr("Repository settings are off");
             caption: @tr("Turning them on creates .gitconfig and .editorconfig at the repository root and stages them. Commit them to share the settings with everyone. They can't be turned off once committed.");
-            PillButton {
-                label: @tr("Turn on");
-                variant: PillVariant.solid;
-                enabled: !RepoSettingsBridge.busy;
-                clicked => { RepoSettingsBridge.enable-requested(); }
+            SettingEndAligned {
+                PillButton {
+                    min-width: Theme.settings-button-width;
+                    max-width: Theme.settings-button-width;
+                    centered: true;
+                    label: @tr("Turn on");
+                    variant: PillVariant.solid;
+                    enabled: !RepoSettingsBridge.busy;
+                    clicked => { RepoSettingsBridge.enable-requested(); }
+                }
             }
         }
         if RepoSettingsBridge.enabled && RepoSettingsBridge.has-gitconfig: SettingRow {
             title: RepoSettingsBridge.applied ? @tr("Shared Git settings apply in this clone") : @tr("Shared Git settings don't apply in this clone");
             caption: @tr("Git reads the committed .gitconfig only after each clone opts in (include.path). Command-line Git then uses the same settings.");
-            PillButton {
-                label: RepoSettingsBridge.applied ? @tr("Stop applying") : @tr("Apply to this clone");
-                variant: RepoSettingsBridge.applied ? PillVariant.outline : PillVariant.solid;
-                enabled: !RepoSettingsBridge.busy;
-                clicked => { RepoSettingsBridge.apply-requested(!RepoSettingsBridge.applied); }
+            SettingEndAligned {
+                PillButton {
+                    min-width: Theme.settings-button-width;
+                    max-width: Theme.settings-button-width;
+                    centered: true;
+                    label: RepoSettingsBridge.applied ? @tr("Stop applying") : @tr("Apply to this clone");
+                    variant: RepoSettingsBridge.applied ? PillVariant.outline : PillVariant.solid;
+                    enabled: !RepoSettingsBridge.busy;
+                    clicked => { RepoSettingsBridge.apply-requested(!RepoSettingsBridge.applied); }
+                }
             }
         }
         if RepoSettingsBridge.enabled && !RepoSettingsBridge.has-gitconfig: Text {
@@ -249,62 +263,61 @@ component IconPage inherits VerticalLayout {
         DirectionalRow {
             spacing: Theme.spacing-medium;
 
-            Rectangle {
-                cross-axis-self-alignment: start;
-                min-width: 64px;
-                max-width: 64px;
-                min-height: 64px;
-                max-height: 64px;
-                border-radius: 32px;
-                background: Theme.acc-soft;
-                clip: true;
-                accessible-role: image;
-                accessible-label: RepoIconBridge.has-icon ? @tr("Current repository icon") : @tr("No icon: the initials show instead");
-
-                if !RepoIconBridge.has-icon: Text {
-                    text: RepoIconBridge.initials;
-                    horizontal-alignment: center;
-                    vertical-alignment: center;
-                    font-size: Theme.font-size-heading;
-                    font-weight: 600;
-                    color: Theme.acc-text;
-                    accessible-role: none;
-                }
-                if RepoIconBridge.has-icon: Image {
-                    width: 64px;
-                    height: 64px;
-                    source: RepoIconBridge.icon;
-                    image-fit: cover;
-                    accessible-role: none;
-                }
+            SettingText {
+                title: @tr("Repository icon");
+                caption: @tr("Shown next to the repository name in the sidebar. Cherry Git saves it as icon.gitcherry.png at the repository root and stages it; commit it to share the icon with everyone.");
             }
-            VerticalLayout {
-                horizontal-stretch: 1;
-                spacing: Theme.spacing-small + 2px;
 
-                Text {
-                    text: @tr("Shown next to the repository name in the sidebar. Cherry Git saves it as icon.gitcherry.png at the repository root and stages it; commit it to share the icon with everyone.");
-                    horizontal-alignment: Locale.text-start;
-                    font-size: Theme.font-size-caption;
-                    color: Theme.fg2;
-                    wrap: word-wrap;
+            SettingControl {
+                SettingEndAligned {
+                    Rectangle {
+                        min-width: 64px;
+                        max-width: 64px;
+                        min-height: 64px;
+                        max-height: 64px;
+                        border-radius: 32px;
+                        background: Theme.acc-soft;
+                        clip: true;
+                        accessible-role: image;
+                        accessible-label: RepoIconBridge.has-icon ? @tr("Current repository icon") : @tr("No icon: the initials show instead");
+
+                        if !RepoIconBridge.has-icon: Text {
+                            text: RepoIconBridge.initials;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            font-size: Theme.font-size-heading;
+                            font-weight: 600;
+                            color: Theme.acc-text;
+                            accessible-role: none;
+                        }
+                        if RepoIconBridge.has-icon: Image {
+                            width: 64px;
+                            height: 64px;
+                            source: RepoIconBridge.icon;
+                            image-fit: cover;
+                            accessible-role: none;
+                        }
+                    }
                 }
-                DirectionalRow {
-                    spacing: Theme.spacing-small;
-
+                SettingEndAligned {
                     PillButton {
+                        min-width: Theme.settings-button-width;
+                        max-width: Theme.settings-button-width;
+                        centered: true;
                         label: @tr("Choose image…");
                         variant: PillVariant.solid;
                         enabled: !RepoIconBridge.busy;
                         clicked => { RepoIconBridge.choose-requested(); }
                     }
-                    if RepoIconBridge.has-icon: PillButton {
+                }
+                if RepoIconBridge.has-icon: SettingEndAligned {
+                    PillButton {
+                        min-width: Theme.settings-button-width;
+                        max-width: Theme.settings-button-width;
+                        centered: true;
                         label: @tr("Remove icon");
                         enabled: !RepoIconBridge.busy;
                         clicked => { RepoIconBridge.remove-requested(); }
-                    }
-                    Rectangle {
-                        horizontal-stretch: 1;
                     }
                 }
             }

@@ -2,38 +2,73 @@ import { Theme } from "../../themes/theme.slint";
 import { Locale } from "../../themes/locale.slint";
 import { DirectionalRow } from "../directional_row.slint";
 
+// Text column of a setting: title and caption at the reading start, then
+// the element's children (extra caption lines). Takes the row's width left
+// beside the `SettingControl` column.
+export component SettingText inherits VerticalLayout {
+    in property <string> title;
+    in property <string> caption;
+
+    horizontal-stretch: 1;
+    min-width: 0px;
+    alignment: center;
+    spacing: 2px;
+
+    Text {
+        text: root.title;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-control;
+        color: Theme.fg;
+    }
+
+    Text {
+        text: root.caption;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+        wrap: word-wrap;
+    }
+
+    @children
+}
+
+// Control column of a setting, at the reading end. The same width in every
+// row, so the text and the controls of all rows line up. Children fill the
+// column (lists, text fields, segmented controls); put compact controls in a
+// `SettingEndAligned`.
+export component SettingControl inherits VerticalLayout {
+    min-width: Theme.settings-control-width;
+    max-width: Theme.settings-control-width;
+    horizontal-stretch: 0;
+    alignment: center;
+    spacing: Theme.spacing-small;
+
+    @children
+}
+
+// Keeps its children at their own width, flush with the reading end of a
+// `SettingControl` (switches and buttons).
+export component SettingEndAligned inherits DirectionalRow {
+    alignment: LayoutAlignment.end;
+    spacing: Theme.spacing-small;
+
+    @children
+}
+
 // One setting: title and caption at the reading start, the control (the
-// element's children) at the reading end.
+// element's children) in the fixed-width column at the reading end.
 export component SettingRow inherits DirectionalRow {
     in property <string> title;
     in property <string> caption;
 
     spacing: Theme.spacing-medium;
 
-    VerticalLayout {
-        horizontal-stretch: 1;
-        alignment: center;
-        spacing: 2px;
-
-        Text {
-            text: root.title;
-            horizontal-alignment: Locale.text-start;
-            font-size: Theme.font-size-control;
-            color: Theme.fg;
-        }
-
-        Text {
-            text: root.caption;
-            horizontal-alignment: Locale.text-start;
-            font-size: Theme.font-size-caption;
-            color: Theme.fg3;
-            wrap: word-wrap;
-        }
+    SettingText {
+        title: root.title;
+        caption: root.caption;
     }
 
-    VerticalLayout {
-        alignment: center;
-
+    SettingControl {
         @children
     }
 }

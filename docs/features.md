@@ -1266,6 +1266,15 @@ categories; the selected category's settings fill the rest of the card,
 which scrolls when they do not fit. The card keeps its size when you switch
 categories.
 
+Every setting is a row of two columns: its title and description at the
+reading start, and its control in a fixed-width column (220 px) at the
+reading end (mirrored in Hebrew), so the text and the controls of all rows
+line up. Lists, text fields, and segmented choices fill that column, so all
+of them have the same width; buttons share one width (140 px) and, like
+switches, sit flush with the column's end. The repository settings dialog
+uses the same layout, with each Git setting's key and the value in use
+under its description.
+
 | Category | Settings |
 | -------- | -------- |
 | **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup |

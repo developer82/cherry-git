@@ -8,7 +8,7 @@ import { SegmentedControl } from "../components/segmented_control.slint";
 import { Dropdown, DropdownItem } from "../components/dropdown.slint";
 import { SizeText, SizeUnit } from "../components/size_text.slint";
 import { SearchField } from "../components/search_field.slint";
-import { SettingRow } from "../components/settings/settings_row.slint";
+import { SettingRow, SettingEndAligned } from "../components/settings/settings_row.slint";
 import { SettingsSection, SettingsCategoryHeading } from "../components/settings/settings_section.slint";
 import { SettingsNav } from "../components/settings/settings_nav.slint";
 import { SettingsSearch } from "../components/settings/settings_search.slint";
@@ -702,10 +702,12 @@ export component SettingsDialog inherits Rectangle {
                                             title: panel.assist-name;
                                             caption: panel.assist-caption;
 
-                                            Switch {
-                                                accessible-label: panel.assist-name;
-                                                checked <=> root.assist-enabled;
-                                                toggled => { root.assist-enabled-toggled(self.checked); }
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.assist-name;
+                                                    checked <=> root.assist-enabled;
+                                                    toggled => { root.assist-enabled-toggled(self.checked); }
+                                                }
                                             }
                                         }
 
@@ -745,10 +747,12 @@ export component SettingsDialog inherits Rectangle {
                                             title: panel.redact-name;
                                             caption: panel.redact-caption;
 
-                                            Switch {
-                                                accessible-label: panel.redact-name;
-                                                checked <=> root.assist-redact;
-                                                toggled => { root.assist-redact-toggled(self.checked); }
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.redact-name;
+                                                    checked <=> root.assist-redact;
+                                                    toggled => { root.assist-redact-toggled(self.checked); }
+                                                }
                                             }
                                         }
                                     }
@@ -766,10 +770,12 @@ export component SettingsDialog inherits Rectangle {
                                             title: panel.photos-name;
                                             caption: panel.photos-caption;
 
-                                            Switch {
-                                                accessible-label: panel.photos-name;
-                                                checked <=> root.author-photos;
-                                                toggled => { root.author-photos-toggled(self.checked); }
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.photos-name;
+                                                    checked <=> root.author-photos;
+                                                    toggled => { root.author-photos-toggled(self.checked); }
+                                                }
                                             }
                                         }
                                     }
@@ -781,10 +787,12 @@ export component SettingsDialog inherits Rectangle {
                                             title: panel.repo-size-name;
                                             caption: panel.repo-size-caption;
 
-                                            Switch {
-                                                accessible-label: panel.repo-size-name;
-                                                checked <=> root.status-repository-size;
-                                                toggled => { root.status-repository-size-toggled(self.checked); }
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.repo-size-name;
+                                                    checked <=> root.status-repository-size;
+                                                    toggled => { root.status-repository-size-toggled(self.checked); }
+                                                }
                                             }
                                         }
 
@@ -792,10 +800,12 @@ export component SettingsDialog inherits Rectangle {
                                             title: panel.dir-size-name;
                                             caption: panel.dir-size-caption;
 
-                                            Switch {
-                                                accessible-label: panel.dir-size-name;
-                                                checked <=> root.status-directory-size;
-                                                toggled => { root.status-directory-size-toggled(self.checked); }
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.dir-size-name;
+                                                    checked <=> root.status-directory-size;
+                                                    toggled => { root.status-directory-size-toggled(self.checked); }
+                                                }
                                             }
                                         }
                                     }
@@ -816,11 +826,16 @@ export component SettingsDialog inherits Rectangle {
                                                 title: root.cache-title(usage.kind);
                                                 caption: root.usage-caption(usage);
 
-                                                PillButton {
-                                                    label: @tr("Clear");
-                                                    accessible-description: root.clear-description(usage.kind);
-                                                    enabled: !root.storage-busy && !root.storage-loading;
-                                                    clicked => { root.clear-cache-requested(usage.kind); }
+                                                SettingEndAligned {
+                                                    PillButton {
+                                                        min-width: Theme.settings-button-width;
+                                                        max-width: Theme.settings-button-width;
+                                                        centered: true;
+                                                        label: @tr("Clear");
+                                                        accessible-description: root.clear-description(usage.kind);
+                                                        enabled: !root.storage-busy && !root.storage-loading;
+                                                        clicked => { root.clear-cache-requested(usage.kind); }
+                                                    }
                                                 }
                                             }
                                         }
@@ -829,10 +844,15 @@ export component SettingsDialog inherits Rectangle {
                                             title: panel.clear-all-name;
                                             caption: panel.clear-all-caption;
 
-                                            PillButton {
-                                                label: @tr("Clear all");
-                                                enabled: !root.storage-busy && !root.storage-loading;
-                                                clicked => { root.clear-all-caches-requested(); }
+                                            SettingEndAligned {
+                                                PillButton {
+                                                    min-width: Theme.settings-button-width;
+                                                    max-width: Theme.settings-button-width;
+                                                    centered: true;
+                                                    label: @tr("Clear all");
+                                                    enabled: !root.storage-busy && !root.storage-loading;
+                                                    clicked => { root.clear-all-caches-requested(); }
+                                                }
                                             }
                                         }
                                     }
@@ -852,12 +872,18 @@ export component SettingsDialog inherits Rectangle {
                                                 ? @tr("Open a repository to change its settings.")
                                                 : panel.repository-row-caption;
 
-                                            PillButton {
-                                                label: @tr("Open repository settings");
-                                                enabled: RepoSettingsBridge.repo-name != "";
-                                                clicked => {
-                                                    root.close();
-                                                    RepoSettingsBridge.open-requested();
+                                            SettingEndAligned {
+                                                PillButton {
+                                                    // Sole button of its page, with a long label: the column width.
+                                                    min-width: Theme.settings-control-width;
+                                                    max-width: Theme.settings-control-width;
+                                                    centered: true;
+                                                    label: @tr("Open repository settings");
+                                                    enabled: RepoSettingsBridge.repo-name != "";
+                                                    clicked => {
+                                                        root.close();
+                                                        RepoSettingsBridge.open-requested();
+                                                    }
                                                 }
                                             }
                                         }

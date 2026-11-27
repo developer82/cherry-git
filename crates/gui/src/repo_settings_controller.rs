@@ -1229,4 +1229,40 @@ mod tests {
             advance(&s.window, 1000);
         }
     }
+
+    #[test]
+    fn lists_and_text_fields_share_the_control_column() {
+        let s = setup(&[(".editorconfig", "root = true\n")]);
+        s.window.show().unwrap();
+        s.window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        // Commit & other: a path text field and a list of choices.
+        s.settings.open(Some(4));
+        advance(&s.window, 1000);
+        let control = |label: &str| {
+            use i_slint_backend_testing::AccessibleRole;
+            let element =
+                i_slint_backend_testing::ElementHandle::find_by_accessible_label(&s.window, label)
+                    .find(|element| {
+                        matches!(
+                            element.accessible_role(),
+                            Some(AccessibleRole::Combobox | AccessibleRole::TextInput)
+                        )
+                    })
+                    .unwrap_or_else(|| panic!("no control labelled {label:?}"));
+            (element.absolute_position().x, element.size().width)
+        };
+        let (list_x, list_width) = control("Update submodules with commands");
+        assert!((list_width - 220.0).abs() < 0.5, "list width {list_width}");
+        let (text_x, text_width) = control("Commit message template");
+        assert!(
+            (text_x - list_x).abs() < 0.5,
+            "text x {text_x}, list {list_x}"
+        );
+        assert!(
+            (text_width - list_width).abs() < 0.5,
+            "text width {text_width}"
+        );
+    }
 }
