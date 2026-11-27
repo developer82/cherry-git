@@ -41,6 +41,7 @@ pub(crate) fn apply_repository_views(
     window.set_sidebar(sidebar);
     window.set_commits(commit_rows(&views.history, photos));
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
+    window.set_details_open(views.details_open);
 }
 
 /// Scrolls the commit history so row `index` is in view. Must be called on

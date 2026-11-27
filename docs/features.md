@@ -107,7 +107,8 @@ spinning sync icon. Every operation reports its result in a
 - **Terminal** and **Agent** toggles — outlined buttons that switch between
   on (accent colored) and off, and show or hide the
   [terminal panel](#bottom-panel-terminal) and the [agent](#inspector). Both
-  start on. The state lasts for the session only.
+  start off, so the panels open only when you ask for them. The state lasts
+  for the session only.
 
 All buttons can be reached with Tab and pressed with Space or Enter. When the
 window is narrower than 1180px, buttons show icons only (their names remain
@@ -606,7 +607,11 @@ and cmd) has not yet been verified on Windows itself.
 
 ### Inspector
 
-The right-hand column shows the selected commit and the agent:
+The right-hand column shows the selected commit and the agent. It is closed
+when the app starts, even though a history row is selected when a repository
+opens: it opens the first time you select a history row or click a branch or
+tag in the sidebar, or when you open the agent (in the Tabs and Stacked
+layouts). Once opened for commit details it stays open for the session.
 
 - **Commit details** — for the row selected in the history: the commit
   message, author (with their [photo](#author-photos)), date, and SHA (marked "merge" for merge commits), or

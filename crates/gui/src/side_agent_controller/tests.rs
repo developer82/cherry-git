@@ -854,6 +854,8 @@ fn the_chat_history_menu_opens_and_resumes_a_chat() {
     bridge.on_chats_opened(move || agent.chats_opened());
     let agent = Rc::clone(&fixture.controller);
     bridge.on_resume_chat(move |id| agent.resume_chat(&id));
+    // The agent panel starts closed; open it as the user would.
+    window.set_agent_open(true);
     window.show().unwrap();
     window
         .window()

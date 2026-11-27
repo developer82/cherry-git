@@ -1689,9 +1689,13 @@ mod tests {
         assert!((theme.get_dark_amount() - target).abs() < f32::EPSILON);
     }
 
-    /// Shows a window at its preferred size, with the given frame mode.
+    /// Shows a window at its preferred size, with the given frame mode and
+    /// the Terminal and Agent panels opened (they start closed), as most
+    /// layout tests need them.
     fn shown_window(frame: WindowFrame) -> MainWindow {
         let window = test_window();
+        window.invoke_toggle_terminal_requested();
+        window.invoke_toggle_agent_requested();
         apply_window_frame(&window, frame);
         window.show().unwrap();
         window
@@ -1863,24 +1867,81 @@ mod tests {
     }
 
     #[test]
-    fn toolbar_starts_with_repo_branch_badge_and_open_panels() {
+    fn toolbar_starts_with_repo_branch_badge_and_closed_panels() {
         let window = test_window();
         assert_eq!(window.get_branch_name(), MOCK_BRANCH_NAME);
         assert_eq!(window.get_push_badge(), MOCK_UNPUSHED_COMMITS.to_string());
-        assert!(window.get_terminal_open());
-        assert!(window.get_agent_open());
+        assert!(!window.get_terminal_open());
+        assert!(!window.get_agent_open());
     }
 
     #[test]
     fn panel_toggles_update_only_their_own_state() {
         let window = test_window();
         window.invoke_toggle_terminal_requested();
-        assert!(!window.get_terminal_open());
-        assert!(window.get_agent_open());
-        window.invoke_toggle_agent_requested();
-        assert!(!window.get_agent_open());
-        window.invoke_toggle_terminal_requested();
         assert!(window.get_terminal_open());
+        assert!(!window.get_agent_open());
+        window.invoke_toggle_agent_requested();
+        assert!(window.get_agent_open());
+        window.invoke_toggle_terminal_requested();
+        assert!(!window.get_terminal_open());
+    }
+
+    /// The inspector, terminal and agent stay closed after opening a
+    /// repository (which selects a row by default) until the user asks.
+    #[test]
+    fn panels_open_only_on_user_actions() {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _) = recording_writer();
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
+        let toolbar = wire_toolbar(&window, |_| {});
+        let controller = RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services(std::sync::Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar,
+            title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: no_avatars(),
+        });
+        wire_repository(&window, &controller);
+        controller.open(fixture_snapshot().root);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+
+        assert!(!window.get_terminal_open());
+        assert!(!window.get_agent_open());
+        assert!(!window.get_details_open());
+        assert!(find(&window, "Inspector").is_none());
+        assert!(find(&window, "Commit details").is_none());
+        assert!(find(&window, "Agent panel").is_none());
+        let (_, _, history_width, _) = bounds(&window, "Commit history");
+
+        window.invoke_toggle_agent_requested();
+        assert!(
+            find(&window, "Agent panel").is_some(),
+            "agent opens the inspector"
+        );
+        window.invoke_toggle_agent_requested();
+        assert!(
+            find(&window, "Inspector").is_none(),
+            "closing the agent closes it"
+        );
+
+        window.invoke_commit_selected(1);
+        assert!(window.get_details_open());
+        assert!(find(&window, "Commit details").is_some());
+        let (_, _, narrower, _) = bounds(&window, "Commit history");
+        assert!(
+            narrower < history_width,
+            "the inspector takes room from the history"
+        );
     }
 
     #[test]
@@ -1890,8 +1951,8 @@ mod tests {
         window.invoke_toolbar_action_requested(SlintToolbarAction::SwitchBranch);
         assert_eq!(window.get_branch_name(), MOCK_BRANCH_NAME);
         assert_eq!(window.get_push_badge(), MOCK_UNPUSHED_COMMITS.to_string());
-        assert!(window.get_terminal_open());
-        assert!(window.get_agent_open());
+        assert!(!window.get_terminal_open());
+        assert!(!window.get_agent_open());
     }
 
     #[test]

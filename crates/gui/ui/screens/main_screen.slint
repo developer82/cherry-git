@@ -78,6 +78,9 @@ export component MainScreen inherits Rectangle {
     in property <LayoutMode> layout-mode;
     in property <bool> terminal-open;
     in property <bool> agent-open;
+    // Whether the user has asked for commit details (selected a commit or a
+    // ref); until then the inspector stays closed unless the agent is open.
+    in property <bool> details-open;
     in property <SidebarData> sidebar;
     in property <[CommitRowData]> commits;
     in property <CommitDetailData> commit-detail;
@@ -106,6 +109,10 @@ export component MainScreen inherits Rectangle {
     // Without a repository the Welcome screen replaces the history and the
     // inspector; the sidebar stays.
     private property <bool> welcome: !root.sidebar.has-repository;
+    // The inspector shows the commit details and, outside the floating
+    // layout, the agent. It opens only on a user action.
+    private property <bool> inspector-open: !root.welcome
+        && (root.details-open || (root.agent-open && root.layout-mode != LayoutMode.floating));
 
     // Side pane widths. Until the user drags a splitter, the widths follow
     // the window width (see above); afterwards they keep the dragged width.
@@ -125,7 +132,7 @@ export component MainScreen inherits Rectangle {
         Theme.sidebar-width-min, root.sidebar-width-max);
     private property <length> inspector-width-max: max(Theme.inspector-width-min,
         min(Theme.inspector-width-max, root.width - root.sidebar-width - Theme.history-min-width));
-    private property <length> inspector-width: root.welcome ? 0px : clamp(
+    private property <length> inspector-width: !root.inspector-open ? 0px : clamp(
         root.inspector-resized ? root.inspector-user-width
             : clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width),
         Theme.inspector-width-min, root.inspector-width-max);
@@ -175,7 +182,7 @@ export component MainScreen inherits Rectangle {
         commit-copy-requested(index) => { root.commit-copy-requested(index); }
     }
 
-    if !root.welcome: Inspector {
+    if root.inspector-open: Inspector {
         x: Locale.rtl ? 0px : root.width - self.width;
         y: 0px;
         width: root.inspector-width;
@@ -203,7 +210,7 @@ export component MainScreen inherits Rectangle {
         reset => { root.sidebar-resized = false; }
     }
 
-    if !root.welcome: Splitter {
+    if root.inspector-open: Splitter {
         label: @tr("Resize inspector");
         x: Locale.rtl ? root.inspector-width - self.width / 2 : root.width - root.inspector-width - self.width / 2;
         width: Theme.splitter-hit-size;

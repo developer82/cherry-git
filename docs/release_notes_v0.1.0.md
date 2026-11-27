@@ -227,3 +227,7 @@
 - Click a branch (local or remote) in the sidebar to select it and jump to
   its tip commit in the history. The checked-out branch is selected when a
   repository opens and is marked with a check icon.
+- The terminal panel (Terminal and Git Output tabs) and the right-hand
+  inspector (commit details and agent) start closed. They open only when you
+  ask: the Terminal or Agent toggle, selecting a commit, or clicking a
+  branch or tag.

@@ -108,6 +108,8 @@ export component MainWindow inherits Window {
     in property <string> push-badge;
     in property <bool> terminal-open;
     in property <bool> agent-open;
+    // Whether the user has asked for commit details (opens the inspector).
+    in property <bool> details-open;
     // Branch menu rows and whether a branch switch is running.
     in property <[BranchMenuRowData]> branch-rows;
     in property <bool> switching-branch;
@@ -409,6 +411,7 @@ export component MainWindow inherits Window {
             layout-mode: root.layout-mode;
             terminal-open: root.terminal-open;
             agent-open: root.agent-open;
+            details-open: root.details-open;
             sidebar: root.sidebar;
             commits: root.commits;
             commit-detail: root.commit-detail;

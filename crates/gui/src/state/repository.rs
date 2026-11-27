@@ -60,6 +60,9 @@ pub(crate) struct RepositoryViews {
     pub sidebar: SidebarViewModel,
     pub history: HistoryViewModel,
     pub commit_detail: CommitDetailViewModel,
+    /// Whether the user has asked for commit details, which opens the
+    /// inspector. The default selection on opening does not count.
+    pub details_open: bool,
     pub status_bar: StatusBarViewModel,
     /// Repository name for the title bar; empty when none is open.
     pub title: String,
@@ -76,6 +79,9 @@ pub(crate) struct RepositoryState {
     history: HistoryViewModel,
     targets: Vec<ChangeTarget>,
     selected_row: Option<usize>,
+    /// Set once the user selects a history row or a ref; stays set for the
+    /// session.
+    details_open: bool,
     details: Option<ChangeDetails>,
     selected_file: Option<usize>,
     diff: Vec<DiffLine>,
@@ -300,6 +306,7 @@ impl RepositoryState {
             return None;
         }
         self.picked = None;
+        self.details_open = true;
         self.select(Some(index))
     }
 
@@ -345,10 +352,13 @@ impl RepositoryState {
         };
         self.picked = Some(picked);
         match self.row_of_commit(&commit) {
-            Some(row) => RefSelection {
-                row: Some(row),
-                details: self.select(Some(row)),
-            },
+            Some(row) => {
+                self.details_open = true;
+                RefSelection {
+                    row: Some(row),
+                    details: self.select(Some(row)),
+                }
+            }
             None => RefSelection::default(),
         }
     }
@@ -543,6 +553,7 @@ impl RepositoryState {
                     view
                 })
                 .unwrap_or_default(),
+            details_open: self.details_open,
             status_bar: present_status_bar(snapshot),
             title: snapshot
                 .map(|snapshot| cherry_git_domain::repository_display_name(&snapshot.root))
@@ -982,6 +993,36 @@ mod tests {
         assert!(state.opening().is_some(), "still opening the second");
         assert!(state.finish_open(second, Ok(opened())).is_some());
         assert_eq!(state.views(SystemTime::UNIX_EPOCH).sidebar.error, None);
+    }
+
+    #[test]
+    fn details_stay_closed_until_the_user_selects_a_row() {
+        let mut state = RepositoryState::default();
+        assert!(!state.views(SystemTime::UNIX_EPOCH).details_open);
+        open_fixture(&mut state);
+        assert!(
+            !state.views(SystemTime::UNIX_EPOCH).details_open,
+            "the default selection does not open the inspector"
+        );
+        assert!(state.select_row(500).is_none());
+        assert!(!state.views(SystemTime::UNIX_EPOCH).details_open);
+        state.select_row(2);
+        assert!(state.views(SystemTime::UNIX_EPOCH).details_open);
+        open_fixture(&mut state);
+        assert!(
+            state.views(SystemTime::UNIX_EPOCH).details_open,
+            "reopening keeps the inspector the user opened"
+        );
+    }
+
+    #[test]
+    fn picking_a_loaded_ref_opens_the_details() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        assert!(state.select_branch(usize::MAX).row.is_none());
+        assert!(!state.views(SystemTime::UNIX_EPOCH).details_open);
+        assert!(state.select_branch(0).row.is_some());
+        assert!(state.views(SystemTime::UNIX_EPOCH).details_open);
     }
 
     #[test]

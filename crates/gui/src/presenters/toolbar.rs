@@ -12,15 +12,15 @@ use crate::view_models::{ToolbarActionStates, ToolbarViewModel};
 const SHORT_ID_LENGTH: usize = 7;
 
 /// Builds the toolbar before any repository is open. The Terminal and Agent
-/// toggles start on, as in the design.
+/// toggles start off; the panels open only when the user asks.
 #[must_use]
 pub fn initial_toolbar() -> ToolbarViewModel {
     ToolbarViewModel {
         repository_open: false,
         branch_name: String::new(),
         unpushed_commits: 0,
-        terminal_open: true,
-        agent_open: true,
+        terminal_open: false,
+        agent_open: false,
         switching_branch: false,
         actions: ToolbarActionStates::default(),
         running: None,
@@ -85,13 +85,13 @@ mod tests {
     use crate::view_models::ToolbarAction;
 
     #[test]
-    fn initial_toolbar_has_no_repository_and_opens_panels() {
+    fn initial_toolbar_has_no_repository_and_closes_panels() {
         let view_model = initial_toolbar();
         assert!(!view_model.repository_open);
         assert_eq!(view_model.branch_name, "");
         assert_eq!(view_model.unpushed_commits, 0);
-        assert!(view_model.terminal_open);
-        assert!(view_model.agent_open);
+        assert!(!view_model.terminal_open);
+        assert!(!view_model.agent_open);
     }
 
     #[test]
@@ -102,12 +102,12 @@ mod tests {
         assert!(view_model.repository_open);
         assert_eq!(view_model.branch_name, "main");
         assert_eq!(view_model.unpushed_commits, 1);
-        assert!(!view_model.agent_open);
+        assert!(view_model.agent_open);
         show_repository(&mut view_model, None);
         assert_eq!(
             view_model,
             ToolbarViewModel {
-                agent_open: false,
+                agent_open: true,
                 ..initial_toolbar()
             }
         );
@@ -126,20 +126,20 @@ mod tests {
     fn toggle_terminal_flips_only_terminal() {
         let mut view_model = initial_toolbar();
         toggle_terminal(&mut view_model);
-        assert!(!view_model.terminal_open);
-        assert!(view_model.agent_open);
-        toggle_terminal(&mut view_model);
         assert!(view_model.terminal_open);
+        assert!(!view_model.agent_open);
+        toggle_terminal(&mut view_model);
+        assert!(!view_model.terminal_open);
     }
 
     #[test]
     fn toggle_agent_flips_only_agent() {
         let mut view_model = initial_toolbar();
         toggle_agent(&mut view_model);
-        assert!(!view_model.agent_open);
-        assert!(view_model.terminal_open);
-        toggle_agent(&mut view_model);
         assert!(view_model.agent_open);
+        assert!(!view_model.terminal_open);
+        toggle_agent(&mut view_model);
+        assert!(!view_model.agent_open);
     }
 
     #[test]
