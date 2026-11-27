@@ -258,8 +258,9 @@
 - AI commit messages: the sparkle button in the commit box has the chosen
   AI agent write a message for the staged changes (or all changes when
   nothing is staged) in the background, following the style of recent
-  commits, while a ribbon of light circles the message box. A replaced
-  message can be restored with Undo.
+  commits, while a ribbon of light circles the message box. The button
+  becomes a stop button meanwhile (stopping keeps the message as it was).
+  A replaced message can be restored with Undo.
 - The agent chat's message box shows the same circling ribbon of light
   while the agent works.
 - The Changes screen, history, sidebar, and status bar follow files changed

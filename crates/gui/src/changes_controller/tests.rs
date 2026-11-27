@@ -853,19 +853,46 @@ fn undo_leaves_an_edited_message_alone() {
 }
 
 #[test]
-fn a_second_click_while_the_agent_writes_is_ignored() {
+fn stopping_the_agent_leaves_an_empty_message_empty() {
     let setup = with_agent(vec![staged("c.md")]);
     setup.spawner.hold.set(true);
     setup.changes.draft_message();
     assert!(bridge(&setup).get_data().drafting);
-    assert_eq!(draft_block(&setup), SlintDraftBlock::Busy);
     setup.changes.draft_message();
-    assert_eq!(setup.assistant.prompts().len(), 1, "no second request");
-    assert!(bridge(&setup).get_data().drafting, "still writing");
+    assert!(!bridge(&setup).get_data().drafting, "stopped");
+    let cancelled = setup.assistant.prompts().len();
+    assert_eq!(cancelled, 1, "stopping asks nothing new");
     setup.spawner.pump();
-    assert_eq!(bridge(&setup).get_message(), "Update the files");
-    assert!(!bridge(&setup).get_data().drafting);
-    assert_eq!(draft_block(&setup), SlintDraftBlock::None);
+    assert_eq!(bridge(&setup).get_message(), "", "the answer is dropped");
+    assert!(toasts(&setup.harness).is_empty(), "no toast for a stop");
+    assert_eq!(draft_block(&setup), SlintDraftBlock::None, "can ask again");
+}
+
+#[test]
+fn stopping_the_agent_keeps_a_written_message() {
+    let setup = with_agent(vec![staged("c.md")]);
+    // As typing does: the box holds the text and Rust is told.
+    bridge(&setup).set_message("My own words".into());
+    setup.changes.message_edited("My own words");
+    setup.spawner.hold.set(true);
+    setup.changes.draft_message();
+    setup.changes.draft_message();
+    setup.spawner.pump();
+    assert_eq!(setup.changes.state.borrow().message(), "My own words");
+    assert_eq!(bridge(&setup).get_message(), "My own words");
+    assert!(toasts(&setup.harness).is_empty());
+}
+
+#[test]
+fn stopping_cancels_the_running_agent() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.spawner.hold.set(true);
+    setup.changes.draft_message();
+    let cancel = setup.changes.draft_cancel.borrow().clone().unwrap();
+    setup.changes.draft_message();
+    assert!(cancel.is_cancelled());
+    assert!(setup.changes.draft_cancel.borrow().is_none());
+    setup.spawner.pump();
 }
 
 #[test]
@@ -1064,23 +1091,30 @@ fn the_ai_button_sits_at_the_reading_end_and_a_ribbon_circles_the_box_while_draf
         shown.size().width > input.size().width,
         "it follows the box border"
     );
+    assert!(
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+            .next()
+            .is_none(),
+        "the AI button became a stop button"
+    );
+    let stop = element(&setup, "Stop writing the commit message");
+    assert_eq!(stop.accessible_enabled(), Some(true));
+    stop.invoke_accessible_default_action();
+    assert!(!bridge(&setup).get_data().drafting, "stopped");
+    advance(&setup, 1000);
+    assert!(ribbon().is_none(), "the ribbon fades out once stopped");
     let button = element(&setup, label);
     assert_eq!(
         button.accessible_enabled(),
-        Some(false),
-        "disabled while writing"
+        Some(true),
+        "ready to ask again"
     );
-    assert_eq!(
-        button.accessible_description().as_deref(),
-        Some("The AI agent is writing a commit message…")
-    );
-    button.invoke_accessible_default_action();
-    assert_eq!(setup.assistant.prompts().len(), 1, "clicks are ignored");
-
     setup.spawner.pump();
-    advance(&setup, 1000);
-    assert!(ribbon().is_none(), "gone once the message arrives");
-    assert_eq!(button.accessible_enabled(), Some(true));
+    assert_eq!(
+        bridge(&setup).get_message(),
+        "",
+        "the message is left as it was"
+    );
 }
 
 #[test]

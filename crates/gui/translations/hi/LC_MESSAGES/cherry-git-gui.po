@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 14:41+0000\n"
+"POT-Creation-Date: 2026-11-27 15:20+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -263,102 +263,102 @@ msgctxt "ChatMessage"
 msgid "Run all steps"
 msgstr "सभी चरण चलाएँ"
 
-#: ui/components/agent/composer.slint:34
+#: ui/components/agent/composer.slint:35
 msgctxt "ChatTexts"
 msgid "Uncommitted changes"
 msgstr "बिना कमिट किए बदलाव"
 
-#: ui/components/agent/composer.slint:37
+#: ui/components/agent/composer.slint:38
 msgctxt "ChatTexts"
 msgid "Conflicts"
 msgstr "विरोध"
 
-#: ui/components/agent/composer.slint:40
+#: ui/components/agent/composer.slint:41
 msgctxt "ChatTexts"
 msgid "Error"
 msgstr "त्रुटि"
 
-#: ui/components/agent/composer.slint:48
+#: ui/components/agent/composer.slint:49
 msgctxt "ChatTexts"
 msgid "Why did this fail, and how do I fix it?"
 msgstr "यह क्यों विफल हुआ, और मैं इसे कैसे ठीक करूँ?"
 
-#: ui/components/agent/composer.slint:53
+#: ui/components/agent/composer.slint:54
 msgctxt "ChatTexts"
 msgid "Help me resolve the conflicts"
 msgstr "विरोध सुलझाने में मेरी मदद करें"
 
-#: ui/components/agent/composer.slint:56
+#: ui/components/agent/composer.slint:57
 msgctxt "ChatTexts"
 msgid "Explain this commit"
 msgstr "इस कमिट को समझाएँ"
 
-#: ui/components/agent/composer.slint:59
+#: ui/components/agent/composer.slint:60
 msgctxt "ChatTexts"
 msgid "Review this commit"
 msgstr "इस कमिट की समीक्षा करें"
 
-#: ui/components/agent/composer.slint:62
+#: ui/components/agent/composer.slint:63
 msgctxt "ChatTexts"
 msgid "Review my changes"
 msgstr "मेरे बदलावों की समीक्षा करें"
 
-#: ui/components/agent/composer.slint:65
+#: ui/components/agent/composer.slint:66
 msgctxt "ChatTexts"
 msgid "Write a commit message"
 msgstr "कमिट संदेश लिखें"
 
-#: ui/components/agent/composer.slint:68
+#: ui/components/agent/composer.slint:69
 msgctxt "ChatTexts"
 msgid "Bring in the upstream changes"
 msgstr "अपस्ट्रीम के बदलाव लाएँ"
 
-#: ui/components/agent/composer.slint:71
+#: ui/components/agent/composer.slint:72
 msgctxt "ChatTexts"
 msgid "Get off the detached HEAD"
 msgstr "डिटैच्ड HEAD से बाहर निकलें"
 
-#: ui/components/agent/composer.slint:74
+#: ui/components/agent/composer.slint:75
 msgctxt "ChatTexts"
 msgid "Summarize this branch"
 msgstr "इस ब्रांच का सारांश दें"
 
-#: ui/components/agent/composer.slint:77
+#: ui/components/agent/composer.slint:78
 msgctxt "ChatTexts"
 msgid "What changed recently?"
 msgstr "हाल में क्या बदला?"
 
-#: ui/components/agent/composer.slint:142
+#: ui/components/agent/composer.slint:143
 msgctxt "ContextChip"
 msgid "Remove {}"
 msgstr "{} हटाएँ"
 
-#: ui/components/agent/composer.slint:277
+#: ui/components/agent/composer.slint:278
 msgctxt "Composer"
 msgid "In context"
 msgstr "संदर्भ में"
 
-#: ui/components/agent/composer.slint:303
+#: ui/components/agent/composer.slint:304
 msgctxt "Composer"
 msgid "Ask, or describe a git operation… (@ to mention)"
 msgstr "पूछें, या कोई git ऑपरेशन बताएँ… (उल्लेख के लिए @)"
 
-#: ui/components/agent/composer.slint:324
+#: ui/components/agent/composer.slint:325
 msgctxt "Composer"
 msgid "Message to the agent"
 msgstr "एजेंट के लिए संदेश"
 
-#: ui/components/agent/composer.slint:363
+#: ui/components/agent/composer.slint:364
 msgctxt "Composer"
 msgid "Stop"
 msgstr "रोकें"
 
-#: ui/components/agent/composer.slint:363
+#: ui/components/agent/composer.slint:364
 msgctxt "Composer"
 msgid "Send"
 msgstr "भेजें"
 
-#: ui/components/agent/composer.slint:408
+#: ui/components/agent/composer.slint:420
 msgctxt "Composer"
 msgid "Mentions"
 msgstr "उल्लेख"
@@ -3586,82 +3586,77 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "सहेजें"
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "जोड़ा गया"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "हटाया गया"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:73
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "नाम बदला गया"
 
-#: ui/screens/changes_view.slint:73
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "प्रकार बदला गया"
 
-#: ui/screens/changes_view.slint:74
+#: ui/screens/changes_view.slint:75
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "ट्रैक नहीं किया गया"
 
-#: ui/screens/changes_view.slint:75
+#: ui/screens/changes_view.slint:76
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "टकराव वाला"
 
-#: ui/screens/changes_view.slint:75
+#: ui/screens/changes_view.slint:76
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "बदला गया"
 
-#: ui/screens/changes_view.slint:86
+#: ui/screens/changes_view.slint:87
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "{} से नाम बदला गया"
 
-#: ui/screens/changes_view.slint:108
+#: ui/screens/changes_view.slint:109
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "{} अनस्टेज करें"
 
-#: ui/screens/changes_view.slint:108
+#: ui/screens/changes_view.slint:109
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "{} स्टेज करें"
 
-#: ui/screens/changes_view.slint:149
+#: ui/screens/changes_view.slint:150
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "स्टेज करें"
 
-#: ui/screens/changes_view.slint:153
+#: ui/screens/changes_view.slint:154
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "अनस्टेज करें"
 
-#: ui/screens/changes_view.slint:157
+#: ui/screens/changes_view.slint:158
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "बदलाव छोड़ें…"
 
-#: ui/screens/changes_view.slint:161
+#: ui/screens/changes_view.slint:162
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "पाथ कॉपी करें"
 
 #. Why the AI button is disabled.
-#: ui/screens/changes_view.slint:221 ui/screens/changes_view.slint:269
-msgctxt "CommitBox"
-msgid "The AI agent is writing a commit message…"
-msgstr "AI एजेंट कमिट संदेश लिख रहा है…"
-
 #: ui/screens/changes_view.slint:222
 msgctxt "CommitBox"
 msgid "Choose an AI agent in Settings to write commit messages"
@@ -3673,152 +3668,162 @@ msgid "There are no changes to describe"
 msgstr "वर्णन करने के लिए कोई बदलाव नहीं हैं"
 
 #. Why committing is disabled; an empty message needs no explanation.
-#: ui/screens/changes_view.slint:231
+#: ui/screens/changes_view.slint:226
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "कमिट करने के लिए फ़ाइलें स्टेज करें"
 
-#: ui/screens/changes_view.slint:232
+#: ui/screens/changes_view.slint:227
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "पहले टकराव सुलझाएँ"
 
-#: ui/screens/changes_view.slint:242 ui/screens/changes_view.slint:368
+#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:343
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "कमिट"
 
-#: ui/screens/changes_view.slint:269
+#: ui/screens/changes_view.slint:264
+msgctxt "CommitBox"
+msgid "The AI agent is writing a commit message…"
+msgstr "AI एजेंट कमिट संदेश लिख रहा है…"
+
+#: ui/screens/changes_view.slint:264
 msgctxt "CommitBox"
 msgid "Describe your change…"
 msgstr "अपने बदलाव का वर्णन करें…"
 
-#: ui/screens/changes_view.slint:293
+#: ui/screens/changes_view.slint:288
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "कमिट संदेश"
 
-#: ui/screens/changes_view.slint:316
+#: ui/screens/changes_view.slint:311
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "सारांश में {} अक्षर हैं, {} से ज़्यादा"
 
-#: ui/screens/changes_view.slint:317
+#: ui/screens/changes_view.slint:312
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "सारांश में {} अक्षर हैं"
 
-#: ui/screens/changes_view.slint:360
+#: ui/screens/changes_view.slint:335
+msgctxt "CommitBox"
+msgid "Stop writing the commit message"
+msgstr "कमिट संदेश लिखना रोकें"
+
+#: ui/screens/changes_view.slint:335
 msgctxt "CommitBox"
 msgid "Write commit message with AI"
 msgstr "AI से कमिट संदेश लिखें"
 
-#: ui/screens/changes_view.slint:368
+#: ui/screens/changes_view.slint:343
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "काम जारी है…"
 
-#: ui/screens/changes_view.slint:417
+#: ui/screens/changes_view.slint:392
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "बदलाव"
 
-#: ui/screens/changes_view.slint:432
+#: ui/screens/changes_view.slint:407
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "बदली गई फ़ाइलें"
 
-#: ui/screens/changes_view.slint:460
+#: ui/screens/changes_view.slint:435
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "बदलाव पढ़े जा रहे हैं…"
 
-#: ui/screens/changes_view.slint:469
+#: ui/screens/changes_view.slint:444
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "बदलाव पढ़े नहीं जा सके।"
 
-#: ui/screens/changes_view.slint:488
+#: ui/screens/changes_view.slint:463
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "कोई बदलाव नहीं"
 
-#: ui/screens/changes_view.slint:494
+#: ui/screens/changes_view.slint:469
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "संपादित फ़ाइलें यहाँ दिखती हैं।"
 
-#: ui/screens/changes_view.slint:511
+#: ui/screens/changes_view.slint:486
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "टकराव"
 
-#: ui/screens/changes_view.slint:514 ui/screens/changes_view.slint:674
+#: ui/screens/changes_view.slint:489 ui/screens/changes_view.slint:649
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "सुलझाएँ…"
 
-#: ui/screens/changes_view.slint:528
+#: ui/screens/changes_view.slint:503
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "अनस्टेज"
 
-#: ui/screens/changes_view.slint:532
+#: ui/screens/changes_view.slint:507
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "सभी स्टेज करें"
 
-#: ui/screens/changes_view.slint:534
+#: ui/screens/changes_view.slint:509
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "सभी छोड़ें…"
 
-#: ui/screens/changes_view.slint:561
+#: ui/screens/changes_view.slint:536
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "स्टेज किए गए"
 
-#: ui/screens/changes_view.slint:565
+#: ui/screens/changes_view.slint:540
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "सभी अनस्टेज करें"
 
-#: ui/screens/changes_view.slint:605
+#: ui/screens/changes_view.slint:580
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "बदलाव देखने के लिए कोई फ़ाइल चुनें"
 
-#: ui/screens/changes_view.slint:642
+#: ui/screens/changes_view.slint:617
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "स्टेज किए गए बदलाव"
 
-#: ui/screens/changes_view.slint:643
+#: ui/screens/changes_view.slint:618
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "टकराव वाला"
 
-#: ui/screens/changes_view.slint:644
+#: ui/screens/changes_view.slint:619
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "अनस्टेज बदलाव"
 
-#: ui/screens/changes_view.slint:668
+#: ui/screens/changes_view.slint:643
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "इस फ़ाइल में अनसुलझे टकराव हैं। उन्हें टकराव सुलझाने वाले टूल में सुलझाएँ।"
 
-#: ui/screens/changes_view.slint:690
+#: ui/screens/changes_view.slint:665
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "दिखाने के लिए कोई टेक्स्ट बदलाव नहीं (बाइनरी फ़ाइल या मोड बदलाव)।"
 
-#: ui/screens/changes_view.slint:691
+#: ui/screens/changes_view.slint:666
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "यह फ़ाइल पूरी स्टेज होती है।"
 
-#: ui/screens/changes_view.slint:712
+#: ui/screens/changes_view.slint:687
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "फ़ाइल सूची का आकार बदलें"

@@ -472,8 +472,7 @@ impl ChangesController {
         if self.state.borrow().is_drafting()
             && self.state.borrow().commit_block() == CommitBlock::None
         {
-            self.cancel_draft_request();
-            self.state.borrow_mut().cancel_draft();
+            self.stop_draft();
         }
         if kind == CommitKind::Amend {
             self.amend();
@@ -590,9 +589,14 @@ impl ChangesController {
     }
 
     /// The AI button was clicked: asks the agent for a commit message for
-    /// the staged changes (or every change when nothing is staged). Ignored
-    /// while one is being written (the button is disabled meanwhile).
+    /// the staged changes (or every change when nothing is staged), or,
+    /// while one is being written, stops the agent and leaves the message
+    /// as it was.
     pub(crate) fn draft_message(self: &Rc<Self>) {
+        if self.state.borrow().is_drafting() {
+            self.stop_draft();
+            return;
+        }
         if self.state.borrow().draft_block() != DraftBlock::None {
             return;
         }
@@ -641,6 +645,14 @@ impl ChangesController {
                 None => tracing::warn!("the AI commit message request did not finish"),
             }
         }));
+    }
+
+    /// Stops the agent writing a commit message; its answer is dropped and
+    /// the message is left as it was.
+    fn stop_draft(&self) {
+        self.cancel_draft_request();
+        self.state.borrow_mut().cancel_draft();
+        self.render();
     }
 
     /// Stops the AI commit message being written (the window is closing).

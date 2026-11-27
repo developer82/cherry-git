@@ -29,8 +29,8 @@ that content could steer an agent that can run commands.
   rule for this one-shot feature.
 - **Background work.** A dedicated one-thread worker (`commit-draft`) so
   drafts never wait for, or delay, git work, terminal assist, or the chat.
-  The button is disabled while a message is being written. A
-  cancellation token stops the agent on a commit, another
+  While a message is being written the button is a stop button. A
+  cancellation token stops the agent on that click, a commit, another
   repository, or shutdown; a generation number drops stale answers.
 - **Replacing text.** The agent's message replaces the box's content; a
   toast with Undo restores the previous text while the agent's message is

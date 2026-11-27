@@ -216,11 +216,10 @@ component ListHeader inherits Rectangle {
 component CommitBox inherits Rectangle {
     private property <bool> busy: ChangesBridge.data.busy;
     private property <bool> drafting: ChangesBridge.data.drafting;
-    // The AI button is disabled while a message is being written.
-    private property <bool> can-draft: !root.drafting && ChangesBridge.data.draft-block == DraftBlock.none;
+    // While a message is being written the AI button stops it.
+    private property <bool> can-draft: root.drafting || ChangesBridge.data.draft-block == DraftBlock.none;
     // Why the AI button is disabled.
-    private property <string> draft-reason: root.drafting ? @tr("The AI agent is writing a commit message…")
-        : ChangesBridge.data.draft-block == DraftBlock.no-agent ? @tr("Choose an AI agent in Settings to write commit messages")
+    private property <string> draft-reason: ChangesBridge.data.draft-block == DraftBlock.no-agent ? @tr("Choose an AI agent in Settings to write commit messages")
         : ChangesBridge.data.draft-block == DraftBlock.no-changes ? @tr("There are no changes to describe") : "";
     private property <bool> over-limit: ChangesBridge.data.summary-length > ChangesBridge.data.summary-limit;
     // Why committing is disabled; an empty message needs no explanation.
@@ -320,19 +319,20 @@ component CommitBox inherits Rectangle {
                 active: root.drafting;
                 radius: Theme.radius-medium;
             }
-            // Has the AI agent write the message (disabled while it does),
-            // in the top corner at the reading end.
+            // Has the AI agent write the message; while it does, a stop
+            // button that cancels it and leaves the message as it was. In
+            // the top corner at the reading end.
             draft-button := IconButton {
                 // Outside a layout, size constraints alone do not size it.
                 width: self.min-width;
                 height: self.min-height;
                 x: Locale.rtl ? 3px : parent.width - self.width - 3px;
                 y: 3px;
-                icon: @image-url("../resources/icons/auto_awesome.svg");
+                icon: root.drafting ? @image-url("../resources/icons/block.svg") : @image-url("../resources/icons/auto_awesome.svg");
                 icon-size: 16px;
-                icon-color: Theme.fg3;
+                icon-color: root.drafting ? Theme.red : Theme.fg3;
                 enabled: root.can-draft;
-                label: @tr("Write commit message with AI");
+                label: root.drafting ? @tr("Stop writing the commit message") : @tr("Write commit message with AI");
                 // Shown in the tooltip below when disabled.
                 description: root.draft-reason;
                 clicked => { ChangesBridge.draft-message(); }
