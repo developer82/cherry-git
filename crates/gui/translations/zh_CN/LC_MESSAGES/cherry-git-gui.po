@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 11:50+0000\n"
+"POT-Creation-Date: 2026-11-27 12:36+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -1877,45 +1877,85 @@ msgstr "文件已更改，因此已重新加载其差异。请重试。"
 
 #: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
+msgid "Replaced your commit message with the one the AI agent wrote."
+msgstr "已将你的提交信息替换为 AI 智能体撰写的信息。"
+
+#: ui/components/toast_texts.slint:90
+msgctxt "ToastTexts"
+msgid "There are no changes for the AI agent to describe."
+msgstr "没有可供 AI 智能体描述的更改。"
+
+#: ui/components/toast_texts.slint:91
+msgctxt "ToastTexts"
+msgid "The AI agent didn't write a commit message."
+msgstr "AI 智能体没有撰写提交信息。"
+
+#: ui/components/toast_texts.slint:92
+msgctxt "ToastTexts"
+msgid "The AI agent isn't installed. Choose another one in Settings."
+msgstr "AI 智能体未安装。请在设置中选择其他智能体。"
+
+#: ui/components/toast_texts.slint:93
+msgctxt "ToastTexts"
+msgid "The AI agent didn't write a commit message in time."
+msgstr "AI 智能体未能及时撰写提交信息。"
+
+#: ui/components/toast_texts.slint:94
+msgctxt "ToastTexts"
+msgid "The AI agent couldn't write a commit message."
+msgstr "AI 智能体无法撰写提交信息。"
+
+#: ui/components/toast_texts.slint:94
+msgctxt "ToastTexts"
+msgid "The AI agent couldn't write a commit message: {}"
+msgstr "AI 智能体无法撰写提交信息：{}"
+
+#: ui/components/toast_texts.slint:95
+msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git 无法保存 {} 的解决结果。"
 
-#: ui/components/toast_texts.slint:94
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "重试"
 
-#: ui/components/toast_texts.slint:95
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/components/toast_texts.slint:96
+#: ui/components/toast_texts.slint:102
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "合并"
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "变基"
 
-#: ui/components/toast_texts.slint:98
+#: ui/components/toast_texts.slint:104
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/components/toast_texts.slint:99
+#: ui/components/toast_texts.slint:105
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "强制推送…"
 
-#: ui/components/toast_texts.slint:100
+#: ui/components/toast_texts.slint:106
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "询问智能体"
 
-#: ui/components/toast_texts.slint:101
+#: ui/components/toast_texts.slint:107
+msgctxt "ToastTexts"
+msgid "Undo"
+msgstr "撤销"
+
+#: ui/components/toast_texts.slint:108
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "关闭"
@@ -3527,218 +3567,244 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "保存"
 
-#: ui/screens/changes_view.slint:67
+#: ui/screens/changes_view.slint:69
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "已添加"
 
-#: ui/screens/changes_view.slint:68
+#: ui/screens/changes_view.slint:70
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "已删除"
 
-#: ui/screens/changes_view.slint:69
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "已重命名"
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "类型已更改"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:73
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "未跟踪"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "有冲突"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "已修改"
 
-#: ui/screens/changes_view.slint:83
+#: ui/screens/changes_view.slint:85
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "从 {} 重命名"
 
-#: ui/screens/changes_view.slint:105
+#: ui/screens/changes_view.slint:107
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "取消暂存 {}"
 
-#: ui/screens/changes_view.slint:105
+#: ui/screens/changes_view.slint:107
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "暂存 {}"
 
-#: ui/screens/changes_view.slint:146
+#: ui/screens/changes_view.slint:148
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "暂存"
 
-#: ui/screens/changes_view.slint:150
+#: ui/screens/changes_view.slint:152
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "取消暂存"
 
-#: ui/screens/changes_view.slint:154
+#: ui/screens/changes_view.slint:156
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "丢弃更改…"
 
-#: ui/screens/changes_view.slint:158
+#: ui/screens/changes_view.slint:160
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "复制路径"
 
+#. Why the AI button is disabled.
+#: ui/screens/changes_view.slint:220
+msgctxt "CommitBox"
+msgid "Choose an AI agent in Settings to write commit messages"
+msgstr "在设置中选择一个 AI 智能体来撰写提交信息"
+
+#: ui/screens/changes_view.slint:221
+msgctxt "CommitBox"
+msgid "There are no changes to describe"
+msgstr "没有可描述的更改"
+
 #. Why committing is disabled; an empty message needs no explanation.
-#: ui/screens/changes_view.slint:216
+#: ui/screens/changes_view.slint:224
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "暂存要提交的文件"
 
-#: ui/screens/changes_view.slint:217
+#: ui/screens/changes_view.slint:225
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "请先解决冲突"
 
-#: ui/screens/changes_view.slint:227 ui/screens/changes_view.slint:304
+#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:333
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/changes_view.slint:253
+#: ui/screens/changes_view.slint:264
+msgctxt "CommitBox"
+msgid "The AI agent is writing a commit message…"
+msgstr "AI 智能体正在撰写提交信息…"
+
+#: ui/screens/changes_view.slint:264
 msgctxt "CommitBox"
 msgid "Describe your change…"
 msgstr "描述你的更改…"
 
-#: ui/screens/changes_view.slint:275
+#: ui/screens/changes_view.slint:288
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "提交信息"
 
-#: ui/screens/changes_view.slint:298
+#: ui/screens/changes_view.slint:311
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "摘要有 {} 个字符，超过 {}"
 
-#: ui/screens/changes_view.slint:299
+#: ui/screens/changes_view.slint:312
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "摘要有 {} 个字符"
 
-#: ui/screens/changes_view.slint:304
+#: ui/screens/changes_view.slint:326
+msgctxt "CommitBox"
+msgid "Stop writing the commit message"
+msgstr "停止撰写提交信息"
+
+#: ui/screens/changes_view.slint:326
+msgctxt "CommitBox"
+msgid "Write commit message with AI"
+msgstr "使用 AI 撰写提交信息"
+
+#: ui/screens/changes_view.slint:333
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "处理中…"
 
-#: ui/screens/changes_view.slint:339
+#: ui/screens/changes_view.slint:370
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "更改"
 
-#: ui/screens/changes_view.slint:354
+#: ui/screens/changes_view.slint:385
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/screens/changes_view.slint:382
+#: ui/screens/changes_view.slint:413
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "正在读取更改…"
 
-#: ui/screens/changes_view.slint:391
+#: ui/screens/changes_view.slint:422
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "无法读取更改。"
 
-#: ui/screens/changes_view.slint:410
+#: ui/screens/changes_view.slint:441
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "没有更改"
 
-#: ui/screens/changes_view.slint:416
+#: ui/screens/changes_view.slint:447
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "编辑过的文件会显示在这里。"
 
-#: ui/screens/changes_view.slint:433
+#: ui/screens/changes_view.slint:464
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "冲突"
 
-#: ui/screens/changes_view.slint:436 ui/screens/changes_view.slint:596
+#: ui/screens/changes_view.slint:467 ui/screens/changes_view.slint:627
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "解决…"
 
-#: ui/screens/changes_view.slint:450
+#: ui/screens/changes_view.slint:481
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "未暂存"
 
-#: ui/screens/changes_view.slint:454
+#: ui/screens/changes_view.slint:485
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "全部暂存"
 
-#: ui/screens/changes_view.slint:456
+#: ui/screens/changes_view.slint:487
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "全部丢弃…"
 
-#: ui/screens/changes_view.slint:483
+#: ui/screens/changes_view.slint:514
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "已暂存"
 
-#: ui/screens/changes_view.slint:487
+#: ui/screens/changes_view.slint:518
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "全部取消暂存"
 
-#: ui/screens/changes_view.slint:527
+#: ui/screens/changes_view.slint:558
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "选择一个文件以查看其更改"
 
-#: ui/screens/changes_view.slint:564
+#: ui/screens/changes_view.slint:595
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "已暂存的更改"
 
-#: ui/screens/changes_view.slint:565
+#: ui/screens/changes_view.slint:596
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "有冲突"
 
-#: ui/screens/changes_view.slint:566
+#: ui/screens/changes_view.slint:597
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "未暂存的更改"
 
-#: ui/screens/changes_view.slint:590
+#: ui/screens/changes_view.slint:621
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "此文件有未解决的冲突。请在冲突解决器中解决。"
 
-#: ui/screens/changes_view.slint:612
+#: ui/screens/changes_view.slint:643
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "没有可显示的文本更改（二进制文件或文件模式更改）。"
 
-#: ui/screens/changes_view.slint:613
+#: ui/screens/changes_view.slint:644
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "此文件将整体暂存。"
 
-#: ui/screens/changes_view.slint:634
+#: ui/screens/changes_view.slint:665
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "调整文件列表大小"
@@ -4160,10 +4226,6 @@ msgstr "没有最近的仓库"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "版本 {}"
-
-#~ msgctxt "CommitBox"
-#~ msgid "Write a commit message"
-#~ msgstr "请填写提交信息"
 
 #~ msgctxt "CommitBox"
 #~ msgid "This commit was already pushed. Amending it rewrites history."

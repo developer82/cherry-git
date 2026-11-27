@@ -176,6 +176,12 @@ export global Theme {
     out property <duration> hover-duration: 120ms;
     // A dropdown's list fading in when it opens.
     out property <duration> menu-appear-duration: 150ms;
+    // Tooltips: hover time before one appears, its fade, size, and padding.
+    out property <duration> tooltip-delay: 400ms;
+    out property <duration> tooltip-fade-duration: 120ms;
+    out property <length> tooltip-max-width: 260px;
+    out property <length> tooltip-padding-x: 8px;
+    out property <length> tooltip-padding-y: 5px;
     // One turn of a busy spinner.
     out property <duration> spinner-period: 1s;
     // Show / hide of the operation banner under the toolbar.
@@ -193,6 +199,8 @@ export global Theme {
     out property <length> commit-message-height: 84px;
     // Line at the bottom of the commit message box for the summary counter.
     out property <length> commit-counter-height: 14px;
+    // Room kept beside the commit message text for the AI button.
+    out property <length> commit-draft-button-space: 22px;
     // Commit button on the Changes screen: taller than a regular pill.
     out property <length> commit-button-height: 32px;
     // Commit button label color, white in both themes.

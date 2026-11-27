@@ -12,7 +12,7 @@ use cherry_git_domain::{
 
 use crate::presenters::ChangesInput;
 use crate::presenters::present_changes;
-use crate::view_models::{ChangeList, ChangesLoad, ChangesViewModel, CommitBlock};
+use crate::view_models::{ChangeList, ChangesLoad, ChangesViewModel, CommitBlock, DraftBlock};
 
 /// Lists in the order they are shown (and keyboard navigation follows).
 const LIST_ORDER: [ChangeList; 3] = [
@@ -61,6 +61,11 @@ pub(crate) struct ChangesState {
     message: String,
     head: HeadInfo,
     busy: bool,
+    /// An AI agent is chosen in the settings.
+    agent_ready: bool,
+    /// The request of the AI commit message being written, if one is.
+    draft: Option<u64>,
+    draft_generation: u64,
 }
 
 /// The side a list's diff comes from; conflicted files have none.
@@ -75,10 +80,20 @@ fn side(list: ChangeList) -> Option<ChangeSide> {
 impl ChangesState {
     /// Forgets everything (another repository was opened).
     pub fn reset(&mut self) {
-        let generations = (self.load_generation, self.diff_generation);
+        let generations = (
+            self.load_generation,
+            self.diff_generation,
+            self.draft_generation,
+        );
+        let agent_ready = self.agent_ready;
         *self = Self::default();
+        self.agent_ready = agent_ready;
         // Results of the old repository's requests must be dropped.
-        (self.load_generation, self.diff_generation) = (generations.0 + 1, generations.1 + 1);
+        (
+            self.load_generation,
+            self.diff_generation,
+            self.draft_generation,
+        ) = (generations.0 + 1, generations.1 + 1, generations.2 + 1);
     }
 
     pub fn set_head(&mut self, head: HeadInfo) {
@@ -289,6 +304,55 @@ impl ChangesState {
         self.busy
     }
 
+    /// Whether an AI agent is chosen in the settings.
+    pub fn set_agent_ready(&mut self, ready: bool) {
+        self.agent_ready = ready;
+    }
+
+    /// Starts writing an AI commit message; returns its request number.
+    pub fn begin_draft(&mut self) -> u64 {
+        self.draft_generation += 1;
+        self.draft = Some(self.draft_generation);
+        self.draft_generation
+    }
+
+    /// The AI commit message request `generation` ended (answered, failed,
+    /// or cancelled). Returns whether it is still the current request (an
+    /// older or abandoned one's result must be dropped).
+    pub fn finish_draft(&mut self, generation: u64) -> bool {
+        if self.draft != Some(generation) {
+            return false;
+        }
+        self.draft = None;
+        true
+    }
+
+    /// Abandons the AI commit message being written, if any.
+    pub fn cancel_draft(&mut self) {
+        self.draft = None;
+    }
+
+    /// Whether the AI agent is writing a commit message.
+    pub fn is_drafting(&self) -> bool {
+        self.draft.is_some()
+    }
+
+    /// Why an AI commit message cannot be requested now, if it cannot.
+    /// (While one is being written, the button cancels it.)
+    pub fn draft_block(&self) -> DraftBlock {
+        if !self.agent_ready {
+            DraftBlock::NoAgent
+        } else if self.busy {
+            DraftBlock::Busy
+        } else if self.changes.count(ChangeSide::Staged) == 0
+            && self.changes.count(ChangeSide::Unstaged) == 0
+        {
+            DraftBlock::NoChanges
+        } else {
+            DraftBlock::None
+        }
+    }
+
     /// A commit succeeded: the message is cleared.
     pub fn committed(&mut self) {
         self.message.clear();
@@ -340,6 +404,8 @@ impl ChangesState {
             summary_length: summary_length(&self.message),
             summary_limit: COMMIT_SUMMARY_SOFT_LIMIT,
             busy: self.busy,
+            draft_block: self.draft_block(),
+            drafting: self.is_drafting(),
         })
     }
 }
@@ -616,5 +682,54 @@ mod tests {
         assert_eq!(state.message(), "");
         assert_eq!(state.view().load, ChangesLoad::Loading);
         assert!(state.view().unstaged.is_empty());
+    }
+
+    #[test]
+    fn drafting_needs_an_agent_changes_and_no_running_work() {
+        let mut state = ChangesState::default();
+        assert_eq!(state.draft_block(), DraftBlock::NoAgent);
+        state.set_agent_ready(true);
+        assert_eq!(state.draft_block(), DraftBlock::NoChanges);
+        let (mut state, _) = loaded(vec![modified("a")]);
+        state.set_agent_ready(true);
+        assert_eq!(state.draft_block(), DraftBlock::None);
+        state.set_busy(true);
+        assert_eq!(state.draft_block(), DraftBlock::Busy);
+        let (mut state, _) = loaded(vec![staged("b")]);
+        state.set_agent_ready(true);
+        assert_eq!(state.view().draft_block, DraftBlock::None);
+    }
+
+    #[test]
+    fn only_the_current_draft_request_finishes() {
+        let mut state = ChangesState::default();
+        let first = state.begin_draft();
+        let second = state.begin_draft();
+        assert!(state.view().drafting);
+        assert!(!state.finish_draft(first));
+        assert!(state.is_drafting());
+        assert!(state.finish_draft(second));
+        assert!(!state.is_drafting());
+        assert!(!state.finish_draft(second));
+    }
+
+    #[test]
+    fn a_cancelled_draft_is_dropped() {
+        let mut state = ChangesState::default();
+        let generation = state.begin_draft();
+        state.cancel_draft();
+        assert!(!state.is_drafting());
+        assert!(!state.finish_draft(generation));
+    }
+
+    #[test]
+    fn reset_keeps_the_agent_and_drops_the_draft() {
+        let mut state = ChangesState::default();
+        state.set_agent_ready(true);
+        let generation = state.begin_draft();
+        state.reset();
+        assert!(!state.is_drafting());
+        assert!(!state.finish_draft(generation));
+        assert_ne!(state.draft_block(), DraftBlock::NoAgent);
     }
 }

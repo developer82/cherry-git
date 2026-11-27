@@ -185,6 +185,10 @@ pub fn run(
     // assist so neither waits for the other.
     let side_agent_worker =
         Rc::new(RepositoryWorker::spawn_pool("side-agent", 1).map_err(GuiError::Worker)?);
+    // AI commit messages may take a minute or two; they run apart from the
+    // other agent work and from git work.
+    let draft_worker =
+        Rc::new(RepositoryWorker::spawn_pool("commit-draft", 1).map_err(GuiError::Worker)?);
     // Repository-changing operations run apart from the reads, so the
     // history stays responsive during a long fetch or push.
     let operation_worker =
@@ -294,6 +298,7 @@ pub fn run(
         confirmations: Rc::clone(&confirmations),
         worker: Rc::clone(&worker),
         operation_worker: Rc::clone(&operation_worker),
+        draft_worker: Rc::clone(&draft_worker),
         spawn: Rc::clone(&spawn),
     });
     wire_changes(&window, &changes, &controller);
@@ -351,6 +356,16 @@ pub fn run(
     wire_side_agent(&window, &side_agent, &controller, &operations);
     side_agent.set_agent(settings.ai_agent, settings.terminal_assist);
     side_agent.set_auto_run(settings.agent_auto_run);
+    changes.set_agent(settings.ai_agent, settings.terminal_assist);
+    let changes_settings = Rc::downgrade(&changes);
+    ui_settings
+        .changed
+        .borrow_mut()
+        .push(Box::new(move |settings| {
+            if let Some(changes) = changes_settings.upgrade() {
+                changes.set_agent(settings.ai_agent, settings.terminal_assist);
+            }
+        }));
     let side_agent_settings = Rc::downgrade(&side_agent);
     ui_settings
         .changed
@@ -445,6 +460,9 @@ pub fn run(
     // Same for the agent chat; its conversation was saved as it changed.
     side_agent.finish();
     side_agent_worker.detach();
+    // Same for an AI commit message being written.
+    changes.finish();
+    draft_worker.detach();
     result.map_err(GuiError::from)
 }
 
@@ -738,6 +756,8 @@ fn wire_changes(
     bridge.on_commit(move |kind| controller.commit(commit_kind_from_slint(kind)));
     let controller = Rc::clone(changes);
     bridge.on_resolve_conflicts(move || controller.resolve_conflicts());
+    let controller = Rc::clone(changes);
+    bridge.on_draft_message(move || controller.draft_message());
     let controller = Rc::clone(changes);
     bridge.on_files_changed(move |repository| controller.files_changed(repository));
     let controller = Rc::downgrade(changes);

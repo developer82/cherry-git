@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 11:50+0000\n"
+"POT-Creation-Date: 2026-11-27 12:36+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -1891,45 +1891,85 @@ msgstr "הקובץ השתנה, ולכן ההבדלים נטענו מחדש. נס
 
 #: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
+msgid "Replaced your commit message with the one the AI agent wrote."
+msgstr "הודעת הקומיט שלך הוחלפה בהודעה שכתב סוכן ה-AI."
+
+#: ui/components/toast_texts.slint:90
+msgctxt "ToastTexts"
+msgid "There are no changes for the AI agent to describe."
+msgstr "אין שינויים שסוכן ה-AI יכול לתאר."
+
+#: ui/components/toast_texts.slint:91
+msgctxt "ToastTexts"
+msgid "The AI agent didn't write a commit message."
+msgstr "סוכן ה-AI לא כתב הודעת קומיט."
+
+#: ui/components/toast_texts.slint:92
+msgctxt "ToastTexts"
+msgid "The AI agent isn't installed. Choose another one in Settings."
+msgstr "סוכן ה-AI אינו מותקן. בחר סוכן אחר בהגדרות."
+
+#: ui/components/toast_texts.slint:93
+msgctxt "ToastTexts"
+msgid "The AI agent didn't write a commit message in time."
+msgstr "סוכן ה-AI לא כתב הודעת קומיט בזמן."
+
+#: ui/components/toast_texts.slint:94
+msgctxt "ToastTexts"
+msgid "The AI agent couldn't write a commit message."
+msgstr "סוכן ה-AI לא הצליח לכתוב הודעת קומיט."
+
+#: ui/components/toast_texts.slint:94
+msgctxt "ToastTexts"
+msgid "The AI agent couldn't write a commit message: {}"
+msgstr "סוכן ה-AI לא הצליח לכתוב הודעת קומיט: {}"
+
+#: ui/components/toast_texts.slint:95
+msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git לא הצליח לשמור את הפתרון של {}."
 
-#: ui/components/toast_texts.slint:94
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "ניסיון חוזר"
 
-#: ui/components/toast_texts.slint:95
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/components/toast_texts.slint:96
+#: ui/components/toast_texts.slint:102
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "מיזוג"
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toast_texts.slint:98
+#: ui/components/toast_texts.slint:104
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/components/toast_texts.slint:99
+#: ui/components/toast_texts.slint:105
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "דחיפה בכפייה…"
 
-#: ui/components/toast_texts.slint:100
+#: ui/components/toast_texts.slint:106
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "שאל את הסוכן"
 
-#: ui/components/toast_texts.slint:101
+#: ui/components/toast_texts.slint:107
+msgctxt "ToastTexts"
+msgid "Undo"
+msgstr "בטל"
+
+#: ui/components/toast_texts.slint:108
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "סגירה"
@@ -3546,218 +3586,244 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "שמירה"
 
-#: ui/screens/changes_view.slint:67
+#: ui/screens/changes_view.slint:69
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "נוסף"
 
-#: ui/screens/changes_view.slint:68
+#: ui/screens/changes_view.slint:70
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "נמחק"
 
-#: ui/screens/changes_view.slint:69
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "שם שונה"
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "הסוג שונה"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:73
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "לא במעקב"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "בהתנגשות"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "שונה"
 
-#: ui/screens/changes_view.slint:83
+#: ui/screens/changes_view.slint:85
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "שם שונה מ-{}"
 
-#: ui/screens/changes_view.slint:105
+#: ui/screens/changes_view.slint:107
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "הסרת {} מההכנה"
 
-#: ui/screens/changes_view.slint:105
+#: ui/screens/changes_view.slint:107
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "הוספת {} להכנה"
 
-#: ui/screens/changes_view.slint:146
+#: ui/screens/changes_view.slint:148
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "הוספה להכנה"
 
-#: ui/screens/changes_view.slint:150
+#: ui/screens/changes_view.slint:152
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "הסרה מההכנה"
 
-#: ui/screens/changes_view.slint:154
+#: ui/screens/changes_view.slint:156
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "ביטול שינויים…"
 
-#: ui/screens/changes_view.slint:158
+#: ui/screens/changes_view.slint:160
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "העתקת הנתיב"
 
+#. Why the AI button is disabled.
+#: ui/screens/changes_view.slint:220
+msgctxt "CommitBox"
+msgid "Choose an AI agent in Settings to write commit messages"
+msgstr "בחר סוכן AI בהגדרות כדי לכתוב הודעות קומיט"
+
+#: ui/screens/changes_view.slint:221
+msgctxt "CommitBox"
+msgid "There are no changes to describe"
+msgstr "אין שינויים לתיאור"
+
 #. Why committing is disabled; an empty message needs no explanation.
-#: ui/screens/changes_view.slint:216
+#: ui/screens/changes_view.slint:224
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "הוסף קבצים להכנה כדי לבצע קומיט"
 
-#: ui/screens/changes_view.slint:217
+#: ui/screens/changes_view.slint:225
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "תחילה יש לפתור את ההתנגשויות"
 
-#: ui/screens/changes_view.slint:227 ui/screens/changes_view.slint:304
+#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:333
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "קומיט"
 
-#: ui/screens/changes_view.slint:253
+#: ui/screens/changes_view.slint:264
+msgctxt "CommitBox"
+msgid "The AI agent is writing a commit message…"
+msgstr "סוכן ה-AI כותב הודעת קומיט…"
+
+#: ui/screens/changes_view.slint:264
 msgctxt "CommitBox"
 msgid "Describe your change…"
 msgstr "תאר את השינוי…"
 
-#: ui/screens/changes_view.slint:275
+#: ui/screens/changes_view.slint:288
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "הודעת קומיט"
 
-#: ui/screens/changes_view.slint:298
+#: ui/screens/changes_view.slint:311
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "הסיכום באורך {} תווים, יותר מ-{}"
 
-#: ui/screens/changes_view.slint:299
+#: ui/screens/changes_view.slint:312
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "הסיכום באורך {} תווים"
 
-#: ui/screens/changes_view.slint:304
+#: ui/screens/changes_view.slint:326
+msgctxt "CommitBox"
+msgid "Stop writing the commit message"
+msgstr "הפסק לכתוב את הודעת הקומיט"
+
+#: ui/screens/changes_view.slint:326
+msgctxt "CommitBox"
+msgid "Write commit message with AI"
+msgstr "כתוב הודעת קומיט עם AI"
+
+#: ui/screens/changes_view.slint:333
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "מעבד…"
 
-#: ui/screens/changes_view.slint:339
+#: ui/screens/changes_view.slint:370
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "שינויים"
 
-#: ui/screens/changes_view.slint:354
+#: ui/screens/changes_view.slint:385
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "קבצים ששונו"
 
-#: ui/screens/changes_view.slint:382
+#: ui/screens/changes_view.slint:413
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "קורא שינויים…"
 
-#: ui/screens/changes_view.slint:391
+#: ui/screens/changes_view.slint:422
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "לא ניתן היה לקרוא את השינויים."
 
-#: ui/screens/changes_view.slint:410
+#: ui/screens/changes_view.slint:441
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "אין שינויים"
 
-#: ui/screens/changes_view.slint:416
+#: ui/screens/changes_view.slint:447
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "קבצים שנערכו יופיעו כאן."
 
-#: ui/screens/changes_view.slint:433
+#: ui/screens/changes_view.slint:464
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "התנגשויות"
 
-#: ui/screens/changes_view.slint:436 ui/screens/changes_view.slint:596
+#: ui/screens/changes_view.slint:467 ui/screens/changes_view.slint:627
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "פתרון…"
 
-#: ui/screens/changes_view.slint:450
+#: ui/screens/changes_view.slint:481
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "לא מוכנים"
 
-#: ui/screens/changes_view.slint:454
+#: ui/screens/changes_view.slint:485
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "הוספת הכול להכנה"
 
-#: ui/screens/changes_view.slint:456
+#: ui/screens/changes_view.slint:487
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "ביטול הכול…"
 
-#: ui/screens/changes_view.slint:483
+#: ui/screens/changes_view.slint:514
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "מוכנים לקומיט"
 
-#: ui/screens/changes_view.slint:487
+#: ui/screens/changes_view.slint:518
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "הסרת הכול מההכנה"
 
-#: ui/screens/changes_view.slint:527
+#: ui/screens/changes_view.slint:558
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "בחר קובץ כדי לראות את השינויים בו"
 
-#: ui/screens/changes_view.slint:564
+#: ui/screens/changes_view.slint:595
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "שינויים מוכנים"
 
-#: ui/screens/changes_view.slint:565
+#: ui/screens/changes_view.slint:596
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "בהתנגשות"
 
-#: ui/screens/changes_view.slint:566
+#: ui/screens/changes_view.slint:597
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "שינויים שאינם מוכנים"
 
-#: ui/screens/changes_view.slint:590
+#: ui/screens/changes_view.slint:621
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "בקובץ הזה יש התנגשויות שלא נפתרו. יש לפתור אותן בכלי פתרון ההתנגשויות."
 
-#: ui/screens/changes_view.slint:612
+#: ui/screens/changes_view.slint:643
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "אין שינויי טקסט להצגה (קובץ בינארי או שינוי הרשאות)."
 
-#: ui/screens/changes_view.slint:613
+#: ui/screens/changes_view.slint:644
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "הקובץ הזה נוסף להכנה בשלמותו."
 
-#: ui/screens/changes_view.slint:634
+#: ui/screens/changes_view.slint:665
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "שינוי גודל רשימת הקבצים"
@@ -4182,10 +4248,6 @@ msgstr "אין מאגרים אחרונים"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "גרסה {}"
-
-#~ msgctxt "CommitBox"
-#~ msgid "Write a commit message"
-#~ msgstr "כתוב הודעת קומיט"
 
 #~ msgctxt "CommitBox"
 #~ msgid "This commit was already pushed. Amending it rewrites history."

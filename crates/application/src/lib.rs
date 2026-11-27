@@ -25,6 +25,9 @@ pub use commands::ask_terminal_assist::{
 pub use commands::branch_operations::{CreateBranch, Merge, Rebase};
 pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
+pub use commands::draft_commit_message::{
+    DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
+};
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::open_terminal::OpenTerminal;
 pub use commands::repository_icon::{RemoveRepositoryIcon, SetRepositoryIcon};

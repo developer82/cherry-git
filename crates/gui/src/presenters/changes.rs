@@ -8,6 +8,7 @@ use cherry_git_domain::{
 use super::commit_detail::{present_diff_line, split_path};
 use crate::view_models::{
     ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, DiffPane,
+    DraftBlock,
 };
 
 /// What [`present_changes`] shows.
@@ -27,6 +28,8 @@ pub struct ChangesInput<'a> {
     pub summary_length: usize,
     pub summary_limit: usize,
     pub busy: bool,
+    pub draft_block: DraftBlock,
+    pub drafting: bool,
 }
 
 /// Builds the Changes screen.
@@ -68,6 +71,8 @@ pub fn present_changes(input: &ChangesInput<'_>) -> ChangesViewModel {
         summary_length: input.summary_length,
         summary_limit: input.summary_limit,
         busy: input.busy,
+        draft_block: input.draft_block,
+        drafting: input.drafting,
     }
 }
 
@@ -127,6 +132,8 @@ mod tests {
             summary_length: 3,
             summary_limit: 72,
             busy: false,
+            draft_block: DraftBlock::NoAgent,
+            drafting: true,
         }
     }
 
@@ -235,6 +242,8 @@ mod tests {
         assert_eq!(view.commit_block, CommitBlock::NothingStaged);
         assert!(view.busy && !view.can_amend && !view.can_push);
         assert_eq!((view.summary_length, view.summary_limit), (3, 72));
+        assert_eq!(view.draft_block, DraftBlock::NoAgent);
+        assert!(view.drafting);
         assert!(view.unstaged.is_empty() && view.diff.is_none());
     }
 }

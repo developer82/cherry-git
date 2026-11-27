@@ -9,6 +9,12 @@ export component IconButton inherits Rectangle {
     // Icon size and color.
     in property <length> icon-size: 18px;
     in property <color> icon-color: Theme.fg2;
+    // Icon rotation (e.g. a spinning icon while busy).
+    in property <angle> icon-rotation: 0deg;
+    // A disabled button is dimmed and ignores clicks and keys.
+    in property <bool> enabled: true;
+    // Extra accessible description (e.g. why the button is disabled).
+    in property <string> description;
 
     // The pointer is over the button.
     out property <bool> has-hover: touch.has-hover;
@@ -21,23 +27,37 @@ export component IconButton inherits Rectangle {
     min-height: 26px;
     max-height: 26px;
     border-radius: Theme.radius-medium;
-    background: touch.has-hover || focus.has-focus ? Theme.hover : transparent;
+    background: root.enabled && (touch.has-hover || focus.has-focus) ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.4;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
 
     accessible-role: button;
     accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
+    accessible-description: root.description;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
 
     Image {
         source: root.icon;
         width: root.icon-size;
         height: root.icon-size;
         colorize: root.icon-color;
+        transform-rotation: root.icon-rotation;
         accessible-role: none;
     }
 
     touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            if root.enabled {
+                root.clicked();
+            }
+        }
     }
 
     focus := FocusScope {
@@ -45,7 +65,7 @@ export component IconButton inherits Rectangle {
         // press, so the first click would never reach `touch`.
         focus-on-click: false;
         key-pressed(event) => {
-            if event.text == " " || event.text == "\n" {
+            if root.enabled && (event.text == " " || event.text == "\n") {
                 root.clicked();
                 return accept;
             }

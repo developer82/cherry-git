@@ -7,11 +7,12 @@ use super::main_area::{diff_line, model, slint_int, update_in_place};
 use crate::ui::{
     ActiveView, ChangeListKind, ChangeRowData, ChangeStatus as SlintChangeStatus, ChangesBridge,
     ChangesData, ChangesLoad as SlintChangesLoad, CommitBlock as SlintCommitBlock,
-    CommitKind as SlintCommitKind, DiffLineData, HunkActionKind, MainWindow,
+    CommitKind as SlintCommitKind, DiffLineData, DraftBlock as SlintDraftBlock, HunkActionKind,
+    MainWindow,
 };
 use crate::view_models::{
     ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, CommitKind,
-    DiffLine, WorkspaceKind,
+    DiffLine, DraftBlock, WorkspaceKind,
 };
 use cherry_git_domain::HunkAction;
 
@@ -136,6 +137,13 @@ fn changes_data(view: &ChangesViewModel) -> ChangesData {
         summary_length: slint_int(view.summary_length),
         summary_limit: slint_int(view.summary_limit),
         busy: view.busy,
+        draft_block: match view.draft_block {
+            DraftBlock::None => SlintDraftBlock::None,
+            DraftBlock::NoAgent => SlintDraftBlock::NoAgent,
+            DraftBlock::NoChanges => SlintDraftBlock::NoChanges,
+            DraftBlock::Busy => SlintDraftBlock::Busy,
+        },
+        drafting: view.drafting,
     }
 }
 
@@ -242,6 +250,20 @@ mod tests {
         assert_eq!(data.diff_path, "a");
         assert_eq!(data.commit_block, SlintCommitBlock::EmptyMessage);
         assert_eq!(data.summary_limit, 72);
+        assert_eq!(data.draft_block, SlintDraftBlock::None);
+        for (block, slint) in [
+            (DraftBlock::NoAgent, SlintDraftBlock::NoAgent),
+            (DraftBlock::NoChanges, SlintDraftBlock::NoChanges),
+            (DraftBlock::Busy, SlintDraftBlock::Busy),
+        ] {
+            let data = changes_data(&ChangesViewModel {
+                draft_block: block,
+                drafting: true,
+                ..ChangesViewModel::default()
+            });
+            assert_eq!(data.draft_block, slint);
+            assert!(data.drafting);
+        }
         let empty = changes_data(&ChangesViewModel::default());
         assert!(!empty.has_diff);
         assert_eq!(empty.load, SlintChangesLoad::Loading);

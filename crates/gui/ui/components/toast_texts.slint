@@ -86,6 +86,12 @@ export global ToastTexts {
             : message == ToastMessage.stage-failed ? (arg == "" ? @tr("Git couldn't stage or unstage the files.") : @tr("Git couldn't stage or unstage the files: {}", arg))
             : message == ToastMessage.discard-failed ? (arg == "" ? @tr("Git couldn't discard the changes.") : @tr("Git couldn't discard the changes: {}", arg))
             : message == ToastMessage.hunk-changed ? @tr("The file changed, so its diff was reloaded. Try again.")
+            : message == ToastMessage.draft-replaced ? @tr("Replaced your commit message with the one the AI agent wrote.")
+            : message == ToastMessage.draft-nothing ? @tr("There are no changes for the AI agent to describe.")
+            : message == ToastMessage.draft-no-answer ? @tr("The AI agent didn't write a commit message.")
+            : message == ToastMessage.draft-not-installed ? @tr("The AI agent isn't installed. Choose another one in Settings.")
+            : message == ToastMessage.draft-timed-out ? @tr("The AI agent didn't write a commit message in time.")
+            : message == ToastMessage.draft-failed ? (arg == "" ? @tr("The AI agent couldn't write a commit message.") : @tr("The AI agent couldn't write a commit message: {}", arg))
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 
@@ -98,6 +104,7 @@ export global ToastTexts {
             : kind == ToastActionKind.pull ? @tr("Pull")
             : kind == ToastActionKind.force-push ? @tr("Force push…")
             : kind == ToastActionKind.ask-agent ? @tr("Ask agent")
+            : kind == ToastActionKind.undo ? @tr("Undo")
             : @tr("Dismiss");
     }
 }

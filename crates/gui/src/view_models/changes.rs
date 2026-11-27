@@ -75,6 +75,20 @@ pub enum CommitBlock {
     Busy,
 }
 
+/// Why the AI commit message button is disabled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum DraftBlock {
+    /// Enabled.
+    #[default]
+    None,
+    /// No AI agent is chosen in the settings.
+    NoAgent,
+    /// There are no changes to describe.
+    NoChanges,
+    /// A change or commit is running.
+    Busy,
+}
+
 /// The diff pane.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct DiffPane {
@@ -110,4 +124,8 @@ pub struct ChangesViewModel {
     pub summary_length: usize,
     pub summary_limit: usize,
     pub busy: bool,
+    /// Why the AI commit message button is disabled.
+    pub draft_block: DraftBlock,
+    /// The AI agent is writing a commit message.
+    pub drafting: bool,
 }

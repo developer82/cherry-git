@@ -49,6 +49,12 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::StageFailed => SlintToastMessage::StageFailed,
             ToastMessage::DiscardFailed => SlintToastMessage::DiscardFailed,
             ToastMessage::HunkChanged => SlintToastMessage::HunkChanged,
+            ToastMessage::DraftReplaced => SlintToastMessage::DraftReplaced,
+            ToastMessage::DraftNothing => SlintToastMessage::DraftNothing,
+            ToastMessage::DraftNoAnswer => SlintToastMessage::DraftNoAnswer,
+            ToastMessage::DraftNotInstalled => SlintToastMessage::DraftNotInstalled,
+            ToastMessage::DraftTimedOut => SlintToastMessage::DraftTimedOut,
+            ToastMessage::DraftFailed => SlintToastMessage::DraftFailed,
             ToastMessage::StashPopped => SlintToastMessage::StashPopped,
             ToastMessage::PopFailed => SlintToastMessage::PopFailed,
             ToastMessage::ConflictsFound => SlintToastMessage::ConflictsFound,
@@ -95,6 +101,7 @@ fn toast_action_to_slint(action: ToastActionKind) -> SlintToastActionKind {
         ToastActionKind::Pull => SlintToastActionKind::Pull,
         ToastActionKind::ForcePush => SlintToastActionKind::ForcePush,
         ToastActionKind::AskAgent => SlintToastActionKind::AskAgent,
+        ToastActionKind::Undo => SlintToastActionKind::Undo,
     }
 }
 
@@ -109,6 +116,7 @@ pub(crate) fn toast_action_from_slint(action: SlintToastActionKind) -> ToastActi
         SlintToastActionKind::Pull => ToastActionKind::Pull,
         SlintToastActionKind::ForcePush => ToastActionKind::ForcePush,
         SlintToastActionKind::AskAgent => ToastActionKind::AskAgent,
+        SlintToastActionKind::Undo => ToastActionKind::Undo,
     }
 }
 
@@ -202,6 +210,24 @@ mod tests {
                 SlintToastMessage::DiscardFailed,
             ),
             (ToastMessage::HunkChanged, SlintToastMessage::HunkChanged),
+            (
+                ToastMessage::DraftReplaced,
+                SlintToastMessage::DraftReplaced,
+            ),
+            (ToastMessage::DraftNothing, SlintToastMessage::DraftNothing),
+            (
+                ToastMessage::DraftNoAnswer,
+                SlintToastMessage::DraftNoAnswer,
+            ),
+            (
+                ToastMessage::DraftNotInstalled,
+                SlintToastMessage::DraftNotInstalled,
+            ),
+            (
+                ToastMessage::DraftTimedOut,
+                SlintToastMessage::DraftTimedOut,
+            ),
+            (ToastMessage::DraftFailed, SlintToastMessage::DraftFailed),
             (ToastMessage::StashPopped, SlintToastMessage::StashPopped),
             (ToastMessage::PopFailed, SlintToastMessage::PopFailed),
             (
@@ -276,6 +302,8 @@ mod tests {
             ToastActionKind::Rebase,
             ToastActionKind::Pull,
             ToastActionKind::ForcePush,
+            ToastActionKind::AskAgent,
+            ToastActionKind::Undo,
         ] {
             assert_eq!(
                 toast_action_from_slint(toast_action_to_slint(action)),

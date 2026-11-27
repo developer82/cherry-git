@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 11:50+0000\n"
+"POT-Creation-Date: 2026-11-27 12:36+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -1905,45 +1905,85 @@ msgstr "Файл изменился, поэтому различия загру�
 
 #: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
+msgid "Replaced your commit message with the one the AI agent wrote."
+msgstr "Ваше сообщение коммита заменено сообщением, которое написал ИИ-агент."
+
+#: ui/components/toast_texts.slint:90
+msgctxt "ToastTexts"
+msgid "There are no changes for the AI agent to describe."
+msgstr "Нет изменений, которые ИИ-агент мог бы описать."
+
+#: ui/components/toast_texts.slint:91
+msgctxt "ToastTexts"
+msgid "The AI agent didn't write a commit message."
+msgstr "ИИ-агент не написал сообщение коммита."
+
+#: ui/components/toast_texts.slint:92
+msgctxt "ToastTexts"
+msgid "The AI agent isn't installed. Choose another one in Settings."
+msgstr "ИИ-агент не установлен. Выберите другой в настройках."
+
+#: ui/components/toast_texts.slint:93
+msgctxt "ToastTexts"
+msgid "The AI agent didn't write a commit message in time."
+msgstr "ИИ-агент не успел написать сообщение коммита."
+
+#: ui/components/toast_texts.slint:94
+msgctxt "ToastTexts"
+msgid "The AI agent couldn't write a commit message."
+msgstr "ИИ-агенту не удалось написать сообщение коммита."
+
+#: ui/components/toast_texts.slint:94
+msgctxt "ToastTexts"
+msgid "The AI agent couldn't write a commit message: {}"
+msgstr "ИИ-агенту не удалось написать сообщение коммита: {}"
+
+#: ui/components/toast_texts.slint:95
+msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git не удалось сохранить разрешение {}."
 
-#: ui/components/toast_texts.slint:94
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "Повторить"
 
-#: ui/components/toast_texts.slint:95
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/components/toast_texts.slint:96
+#: ui/components/toast_texts.slint:102
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "Слить"
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toast_texts.slint:98
+#: ui/components/toast_texts.slint:104
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/components/toast_texts.slint:99
+#: ui/components/toast_texts.slint:105
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "Принудительный push…"
 
-#: ui/components/toast_texts.slint:100
+#: ui/components/toast_texts.slint:106
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "Спросить агента"
 
-#: ui/components/toast_texts.slint:101
+#: ui/components/toast_texts.slint:107
+msgctxt "ToastTexts"
+msgid "Undo"
+msgstr "Отменить"
+
+#: ui/components/toast_texts.slint:108
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "Закрыть"
@@ -3565,218 +3605,244 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "Сохранить"
 
-#: ui/screens/changes_view.slint:67
+#: ui/screens/changes_view.slint:69
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "добавлен"
 
-#: ui/screens/changes_view.slint:68
+#: ui/screens/changes_view.slint:70
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "удалён"
 
-#: ui/screens/changes_view.slint:69
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "переименован"
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "тип изменён"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:73
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "не отслеживается"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "конфликт"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "изменён"
 
-#: ui/screens/changes_view.slint:83
+#: ui/screens/changes_view.slint:85
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "переименован из {}"
 
-#: ui/screens/changes_view.slint:105
+#: ui/screens/changes_view.slint:107
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "Убрать {} из индекса"
 
-#: ui/screens/changes_view.slint:105
+#: ui/screens/changes_view.slint:107
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "Индексировать {}"
 
-#: ui/screens/changes_view.slint:146
+#: ui/screens/changes_view.slint:148
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "Индексировать"
 
-#: ui/screens/changes_view.slint:150
+#: ui/screens/changes_view.slint:152
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "Убрать из индекса"
 
-#: ui/screens/changes_view.slint:154
+#: ui/screens/changes_view.slint:156
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "Отменить изменения…"
 
-#: ui/screens/changes_view.slint:158
+#: ui/screens/changes_view.slint:160
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "Копировать путь"
 
+#. Why the AI button is disabled.
+#: ui/screens/changes_view.slint:220
+msgctxt "CommitBox"
+msgid "Choose an AI agent in Settings to write commit messages"
+msgstr "Выберите ИИ-агента в настройках, чтобы он писал сообщения коммитов"
+
+#: ui/screens/changes_view.slint:221
+msgctxt "CommitBox"
+msgid "There are no changes to describe"
+msgstr "Нет изменений для описания"
+
 #. Why committing is disabled; an empty message needs no explanation.
-#: ui/screens/changes_view.slint:216
+#: ui/screens/changes_view.slint:224
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "Проиндексируйте файлы для коммита"
 
-#: ui/screens/changes_view.slint:217
+#: ui/screens/changes_view.slint:225
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "Сначала разрешите конфликты"
 
-#: ui/screens/changes_view.slint:227 ui/screens/changes_view.slint:304
+#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:333
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "Коммит"
 
-#: ui/screens/changes_view.slint:253
+#: ui/screens/changes_view.slint:264
+msgctxt "CommitBox"
+msgid "The AI agent is writing a commit message…"
+msgstr "ИИ-агент пишет сообщение коммита…"
+
+#: ui/screens/changes_view.slint:264
 msgctxt "CommitBox"
 msgid "Describe your change…"
 msgstr "Опишите изменение…"
 
-#: ui/screens/changes_view.slint:275
+#: ui/screens/changes_view.slint:288
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "Сообщение коммита"
 
-#: ui/screens/changes_view.slint:298
+#: ui/screens/changes_view.slint:311
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "Сводка: {} символов, больше чем {}"
 
-#: ui/screens/changes_view.slint:299
+#: ui/screens/changes_view.slint:312
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "Сводка: {} символов"
 
-#: ui/screens/changes_view.slint:304
+#: ui/screens/changes_view.slint:326
+msgctxt "CommitBox"
+msgid "Stop writing the commit message"
+msgstr "Остановить написание сообщения коммита"
+
+#: ui/screens/changes_view.slint:326
+msgctxt "CommitBox"
+msgid "Write commit message with AI"
+msgstr "Написать сообщение коммита с помощью ИИ"
+
+#: ui/screens/changes_view.slint:333
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "Выполняется…"
 
-#: ui/screens/changes_view.slint:339
+#: ui/screens/changes_view.slint:370
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "Изменения"
 
-#: ui/screens/changes_view.slint:354
+#: ui/screens/changes_view.slint:385
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "Изменённые файлы"
 
-#: ui/screens/changes_view.slint:382
+#: ui/screens/changes_view.slint:413
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "Чтение изменений…"
 
-#: ui/screens/changes_view.slint:391
+#: ui/screens/changes_view.slint:422
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "Не удалось прочитать изменения."
 
-#: ui/screens/changes_view.slint:410
+#: ui/screens/changes_view.slint:441
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "Нет изменений"
 
-#: ui/screens/changes_view.slint:416
+#: ui/screens/changes_view.slint:447
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "Здесь появятся изменённые файлы."
 
-#: ui/screens/changes_view.slint:433
+#: ui/screens/changes_view.slint:464
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "Конфликты"
 
-#: ui/screens/changes_view.slint:436 ui/screens/changes_view.slint:596
+#: ui/screens/changes_view.slint:467 ui/screens/changes_view.slint:627
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "Разрешить…"
 
-#: ui/screens/changes_view.slint:450
+#: ui/screens/changes_view.slint:481
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "Не в индексе"
 
-#: ui/screens/changes_view.slint:454
+#: ui/screens/changes_view.slint:485
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "Индексировать все"
 
-#: ui/screens/changes_view.slint:456
+#: ui/screens/changes_view.slint:487
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "Отменить все…"
 
-#: ui/screens/changes_view.slint:483
+#: ui/screens/changes_view.slint:514
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "В индексе"
 
-#: ui/screens/changes_view.slint:487
+#: ui/screens/changes_view.slint:518
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "Убрать все из индекса"
 
-#: ui/screens/changes_view.slint:527
+#: ui/screens/changes_view.slint:558
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "Выберите файл, чтобы увидеть его изменения"
 
-#: ui/screens/changes_view.slint:564
+#: ui/screens/changes_view.slint:595
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "Изменения в индексе"
 
-#: ui/screens/changes_view.slint:565
+#: ui/screens/changes_view.slint:596
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "Конфликт"
 
-#: ui/screens/changes_view.slint:566
+#: ui/screens/changes_view.slint:597
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "Изменения не в индексе"
 
-#: ui/screens/changes_view.slint:590
+#: ui/screens/changes_view.slint:621
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "В этом файле есть неразрешённые конфликты. Разрешите их в средстве разрешения конфликтов."
 
-#: ui/screens/changes_view.slint:612
+#: ui/screens/changes_view.slint:643
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "Нет текстовых изменений (двоичный файл или смена режима)."
 
-#: ui/screens/changes_view.slint:613
+#: ui/screens/changes_view.slint:644
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "Этот файл индексируется целиком."
 
-#: ui/screens/changes_view.slint:634
+#: ui/screens/changes_view.slint:665
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "Изменить размер списка файлов"
@@ -4204,10 +4270,6 @@ msgstr "Нет недавних репозиториев"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Версия {}"
-
-#~ msgctxt "CommitBox"
-#~ msgid "Write a commit message"
-#~ msgstr "Напишите сообщение коммита"
 
 #~ msgctxt "CommitBox"
 #~ msgid "This commit was already pushed. Amending it rewrites history."

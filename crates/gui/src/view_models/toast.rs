@@ -107,6 +107,19 @@ pub enum ToastMessage {
     DiscardFailed,
     /// A hunk was out of date: the file changed and its diff was reloaded.
     HunkChanged,
+    /// The AI agent's commit message replaced the one being written
+    /// (offers Undo).
+    DraftReplaced,
+    /// There are no changes for the AI agent to describe.
+    DraftNothing,
+    /// The AI agent's reply held no commit message.
+    DraftNoAnswer,
+    /// The AI agent is not installed (any more).
+    DraftNotInstalled,
+    /// The AI agent did not write a message in time.
+    DraftTimedOut,
+    /// The AI agent could not write a message; `arg` holds its error.
+    DraftFailed,
 }
 
 /// Icon shown at the reading start of a toast.
@@ -143,6 +156,8 @@ pub enum ToastActionKind {
     ForcePush,
     /// Ask the AI agent about the failure.
     AskAgent,
+    /// Put back what was there before.
+    Undo,
 }
 
 /// One toast notification.

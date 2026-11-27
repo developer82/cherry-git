@@ -46,6 +46,9 @@ export global ChangesBridge {
     callback commit(kind: CommitKind);
     // Open the conflict resolver.
     callback resolve-conflicts();
+    // The AI button in the commit box: ask the AI agent to write a commit
+    // message for the changes, or stop the one being written.
+    callback draft-message();
 
     // Not a user intent: Rust's file watcher reports (on the event loop)
     // that files changed on disk; `repository` when branches, tags, or HEAD

@@ -16,7 +16,8 @@ use cherry_git_application::{
     WallClock,
 };
 use cherry_git_application::{
-    ApplyHunk, ChangeFiles, CommitChanges, LoadWorkingCopy, RepositoryWatcher, WorkingCopy,
+    ApplyHunk, ChangeFiles, CommitChanges, DraftCommitMessage, LoadWorkingCopy, RepositoryWatcher,
+    TerminalAssistant, WorkingCopy,
 };
 use cherry_git_application::{
     ChangeTagFolders, EnableSharedSettings, IconImages, LoadEditorRules, LoadRepositoryIcon,
@@ -170,7 +171,11 @@ pub fn build_services() -> Services {
         list_fonts: ListFonts::new(Arc::new(SystemFontCatalog::new())),
         operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
         conflicts: conflict_services(Arc::new(git_cli()), Arc::new(git_cli())),
-        changes: changes_services(Arc::new(git_cli()), Arc::clone(&clipboard)),
+        changes: changes_services(
+            Arc::new(git_cli()),
+            Arc::clone(&clipboard),
+            Arc::new(CliTerminalAssistant::new()),
+        ),
         watcher: Arc::new(NotifyRepositoryWatcher::new()),
         repo_settings: repo_settings_services(
             Arc::new(git_cli()),
@@ -274,16 +279,18 @@ pub fn conflict_services(
 }
 
 /// The Changes screen backed by `working_copy`, copying paths to
-/// `clipboard`.
+/// `clipboard`, with AI commit messages written by `assistant`.
 #[must_use]
 pub fn changes_services(
     working_copy: Arc<dyn WorkingCopy>,
     clipboard: Arc<dyn Clipboard>,
+    assistant: Arc<dyn TerminalAssistant>,
 ) -> ChangesServices {
     ChangesServices {
         load: LoadWorkingCopy::new(Arc::clone(&working_copy)),
         files: ChangeFiles::new(Arc::clone(&working_copy)),
         hunk: ApplyHunk::new(Arc::clone(&working_copy)),
+        draft: DraftCommitMessage::new(assistant, Arc::clone(&working_copy)),
         commit: CommitChanges::new(working_copy),
         clipboard,
     }

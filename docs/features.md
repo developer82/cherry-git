@@ -525,6 +525,36 @@ to restore 300px). Mirrored in right-to-left languages.
     with a detached `HEAD`, and nothing is pushed when the commit fails.
   - The message is kept while switching screens, and cleared when another
     repository opens.
+  - **AI commit message** — the sparkle button in the message's top corner
+    at the reading end (the top left in right-to-left languages) asks the
+    AI agent chosen in **Settings → AI agent** to write the message. It
+    describes the staged changes, or every unstaged change (untracked files
+    included) when nothing is staged. The agent gets the file list and the
+    diffs (at most 40 files and 60,000 characters; files past that are
+    listed without their diff), the subjects of the last 10 commits as
+    examples of the project's style, and the 72-character summary limit.
+    Secrets are hidden from the diff when **Hide secrets** is on.
+    - The agent runs in the background (up to 2 minutes), apart from git
+      work and the other agent features, so the app stays responsive. The
+      icon spins and the message box is read-only meanwhile; clicking the
+      button again stops it, and committing, opening another repository,
+      or quitting stops it too.
+    - The agent's message fills the box. A message already written is
+      replaced, and a toast offers **Undo** to put it back (only while the
+      agent's message is unedited).
+    - Toasts say when the agent wrote nothing, didn't answer in time,
+      failed (with its error), or isn't installed; all but the last offer
+      **Retry**.
+    - The button is dimmed with no agent chosen, with no changes, and while
+      a change or commit runs. Hovering it shows a tooltip under it after a
+      short delay: why it is dimmed (no agent chosen, or no changes), or
+      otherwise what it does. The tooltip floats over the box, so nothing
+      else moves; the reason is also told to screen readers.
+    - The agent is given the changes in its prompt and no access to the
+      repository: it runs in an empty folder with its tools restricted
+      where it allows. Agents whose tools can't be restricted (OpenCode,
+      Amp, Crush, Hermes, Kimi, Cline) also receive the diff, unlike in the
+      agent chat (see ADR 0021).
 - **Conflicts** — conflicted files can't be staged, unstaged, or discarded
   here; **Resolve…** opens the [conflict resolver](#conflict-resolver).
   Commits wait until every conflict is resolved.

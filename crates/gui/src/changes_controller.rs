@@ -4,7 +4,8 @@
 //! Thread ownership: the [`ChangesController`] and its [`ChangesState`]
 //! live on the UI thread. Reads run on the repository worker; changes and
 //! commits run one at a time on the operation worker (the screen is busy
-//! meanwhile). The changes are read whenever the screen is shown, the
+//! meanwhile). AI commit messages are written on the draft worker, apart
+//! from both, and can be cancelled. The changes are read whenever the screen is shown, the
 //! repository is read again, or the window is activated. Results come back through futures run by the injected
 //! spawner. No borrow is held across work or callbacks.
 
@@ -14,10 +15,14 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    ApplicationError, ApplyHunk, ChangeFiles, ChangesProblem, Clipboard, CommitChanges, Committed,
-    FileAction, GitError, LoadWorkingCopy,
+    AgentError, ApplicationError, ApplyHunk, CancellationToken, ChangeFiles, ChangesProblem,
+    Clipboard, CommitChanges, Committed, DraftCommitMessage, DraftError, DraftOutcome,
+    DraftRequest, FileAction, GitError, LoadWorkingCopy,
 };
-use cherry_git_domain::{Head, HunkAction};
+use cherry_git_domain::{
+    AiAgent, COMMIT_SUMMARY_SOFT_LIMIT, Head, HunkAction, MAX_STYLE_SUBJECTS,
+    TerminalAssistSettings,
+};
 
 use crate::bindings::{apply_active_view, apply_changes, apply_commit_message};
 use crate::conflict_controller::ConflictController;
@@ -28,8 +33,8 @@ use crate::state::changes::{ChangesState, DiffRequest, HeadInfo};
 use crate::toast_controller::ToastController;
 use crate::ui::MainWindow;
 use crate::view_models::{
-    ChangeList, CommitBlock, CommitKind, ConfirmKind, ToastIcon, ToastMessage, ToastViewModel,
-    WorkspaceKind,
+    ChangeList, CommitBlock, CommitKind, ConfirmKind, DraftBlock, ToastActionKind, ToastIcon,
+    ToastMessage, ToastViewModel, WorkspaceKind,
 };
 
 /// Pushes (`CommitKind::Push`) or syncs (`CommitKind::Sync`) the
@@ -49,6 +54,8 @@ pub struct ChangesServices {
     pub commit: CommitChanges,
     /// Receives copied paths.
     pub clipboard: Arc<dyn Clipboard>,
+    /// Asks the AI agent for a commit message.
+    pub draft: DraftCommitMessage,
 }
 
 /// Construction parameters for [`ChangesController`].
@@ -63,6 +70,8 @@ pub(crate) struct ChangesParts {
     pub worker: Rc<RepositoryWorker>,
     /// Runs changes and commits.
     pub operation_worker: Rc<RepositoryWorker>,
+    /// Asks the AI agent for commit messages (may take minutes).
+    pub draft_worker: Rc<RepositoryWorker>,
     pub spawn: LocalSpawner,
 }
 
@@ -77,6 +86,10 @@ pub(crate) struct ChangesController {
     /// A push or sync waiting for the repository to be read again after
     /// its commit, and the repository it is for.
     pending_follow_up: RefCell<Option<(PathBuf, CommitKind)>>,
+    /// The AI agent and its settings (`None`: none chosen).
+    agent: RefCell<Option<(AiAgent, TerminalAssistSettings)>>,
+    /// Cancels the AI commit message being written.
+    draft_cancel: RefCell<Option<CancellationToken>>,
 }
 
 /// What a change does with whole files.
@@ -96,7 +109,16 @@ impl ChangesController {
             root: RefCell::default(),
             follow_up: RefCell::default(),
             pending_follow_up: RefCell::default(),
+            agent: RefCell::default(),
+            draft_cancel: RefCell::default(),
         })
+    }
+
+    /// The AI agent chosen in the settings changed (`None`: none chosen).
+    pub(crate) fn set_agent(&self, agent: Option<AiAgent>, settings: TerminalAssistSettings) {
+        *self.agent.borrow_mut() = agent.map(|agent| (agent, settings));
+        self.state.borrow_mut().set_agent_ready(agent.is_some());
+        self.render();
     }
 
     /// Commit & Push and Commit & Sync call `follow_up` once the commit is
@@ -132,6 +154,7 @@ impl ChangesController {
             });
         let changed_repository = *self.root.borrow() != root;
         if changed_repository {
+            self.cancel_draft_request();
             self.state.borrow_mut().reset();
             *self.root.borrow_mut() = root;
             if let Some(window) = self.parts.window.upgrade() {
@@ -445,6 +468,13 @@ impl ChangesController {
     /// Runs `kind` from the Commit button or its menu: commits the staged
     /// changes (then pushes or syncs), or amends the last commit.
     pub(crate) fn commit(self: &Rc<Self>, kind: CommitKind) {
+        // A message still being written would replace the committed one.
+        if self.state.borrow().is_drafting()
+            && self.state.borrow().commit_block() == CommitBlock::None
+        {
+            self.cancel_draft_request();
+            self.state.borrow_mut().cancel_draft();
+        }
         if kind == CommitKind::Amend {
             self.amend();
             return;
@@ -559,6 +589,143 @@ impl ChangesController {
         }));
     }
 
+    /// The AI button was clicked: asks the agent for a commit message for
+    /// the staged changes (or every change when nothing is staged), or
+    /// stops the one being written.
+    pub(crate) fn draft_message(self: &Rc<Self>) {
+        if self.state.borrow().is_drafting() {
+            self.cancel_draft_request();
+            self.state.borrow_mut().cancel_draft();
+            self.render();
+            return;
+        }
+        if self.state.borrow().draft_block() != DraftBlock::None {
+            return;
+        }
+        let Some(root) = self.root() else { return };
+        let Some((agent, settings)) = *self.agent.borrow() else {
+            return;
+        };
+        let recent_subjects = self.parts.repository.with_snapshot(|snapshot| {
+            snapshot
+                .map(|snapshot| {
+                    snapshot
+                        .commits
+                        .iter()
+                        .take(MAX_STYLE_SUBJECTS)
+                        .map(|commit| commit.subject.clone())
+                        .collect()
+                })
+                .unwrap_or_default()
+        });
+        let request = DraftRequest {
+            agent,
+            repository_root: root.clone(),
+            recent_subjects,
+            summary_limit: COMMIT_SUMMARY_SOFT_LIMIT,
+            redact_secrets: settings.redact_secrets,
+        };
+        let cancel = CancellationToken::new();
+        *self.draft_cancel.borrow_mut() = Some(cancel.clone());
+        let generation = self.state.borrow_mut().begin_draft();
+        self.render();
+        let draft = self.parts.services.draft.clone();
+        let result = self
+            .parts
+            .draft_worker
+            .run(move || draft.execute(&request, &cancel));
+        let this = Rc::clone(self);
+        (self.parts.spawn)(Box::pin(async move {
+            let result = result.await;
+            if !this.state.borrow_mut().finish_draft(generation) {
+                return;
+            }
+            this.draft_cancel.borrow_mut().take();
+            this.render();
+            match result {
+                Some(result) => this.finish_draft(&root, result),
+                None => tracing::warn!("the AI commit message request did not finish"),
+            }
+        }));
+    }
+
+    /// Stops the AI commit message being written (the window is closing).
+    pub(crate) fn finish(&self) {
+        self.cancel_draft_request();
+    }
+
+    fn cancel_draft_request(&self) {
+        if let Some(cancel) = self.draft_cancel.borrow_mut().take() {
+            cancel.cancel();
+        }
+    }
+
+    /// Shows the agent's message, or why there is none.
+    fn finish_draft(self: &Rc<Self>, root: &Path, result: Result<DraftOutcome, DraftError>) {
+        if self.root.borrow().as_deref() != Some(root) {
+            return;
+        }
+        let toast = match result {
+            Ok(DraftOutcome::Drafted { message, .. }) => {
+                self.show_draft(message);
+                return;
+            }
+            Ok(DraftOutcome::NothingToDescribe) => {
+                ToastViewModel::new(ToastMessage::DraftNothing, "", ToastIcon::Info).dismissable()
+            }
+            Ok(DraftOutcome::NoAnswer) => {
+                ToastViewModel::new(ToastMessage::DraftNoAnswer, "", ToastIcon::Warning)
+                    .with_actions(vec![ToastActionKind::Retry, ToastActionKind::Dismiss])
+            }
+            Err(DraftError::Agent(AgentError::Cancelled)) => return,
+            Err(error) => {
+                tracing::warn!(
+                    error = &error as &dyn std::error::Error,
+                    "the AI agent could not write a commit message"
+                );
+                draft_failure_toast(&error)
+            }
+        };
+        let retry = toast.actions.contains(&ToastActionKind::Retry);
+        let weak = Rc::downgrade(self);
+        let handler = retry.then(|| -> crate::toast_controller::ToastActionHandler {
+            Box::new(move |action| {
+                if action == ToastActionKind::Retry
+                    && let Some(this) = weak.upgrade()
+                {
+                    this.draft_message();
+                }
+            })
+        });
+        self.parts.toasts.show(toast, handler);
+    }
+
+    /// Puts `message` in the commit box. A message the user had written is
+    /// replaced, and a toast offers to put it back.
+    fn show_draft(self: &Rc<Self>, message: String) {
+        let previous = self.state.borrow().message().to_owned();
+        self.state.borrow_mut().set_message(&message);
+        self.show_message();
+        if previous.trim().is_empty() || previous == message {
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        let root = self.root();
+        self.parts.toasts.show(
+            ToastViewModel::new(ToastMessage::DraftReplaced, "", ToastIcon::Info)
+                .with_actions(vec![ToastActionKind::Undo, ToastActionKind::Dismiss]),
+            Some(Box::new(move |action| {
+                let Some(this) = weak.upgrade() else { return };
+                // Only while the agent's message is still there, unedited.
+                let unchanged = this.state.borrow().message() == message;
+                if action == ToastActionKind::Undo && unchanged && this.root() == root {
+                    this.state.borrow_mut().set_message(&previous);
+                    this.show_message();
+                }
+            })),
+        );
+    }
+
     /// Opens the conflict resolver.
     pub(crate) fn resolve_conflicts(&self) {
         self.parts.conflicts.open();
@@ -615,6 +782,45 @@ impl ChangesController {
     }
 }
 
+/// The toast for an AI commit message that could not be written.
+fn draft_failure_toast(error: &DraftError) -> ToastViewModel {
+    let retry = vec![ToastActionKind::Retry, ToastActionKind::Dismiss];
+    match error {
+        DraftError::Agent(AgentError::NotInstalled) => {
+            ToastViewModel::new(ToastMessage::DraftNotInstalled, "", ToastIcon::Error)
+        }
+        DraftError::Agent(AgentError::TimedOut) => {
+            ToastViewModel::new(ToastMessage::DraftTimedOut, "", ToastIcon::Warning)
+                .with_actions(retry)
+        }
+        DraftError::Agent(AgentError::Failed(detail)) => {
+            ToastViewModel::new(ToastMessage::DraftFailed, shorten(detail), ToastIcon::Error)
+                .with_actions(retry)
+        }
+        DraftError::Agent(AgentError::Io(_) | AgentError::Cancelled) => {
+            ToastViewModel::new(ToastMessage::DraftFailed, "", ToastIcon::Error).with_actions(retry)
+        }
+        DraftError::Repository(error) => ToastViewModel::new(
+            ToastMessage::DraftFailed,
+            failure_detail(error),
+            ToastIcon::Error,
+        )
+        .with_actions(retry),
+    }
+}
+
+/// `text` cut to [`MAX_DETAIL_CHARS`] characters.
+fn shorten(text: &str) -> String {
+    let text = text.trim();
+    if text.chars().count() > MAX_DETAIL_CHARS {
+        let mut short: String = text.chars().take(MAX_DETAIL_CHARS).collect();
+        short.push('…');
+        short
+    } else {
+        text.to_owned()
+    }
+}
+
 /// What the commit box needs from `snapshot`.
 fn head_info(snapshot: &cherry_git_domain::RepositorySnapshot) -> HeadInfo {
     let has_commit = snapshot.head_commit.is_some();
@@ -645,14 +851,7 @@ fn failure_detail(error: &ApplicationError) -> String {
         .filter(|line| !line.is_empty())
         .take(3)
         .collect();
-    let detail = lines.join(" ");
-    if detail.chars().count() > MAX_DETAIL_CHARS {
-        let mut short: String = detail.chars().take(MAX_DETAIL_CHARS).collect();
-        short.push('…');
-        short
-    } else {
-        detail
-    }
+    shorten(&lines.join(" "))
 }
 
 #[cfg(test)]

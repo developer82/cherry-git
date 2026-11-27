@@ -58,6 +58,10 @@ pub use services::avatar::{
     normalize_email,
 };
 pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
+pub use services::commit_message_draft::{
+    DraftContext, DraftFile, DraftSource, MAX_DRAFT_DIFF_CHARS, MAX_DRAFT_DIFF_FILES,
+    MAX_STYLE_SUBJECTS, build_draft_prompt, parse_draft,
+};
 pub use services::default_font::choose_default_font;
 pub use services::terminal_assist::answer::{AssistAnswer, MAX_STEPS, SuggestedStep, parse_answer};
 pub use services::terminal_assist::input::{assist_request, typed_input};

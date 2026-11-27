@@ -238,6 +238,9 @@ export enum CommitBlock { none, empty-message, nothing-staged, conflicts, busy }
 // commit and then push or sync (pull, then push) the branch.
 export enum CommitKind { commit, amend, push, sync }
 
+// Why the AI commit message button is disabled.
+export enum DraftBlock { none, no-agent, no-changes, busy }
+
 export struct ChangesData {
     load: ChangesLoad,
     // Checked-out branch; empty when HEAD is detached.
@@ -262,6 +265,10 @@ export struct ChangesData {
     summary-limit: int,
     // A stage, unstage, discard, or commit is running.
     busy: bool,
+    // AI commit message: why its button is disabled, and whether the
+    // agent is writing one.
+    draft-block: DraftBlock,
+    drafting: bool,
 }
 
 // ── Terminal ─────────────────────────────────────────────────────────────
@@ -537,11 +544,13 @@ export enum ToastMessage {
     repo-settings-enabled, repo-settings-failed, tag-folders-failed,
     repo-icon-saved, repo-icon-failed, repo-icon-unreadable,
     committed, amended, commit-failed, stage-failed, discard-failed, hunk-changed,
+    draft-replaced, draft-nothing, draft-no-answer, draft-not-installed, draft-timed-out,
+    draft-failed,
 }
 
 export enum ToastIcon { none, info, success, warning, error }
 
-export enum ToastActionKind { retry, dismiss, cancel, merge, rebase, pull, force-push, ask-agent }
+export enum ToastActionKind { retry, dismiss, cancel, merge, rebase, pull, force-push, ask-agent, undo }
 
 export struct ToastData {
     id: int,

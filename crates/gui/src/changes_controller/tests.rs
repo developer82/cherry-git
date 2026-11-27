@@ -1,9 +1,15 @@
 //! Tests for the Changes controller, with a working copy that applies
 //! stage, unstage, and discard to its own list of files.
 
+use std::cell::Cell;
+use std::future::Future;
+use std::pin::Pin;
 use std::sync::Mutex;
+use std::task::{Context, Poll, Waker};
 
-use cherry_git_application::{CommitOptions, WorkingCopy};
+use cherry_git_application::{
+    AgentQuestion, AgentSandbox, CommitOptions, TerminalAssistant, ToolAccess, WorkingCopy,
+};
 use cherry_git_domain::{
     ChangeSide, CommitMessage, DiffLine, DiffLineKind, EntryState, HunkId, WorkingDiff,
     WorkingTreeChanges, WorkingTreeEntry,
@@ -13,8 +19,11 @@ use slint::{ComponentHandle, Model};
 use super::*;
 use crate::operation_controller::tests::{Harness, harness_with, toasts};
 use crate::presenters::fixtures::fixture_snapshot;
-use crate::repository_controller::tests::{RecordingClipboard, immediate_spawner};
-use crate::ui::{ActiveView, ChangeListKind, ChangesBridge, CommitBlock as SlintCommitBlock};
+use crate::repository_controller::tests::RecordingClipboard;
+use crate::ui::{
+    ActiveView, ChangeListKind, ChangesBridge, CommitBlock as SlintCommitBlock,
+    DraftBlock as SlintDraftBlock,
+};
 
 /// A call the fixture received.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -163,11 +172,98 @@ impl WorkingCopy for FixtureWorkingCopy {
     }
 }
 
+/// Answers AI commit message requests with a fixed reply, recording each
+/// prompt.
+struct FakeAssistant {
+    reply: Mutex<Result<String, fn() -> AgentError>>,
+    prompts: Mutex<Vec<String>>,
+}
+
+impl Default for FakeAssistant {
+    fn default() -> Self {
+        Self {
+            reply: Mutex::new(Ok("Update the files".into())),
+            prompts: Mutex::default(),
+        }
+    }
+}
+
+impl FakeAssistant {
+    fn reply_with(&self, reply: Result<&str, fn() -> AgentError>) {
+        *self.reply.lock().unwrap() = reply.map(str::to_owned);
+    }
+
+    fn prompts(&self) -> Vec<String> {
+        self.prompts.lock().unwrap().clone()
+    }
+}
+
+impl TerminalAssistant for FakeAssistant {
+    fn sandbox(&self, _agent: AiAgent) -> AgentSandbox {
+        AgentSandbox::ReadOnly
+    }
+
+    fn ask(
+        &self,
+        question: &AgentQuestion<'_>,
+        cancel: &CancellationToken,
+    ) -> Result<String, AgentError> {
+        assert_eq!(question.access, ToolAccess::None);
+        self.prompts
+            .lock()
+            .unwrap()
+            .push(question.prompt.to_owned());
+        if cancel.is_cancelled() {
+            return Err(AgentError::Cancelled);
+        }
+        self.reply.lock().unwrap().clone().map_err(|error| error())
+    }
+}
+
+type HeldFuture = Pin<Box<dyn Future<Output = ()>>>;
+
+/// Polls futures at once, or keeps them for [`Spawner::pump`] while held
+/// (so a request can be seen in flight).
+#[derive(Clone, Default)]
+struct Spawner {
+    hold: Rc<Cell<bool>>,
+    queue: Rc<RefCell<Vec<HeldFuture>>>,
+}
+
+impl Spawner {
+    fn spawner(&self) -> LocalSpawner {
+        let this = self.clone();
+        Rc::new(move |mut future| {
+            if this.hold.get() {
+                this.queue.borrow_mut().push(future);
+            } else {
+                let mut context = Context::from_waker(Waker::noop());
+                assert!(
+                    future.as_mut().poll(&mut context) == Poll::Ready(()),
+                    "future did not complete immediately"
+                );
+            }
+        })
+    }
+
+    /// Releases the held futures and polls them.
+    fn pump(&self) {
+        self.hold.set(false);
+        let futures = std::mem::take(&mut *self.queue.borrow_mut());
+        let mut context = Context::from_waker(Waker::noop());
+        for mut future in futures {
+            assert!(future.as_mut().poll(&mut context) == Poll::Ready(()));
+        }
+    }
+}
+
 struct Setup {
     harness: Harness,
     fixture: Arc<FixtureWorkingCopy>,
     clipboard: Arc<RecordingClipboard>,
     changes: Rc<ChangesController>,
+    assistant: Arc<FakeAssistant>,
+    spawner: Spawner,
 }
 
 fn modified(path: &str) -> WorkingTreeEntry {
@@ -191,12 +287,15 @@ fn setup_in(
     let fixture = FixtureWorkingCopy::with(entries);
     let clipboard = Arc::new(RecordingClipboard::default());
     let working_copy: Arc<dyn WorkingCopy> = fixture.clone();
+    let assistant = Arc::new(FakeAssistant::default());
+    let spawner = Spawner::default();
     let changes = ChangesController::new(ChangesParts {
         window: harness.window.as_weak(),
         services: ChangesServices {
             load: LoadWorkingCopy::new(Arc::clone(&working_copy)),
             files: ChangeFiles::new(Arc::clone(&working_copy)),
             hunk: ApplyHunk::new(Arc::clone(&working_copy)),
+            draft: DraftCommitMessage::new(assistant.clone(), Arc::clone(&working_copy)),
             commit: CommitChanges::new(working_copy),
             clipboard: clipboard.clone(),
         },
@@ -206,7 +305,8 @@ fn setup_in(
         confirmations: Rc::clone(&harness.confirmations),
         worker: Rc::new(RepositoryWorker::inline()),
         operation_worker: Rc::new(RepositoryWorker::inline()),
-        spawn: immediate_spawner(),
+        draft_worker: Rc::new(RepositoryWorker::inline()),
+        spawn: spawner.spawner(),
     });
     let listener = Rc::downgrade(&changes);
     harness.repository.add_opened_listener(Box::new(move || {
@@ -226,6 +326,8 @@ fn setup_in(
         fixture,
         clipboard,
         changes,
+        assistant,
+        spawner,
     }
 }
 
@@ -665,4 +767,351 @@ fn reports_during_a_change_are_ignored() {
     setup.fixture.entries.lock().unwrap().push(modified("b"));
     setup.changes.files_changed(false);
     assert_eq!(names(&bridge(&setup).get_unstaged()), ["a"]);
+}
+
+// ── AI commit messages ───────────────────────────────────────────────────
+
+/// A shown setup with an AI agent chosen.
+fn with_agent(entries: Vec<WorkingTreeEntry>) -> Setup {
+    let setup = shown(entries);
+    setup
+        .changes
+        .set_agent(Some(AiAgent::Claude), TerminalAssistSettings::default());
+    setup
+}
+
+fn draft_block(setup: &Setup) -> SlintDraftBlock {
+    bridge(setup).get_data().draft_block
+}
+
+#[test]
+fn without_an_agent_the_ai_button_is_disabled_and_does_nothing() {
+    let setup = shown(vec![staged("a")]);
+    assert_eq!(draft_block(&setup), SlintDraftBlock::NoAgent);
+    setup.changes.draft_message();
+    assert!(setup.assistant.prompts().is_empty());
+    setup
+        .changes
+        .set_agent(None, TerminalAssistSettings::default());
+    assert_eq!(draft_block(&setup), SlintDraftBlock::NoAgent);
+}
+
+#[test]
+fn without_changes_the_ai_button_is_disabled() {
+    let setup = with_agent(Vec::new());
+    assert_eq!(draft_block(&setup), SlintDraftBlock::NoChanges);
+    setup.changes.draft_message();
+    assert!(setup.assistant.prompts().is_empty());
+}
+
+#[test]
+fn the_agent_message_fills_an_empty_box_without_a_toast() {
+    let setup = with_agent(vec![modified("a.rs"), staged("c.md")]);
+    assert_eq!(draft_block(&setup), SlintDraftBlock::None);
+    setup
+        .assistant
+        .reply_with(Ok("```\nDocument the setup\n```"));
+    setup.changes.draft_message();
+    assert_eq!(bridge(&setup).get_message(), "Document the setup");
+    assert_eq!(bridge(&setup).get_data().summary_length, 18);
+    assert!(!bridge(&setup).get_data().drafting);
+    assert!(toasts(&setup.harness).is_empty());
+    let prompt = setup.assistant.prompts().remove(0);
+    assert!(prompt.contains("c.md"), "staged changes are described");
+    assert!(!prompt.contains("a.rs"));
+}
+
+#[test]
+fn a_written_message_is_replaced_and_undo_puts_it_back() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.changes.message_edited("wip");
+    setup.changes.draft_message();
+    assert_eq!(bridge(&setup).get_message(), "Update the files");
+    let shown = setup.harness.toasts.toasts();
+    let toast = shown.last().unwrap();
+    assert_eq!(toast.message, ToastMessage::DraftReplaced);
+    assert_eq!(
+        toast.actions,
+        [ToastActionKind::Undo, ToastActionKind::Dismiss]
+    );
+    setup.harness.toasts.invoke(toast.id, ToastActionKind::Undo);
+    assert_eq!(bridge(&setup).get_message(), "wip");
+}
+
+#[test]
+fn undo_leaves_an_edited_message_alone() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.changes.message_edited("wip");
+    setup.changes.draft_message();
+    let id = setup.harness.toasts.toasts().last().unwrap().id;
+    setup.changes.message_edited("Update the files, edited");
+    setup.harness.toasts.invoke(id, ToastActionKind::Undo);
+    assert_eq!(
+        setup.changes.state.borrow().message(),
+        "Update the files, edited"
+    );
+}
+
+#[test]
+fn the_button_spins_while_the_agent_writes_and_a_second_click_stops_it() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.spawner.hold.set(true);
+    setup.changes.draft_message();
+    assert!(bridge(&setup).get_data().drafting);
+    setup.changes.draft_message();
+    assert!(!bridge(&setup).get_data().drafting);
+    setup.spawner.pump();
+    assert_eq!(
+        bridge(&setup).get_message(),
+        "",
+        "a stopped answer is dropped"
+    );
+    assert!(toasts(&setup.harness).is_empty());
+}
+
+#[test]
+fn committing_stops_the_message_being_written() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.changes.message_edited("Mine");
+    setup.spawner.hold.set(true);
+    setup.changes.draft_message();
+    setup.changes.commit(CommitKind::Commit);
+    setup.spawner.pump();
+    assert_eq!(setup.fixture.calls(), [Call::Commit("Mine".into(), false)]);
+    assert_eq!(bridge(&setup).get_message(), "");
+}
+
+#[test]
+fn an_answer_for_another_repository_is_dropped() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.spawner.hold.set(true);
+    setup.changes.draft_message();
+    // Another repository is followed when the answer arrives.
+    *setup.changes.root.borrow_mut() = Some("/elsewhere".into());
+    setup.spawner.pump();
+    assert!(!bridge(&setup).get_data().drafting);
+    assert_eq!(bridge(&setup).get_message(), "");
+}
+
+#[test]
+fn agent_failures_are_reported_and_can_be_retried() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.assistant.reply_with(Err(|| AgentError::TimedOut));
+    setup.changes.draft_message();
+    let toast = setup.harness.toasts.toasts().pop().unwrap();
+    assert_eq!(toast.message, ToastMessage::DraftTimedOut);
+    assert_eq!(
+        toast.actions,
+        [ToastActionKind::Retry, ToastActionKind::Dismiss]
+    );
+    setup.assistant.reply_with(Ok("Retry worked"));
+    setup
+        .harness
+        .toasts
+        .invoke(toast.id, ToastActionKind::Retry);
+    assert_eq!(bridge(&setup).get_message(), "Retry worked");
+    assert_eq!(setup.assistant.prompts().len(), 2);
+}
+
+#[test]
+fn each_failure_has_its_own_toast() {
+    /// An agent error, the toast it shows, its text, and whether it retries.
+    type Case = (fn() -> AgentError, ToastMessage, &'static str, bool);
+    let cases: [Case; 3] = [
+        (
+            || AgentError::NotInstalled,
+            ToastMessage::DraftNotInstalled,
+            "",
+            false,
+        ),
+        (
+            || AgentError::Failed("  rate limited ".into()),
+            ToastMessage::DraftFailed,
+            "rate limited",
+            true,
+        ),
+        (
+            || AgentError::Io(std::io::Error::other("pipe")),
+            ToastMessage::DraftFailed,
+            "",
+            true,
+        ),
+    ];
+    let setup = with_agent(vec![staged("c.md")]);
+    for (error, message, arg, retry) in cases {
+        setup.assistant.reply_with(Err(error));
+        setup.changes.draft_message();
+        let (shown, shown_arg, actions) = toasts(&setup.harness).pop().unwrap();
+        assert_eq!((shown, shown_arg.as_str()), (message, arg));
+        assert_eq!(actions.contains(&ToastActionKind::Retry), retry);
+    }
+}
+
+#[test]
+fn an_empty_answer_offers_to_try_again() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.assistant.reply_with(Ok("```\n```"));
+    setup.changes.draft_message();
+    let (message, _, actions) = toasts(&setup.harness).pop().unwrap();
+    assert_eq!(message, ToastMessage::DraftNoAnswer);
+    assert!(actions.contains(&ToastActionKind::Retry));
+}
+
+#[test]
+fn changes_that_vanished_before_the_request_are_reported() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.fixture.entries.lock().unwrap().clear();
+    setup.changes.draft_message();
+    assert_eq!(
+        toasts(&setup.harness).pop().map(|toast| toast.0),
+        Some(ToastMessage::DraftNothing)
+    );
+    assert!(setup.assistant.prompts().is_empty());
+}
+
+#[test]
+fn draft_failure_toasts_name_the_repository_problem() {
+    let toast = draft_failure_toast(&DraftError::Repository(ApplicationError::from(
+        GitError::GitNotFound,
+    )));
+    assert_eq!(toast.message, ToastMessage::DraftFailed);
+    let toast = draft_failure_toast(&DraftError::Agent(AgentError::Cancelled));
+    assert_eq!(toast.message, ToastMessage::DraftFailed);
+}
+
+#[test]
+fn finishing_cancels_the_request_in_flight() {
+    let setup = with_agent(vec![staged("c.md")]);
+    setup.spawner.hold.set(true);
+    setup.changes.draft_message();
+    let cancel = setup.changes.draft_cancel.borrow().clone().unwrap();
+    setup.changes.finish();
+    assert!(cancel.is_cancelled());
+    setup.spawner.pump();
+}
+
+/// The first element labelled `label`.
+fn element(setup: &Setup, label: &str) -> i_slint_backend_testing::ElementHandle {
+    i_slint_backend_testing::ElementHandle::find_by_accessible_label(&setup.harness.window, label)
+        .next()
+        .unwrap_or_else(|| panic!("no element labelled {label:?}"))
+}
+
+/// Advances Slint's mock clock and runs pending animations.
+fn advance(setup: &Setup, millis: u64) {
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(millis));
+    slint::platform::update_timers_and_animations();
+    setup.harness.window.window().request_redraw();
+}
+
+#[test]
+fn the_ai_button_sits_at_the_reading_end_of_the_message_and_stops_when_busy() {
+    let setup = with_agent(vec![staged("c.md")]);
+    let window = &setup.harness.window;
+    bridge(&setup).set_active_view(ActiveView::Changes);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    let weak = Rc::downgrade(&setup.changes);
+    bridge(&setup).on_draft_message(move || {
+        if let Some(changes) = weak.upgrade() {
+            changes.draft_message();
+        }
+    });
+    advance(&setup, 1000);
+
+    let label = "Write commit message with AI";
+    let input = element(&setup, "Commit message");
+    let button = element(&setup, label);
+    let input_end = input.absolute_position().x + input.size().width;
+    let button_start = button.absolute_position().x;
+    assert!(
+        button_start >= input_end,
+        "the text stays clear of the button"
+    );
+    assert!(button.absolute_position().y < input.absolute_position().y + 10.0);
+
+    window.global::<crate::ui::Locale>().set_rtl(true);
+    advance(&setup, 1000);
+    let input = element(&setup, "Commit message");
+    let button = element(&setup, label);
+    assert!(
+        button.absolute_position().x + button.size().width <= input.absolute_position().x,
+        "mirrored to the left in right-to-left languages"
+    );
+
+    setup.spawner.hold.set(true);
+    button.invoke_accessible_default_action();
+    advance(&setup, 100);
+    let stop = element(&setup, "Stop writing the commit message");
+    stop.invoke_accessible_default_action();
+    advance(&setup, 100);
+    assert!(!bridge(&setup).get_data().drafting);
+    element(&setup, label);
+    setup.spawner.pump();
+}
+
+#[test]
+fn a_disabled_ai_button_ignores_clicks_and_explains_why_in_a_tooltip() {
+    let setup = shown(vec![staged("c.md")]);
+    let window = &setup.harness.window;
+    bridge(&setup).set_active_view(ActiveView::Changes);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    let clicked = Rc::new(Cell::new(false));
+    let seen = Rc::clone(&clicked);
+    bridge(&setup).on_draft_message(move || seen.set(true));
+    advance(&setup, 1000);
+    let reason = "Choose an AI agent in Settings to write commit messages";
+    let button = element(&setup, "Write commit message with AI");
+    assert_eq!(button.accessible_description().as_deref(), Some(reason));
+    button.invoke_accessible_default_action();
+    assert!(!clicked.get());
+
+    let tooltip = || {
+        i_slint_backend_testing::ElementHandle::find_by_element_id(
+            window,
+            "CommitBox::draft-tooltip",
+        )
+        .next()
+    };
+    let input_top = element(&setup, "Commit message").absolute_position().y;
+    let position = button.absolute_position();
+    let size = button.size();
+    let center = slint::LogicalPosition::new(
+        position.x + size.width / 2.0,
+        position.y + size.height / 2.0,
+    );
+    window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved { position: center });
+    advance(&setup, 100);
+    assert!(tooltip().is_none(), "waits before appearing");
+    advance(&setup, 1000);
+    let tip = tooltip().expect("shown after the delay");
+    assert!(tip.computed_opacity() > 0.99);
+    assert!(tip.size().width > 40.0 && tip.size().width <= 260.0);
+    assert!(tip.absolute_position().y >= position.y + size.height);
+    // Nothing is added to the layout: no text row appears and nothing moves.
+    assert!(
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, reason)
+            .next()
+            .is_none(),
+        "the reason is not shown as a row under the Commit button"
+    );
+    assert_eq!(
+        element(&setup, "Commit message").absolute_position().y,
+        input_top
+    );
+
+    window
+        .window()
+        .dispatch_event(slint::platform::WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(1000.0, 700.0),
+        });
+    advance(&setup, 1000);
+    assert!(tooltip().is_none(), "hidden once the pointer leaves");
 }

@@ -1,0 +1,65 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+
+// A small floating label explaining a control, shown while `shown` is
+// true: it fades in after a short delay (so passing over the control does
+// not flash it) and fades out at once. It never takes space in a layout:
+// place it last in its parent (so it draws on top) and position it with
+// `x`/`y`; its width follows the text up to `max-width-hint`, wrapping
+// longer text.
+//
+// Not in the accessibility tree: give the control itself the text as its
+// `accessible-description` (or label).
+export component Tooltip inherits Rectangle {
+    // The text to show.
+    in property <string> text;
+    // Whether the pointer is over the control.
+    in property <bool> shown;
+    // Widest the tooltip may grow before the text wraps.
+    in property <length> max-width-hint: Theme.tooltip-max-width;
+
+    width: min(label.preferred-width + 2 * Theme.tooltip-padding-x, root.max-width-hint);
+    height: label.preferred-height + 2 * Theme.tooltip-padding-y;
+    opacity: 0;
+    // Hidden tooltips leave nothing to hit-test or paint.
+    visible: self.opacity > 0;
+    border-radius: Theme.radius-small;
+    background: Theme.control-menu-background;
+    border-width: 1px;
+    border-color: Theme.line2;
+    drop-shadow-blur: 8px;
+    drop-shadow-offset-y: 2px;
+    drop-shadow-color: Theme.control-menu-shadow;
+    accessible-role: none;
+
+    label := Text {
+        x: Theme.tooltip-padding-x;
+        y: Theme.tooltip-padding-y;
+        width: parent.width - 2 * Theme.tooltip-padding-x;
+        text: root.text;
+        wrap: word-wrap;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg;
+        accessible-role: none;
+    }
+
+    states [
+        showing when root.shown && root.text != "": {
+            opacity: 1;
+            in {
+                animate opacity {
+                    delay: Theme.tooltip-delay;
+                    duration: Theme.tooltip-fade-duration;
+                    easing: ease-in-out;
+                }
+            }
+            out {
+                animate opacity {
+                    duration: Theme.tooltip-fade-duration;
+                    easing: ease-in-out;
+                }
+            }
+        }
+    ]
+}
