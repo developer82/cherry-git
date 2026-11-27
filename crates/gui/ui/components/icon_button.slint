@@ -9,8 +9,6 @@ export component IconButton inherits Rectangle {
     // Icon size and color.
     in property <length> icon-size: 18px;
     in property <color> icon-color: Theme.fg2;
-    // Icon rotation (e.g. a spinning icon while busy).
-    in property <angle> icon-rotation: 0deg;
     // A disabled button is dimmed and ignores clicks and keys.
     in property <bool> enabled: true;
     // Extra accessible description (e.g. why the button is disabled).
@@ -47,7 +45,6 @@ export component IconButton inherits Rectangle {
         width: root.icon-size;
         height: root.icon-size;
         colorize: root.icon-color;
-        transform-rotation: root.icon-rotation;
         accessible-role: none;
     }
 

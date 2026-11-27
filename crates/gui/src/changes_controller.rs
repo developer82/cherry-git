@@ -590,15 +590,9 @@ impl ChangesController {
     }
 
     /// The AI button was clicked: asks the agent for a commit message for
-    /// the staged changes (or every change when nothing is staged), or
-    /// stops the one being written.
+    /// the staged changes (or every change when nothing is staged). Ignored
+    /// while one is being written (the button is disabled meanwhile).
     pub(crate) fn draft_message(self: &Rc<Self>) {
-        if self.state.borrow().is_drafting() {
-            self.cancel_draft_request();
-            self.state.borrow_mut().cancel_draft();
-            self.render();
-            return;
-        }
         if self.state.borrow().draft_block() != DraftBlock::None {
             return;
         }

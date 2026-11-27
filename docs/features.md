@@ -536,19 +536,22 @@ to restore 300px). Mirrored in right-to-left languages.
     Secrets are hidden from the diff when **Hide secrets** is on.
     - The agent runs in the background (up to 2 minutes), apart from git
       work and the other agent features, so the app stays responsive. The
-      icon spins and the message box is read-only meanwhile; clicking the
-      button again stops it, and committing, opening another repository,
-      or quitting stops it too.
+      button is disabled (its tooltip says the agent is writing), the
+      message box is read-only, and a ribbon of light circles inside the
+      box's border with a soft glow (one turn every 2 seconds; it fades in
+      and out). Committing, opening another repository, or quitting stops
+      the agent.
     - The agent's message fills the box. A message already written is
       replaced, and a toast offers **Undo** to put it back (only while the
       agent's message is unedited).
     - Toasts say when the agent wrote nothing, didn't answer in time,
       failed (with its error), or isn't installed; all but the last offer
       **Retry**.
-    - The button is dimmed with no agent chosen, with no changes, and while
-      a change or commit runs. Hovering it shows a tooltip under it after a
-      short delay: why it is dimmed (no agent chosen, or no changes), or
-      otherwise what it does. The tooltip floats over the box, so nothing
+    - The button is dimmed with no agent chosen, with no changes, while a
+      change or commit runs, and while the agent writes. Hovering it shows a
+      tooltip under it after a short delay: why it is dimmed (no agent
+      chosen, no changes, or the agent is writing), or otherwise what it
+      does. The tooltip floats over the box, so nothing
       else moves; the reason is also told to screen readers.
     - The agent is given the changes in its prompt and no access to the
       repository: it runs in an empty folder with its tools restricted

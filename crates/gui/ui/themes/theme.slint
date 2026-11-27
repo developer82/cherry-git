@@ -199,6 +199,12 @@ export global Theme {
     out property <length> commit-message-height: 84px;
     // Line at the bottom of the commit message box for the summary counter.
     out property <length> commit-counter-height: 14px;
+    // Ribbon of light circling the commit message border while the AI agent
+    // writes: one turn, fade in/out, ribbon and inner glow widths.
+    out property <duration> draft-ribbon-period: 2s;
+    out property <duration> draft-ribbon-fade-duration: 200ms;
+    out property <length> draft-ribbon-width: 1.5px;
+    out property <length> draft-ribbon-glow-width: 4px;
     // Room kept beside the commit message text for the AI button.
     out property <length> commit-draft-button-space: 22px;
     // Commit button on the Changes screen: taller than a regular pill.

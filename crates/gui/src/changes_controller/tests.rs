@@ -853,20 +853,19 @@ fn undo_leaves_an_edited_message_alone() {
 }
 
 #[test]
-fn the_button_spins_while_the_agent_writes_and_a_second_click_stops_it() {
+fn a_second_click_while_the_agent_writes_is_ignored() {
     let setup = with_agent(vec![staged("c.md")]);
     setup.spawner.hold.set(true);
     setup.changes.draft_message();
     assert!(bridge(&setup).get_data().drafting);
+    assert_eq!(draft_block(&setup), SlintDraftBlock::Busy);
     setup.changes.draft_message();
-    assert!(!bridge(&setup).get_data().drafting);
+    assert_eq!(setup.assistant.prompts().len(), 1, "no second request");
+    assert!(bridge(&setup).get_data().drafting, "still writing");
     setup.spawner.pump();
-    assert_eq!(
-        bridge(&setup).get_message(),
-        "",
-        "a stopped answer is dropped"
-    );
-    assert!(toasts(&setup.harness).is_empty());
+    assert_eq!(bridge(&setup).get_message(), "Update the files");
+    assert!(!bridge(&setup).get_data().drafting);
+    assert_eq!(draft_block(&setup), SlintDraftBlock::None);
 }
 
 #[test]
@@ -1005,7 +1004,7 @@ fn advance(setup: &Setup, millis: u64) {
 }
 
 #[test]
-fn the_ai_button_sits_at_the_reading_end_of_the_message_and_stops_when_busy() {
+fn the_ai_button_sits_at_the_reading_end_and_a_ribbon_circles_the_box_while_drafting() {
     let setup = with_agent(vec![staged("c.md")]);
     let window = &setup.harness.window;
     bridge(&setup).set_active_view(ActiveView::Changes);
@@ -1041,15 +1040,47 @@ fn the_ai_button_sits_at_the_reading_end_of_the_message_and_stops_when_busy() {
         "mirrored to the left in right-to-left languages"
     );
 
+    let ribbon = || {
+        i_slint_backend_testing::ElementHandle::find_by_element_id(
+            window,
+            "CommitBox::draft-ribbon",
+        )
+        .next()
+    };
+    assert!(ribbon().is_none(), "no ribbon while idle");
     setup.spawner.hold.set(true);
     button.invoke_accessible_default_action();
     advance(&setup, 100);
-    let stop = element(&setup, "Stop writing the commit message");
-    stop.invoke_accessible_default_action();
-    advance(&setup, 100);
-    assert!(!bridge(&setup).get_data().drafting);
-    element(&setup, label);
+    let fading_in = ribbon().expect("the ribbon fades in").computed_opacity();
+    assert!(
+        fading_in > 0.05 && fading_in < 0.95,
+        "mid-fade: {fading_in}"
+    );
+    advance(&setup, 1000);
+    let shown = ribbon().expect("the ribbon circles the box");
+    assert!(shown.computed_opacity() > 0.99);
+    let input = element(&setup, "Commit message");
+    assert!(
+        shown.size().width > input.size().width,
+        "it follows the box border"
+    );
+    let button = element(&setup, label);
+    assert_eq!(
+        button.accessible_enabled(),
+        Some(false),
+        "disabled while writing"
+    );
+    assert_eq!(
+        button.accessible_description().as_deref(),
+        Some("The AI agent is writing a commit message…")
+    );
+    button.invoke_accessible_default_action();
+    assert_eq!(setup.assistant.prompts().len(), 1, "clicks are ignored");
+
     setup.spawner.pump();
+    advance(&setup, 1000);
+    assert!(ribbon().is_none(), "gone once the message arrives");
+    assert_eq!(button.accessible_enabled(), Some(true));
 }
 
 #[test]

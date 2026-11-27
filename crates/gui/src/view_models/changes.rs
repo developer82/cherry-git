@@ -85,7 +85,7 @@ pub enum DraftBlock {
     NoAgent,
     /// There are no changes to describe.
     NoChanges,
-    /// A change or commit is running.
+    /// A change or commit is running, or a message is being written.
     Busy,
 }
 

@@ -338,11 +338,10 @@ impl ChangesState {
     }
 
     /// Why an AI commit message cannot be requested now, if it cannot.
-    /// (While one is being written, the button cancels it.)
     pub fn draft_block(&self) -> DraftBlock {
         if !self.agent_ready {
             DraftBlock::NoAgent
-        } else if self.busy {
+        } else if self.busy || self.is_drafting() {
             DraftBlock::Busy
         } else if self.changes.count(ChangeSide::Staged) == 0
             && self.changes.count(ChangeSide::Unstaged) == 0
@@ -706,6 +705,8 @@ mod tests {
         let first = state.begin_draft();
         let second = state.begin_draft();
         assert!(state.view().drafting);
+        state.set_agent_ready(true);
+        assert_eq!(state.draft_block(), DraftBlock::Busy, "one at a time");
         assert!(!state.finish_draft(first));
         assert!(state.is_drafting());
         assert!(state.finish_draft(second));

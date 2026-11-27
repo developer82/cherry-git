@@ -258,7 +258,7 @@
 - AI commit messages: the sparkle button in the commit box has the chosen
   AI agent write a message for the staged changes (or all changes when
   nothing is staged) in the background, following the style of recent
-  commits. A replaced message can be restored with Undo; a second click
-  stops the agent.
+  commits, while a ribbon of light circles the message box. A replaced
+  message can be restored with Undo.
 - The Changes screen, history, sidebar, and status bar follow files changed
   outside the app (editors, terminals, other git tools) as they change.

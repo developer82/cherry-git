@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 12:36+0000\n"
+"POT-Creation-Date: 2026-11-27 14:41+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -3586,244 +3586,239 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "Guardar"
 
-#: ui/screens/changes_view.slint:69
+#: ui/screens/changes_view.slint:70
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "agregado"
 
-#: ui/screens/changes_view.slint:70
+#: ui/screens/changes_view.slint:71
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "eliminado"
 
-#: ui/screens/changes_view.slint:71
+#: ui/screens/changes_view.slint:72
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "renombrado"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:73
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "tipo cambiado"
 
-#: ui/screens/changes_view.slint:73
+#: ui/screens/changes_view.slint:74
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "sin seguimiento"
 
-#: ui/screens/changes_view.slint:74
+#: ui/screens/changes_view.slint:75
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "con conflictos"
 
-#: ui/screens/changes_view.slint:74
+#: ui/screens/changes_view.slint:75
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "modificado"
 
-#: ui/screens/changes_view.slint:85
+#: ui/screens/changes_view.slint:86
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "renombrado desde {}"
 
-#: ui/screens/changes_view.slint:107
+#: ui/screens/changes_view.slint:108
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "Quitar {} de preparados"
 
-#: ui/screens/changes_view.slint:107
+#: ui/screens/changes_view.slint:108
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "Preparar {}"
 
-#: ui/screens/changes_view.slint:148
+#: ui/screens/changes_view.slint:149
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "Preparar"
 
-#: ui/screens/changes_view.slint:152
+#: ui/screens/changes_view.slint:153
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "Quitar de preparados"
 
-#: ui/screens/changes_view.slint:156
+#: ui/screens/changes_view.slint:157
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "Descartar cambios…"
 
-#: ui/screens/changes_view.slint:160
+#: ui/screens/changes_view.slint:161
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "Copiar ruta"
 
 #. Why the AI button is disabled.
-#: ui/screens/changes_view.slint:220
+#: ui/screens/changes_view.slint:221 ui/screens/changes_view.slint:269
+msgctxt "CommitBox"
+msgid "The AI agent is writing a commit message…"
+msgstr "El agente de IA está escribiendo un mensaje de commit…"
+
+#: ui/screens/changes_view.slint:222
 msgctxt "CommitBox"
 msgid "Choose an AI agent in Settings to write commit messages"
 msgstr "Elige un agente de IA en Ajustes para escribir mensajes de commit"
 
-#: ui/screens/changes_view.slint:221
+#: ui/screens/changes_view.slint:223
 msgctxt "CommitBox"
 msgid "There are no changes to describe"
 msgstr "No hay cambios que describir"
 
 #. Why committing is disabled; an empty message needs no explanation.
-#: ui/screens/changes_view.slint:224
+#: ui/screens/changes_view.slint:231
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "Prepara archivos para hacer commit"
 
-#: ui/screens/changes_view.slint:225
+#: ui/screens/changes_view.slint:232
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "Primero resuelve los conflictos"
 
-#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:333
+#: ui/screens/changes_view.slint:242 ui/screens/changes_view.slint:368
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "Commit"
 
-#: ui/screens/changes_view.slint:264
-msgctxt "CommitBox"
-msgid "The AI agent is writing a commit message…"
-msgstr "El agente de IA está escribiendo un mensaje de commit…"
-
-#: ui/screens/changes_view.slint:264
+#: ui/screens/changes_view.slint:269
 msgctxt "CommitBox"
 msgid "Describe your change…"
 msgstr "Describe tu cambio…"
 
-#: ui/screens/changes_view.slint:288
+#: ui/screens/changes_view.slint:293
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "Mensaje de commit"
 
-#: ui/screens/changes_view.slint:311
+#: ui/screens/changes_view.slint:316
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "El resumen tiene {} caracteres, más de {}"
 
-#: ui/screens/changes_view.slint:312
+#: ui/screens/changes_view.slint:317
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "El resumen tiene {} caracteres"
 
-#: ui/screens/changes_view.slint:326
-msgctxt "CommitBox"
-msgid "Stop writing the commit message"
-msgstr "Dejar de escribir el mensaje de commit"
-
-#: ui/screens/changes_view.slint:326
+#: ui/screens/changes_view.slint:360
 msgctxt "CommitBox"
 msgid "Write commit message with AI"
 msgstr "Escribir el mensaje de commit con IA"
 
-#: ui/screens/changes_view.slint:333
+#: ui/screens/changes_view.slint:368
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "Procesando…"
 
-#: ui/screens/changes_view.slint:370
+#: ui/screens/changes_view.slint:417
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "Cambios"
 
-#: ui/screens/changes_view.slint:385
+#: ui/screens/changes_view.slint:432
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "Archivos modificados"
 
-#: ui/screens/changes_view.slint:413
+#: ui/screens/changes_view.slint:460
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "Leyendo cambios…"
 
-#: ui/screens/changes_view.slint:422
+#: ui/screens/changes_view.slint:469
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "No se pudieron leer los cambios."
 
-#: ui/screens/changes_view.slint:441
+#: ui/screens/changes_view.slint:488
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "Sin cambios"
 
-#: ui/screens/changes_view.slint:447
+#: ui/screens/changes_view.slint:494
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "Los archivos editados aparecen aquí."
 
-#: ui/screens/changes_view.slint:464
+#: ui/screens/changes_view.slint:511
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "Conflictos"
 
-#: ui/screens/changes_view.slint:467 ui/screens/changes_view.slint:627
+#: ui/screens/changes_view.slint:514 ui/screens/changes_view.slint:674
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "Resolver…"
 
-#: ui/screens/changes_view.slint:481
+#: ui/screens/changes_view.slint:528
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "Sin preparar"
 
-#: ui/screens/changes_view.slint:485
+#: ui/screens/changes_view.slint:532
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "Preparar todo"
 
-#: ui/screens/changes_view.slint:487
+#: ui/screens/changes_view.slint:534
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "Descartar todo…"
 
-#: ui/screens/changes_view.slint:514
+#: ui/screens/changes_view.slint:561
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "Preparados"
 
-#: ui/screens/changes_view.slint:518
+#: ui/screens/changes_view.slint:565
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "Quitar todo"
 
-#: ui/screens/changes_view.slint:558
+#: ui/screens/changes_view.slint:605
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "Selecciona un archivo para ver sus cambios"
 
-#: ui/screens/changes_view.slint:595
+#: ui/screens/changes_view.slint:642
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "Cambios preparados"
 
-#: ui/screens/changes_view.slint:596
+#: ui/screens/changes_view.slint:643
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "Con conflictos"
 
-#: ui/screens/changes_view.slint:597
+#: ui/screens/changes_view.slint:644
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "Cambios sin preparar"
 
-#: ui/screens/changes_view.slint:621
+#: ui/screens/changes_view.slint:668
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "Este archivo tiene conflictos sin resolver. Resuélvelos en el solucionador de conflictos."
 
-#: ui/screens/changes_view.slint:643
+#: ui/screens/changes_view.slint:690
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "No hay cambios de texto que mostrar (archivo binario o cambio de modo)."
 
-#: ui/screens/changes_view.slint:644
+#: ui/screens/changes_view.slint:691
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "Este archivo se prepara completo."
 
-#: ui/screens/changes_view.slint:665
+#: ui/screens/changes_view.slint:712
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "Cambiar el tamaño de la lista de archivos"
