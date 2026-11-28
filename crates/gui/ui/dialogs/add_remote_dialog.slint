@@ -1,0 +1,98 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame, DialogTitle, FieldLabel } from "../components/modal_frame.slint";
+import { AddRemoteData, RemoteProblem } from "../models.slint";
+
+// Asks for a new remote's name and URL. Rust checks both as they are typed
+// (`edited`) and reports the problem, if any, in `data.problem`.
+export component AddRemoteDialog inherits ModalFrame {
+    in property <AddRemoteData> data;
+    // Reset by Rust each time the dialog opens.
+    in-out property <string> name;
+    in-out property <string> url;
+
+    callback edited(name: string, url: string);
+    callback add(name: string, url: string);
+
+    private property <bool> valid: root.data.problem == RemoteProblem.none;
+    // Empty fields only disable Add; they are not reported as errors.
+    private property <string> problem-text:
+        root.data.problem == RemoteProblem.invalid-name ? @tr("Names can't contain spaces or any of ~ ^ : ? * [ \\, start with - or a dot, or contain ..")
+        : root.data.problem == RemoteProblem.name-exists ? @tr("A remote with this name already exists")
+        : root.data.problem == RemoteProblem.invalid-url ? @tr("URLs can't start with - or contain control characters")
+        : "";
+
+    label: @tr("Add remote");
+    card-width: Theme.operation-dialog-width;
+    opened => { url-input.focus(); }
+    confirm => { root.submit(); }
+
+    function submit() {
+        if root.valid {
+            root.add(root.name, root.url);
+        }
+    }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/cloud.svg");
+        text: @tr("Add remote");
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Name"); }
+
+        LineEdit {
+            text <=> root.name;
+            placeholder-text: "origin";
+            accessible-label: @tr("Remote name");
+            edited(text) => { root.edited(text, root.url); }
+            accepted => { root.submit(); }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("URL"); }
+
+        url-input := LineEdit {
+            text <=> root.url;
+            placeholder-text: "https://example.com/user/repository.git";
+            accessible-label: @tr("Remote URL");
+            edited(text) => { root.edited(root.name, text); }
+            accepted => { root.submit(); }
+        }
+
+        if root.problem-text != "": Text {
+            text: root.problem-text;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.red;
+            wrap: word-wrap;
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { root.cancel(); }
+        }
+
+        PillButton {
+            label: @tr("Add remote");
+            variant: PillVariant.solid;
+            enabled: root.valid;
+            clicked => { root.submit(); }
+        }
+    }
+}

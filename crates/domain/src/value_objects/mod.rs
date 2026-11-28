@@ -13,6 +13,7 @@ pub mod glob;
 pub mod insight_range;
 pub mod language;
 pub mod operations;
+pub mod remote;
 pub mod repository_icon;
 pub mod shared_git_setting;
 pub mod shell_kind;

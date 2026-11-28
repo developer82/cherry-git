@@ -91,6 +91,33 @@ pub struct CreateBranchViewModel {
     pub problem: BranchNameProblem,
 }
 
+/// Why the add-remote dialog's name and URL cannot be used (the name is
+/// checked first).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum RemoteProblem {
+    /// Both are usable.
+    None,
+    /// No name yet.
+    EmptyName,
+    /// The name breaks git's rules for names.
+    InvalidName,
+    /// A remote with this name exists.
+    NameExists,
+    /// No URL yet.
+    EmptyUrl,
+    /// The URL starts with `-` or contains a control character.
+    InvalidUrl,
+}
+
+/// The add-remote dialog.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AddRemoteViewModel {
+    /// Name the dialog starts with: `origin` unless it is taken.
+    pub default_name: String,
+    /// Problem with the starting name and (empty) URL.
+    pub problem: RemoteProblem,
+}
+
 /// The stash dialog.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub struct StashDialogViewModel {

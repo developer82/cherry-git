@@ -101,6 +101,7 @@ pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::operations::{
     ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,
 };
+pub use value_objects::remote::{RemoteName, RemoteUrl, RemoteUrlError};
 pub use value_objects::repository_icon::{
     CropRect, IconFraming, IconView, MAX_ICON_ZOOM, REPOSITORY_ICON_FILE_NAME, REPOSITORY_ICON_SIZE,
 };

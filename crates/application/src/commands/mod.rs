@@ -9,6 +9,7 @@ pub mod conflicts;
 pub mod draft_commit_message;
 pub mod open_repository;
 pub mod open_terminal;
+pub mod remote_operations;
 pub mod repository_icon;
 pub mod repository_settings;
 pub mod save_settings;

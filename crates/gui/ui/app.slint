@@ -11,6 +11,7 @@ import { SettingsSearch } from "components/settings/settings_search.slint";
 import { FontTexts } from "components/settings/font_texts.slint";
 import { SwitchBranchDialog } from "dialogs/switch_branch_dialog.slint";
 import { CreateBranchDialog } from "dialogs/create_branch_dialog.slint";
+import { AddRemoteDialog } from "dialogs/add_remote_dialog.slint";
 import { StashDialog } from "dialogs/stash_dialog.slint";
 import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
 import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
@@ -49,7 +50,7 @@ import {
     RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
     BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
     ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
-    BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
+    BranchNameProblem, CreateBranchData, RemoteProblem, AddRemoteData, StashDialogData, MergeModeChoice, IntegrateDialogData,
     ConfirmKind, ConfirmData, CredentialKindData, CredentialData, ConflictKindData,
     ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
     ActiveView, ChangeListKind, ChangeStatus, ChangeRowData, ChangesLoad, CommitBlock, ChangesData,
@@ -80,7 +81,7 @@ export {
     RecentRepositoryData, RepositoryError, SyncAgeUnit, GreetingData, GreetingPeriod,
     BranchMenuRowData, BranchMenuRowKind, SwitchBranchPromptData, ToastData, ToastMessage,
     ToastIcon, ToastActionKind, ToolbarActionsData, OperationKindData, OperationBannerData,
-    BranchNameProblem, CreateBranchData, StashDialogData, MergeModeChoice, IntegrateDialogData,
+    BranchNameProblem, CreateBranchData, RemoteProblem, AddRemoteData, StashDialogData, MergeModeChoice, IntegrateDialogData,
     ConfirmKind, ConfirmData, CredentialKindData, CredentialData, ConflictKindData,
     ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
     ActiveView, ChangeListKind, ChangeStatus, ChangeRowData, ChangesLoad, CommitBlock, ChangesData,
@@ -145,6 +146,10 @@ export component MainWindow inherits Window {
     in-out property <string> create-branch-name;
     in-out property <int> create-branch-base;
     in-out property <bool> create-branch-switch: true;
+    in property <bool> add-remote-open;
+    in property <AddRemoteData> add-remote;
+    in-out property <string> add-remote-name;
+    in-out property <string> add-remote-url;
     in property <bool> stash-open;
     in property <StashDialogData> stash-dialog;
     in-out property <string> stash-message;
@@ -272,6 +277,8 @@ export component MainWindow inherits Window {
     callback banner-abort-requested();
     callback create-branch-name-edited(text: string);
     callback create-branch-confirmed(name: string, base-index: int, switch-to-branch: bool);
+    callback add-remote-edited(name: string, url: string);
+    callback add-remote-confirmed(name: string, url: string);
     callback stash-confirmed(message: string, include-untracked: bool);
     callback integrate-confirmed(branch-index: int, mode: MergeModeChoice, autostash: bool);
     callback confirm-accepted();
@@ -326,6 +333,8 @@ export component MainWindow inherits Window {
     // Merge (into the checked-out branch) chosen in the context menu of
     // sidebar local branch `index`.
     callback branch-merge-requested(index: int);
+    // The sidebar's "add remote" link was clicked: Rust opens the dialog.
+    callback add-remote-requested();
     callback commit-selected(index: int);
     callback commit-copy-requested(index: int);
     // Checkout chosen in the context menu of history row `index`.
@@ -544,6 +553,7 @@ export component MainWindow inherits Window {
             sidebar-item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
             branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
             branch-merge-requested(index) => { root.branch-merge-requested(index); }
+            add-remote-requested => { root.add-remote-requested(); }
             commit-selected(index) => { root.commit-selected(index); }
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
             commit-checkout-requested(index) => { root.commit-checkout-requested(index); }
@@ -660,6 +670,20 @@ export component MainWindow inherits Window {
             switch-to-branch <=> root.create-branch-switch;
             name-edited(text) => { root.create-branch-name-edited(text); }
             create(name, base, switch-to) => { root.create-branch-confirmed(name, base, switch-to); }
+            cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        AddRemoteDialog {
+            open: root.add-remote-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            data: root.add-remote;
+            name <=> root.add-remote-name;
+            url <=> root.add-remote-url;
+            edited(name, url) => { root.add-remote-edited(name, url); }
+            add(name, url) => { root.add-remote-confirmed(name, url); }
             cancel => { root.operation-dialog-cancelled(); }
         }
 

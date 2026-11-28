@@ -22,19 +22,19 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    ApplicationError, CancellationToken, CreateBranch, Fetch, GitError, IntegrationResult, Merge,
-    PopStash, Pull, PullOutcome, Push, PushOutcome, Rebase, StashChanges,
+    AddRemote, ApplicationError, CancellationToken, CreateBranch, Fetch, GitError,
+    IntegrationResult, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome, Rebase, StashChanges,
 };
-use cherry_git_domain::{BranchName, MergeMode, PullStrategy};
+use cherry_git_domain::{BranchName, MergeMode, PullStrategy, RemoteName, RemoteUrl};
 
 use crate::bindings::{
-    apply_branch_name_problem, apply_confirm, apply_create_branch, apply_integrate_dialog,
-    apply_stash_dialog, apply_toolbar,
+    apply_add_remote, apply_branch_name_problem, apply_confirm, apply_create_branch,
+    apply_integrate_dialog, apply_remote_problem, apply_stash_dialog, apply_toolbar,
 };
 use crate::conflict_controller::ConflictController;
 use crate::presenters::{
-    action_states, branch_name_problem, checked_out_branch, present_create_branch,
-    present_integrate_dialog, present_stash_dialog,
+    action_states, branch_name_problem, checked_out_branch, present_add_remote,
+    present_create_branch, present_integrate_dialog, present_stash_dialog, remote_problem,
 };
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
@@ -56,6 +56,8 @@ pub struct OperationServices {
     pub push: Push,
     /// Creates a branch.
     pub create_branch: CreateBranch,
+    /// Adds a remote.
+    pub add_remote: AddRemote,
     /// Merges a branch.
     pub merge: Merge,
     /// Rebases the checked-out branch.
@@ -131,6 +133,9 @@ enum OpenDialog {
     CreateBranch {
         root: PathBuf,
         bases: Vec<BranchBase>,
+    },
+    AddRemote {
+        root: PathBuf,
     },
     Stash {
         root: PathBuf,
@@ -296,6 +301,7 @@ impl OperationController {
             }
             ToolbarAction::Pop => self.pop(root),
             ToolbarAction::CreateBranch => self.open_create_branch(root),
+            ToolbarAction::AddRemote => self.open_add_remote(root),
             ToolbarAction::Stash => self.open_stash(root),
             ToolbarAction::Merge => self.open_integrate(root, IntegrateKind::Merge),
             ToolbarAction::Rebase => {
@@ -400,6 +406,20 @@ impl OperationController {
         });
     }
 
+    fn open_add_remote(&self, root: PathBuf) {
+        let Some(dialog) = self
+            .parts
+            .repository
+            .with_snapshot(|snapshot| snapshot.map(present_add_remote))
+        else {
+            return;
+        };
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_add_remote(&window, Some(&dialog));
+        }
+        *self.dialog.borrow_mut() = Some(OpenDialog::AddRemote { root });
+    }
+
     fn open_stash(&self, root: PathBuf) {
         let Some(dialog) = self
             .parts
@@ -440,6 +460,7 @@ impl OperationController {
     fn close_dialogs(&self) {
         if let Some(window) = self.parts.window.upgrade() {
             apply_create_branch(&window, None);
+            apply_add_remote(&window, None);
             apply_stash_dialog(&window, None);
             apply_integrate_dialog(&window, None);
         }
@@ -487,6 +508,45 @@ impl OperationController {
                     ToastIcon::Success,
                 )),
                 Err(error) => failure(&error, ToastMessage::BranchCreateFailed, label, None),
+            }),
+        );
+    }
+
+    /// The new remote's name or URL changed: shows what is wrong with them.
+    pub(crate) fn remote_edited(&self, name: &str, url: &str) {
+        let problem = self
+            .parts
+            .repository
+            .with_snapshot(|snapshot| remote_problem(name, url, snapshot));
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_remote_problem(&window, problem);
+        }
+    }
+
+    /// Add remote was confirmed.
+    pub(crate) fn add_remote_confirmed(self: &Rc<Self>, name: &str, url: &str) {
+        let (Ok(name), Ok(url)) = (RemoteName::parse(name), RemoteUrl::parse(url)) else {
+            return;
+        };
+        let Some(OpenDialog::AddRemote { root }) = self.dialog.borrow_mut().take() else {
+            return;
+        };
+        self.close_dialogs();
+        let command = self.parts.services.add_remote.clone();
+        let label = name.to_string();
+        let job_root = root.clone();
+        self.run(
+            ToolbarAction::AddRemote,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &name, &url)),
+            Box::new(move |result| match result {
+                Ok(()) => Next::Report(Report::new(
+                    ToastMessage::RemoteAdded,
+                    label,
+                    ToastIcon::Success,
+                )),
+                Err(error) => failure(&error, ToastMessage::RemoteAddFailed, label, None),
             }),
         );
     }
@@ -1022,6 +1082,10 @@ pub(crate) mod tests {
             self.record("branch", format!("branch {name} {base} {switch}"))
         }
 
+        fn add_remote(&self, _: &Path, name: &RemoteName, url: &RemoteUrl) -> Result<(), GitError> {
+            self.record("remote", format!("remote {name} {}", url.as_str()))
+        }
+
         fn merge(
             &self,
             _: &Path,
@@ -1128,6 +1192,7 @@ pub(crate) mod tests {
             pull: Pull::new(Arc::clone(fake) as _),
             push: Push::new(Arc::clone(fake) as _),
             create_branch: CreateBranch::new(Arc::clone(fake) as _),
+            add_remote: AddRemote::new(Arc::clone(fake) as _),
             merge: Merge::new(Arc::clone(fake) as _),
             rebase: Rebase::new(Arc::clone(fake) as _),
             stash: StashChanges::new(Arc::clone(fake) as _),
@@ -1522,6 +1587,48 @@ pub(crate) mod tests {
             .operations
             .create_branch_confirmed("fourth", 0, false);
         assert_eq!(harness.fake.calls().len(), 3);
+    }
+
+    #[test]
+    fn add_remote_dialog_validates_and_adds() {
+        use crate::ui::RemoteProblem as Problem;
+        let harness = harness();
+        let url = "https://example.com/r.git";
+        harness.operations.action(ToolbarAction::AddRemote);
+        assert!(harness.window.get_add_remote_open());
+        // The fixture has `origin`, so no name is suggested.
+        assert_eq!(harness.window.get_add_remote_name(), "");
+        assert_eq!(harness.window.get_add_remote().problem, Problem::EmptyName);
+        harness.operations.remote_edited("origin", url);
+        assert_eq!(harness.window.get_add_remote().problem, Problem::NameExists);
+        harness.operations.remote_edited("upstream", "");
+        assert_eq!(harness.window.get_add_remote().problem, Problem::EmptyUrl);
+        harness.operations.remote_edited("upstream", url);
+        assert_eq!(harness.window.get_add_remote().problem, Problem::None);
+        // Invalid input is ignored even if confirmed.
+        harness.operations.add_remote_confirmed("bad name", url);
+        harness.operations.add_remote_confirmed("upstream", "-x");
+        assert!(harness.fake.calls().is_empty());
+        harness.operations.add_remote_confirmed("upstream", url);
+        assert!(!harness.window.get_add_remote_open());
+        assert_eq!(harness.fake.calls(), vec![format!("remote upstream {url}")]);
+        let (message, name, _) = last_toast(&harness);
+        assert_eq!(
+            (message, name.as_str()),
+            (ToastMessage::RemoteAdded, "upstream")
+        );
+        harness.fake.fail("remote", GitError::GitNotFound);
+        harness.operations.action(ToolbarAction::AddRemote);
+        harness.operations.add_remote_confirmed("other", url);
+        assert_eq!(last_toast(&harness).0, ToastMessage::RemoteAddFailed);
+        // Without an open dialog nothing happens; cancelling closes it.
+        harness.operations.add_remote_confirmed("third", url);
+        assert_eq!(harness.fake.calls().len(), 2);
+        harness.operations.action(ToolbarAction::AddRemote);
+        harness.operations.dialog_cancelled();
+        assert!(!harness.window.get_add_remote_open());
+        harness.operations.add_remote_confirmed("third", url);
+        assert_eq!(harness.fake.calls().len(), 2);
     }
 
     #[test]

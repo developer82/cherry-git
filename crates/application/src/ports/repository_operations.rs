@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use cherry_git_domain::{BranchName, InProgressOperation, MergeMode};
+use cherry_git_domain::{BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl};
 
 use crate::ports::git_repository::GitError;
 
@@ -17,7 +17,7 @@ pub enum IntegrationResult {
     Conflicts,
 }
 
-/// Creates branches, merges, rebases, stashes, and continues or aborts
+/// Creates branches and remotes, merges, rebases, stashes, and continues or aborts
 /// unfinished operations.
 ///
 /// Implementations block (they run git); never call them on the UI thread.
@@ -35,6 +35,13 @@ pub trait RepositoryOperations: Send + Sync {
         base: &str,
         switch: bool,
     ) -> Result<(), GitError>;
+
+    /// Adds remote `name` pointing at `url` (does not fetch).
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses (e.g. the remote exists) or fails.
+    fn add_remote(&self, root: &Path, name: &RemoteName, url: &RemoteUrl) -> Result<(), GitError>;
 
     /// Merges `branch` into the checked-out branch.
     ///

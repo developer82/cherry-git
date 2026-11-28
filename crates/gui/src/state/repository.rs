@@ -21,7 +21,7 @@ use crate::presenters::{
     BranchRow, BranchTreeInput, ExpandedSections, PickedRef, SidebarInput, TagRow,
     apply_editor_rules, branch_folders, default_selection, present_branch_tree,
     present_change_details, present_repository_history, present_sidebar, present_status_bar,
-    present_tag_tree, select_row,
+    present_tag_tree, select_row, starts_expanded,
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRowKind, HistoryViewModel, RepositoryErrorKind,
@@ -593,7 +593,8 @@ impl RepositoryState {
 
     /// Expands sidebar section `kind` if collapsed, collapses it if expanded.
     pub fn toggle_section(&mut self, kind: SidebarSectionKind) {
-        self.expanded_sections.toggle(kind);
+        let default = starts_expanded(kind, self.snapshot.as_ref());
+        self.expanded_sections.toggle(kind, default);
     }
 
     /// Takes newly read counts of the uncommitted changes without reading

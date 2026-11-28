@@ -30,6 +30,7 @@ pub use commands::draft_commit_message::{
 };
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::open_terminal::OpenTerminal;
+pub use commands::remote_operations::AddRemote;
 pub use commands::repository_icon::{RemoveRepositoryIcon, SetRepositoryIcon};
 pub use commands::repository_settings::{
     EnableSharedSettings, SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied,

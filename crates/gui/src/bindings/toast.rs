@@ -35,6 +35,8 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::BranchCreated => SlintToastMessage::BranchCreated,
             ToastMessage::BranchCreatedAndSwitched => SlintToastMessage::BranchCreatedAndSwitched,
             ToastMessage::BranchCreateFailed => SlintToastMessage::BranchCreateFailed,
+            ToastMessage::RemoteAdded => SlintToastMessage::RemoteAdded,
+            ToastMessage::RemoteAddFailed => SlintToastMessage::RemoteAddFailed,
             ToastMessage::Merged => SlintToastMessage::Merged,
             ToastMessage::MergeSquashed => SlintToastMessage::MergeSquashed,
             ToastMessage::MergeFailed => SlintToastMessage::MergeFailed,
@@ -189,6 +191,11 @@ mod tests {
             (
                 ToastMessage::BranchCreateFailed,
                 SlintToastMessage::BranchCreateFailed,
+            ),
+            (ToastMessage::RemoteAdded, SlintToastMessage::RemoteAdded),
+            (
+                ToastMessage::RemoteAddFailed,
+                SlintToastMessage::RemoteAddFailed,
             ),
             (ToastMessage::Merged, SlintToastMessage::Merged),
             (

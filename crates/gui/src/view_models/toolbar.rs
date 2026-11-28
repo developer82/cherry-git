@@ -23,6 +23,9 @@ pub enum ToolbarAction {
     Stash,
     /// Pop the latest stash.
     Pop,
+    /// Add a remote (no toolbar button: the sidebar's Remotes section
+    /// offers it).
+    AddRemote,
 }
 
 /// What the toolbar should display.

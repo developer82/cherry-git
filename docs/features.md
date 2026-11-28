@@ -385,7 +385,8 @@ Every border between panes in the body can be dragged to resize them:
   the screen shown is highlighted. They cross-fade (160 ms). History is shown when the app
   starts; the choice is kept when another repository opens.
 - **Sections** — Branches, Remotes, Tags, Stashes, Submodules, and
-  Worktrees, each with an item count; sections with no items are not shown.
+  Worktrees, each with an item count; sections with no items are not shown,
+  except Remotes in a repository with no remotes (see below).
   Expanded sections list their items with an icon for the kind of object
   (check mark for the checked-out branch, branch, cloud, tag, …) and short
   details: `↑ahead ↓behind` for branches with an upstream, the date for tags,
@@ -393,9 +394,28 @@ Every border between panes in the body can be dragged to resize them:
   worktrees. Click a section header (or use its accessibility default
   action) to collapse or expand it: the items slide open or closed and the
   chevron turns (180 ms). Branches start expanded and the others
-  collapsed; the choice is kept while the app runs, including when another
+  collapsed (Remotes starts expanded while the repository has no remotes);
+  the choice is kept while the app runs, including when another
   repository is opened, but is not saved between launches. Pull requests
   need a hosting service and are not listed yet.
+- **No remotes** — in a repository with no configured remote, the Remotes
+  section (count 0) says that no remotes are set up and offers an
+  **Add remote…** link (keyboard focusable) that opens the **Add remote**
+  dialog:
+  - **Name** — `origin` unless the repository already has a remote with
+    that name. It follows git's branch-name rules (no spaces, `~ ^ : ? * [
+    \`, leading `-` or `.`, `..`, …) and must not match an existing remote.
+  - **URL** — any URL, `user@host:path` address, or local path git accepts;
+    surrounding spaces are trimmed. A leading `-` or control characters are
+    refused. Focus starts here.
+  - Problems are shown under the fields as you type; **Add remote** (or
+    Enter) is enabled once both fields are usable, and **Cancel** or Escape
+    closes the dialog.
+
+  Adding runs `git remote add` (it does not fetch) in the background. A
+  toast confirms ("Added remote origin. Fetch to get its branches.") or
+  reports that git couldn't add it, and the sidebar refreshes. The URL is
+  never written to the log, since it may contain credentials.
 - **Branches** — when a repository opens, the checked-out branch (marked
   with a check icon) is highlighted. Click a local or remote branch (or use
   its accessibility default action) to select it: the branch is

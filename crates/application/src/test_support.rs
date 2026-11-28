@@ -6,8 +6,8 @@ use std::sync::Mutex;
 
 use cherry_git_domain::{
     BranchName, ChangeDetails, ChangeTarget, ConflictSide, ConflictedFile, DiffLine, Head,
-    InProgressOperation, MergeMode, PullStrategy, RecentRepositories, RepositorySnapshot,
-    WorkingTreeStatus,
+    InProgressOperation, MergeMode, PullStrategy, RecentRepositories, RemoteName, RemoteUrl,
+    RepositorySnapshot, WorkingTreeStatus,
 };
 
 use crate::ports::app_cache::{AppCache, AppCacheError, CacheCategory};
@@ -414,6 +414,10 @@ impl RepositoryOperations for FakeOperations {
         switch: bool,
     ) -> Result<(), GitError> {
         self.record("branch", format!("branch {name} {base} {switch}"))
+    }
+
+    fn add_remote(&self, _: &Path, name: &RemoteName, url: &RemoteUrl) -> Result<(), GitError> {
+        self.record("remote", format!("remote {name} {}", url.as_str()))
     }
 
     fn merge(

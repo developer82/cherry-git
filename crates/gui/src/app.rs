@@ -727,6 +727,12 @@ fn wire_operations(
         }
     });
     let controller = Rc::clone(operations);
+    window.on_add_remote_requested(move || controller.action(ToolbarAction::AddRemote));
+    let controller = Rc::clone(operations);
+    window.on_add_remote_edited(move |name, url| controller.remote_edited(&name, &url));
+    let controller = Rc::clone(operations);
+    window.on_add_remote_confirmed(move |name, url| controller.add_remote_confirmed(&name, &url));
+    let controller = Rc::clone(operations);
     window.on_operation_dialog_cancelled(move || controller.dialog_cancelled());
     let confirm = Rc::clone(confirmations);
     window.on_confirm_accepted(move || confirm.accept());
@@ -6033,6 +6039,18 @@ mod tests {
         Arc<crate::repository_controller::tests::FixtureCheckout>,
         Arc<crate::operation_controller::tests::FixtureOperations>,
     ) {
+        operations_window(checkout, FixtureGit::default())
+    }
+
+    /// [`branch_window_with_operations`] reading the repository from `git`.
+    fn operations_window(
+        checkout: crate::repository_controller::tests::FixtureCheckout,
+        git: FixtureGit,
+    ) -> (
+        MainWindow,
+        Arc<crate::repository_controller::tests::FixtureCheckout>,
+        Arc<crate::operation_controller::tests::FixtureOperations>,
+    ) {
         use crate::repository_controller::tests::services_with;
         i_slint_backend_testing::init_no_event_loop();
         let window = MainWindow::new().unwrap();
@@ -6040,7 +6058,7 @@ mod tests {
         let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
         let toolbar = wire_toolbar(&window, |_| {});
         let checkout = Arc::new(checkout);
-        let services = services_with(Arc::new(FixtureGit::default()), Arc::clone(&checkout));
+        let services = services_with(Arc::new(git), Arc::clone(&checkout));
         let controller = RepositoryController::new(ControllerParts {
             window: window.as_weak(),
             services: services.clone(),
@@ -6097,6 +6115,37 @@ mod tests {
             .window()
             .set_size(slint::LogicalSize::new(1240.0, 760.0));
         (window, checkout, fake)
+    }
+
+    #[test]
+    fn remotes_section_without_remotes_links_to_the_add_remote_dialog() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.remotes.clear();
+        snapshot.remote_branches.clear();
+        let git = FixtureGit {
+            snapshot: std::sync::Mutex::new(Some(snapshot)),
+            ..FixtureGit::default()
+        };
+        let (window, _, _) = operations_window(Default::default(), git);
+        settle(&window);
+        // Shown expanded, with the message and the link.
+        assert!(find(&window, "Remotes (0)").is_some());
+        assert!(find(&window, "No remotes are set up for this repository.").is_some());
+        click_at(&window, center_of(&window, "Add remote…"));
+        assert!(window.get_add_remote_open());
+        assert_eq!(window.get_add_remote_name(), "origin");
+        window.invoke_operation_dialog_cancelled();
+        assert!(!window.get_add_remote_open());
+
+        // Collapsing slides the message away, then removes it.
+        click_at(&window, center_of(&window, "Remotes (0)"));
+        advance(&window, 50);
+        assert!(
+            find(&window, "Add remote…").is_some(),
+            "still sliding closed"
+        );
+        settle(&window);
+        assert!(find(&window, "Add remote…").is_none());
     }
 
     fn open_branch_menu(window: &MainWindow) {

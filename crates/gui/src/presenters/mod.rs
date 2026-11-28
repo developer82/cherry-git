@@ -42,8 +42,9 @@ pub use font::{
 };
 pub use history::{default_selection, present_repository_history, select_row};
 pub use operations::{
-    action_states, branch_name_problem, checked_out_branch, operation_kind, present_banner,
-    present_create_branch, present_integrate_dialog, present_stash_dialog,
+    action_states, branch_name_problem, checked_out_branch, operation_kind, present_add_remote,
+    present_banner, present_create_branch, present_integrate_dialog, present_stash_dialog,
+    remote_problem,
 };
 pub use repository_icon::{present_icon_editor, zoom_after_wheel};
 pub use repository_settings::{
@@ -57,7 +58,7 @@ pub use settings::{
     startup_choice, startup_for_choice, theme_choice, trigger_for_choice,
 };
 pub use settings_search::{is_search_active, matches_query};
-pub use sidebar::{ExpandedSections, PickedRef, SidebarInput, present_sidebar};
+pub use sidebar::{ExpandedSections, PickedRef, SidebarInput, present_sidebar, starts_expanded};
 pub use status_bar::{
     present_status_bar, sizes_calculating, sizes_failed, sizes_for_new_repository, sizes_measured,
 };

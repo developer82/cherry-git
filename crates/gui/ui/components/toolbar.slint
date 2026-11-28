@@ -8,7 +8,8 @@ import { Locale } from "../themes/locale.slint";
 import { BranchMenuRowData, ToolbarActionsData } from "../models.slint";
 
 // Repository actions offered by the toolbar.
-export enum ToolbarAction { switch-branch, fetch, pull, push, create-branch, merge, rebase, stash, pop }
+// `add-remote` has no button: the sidebar's Remotes section requests it.
+export enum ToolbarAction { switch-branch, fetch, pull, push, create-branch, merge, rebase, stash, pop, add-remote }
 
 // Thin vertical divider between toolbar button groups.
 component ToolbarSeparator inherits Rectangle {

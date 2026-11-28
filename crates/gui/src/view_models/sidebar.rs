@@ -109,6 +109,9 @@ pub struct SidebarSection {
     pub expanded: bool,
     /// Objects in the section.
     pub items: Vec<SidebarItem>,
+    /// Remotes section of a repository without remotes: shows a message
+    /// and a way to add one instead of items.
+    pub no_remotes: bool,
 }
 
 impl SidebarSection {

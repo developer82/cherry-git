@@ -23,30 +23,40 @@ use crate::view_models::{
 const SHORT_ID_LENGTH: usize = 7;
 
 /// Which sidebar sections show their items. Presentation state kept across
-/// renders; only Branches starts expanded.
-#[derive(Debug, Clone, PartialEq, Eq)]
-pub struct ExpandedSections(Vec<SidebarSectionKind>);
+/// renders (and repositories): the sections the user expanded or collapsed;
+/// the others show as [`starts_expanded`] says.
+#[derive(Debug, Clone, Default, PartialEq, Eq)]
+pub struct ExpandedSections(Vec<(SidebarSectionKind, bool)>);
 
-impl Default for ExpandedSections {
-    fn default() -> Self {
-        Self(vec![SidebarSectionKind::Branches])
+impl ExpandedSections {
+    /// Whether `kind` shows its items; `default` applies until the user
+    /// toggles it.
+    #[must_use]
+    pub fn is_expanded(&self, kind: SidebarSectionKind, default: bool) -> bool {
+        self.0
+            .iter()
+            .find(|(shown, _)| *shown == kind)
+            .map_or(default, |&(_, expanded)| expanded)
+    }
+
+    /// Expands `kind` if collapsed, collapses it if expanded (`default` as
+    /// in [`Self::is_expanded`]).
+    pub fn toggle(&mut self, kind: SidebarSectionKind, default: bool) {
+        let expanded = !self.is_expanded(kind, default);
+        self.0.retain(|(shown, _)| *shown != kind);
+        self.0.push((kind, expanded));
     }
 }
 
-impl ExpandedSections {
-    /// Whether `kind` shows its items.
-    #[must_use]
-    pub fn contains(&self, kind: SidebarSectionKind) -> bool {
-        self.0.contains(&kind)
-    }
-
-    /// Expands `kind` if collapsed, collapses it if expanded.
-    pub fn toggle(&mut self, kind: SidebarSectionKind) {
-        if let Some(index) = self.0.iter().position(|&shown| shown == kind) {
-            self.0.remove(index);
-        } else {
-            self.0.push(kind);
-        }
+/// Whether section `kind` shows its items before the user toggles it:
+/// Branches always, and Remotes while `snapshot` has no remotes (so the
+/// way to add one is in view).
+#[must_use]
+pub fn starts_expanded(kind: SidebarSectionKind, snapshot: Option<&RepositorySnapshot>) -> bool {
+    match kind {
+        SidebarSectionKind::Branches => true,
+        SidebarSectionKind::Remotes => snapshot.is_some_and(|snapshot| snapshot.remotes.is_empty()),
+        _ => false,
     }
 }
 
@@ -189,7 +199,8 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
     }
 }
 
-/// Non-empty sections, expanded as `expanded` says. The picked branch or
+/// Non-empty sections, plus Remotes when no remote is configured (it then
+/// offers to add one), expanded as `expanded` says. The picked branch or
 /// tag is highlighted if it exists; otherwise the checked-out branch is.
 fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<SidebarSection> {
     use SidebarItemKind as Kind;
@@ -287,11 +298,14 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
         (Section::Worktrees, worktrees),
     ]
     .into_iter()
-    .filter(|(_, items): &(_, Vec<SidebarItem>)| !items.is_empty())
-    .map(|(kind, items)| SidebarSection {
-        kind,
-        expanded: expanded.contains(kind),
-        items,
+    .filter_map(|(kind, items): (_, Vec<SidebarItem>)| {
+        let no_remotes = kind == Section::Remotes && snapshot.remotes.is_empty();
+        (no_remotes || !items.is_empty()).then(|| SidebarSection {
+            kind,
+            expanded: expanded.is_expanded(kind, starts_expanded(kind, Some(snapshot))),
+            items,
+            no_remotes,
+        })
     })
     .collect()
 }
@@ -439,16 +453,60 @@ mod tests {
     }
 
     #[test]
-    fn expanded_sections_start_with_branches_and_toggle() {
+    fn expanded_sections_follow_defaults_until_toggled() {
         let mut expanded = ExpandedSections::default();
-        assert!(expanded.contains(SidebarSectionKind::Branches));
-        assert!(!expanded.contains(SidebarSectionKind::Tags));
-        expanded.toggle(SidebarSectionKind::Tags);
-        expanded.toggle(SidebarSectionKind::Branches);
-        assert!(expanded.contains(SidebarSectionKind::Tags));
-        assert!(!expanded.contains(SidebarSectionKind::Branches));
-        expanded.toggle(SidebarSectionKind::Tags);
-        assert!(!expanded.contains(SidebarSectionKind::Tags));
+        assert!(expanded.is_expanded(SidebarSectionKind::Branches, true));
+        assert!(!expanded.is_expanded(SidebarSectionKind::Tags, false));
+        expanded.toggle(SidebarSectionKind::Tags, false);
+        expanded.toggle(SidebarSectionKind::Branches, true);
+        assert!(expanded.is_expanded(SidebarSectionKind::Tags, false));
+        assert!(!expanded.is_expanded(SidebarSectionKind::Branches, true));
+        // A toggled section no longer follows its default.
+        assert!(!expanded.is_expanded(SidebarSectionKind::Branches, false));
+        expanded.toggle(SidebarSectionKind::Tags, false);
+        assert!(!expanded.is_expanded(SidebarSectionKind::Tags, false));
+    }
+
+    #[test]
+    fn branches_and_remote_less_remotes_start_expanded() {
+        let mut snapshot = fixture_snapshot();
+        assert!(starts_expanded(SidebarSectionKind::Branches, None));
+        assert!(!starts_expanded(SidebarSectionKind::Remotes, None));
+        assert!(!starts_expanded(
+            SidebarSectionKind::Remotes,
+            Some(&snapshot)
+        ));
+        assert!(!starts_expanded(SidebarSectionKind::Tags, Some(&snapshot)));
+        snapshot.remotes.clear();
+        assert!(starts_expanded(
+            SidebarSectionKind::Remotes,
+            Some(&snapshot)
+        ));
+    }
+
+    #[test]
+    fn remotes_section_without_remotes_offers_to_add_one_and_collapses() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.remotes.clear();
+        snapshot.remote_branches.clear();
+        let recent = RecentRepositories::default();
+        let remotes = |expanded: &ExpandedSections| {
+            present_sidebar(&SidebarInput {
+                expanded,
+                ..input(Some(&snapshot), &recent)
+            })
+            .sections
+            .into_iter()
+            .find(|section| section.kind == SidebarSectionKind::Remotes)
+            .unwrap()
+        };
+        let mut expanded = ExpandedSections::default();
+        let section = remotes(&expanded);
+        assert!(section.no_remotes);
+        assert!(section.expanded);
+        assert!(section.items.is_empty());
+        expanded.toggle(SidebarSectionKind::Remotes, true);
+        assert!(!remotes(&expanded).expanded);
     }
 
     #[test]
@@ -456,8 +514,8 @@ mod tests {
         let snapshot = fixture_snapshot();
         let recent = RecentRepositories::default();
         let mut expanded = ExpandedSections::default();
-        expanded.toggle(SidebarSectionKind::Branches);
-        expanded.toggle(SidebarSectionKind::Remotes);
+        expanded.toggle(SidebarSectionKind::Branches, true);
+        expanded.toggle(SidebarSectionKind::Remotes, false);
         let sidebar = present_sidebar(&SidebarInput {
             expanded: &expanded,
             ..input(Some(&snapshot), &recent)
@@ -613,6 +671,19 @@ mod tests {
         let recent = RecentRepositories::default();
         let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
         assert_eq!(sidebar.sections.len(), 1);
+        assert!(!sidebar.sections[0].no_remotes);
+        // Without remotes, Remotes stays to offer adding one.
+        snapshot.remotes.clear();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        let kinds: Vec<_> = sidebar
+            .sections
+            .iter()
+            .map(|section| section.kind)
+            .collect();
+        assert_eq!(
+            kinds,
+            [SidebarSectionKind::Branches, SidebarSectionKind::Remotes]
+        );
     }
 
     #[test]

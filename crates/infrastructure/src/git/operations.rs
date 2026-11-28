@@ -1,10 +1,10 @@
-//! [`RepositoryOperations`] for [`GitCli`]: branches, merge, rebase, stash,
+//! [`RepositoryOperations`] for [`GitCli`]: branches, remotes, merge, rebase, stash,
 //! and unfinished operations.
 
 use std::path::Path;
 
 use cherry_git_application::{GitError, IntegrationResult, RepositoryOperations};
-use cherry_git_domain::{BranchName, InProgressOperation, MergeMode};
+use cherry_git_domain::{BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl};
 
 use super::GitCli;
 use super::checkout::check_name;
@@ -114,6 +114,12 @@ impl RepositoryOperations for GitCli {
             ["branch", "--no-track", name.as_str(), base]
         };
         self.run_local(root, &args).map(|_| ())
+    }
+
+    fn add_remote(&self, root: &Path, name: &RemoteName, url: &RemoteUrl) -> Result<(), GitError> {
+        // `--` keeps both values from being read as options.
+        self.run_local(root, &["remote", "add", "--", name.as_str(), url.as_str()])
+            .map(|_| ())
     }
 
     fn merge(

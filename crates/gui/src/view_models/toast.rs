@@ -51,6 +51,10 @@ pub enum ToastMessage {
     BranchCreatedAndSwitched,
     /// git could not create branch `arg`.
     BranchCreateFailed,
+    /// Added remote `arg`.
+    RemoteAdded,
+    /// git could not add remote `arg`.
+    RemoteAddFailed,
     /// Merged `arg`.
     Merged,
     /// Staged the squashed changes of `arg`.

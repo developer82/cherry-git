@@ -12,7 +12,7 @@ use cherry_git_application::{
 };
 use cherry_git_domain::{
     BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice, InProgressOperation,
-    MergeMode, PullStrategy,
+    MergeMode, PullStrategy, RemoteName, RemoteUrl,
 };
 use cherry_git_infrastructure::GitCli;
 use std::sync::Arc;
@@ -367,6 +367,22 @@ fn creates_branches_with_and_without_switching() {
     let error = git_cli
         .create_branch(&root, &name, "main", false)
         .unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }));
+}
+
+#[test]
+fn adds_a_remote_and_refuses_a_duplicate() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let name = RemoteName::parse("origin").unwrap();
+    let url = RemoteUrl::parse("https://example.com/user/repo.git").unwrap();
+    git_cli.add_remote(&root, &name, &url).unwrap();
+    assert_eq!(git(&root, &["remote"]), "origin");
+    assert_eq!(
+        git(&root, &["remote", "get-url", "origin"]),
+        "https://example.com/user/repo.git"
+    );
+    let error = git_cli.add_remote(&root, &name, &url).unwrap_err();
     assert!(matches!(error, GitError::CommandFailed { .. }));
 }
 

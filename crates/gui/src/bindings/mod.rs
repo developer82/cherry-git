@@ -40,9 +40,9 @@ pub(crate) use main_area::{
 #[cfg(test)]
 pub(crate) use operations::resolver_hunk_count;
 pub(crate) use operations::{
-    apply_banner, apply_branch_name_problem, apply_confirm, apply_create_branch, apply_credential,
-    apply_integrate_dialog, apply_resolver, apply_stash_dialog, hunk_choice_from_slint,
-    merge_mode_from_slint,
+    apply_add_remote, apply_banner, apply_branch_name_problem, apply_confirm, apply_create_branch,
+    apply_credential, apply_integrate_dialog, apply_remote_problem, apply_resolver,
+    apply_stash_dialog, hunk_choice_from_slint, merge_mode_from_slint,
 };
 pub(crate) use repository_icon::{
     apply_icon_editor_source, apply_icon_editor_view, apply_repo_icon, close_icon_editor,

@@ -54,6 +54,9 @@ export struct SidebarSectionData {
     shown: int,
     // Objects listed (folder rows not counted), shown in the header.
     count: int,
+    // Remotes section of a repository without remotes: shows a message and
+    // an "add remote" link instead of items.
+    no-remotes: bool,
 }
 
 // A repository in the repository menu's recent list.
@@ -542,6 +545,7 @@ export enum ToastMessage {
     pushed, push-rejected, push-failed, no-push-remote,
     authentication-failed, cancelled,
     branch-created, branch-created-and-switched, branch-create-failed,
+    remote-added, remote-add-failed,
     merged, merge-squashed, merge-failed,
     rebased, rebase-failed, up-to-date,
     stashed, stash-failed, stash-popped, pop-failed,
@@ -609,6 +613,14 @@ export struct CreateBranchData {
     // Starting points; the first is the checked-out commit.
     bases: [DropdownItem],
     problem: BranchNameProblem,
+}
+
+// Why the add-remote dialog's name and URL cannot be used.
+export enum RemoteProblem { none, empty-name, invalid-name, name-exists, empty-url, invalid-url }
+
+// Add-remote dialog.
+export struct AddRemoteData {
+    problem: RemoteProblem,
 }
 
 // Stash dialog.

@@ -47,9 +47,10 @@ pub use history::{
     RefKind,
 };
 pub use operations::{
-    BranchBase, BranchNameProblem, ConfirmKind, CreateBranchViewModel, CredentialPromptKind,
-    CredentialViewModel, IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel,
-    OperationKind, StashDialogViewModel, ToolbarActionStates,
+    AddRemoteViewModel, BranchBase, BranchNameProblem, ConfirmKind, CreateBranchViewModel,
+    CredentialPromptKind, CredentialViewModel, IntegrateDialogViewModel, IntegrateKind,
+    OperationBannerViewModel, OperationKind, RemoteProblem, StashDialogViewModel,
+    ToolbarActionStates,
 };
 pub use repository_icon::IconEditorView;
 pub use repository_settings::{

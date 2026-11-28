@@ -5,16 +5,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    AbortOperation, AskSideAgent, AskTerminalAssist, BranchCheckout, BuildDashboard, ChatHistory,
-    ChatStore, ClearCache, Clipboard, ConflictResolution, CreateBranch, CurrentDayPeriod,
-    DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed, GitRepository, ListFonts,
-    LoadCacheUsage, LoadChangeDetails, LoadCodeOwnership, LoadConflictFile, LoadConflicts,
-    LoadFileDiff, LoadInsightData, LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize,
-    LoadSettings, LoadUserDisplayName, LoadWindowState, Merge, OpenRepository, OpenTerminal,
-    PopStash, PrepareBranchSwitch, Pull, Push, Rebase, RecentRepositoriesStore,
-    RememberWindowState, RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict,
-    RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
-    WindowStateStore,
+    AbortOperation, AddRemote, AskSideAgent, AskTerminalAssist, BranchCheckout, BuildDashboard,
+    ChatHistory, ChatStore, ClearCache, Clipboard, ConflictResolution, CreateBranch,
+    CurrentDayPeriod, DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed,
+    GitRepository, ListFonts, LoadCacheUsage, LoadChangeDetails, LoadCodeOwnership,
+    LoadConflictFile, LoadConflicts, LoadFileDiff, LoadInsightData, LoadRecentBranches,
+    LoadRecentRepositories, LoadRepositorySize, LoadSettings, LoadUserDisplayName, LoadWindowState,
+    Merge, OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull, Push, Rebase,
+    RecentRepositoriesStore, RememberWindowState, RemoteSync, RepositoryOperations, ResolveAvatar,
+    ResolveConflict, RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch,
+    WallClock, WindowStateStore,
 };
 use cherry_git_application::{
     ApplyHunk, ChangeFiles, CommitChanges, DraftCommitMessage, LoadWorkingCopy, RepositoryWatcher,
@@ -282,6 +282,7 @@ pub fn operation_services(
         pull: Pull::new(Arc::clone(&remote)),
         push: Push::new(remote),
         create_branch: CreateBranch::new(Arc::clone(&operations)),
+        add_remote: AddRemote::new(Arc::clone(&operations)),
         merge: Merge::new(Arc::clone(&operations)),
         rebase: Rebase::new(Arc::clone(&operations)),
         stash: StashChanges::new(Arc::clone(&operations)),

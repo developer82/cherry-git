@@ -185,6 +185,7 @@ fn sidebar_section(section: &SidebarSection) -> SidebarSectionData {
         items: model(&section.items, sidebar_item),
         shown: slint_int(section.items.iter().filter(|item| !item.hidden).count()),
         count: slint_int(section.object_count()),
+        no_remotes: section.no_remotes,
     }
 }
 
@@ -439,6 +440,7 @@ mod tests {
                         hidden: false,
                     },
                 ],
+                no_remotes: false,
             }],
             sync: SyncAge::Minutes(7),
             folder_targets: vec!["A".to_owned()],
@@ -574,6 +576,7 @@ mod tests {
                 kind,
                 expanded: false,
                 items: Vec::new(),
+                no_remotes: false,
             };
             assert_eq!(sidebar_section(&section).kind, expected);
         }
@@ -847,7 +850,9 @@ mod tests {
                 kind,
                 expanded: false,
                 items: Vec::new(),
+                no_remotes: kind == SidebarSectionKind::Remotes,
             });
+            assert_eq!(data.no_remotes, kind == SidebarSectionKind::Remotes);
             assert_eq!(section_kind_from_slint(data.kind), kind);
         }
     }
@@ -873,6 +878,7 @@ mod tests {
                 row(SidebarItemKind::Branch, true),
                 row(SidebarItemKind::Head, false),
             ],
+            no_remotes: false,
         });
         assert_eq!(data.count, 2);
         assert_eq!(data.shown, 2);

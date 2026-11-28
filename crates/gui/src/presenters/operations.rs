@@ -2,13 +2,15 @@
 //! available, the unfinished-operation banner, and the operation dialogs.
 
 use cherry_git_domain::{
-    BranchName, BranchNameError, Head, InProgressOperation, RepositorySnapshot,
+    BranchName, BranchNameError, Head, InProgressOperation, RemoteName, RemoteUrl, RemoteUrlError,
+    RepositorySnapshot,
 };
 
 use crate::presenters::toolbar::branch_label;
 use crate::view_models::{
-    BranchBase, BranchNameProblem, CreateBranchViewModel, IntegrateDialogViewModel, IntegrateKind,
-    OperationBannerViewModel, OperationKind, StashDialogViewModel, ToolbarActionStates,
+    AddRemoteViewModel, BranchBase, BranchNameProblem, CreateBranchViewModel,
+    IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel, OperationKind,
+    RemoteProblem, StashDialogViewModel, ToolbarActionStates,
 };
 
 /// Length of abbreviated commit ids in labels.
@@ -156,6 +158,46 @@ pub fn present_create_branch(
     }
 }
 
+/// Name the add-remote dialog suggests when it is free.
+const DEFAULT_REMOTE_NAME: &str = "origin";
+
+/// What is wrong with `name` and `url` for a new remote of `snapshot`.
+#[must_use]
+pub fn remote_problem(
+    name: &str,
+    url: &str,
+    snapshot: Option<&RepositorySnapshot>,
+) -> RemoteProblem {
+    match RemoteName::parse(name) {
+        Err(BranchNameError::Empty) => return RemoteProblem::EmptyName,
+        Err(_) => return RemoteProblem::InvalidName,
+        Ok(name) => {
+            if snapshot.is_some_and(|snapshot| snapshot.remotes.iter().any(|r| r == name.as_str()))
+            {
+                return RemoteProblem::NameExists;
+            }
+        }
+    }
+    match RemoteUrl::parse(url) {
+        Ok(_) => RemoteProblem::None,
+        Err(RemoteUrlError::Empty) => RemoteProblem::EmptyUrl,
+        Err(RemoteUrlError::Invalid) => RemoteProblem::InvalidUrl,
+    }
+}
+
+/// The add-remote dialog: named `origin` unless the repository has one,
+/// with an empty URL.
+#[must_use]
+pub fn present_add_remote(snapshot: &RepositorySnapshot) -> AddRemoteViewModel {
+    let taken = snapshot.remotes.iter().any(|r| r == DEFAULT_REMOTE_NAME);
+    let default_name = if taken { "" } else { DEFAULT_REMOTE_NAME }.to_owned();
+    let problem = remote_problem(&default_name, "", Some(snapshot));
+    AddRemoteViewModel {
+        default_name,
+        problem,
+    }
+}
+
 /// The stash dialog.
 #[must_use]
 pub fn present_stash_dialog(snapshot: &RepositorySnapshot) -> StashDialogViewModel {
@@ -184,6 +226,42 @@ mod tests {
     use super::*;
     use crate::presenters::fixtures::fixture_snapshot;
     use cherry_git_domain::{RemoteBranch, WorkingTreeStatus};
+
+    #[test]
+    fn add_remote_suggests_origin_unless_taken() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.remotes.clear();
+        let dialog = present_add_remote(&snapshot);
+        assert_eq!(dialog.default_name, "origin");
+        assert_eq!(dialog.problem, RemoteProblem::EmptyUrl);
+        snapshot.remotes = vec!["origin".to_owned()];
+        let dialog = present_add_remote(&snapshot);
+        assert_eq!(dialog.default_name, "");
+        assert_eq!(dialog.problem, RemoteProblem::EmptyName);
+    }
+
+    #[test]
+    fn remote_problems_check_the_name_then_the_url() {
+        let snapshot = fixture_snapshot();
+        let url = "https://example.com/r.git";
+        let cases = [
+            ("", url, RemoteProblem::EmptyName),
+            ("my remote", url, RemoteProblem::InvalidName),
+            ("-x", "", RemoteProblem::InvalidName),
+            ("origin", url, RemoteProblem::NameExists),
+            ("upstream", "  ", RemoteProblem::EmptyUrl),
+            ("upstream", "--upload-pack=x", RemoteProblem::InvalidUrl),
+            ("upstream", url, RemoteProblem::None),
+        ];
+        for (name, url, problem) in cases {
+            assert_eq!(
+                remote_problem(name, url, Some(&snapshot)),
+                problem,
+                "{name:?} {url:?}"
+            );
+        }
+        assert_eq!(remote_problem("origin", url, None), RemoteProblem::None);
+    }
 
     #[test]
     fn no_repository_offers_nothing() {

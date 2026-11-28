@@ -8,6 +8,7 @@ import { Locale } from "../../themes/locale.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
 import { ChangesBridge } from "../changes/changes_bridge.slint";
 import { ActiveView } from "../../models.slint";
+import { WelcomeLink } from "../welcome_link.slint";
 
 // Workspace entry (Dashboard / Changes / History): icon, label, optional
 // count.
@@ -315,6 +316,8 @@ export component SidebarSectionView inherits VerticalLayout {
     callback item-checkout-requested(index: int);
     // Merge was chosen in the context menu of item `index` (Branches).
     callback item-merge-requested(index: int);
+    // The "add remote" link was clicked (Remotes without remotes).
+    callback add-remote-requested();
 
     private property <string> title: root.section.kind == SidebarSectionKind.branches ? @tr("Branches")
         : root.section.kind == SidebarSectionKind.remotes ? @tr("Remotes")
@@ -446,6 +449,47 @@ export component SidebarSectionView inherits VerticalLayout {
                     checkout-requested => { root.item-checkout-requested(index); }
                     merge-requested => { root.item-merge-requested(index); }
                 }
+            }
+        }
+    }
+
+    // No remotes: a message and a link to add one, sliding open and closed
+    // like items. Hidden (out of the accessibility tree) once collapsed.
+    if root.section.no-remotes: no-remotes-clip := Rectangle {
+        clip: true;
+        height: root.section.expanded ? no-remotes.preferred-height : 0px;
+        animate height {
+            duration: Theme.disclosure-duration;
+            easing: ease-in-out;
+        }
+
+        no-remotes := VerticalLayout {
+            y: 0px;
+            width: parent.width;
+            height: self.preferred-height;
+            visible: root.section.expanded || no-remotes-clip.height > 0px;
+            padding-top: 4px;
+            spacing: 2px;
+
+            DirectionalRow {
+                padding-start: 8px;
+                padding-end: 8px;
+
+                Text {
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    horizontal-alignment: Locale.text-start;
+                    text: @tr("No remotes are set up for this repository.");
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                    wrap: word-wrap;
+                }
+            }
+
+            WelcomeLink {
+                icon: @image-url("../../resources/icons/add.svg");
+                label: @tr("Add remote…");
+                clicked => { root.add-remote-requested(); }
             }
         }
     }

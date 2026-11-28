@@ -4,17 +4,17 @@ use slint::{ModelRc, SharedString, VecModel};
 
 use super::main_area::{slint_int, update_in_place};
 use crate::ui::{
-    BranchNameProblem as SlintNameProblem, ConfirmData, ConfirmKind as SlintConfirmKind,
-    ConflictFileRowData, ConflictHunkData, ConflictKindData, ConflictResolverData,
-    CreateBranchData, CredentialData, CredentialKindData, DropdownItem, HunkChoiceData,
-    IntegrateDialogData, MainWindow, MergeModeChoice, OperationBannerData, OperationKindData,
-    StashDialogData,
+    AddRemoteData, BranchNameProblem as SlintNameProblem, ConfirmData,
+    ConfirmKind as SlintConfirmKind, ConflictFileRowData, ConflictHunkData, ConflictKindData,
+    ConflictResolverData, CreateBranchData, CredentialData, CredentialKindData, DropdownItem,
+    HunkChoiceData, IntegrateDialogData, MainWindow, MergeModeChoice, OperationBannerData,
+    OperationKindData, RemoteProblem as SlintRemoteProblem, StashDialogData,
 };
 use crate::view_models::{
-    BranchNameProblem, ConfirmKind, ConflictFileKind, ConflictResolverViewModel,
-    CreateBranchViewModel, CredentialPromptKind, CredentialViewModel, HunkChoiceView,
-    IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel, OperationKind,
-    StashDialogViewModel,
+    AddRemoteViewModel, BranchNameProblem, ConfirmKind, ConflictFileKind,
+    ConflictResolverViewModel, CreateBranchViewModel, CredentialPromptKind, CredentialViewModel,
+    HunkChoiceView, IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel,
+    OperationKind, RemoteProblem, StashDialogViewModel,
 };
 use cherry_git_domain::MergeMode;
 
@@ -98,6 +98,37 @@ pub(crate) fn apply_branch_name_problem(window: &MainWindow, problem: BranchName
     let mut data = window.get_create_branch();
     data.problem = name_problem(problem);
     window.set_create_branch(data);
+}
+
+fn remote_problem(problem: RemoteProblem) -> SlintRemoteProblem {
+    match problem {
+        RemoteProblem::None => SlintRemoteProblem::None,
+        RemoteProblem::EmptyName => SlintRemoteProblem::EmptyName,
+        RemoteProblem::InvalidName => SlintRemoteProblem::InvalidName,
+        RemoteProblem::NameExists => SlintRemoteProblem::NameExists,
+        RemoteProblem::EmptyUrl => SlintRemoteProblem::EmptyUrl,
+        RemoteProblem::InvalidUrl => SlintRemoteProblem::InvalidUrl,
+    }
+}
+
+/// Opens the add-remote dialog with its suggested name and an empty URL,
+/// or closes it (`None`).
+pub(crate) fn apply_add_remote(window: &MainWindow, dialog: Option<&AddRemoteViewModel>) {
+    if let Some(dialog) = dialog {
+        window.set_add_remote(AddRemoteData {
+            problem: remote_problem(dialog.problem),
+        });
+        window.set_add_remote_name(dialog.default_name.as_str().into());
+        window.set_add_remote_url(SharedString::new());
+    }
+    window.set_add_remote_open(dialog.is_some());
+}
+
+/// Shows `problem` in the open add-remote dialog.
+pub(crate) fn apply_remote_problem(window: &MainWindow, problem: RemoteProblem) {
+    window.set_add_remote(AddRemoteData {
+        problem: remote_problem(problem),
+    });
 }
 
 /// Opens the stash dialog (empty message, untracked files included), or
