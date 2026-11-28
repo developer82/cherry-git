@@ -34,6 +34,8 @@ import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
 import { AgentBridge } from "components/agent/agent_bridge.slint";
 import { ChangesBridge } from "components/changes/changes_bridge.slint";
+import { DashboardBridge } from "components/dashboard/dashboard_bridge.slint";
+import { DashboardTexts } from "components/dashboard/dashboard_texts.slint";
 import { ChatTexts } from "components/agent/composer.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -52,12 +54,15 @@ import {
     ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
     ActiveView, ChangeListKind, ChangeStatus, ChangeRowData, ChangesLoad, CommitBlock, ChangesData,
     HunkActionSet, HunkActionKind, LayoutMode,
+    DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
+    GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
+    DashboardData,
 } from "models.slint";
 
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice,
-    TerminalBridge, Theme, ThemeChoice, ChangesBridge,
+    TerminalBridge, Theme, ThemeChoice, ChangesBridge, DashboardBridge, DashboardTexts,
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
@@ -80,6 +85,9 @@ export {
     ConflictFileRowData, HunkChoiceData, ConflictHunkData, ConflictResolverData, DropdownItem,
     ActiveView, ChangeListKind, ChangeStatus, ChangeRowData, ChangesLoad, CommitBlock, ChangesData,
     HunkActionSet, HunkActionKind,
+    DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
+    GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
+    DashboardData,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.

@@ -1,0 +1,826 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { SegmentedControl, SegmentItem } from "../components/segmented_control.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { Dropdown } from "../components/dropdown.slint";
+import { SizeText } from "../components/size_text.slint";
+import {
+    DashboardData, DashboardLoad, InsightRangeChoice, OwnershipStateKind, InsightRowData,
+} from "../models.slint";
+import { DashboardBridge } from "../components/dashboard/dashboard_bridge.slint";
+import { DashboardTexts } from "../components/dashboard/dashboard_texts.slint";
+import { DashboardCard, SectionTitle } from "../components/dashboard/card.slint";
+import { StatTile, FactRow } from "../components/dashboard/stat_tile.slint";
+import { ActivityChart, ChurnBars, ColumnBars, Heatmap, PunchCard } from "../components/dashboard/time_charts.slint";
+import { Gauge, DonutChart } from "../components/dashboard/shapes.slint";
+import { BarList, RefList } from "../components/dashboard/lists.slint";
+
+// The dashboard's range picker values, in display order.
+global Ranges {
+    out property <[InsightRangeChoice]> all: [
+        InsightRangeChoice.days30, InsightRangeChoice.days90, InsightRangeChoice.year, InsightRangeChoice.all,
+    ];
+
+    public pure function index-of(range: InsightRangeChoice) -> int {
+        return range == InsightRangeChoice.days30 ? 0 : range == InsightRangeChoice.days90 ? 1
+            : range == InsightRangeChoice.year ? 2 : 3;
+    }
+
+    // "vs previous 30 days" and similar.
+    public pure function comparison(range: InsightRangeChoice) -> string {
+        return range == InsightRangeChoice.days30 ? @tr("vs previous 30 days")
+            : range == InsightRangeChoice.days90 ? @tr("vs previous 90 days")
+            : @tr("vs previous year");
+    }
+}
+
+// The working-copy line under the dashboard title, e.g. "main · 1a2b3c4d".
+component RepositoryLine inherits Text {
+    in property <DashboardData> data;
+
+    text: (root.data.branch == "" ? @tr("Detached HEAD") : root.data.branch)
+        + (root.data.head == "" ? "" : " · " + root.data.head);
+    font-size: Theme.font-size-small;
+    color: Theme.fg3;
+    horizontal-alignment: Locale.text-start;
+    overflow: elide;
+}
+
+// Repository insights: headline numbers, activity, contributors, code,
+// branches, commit hygiene, working habits, and code ownership, as a grid
+// of cards that reflows from three columns to one with the width.
+export component DashboardView inherits Rectangle {
+    private property <DashboardData> d: DashboardBridge.data;
+    private property <bool> loading: root.d.load == DashboardLoad.loading;
+    private property <bool> ready: root.d.load == DashboardLoad.ready;
+
+    private property <length> pad: 20px;
+    private property <length> inner: scroll.visible-width - 2 * root.pad;
+    private property <int> columns: root.inner >= Theme.dashboard-three-columns-width ? 3
+        : root.inner >= Theme.dashboard-two-columns-width ? 2 : 1;
+    private property <length> column: (root.inner - Theme.dashboard-gap * (root.columns - 1)) / root.columns;
+    // Headline numbers: four in a row, two when narrow.
+    private property <int> kpi-columns: root.columns == 1 ? 2 : 4;
+    private property <length> kpi-column: (root.inner - Theme.dashboard-gap * (root.kpi-columns - 1)) / root.kpi-columns;
+    private property <int> wide: Math.min(2, root.columns);
+    // Columns of the contribution calendar and punch card cards.
+    private property <int> calendar-span: root.columns >= 3 ? 2 : root.columns;
+    // Branch cleanup list shown: stale, merged, gone, unpublished.
+    private property <int> cleanup-tab: 0;
+
+    background: Theme.bg;
+    accessible-role: main;
+    accessible-label: @tr("Dashboard");
+
+    scroll := ScrollView {
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            width: scroll.visible-width;
+            padding: root.pad;
+            spacing: Theme.dashboard-gap;
+
+            // Title, working copy, range, refresh.
+            DirectionalRow {
+                spacing: 12px;
+
+                VerticalLayout {
+                    horizontal-stretch: 1;
+                    spacing: 2px;
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: @tr("Dashboard");
+                        font-size: 22px;
+                        font-weight: 700;
+                        color: Theme.fg;
+                        accessible-role: none;
+                    }
+                    RepositoryLine {
+                        data: root.d;
+                    }
+                }
+                SegmentedControl {
+                    cross-axis-self-alignment: center;
+                    min-width: 300px;
+                    max-width: 300px;
+                    min-height: 28px;
+                    max-height: 28px;
+                    label: @tr("Time range");
+                    items: [
+                        { key: "", label: @tr("30 days"), description: @tr("The last 30 days") },
+                        { key: "", label: @tr("90 days"), description: @tr("The last 90 days") },
+                        { key: "", label: @tr("1 year"), description: @tr("The last 365 days") },
+                        { key: "", label: @tr("All"), description: @tr("The whole history") },
+                    ];
+                    selected-index: Ranges.index-of(root.d.range);
+                    selected(index) => { DashboardBridge.range-selected(Ranges.all[index]); }
+                }
+                PillButton {
+                    cross-axis-self-alignment: center;
+                    label: @tr("Refresh");
+                    icon: @image-url("../resources/icons/sync.svg");
+                    has-icon: true;
+                    enabled: !root.loading;
+                    clicked => { DashboardBridge.refresh(); }
+                }
+            }
+
+            if root.ready && root.d.truncated: banner := Rectangle {
+                min-height: 34px;
+                border-radius: Theme.radius-medium;
+                background: Theme.amber.with-alpha(0.12);
+                border-width: 1px;
+                border-color: Theme.amber.with-alpha(0.35);
+                accessible-role: text;
+                accessible-label: self.message;
+                property <string> message: @tr("Statistics cover the newest {0} of {1} commits.", root.d.loaded-commits, root.d.total-commits);
+
+                DirectionalRow {
+                    padding-start: 12px;
+                    padding-end: 12px;
+                    spacing: 8px;
+                    Image {
+                        cross-axis-self-alignment: center;
+                        width: 16px;
+                        height: 16px;
+                        source: @image-url("../resources/icons/info.svg");
+                        colorize: Theme.amber;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        horizontal-alignment: Locale.text-start;
+                        vertical-alignment: center;
+                        text: banner.message;
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg2;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+
+            if root.d.load == DashboardLoad.failed: Rectangle {
+                min-height: 120px;
+                border-radius: Theme.dashboard-card-radius;
+                background: Theme.raise;
+                border-width: 1px;
+                border-color: Theme.line;
+                accessible-role: banner;
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 10px;
+                    Text {
+                        horizontal-alignment: center;
+                        text: @tr("The repository could not be read for the dashboard.");
+                        font-size: Theme.font-size-body;
+                        color: Theme.fg2;
+                        wrap: word-wrap;
+                    }
+                    HorizontalLayout {
+                        alignment: center;
+                        PillButton {
+                            label: @tr("Try again");
+                            variant: PillVariant.solid;
+                            clicked => { DashboardBridge.refresh(); }
+                        }
+                    }
+                }
+            }
+
+            if root.d.load != DashboardLoad.failed && root.d.load != DashboardLoad.idle: FlexboxLayout {
+                // Cards flow in reading order (right to left when mirrored).
+                flex-direction: Locale.rtl ? FlexboxLayoutDirection.row-reverse : FlexboxLayoutDirection.row;
+                flex-wrap: FlexboxLayoutWrap.wrap;
+                spacing: Theme.dashboard-gap;
+                alignment: LayoutAlignment.start;
+
+                // Headline numbers.
+                StatTile {
+                    column-width: root.kpi-column;
+                    label: @tr("Commits");
+                    kpi: root.d.kpi-commits;
+                    comparison: Ranges.comparison(root.d.range);
+                }
+                StatTile {
+                    column-width: root.kpi-column;
+                    label: @tr("Lines changed");
+                    kpi: root.d.kpi-lines;
+                    accent: Theme.lanes[1];
+                }
+                StatTile {
+                    column-width: root.kpi-column;
+                    label: @tr("Active contributors");
+                    kpi: root.d.kpi-authors;
+                }
+                StatTile {
+                    column-width: root.kpi-column;
+                    label: @tr("Days with commits");
+                    kpi: root.d.kpi-active-days;
+                }
+
+                // Activity.
+                SectionTitle {
+                    full-width: root.inner;
+                    text: @tr("Activity");
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    span: root.columns;
+                    title: @tr("Commits over time");
+                    subtitle: root.ready ? @tr("+{0} / \u{2212}{1} lines", root.d.lines-added, root.d.lines-deleted) : "";
+                    loading: root.loading;
+                    empty: root.ready && DashboardBridge.points.length == 0;
+
+                    ActivityChart {
+                        min-height: Theme.dashboard-chart-height;
+                        line: root.d.activity-line;
+                        area: root.d.activity-area;
+                        points: DashboardBridge.points;
+                        bucket: root.d.bucket;
+                        peak: root.d.activity-peak;
+                    }
+                    ChurnBars {
+                        min-height: 56px;
+                        points: DashboardBridge.points;
+                        bucket: root.d.bucket;
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    span: root.calendar-span;
+                    title: @tr("Contribution calendar");
+                    subtitle: root.ready ? @tr("{0} commits in the last year", root.d.heatmap-total) : "";
+                    loading: root.loading;
+
+                    Heatmap {
+                        fit-width: root.column * root.calendar-span + Theme.dashboard-gap * (root.calendar-span - 1)
+                            - 2 * Theme.dashboard-card-padding;
+                        cells: DashboardBridge.heatmap;
+                        months: DashboardBridge.heatmap-months;
+                    }
+                    DirectionalRow {
+                        spacing: 16px;
+                        FactRow {
+                            horizontal-stretch: 1;
+                            label: @tr("Longest streak");
+                            value: DashboardTexts.days(root.d.longest-streak);
+                        }
+                        FactRow {
+                            horizontal-stretch: 1;
+                            label: @tr("Current streak");
+                            value: DashboardTexts.days(root.d.current-streak);
+                            tone: root.d.current-streak > 0 ? Theme.green : Theme.fg;
+                        }
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Repository");
+                    subtitle: root.d.age-days >= 0 ? @tr("{0} old", DashboardTexts.days(root.d.age-days)) : "";
+                    loading: root.loading;
+
+                    FactRow {
+                        label: @tr("Commits");
+                        value: root.d.total-commits;
+                    }
+                    FactRow {
+                        label: @tr("First commit");
+                        value: root.d.first-commit;
+                    }
+                    FactRow {
+                        label: @tr("Last commit");
+                        value: root.d.last-commit-days >= 0 ? DashboardTexts.days-ago(root.d.last-commit-days) : "\u{2014}";
+                    }
+                    FactRow {
+                        label: @tr("Contributors");
+                        value: root.d.contributors-all-time;
+                    }
+                    FactRow {
+                        label: @tr("Branches (local / remote)");
+                        value: root.d.local-branches + " / " + root.d.remote-branches;
+                    }
+                    FactRow {
+                        label: @tr("Tags");
+                        value: root.d.tags;
+                    }
+                    FactRow {
+                        label: @tr("Files");
+                        value: root.d.files + " · " + SizeText.format(root.d.tracked-size, root.d.tracked-size-unit);
+                    }
+                    FactRow {
+                        label: @tr("Git database");
+                        value: SizeText.format(root.d.objects-size, root.d.objects-size-unit);
+                    }
+                    FactRow {
+                        label: @tr("Working copy");
+                        value: root.d.conflicted > 0 ? @tr("{0} conflicted", root.d.conflicted)
+                            : root.d.changed == 0 ? @tr("Clean")
+                            : @tr("{0} changed, {1} staged, {2} untracked", root.d.changed, root.d.staged, root.d.untracked);
+                        tone: root.d.conflicted > 0 ? Theme.red : root.d.changed == 0 ? Theme.green : Theme.amber;
+                    }
+                    FactRow {
+                        label: @tr("Upstream");
+                        value: !root.d.has-upstream ? @tr("None")
+                            : root.d.ahead + root.d.behind == 0 ? @tr("Up to date")
+                            : @tr("\u{2191}{0} \u{2193}{1}", root.d.ahead, root.d.behind);
+                    }
+                    FactRow {
+                        label: @tr("Stashes");
+                        value: root.d.stashes;
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    span: root.calendar-span;
+                    title: @tr("When commits happen");
+                    subtitle: @tr("In each author's local time");
+                    loading: root.loading;
+
+                    PunchCard {
+                        min-height: 170px;
+                        cells: DashboardBridge.punch-card;
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("AI-assisted commits");
+                    subtitle: @tr("By author or co-author");
+                    loading: root.loading;
+
+                    Gauge {
+                        data: root.d.ai-share;
+                        caption: @tr("of commits in this range");
+                        tone: Theme.lanes[2];
+                    }
+                    BarList {
+                        rows: DashboardBridge.ai-agents;
+                        empty-text: @tr("No AI agents found in commits");
+                    }
+                }
+
+                // Contributors.
+                SectionTitle {
+                    full-width: root.inner;
+                    text: @tr("Contributors");
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    span: root.wide;
+                    title: @tr("Top contributors");
+                    subtitle: root.ready ? @tr("{0} new in this range", root.d.newcomers) : "";
+                    loading: root.loading;
+                    empty: root.ready && DashboardBridge.contributors.length == 0;
+
+                    BarList {
+                        rows: DashboardBridge.contributors;
+                    }
+                    FactRow {
+                        label: @tr("Commits applied by someone else (rebased, cherry-picked)");
+                        value: root.d.committed-by-others;
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Working hours");
+                    subtitle: root.d.peak-hour >= 0 ? @tr("Busiest at {0}", DashboardTexts.hour(root.d.peak-hour)) : "";
+                    loading: root.loading;
+
+                    Dropdown {
+                        label: @tr("Whose commits");
+                        items: DashboardBridge.habit-authors;
+                        current-index: root.d.habits-author-index;
+                        selected(index) => { DashboardBridge.habits-author-selected(index); }
+                    }
+                    ColumnBars {
+                        min-height: 96px;
+                        rows: DashboardBridge.hours;
+                        label-of(row) => { return DashboardTexts.hour(row.number); }
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Weekends and time zones");
+                    loading: root.loading;
+
+                    Gauge {
+                        data: root.d.weekend;
+                        caption: @tr("of commits on weekends");
+                        tone: Theme.amber;
+                    }
+                    BarList {
+                        rows: DashboardBridge.time-zones;
+                    }
+                }
+
+                // Code.
+                SectionTitle {
+                    full-width: root.inner;
+                    text: @tr("Code and files");
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Languages");
+                    subtitle: @tr("By size of the current files");
+                    loading: root.loading;
+                    empty: root.ready && DashboardBridge.languages.length == 0;
+
+                    DonutChart {
+                        segments: DashboardBridge.languages;
+                        center-text: root.d.files;
+                        center-caption: @tr("files");
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Hotspots");
+                    subtitle: @tr("Most often changed");
+                    loading: root.loading;
+
+                    BarList {
+                        rows: DashboardBridge.hotspots;
+                        monospace: true;
+                        empty-text: @tr("No files changed in this range");
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Churn");
+                    subtitle: @tr("Most changed lines");
+                    loading: root.loading;
+
+                    BarList {
+                        rows: DashboardBridge.churn;
+                        monospace: true;
+                        empty-text: @tr("No files changed in this range");
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Changed together");
+                    subtitle: @tr("Files that usually change in the same commit");
+                    loading: root.loading;
+
+                    BarList {
+                        rows: DashboardBridge.coupling;
+                        monospace: true;
+                        empty-text: @tr("No files often change together");
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Largest files");
+                    loading: root.loading;
+
+                    BarList {
+                        rows: DashboardBridge.largest-files;
+                        monospace: true;
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Largest in history");
+                    subtitle: @tr("Including deleted files");
+                    loading: root.loading;
+
+                    BarList {
+                        rows: DashboardBridge.largest-blobs;
+                        monospace: true;
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    span: root.columns;
+                    title: @tr("Storage health");
+                    loading: root.loading;
+
+                    DirectionalRow {
+                        spacing: 16px;
+                        FactRow {
+                            horizontal-stretch: 1;
+                            label: @tr("Files unchanged for a year");
+                            value: root.d.stale-files;
+                        }
+                        FactRow {
+                            horizontal-stretch: 1;
+                            label: @tr("Files in Git LFS");
+                            value: root.d.lfs-files;
+                        }
+                    }
+                    Text {
+                        horizontal-alignment: Locale.text-start;
+                        text: @tr("Large binary files outside Git LFS");
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg3;
+                    }
+                    BarList {
+                        rows: DashboardBridge.large-binaries;
+                        monospace: true;
+                    }
+                }
+
+                // Branches and releases.
+                SectionTitle {
+                    full-width: root.inner;
+                    text: @tr("Branches and releases");
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Active branches");
+                    subtitle: root.d.default-branch == "" ? "" : @tr("Compared with {0}", root.d.default-branch);
+                    loading: root.loading;
+
+                    RefList {
+                        rows: DashboardBridge.recent-branches;
+                        picked(name) => { DashboardBridge.ref-selected(name, false); }
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Branch cleanup");
+                    subtitle: @tr("{0} stale, {1} merged", root.d.stale-branches, root.d.merged-branches);
+                    loading: root.loading;
+
+                    SegmentedControl {
+                        min-height: 26px;
+                        max-height: 26px;
+                        label: @tr("Branch list");
+                        items: [
+                            { key: "", label: @tr("Stale"), description: @tr("No commits for 90 days") },
+                            { key: "", label: @tr("Merged"), description: @tr("Fully merged into the default branch") },
+                            { key: "", label: @tr("Gone"), description: @tr("The upstream branch was deleted") },
+                            { key: "", label: @tr("Local only"), description: @tr("Never pushed") },
+                        ];
+                        selected-index: root.cleanup-tab;
+                        selected(index) => { root.cleanup-tab = index; }
+                    }
+                    RefList {
+                        rows: root.cleanup-tab == 0 ? DashboardBridge.stale-branches
+                            : root.cleanup-tab == 1 ? DashboardBridge.merged-branches
+                            : root.cleanup-tab == 2 ? DashboardBridge.gone-branches
+                            : DashboardBridge.unpublished-branches;
+                        empty-text: @tr("No branches");
+                        picked(name) => { DashboardBridge.ref-selected(name, false); }
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Releases");
+                    subtitle: root.d.release-cadence-days >= 0 ? @tr("A tag every {0} on average", DashboardTexts.days(root.d.release-cadence-days)) : "";
+                    loading: root.loading;
+
+                    FactRow {
+                        label: @tr("Latest tag");
+                        value: root.d.latest-tag == "" ? "\u{2014}" : root.d.latest-tag;
+                    }
+                    FactRow {
+                        label: @tr("Unreleased commits");
+                        value: root.d.commits-since-tag >= 0 ? root.d.commits-since-tag : "\u{2014}";
+                        tone: root.d.commits-since-tag > 0 ? Theme.amber : Theme.fg;
+                    }
+                    FactRow {
+                        label: @tr("Tags in this range");
+                        value: root.d.tags-in-range;
+                    }
+                    RefList {
+                        rows: DashboardBridge.tag-timeline;
+                        tags: true;
+                        empty-text: @tr("No tags");
+                        picked(name) => { DashboardBridge.ref-selected(name, true); }
+                    }
+                }
+
+                // Commit quality.
+                SectionTitle {
+                    full-width: root.inner;
+                    text: @tr("Commit quality");
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    span: root.columns;
+                    title: @tr("Commit hygiene");
+                    loading: root.loading;
+
+                    DirectionalRow {
+                        spacing: 12px;
+                        Gauge {
+                            horizontal-stretch: 1;
+                            data: root.d.conventional;
+                            caption: @tr("Conventional Commits");
+                        }
+                        Gauge {
+                            horizontal-stretch: 1;
+                            data: root.d.fix-ratio;
+                            caption: @tr("Fixes among fixes and features");
+                            tone: Theme.red;
+                        }
+                        Gauge {
+                            horizontal-stretch: 1;
+                            data: root.d.merge-ratio;
+                            caption: @tr("Merge commits");
+                            tone: Theme.lanes[2];
+                        }
+                        Gauge {
+                            horizontal-stretch: 1;
+                            data: root.d.signed;
+                            caption: @tr("Signed commits");
+                            detail: @tr("Newest commits");
+                            tone: Theme.green;
+                        }
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Commit types");
+                    loading: root.loading;
+                    empty: root.ready && DashboardBridge.commit-types.length == 0;
+                    empty-text: @tr("No Conventional Commits in this range");
+
+                    DonutChart {
+                        segments: DashboardBridge.commit-types;
+                        center-text: root.d.conventional.value;
+                        center-caption: @tr("conventional");
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Commit size");
+                    subtitle: @tr("Median {0} lines", root.d.median-lines);
+                    loading: root.loading;
+
+                    ColumnBars {
+                        min-height: 90px;
+                        rows: DashboardBridge.commit-sizes;
+                        label-every: 1;
+                        tone: Theme.lanes[1];
+                        label-of(row) => { return row.label; }
+                    }
+                    FactRow {
+                        label: @tr("Subjects over 72 characters");
+                        value: root.d.long-subjects;
+                    }
+                    FactRow {
+                        label: @tr("Reverts");
+                        value: root.d.reverts;
+                    }
+                    FactRow {
+                        label: @tr("Work-in-progress and fixup commits");
+                        value: root.d.unfinished;
+                        tone: root.d.unfinished > 0 ? Theme.amber : Theme.fg;
+                    }
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    title: @tr("Largest commits");
+                    subtitle: @tr("Over 1,000 changed lines");
+                    loading: root.loading;
+
+                    BarList {
+                        rows: DashboardBridge.large-commits;
+                        empty-text: @tr("No very large commits");
+                    }
+                }
+
+                // Code ownership (on demand).
+                SectionTitle {
+                    full-width: root.inner;
+                    text: @tr("Code ownership");
+                }
+                DashboardCard {
+                    column-width: root.column;
+                    span: root.columns;
+                    title: @tr("Who owns the code");
+                    subtitle: root.d.ownership == OwnershipStateKind.ready
+                        ? @tr("{0} lines in {1} files", root.d.owned-lines, root.d.ownership-total) : "";
+                    loading: root.loading;
+
+                    if root.d.ownership == OwnershipStateKind.not-started || root.d.ownership == OwnershipStateKind.failed: DirectionalRow {
+                        spacing: 12px;
+                        Text {
+                            horizontal-stretch: 1;
+                            horizontal-alignment: Locale.text-start;
+                            vertical-alignment: center;
+                            text: root.d.ownership == OwnershipStateKind.failed
+                                ? @tr("Code ownership could not be measured.")
+                                : @tr("Find who last changed each line of the current files (git blame). This can take a while in large repositories.");
+                            font-size: Theme.font-size-small;
+                            color: Theme.fg2;
+                            wrap: word-wrap;
+                        }
+                        PillButton {
+                            cross-axis-self-alignment: center;
+                            label: @tr("Analyze ownership");
+                            variant: PillVariant.solid;
+                            clicked => { DashboardBridge.compute-ownership(); }
+                        }
+                    }
+                    if root.d.ownership == OwnershipStateKind.running: running := DirectionalRow {
+                        spacing: 12px;
+                        property <float> progress: root.d.ownership-total == 0 ? 0 : root.d.ownership-done / root.d.ownership-total;
+
+                        Rectangle {
+                            horizontal-stretch: 1;
+                            cross-axis-self-alignment: center;
+                            min-height: 6px;
+                            max-height: 6px;
+                            border-radius: 3px;
+                            background: Theme.hover;
+                            accessible-role: progress-indicator;
+                            accessible-label: @tr("Analyzing ownership");
+                            accessible-value: @tr("{0} of {1} files", root.d.ownership-done, root.d.ownership-total);
+
+                            Rectangle {
+                                x: Locale.rtl ? parent.width - self.width : 0px;
+                                width: parent.width * running.progress;
+                                animate width { duration: Theme.dashboard-chart-duration; easing: ease-out; }
+                                border-radius: 3px;
+                                background: Theme.acc;
+                            }
+                        }
+                        Text {
+                            vertical-alignment: center;
+                            text: @tr("{0} of {1} files", root.d.ownership-done, root.d.ownership-total);
+                            font-size: Theme.font-size-small;
+                            color: Theme.fg3;
+                        }
+                        PillButton {
+                            cross-axis-self-alignment: center;
+                            label: @tr("Stop");
+                            clicked => { DashboardBridge.cancel-ownership(); }
+                        }
+                    }
+                    if root.d.ownership == OwnershipStateKind.ready: DirectionalRow {
+                        spacing: 24px;
+
+                        VerticalLayout {
+                            min-width: 120px;
+                            max-width: 140px;
+                            alignment: center;
+                            spacing: 2px;
+                            accessible-role: text;
+                            accessible-label: @tr("Bus factor: {0}", root.d.bus-factor);
+                            Text {
+                                horizontal-alignment: center;
+                                text: root.d.bus-factor;
+                                font-size: 40px;
+                                font-weight: 700;
+                                color: root.d.bus-factor <= 1 ? Theme.red : root.d.bus-factor == 2 ? Theme.amber : Theme.green;
+                                accessible-role: none;
+                            }
+                            Text {
+                                horizontal-alignment: center;
+                                text: @tr("Bus factor");
+                                font-size: Theme.font-size-small;
+                                color: Theme.fg2;
+                                accessible-role: none;
+                            }
+                            Text {
+                                horizontal-alignment: center;
+                                text: @tr("People owning over half the lines");
+                                font-size: Theme.font-size-caption;
+                                color: Theme.fg4;
+                                wrap: word-wrap;
+                                accessible-role: none;
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            Text {
+                                horizontal-alignment: Locale.text-start;
+                                text: @tr("Owners");
+                                font-size: Theme.font-size-small;
+                                color: Theme.fg3;
+                            }
+                            BarList {
+                                rows: DashboardBridge.owners;
+                            }
+                        }
+                        VerticalLayout {
+                            horizontal-stretch: 1;
+                            spacing: 6px;
+                            Text {
+                                horizontal-alignment: Locale.text-start;
+                                text: @tr("Main owner by folder");
+                                font-size: Theme.font-size-small;
+                                color: Theme.fg3;
+                            }
+                            BarList {
+                                rows: DashboardBridge.directories;
+                                monospace: true;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if root.d.load == DashboardLoad.idle: Text {
+                horizontal-alignment: center;
+                text: @tr("Open a repository to see its dashboard.");
+                font-size: Theme.font-size-body;
+                color: Theme.fg3;
+            }
+        }
+    }
+}

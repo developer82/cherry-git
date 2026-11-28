@@ -1,0 +1,245 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { GaugeData, SegmentData } from "../../models.slint";
+
+// An arc of a circle in a 100 x 100 view box, from `start` to `end`
+// (fractions of `turn` starting at `from`, clockwise).
+component Arc inherits Path {
+    in property <float> start;
+    in property <float> end;
+    in property <angle> from: 0deg;
+    in property <angle> turn: 360deg;
+    in property <float> radius: 42;
+
+    private property <angle> a0: root.from + root.turn * root.start;
+    // Never a full circle (an arc to its own start draws nothing).
+    private property <angle> a1: root.from + root.turn * Math.min(root.end, root.start + 0.9999);
+
+    viewbox-width: 100;
+    viewbox-height: 100;
+    fit: contain;
+    stroke-line-cap: butt;
+
+    MoveTo {
+        x: 50 + root.radius * Math.sin(root.a0);
+        y: 50 - root.radius * Math.cos(root.a0);
+    }
+    ArcTo {
+        radius-x: root.radius;
+        radius-y: root.radius;
+        x: 50 + root.radius * Math.sin(root.a1);
+        y: 50 - root.radius * Math.cos(root.a1);
+        sweep: true;
+        large-arc: (root.a1 - root.a0) > 180deg;
+    }
+}
+
+// A share as a half-circle gauge with the percentage in the middle and a
+// caption below. Sweeps to its value when it appears or changes.
+export component Gauge inherits Rectangle {
+    in property <GaugeData> data;
+    in property <string> caption;
+    // Detail under the caption (e.g. "of 500 newest commits").
+    in property <string> detail;
+    in property <brush> tone: Theme.acc;
+
+    private property <bool> appeared;
+    out property <float> sweep: root.appeared && root.data.available ? root.data.fraction : 0;
+    animate sweep { duration: Theme.dashboard-chart-duration * 2; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    min-width: 120px;
+    min-height: 118px;
+    accessible-role: progress-indicator;
+    accessible-label: root.caption;
+    accessible-value: root.data.available ? root.data.value : @tr("Not available");
+    accessible-value-minimum: 0;
+    accessible-value-maximum: 1;
+
+    private property <length> size: Math.min(root.width, 140px);
+
+    Rectangle {
+        x: (root.width - root.size) / 2;
+        y: 0px;
+        width: root.size;
+        height: root.size * 0.62;
+        clip: true;
+
+        Arc {
+            width: root.size;
+            height: root.size;
+            y: 0px;
+            from: -90deg;
+            turn: 180deg;
+            start: 0;
+            end: 1;
+            stroke: Theme.hover;
+            stroke-width: 9px;
+        }
+        if root.sweep > 0.002: Arc {
+            width: root.size;
+            height: root.size;
+            y: 0px;
+            from: -90deg;
+            turn: 180deg;
+            start: 0;
+            end: root.sweep;
+            stroke: root.tone;
+            stroke-width: 9px;
+        }
+        Text {
+            y: root.size * 0.28;
+            width: parent.width;
+            horizontal-alignment: center;
+            text: root.data.available ? root.data.value : "\u{2014}";
+            font-size: 20px;
+            font-weight: 700;
+            color: Theme.fg;
+        }
+    }
+    Text {
+        y: root.size * 0.62 + 2px;
+        width: root.width;
+        horizontal-alignment: center;
+        text: root.caption;
+        font-size: Theme.font-size-small;
+        color: Theme.fg2;
+        wrap: word-wrap;
+    }
+    Text {
+        y: root.size * 0.62 + 20px;
+        width: root.width;
+        horizontal-alignment: center;
+        text: root.detail;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg4;
+        wrap: word-wrap;
+    }
+}
+
+// Color of donut slice `tint` (-1 is "other").
+export global SliceColors {
+    public pure function of(tint: int) -> brush {
+        return tint < 0 ? Theme.fg4 : Theme.lanes[Math.mod(tint, Theme.lanes.length)];
+    }
+}
+
+// Shares as a ring with a legend (name and percentage per slice). The ring
+// sweeps around when it appears.
+export component DonutChart inherits Rectangle {
+    in property <[SegmentData]> segments;
+    // Text in the middle of the ring and under it.
+    in property <string> center-text;
+    in property <string> center-caption;
+    in property <string> other-label: @tr("Other");
+
+    private property <bool> appeared;
+    out property <float> sweep: root.appeared ? 1 : 0;
+    animate sweep { duration: Theme.dashboard-chart-duration * 2; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    private property <length> ring: 132px;
+
+    min-height: 132px;
+    accessible-role: list;
+    accessible-label: root.center-caption;
+
+    DirectionalRow {
+        spacing: 16px;
+
+        Rectangle {
+            min-width: root.ring;
+            max-width: root.ring;
+            min-height: root.ring;
+            max-height: root.ring;
+            cross-axis-self-alignment: center;
+
+            Arc {
+                width: parent.width;
+                height: parent.height;
+                start: 0;
+                end: 1;
+                stroke: Theme.hover;
+                stroke-width: 14px;
+            }
+            for segment in root.segments: Arc {
+                width: parent.width;
+                height: parent.height;
+                // Slices grow around the ring in order.
+                start: segment.start * root.sweep;
+                end: segment.end * root.sweep - (segment.end - segment.start > 0.02 ? 0.004 : 0);
+                stroke: SliceColors.of(segment.tint);
+                stroke-width: 14px;
+                visible: self.end > self.start;
+            }
+            Text {
+                y: parent.height / 2 - self.height + 4px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: root.center-text;
+                font-size: 18px;
+                font-weight: 700;
+                color: Theme.fg;
+            }
+            Text {
+                y: parent.height / 2 + 4px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: root.center-caption;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            alignment: center;
+            spacing: 6px;
+
+            for segment in root.segments: DirectionalRow {
+                spacing: 8px;
+                accessible-role: list-item;
+                accessible-label: (segment.label == "" ? root.other-label : segment.label) + ": " + segment.value;
+
+                Rectangle {
+                    min-width: 10px;
+                    max-width: 10px;
+                    min-height: 10px;
+                    max-height: 10px;
+                    cross-axis-self-alignment: center;
+                    border-radius: 3px;
+                    background: SliceColors.of(segment.tint);
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    horizontal-alignment: Locale.text-start;
+                    text: segment.label == "" ? root.other-label : segment.label;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg2;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                Text {
+                    text: segment.value;
+                    font-size: Theme.font-size-small;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    accessible-role: none;
+                }
+            }
+        }
+    }
+}

@@ -3,6 +3,8 @@
 /// Workspace entry at the top of the sidebar, and the screen it shows.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum WorkspaceKind {
+    /// Repository insights.
+    Dashboard,
     /// Uncommitted changes in the working tree.
     Changes,
     /// Commit history.

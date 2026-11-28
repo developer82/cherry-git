@@ -1,0 +1,54 @@
+import {
+    DashboardData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
+    InsightRangeChoice,
+} from "../../models.slint";
+import { DropdownItem } from "../dropdown.slint";
+
+// State and intents of the Dashboard screen. Rust sets the `in` properties
+// (lists are separate so their rows update in place and keep their
+// animations) and handles the callbacks.
+export global DashboardBridge {
+    in property <DashboardData> data;
+    in property <[ChartPointData]> points;
+    in property <[HeatCellData]> heatmap;
+    in property <[MonthMarkData]> heatmap-months;
+    // 7 x 24 cells, Monday first; `fraction` is the dot size.
+    in property <[InsightRowData]> punch-card;
+    in property <[InsightRowData]> contributors;
+    in property <[InsightRowData]> ai-agents;
+    in property <[SegmentData]> languages;
+    in property <[InsightRowData]> hotspots;
+    in property <[InsightRowData]> churn;
+    in property <[InsightRowData]> largest-files;
+    in property <[InsightRowData]> largest-blobs;
+    in property <[InsightRowData]> large-binaries;
+    in property <[InsightRowData]> coupling;
+    in property <[InsightRowData]> recent-branches;
+    in property <[InsightRowData]> stale-branches;
+    in property <[InsightRowData]> merged-branches;
+    in property <[InsightRowData]> gone-branches;
+    in property <[InsightRowData]> unpublished-branches;
+    in property <[InsightRowData]> tag-timeline;
+    in property <[SegmentData]> commit-types;
+    in property <[InsightRowData]> commit-sizes;
+    in property <[InsightRowData]> large-commits;
+    // 24 hours; `number` is the hour.
+    in property <[InsightRowData]> hours;
+    in property <[InsightRowData]> time-zones;
+    // "Everyone" followed by the authors.
+    in property <[DropdownItem]> habit-authors;
+    in property <[InsightRowData]> owners;
+    in property <[InsightRowData]> directories;
+
+    // The user picked a range.
+    callback range-selected(range: InsightRangeChoice);
+    // Read the repository again.
+    callback refresh();
+    // Measure code ownership (git blame), or stop measuring.
+    callback compute-ownership();
+    callback cancel-ownership();
+    // Show branch `name` (or tag, when `tag` is set) in the History.
+    callback ref-selected(name: string, tag: bool);
+    // Limit the working-hours chart to author `index` (0 = everyone).
+    callback habits-author-selected(index: int);
+}

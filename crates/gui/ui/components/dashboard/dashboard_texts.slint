@@ -1,0 +1,47 @@
+// Words the dashboard composes from numbers (so every language can word
+// and pluralize them).
+export global DashboardTexts {
+    // First choice of the working-hours filter (read by Rust).
+    out property <string> everyone: @tr("Everyone");
+
+    // Short month name, 1-12.
+    public pure function month(month: int) -> string {
+        return month == 1 ? @tr("Jan") : month == 2 ? @tr("Feb") : month == 3 ? @tr("Mar")
+            : month == 4 ? @tr("Apr") : month == 5 ? @tr("May") : month == 6 ? @tr("Jun")
+            : month == 7 ? @tr("Jul") : month == 8 ? @tr("Aug") : month == 9 ? @tr("Sep")
+            : month == 10 ? @tr("Oct") : month == 11 ? @tr("Nov") : @tr("Dec");
+    }
+
+    // A date such as "Nov 27, 2026".
+    public pure function date(year: int, month: int, day: int) -> string {
+        return @tr("{0} {1}, {2}", DashboardTexts.month(month), day, year);
+    }
+
+    // Short weekday name, 0 = Monday.
+    public pure function weekday(day: int) -> string {
+        return day == 0 ? @tr("Mon") : day == 1 ? @tr("Tue") : day == 2 ? @tr("Wed")
+            : day == 3 ? @tr("Thu") : day == 4 ? @tr("Fri") : day == 5 ? @tr("Sat") : @tr("Sun");
+    }
+
+    // How long ago, in days: "today", "yesterday", "12 days ago".
+    public pure function days-ago(days: int) -> string {
+        return days <= 0 ? @tr("today")
+            : days == 1 ? @tr("yesterday")
+            : @tr("{n} day ago" | "{n} days ago" % days);
+    }
+
+    // A number of days: "1 day", "45 days".
+    public pure function days(days: int) -> string {
+        return @tr("{n} day" | "{n} days" % days);
+    }
+
+    // A number of commits: "1 commit", "12 commits".
+    public pure function commits(count: int) -> string {
+        return @tr("{n} commit" | "{n} commits" % count);
+    }
+
+    // Hour of the day on a 24-hour clock, e.g. "09:00".
+    public pure function hour(hour: int) -> string {
+        return (hour < 10 ? "0" : "") + hour + ":00";
+    }
+}

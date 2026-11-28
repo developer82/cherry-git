@@ -2,6 +2,7 @@
 
 pub mod change_details;
 pub mod conflict;
+pub mod insights;
 pub mod recent_repositories;
 pub mod repository;
 pub mod tag_folders;

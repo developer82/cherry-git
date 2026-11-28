@@ -161,6 +161,7 @@ fn recent_repository(item: &RecentRepositoryItem) -> RecentRepositoryData {
 fn workspace_item(item: &WorkspaceItem) -> WorkspaceItemData {
     WorkspaceItemData {
         kind: match item.kind {
+            WorkspaceKind::Dashboard => SlintWorkspaceKind::Dashboard,
             WorkspaceKind::Changes => SlintWorkspaceKind::Changes,
             WorkspaceKind::History => SlintWorkspaceKind::History,
         },

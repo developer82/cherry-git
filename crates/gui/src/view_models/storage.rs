@@ -8,9 +8,10 @@ pub enum CacheKind {
 }
 
 /// Unit of a displayed size.
-#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum SizeUnit {
     /// Bytes.
+    #[default]
     Bytes,
     /// Kibibytes (shown as "KB").
     Kilobytes,
@@ -25,7 +26,7 @@ pub enum SizeUnit {
 }
 
 /// A size formatted for display: `value` in `unit`, e.g. "3.2" MB.
-#[derive(Debug, Clone, PartialEq, Eq)]
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
 pub struct DisplaySize {
     /// The number, with at most one decimal.
     pub value: String,

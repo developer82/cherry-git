@@ -1,0 +1,128 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+
+// Pulsing placeholder bars shown while a card's data loads. Created only
+// while loading, so its animation stops with it.
+component Skeleton inherits VerticalLayout {
+    spacing: 10px;
+    // 0 to 1 and back, once per shimmer period.
+    private property <float> pulse: 0.5 + 0.5 * Math.sin(360deg * animation-tick() / Theme.dashboard-shimmer-period);
+
+    for width in [0.9, 0.7, 0.8, 0.5]: Rectangle {
+        min-height: 12px;
+        max-height: 12px;
+        Rectangle {
+            x: Locale.rtl ? parent.width * (1 - width) : 0px;
+            width: parent.width * width;
+            border-radius: 4px;
+            background: Theme.hover;
+            opacity: 0.55 + 0.45 * root.pulse;
+        }
+    }
+}
+
+// Titled card of the dashboard grid. Its content (the children) fades in
+// once loaded; while `loading` a skeleton pulses instead, and with `empty`
+// a short note replaces it.
+export component DashboardCard inherits Rectangle {
+    in property <string> title;
+    // Short context at the reading end of the title row (e.g. a total).
+    in property <string> subtitle;
+    in property <bool> loading;
+    in property <bool> empty;
+    in property <string> empty-text: @tr("Nothing to show for this range");
+    // Width of one grid column and the grid gap; the card spans `span`
+    // columns.
+    in property <length> column-width: 300px;
+    in property <int> span: 1;
+
+    // How visible the content is: 0 while loading or empty, then 1.
+    out property <float> content-opacity: root.loading || root.empty ? 0 : 1;
+    animate content-opacity { duration: Theme.dashboard-chart-duration; easing: ease-in-out; }
+
+    min-width: root.column-width * root.span + Theme.dashboard-gap * (root.span - 1);
+    max-width: self.min-width;
+    border-radius: Theme.dashboard-card-radius;
+    background: Theme.raise;
+    border-width: 1px;
+    border-color: Theme.line;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+    accessible-description: root.subtitle;
+
+    VerticalLayout {
+        padding: Theme.dashboard-card-padding;
+        spacing: 12px;
+
+        DirectionalRow {
+            spacing: 8px;
+            Text {
+                horizontal-stretch: 1;
+                horizontal-alignment: Locale.text-start;
+                text: root.title;
+                font-size: Theme.font-size-heading;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-alignment: Locale.text-end;
+                vertical-alignment: center;
+                text: root.subtitle;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+
+            content := VerticalLayout {
+                opacity: root.content-opacity;
+                // Hidden content leaves the accessibility tree.
+                visible: root.content-opacity > 0;
+                @children
+            }
+            if root.loading: Skeleton {
+                y: 0px;
+                width: parent.width;
+            }
+            if root.empty && !root.loading: Text {
+                y: 0px;
+                width: parent.width;
+                horizontal-alignment: Locale.text-start;
+                text: root.empty-text;
+                font-size: Theme.font-size-small;
+                color: Theme.fg3;
+                wrap: word-wrap;
+            }
+        }
+    }
+}
+
+// Heading above a group of dashboard cards.
+export component SectionTitle inherits Rectangle {
+    in property <string> text;
+    in property <length> full-width;
+
+    min-width: root.full-width;
+    max-width: root.full-width;
+    min-height: 28px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    Text {
+        width: parent.width;
+        y: parent.height - self.height - 2px;
+        horizontal-alignment: Locale.text-start;
+        text: root.text;
+        font-size: Theme.font-size-overline;
+        font-weight: 700;
+        letter-spacing: 0.8px;
+        color: Theme.fg3;
+        accessible-role: none;
+    }
+}

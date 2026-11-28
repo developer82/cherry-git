@@ -1,0 +1,233 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { Avatar } from "../avatar.slint";
+import { SizeText } from "../size_text.slint";
+import { InsightRowData } from "../../models.slint";
+import { DashboardTexts } from "dashboard_texts.slint";
+import { SliceColors } from "shapes.slint";
+
+// The value text of `row`: a size with its unit, or the value as is.
+export global RowValue {
+    public pure function of(row: InsightRowData) -> string {
+        return row.has-size ? SizeText.format(row.value, row.size-unit) : row.value;
+    }
+}
+
+// A ranked row: optional avatar, label (and detail), value, and a bar
+// behind showing its share of the largest row. The bar grows in from the
+// reading start.
+export component BarRow inherits Rectangle {
+    in property <InsightRowData> item;
+    // Text after the label (e.g. a branch's age); defaults to the detail.
+    in property <string> note: root.item.detail;
+    // Paths and ids use the monospace font.
+    in property <bool> monospace;
+    in property <brush> tone: root.item.tint < 0 || root.item.tint == 0 ? Theme.acc : SliceColors.of(root.item.tint);
+    in property <bool> clickable;
+
+    callback clicked();
+
+    private property <bool> appeared;
+    out property <float> grow: root.appeared ? root.item.fraction : 0;
+    animate grow { duration: Theme.dashboard-chart-duration; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    min-height: 28px;
+    max-height: 28px;
+    border-radius: Theme.radius-small;
+    background: root.clickable && touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.dashboard-hover-duration; }
+    accessible-role: list-item;
+    accessible-label: root.item.label + (root.note == "" ? "" : ", " + root.note) + ": " + RowValue.of(root.item);
+    accessible-action-default => { if root.clickable { root.clicked(); } }
+
+    // The share bar, behind the text.
+    share := Rectangle {
+        x: Locale.rtl ? parent.width - self.width : 0px;
+        y: 3px;
+        width: parent.width * root.grow;
+        height: parent.height - 6px;
+        border-radius: Theme.radius-small;
+        background: root.tone.with-alpha(0.16);
+    }
+
+    DirectionalRow {
+        padding-start: 6px;
+        padding-end: 6px;
+        spacing: 8px;
+
+        if root.item.avatar >= 0: Avatar {
+            cross-axis-self-alignment: center;
+            initials: root.item.initials;
+            color-index: root.item.avatar;
+            size: 18px;
+        }
+        Text {
+            horizontal-stretch: 1;
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            text: root.item.label;
+            font-size: Theme.font-size-small;
+            font-family: root.monospace ? Theme.font-family-mono : Theme.font-family-ui;
+            color: Theme.fg;
+            overflow: elide;
+            accessible-role: none;
+        }
+        if root.note != "": Text {
+            max-width: 160px;
+            vertical-alignment: center;
+            text: root.note;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Text {
+            vertical-alignment: center;
+            text: RowValue.of(root.item);
+            font-size: Theme.font-size-small;
+            font-weight: 600;
+            color: Theme.fg;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.clickable;
+        mouse-cursor: root.clickable ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+}
+
+// A ranked list of rows, or `empty-text` when there are none.
+export component BarList inherits VerticalLayout {
+    in property <[InsightRowData]> rows;
+    in property <bool> monospace;
+    in property <string> empty-text: @tr("None");
+
+    spacing: 2px;
+    accessible-role: list;
+
+    for row in root.rows: BarRow {
+        item: row;
+        monospace: root.monospace;
+    }
+    if root.rows.length == 0: Text {
+        horizontal-alignment: Locale.text-start;
+        text: root.empty-text;
+        font-size: Theme.font-size-small;
+        color: Theme.fg4;
+    }
+}
+
+// Ahead / behind counts of a branch against the default branch, with
+// arrows (not color alone).
+component Divergence inherits DirectionalRow {
+    in property <int> ahead;
+    in property <int> behind;
+
+    spacing: 4px;
+    accessible-role: none;
+
+    Text {
+        vertical-alignment: center;
+        text: "\u{2191}" + root.ahead;
+        font-size: Theme.font-size-caption;
+        color: root.ahead > 0 ? Theme.green : Theme.fg4;
+    }
+    Text {
+        vertical-alignment: center;
+        text: "\u{2193}" + root.behind;
+        font-size: Theme.font-size-caption;
+        color: root.behind > 0 ? Theme.amber : Theme.fg4;
+    }
+}
+
+// Branches (or tags): name, last author, age, and divergence from the
+// default branch. Clicking one shows it in the History.
+export component RefList inherits VerticalLayout {
+    in property <[InsightRowData]> rows;
+    // Rows are tags (the detail is their date).
+    in property <bool> tags;
+    in property <string> empty-text: @tr("None");
+
+    callback picked(name: string);
+
+    spacing: 2px;
+    accessible-role: list;
+
+    for row in root.rows: Rectangle {
+        min-height: 30px;
+        max-height: 30px;
+        border-radius: Theme.radius-small;
+        background: touch.has-hover ? Theme.hover : transparent;
+        animate background { duration: Theme.dashboard-hover-duration; }
+        accessible-role: button;
+        accessible-label: row.label + ", " + DashboardTexts.days-ago(row.number)
+            + (row.has-divergence ? ", " + @tr("{0} ahead, {1} behind", row.ahead, row.behind) : "");
+        accessible-action-default => { root.picked(row.label); }
+
+        DirectionalRow {
+            padding-start: 6px;
+            padding-end: 6px;
+            spacing: 8px;
+
+            Image {
+                cross-axis-self-alignment: center;
+                width: 14px;
+                height: 14px;
+                source: root.tags ? @image-url("../../resources/icons/sell.svg") : @image-url("../../resources/icons/call_split.svg");
+                colorize: Theme.fg3;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                horizontal-alignment: Locale.text-start;
+                vertical-alignment: center;
+                text: row.label;
+                font-size: Theme.font-size-small;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if row.detail != "" && !root.tags: Text {
+                max-width: 110px;
+                vertical-alignment: center;
+                text: row.detail;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if row.has-divergence: Divergence {
+                ahead: row.ahead;
+                behind: row.behind;
+            }
+            Text {
+                vertical-alignment: center;
+                text: DashboardTexts.days-ago(row.number);
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+
+        touch := TouchArea {
+            mouse-cursor: pointer;
+            clicked => { root.picked(row.label); }
+        }
+    }
+    if root.rows.length == 0: Text {
+        horizontal-alignment: Locale.text-start;
+        text: root.empty-text;
+        font-size: Theme.font-size-small;
+        color: Theme.fg4;
+    }
+}

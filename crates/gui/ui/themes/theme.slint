@@ -215,8 +215,34 @@ export global Theme {
     // Width of the Commit button's arrow segment, and of its options menu.
     out property <length> commit-button-arrow-width: 30px;
     out property <length> commit-menu-width: 200px;
-    // Cross-fade between the History and Changes screens.
+    // Cross-fade between the History, Changes, and Dashboard screens.
     out property <duration> view-switch-duration: 160ms;
+    // Dashboard: charts drawing in, bars growing, gauges sweeping.
+    out property <duration> dashboard-chart-duration: 300ms;
+    // Dashboard: hover highlights on chart points and rows.
+    out property <duration> dashboard-hover-duration: 100ms;
+    // Dashboard: one cycle of the loading skeleton's shimmer.
+    out property <duration> dashboard-shimmer-period: 1.4s;
+    // Dashboard card grid: gap, inner padding, corner radius.
+    out property <length> dashboard-gap: 14px;
+    out property <length> dashboard-card-padding: 16px;
+    out property <length> dashboard-card-radius: 10px;
+    // Widths below which the card grid uses fewer columns.
+    out property <length> dashboard-three-columns-width: 1180px;
+    out property <length> dashboard-two-columns-width: 720px;
+    // Size of one contribution calendar day, and the gap between days.
+    out property <length> dashboard-heat-cell: 11px;
+    out property <length> dashboard-heat-gap: 3px;
+    // Height of the main activity chart.
+    out property <length> dashboard-chart-height: 180px;
+    // Contribution calendar intensity, from no commits (0) to busiest (4).
+    out property <[color]> dashboard-heat: [
+        themed(#1a1c20, #ebedf0),
+        themed(#6aa7f440, #2474cf33),
+        themed(#6aa7f47a, #2474cf66),
+        themed(#6aa7f4b8, #2474cfa6),
+        themed(#6aa7f4, #2474cf),
+    ];
     out property <length> resolver-result-min-height: 160px;
     // Operation dialogs.
     out property <length> operation-dialog-width: 440px;

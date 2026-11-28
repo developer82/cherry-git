@@ -379,10 +379,10 @@ Every border between panes in the body can be dragged to resize them:
 - **Error note** — when a repository cannot be opened, a note under the card
   says why (Git not found, folder not found, not a Git repository, or another
   failure) with the folder path.
-- **Workspace** — **Changes** (with the number of changed files, hidden
-  when there are none) and **History**. Click one (or focus it and use its
-  default action) to show that screen in the main content; the screen shown
-  is highlighted. The two cross-fade (160 ms). History is shown when the app
+- **Workspace** — **Dashboard**, **Changes** (with the number of changed
+  files, hidden when there are none), and **History**. Click one (or focus
+  it and use its default action) to show that screen in the main content;
+  the screen shown is highlighted. They cross-fade (160 ms). History is shown when the app
   starts; the choice is kept when another repository opens.
 - **Sections** — Branches, Remotes, Tags, Stashes, Submodules, and
   Worktrees, each with an item count; sections with no items are not shown.
@@ -528,6 +528,107 @@ A table of commits, newest first, with columns **Graph**, **Description**,
     each border as a slider ("Resize Graph column", …) whose value is the
     column width.
   - Mirrored in right-to-left languages. Column widths last for the session.
+
+### Dashboard view
+
+Shown in place of the history when **Dashboard** is picked in the sidebar.
+It summarizes the open repository as a grid of cards. The grid has three
+columns in wide windows and falls back to two, then one, as the window
+narrows. The repository is read in the background only while the Dashboard
+is shown. Until the data arrives, every card shows a pulsing placeholder.
+
+The statistics cover the commits reachable from `HEAD`, so they follow the
+checked-out branch. Authors are merged using the repository's `.mailmap`.
+At most the newest 50,000 commits are read; a note says so when older
+commits are left out. A new commit or branch switch makes the data stale,
+and it is read again the next time the Dashboard is shown. **Refresh**
+reads it again right away. If the repository cannot be read, the screen
+says so and offers **Try again**; it does not retry on its own.
+
+- **Header** — the current branch and abbreviated `HEAD`, a range picker
+  (**30 days**, **90 days**, **1 year** (default), **All**), and
+  **Refresh**. Changing the range does not run git again.
+- **Headline numbers** — commits, lines changed, active contributors, and
+  days with commits in the range. Commits also show the change against the
+  previous equal period (for example "↑ +20% vs previous 30 days"), with an
+  arrow so the trend is not told by color alone. Commits and lines changed
+  include a small trend line.
+- **Activity**
+  - **Commits over time:** an area chart with one point per day (30 days),
+    per week (90 days, 1 year), or per month (long histories). Hover a
+    point to see its date and commit count. Below it, bars show the lines
+    added (up, green) and deleted (down, red) for each point.
+  - **Contribution calendar:** the last 53 weeks, one square per day in
+    five shades, with the longest and the current streak of days with
+    commits. Hover a day for its date and commits.
+  - **Repository:** age, first and last commit, contributors, local and
+    remote branches, tags, files and their size, size of the Git database,
+    working copy state (clean, changed, staged, untracked, conflicted),
+    upstream ahead/behind, and stashes.
+  - **When commits happen:** a weekday × hour punch card. Each dot's area
+    follows the number of commits, counted in each author's local time.
+  - **AI-assisted commits:** the share of commits whose author or a
+    `Co-authored-by` trailer is a known AI agent (Claude, Codex, Gemini,
+    Copilot, OpenCode, Qwen, Amp, Crush, Hermes, Kimi, Cline), with the
+    commits per agent.
+- **Contributors**
+  - **Top contributors:** the eight authors with the most commits in the
+    range, with their lines added and deleted. Also shows newcomers (first
+    commit in the range) and commits applied by someone else (rebases,
+    cherry-picks).
+  - **Working hours:** commits per hour of the day, for everyone or for one
+    author picked from a list, with the busiest hour.
+  - **Weekends and time zones:** the share of weekend commits, and commits
+    per UTC offset.
+- **Code and files**
+  - **Languages:** a donut of the current files by size. The six largest
+    languages are named and the rest are grouped as "Other".
+  - **Hotspots:** the files changed most often in the range.
+  - **Churn:** the files with the most changed lines in the range.
+  - **Changed together:** file pairs that changed together in at least
+    three commits, with how strongly they are tied. Commits that change
+    more than 20 files are ignored.
+  - **Largest files:** the largest files in `HEAD`.
+  - **Largest in history:** the largest file versions stored anywhere in
+    the history, including deleted files.
+  - **Storage health:** files unchanged for a year, files in Git LFS, and
+    binary files of 512 KB or more that are not in LFS.
+- **Branches and releases**
+  - **Active branches:** the local branches with the newest commits, with
+    their last author, age, and ↑ahead / ↓behind the default branch. The
+    default branch is the remote's default, else `main` or `master`, else
+    the current branch.
+  - **Branch cleanup:** tabs for **Stale** (no commits for 90 days),
+    **Merged** (fully merged into the default branch), **Gone** (upstream
+    deleted), and **Local only** (never pushed).
+  - **Releases:** the latest tag on `HEAD`, unreleased commits since it,
+    tags in the range, the average time between tags, and the newest tags.
+  - Clicking a branch or tag switches to the History and selects it, as in
+    the sidebar. The Dashboard never changes branches.
+- **Commit quality**
+  - **Commit hygiene:** gauges for Conventional Commits, fixes among fixes
+    and features, merge commits, and signed commits. Signatures are checked
+    on the newest 500 commits only.
+  - **Commit types:** a donut of Conventional Commit types.
+  - **Commit size:** a histogram of changed lines per commit, with the
+    median, subjects over 72 characters, reverts, and WIP / `fixup!` /
+    `squash!` commits.
+  - **Largest commits:** commits that changed more than 1,000 lines.
+- **Code ownership** — measured only on request: **Analyze ownership** runs
+  `git blame` on up to 5,000 text files of at most 512 KB, outside LFS. A
+  progress bar counts the files done, and **Stop** cancels the run. The
+  result shows:
+  - the **bus factor**: the fewest people who own more than half of the
+    lines, in red for 1 and amber for 2;
+  - the top owners;
+  - the main owner of each top-level folder.
+
+  The result is dropped when `HEAD` changes.
+
+The charts draw or grow in when they appear (300 ms) and animate to new
+values. Hover highlights fade in 100 ms. Every chart has an accessible
+summary. Text and cards mirror in right-to-left languages; time axes, the
+calendar, and the punch card keep time running left to right.
 
 ### Changes view
 

@@ -6,6 +6,7 @@ pub mod changes;
 pub mod chat_sessions;
 pub mod commit_detail;
 pub mod conflicts;
+pub mod dashboard;
 pub mod diff_rules;
 #[cfg(test)]
 pub mod fixtures;

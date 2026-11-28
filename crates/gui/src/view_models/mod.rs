@@ -5,6 +5,7 @@ pub mod branch_menu;
 pub mod changes;
 pub mod commit_detail;
 pub mod conflicts;
+pub mod dashboard;
 pub mod history;
 pub mod operations;
 pub mod repository_icon;
@@ -36,6 +37,10 @@ pub use commit_detail::{
 };
 pub use conflicts::{
     ConflictFileKind, ConflictFileRow, ConflictHunkView, ConflictResolverViewModel, HunkChoiceView,
+};
+pub use dashboard::{
+    CHART_VIEWBOX, ChartBucket, ChartPoint, DashboardLoad, DashboardSummary, DashboardViewModel,
+    Gauge, HeatCell, InsightRow, Kpi, MonthMark, OwnershipState, Segment, Trend, WorkingCopyFacts,
 };
 pub use history::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,

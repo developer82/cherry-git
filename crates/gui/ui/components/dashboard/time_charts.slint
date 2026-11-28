@@ -1,0 +1,448 @@
+import { Theme } from "../../themes/theme.slint";
+import { Tooltip } from "../tooltip.slint";
+import { ChartPointData, ChartBucketKind, HeatCellData, MonthMarkData, InsightRowData } from "../../models.slint";
+import { DashboardTexts } from "dashboard_texts.slint";
+
+// Time charts. Time runs left to right in every language (like diffs and
+// the commit graph), so these charts are not mirrored in right-to-left
+// layouts; their labels still follow the language.
+
+// Label of chart point `point` for `bucket`: "Nov 27", "Week of Nov 24",
+// "Nov 2026".
+export global ChartLabels {
+    public pure function point(point: ChartPointData, bucket: ChartBucketKind) -> string {
+        return bucket == ChartBucketKind.month
+            ? @tr("month and year" => "{0} {1}", DashboardTexts.month(point.month), point.year)
+            : bucket == ChartBucketKind.week
+            ? @tr("Week of {0} {1}", DashboardTexts.month(point.month), point.day)
+            : @tr("{0} {1}", DashboardTexts.month(point.month), point.day);
+    }
+
+    public pure function short(point: ChartPointData, bucket: ChartBucketKind) -> string {
+        return bucket == ChartBucketKind.month
+            ? @tr("month and year" => "{0} {1}", DashboardTexts.month(point.month), point.year)
+            : @tr("{0} {1}", DashboardTexts.month(point.month), point.day);
+    }
+}
+
+// Commits over time: a filled area under a line, drawn in from the start
+// when it appears. Hovering shows the nearest point's date and commits.
+export component ActivityChart inherits Rectangle {
+    // Path commands (1000 x 1000 view box) of the line and the area.
+    in property <string> line;
+    in property <string> area;
+    in property <[ChartPointData]> points;
+    in property <ChartBucketKind> bucket;
+    // The busiest point's commits (top of the scale).
+    in property <string> peak;
+
+    private property <bool> appeared;
+    // How much of the chart is drawn, 0 to 1 (read by tests).
+    out property <float> reveal: root.appeared ? 1 : 0;
+    animate reveal { duration: Theme.dashboard-chart-duration * 2; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    private property <length> axis-height: 18px;
+    private property <length> plot-height: root.height - root.axis-height;
+    // Point under the pointer, or -1.
+    out property <int> hovered: !touch.has-hover || root.points.length == 0 ? -1
+        : root.points.length == 1 ? 0
+        : Math.round(Math.clamp(touch.mouse-x / root.width, 0, 1) * (root.points.length - 1));
+    private property <ChartPointData> hovered-point: root.hovered >= 0 ? root.points[root.hovered] : root.points[0];
+    private property <length> hover-x: root.points.length <= 1 ? root.width / 2
+        : root.width * root.hovered / (root.points.length - 1);
+    private property <length> hover-y: root.plot-height * (1 - root.hovered-point.commits-fraction * 0.9);
+
+    accessible-role: image;
+    accessible-label: root.points.length == 0 ? @tr("Commit activity: no commits")
+        : @tr("Commit activity from {0} to {1}, at most {2} commits per point",
+            ChartLabels.short(root.points[0], root.bucket),
+            ChartLabels.short(root.points[root.points.length - 1], root.bucket),
+            root.peak);
+
+    // Grid lines at the top, middle, and bottom of the scale.
+    for line in [0.1, 0.55, 1.0]: Rectangle {
+        x: 0px;
+        y: root.plot-height * line - 0.5px;
+        width: root.width;
+        height: 1px;
+        background: Theme.line;
+    }
+    Text {
+        x: 0px;
+        y: root.plot-height * 0.1 - self.height - 2px;
+        text: root.peak;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg4;
+    }
+
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: root.width * root.reveal;
+        height: root.plot-height;
+        clip: true;
+
+        Path {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.plot-height;
+            viewbox-width: 1000;
+            viewbox-height: 1000;
+            fit: fill;
+            commands: root.area;
+            fill: @linear-gradient(180deg, Theme.acc.with-alpha(0.32) 0%, Theme.acc.with-alpha(0.02) 100%);
+        }
+        Path {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.plot-height;
+            viewbox-width: 1000;
+            viewbox-height: 1000;
+            fit: fill;
+            commands: root.line;
+            stroke: Theme.acc;
+            stroke-width: 2px;
+            stroke-line-join: round;
+            stroke-line-cap: round;
+        }
+    }
+
+    // Axis labels: first, middle, and last point.
+    if root.points.length > 0: Text {
+        x: 0px;
+        y: root.plot-height + 4px;
+        text: ChartLabels.short(root.points[0], root.bucket);
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+    }
+    if root.points.length > 2: Text {
+        x: (root.width - self.width) / 2;
+        y: root.plot-height + 4px;
+        text: ChartLabels.short(root.points[Math.floor(root.points.length / 2)], root.bucket);
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+    }
+    if root.points.length > 1: Text {
+        x: root.width - self.width;
+        y: root.plot-height + 4px;
+        text: ChartLabels.short(root.points[root.points.length - 1], root.bucket);
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+    }
+
+    touch := TouchArea {
+        height: root.plot-height;
+        y: 0px;
+    }
+
+    // Hover crosshair, point, and tooltip.
+    Rectangle {
+        x: root.hover-x - 0.5px;
+        y: 0px;
+        width: 1px;
+        height: root.plot-height;
+        background: Theme.line2;
+        opacity: root.hovered >= 0 ? 1 : 0;
+        animate opacity { duration: Theme.dashboard-hover-duration; }
+    }
+    Rectangle {
+        x: root.hover-x - 4px;
+        y: root.hover-y - 4px;
+        width: 8px;
+        height: 8px;
+        border-radius: 4px;
+        background: Theme.acc;
+        border-width: 2px;
+        border-color: Theme.raise;
+        opacity: root.hovered >= 0 ? 1 : 0;
+        animate opacity { duration: Theme.dashboard-hover-duration; }
+    }
+    tip := Tooltip {
+        x: Math.clamp(root.hover-x - self.width / 2, 0px, max(0px, root.width - self.width));
+        y: Math.max(0px, root.hover-y - self.height - 10px);
+        shown: root.hovered >= 0;
+        text: ChartLabels.point(root.hovered-point, root.bucket) + " · "
+            + DashboardTexts.commits(root.hovered-point.commits);
+    }
+}
+
+// Lines added (up, green) and deleted (down, red) per chart point.
+export component ChurnBars inherits Rectangle {
+    in property <[ChartPointData]> points;
+    in property <ChartBucketKind> bucket;
+
+    private property <bool> appeared;
+    out property <float> grow: root.appeared ? 1 : 0;
+    animate grow { duration: Theme.dashboard-chart-duration; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    private property <length> slot: root.points.length == 0 ? 0px : root.width / root.points.length;
+    private property <length> bar: Math.max(1px, root.slot * 0.6);
+    private property <length> middle: root.height / 2;
+    private property <int> hovered: !touch.has-hover || root.points.length == 0 ? -1
+        : Math.clamp(Math.floor(touch.mouse-x / root.slot), 0, root.points.length - 1);
+
+    accessible-role: none;
+
+    Rectangle {
+        y: root.middle;
+        height: 1px;
+        background: Theme.line2;
+    }
+    for point[index] in root.points: Rectangle {
+        x: root.slot * index + (root.slot - root.bar) / 2;
+        width: root.bar;
+        opacity: root.hovered < 0 || root.hovered == index ? 1 : 0.45;
+        animate opacity { duration: Theme.dashboard-hover-duration; }
+
+        Rectangle {
+            y: root.middle - self.height;
+            height: (root.middle - 1px) * point.added-fraction * root.grow;
+            border-radius: Math.min(2px, self.width / 2);
+            background: Theme.green;
+        }
+        Rectangle {
+            y: root.middle + 1px;
+            height: (root.middle - 1px) * point.deleted-fraction * root.grow;
+            border-radius: Math.min(2px, self.width / 2);
+            background: Theme.red;
+        }
+    }
+    touch := TouchArea { }
+    Tooltip {
+        x: Math.clamp(root.slot * (root.hovered + 0.5) - self.width / 2, 0px, Math.max(0px, root.width - self.width));
+        y: 0px;
+        shown: root.hovered >= 0;
+        text: root.hovered < 0 ? "" : ChartLabels.point(root.points[root.hovered], root.bucket) + " · "
+            + @tr("+{0} / \u{2212}{1} lines", root.points[root.hovered].lines-added, root.points[root.hovered].lines-deleted);
+    }
+}
+
+// Vertical bars, one per row (e.g. commits per hour of the day), with a
+// label under every `label-every`th bar.
+export component ColumnBars inherits Rectangle {
+    in property <[InsightRowData]> rows;
+    in property <int> label-every: 6;
+    in property <brush> tone: Theme.acc;
+    // Label of row `index` (under the bar and in the tooltip).
+    pure callback label-of(row: InsightRowData) -> string;
+
+    private property <bool> appeared;
+    out property <float> grow: root.appeared ? 1 : 0;
+    animate grow { duration: Theme.dashboard-chart-duration; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    private property <length> axis-height: 16px;
+    private property <length> plot: root.height - root.axis-height;
+    private property <length> slot: root.rows.length == 0 ? 0px : root.width / root.rows.length;
+    private property <int> hovered: !touch.has-hover || root.rows.length == 0 ? -1
+        : Math.clamp(Math.floor(touch.mouse-x / root.slot), 0, root.rows.length - 1);
+
+    accessible-role: none;
+
+    for row[index] in root.rows: Rectangle {
+        x: root.slot * index;
+        width: root.slot;
+
+        Rectangle {
+            x: root.slot * 0.15;
+            width: root.slot * 0.7;
+            y: root.plot - self.height;
+            height: Math.max(2px, root.plot * row.fraction * root.grow);
+            border-radius: Math.min(3px, self.width / 2);
+            background: row.fraction > 0 ? root.tone : Theme.hover;
+            opacity: root.hovered < 0 || root.hovered == index ? 1 : 0.5;
+            animate opacity { duration: Theme.dashboard-hover-duration; }
+        }
+        if Math.mod(index, root.label-every) == 0: Text {
+            y: root.plot + 2px;
+            x: 0px;
+            text: root.label-of(row);
+            font-size: Theme.font-size-caption;
+            color: Theme.fg4;
+        }
+    }
+    touch := TouchArea { }
+    Tooltip {
+        x: Math.clamp(root.slot * (root.hovered + 0.5) - self.width / 2, 0px, Math.max(0px, root.width - self.width));
+        y: 0px;
+        shown: root.hovered >= 0;
+        text: root.hovered < 0 ? "" : root.label-of(root.rows[root.hovered]) + " · " + root.rows[root.hovered].value;
+    }
+}
+
+// Contribution calendar: one square per day of the last year, weeks as
+// columns (Monday at the top), shaded by commits.
+export component Heatmap inherits Rectangle {
+    in property <[HeatCellData]> cells;
+    in property <[MonthMarkData]> months;
+    // Width available to the calendar (its height follows from it, so it
+    // is given from outside rather than read from the layout).
+    in property <length> fit-width: 760px;
+
+    private property <length> label-width: 30px;
+    private property <length> header: 16px;
+    private property <int> weeks: Math.ceil(root.cells.length / 7);
+    // Day squares shrink to fit narrow cards.
+    private property <length> pitch: root.weeks == 0 ? 0px
+        : Math.min(Theme.dashboard-heat-cell + Theme.dashboard-heat-gap, (root.fit-width - root.label-width) / root.weeks);
+    private property <length> cell: Math.max(4px, root.pitch - Theme.dashboard-heat-gap);
+    private property <int> hovered: -1;
+
+    private property <bool> appeared;
+    out property <float> reveal: root.appeared ? 1 : 0;
+    animate reveal { duration: Theme.dashboard-chart-duration * 2; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    min-height: root.header + 7 * root.pitch;
+    accessible-role: image;
+    accessible-label: @tr("Contribution calendar of the last year");
+
+    for mark in root.months: Text {
+        x: root.label-width + mark.column * root.pitch;
+        y: 0px;
+        text: DashboardTexts.month(mark.month);
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+    }
+    for day in [0, 2, 4]: Text {
+        x: 0px;
+        y: root.header + day * root.pitch + (root.cell - self.height) / 2;
+        text: DashboardTexts.weekday(day);
+        font-size: Theme.font-size-caption;
+        color: Theme.fg4;
+    }
+    for cell[index] in root.cells: Rectangle {
+        private property <int> column: Math.floor(index / 7);
+        x: root.label-width + self.column * root.pitch;
+        y: root.header + Math.mod(index, 7) * root.pitch;
+        width: root.cell;
+        height: root.cell;
+        border-radius: 2px;
+        visible: !cell.future;
+        // Columns appear one after another from the oldest week.
+        opacity: Math.clamp(root.reveal * (root.weeks + 8) - self.column, 0, 8) / 8;
+        background: Theme.dashboard-heat[Math.clamp(cell.level, 0, 4)];
+        border-width: root.hovered == index ? 1px : 0px;
+        border-color: Theme.fg2;
+
+        TouchArea {
+            changed has-hover => {
+                if self.has-hover {
+                    root.hovered = index;
+                } else if root.hovered == index {
+                    root.hovered = -1;
+                }
+            }
+        }
+    }
+    Tooltip {
+        private property <HeatCellData> day: root.cells[Math.max(root.hovered, 0)];
+        x: Math.clamp(root.label-width + Math.floor(root.hovered / 7) * root.pitch - self.width / 2, 0px, Math.max(0px, root.width - self.width));
+        y: root.header + Math.mod(Math.max(root.hovered, 0), 7) * root.pitch + root.pitch + 4px;
+        shown: root.hovered >= 0;
+        text: DashboardTexts.date(self.day.year, self.day.month, self.day.day) + " · " + DashboardTexts.commits(self.day.count);
+    }
+}
+
+// Weekday-by-hour punch card: a dot per hour of each weekday, sized by
+// commits.
+export component PunchCard inherits Rectangle {
+    // 7 x 24 cells, Monday first; `fraction` is the dot size.
+    in property <[InsightRowData]> cells;
+
+    private property <length> label-width: 34px;
+    private property <length> footer: 16px;
+    private property <length> pitch-x: (root.width - root.label-width) / 24;
+    private property <length> pitch-y: Math.min(22px, (root.height - root.footer) / 7);
+    private property <length> dot: Math.min(root.pitch-x, root.pitch-y) * 0.9;
+    private property <int> hovered: -1;
+
+    private property <bool> appeared;
+    out property <float> grow: root.appeared ? 1 : 0;
+    animate grow { duration: Theme.dashboard-chart-duration; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    min-height: 7 * 18px + root.footer;
+    accessible-role: image;
+    accessible-label: @tr("Commits by weekday and hour");
+
+    for day in [0, 1, 2, 3, 4, 5, 6]: Text {
+        x: 0px;
+        y: day * root.pitch-y + (root.pitch-y - self.height) / 2;
+        text: DashboardTexts.weekday(day);
+        font-size: Theme.font-size-caption;
+        color: Theme.fg4;
+    }
+    for hour in [0, 6, 12, 18]: Text {
+        x: root.label-width + hour * root.pitch-x;
+        y: 7 * root.pitch-y + 2px;
+        text: DashboardTexts.hour(hour);
+        font-size: Theme.font-size-caption;
+        color: Theme.fg4;
+    }
+    for cell[index] in root.cells: Rectangle {
+        private property <length> size: cell.number == 0 ? 3px : Math.max(4px, root.dot * cell.fraction * root.grow);
+        x: root.label-width + Math.mod(index, 24) * root.pitch-x + (root.pitch-x - self.size) / 2;
+        y: Math.floor(index / 24) * root.pitch-y + (root.pitch-y - self.size) / 2;
+        width: self.size;
+        height: self.size;
+        border-radius: self.size / 2;
+        background: cell.number == 0 ? Theme.hover : Theme.acc;
+        opacity: cell.number == 0 ? 1 : 0.35 + 0.65 * cell.fraction;
+
+        TouchArea {
+            width: root.pitch-x;
+            height: root.pitch-y;
+            x: (parent.width - self.width) / 2;
+            y: (parent.height - self.height) / 2;
+            changed has-hover => {
+                if self.has-hover {
+                    root.hovered = index;
+                } else if root.hovered == index {
+                    root.hovered = -1;
+                }
+            }
+        }
+    }
+    Tooltip {
+        x: Math.clamp(root.label-width + Math.mod(Math.max(root.hovered, 0), 24) * root.pitch-x - self.width / 2, 0px, Math.max(0px, root.width - self.width));
+        y: (Math.floor(Math.max(root.hovered, 0) / 24) + 1) * root.pitch-y + 2px;
+        shown: root.hovered >= 0;
+        text: root.hovered < 0 ? "" : DashboardTexts.weekday(Math.floor(root.hovered / 24)) + " "
+            + DashboardTexts.hour(Math.mod(root.hovered, 24)) + " · " + DashboardTexts.commits(root.cells[root.hovered].number);
+    }
+}

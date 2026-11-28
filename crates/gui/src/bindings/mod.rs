@@ -4,6 +4,7 @@
 mod agent;
 mod branch_menu;
 mod changes;
+mod dashboard;
 mod locale;
 mod main_area;
 mod operations;
@@ -29,6 +30,9 @@ pub(crate) use changes::{
     active_view_from_slint, apply_active_view, apply_changes, apply_commit_message,
     change_list_from_slint, commit_kind_from_slint, hunk_action_from_slint,
 };
+#[cfg(test)]
+pub(crate) use dashboard::habit_choice_count;
+pub(crate) use dashboard::{apply_dashboard, range_from_slint};
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{
     apply_author_photo, apply_repository_views, reveal_commit, section_kind_from_slint,

@@ -11,6 +11,7 @@ mod branch_switch_controller;
 mod changes_controller;
 mod conflict_controller;
 mod credential_prompt;
+mod dashboard_controller;
 mod font_controller;
 mod greeting;
 mod operation_controller;
@@ -38,6 +39,7 @@ pub use app::{
 pub use changes_controller::ChangesServices;
 pub use conflict_controller::ConflictServices;
 pub use credential_prompt::GuiCredentialPrompt;
+pub use dashboard_controller::DashboardServices;
 pub use greeting::GreetingServices;
 pub use operation_controller::OperationServices;
 pub use repo_icon_controller::RepoIconServices;

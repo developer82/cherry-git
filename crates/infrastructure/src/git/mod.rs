@@ -9,6 +9,8 @@ mod checkout;
 mod classify;
 mod config;
 mod conflicts;
+mod insights;
+mod insights_parse;
 mod operations;
 mod parse;
 mod remote;

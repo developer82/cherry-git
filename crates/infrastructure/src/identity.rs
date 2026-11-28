@@ -88,6 +88,10 @@ impl LocalClock for SystemLocalClock {
         // `hour()` is always 0–23.
         u8::try_from(chrono::Local::now().hour()).unwrap_or_default()
     }
+
+    fn utc_offset_minutes(&self) -> i32 {
+        chrono::Local::now().offset().local_minus_utc() / 60
+    }
 }
 
 #[cfg(test)]

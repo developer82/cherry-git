@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 17:44+0000\n"
+"POT-Creation-Date: 2026-11-27 19:25+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,92 +11,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:340
+#: ui/app.slint:348
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:359
+#: ui/app.slint:367
 msgctxt "MainWindow"
 msgid "File"
 msgstr "文件"
 
-#: ui/app.slint:361
+#: ui/app.slint:369
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "打开仓库…"
 
-#: ui/app.slint:365
+#: ui/app.slint:373
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "设置…"
 
-#: ui/app.slint:372
+#: ui/app.slint:380
 msgctxt "MainWindow"
 msgid "View"
 msgstr "视图"
 
-#: ui/app.slint:374
+#: ui/app.slint:382
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "深色主题"
 
-#: ui/app.slint:380
+#: ui/app.slint:388
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "终端"
 
-#: ui/app.slint:385
+#: ui/app.slint:393
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/app.slint:392
+#: ui/app.slint:400
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/app.slint:394
+#: ui/app.slint:402
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "获取"
 
-#: ui/app.slint:399
+#: ui/app.slint:407
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/app.slint:404
+#: ui/app.slint:412
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "推送"
 
-#: ui/app.slint:410
+#: ui/app.slint:418
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "贮藏…"
 
-#: ui/app.slint:415
+#: ui/app.slint:423
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/app.slint:422
+#: ui/app.slint:430
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/app.slint:424
+#: ui/app.slint:432
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "新建分支…"
 
-#: ui/app.slint:429
+#: ui/app.slint:437
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "合并…"
 
-#: ui/app.slint:434
+#: ui/app.slint:442
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "变基…"
@@ -562,6 +562,210 @@ msgstr "提交并推送"
 msgctxt "CommitButton"
 msgid "Commit & Sync"
 msgstr "提交并同步"
+
+#: ui/components/dashboard/card.slint:34
+msgctxt "DashboardCard"
+msgid "Nothing to show for this range"
+msgstr "此时间范围内没有内容"
+
+#. First choice of the working-hours filter (read by Rust).
+#: ui/components/dashboard/dashboard_texts.slint:5
+msgctxt "DashboardTexts"
+msgid "Everyone"
+msgstr "所有人"
+
+#: ui/components/dashboard/dashboard_texts.slint:9
+msgctxt "DashboardTexts"
+msgid "Jan"
+msgstr "1月"
+
+#: ui/components/dashboard/dashboard_texts.slint:9
+msgctxt "DashboardTexts"
+msgid "Feb"
+msgstr "2月"
+
+#: ui/components/dashboard/dashboard_texts.slint:9
+msgctxt "DashboardTexts"
+msgid "Mar"
+msgstr "3月"
+
+#: ui/components/dashboard/dashboard_texts.slint:10
+msgctxt "DashboardTexts"
+msgid "Apr"
+msgstr "4月"
+
+#: ui/components/dashboard/dashboard_texts.slint:10
+msgctxt "DashboardTexts"
+msgid "May"
+msgstr "5月"
+
+#: ui/components/dashboard/dashboard_texts.slint:10
+msgctxt "DashboardTexts"
+msgid "Jun"
+msgstr "6月"
+
+#: ui/components/dashboard/dashboard_texts.slint:11
+msgctxt "DashboardTexts"
+msgid "Jul"
+msgstr "7月"
+
+#: ui/components/dashboard/dashboard_texts.slint:11
+msgctxt "DashboardTexts"
+msgid "Aug"
+msgstr "8月"
+
+#: ui/components/dashboard/dashboard_texts.slint:11
+msgctxt "DashboardTexts"
+msgid "Sep"
+msgstr "9月"
+
+#: ui/components/dashboard/dashboard_texts.slint:12
+msgctxt "DashboardTexts"
+msgid "Oct"
+msgstr "10月"
+
+#: ui/components/dashboard/dashboard_texts.slint:12
+msgctxt "DashboardTexts"
+msgid "Nov"
+msgstr "11月"
+
+#: ui/components/dashboard/dashboard_texts.slint:12
+msgctxt "DashboardTexts"
+msgid "Dec"
+msgstr "12月"
+
+#: ui/components/dashboard/dashboard_texts.slint:17
+msgctxt "DashboardTexts"
+msgid "{0} {1}, {2}"
+msgstr "{2}年{0}{1}日"
+
+#: ui/components/dashboard/dashboard_texts.slint:22
+msgctxt "DashboardTexts"
+msgid "Mon"
+msgstr "周一"
+
+#: ui/components/dashboard/dashboard_texts.slint:22
+msgctxt "DashboardTexts"
+msgid "Tue"
+msgstr "周二"
+
+#: ui/components/dashboard/dashboard_texts.slint:22
+msgctxt "DashboardTexts"
+msgid "Wed"
+msgstr "周三"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Thu"
+msgstr "周四"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Fri"
+msgstr "周五"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Sat"
+msgstr "周六"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Sun"
+msgstr "周日"
+
+#: ui/components/dashboard/dashboard_texts.slint:28
+msgctxt "DashboardTexts"
+msgid "today"
+msgstr "今天"
+
+#: ui/components/dashboard/dashboard_texts.slint:29
+msgctxt "DashboardTexts"
+msgid "yesterday"
+msgstr "昨天"
+
+#: ui/components/dashboard/dashboard_texts.slint:30
+msgctxt "DashboardTexts"
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "{n} 天前"
+
+#: ui/components/dashboard/dashboard_texts.slint:35
+msgctxt "DashboardTexts"
+msgid "{n} day"
+msgid_plural "{n} days"
+msgstr[0] "{n} 天"
+
+#: ui/components/dashboard/dashboard_texts.slint:40
+msgctxt "DashboardTexts"
+msgid "{n} commit"
+msgid_plural "{n} commits"
+msgstr[0] "{n} 次提交"
+
+#: ui/components/dashboard/lists.slint:107
+msgctxt "BarList"
+msgid "None"
+msgstr "无"
+
+#: ui/components/dashboard/lists.slint:153
+msgctxt "RefList"
+msgid "None"
+msgstr "无"
+
+#: ui/components/dashboard/lists.slint:168
+msgctxt "RefList"
+msgid "{0} ahead, {1} behind"
+msgstr "领先 {0}，落后 {1}"
+
+#: ui/components/dashboard/shapes.slint:56
+msgctxt "Gauge"
+msgid "Not available"
+msgstr "不可用"
+
+#: ui/components/dashboard/shapes.slint:135
+msgctxt "DonutChart"
+msgid "Other"
+msgstr "其他"
+
+#: ui/components/dashboard/time_charts.slint:15
+msgctxt "month and year"
+msgid "{0} {1}"
+msgstr "{1}年{0}"
+
+#: ui/components/dashboard/time_charts.slint:17
+msgctxt "ChartLabels"
+msgid "Week of {0} {1}"
+msgstr "{0}{1}日所在周"
+
+#: ui/components/dashboard/time_charts.slint:18
+msgctxt "ChartLabels"
+msgid "{0} {1}"
+msgstr "{0}{1}日"
+
+#: ui/components/dashboard/time_charts.slint:57
+msgctxt "ActivityChart"
+msgid "Commit activity: no commits"
+msgstr "提交活动：没有提交"
+
+#: ui/components/dashboard/time_charts.slint:58
+msgctxt "ActivityChart"
+msgid "Commit activity from {0} to {1}, at most {2} commits per point"
+msgstr "{0} 至 {1} 的提交活动，每个点最多 {2} 次提交"
+
+#: ui/components/dashboard/time_charts.slint:220
+msgctxt "ChurnBars"
+msgid "+{0} / −{1} lines"
+msgstr "+{0} / −{1} 行"
+
+#: ui/components/dashboard/time_charts.slint:302
+msgctxt "Heatmap"
+msgid "Contribution calendar of the last year"
+msgstr "过去一年的贡献日历"
+
+#: ui/components/dashboard/time_charts.slint:371
+msgctxt "PunchCard"
+msgid "Commits by weekday and hour"
+msgstr "按星期和小时统计的提交"
 
 #: ui/components/diff/diff_view.slint:91
 msgctxt "DiffView"
@@ -1149,107 +1353,112 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "从未同步"
 
-#: ui/components/sidebar/sidebar_rows.slint:16
+#: ui/components/sidebar/sidebar_rows.slint:17
+msgctxt "WorkspaceRow"
+msgid "Dashboard"
+msgstr "仪表板"
+
+#: ui/components/sidebar/sidebar_rows.slint:18
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "更改"
 
-#: ui/components/sidebar/sidebar_rows.slint:16
+#: ui/components/sidebar/sidebar_rows.slint:18
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "历史"
 
-#: ui/components/sidebar/sidebar_rows.slint:131
+#: ui/components/sidebar/sidebar_rows.slint:136
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "文件夹 {0}，{1} 个标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:242
+#: ui/components/sidebar/sidebar_rows.slint:247
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "检出"
 
-#: ui/components/sidebar/sidebar_rows.slint:248
+#: ui/components/sidebar/sidebar_rows.slint:253
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "将 {0} 合并到当前分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:249
+#: ui/components/sidebar/sidebar_rows.slint:254
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "将 {0} 合并到 {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:261
+#: ui/components/sidebar/sidebar_rows.slint:266
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "新建子文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:265
+#: ui/components/sidebar/sidebar_rows.slint:270
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "重命名文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:269
+#: ui/components/sidebar/sidebar_rows.slint:274
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "设置模式…"
 
-#: ui/components/sidebar/sidebar_rows.slint:273
+#: ui/components/sidebar/sidebar_rows.slint:278
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "移动到"
 
-#: ui/components/sidebar/sidebar_rows.slint:276
+#: ui/components/sidebar/sidebar_rows.slint:281
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "顶层"
 
-#: ui/components/sidebar/sidebar_rows.slint:285
+#: ui/components/sidebar/sidebar_rows.slint:290
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "清理缺失的标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:289
+#: ui/components/sidebar/sidebar_rows.slint:294
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "删除文件夹"
 
-#: ui/components/sidebar/sidebar_rows.slint:313
+#: ui/components/sidebar/sidebar_rows.slint:318
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:314
+#: ui/components/sidebar/sidebar_rows.slint:319
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:315
+#: ui/components/sidebar/sidebar_rows.slint:320
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:316
+#: ui/components/sidebar/sidebar_rows.slint:321
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:317
+#: ui/components/sidebar/sidebar_rows.slint:322
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:318
+#: ui/components/sidebar/sidebar_rows.slint:323
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:319
+#: ui/components/sidebar/sidebar_rows.slint:324
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
 
-#: ui/components/sidebar/sidebar_rows.slint:397
+#: ui/components/sidebar/sidebar_rows.slint:402
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "新建文件夹…"
@@ -4125,6 +4334,676 @@ msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "标记为已解决"
 
+#: ui/screens/dashboard_view.slint:33
+msgctxt "Ranges"
+msgid "vs previous 30 days"
+msgstr "对比前 30 天"
+
+#: ui/screens/dashboard_view.slint:34
+msgctxt "Ranges"
+msgid "vs previous 90 days"
+msgstr "对比前 90 天"
+
+#: ui/screens/dashboard_view.slint:35
+msgctxt "Ranges"
+msgid "vs previous year"
+msgstr "对比上一年"
+
+#: ui/screens/dashboard_view.slint:43
+msgctxt "RepositoryLine"
+msgid "Detached HEAD"
+msgstr "游离 HEAD"
+
+#: ui/screens/dashboard_view.slint:75 ui/screens/dashboard_view.slint:94
+msgctxt "DashboardView"
+msgid "Dashboard"
+msgstr "仪表板"
+
+#: ui/screens/dashboard_view.slint:110
+msgctxt "DashboardView"
+msgid "Time range"
+msgstr "时间范围"
+
+#: ui/screens/dashboard_view.slint:112
+msgctxt "DashboardView"
+msgid "30 days"
+msgstr "30 天"
+
+#: ui/screens/dashboard_view.slint:112
+msgctxt "DashboardView"
+msgid "The last 30 days"
+msgstr "最近 30 天"
+
+#: ui/screens/dashboard_view.slint:113
+msgctxt "DashboardView"
+msgid "90 days"
+msgstr "90 天"
+
+#: ui/screens/dashboard_view.slint:113
+msgctxt "DashboardView"
+msgid "The last 90 days"
+msgstr "最近 90 天"
+
+#: ui/screens/dashboard_view.slint:114
+msgctxt "DashboardView"
+msgid "1 year"
+msgstr "1 年"
+
+#: ui/screens/dashboard_view.slint:114
+msgctxt "DashboardView"
+msgid "The last 365 days"
+msgstr "最近 365 天"
+
+#: ui/screens/dashboard_view.slint:115
+msgctxt "DashboardView"
+msgid "All"
+msgstr "全部"
+
+#: ui/screens/dashboard_view.slint:115
+msgctxt "DashboardView"
+msgid "The whole history"
+msgstr "完整历史"
+
+#: ui/screens/dashboard_view.slint:122
+msgctxt "DashboardView"
+msgid "Refresh"
+msgstr "刷新"
+
+#: ui/screens/dashboard_view.slint:138
+msgctxt "DashboardView"
+msgid "Statistics cover the newest {0} of {1} commits."
+msgstr "统计数据涵盖 {1} 次提交中最新的 {0} 次。"
+
+#: ui/screens/dashboard_view.slint:176
+msgctxt "DashboardView"
+msgid "The repository could not be read for the dashboard."
+msgstr "无法读取仓库以生成仪表板。"
+
+#: ui/screens/dashboard_view.slint:184
+msgctxt "DashboardView"
+msgid "Try again"
+msgstr "重试"
+
+#: ui/screens/dashboard_view.slint:202 ui/screens/dashboard_view.slint:285
+msgctxt "DashboardView"
+msgid "Commits"
+msgstr "提交"
+
+#: ui/screens/dashboard_view.slint:208
+msgctxt "DashboardView"
+msgid "Lines changed"
+msgstr "更改的行"
+
+#: ui/screens/dashboard_view.slint:214
+msgctxt "DashboardView"
+msgid "Active contributors"
+msgstr "活跃贡献者"
+
+#: ui/screens/dashboard_view.slint:219
+msgctxt "DashboardView"
+msgid "Days with commits"
+msgstr "有提交的天数"
+
+#: ui/screens/dashboard_view.slint:226
+msgctxt "DashboardView"
+msgid "Activity"
+msgstr "活动"
+
+#: ui/screens/dashboard_view.slint:231
+msgctxt "DashboardView"
+msgid "Commits over time"
+msgstr "提交趋势"
+
+#: ui/screens/dashboard_view.slint:232
+msgctxt "DashboardView"
+msgid "+{0} / −{1} lines"
+msgstr "+{0} / −{1} 行"
+
+#: ui/screens/dashboard_view.slint:253
+msgctxt "DashboardView"
+msgid "Contribution calendar"
+msgstr "贡献日历"
+
+#: ui/screens/dashboard_view.slint:254
+msgctxt "DashboardView"
+msgid "{0} commits in the last year"
+msgstr "过去一年 {0} 次提交"
+
+#: ui/screens/dashboard_view.slint:267
+msgctxt "DashboardView"
+msgid "Longest streak"
+msgstr "最长连续天数"
+
+#: ui/screens/dashboard_view.slint:272
+msgctxt "DashboardView"
+msgid "Current streak"
+msgstr "当前连续天数"
+
+#: ui/screens/dashboard_view.slint:280
+msgctxt "DashboardView"
+msgid "Repository"
+msgstr "仓库"
+
+#: ui/screens/dashboard_view.slint:281
+msgctxt "DashboardView"
+msgid "{0} old"
+msgstr "已有 {0}"
+
+#: ui/screens/dashboard_view.slint:289
+msgctxt "DashboardView"
+msgid "First commit"
+msgstr "首次提交"
+
+#: ui/screens/dashboard_view.slint:293
+msgctxt "DashboardView"
+msgid "Last commit"
+msgstr "最近提交"
+
+#: ui/screens/dashboard_view.slint:297 ui/screens/dashboard_view.slint:366
+msgctxt "DashboardView"
+msgid "Contributors"
+msgstr "贡献者"
+
+#: ui/screens/dashboard_view.slint:301
+msgctxt "DashboardView"
+msgid "Branches (local / remote)"
+msgstr "分支（本地 / 远程）"
+
+#: ui/screens/dashboard_view.slint:305
+msgctxt "DashboardView"
+msgid "Tags"
+msgstr "标签"
+
+#: ui/screens/dashboard_view.slint:309
+msgctxt "DashboardView"
+msgid "Files"
+msgstr "文件"
+
+#: ui/screens/dashboard_view.slint:313
+msgctxt "DashboardView"
+msgid "Git database"
+msgstr "Git 数据库"
+
+#: ui/screens/dashboard_view.slint:317
+msgctxt "DashboardView"
+msgid "Working copy"
+msgstr "工作副本"
+
+#: ui/screens/dashboard_view.slint:318
+msgctxt "DashboardView"
+msgid "{0} conflicted"
+msgstr "{0} 个冲突"
+
+#: ui/screens/dashboard_view.slint:319
+msgctxt "DashboardView"
+msgid "Clean"
+msgstr "无更改"
+
+#: ui/screens/dashboard_view.slint:320
+msgctxt "DashboardView"
+msgid "{0} changed, {1} staged, {2} untracked"
+msgstr "{0} 个已更改，{1} 个已暂存，{2} 个未跟踪"
+
+#: ui/screens/dashboard_view.slint:324
+msgctxt "DashboardView"
+msgid "Upstream"
+msgstr "上游"
+
+#: ui/screens/dashboard_view.slint:325
+msgctxt "DashboardView"
+msgid "None"
+msgstr "无"
+
+#: ui/screens/dashboard_view.slint:326
+msgctxt "DashboardView"
+msgid "Up to date"
+msgstr "已同步"
+
+#: ui/screens/dashboard_view.slint:327
+msgctxt "DashboardView"
+msgid "↑{0} ↓{1}"
+msgstr "↑{0} ↓{1}"
+
+#: ui/screens/dashboard_view.slint:330
+msgctxt "DashboardView"
+msgid "Stashes"
+msgstr "储藏"
+
+#: ui/screens/dashboard_view.slint:337
+msgctxt "DashboardView"
+msgid "When commits happen"
+msgstr "提交时间分布"
+
+#: ui/screens/dashboard_view.slint:338
+msgctxt "DashboardView"
+msgid "In each author's local time"
+msgstr "按各作者的本地时间"
+
+#: ui/screens/dashboard_view.slint:348
+msgctxt "DashboardView"
+msgid "AI-assisted commits"
+msgstr "AI 辅助的提交"
+
+#: ui/screens/dashboard_view.slint:349
+msgctxt "DashboardView"
+msgid "By author or co-author"
+msgstr "按作者或共同作者"
+
+#: ui/screens/dashboard_view.slint:354
+msgctxt "DashboardView"
+msgid "of commits in this range"
+msgstr "占此时间范围内的提交"
+
+#: ui/screens/dashboard_view.slint:359
+msgctxt "DashboardView"
+msgid "No AI agents found in commits"
+msgstr "提交中未发现 AI 代理"
+
+#: ui/screens/dashboard_view.slint:371
+msgctxt "DashboardView"
+msgid "Top contributors"
+msgstr "主要贡献者"
+
+#: ui/screens/dashboard_view.slint:372
+msgctxt "DashboardView"
+msgid "{0} new in this range"
+msgstr "此时间范围内新增 {0} 位"
+
+#: ui/screens/dashboard_view.slint:380
+msgctxt "DashboardView"
+msgid "Commits applied by someone else (rebased, cherry-picked)"
+msgstr "由他人应用的提交（变基、拣选）"
+
+#: ui/screens/dashboard_view.slint:386
+msgctxt "DashboardView"
+msgid "Working hours"
+msgstr "工作时间"
+
+#: ui/screens/dashboard_view.slint:387
+msgctxt "DashboardView"
+msgid "Busiest at {0}"
+msgstr "最繁忙时段 {0}"
+
+#: ui/screens/dashboard_view.slint:391
+msgctxt "DashboardView"
+msgid "Whose commits"
+msgstr "谁的提交"
+
+#: ui/screens/dashboard_view.slint:404
+msgctxt "DashboardView"
+msgid "Weekends and time zones"
+msgstr "周末与时区"
+
+#: ui/screens/dashboard_view.slint:409
+msgctxt "DashboardView"
+msgid "of commits on weekends"
+msgstr "的提交在周末"
+
+#: ui/screens/dashboard_view.slint:420
+msgctxt "DashboardView"
+msgid "Code and files"
+msgstr "代码与文件"
+
+#: ui/screens/dashboard_view.slint:424
+msgctxt "DashboardView"
+msgid "Languages"
+msgstr "语言"
+
+#: ui/screens/dashboard_view.slint:425
+msgctxt "DashboardView"
+msgid "By size of the current files"
+msgstr "按当前文件大小"
+
+#: ui/screens/dashboard_view.slint:432
+msgctxt "DashboardView"
+msgid "files"
+msgstr "个文件"
+
+#: ui/screens/dashboard_view.slint:437
+msgctxt "DashboardView"
+msgid "Hotspots"
+msgstr "热点"
+
+#: ui/screens/dashboard_view.slint:438
+msgctxt "DashboardView"
+msgid "Most often changed"
+msgstr "最常更改"
+
+#: ui/screens/dashboard_view.slint:444 ui/screens/dashboard_view.slint:456
+msgctxt "DashboardView"
+msgid "No files changed in this range"
+msgstr "此时间范围内没有文件更改"
+
+#: ui/screens/dashboard_view.slint:449
+msgctxt "DashboardView"
+msgid "Churn"
+msgstr "改动量"
+
+#: ui/screens/dashboard_view.slint:450
+msgctxt "DashboardView"
+msgid "Most changed lines"
+msgstr "更改行数最多"
+
+#: ui/screens/dashboard_view.slint:461
+msgctxt "DashboardView"
+msgid "Changed together"
+msgstr "同时更改"
+
+#: ui/screens/dashboard_view.slint:462
+msgctxt "DashboardView"
+msgid "Files that usually change in the same commit"
+msgstr "通常在同一次提交中更改的文件"
+
+#: ui/screens/dashboard_view.slint:468
+msgctxt "DashboardView"
+msgid "No files often change together"
+msgstr "没有经常同时更改的文件"
+
+#: ui/screens/dashboard_view.slint:473
+msgctxt "DashboardView"
+msgid "Largest files"
+msgstr "最大的文件"
+
+#: ui/screens/dashboard_view.slint:483
+msgctxt "DashboardView"
+msgid "Largest in history"
+msgstr "历史中最大的"
+
+#: ui/screens/dashboard_view.slint:484
+msgctxt "DashboardView"
+msgid "Including deleted files"
+msgstr "包括已删除的文件"
+
+#: ui/screens/dashboard_view.slint:495
+msgctxt "DashboardView"
+msgid "Storage health"
+msgstr "存储健康状况"
+
+#: ui/screens/dashboard_view.slint:502
+msgctxt "DashboardView"
+msgid "Files unchanged for a year"
+msgstr "一年未更改的文件"
+
+#: ui/screens/dashboard_view.slint:507
+msgctxt "DashboardView"
+msgid "Files in Git LFS"
+msgstr "Git LFS 中的文件"
+
+#: ui/screens/dashboard_view.slint:513
+msgctxt "DashboardView"
+msgid "Large binary files outside Git LFS"
+msgstr "不在 Git LFS 中的大型二进制文件"
+
+#: ui/screens/dashboard_view.slint:526
+msgctxt "DashboardView"
+msgid "Branches and releases"
+msgstr "分支与发布"
+
+#: ui/screens/dashboard_view.slint:530
+msgctxt "DashboardView"
+msgid "Active branches"
+msgstr "活跃分支"
+
+#: ui/screens/dashboard_view.slint:531
+msgctxt "DashboardView"
+msgid "Compared with {0}"
+msgstr "与 {0} 比较"
+
+#: ui/screens/dashboard_view.slint:541
+msgctxt "DashboardView"
+msgid "Branch cleanup"
+msgstr "分支清理"
+
+#: ui/screens/dashboard_view.slint:542
+msgctxt "DashboardView"
+msgid "{0} stale, {1} merged"
+msgstr "{0} 个陈旧，{1} 个已合并"
+
+#: ui/screens/dashboard_view.slint:548
+msgctxt "DashboardView"
+msgid "Branch list"
+msgstr "分支列表"
+
+#: ui/screens/dashboard_view.slint:550
+msgctxt "DashboardView"
+msgid "Stale"
+msgstr "陈旧"
+
+#: ui/screens/dashboard_view.slint:550
+msgctxt "DashboardView"
+msgid "No commits for 90 days"
+msgstr "90 天内没有提交"
+
+#: ui/screens/dashboard_view.slint:551
+msgctxt "DashboardView"
+msgid "Merged"
+msgstr "已合并"
+
+#: ui/screens/dashboard_view.slint:551
+msgctxt "DashboardView"
+msgid "Fully merged into the default branch"
+msgstr "已完全合并到默认分支"
+
+#: ui/screens/dashboard_view.slint:552
+msgctxt "DashboardView"
+msgid "Gone"
+msgstr "已失效"
+
+#: ui/screens/dashboard_view.slint:552
+msgctxt "DashboardView"
+msgid "The upstream branch was deleted"
+msgstr "上游分支已被删除"
+
+#: ui/screens/dashboard_view.slint:553
+msgctxt "DashboardView"
+msgid "Local only"
+msgstr "仅本地"
+
+#: ui/screens/dashboard_view.slint:553
+msgctxt "DashboardView"
+msgid "Never pushed"
+msgstr "从未推送"
+
+#: ui/screens/dashboard_view.slint:563
+msgctxt "DashboardView"
+msgid "No branches"
+msgstr "没有分支"
+
+#: ui/screens/dashboard_view.slint:569
+msgctxt "DashboardView"
+msgid "Releases"
+msgstr "发布"
+
+#: ui/screens/dashboard_view.slint:570
+msgctxt "DashboardView"
+msgid "A tag every {0} on average"
+msgstr "平均每 {0} 一个标签"
+
+#: ui/screens/dashboard_view.slint:574
+msgctxt "DashboardView"
+msgid "Latest tag"
+msgstr "最新标签"
+
+#: ui/screens/dashboard_view.slint:578
+msgctxt "DashboardView"
+msgid "Unreleased commits"
+msgstr "未发布的提交"
+
+#: ui/screens/dashboard_view.slint:583
+msgctxt "DashboardView"
+msgid "Tags in this range"
+msgstr "此时间范围内的标签"
+
+#: ui/screens/dashboard_view.slint:589
+msgctxt "DashboardView"
+msgid "No tags"
+msgstr "没有标签"
+
+#: ui/screens/dashboard_view.slint:597
+msgctxt "DashboardView"
+msgid "Commit quality"
+msgstr "提交质量"
+
+#: ui/screens/dashboard_view.slint:602
+msgctxt "DashboardView"
+msgid "Commit hygiene"
+msgstr "提交规范"
+
+#: ui/screens/dashboard_view.slint:610
+msgctxt "DashboardView"
+msgid "Conventional Commits"
+msgstr "约定式提交"
+
+#: ui/screens/dashboard_view.slint:615
+msgctxt "DashboardView"
+msgid "Fixes among fixes and features"
+msgstr "修复在修复与功能中的占比"
+
+#: ui/screens/dashboard_view.slint:621
+msgctxt "DashboardView"
+msgid "Merge commits"
+msgstr "合并提交"
+
+#: ui/screens/dashboard_view.slint:627
+msgctxt "DashboardView"
+msgid "Signed commits"
+msgstr "已签名的提交"
+
+#: ui/screens/dashboard_view.slint:628
+msgctxt "DashboardView"
+msgid "Newest commits"
+msgstr "最新的提交"
+
+#: ui/screens/dashboard_view.slint:635
+msgctxt "DashboardView"
+msgid "Commit types"
+msgstr "提交类型"
+
+#: ui/screens/dashboard_view.slint:638
+msgctxt "DashboardView"
+msgid "No Conventional Commits in this range"
+msgstr "此时间范围内没有约定式提交"
+
+#: ui/screens/dashboard_view.slint:643
+msgctxt "DashboardView"
+msgid "conventional"
+msgstr "符合约定"
+
+#: ui/screens/dashboard_view.slint:648
+msgctxt "DashboardView"
+msgid "Commit size"
+msgstr "提交大小"
+
+#: ui/screens/dashboard_view.slint:649
+msgctxt "DashboardView"
+msgid "Median {0} lines"
+msgstr "中位数 {0} 行"
+
+#: ui/screens/dashboard_view.slint:660
+msgctxt "DashboardView"
+msgid "Subjects over 72 characters"
+msgstr "超过 72 个字符的标题"
+
+#: ui/screens/dashboard_view.slint:664
+msgctxt "DashboardView"
+msgid "Reverts"
+msgstr "撤销提交"
+
+#: ui/screens/dashboard_view.slint:668
+msgctxt "DashboardView"
+msgid "Work-in-progress and fixup commits"
+msgstr "进行中和 fixup 提交"
+
+#: ui/screens/dashboard_view.slint:675
+msgctxt "DashboardView"
+msgid "Largest commits"
+msgstr "最大的提交"
+
+#: ui/screens/dashboard_view.slint:676
+msgctxt "DashboardView"
+msgid "Over 1,000 changed lines"
+msgstr "超过 1,000 行更改"
+
+#: ui/screens/dashboard_view.slint:681
+msgctxt "DashboardView"
+msgid "No very large commits"
+msgstr "没有特别大的提交"
+
+#: ui/screens/dashboard_view.slint:688
+msgctxt "DashboardView"
+msgid "Code ownership"
+msgstr "代码归属"
+
+#: ui/screens/dashboard_view.slint:693
+msgctxt "DashboardView"
+msgid "Who owns the code"
+msgstr "代码归属于谁"
+
+#: ui/screens/dashboard_view.slint:695
+msgctxt "DashboardView"
+msgid "{0} lines in {1} files"
+msgstr "{1} 个文件中的 {0} 行"
+
+#: ui/screens/dashboard_view.slint:705
+msgctxt "DashboardView"
+msgid "Code ownership could not be measured."
+msgstr "无法统计代码归属。"
+
+#: ui/screens/dashboard_view.slint:706
+msgctxt "DashboardView"
+msgid "Find who last changed each line of the current files (git blame). This can take a while in large repositories."
+msgstr "找出当前文件每一行的最后修改者（git blame）。在大型仓库中可能需要一些时间。"
+
+#: ui/screens/dashboard_view.slint:713
+msgctxt "DashboardView"
+msgid "Analyze ownership"
+msgstr "分析归属"
+
+#: ui/screens/dashboard_view.slint:730
+msgctxt "DashboardView"
+msgid "Analyzing ownership"
+msgstr "正在分析归属"
+
+#: ui/screens/dashboard_view.slint:731 ui/screens/dashboard_view.slint:743
+msgctxt "DashboardView"
+msgid "{0} of {1} files"
+msgstr "{0} / {1} 个文件"
+
+#: ui/screens/dashboard_view.slint:749
+msgctxt "DashboardView"
+msgid "Stop"
+msgstr "停止"
+
+#: ui/screens/dashboard_view.slint:762
+msgctxt "DashboardView"
+msgid "Bus factor: {0}"
+msgstr "巴士因子：{0}"
+
+#: ui/screens/dashboard_view.slint:773
+msgctxt "DashboardView"
+msgid "Bus factor"
+msgstr "巴士因子"
+
+#: ui/screens/dashboard_view.slint:780
+msgctxt "DashboardView"
+msgid "People owning over half the lines"
+msgstr "拥有过半代码行的人数"
+
+#: ui/screens/dashboard_view.slint:792
+msgctxt "DashboardView"
+msgid "Owners"
+msgstr "归属者"
+
+#: ui/screens/dashboard_view.slint:805
+msgctxt "DashboardView"
+msgid "Main owner by folder"
+msgstr "各文件夹的主要归属者"
+
+#: ui/screens/dashboard_view.slint:820
+msgctxt "DashboardView"
+msgid "Open a repository to see its dashboard."
+msgstr "打开仓库以查看其仪表板。"
+
 #: ui/screens/history_view.slint:58
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
@@ -4232,17 +5111,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/screens/main_screen.slint:91
+#: ui/screens/main_screen.slint:102
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:260
+#: ui/screens/main_screen.slint:271
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:276
+#: ui/screens/main_screen.slint:287
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

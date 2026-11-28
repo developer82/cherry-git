@@ -5,6 +5,7 @@ pub mod avatar;
 pub mod commit_graph;
 pub mod commit_message_draft;
 pub mod default_font;
+pub mod insights;
 pub mod terminal_assist;
 pub mod terminal_input;
 pub mod window_placement;

@@ -1,0 +1,181 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { KpiData, TrendKind } from "../../models.slint";
+
+// A trend line in a 1000 x 1000 view box (path commands from Rust), drawn
+// in from the time axis start when it appears. Time runs left to right in
+// every language, like the other time charts.
+export component Sparkline inherits Rectangle {
+    in property <string> commands;
+    in property <brush> stroke: Theme.acc;
+
+    private property <bool> appeared;
+    // How much of the line is drawn, 0 to 1.
+    out property <float> reveal: root.appeared ? 1 : 0;
+    animate reveal { duration: Theme.dashboard-chart-duration; easing: ease-out; }
+    // Flips after the first frame, so the change animates (a change made
+    // while the element is created would show the final state at once).
+    Timer {
+        interval: 1ms;
+        running: !root.appeared;
+        triggered => { root.appeared = true; }
+    }
+
+    accessible-role: none;
+
+    Rectangle {
+        x: 0px;
+        width: parent.width * root.reveal;
+        clip: true;
+
+        Path {
+            x: 0px;
+            y: 0px;
+            width: root.width;
+            height: root.height;
+            viewbox-width: 1000;
+            viewbox-height: 1000;
+            fit: fill;
+            commands: root.commands;
+            stroke: root.stroke;
+            stroke-width: 1.5px;
+            stroke-line-join: round;
+            stroke-line-cap: round;
+        }
+    }
+}
+
+// The change chip of a headline number: an arrow and the change (so it is
+// not told by color alone).
+export component DeltaChip inherits Rectangle {
+    in property <string> text;
+    in property <TrendKind> trend;
+
+    private property <color> tone: root.trend == TrendKind.up ? Theme.green
+        : root.trend == TrendKind.down ? Theme.red : Theme.fg3;
+
+    visible: root.trend != TrendKind.none;
+    min-height: 18px;
+    max-height: 18px;
+    min-width: label.preferred-width + 12px;
+    max-width: self.min-width;
+    border-radius: 9px;
+    background: root.tone.with-alpha(0.14);
+    accessible-role: none;
+
+    label := Text {
+        text: (root.trend == TrendKind.up ? "\u{2191} " : root.trend == TrendKind.down ? "\u{2193} " : "\u{2192} ") + root.text;
+        font-size: Theme.font-size-caption;
+        font-weight: 600;
+        color: root.tone;
+        horizontal-alignment: center;
+        vertical-alignment: center;
+    }
+}
+
+// Headline number of the dashboard: label, value, change against the
+// previous period, and an optional sparkline.
+export component StatTile inherits Rectangle {
+    in property <string> label;
+    in property <KpiData> kpi;
+    // Text after the change chip, e.g. "vs previous 30 days".
+    in property <string> comparison;
+    in property <length> column-width;
+    in property <brush> accent: Theme.acc;
+
+    min-width: root.column-width;
+    max-width: root.column-width;
+    min-height: 112px;
+    border-radius: Theme.dashboard-card-radius;
+    background: Theme.raise;
+    border-width: 1px;
+    border-color: touch.has-hover ? Theme.line2 : Theme.line;
+    animate border-color { duration: Theme.dashboard-hover-duration; }
+    accessible-role: text;
+    accessible-label: root.label + ": " + root.kpi.value
+        + (root.kpi.trend == TrendKind.none ? "" : " (" + root.kpi.delta + ")");
+
+    touch := TouchArea { }
+
+    VerticalLayout {
+        padding: Theme.dashboard-card-padding;
+        spacing: 4px;
+
+        Text {
+            horizontal-alignment: Locale.text-start;
+            text: root.label;
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+            overflow: elide;
+            accessible-role: none;
+        }
+        DirectionalRow {
+            spacing: 8px;
+            Text {
+                cross-axis-self-alignment: end;
+                text: root.kpi.value;
+                font-size: 26px;
+                font-weight: 700;
+                color: Theme.fg;
+                accessible-role: none;
+            }
+            DeltaChip {
+                cross-axis-self-alignment: center;
+                text: root.kpi.delta;
+                trend: root.kpi.trend;
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+            }
+        }
+        Text {
+            horizontal-alignment: Locale.text-start;
+            text: root.kpi.trend == TrendKind.none ? " " : root.comparison;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg4;
+            overflow: elide;
+            accessible-role: none;
+        }
+        if root.kpi.spark != "": Sparkline {
+            min-height: 26px;
+            max-height: 26px;
+            commands: root.kpi.spark;
+            stroke: root.accent;
+        }
+    }
+}
+
+// A labelled value in a compact fact list (e.g. "Branches  12").
+export component FactRow inherits Rectangle {
+    in property <string> label;
+    in property <string> value;
+    // Color of the value (e.g. amber for a warning).
+    in property <brush> tone: Theme.fg;
+
+    min-height: 22px;
+    accessible-role: text;
+    accessible-label: root.label + ": " + root.value;
+
+    DirectionalRow {
+        spacing: 8px;
+        Text {
+            horizontal-stretch: 1;
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            text: root.label;
+            font-size: Theme.font-size-small;
+            color: Theme.fg2;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Text {
+            vertical-alignment: center;
+            text: root.value;
+            font-size: Theme.font-size-small;
+            font-weight: 600;
+            color: root.tone;
+            accessible-role: none;
+        }
+    }
+}

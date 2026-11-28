@@ -9,11 +9,13 @@ import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_setting
 import { ChangesBridge } from "../changes/changes_bridge.slint";
 import { ActiveView } from "../../models.slint";
 
-// Workspace entry (Changes / History): icon, label, optional count.
+// Workspace entry (Dashboard / Changes / History): icon, label, optional
+// count.
 export component WorkspaceRow inherits Rectangle {
     in property <WorkspaceItemData> item;
 
-    private property <string> label: root.item.kind == WorkspaceKind.changes ? @tr("Changes") : @tr("History");
+    private property <string> label: root.item.kind == WorkspaceKind.dashboard ? @tr("Dashboard")
+        : root.item.kind == WorkspaceKind.changes ? @tr("Changes") : @tr("History");
 
     // Fixed height as constraints (also honored by flexbox rows).
     min-height: 30px;
@@ -28,7 +30,8 @@ export component WorkspaceRow inherits Rectangle {
 
     // Shows this entry's screen.
     function pick() {
-        ChangesBridge.view-selected(root.item.kind == WorkspaceKind.changes ? ActiveView.changes : ActiveView.history);
+        ChangesBridge.view-selected(root.item.kind == WorkspaceKind.dashboard ? ActiveView.dashboard
+            : root.item.kind == WorkspaceKind.changes ? ActiveView.changes : ActiveView.history);
     }
 
     DirectionalRow {
@@ -40,7 +43,9 @@ export component WorkspaceRow inherits Rectangle {
             cross-axis-self-alignment: center;
             width: 18px;
             height: 18px;
-            source: root.item.kind == WorkspaceKind.changes
+            source: root.item.kind == WorkspaceKind.dashboard
+                ? @image-url("../../resources/icons/dashboard.svg")
+                : root.item.kind == WorkspaceKind.changes
                 ? @image-url("../../resources/icons/edit_note.svg")
                 : @image-url("../../resources/icons/history.svg");
             colorize: Theme.fg3;

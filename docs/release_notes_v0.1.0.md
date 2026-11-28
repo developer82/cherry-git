@@ -285,3 +285,20 @@
   aligned columns: title and description at the reading start, and the
   control in a fixed-width column at the reading end. Lists, text fields,
   and segmented choices share one width, and buttons share another.
+- Dashboard screen (first in the sidebar's workspace list) with insights
+  about the open repository, drawn as animated charts and gauges:
+  - headline numbers with trends against the previous period;
+  - commits over time, lines added and deleted, a contribution calendar
+    with streaks, and a weekday × hour punch card;
+  - top contributors, working hours per author, weekends and time zones,
+    and AI-assisted commits;
+  - languages, hotspots, churn, files that change together, the largest
+    files now and in history, and storage health (Git LFS);
+  - active, stale, merged, gone, and local-only branches, and release
+    cadence and unreleased commits;
+  - commit hygiene (Conventional Commits, fix ratio, merge commits, signed
+    commits), commit types and sizes, and the largest commits;
+  - on-demand code ownership with a bus factor (`git blame`, cancellable).
+
+  A range picker switches between 30 days, 90 days, 1 year, and all
+  history.

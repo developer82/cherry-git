@@ -58,6 +58,7 @@ pub(crate) fn apply_active_view(window: &MainWindow, view: WorkspaceKind) {
     window
         .global::<ChangesBridge>()
         .set_active_view(match view {
+            WorkspaceKind::Dashboard => ActiveView::Dashboard,
             WorkspaceKind::Changes => ActiveView::Changes,
             WorkspaceKind::History => ActiveView::History,
         });
@@ -66,6 +67,7 @@ pub(crate) fn apply_active_view(window: &MainWindow, view: WorkspaceKind) {
 /// The screen a Slint `ActiveView` names.
 pub(crate) fn active_view_from_slint(view: ActiveView) -> WorkspaceKind {
     match view {
+        ActiveView::Dashboard => WorkspaceKind::Dashboard,
         ActiveView::Changes => WorkspaceKind::Changes,
         ActiveView::History => WorkspaceKind::History,
     }
@@ -282,6 +284,10 @@ mod tests {
         assert_eq!(
             active_view_from_slint(ActiveView::Changes),
             WorkspaceKind::Changes
+        );
+        assert_eq!(
+            active_view_from_slint(ActiveView::Dashboard),
+            WorkspaceKind::Dashboard
         );
         for (slint, kind) in [
             (SlintCommitKind::Commit, CommitKind::Commit),

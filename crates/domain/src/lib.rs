@@ -15,6 +15,10 @@ pub use entities::conflict::{
     ConflictDocument, ConflictHunk, ConflictKind, ConflictParseError, ConflictSegment,
     ConflictedFile, HunkChoice,
 };
+pub use entities::insights::{
+    BlameRecord, BlobRecord, BranchRecord, CommitRecord, FileStat, Identity, InsightData,
+    LatestTag, ObjectStats, SignatureState, TagRecord, TrackedFile,
+};
 pub use entities::recent_repositories::{
     MAX_RECENT_REPOSITORIES, RecentRepositories, repository_display_name,
 };
@@ -63,6 +67,8 @@ pub use services::commit_message_draft::{
     MAX_STYLE_SUBJECTS, build_draft_prompt, parse_draft,
 };
 pub use services::default_font::choose_default_font;
+pub use services::insights::calendar::{CivilDate, LocalTime, civil_from_days};
+pub use services::insights::{DashboardReport, ReportWindow, build_report};
 pub use services::terminal_assist::answer::{AssistAnswer, MAX_STEPS, SuggestedStep, parse_answer};
 pub use services::terminal_assist::input::{assist_request, typed_input};
 pub use services::terminal_assist::prompt::{
@@ -78,6 +84,7 @@ pub use value_objects::ai_agent::AiAgent;
 pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::branch_name::{BranchName, BranchNameError};
 pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
+pub use value_objects::code_language::language_for_path;
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
 pub use value_objects::editor_config::{
     Charset, DEFAULT_EDITOR_CONFIG, DEFAULT_TAB_WIDTH, EDITOR_CONFIG_FILE_NAME, EditorConfigFile,
@@ -88,6 +95,7 @@ pub use value_objects::font_preference::{
     FontFamilyName, FontFamilyNameError, FontPreference, MAX_FONT_FAMILY_CHARS,
 };
 pub use value_objects::glob::Glob;
+pub use value_objects::insight_range::{BucketSize, InsightRange};
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::operations::{
     ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,

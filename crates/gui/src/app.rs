@@ -44,6 +44,7 @@ use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts}
 use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
 use crate::credential_prompt::GuiCredentialPrompt;
+use crate::dashboard_controller::{DashboardController, DashboardServices};
 use crate::font_controller::FontController;
 use crate::greeting::{GreetingServices, wire_greeting};
 use crate::operation_controller::{
@@ -76,8 +77,8 @@ use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
-    AgentBridge, ChangesBridge, ChatTexts, MainWindow, RepoSettingsBridge, SettingsSearch,
-    TerminalBridge, Theme,
+    AgentBridge, ChangesBridge, ChatTexts, DashboardBridge, MainWindow, RepoSettingsBridge,
+    SettingsSearch, TerminalBridge, Theme,
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
@@ -156,6 +157,8 @@ pub struct GuiServices {
     pub repo_settings: RepoSettingsServices,
     /// The repository icon (run on the repository worker).
     pub repo_icon: RepoIconServices,
+    /// The Dashboard screen's insights (run on its own worker thread).
+    pub dashboard: DashboardServices,
     /// Shows the OS image chooser for the repository icon (UI thread).
     pub image_picker: Rc<dyn ImageFilePicker>,
 }
@@ -208,6 +211,10 @@ pub fn run(
     // from git work so neither waits for the other.
     let size_worker =
         Rc::new(RepositoryWorker::spawn_pool("disk-usage-worker", 1).map_err(GuiError::Worker)?);
+    // Dashboard reads run long on large repositories; their own thread keeps
+    // them from delaying other git work.
+    let dashboard_worker =
+        Rc::new(RepositoryWorker::spawn_pool("dashboard-worker", 1).map_err(GuiError::Worker)?);
     // Reading the installed fonts takes a moment; it runs apart from the
     // rest so nothing waits for it.
     let font_worker =
@@ -314,7 +321,14 @@ pub fn run(
         draft_worker: Rc::clone(&draft_worker),
         spawn: Rc::clone(&spawn),
     });
-    wire_changes(&window, &changes, &controller);
+    let dashboard = DashboardController::new(
+        window.as_weak(),
+        services.dashboard,
+        Rc::clone(&dashboard_worker),
+        Rc::clone(&spawn),
+    );
+    wire_changes(&window, &changes, &dashboard, &controller);
+    wire_dashboard(&window, &dashboard, &changes, &controller);
     let agent_toolbar = Rc::clone(&toolbar);
     let operations = OperationController::new(OperationParts {
         window: window.as_weak(),
@@ -458,6 +472,9 @@ pub fn run(
     // A size measurement stops soon after it is cancelled.
     repository_sizes.finish();
     size_worker.finish();
+    // Dashboard reads only read; git stops soon after they are cancelled.
+    dashboard.finish();
+    dashboard_worker.detach();
     // A network operation may wait on a remote; it holds nothing that must
     // be saved, so do not wait for it.
     operation_worker.detach();
@@ -732,6 +749,7 @@ fn wire_credentials(window: &MainWindow, prompt: &std::sync::Arc<GuiCredentialPr
 fn wire_changes(
     window: &MainWindow,
     changes: &Rc<ChangesController>,
+    dashboard: &Rc<DashboardController>,
     repository: &Rc<RepositoryController>,
 ) {
     use crate::bindings::{
@@ -740,7 +758,12 @@ fn wire_changes(
     };
     let bridge = window.global::<ChangesBridge>();
     let controller = Rc::clone(changes);
-    bridge.on_view_selected(move |view| controller.show_view(active_view_from_slint(view)));
+    let shown = Rc::clone(dashboard);
+    bridge.on_view_selected(move |view| {
+        let view = active_view_from_slint(view);
+        controller.show_view(view);
+        shown.view_shown(view);
+    });
     let controller = Rc::clone(changes);
     bridge.on_row_selected(move |list, index| {
         if let Ok(index) = usize::try_from(index) {
@@ -799,6 +822,73 @@ fn wire_changes(
             controller.repository_changed();
         }
     }));
+}
+
+/// Connects the Dashboard screen: follows the open repository (and its
+/// working copy), and handles the range, refresh, ownership, filter, and
+/// branch or tag picks (shown in the History).
+fn wire_dashboard(
+    window: &MainWindow,
+    dashboard: &Rc<DashboardController>,
+    changes: &Rc<ChangesController>,
+    repository: &Rc<RepositoryController>,
+) {
+    use crate::bindings::range_from_slint;
+    use crate::view_models::WorkspaceKind;
+
+    let weak_repository = Rc::downgrade(repository);
+    let followed = Rc::downgrade(dashboard);
+    repository.add_render_listener(Box::new(move || {
+        if let (Some(repository), Some(dashboard)) = (weak_repository.upgrade(), followed.upgrade())
+        {
+            repository.with_snapshot(|snapshot| dashboard.repository_changed(snapshot));
+        }
+    }));
+
+    let bridge = window.global::<DashboardBridge>();
+    let controller = Rc::clone(dashboard);
+    bridge.on_range_selected(move |range| controller.set_range(range_from_slint(range)));
+    let controller = Rc::clone(dashboard);
+    bridge.on_refresh(move || controller.refresh());
+    let controller = Rc::clone(dashboard);
+    bridge.on_compute_ownership(move || controller.compute_ownership());
+    let controller = Rc::clone(dashboard);
+    bridge.on_cancel_ownership(move || controller.cancel_ownership());
+    let controller = Rc::clone(dashboard);
+    bridge.on_habits_author_selected(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.set_habits_author(index);
+        }
+    });
+    let shown = Rc::clone(dashboard);
+    let views = Rc::clone(changes);
+    let refs = Rc::clone(repository);
+    bridge.on_ref_selected(move |name, tag| {
+        let index = refs.with_snapshot(|snapshot| {
+            let snapshot = snapshot?;
+            if tag {
+                snapshot
+                    .tags
+                    .iter()
+                    .position(|each| each.name == name.as_str())
+            } else {
+                snapshot
+                    .local_branches
+                    .iter()
+                    .position(|each| each.name == name.as_str())
+            }
+        });
+        let Some(index) = index else {
+            return;
+        };
+        views.show_view(WorkspaceKind::History);
+        shown.view_shown(WorkspaceKind::History);
+        if tag {
+            refs.select_tag(index);
+        } else {
+            refs.select_branch(index);
+        }
+    });
 }
 
 fn wire_conflicts(window: &MainWindow, conflicts: &Rc<ConflictController>) {

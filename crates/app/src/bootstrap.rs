@@ -5,15 +5,16 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    AbortOperation, AskSideAgent, AskTerminalAssist, BranchCheckout, ChatHistory, ChatStore,
-    ClearCache, Clipboard, ConflictResolution, CreateBranch, CurrentDayPeriod,
+    AbortOperation, AskSideAgent, AskTerminalAssist, BranchCheckout, BuildDashboard, ChatHistory,
+    ChatStore, ClearCache, Clipboard, ConflictResolution, CreateBranch, CurrentDayPeriod,
     DetectInstalledAgents, Fetch, FinishConflicts, GitActivityFeed, GitRepository, ListFonts,
-    LoadCacheUsage, LoadChangeDetails, LoadConflictFile, LoadConflicts, LoadFileDiff,
-    LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
-    LoadUserDisplayName, LoadWindowState, Merge, OpenRepository, OpenTerminal, PopStash,
-    PrepareBranchSwitch, Pull, Push, Rebase, RecentRepositoriesStore, RememberWindowState,
-    RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict, RunAgentCommand,
-    SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock, WindowStateStore,
+    LoadCacheUsage, LoadChangeDetails, LoadCodeOwnership, LoadConflictFile, LoadConflicts,
+    LoadFileDiff, LoadInsightData, LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize,
+    LoadSettings, LoadUserDisplayName, LoadWindowState, Merge, OpenRepository, OpenTerminal,
+    PopStash, PrepareBranchSwitch, Pull, Push, Rebase, RecentRepositoriesStore,
+    RememberWindowState, RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict,
+    RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock,
+    WindowStateStore,
 };
 use cherry_git_application::{
     ApplyHunk, ChangeFiles, CommitChanges, DraftCommitMessage, LoadWorkingCopy, RepositoryWatcher,
@@ -29,10 +30,10 @@ use cherry_git_domain::{
     Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
 };
 use cherry_git_gui::{
-    ActivationSource, ChangesServices, ConflictServices, GreetingServices, GuiCredentialPrompt,
-    GuiServices, MenuBarPlacement, OperationServices, PlacementListener, PlacementSource,
-    RepoIconServices, RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices,
-    TerminalServices, WindowFrame,
+    ActivationSource, ChangesServices, ConflictServices, DashboardServices, GreetingServices,
+    GuiCredentialPrompt, GuiServices, MenuBarPlacement, OperationServices, PlacementListener,
+    PlacementSource, RepoIconServices, RepoSettingsServices, RepositoryServices, SideAgentServices,
+    StorageServices, TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
@@ -97,6 +98,8 @@ pub struct Services {
     pub repo_settings: RepoSettingsServices,
     /// The repository icon.
     pub repo_icon: RepoIconServices,
+    /// The Dashboard screen's insights.
+    pub dashboard: DashboardServices,
     /// The in-app credential prompt (answered in the window).
     pub credential_prompt: Arc<GuiCredentialPrompt>,
     /// Serves credential prompts to git's askpass helper; must stay alive
@@ -130,6 +133,7 @@ impl Services {
             repo_settings: self.repo_settings,
             repo_icon: self.repo_icon,
             image_picker: Rc::new(RfdImagePicker),
+            dashboard: self.dashboard,
         }
     }
 }
@@ -193,8 +197,23 @@ pub fn build_services() -> Services {
             Arc::new(FsRepositoryFiles::new()),
             Arc::new(ImageIconImages::new()),
         ),
+        // Not reported to the Git output view: the dashboard runs many
+        // read-only commands (one blame per file for code ownership).
+        dashboard: dashboard_services(Arc::new(GitCli::new())),
         credential_prompt,
         askpass,
+    }
+}
+
+/// The Dashboard screen's insights, read through `source`.
+#[must_use]
+pub fn dashboard_services(
+    source: Arc<dyn cherry_git_application::RepositoryInsightsSource>,
+) -> DashboardServices {
+    DashboardServices {
+        load: LoadInsightData::new(Arc::clone(&source)),
+        build: BuildDashboard::new(Arc::new(SystemWallClock), Arc::new(SystemLocalClock)),
+        ownership: LoadCodeOwnership::new(source),
     }
 }
 

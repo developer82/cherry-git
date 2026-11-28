@@ -154,6 +154,11 @@ fn workspace(snapshot: &RepositorySnapshot, active: WorkspaceKind) -> Vec<Worksp
     let changed = snapshot.working_tree.changed;
     vec![
         WorkspaceItem {
+            kind: WorkspaceKind::Dashboard,
+            count: None,
+            selected: active == WorkspaceKind::Dashboard,
+        },
+        WorkspaceItem {
             kind: WorkspaceKind::Changes,
             count: (changed > 0).then_some(changed),
             selected: active == WorkspaceKind::Changes,
@@ -391,6 +396,7 @@ mod tests {
         assert_eq!(
             selected,
             [
+                (WorkspaceKind::Dashboard, false),
                 (WorkspaceKind::Changes, true),
                 (WorkspaceKind::History, false)
             ]
@@ -423,7 +429,10 @@ mod tests {
             .map(|item| item.kind)
             .collect();
         assert_eq!(selected, [WorkspaceKind::History]);
-        assert_eq!(sidebar.workspace[0].count, Some(FIXTURE_CHANGED_FILES));
+        // Dashboard first (no count), then Changes with the changed files.
+        assert_eq!(sidebar.workspace[0].kind, WorkspaceKind::Dashboard);
+        assert_eq!(sidebar.workspace[0].count, None);
+        assert_eq!(sidebar.workspace[1].count, Some(FIXTURE_CHANGED_FILES));
         assert_eq!(sidebar.sync, SyncAge::Never);
     }
 

@@ -379,7 +379,7 @@ fn showing_the_screen_lists_the_files_and_selects_the_first() {
         .iter()
         .map(|item| item.selected)
         .collect();
-    assert_eq!(workspace, [true, false], "Changes is highlighted");
+    assert_eq!(workspace, [false, true, false], "Changes is highlighted");
     assert_eq!(names(&bridge.get_unstaged()), ["src/a.rs", "b.txt"]);
     assert_eq!(names(&bridge.get_staged()), ["c.md"]);
     assert_eq!(selected(&bridge.get_unstaged()), [true, false]);

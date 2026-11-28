@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-27 17:44+0000\n"
+"POT-Creation-Date: 2026-11-27 19:25+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,92 +11,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:340
+#: ui/app.slint:348
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:359
+#: ui/app.slint:367
 msgctxt "MainWindow"
 msgid "File"
 msgstr "קובץ"
 
-#: ui/app.slint:361
+#: ui/app.slint:369
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "פתיחת מאגר…"
 
-#: ui/app.slint:365
+#: ui/app.slint:373
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "הגדרות…"
 
-#: ui/app.slint:372
+#: ui/app.slint:380
 msgctxt "MainWindow"
 msgid "View"
 msgstr "תצוגה"
 
-#: ui/app.slint:374
+#: ui/app.slint:382
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "ערכת נושא כהה"
 
-#: ui/app.slint:380
+#: ui/app.slint:388
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "מסוף"
 
-#: ui/app.slint:385
+#: ui/app.slint:393
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "סוכן"
 
-#: ui/app.slint:392
+#: ui/app.slint:400
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "מאגר"
 
-#: ui/app.slint:394
+#: ui/app.slint:402
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "אחזור"
 
-#: ui/app.slint:399
+#: ui/app.slint:407
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/app.slint:404
+#: ui/app.slint:412
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "דחיפה"
 
-#: ui/app.slint:410
+#: ui/app.slint:418
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "שמירה זמנית…"
 
-#: ui/app.slint:415
+#: ui/app.slint:423
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "שחזור שמירה זמנית"
 
-#: ui/app.slint:422
+#: ui/app.slint:430
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "ענף"
 
-#: ui/app.slint:424
+#: ui/app.slint:432
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "ענף חדש…"
 
-#: ui/app.slint:429
+#: ui/app.slint:437
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "מיזוג…"
 
-#: ui/app.slint:434
+#: ui/app.slint:442
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
@@ -569,6 +569,213 @@ msgstr "קומיט ודחיפה"
 msgctxt "CommitButton"
 msgid "Commit & Sync"
 msgstr "קומיט וסנכרון"
+
+#: ui/components/dashboard/card.slint:34
+msgctxt "DashboardCard"
+msgid "Nothing to show for this range"
+msgstr "אין מה להציג בטווח הזה"
+
+#. First choice of the working-hours filter (read by Rust).
+#: ui/components/dashboard/dashboard_texts.slint:5
+msgctxt "DashboardTexts"
+msgid "Everyone"
+msgstr "כולם"
+
+#: ui/components/dashboard/dashboard_texts.slint:9
+msgctxt "DashboardTexts"
+msgid "Jan"
+msgstr "ינו׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:9
+msgctxt "DashboardTexts"
+msgid "Feb"
+msgstr "פבר׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:9
+msgctxt "DashboardTexts"
+msgid "Mar"
+msgstr "מרץ"
+
+#: ui/components/dashboard/dashboard_texts.slint:10
+msgctxt "DashboardTexts"
+msgid "Apr"
+msgstr "אפר׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:10
+msgctxt "DashboardTexts"
+msgid "May"
+msgstr "מאי"
+
+#: ui/components/dashboard/dashboard_texts.slint:10
+msgctxt "DashboardTexts"
+msgid "Jun"
+msgstr "יוני"
+
+#: ui/components/dashboard/dashboard_texts.slint:11
+msgctxt "DashboardTexts"
+msgid "Jul"
+msgstr "יולי"
+
+#: ui/components/dashboard/dashboard_texts.slint:11
+msgctxt "DashboardTexts"
+msgid "Aug"
+msgstr "אוג׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:11
+msgctxt "DashboardTexts"
+msgid "Sep"
+msgstr "ספט׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:12
+msgctxt "DashboardTexts"
+msgid "Oct"
+msgstr "אוק׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:12
+msgctxt "DashboardTexts"
+msgid "Nov"
+msgstr "נוב׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:12
+msgctxt "DashboardTexts"
+msgid "Dec"
+msgstr "דצמ׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:17
+msgctxt "DashboardTexts"
+msgid "{0} {1}, {2}"
+msgstr "{1} ב{0} {2}"
+
+#: ui/components/dashboard/dashboard_texts.slint:22
+msgctxt "DashboardTexts"
+msgid "Mon"
+msgstr "ב׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:22
+msgctxt "DashboardTexts"
+msgid "Tue"
+msgstr "ג׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:22
+msgctxt "DashboardTexts"
+msgid "Wed"
+msgstr "ד׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Thu"
+msgstr "ה׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Fri"
+msgstr "ו׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Sat"
+msgstr "ש׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:23
+msgctxt "DashboardTexts"
+msgid "Sun"
+msgstr "א׳"
+
+#: ui/components/dashboard/dashboard_texts.slint:28
+msgctxt "DashboardTexts"
+msgid "today"
+msgstr "היום"
+
+#: ui/components/dashboard/dashboard_texts.slint:29
+msgctxt "DashboardTexts"
+msgid "yesterday"
+msgstr "אתמול"
+
+#: ui/components/dashboard/dashboard_texts.slint:30
+msgctxt "DashboardTexts"
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "לפני יום אחד"
+msgstr[1] "לפני {n} ימים"
+
+#: ui/components/dashboard/dashboard_texts.slint:35
+msgctxt "DashboardTexts"
+msgid "{n} day"
+msgid_plural "{n} days"
+msgstr[0] "יום אחד"
+msgstr[1] "{n} ימים"
+
+#: ui/components/dashboard/dashboard_texts.slint:40
+msgctxt "DashboardTexts"
+msgid "{n} commit"
+msgid_plural "{n} commits"
+msgstr[0] "קומיט אחד"
+msgstr[1] "{n} קומיטים"
+
+#: ui/components/dashboard/lists.slint:107
+msgctxt "BarList"
+msgid "None"
+msgstr "אין"
+
+#: ui/components/dashboard/lists.slint:153
+msgctxt "RefList"
+msgid "None"
+msgstr "אין"
+
+#: ui/components/dashboard/lists.slint:168
+msgctxt "RefList"
+msgid "{0} ahead, {1} behind"
+msgstr "{0} לפני, {1} אחרי"
+
+#: ui/components/dashboard/shapes.slint:56
+msgctxt "Gauge"
+msgid "Not available"
+msgstr "לא זמין"
+
+#: ui/components/dashboard/shapes.slint:135
+msgctxt "DonutChart"
+msgid "Other"
+msgstr "אחר"
+
+#: ui/components/dashboard/time_charts.slint:15
+msgctxt "month and year"
+msgid "{0} {1}"
+msgstr "{0} {1}"
+
+#: ui/components/dashboard/time_charts.slint:17
+msgctxt "ChartLabels"
+msgid "Week of {0} {1}"
+msgstr "השבוע של {1} ב{0}"
+
+#: ui/components/dashboard/time_charts.slint:18
+msgctxt "ChartLabels"
+msgid "{0} {1}"
+msgstr "{1} ב{0}"
+
+#: ui/components/dashboard/time_charts.slint:57
+msgctxt "ActivityChart"
+msgid "Commit activity: no commits"
+msgstr "פעילות קומיטים: אין קומיטים"
+
+#: ui/components/dashboard/time_charts.slint:58
+msgctxt "ActivityChart"
+msgid "Commit activity from {0} to {1}, at most {2} commits per point"
+msgstr "פעילות קומיטים מ־{0} עד {1}, לכל היותר {2} קומיטים לנקודה"
+
+#: ui/components/dashboard/time_charts.slint:220
+msgctxt "ChurnBars"
+msgid "+{0} / −{1} lines"
+msgstr "+{0} / −{1} שורות"
+
+#: ui/components/dashboard/time_charts.slint:302
+msgctxt "Heatmap"
+msgid "Contribution calendar of the last year"
+msgstr "לוח התרומות של השנה האחרונה"
+
+#: ui/components/dashboard/time_charts.slint:371
+msgctxt "PunchCard"
+msgid "Commits by weekday and hour"
+msgstr "קומיטים לפי יום בשבוע ושעה"
 
 #: ui/components/diff/diff_view.slint:91
 msgctxt "DiffView"
@@ -1162,107 +1369,112 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "לא סונכרן מעולם"
 
-#: ui/components/sidebar/sidebar_rows.slint:16
+#: ui/components/sidebar/sidebar_rows.slint:17
+msgctxt "WorkspaceRow"
+msgid "Dashboard"
+msgstr "לוח בקרה"
+
+#: ui/components/sidebar/sidebar_rows.slint:18
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "שינויים"
 
-#: ui/components/sidebar/sidebar_rows.slint:16
+#: ui/components/sidebar/sidebar_rows.slint:18
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "היסטוריה"
 
-#: ui/components/sidebar/sidebar_rows.slint:131
+#: ui/components/sidebar/sidebar_rows.slint:136
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "תיקייה {0}, {1} תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:242
+#: ui/components/sidebar/sidebar_rows.slint:247
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "מעבר לענף"
 
-#: ui/components/sidebar/sidebar_rows.slint:248
+#: ui/components/sidebar/sidebar_rows.slint:253
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "מיזוג {0} אל הענף הנוכחי"
 
-#: ui/components/sidebar/sidebar_rows.slint:249
+#: ui/components/sidebar/sidebar_rows.slint:254
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "מיזוג {0} אל {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:261
+#: ui/components/sidebar/sidebar_rows.slint:266
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "תת-תיקייה חדשה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:265
+#: ui/components/sidebar/sidebar_rows.slint:270
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "שינוי שם התיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:269
+#: ui/components/sidebar/sidebar_rows.slint:274
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "הגדרת תבנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:273
+#: ui/components/sidebar/sidebar_rows.slint:278
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "העברה אל"
 
-#: ui/components/sidebar/sidebar_rows.slint:276
+#: ui/components/sidebar/sidebar_rows.slint:281
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "רמה עליונה"
 
-#: ui/components/sidebar/sidebar_rows.slint:285
+#: ui/components/sidebar/sidebar_rows.slint:290
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "ניקוי תגיות חסרות"
 
-#: ui/components/sidebar/sidebar_rows.slint:289
+#: ui/components/sidebar/sidebar_rows.slint:294
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "מחיקת תיקייה"
 
-#: ui/components/sidebar/sidebar_rows.slint:313
+#: ui/components/sidebar/sidebar_rows.slint:318
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ענפים"
 
-#: ui/components/sidebar/sidebar_rows.slint:314
+#: ui/components/sidebar/sidebar_rows.slint:319
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "מאגרים מרוחקים"
 
-#: ui/components/sidebar/sidebar_rows.slint:315
+#: ui/components/sidebar/sidebar_rows.slint:320
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "בקשות משיכה"
 
-#: ui/components/sidebar/sidebar_rows.slint:316
+#: ui/components/sidebar/sidebar_rows.slint:321
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:317
+#: ui/components/sidebar/sidebar_rows.slint:322
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "שמירות זמניות"
 
-#: ui/components/sidebar/sidebar_rows.slint:318
+#: ui/components/sidebar/sidebar_rows.slint:323
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "תת-מודולים"
 
-#: ui/components/sidebar/sidebar_rows.slint:319
+#: ui/components/sidebar/sidebar_rows.slint:324
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "עצי עבודה"
 
-#: ui/components/sidebar/sidebar_rows.slint:397
+#: ui/components/sidebar/sidebar_rows.slint:402
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "יצירת תיקייה…"
@@ -4145,6 +4357,676 @@ msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "סימון כנפתר"
 
+#: ui/screens/dashboard_view.slint:33
+msgctxt "Ranges"
+msgid "vs previous 30 days"
+msgstr "לעומת 30 הימים הקודמים"
+
+#: ui/screens/dashboard_view.slint:34
+msgctxt "Ranges"
+msgid "vs previous 90 days"
+msgstr "לעומת 90 הימים הקודמים"
+
+#: ui/screens/dashboard_view.slint:35
+msgctxt "Ranges"
+msgid "vs previous year"
+msgstr "לעומת השנה הקודמת"
+
+#: ui/screens/dashboard_view.slint:43
+msgctxt "RepositoryLine"
+msgid "Detached HEAD"
+msgstr "HEAD מנותק"
+
+#: ui/screens/dashboard_view.slint:75 ui/screens/dashboard_view.slint:94
+msgctxt "DashboardView"
+msgid "Dashboard"
+msgstr "לוח בקרה"
+
+#: ui/screens/dashboard_view.slint:110
+msgctxt "DashboardView"
+msgid "Time range"
+msgstr "טווח זמן"
+
+#: ui/screens/dashboard_view.slint:112
+msgctxt "DashboardView"
+msgid "30 days"
+msgstr "30 ימים"
+
+#: ui/screens/dashboard_view.slint:112
+msgctxt "DashboardView"
+msgid "The last 30 days"
+msgstr "30 הימים האחרונים"
+
+#: ui/screens/dashboard_view.slint:113
+msgctxt "DashboardView"
+msgid "90 days"
+msgstr "90 ימים"
+
+#: ui/screens/dashboard_view.slint:113
+msgctxt "DashboardView"
+msgid "The last 90 days"
+msgstr "90 הימים האחרונים"
+
+#: ui/screens/dashboard_view.slint:114
+msgctxt "DashboardView"
+msgid "1 year"
+msgstr "שנה"
+
+#: ui/screens/dashboard_view.slint:114
+msgctxt "DashboardView"
+msgid "The last 365 days"
+msgstr "365 הימים האחרונים"
+
+#: ui/screens/dashboard_view.slint:115
+msgctxt "DashboardView"
+msgid "All"
+msgstr "הכול"
+
+#: ui/screens/dashboard_view.slint:115
+msgctxt "DashboardView"
+msgid "The whole history"
+msgstr "כל ההיסטוריה"
+
+#: ui/screens/dashboard_view.slint:122
+msgctxt "DashboardView"
+msgid "Refresh"
+msgstr "רענון"
+
+#: ui/screens/dashboard_view.slint:138
+msgctxt "DashboardView"
+msgid "Statistics cover the newest {0} of {1} commits."
+msgstr "הנתונים כוללים את {0} הקומיטים החדשים מתוך {1}."
+
+#: ui/screens/dashboard_view.slint:176
+msgctxt "DashboardView"
+msgid "The repository could not be read for the dashboard."
+msgstr "לא ניתן היה לקרוא את המאגר עבור לוח הבקרה."
+
+#: ui/screens/dashboard_view.slint:184
+msgctxt "DashboardView"
+msgid "Try again"
+msgstr "ניסיון חוזר"
+
+#: ui/screens/dashboard_view.slint:202 ui/screens/dashboard_view.slint:285
+msgctxt "DashboardView"
+msgid "Commits"
+msgstr "קומיטים"
+
+#: ui/screens/dashboard_view.slint:208
+msgctxt "DashboardView"
+msgid "Lines changed"
+msgstr "שורות ששונו"
+
+#: ui/screens/dashboard_view.slint:214
+msgctxt "DashboardView"
+msgid "Active contributors"
+msgstr "תורמים פעילים"
+
+#: ui/screens/dashboard_view.slint:219
+msgctxt "DashboardView"
+msgid "Days with commits"
+msgstr "ימים עם קומיטים"
+
+#: ui/screens/dashboard_view.slint:226
+msgctxt "DashboardView"
+msgid "Activity"
+msgstr "פעילות"
+
+#: ui/screens/dashboard_view.slint:231
+msgctxt "DashboardView"
+msgid "Commits over time"
+msgstr "קומיטים לאורך זמן"
+
+#: ui/screens/dashboard_view.slint:232
+msgctxt "DashboardView"
+msgid "+{0} / −{1} lines"
+msgstr "+{0} / −{1} שורות"
+
+#: ui/screens/dashboard_view.slint:253
+msgctxt "DashboardView"
+msgid "Contribution calendar"
+msgstr "לוח תרומות"
+
+#: ui/screens/dashboard_view.slint:254
+msgctxt "DashboardView"
+msgid "{0} commits in the last year"
+msgstr "{0} קומיטים בשנה האחרונה"
+
+#: ui/screens/dashboard_view.slint:267
+msgctxt "DashboardView"
+msgid "Longest streak"
+msgstr "הרצף הארוך ביותר"
+
+#: ui/screens/dashboard_view.slint:272
+msgctxt "DashboardView"
+msgid "Current streak"
+msgstr "הרצף הנוכחי"
+
+#: ui/screens/dashboard_view.slint:280
+msgctxt "DashboardView"
+msgid "Repository"
+msgstr "מאגר"
+
+#: ui/screens/dashboard_view.slint:281
+msgctxt "DashboardView"
+msgid "{0} old"
+msgstr "בן {0}"
+
+#: ui/screens/dashboard_view.slint:289
+msgctxt "DashboardView"
+msgid "First commit"
+msgstr "הקומיט הראשון"
+
+#: ui/screens/dashboard_view.slint:293
+msgctxt "DashboardView"
+msgid "Last commit"
+msgstr "הקומיט האחרון"
+
+#: ui/screens/dashboard_view.slint:297 ui/screens/dashboard_view.slint:366
+msgctxt "DashboardView"
+msgid "Contributors"
+msgstr "תורמים"
+
+#: ui/screens/dashboard_view.slint:301
+msgctxt "DashboardView"
+msgid "Branches (local / remote)"
+msgstr "ענפים (מקומיים / מרוחקים)"
+
+#: ui/screens/dashboard_view.slint:305
+msgctxt "DashboardView"
+msgid "Tags"
+msgstr "תגיות"
+
+#: ui/screens/dashboard_view.slint:309
+msgctxt "DashboardView"
+msgid "Files"
+msgstr "קבצים"
+
+#: ui/screens/dashboard_view.slint:313
+msgctxt "DashboardView"
+msgid "Git database"
+msgstr "מסד הנתונים של Git"
+
+#: ui/screens/dashboard_view.slint:317
+msgctxt "DashboardView"
+msgid "Working copy"
+msgstr "עותק עבודה"
+
+#: ui/screens/dashboard_view.slint:318
+msgctxt "DashboardView"
+msgid "{0} conflicted"
+msgstr "{0} בהתנגשות"
+
+#: ui/screens/dashboard_view.slint:319
+msgctxt "DashboardView"
+msgid "Clean"
+msgstr "נקי"
+
+#: ui/screens/dashboard_view.slint:320
+msgctxt "DashboardView"
+msgid "{0} changed, {1} staged, {2} untracked"
+msgstr "{0} שונו, {1} בהכנה, {2} לא במעקב"
+
+#: ui/screens/dashboard_view.slint:324
+msgctxt "DashboardView"
+msgid "Upstream"
+msgstr "ענף מעקב"
+
+#: ui/screens/dashboard_view.slint:325
+msgctxt "DashboardView"
+msgid "None"
+msgstr "אין"
+
+#: ui/screens/dashboard_view.slint:326
+msgctxt "DashboardView"
+msgid "Up to date"
+msgstr "מעודכן"
+
+#: ui/screens/dashboard_view.slint:327
+msgctxt "DashboardView"
+msgid "↑{0} ↓{1}"
+msgstr "↑{0} ↓{1}"
+
+#: ui/screens/dashboard_view.slint:330
+msgctxt "DashboardView"
+msgid "Stashes"
+msgstr "מאגרי stash"
+
+#: ui/screens/dashboard_view.slint:337
+msgctxt "DashboardView"
+msgid "When commits happen"
+msgstr "מתי נעשים קומיטים"
+
+#: ui/screens/dashboard_view.slint:338
+msgctxt "DashboardView"
+msgid "In each author's local time"
+msgstr "לפי השעה המקומית של כל כותב"
+
+#: ui/screens/dashboard_view.slint:348
+msgctxt "DashboardView"
+msgid "AI-assisted commits"
+msgstr "קומיטים בסיוע AI"
+
+#: ui/screens/dashboard_view.slint:349
+msgctxt "DashboardView"
+msgid "By author or co-author"
+msgstr "לפי כותב או כותב שותף"
+
+#: ui/screens/dashboard_view.slint:354
+msgctxt "DashboardView"
+msgid "of commits in this range"
+msgstr "מהקומיטים בטווח"
+
+#: ui/screens/dashboard_view.slint:359
+msgctxt "DashboardView"
+msgid "No AI agents found in commits"
+msgstr "לא נמצאו סוכני AI בקומיטים"
+
+#: ui/screens/dashboard_view.slint:371
+msgctxt "DashboardView"
+msgid "Top contributors"
+msgstr "התורמים המובילים"
+
+#: ui/screens/dashboard_view.slint:372
+msgctxt "DashboardView"
+msgid "{0} new in this range"
+msgstr "{0} חדשים בטווח"
+
+#: ui/screens/dashboard_view.slint:380
+msgctxt "DashboardView"
+msgid "Commits applied by someone else (rebased, cherry-picked)"
+msgstr "קומיטים שהוחלו על ידי מישהו אחר (rebase, cherry-pick)"
+
+#: ui/screens/dashboard_view.slint:386
+msgctxt "DashboardView"
+msgid "Working hours"
+msgstr "שעות עבודה"
+
+#: ui/screens/dashboard_view.slint:387
+msgctxt "DashboardView"
+msgid "Busiest at {0}"
+msgstr "העומס הגבוה ביותר ב־{0}"
+
+#: ui/screens/dashboard_view.slint:391
+msgctxt "DashboardView"
+msgid "Whose commits"
+msgstr "קומיטים של"
+
+#: ui/screens/dashboard_view.slint:404
+msgctxt "DashboardView"
+msgid "Weekends and time zones"
+msgstr "סופי שבוע ואזורי זמן"
+
+#: ui/screens/dashboard_view.slint:409
+msgctxt "DashboardView"
+msgid "of commits on weekends"
+msgstr "מהקומיטים בסופי שבוע"
+
+#: ui/screens/dashboard_view.slint:420
+msgctxt "DashboardView"
+msgid "Code and files"
+msgstr "קוד וקבצים"
+
+#: ui/screens/dashboard_view.slint:424
+msgctxt "DashboardView"
+msgid "Languages"
+msgstr "שפות"
+
+#: ui/screens/dashboard_view.slint:425
+msgctxt "DashboardView"
+msgid "By size of the current files"
+msgstr "לפי גודל הקבצים הנוכחיים"
+
+#: ui/screens/dashboard_view.slint:432
+msgctxt "DashboardView"
+msgid "files"
+msgstr "קבצים"
+
+#: ui/screens/dashboard_view.slint:437
+msgctxt "DashboardView"
+msgid "Hotspots"
+msgstr "נקודות חמות"
+
+#: ui/screens/dashboard_view.slint:438
+msgctxt "DashboardView"
+msgid "Most often changed"
+msgstr "משתנים בתדירות הגבוהה ביותר"
+
+#: ui/screens/dashboard_view.slint:444 ui/screens/dashboard_view.slint:456
+msgctxt "DashboardView"
+msgid "No files changed in this range"
+msgstr "לא שונו קבצים בטווח הזה"
+
+#: ui/screens/dashboard_view.slint:449
+msgctxt "DashboardView"
+msgid "Churn"
+msgstr "היקף שינויים"
+
+#: ui/screens/dashboard_view.slint:450
+msgctxt "DashboardView"
+msgid "Most changed lines"
+msgstr "הכי הרבה שורות ששונו"
+
+#: ui/screens/dashboard_view.slint:461
+msgctxt "DashboardView"
+msgid "Changed together"
+msgstr "משתנים יחד"
+
+#: ui/screens/dashboard_view.slint:462
+msgctxt "DashboardView"
+msgid "Files that usually change in the same commit"
+msgstr "קבצים שבדרך כלל משתנים באותו קומיט"
+
+#: ui/screens/dashboard_view.slint:468
+msgctxt "DashboardView"
+msgid "No files often change together"
+msgstr "אין קבצים שמשתנים יחד לעיתים קרובות"
+
+#: ui/screens/dashboard_view.slint:473
+msgctxt "DashboardView"
+msgid "Largest files"
+msgstr "הקבצים הגדולים ביותר"
+
+#: ui/screens/dashboard_view.slint:483
+msgctxt "DashboardView"
+msgid "Largest in history"
+msgstr "הגדולים ביותר בהיסטוריה"
+
+#: ui/screens/dashboard_view.slint:484
+msgctxt "DashboardView"
+msgid "Including deleted files"
+msgstr "כולל קבצים שנמחקו"
+
+#: ui/screens/dashboard_view.slint:495
+msgctxt "DashboardView"
+msgid "Storage health"
+msgstr "תקינות האחסון"
+
+#: ui/screens/dashboard_view.slint:502
+msgctxt "DashboardView"
+msgid "Files unchanged for a year"
+msgstr "קבצים שלא השתנו שנה"
+
+#: ui/screens/dashboard_view.slint:507
+msgctxt "DashboardView"
+msgid "Files in Git LFS"
+msgstr "קבצים ב־Git LFS"
+
+#: ui/screens/dashboard_view.slint:513
+msgctxt "DashboardView"
+msgid "Large binary files outside Git LFS"
+msgstr "קבצים בינאריים גדולים מחוץ ל־Git LFS"
+
+#: ui/screens/dashboard_view.slint:526
+msgctxt "DashboardView"
+msgid "Branches and releases"
+msgstr "ענפים וגרסאות"
+
+#: ui/screens/dashboard_view.slint:530
+msgctxt "DashboardView"
+msgid "Active branches"
+msgstr "ענפים פעילים"
+
+#: ui/screens/dashboard_view.slint:531
+msgctxt "DashboardView"
+msgid "Compared with {0}"
+msgstr "בהשוואה ל־{0}"
+
+#: ui/screens/dashboard_view.slint:541
+msgctxt "DashboardView"
+msgid "Branch cleanup"
+msgstr "ניקוי ענפים"
+
+#: ui/screens/dashboard_view.slint:542
+msgctxt "DashboardView"
+msgid "{0} stale, {1} merged"
+msgstr "{0} ישנים, {1} מוזגו"
+
+#: ui/screens/dashboard_view.slint:548
+msgctxt "DashboardView"
+msgid "Branch list"
+msgstr "רשימת ענפים"
+
+#: ui/screens/dashboard_view.slint:550
+msgctxt "DashboardView"
+msgid "Stale"
+msgstr "ישנים"
+
+#: ui/screens/dashboard_view.slint:550
+msgctxt "DashboardView"
+msgid "No commits for 90 days"
+msgstr "ללא קומיטים 90 ימים"
+
+#: ui/screens/dashboard_view.slint:551
+msgctxt "DashboardView"
+msgid "Merged"
+msgstr "מוזגו"
+
+#: ui/screens/dashboard_view.slint:551
+msgctxt "DashboardView"
+msgid "Fully merged into the default branch"
+msgstr "מוזגו במלואם לענף ברירת המחדל"
+
+#: ui/screens/dashboard_view.slint:552
+msgctxt "DashboardView"
+msgid "Gone"
+msgstr "נעלמו"
+
+#: ui/screens/dashboard_view.slint:552
+msgctxt "DashboardView"
+msgid "The upstream branch was deleted"
+msgstr "ענף המעקב נמחק"
+
+#: ui/screens/dashboard_view.slint:553
+msgctxt "DashboardView"
+msgid "Local only"
+msgstr "מקומיים בלבד"
+
+#: ui/screens/dashboard_view.slint:553
+msgctxt "DashboardView"
+msgid "Never pushed"
+msgstr "מעולם לא נדחפו"
+
+#: ui/screens/dashboard_view.slint:563
+msgctxt "DashboardView"
+msgid "No branches"
+msgstr "אין ענפים"
+
+#: ui/screens/dashboard_view.slint:569
+msgctxt "DashboardView"
+msgid "Releases"
+msgstr "גרסאות"
+
+#: ui/screens/dashboard_view.slint:570
+msgctxt "DashboardView"
+msgid "A tag every {0} on average"
+msgstr "תגית כל {0} בממוצע"
+
+#: ui/screens/dashboard_view.slint:574
+msgctxt "DashboardView"
+msgid "Latest tag"
+msgstr "התגית האחרונה"
+
+#: ui/screens/dashboard_view.slint:578
+msgctxt "DashboardView"
+msgid "Unreleased commits"
+msgstr "קומיטים שלא שוחררו"
+
+#: ui/screens/dashboard_view.slint:583
+msgctxt "DashboardView"
+msgid "Tags in this range"
+msgstr "תגיות בטווח הזה"
+
+#: ui/screens/dashboard_view.slint:589
+msgctxt "DashboardView"
+msgid "No tags"
+msgstr "אין תגיות"
+
+#: ui/screens/dashboard_view.slint:597
+msgctxt "DashboardView"
+msgid "Commit quality"
+msgstr "איכות הקומיטים"
+
+#: ui/screens/dashboard_view.slint:602
+msgctxt "DashboardView"
+msgid "Commit hygiene"
+msgstr "היגיינת קומיטים"
+
+#: ui/screens/dashboard_view.slint:610
+msgctxt "DashboardView"
+msgid "Conventional Commits"
+msgstr "Conventional Commits"
+
+#: ui/screens/dashboard_view.slint:615
+msgctxt "DashboardView"
+msgid "Fixes among fixes and features"
+msgstr "תיקונים מתוך תיקונים ותכונות"
+
+#: ui/screens/dashboard_view.slint:621
+msgctxt "DashboardView"
+msgid "Merge commits"
+msgstr "קומיטי מיזוג"
+
+#: ui/screens/dashboard_view.slint:627
+msgctxt "DashboardView"
+msgid "Signed commits"
+msgstr "קומיטים חתומים"
+
+#: ui/screens/dashboard_view.slint:628
+msgctxt "DashboardView"
+msgid "Newest commits"
+msgstr "הקומיטים החדשים ביותר"
+
+#: ui/screens/dashboard_view.slint:635
+msgctxt "DashboardView"
+msgid "Commit types"
+msgstr "סוגי קומיטים"
+
+#: ui/screens/dashboard_view.slint:638
+msgctxt "DashboardView"
+msgid "No Conventional Commits in this range"
+msgstr "אין Conventional Commits בטווח הזה"
+
+#: ui/screens/dashboard_view.slint:643
+msgctxt "DashboardView"
+msgid "conventional"
+msgstr "לפי המוסכמה"
+
+#: ui/screens/dashboard_view.slint:648
+msgctxt "DashboardView"
+msgid "Commit size"
+msgstr "גודל קומיטים"
+
+#: ui/screens/dashboard_view.slint:649
+msgctxt "DashboardView"
+msgid "Median {0} lines"
+msgstr "חציון {0} שורות"
+
+#: ui/screens/dashboard_view.slint:660
+msgctxt "DashboardView"
+msgid "Subjects over 72 characters"
+msgstr "כותרות ארוכות מ־72 תווים"
+
+#: ui/screens/dashboard_view.slint:664
+msgctxt "DashboardView"
+msgid "Reverts"
+msgstr "ביטולים"
+
+#: ui/screens/dashboard_view.slint:668
+msgctxt "DashboardView"
+msgid "Work-in-progress and fixup commits"
+msgstr "קומיטים בעבודה ו־fixup"
+
+#: ui/screens/dashboard_view.slint:675
+msgctxt "DashboardView"
+msgid "Largest commits"
+msgstr "הקומיטים הגדולים ביותר"
+
+#: ui/screens/dashboard_view.slint:676
+msgctxt "DashboardView"
+msgid "Over 1,000 changed lines"
+msgstr "יותר מ־1,000 שורות ששונו"
+
+#: ui/screens/dashboard_view.slint:681
+msgctxt "DashboardView"
+msgid "No very large commits"
+msgstr "אין קומיטים גדולים מאוד"
+
+#: ui/screens/dashboard_view.slint:688
+msgctxt "DashboardView"
+msgid "Code ownership"
+msgstr "בעלות על הקוד"
+
+#: ui/screens/dashboard_view.slint:693
+msgctxt "DashboardView"
+msgid "Who owns the code"
+msgstr "למי שייך הקוד"
+
+#: ui/screens/dashboard_view.slint:695
+msgctxt "DashboardView"
+msgid "{0} lines in {1} files"
+msgstr "{0} שורות ב־{1} קבצים"
+
+#: ui/screens/dashboard_view.slint:705
+msgctxt "DashboardView"
+msgid "Code ownership could not be measured."
+msgstr "לא ניתן היה למדוד את הבעלות על הקוד."
+
+#: ui/screens/dashboard_view.slint:706
+msgctxt "DashboardView"
+msgid "Find who last changed each line of the current files (git blame). This can take a while in large repositories."
+msgstr "מציאת מי שינה לאחרונה כל שורה בקבצים הנוכחיים (git blame). במאגרים גדולים זה עשוי להימשך זמן."
+
+#: ui/screens/dashboard_view.slint:713
+msgctxt "DashboardView"
+msgid "Analyze ownership"
+msgstr "ניתוח בעלות"
+
+#: ui/screens/dashboard_view.slint:730
+msgctxt "DashboardView"
+msgid "Analyzing ownership"
+msgstr "מנתח בעלות"
+
+#: ui/screens/dashboard_view.slint:731 ui/screens/dashboard_view.slint:743
+msgctxt "DashboardView"
+msgid "{0} of {1} files"
+msgstr "{0} מתוך {1} קבצים"
+
+#: ui/screens/dashboard_view.slint:749
+msgctxt "DashboardView"
+msgid "Stop"
+msgstr "עצירה"
+
+#: ui/screens/dashboard_view.slint:762
+msgctxt "DashboardView"
+msgid "Bus factor: {0}"
+msgstr "מקדם האוטובוס: {0}"
+
+#: ui/screens/dashboard_view.slint:773
+msgctxt "DashboardView"
+msgid "Bus factor"
+msgstr "מקדם האוטובוס"
+
+#: ui/screens/dashboard_view.slint:780
+msgctxt "DashboardView"
+msgid "People owning over half the lines"
+msgstr "אנשים שבבעלותם יותר ממחצית השורות"
+
+#: ui/screens/dashboard_view.slint:792
+msgctxt "DashboardView"
+msgid "Owners"
+msgstr "בעלים"
+
+#: ui/screens/dashboard_view.slint:805
+msgctxt "DashboardView"
+msgid "Main owner by folder"
+msgstr "הבעלים העיקרי לפי תיקייה"
+
+#: ui/screens/dashboard_view.slint:820
+msgctxt "DashboardView"
+msgid "Open a repository to see its dashboard."
+msgstr "יש לפתוח מאגר כדי לראות את לוח הבקרה שלו."
+
 #: ui/screens/history_view.slint:58
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
@@ -4254,17 +5136,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "נקה"
 
-#: ui/screens/main_screen.slint:91
+#: ui/screens/main_screen.slint:102
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:260
+#: ui/screens/main_screen.slint:271
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:276
+#: ui/screens/main_screen.slint:287
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"

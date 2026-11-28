@@ -1,3 +1,4 @@
+import { SizeUnit } from "components/size_text.slint";
 import { DropdownItem } from "components/dropdown.slint";
 export { DropdownItem }
 // Data passed from Rust to the main window body (sidebar, history, inspector,
@@ -11,7 +12,7 @@ export enum LayoutMode { tabs, stacked, floating }
 
 // ── Sidebar ──────────────────────────────────────────────────────────────
 
-export enum WorkspaceKind { changes, history }
+export enum WorkspaceKind { dashboard, changes, history }
 
 export enum SidebarSectionKind { branches, remotes, pull-requests, tags, stashes, submodules, worktrees }
 
@@ -214,7 +215,7 @@ export struct CommitDetailData {
 // ── Changes ──────────────────────────────────────────────────────────────
 
 // Which screen the main content shows.
-export enum ActiveView { history, changes }
+export enum ActiveView { history, changes, dashboard }
 
 // A list on the Changes screen.
 export enum ChangeListKind { unstaged, staged, conflicts }
@@ -683,4 +684,167 @@ export struct ConflictResolverData {
     resolved-count: int,
     total-count: int,
     all-resolved: bool,
+}
+
+// ---- Dashboard ----
+
+// Whether the dashboard has something to show.
+export enum DashboardLoad { idle, loading, ready, failed }
+
+// Range the dashboard summarizes.
+export enum InsightRangeChoice { days30, days90, year, all }
+
+// How a value changed against the previous equal period.
+export enum TrendKind { none, up, down, flat }
+
+// Length of one activity chart point.
+export enum ChartBucketKind { day, week, month }
+
+// Progress of the on-demand code ownership measurement.
+export enum OwnershipStateKind { not-started, running, ready, failed }
+
+// A headline number: value, change ("+12%"), and a sparkline (path
+// commands in a 1000 x 1000 view box; empty hides it).
+export struct KpiData {
+    value: string,
+    delta: string,
+    trend: TrendKind,
+    spark: string,
+}
+
+// A share shown as a gauge, 0 to 1, with its percentage text.
+export struct GaugeData {
+    fraction: float,
+    value: string,
+    available: bool,
+}
+
+// One point of the activity chart. Fractions are of the largest point.
+export struct ChartPointData {
+    year: int,
+    month: int,
+    day: int,
+    commits: int,
+    lines-added: string,
+    lines-deleted: string,
+    commits-fraction: float,
+    added-fraction: float,
+    deleted-fraction: float,
+}
+
+// One day of the contribution calendar (level 0-4).
+export struct HeatCellData {
+    level: int,
+    count: int,
+    year: int,
+    month: int,
+    day: int,
+    future: bool,
+}
+
+// A month label above the contribution calendar.
+export struct MonthMarkData {
+    column: int,
+    month: int,
+}
+
+// A donut slice from `start` to `end` (0 to 1); an empty label is "Other".
+export struct SegmentData {
+    label: string,
+    value: string,
+    start: float,
+    end: float,
+    tint: int,
+}
+
+// A row of a ranked list or bar chart. `number` is a count the UI words
+// itself (days, commits, hour); `avatar` < 0 shows no avatar; with
+// `has-size`, `value` is a size in `size-unit`.
+export struct InsightRowData {
+    label: string,
+    detail: string,
+    value: string,
+    fraction: float,
+    tint: int,
+    avatar: int,
+    initials: string,
+    number: int,
+    ahead: int,
+    behind: int,
+    has-divergence: bool,
+    has-size: bool,
+    size-unit: SizeUnit,
+}
+
+// Scalars of the dashboard (lists are separate bridge properties so their
+// rows update in place).
+export struct DashboardData {
+    load: DashboardLoad,
+    range: InsightRangeChoice,
+    truncated: bool,
+    loaded-commits: string,
+    bucket: ChartBucketKind,
+    branch: string,
+    head: string,
+    staged: int,
+    changed: int,
+    untracked: int,
+    conflicted: int,
+    has-upstream: bool,
+    ahead: int,
+    behind: int,
+    stashes: int,
+    total-commits: string,
+    age-days: int,
+    first-commit: string,
+    last-commit-days: int,
+    contributors-all-time: string,
+    local-branches: string,
+    remote-branches: string,
+    tags: string,
+    files: string,
+    tracked-size: string,
+    tracked-size-unit: SizeUnit,
+    objects-size: string,
+    objects-size-unit: SizeUnit,
+    kpi-commits: KpiData,
+    kpi-lines: KpiData,
+    kpi-authors: KpiData,
+    kpi-active-days: KpiData,
+    activity-line: string,
+    activity-area: string,
+    activity-peak: string,
+    lines-added: string,
+    lines-deleted: string,
+    heatmap-total: string,
+    longest-streak: int,
+    current-streak: int,
+    newcomers: int,
+    committed-by-others: int,
+    ai-share: GaugeData,
+    stale-files: int,
+    lfs-files: int,
+    default-branch: string,
+    stale-branches: int,
+    merged-branches: int,
+    tags-in-range: int,
+    release-cadence-days: int,
+    latest-tag: string,
+    commits-since-tag: int,
+    conventional: GaugeData,
+    fix-ratio: GaugeData,
+    merge-ratio: GaugeData,
+    signed: GaugeData,
+    median-lines: string,
+    long-subjects: int,
+    reverts: int,
+    unfinished: int,
+    peak-hour: int,
+    weekend: GaugeData,
+    habits-author-index: int,
+    ownership: OwnershipStateKind,
+    ownership-done: int,
+    ownership-total: int,
+    bus-factor: int,
+    owned-lines: string,
 }

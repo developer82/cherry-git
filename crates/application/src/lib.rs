@@ -68,6 +68,7 @@ pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentReposi
 pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
 pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, ScopedEntry};
 pub use ports::repository_files::{RepositoryFileError, RepositoryFiles};
+pub use ports::repository_insights::RepositoryInsightsSource;
 pub use ports::repository_operations::{IntegrationResult, RepositoryOperations};
 pub use ports::repository_watcher::{
     RepositoryWatcher, WatchError, WatchEvent, WatchGuard, WatchSink,
@@ -87,6 +88,9 @@ pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
 pub use queries::greeting::{CurrentDayPeriod, LoadUserDisplayName};
+pub use queries::insights::{
+    BuildDashboard, INSIGHT_COMMIT_LIMIT, LoadCodeOwnership, LoadInsightData, OWNERSHIP_FILE_LIMIT,
+};
 pub use queries::installed_agents::DetectInstalledAgents;
 pub use queries::list_fonts::{FontCatalogSnapshot, ListFonts};
 pub use queries::load_settings::LoadSettings;
