@@ -173,6 +173,7 @@ mod tests {
             head,
             head_commit: None,
             upstream: None,
+            unpublished_commits: None,
             local_branches: Vec::new(),
             remote_branches: Vec::new(),
             tags: Vec::new(),

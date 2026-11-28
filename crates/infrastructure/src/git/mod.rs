@@ -27,7 +27,8 @@ use cherry_git_application::{
     RepositoryOperations,
 };
 use cherry_git_domain::{
-    ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, RepositorySnapshot, Submodule,
+    ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, Head, RepositorySnapshot,
+    Submodule,
 };
 
 use crate::askpass::AskpassEnvironment;
@@ -189,6 +190,18 @@ impl GitCli {
             "--untracked-files=all",
         ];
         parse::parse_status(&self.text(root, &args)?).map_err(unexpected("status"))
+    }
+
+    /// Number of commits on `HEAD` that no remote-tracking branch contains.
+    fn unpublished_commits(&self, root: &Path) -> Result<u32, GitError> {
+        let output = self.text(root, &["rev-list", "--count", "HEAD", "--not", "--remotes"])?;
+        output
+            .trim()
+            .parse()
+            .map_err(|_| GitError::UnexpectedOutput {
+                command: "rev-list".to_owned(),
+                detail: "commit count is not a number".to_owned(),
+            })
     }
 
     fn commits(
@@ -460,12 +473,22 @@ impl GitRepository for GitCli {
         let worktrees =
             parse::parse_worktrees(&self.text(root, &["worktree", "list", "--porcelain"])?);
         let remotes = self.remotes(root)?;
+        let unpublished_commits = if status.upstream.is_none()
+            && matches!(status.head, Head::Branch(_))
+            && status.head_commit.is_some()
+            && !remotes.is_empty()
+        {
+            Some(self.unpublished_commits(root)?)
+        } else {
+            None
+        };
         let operation = self.in_progress(root)?;
         Ok(RepositorySnapshot {
             root: root.to_owned(),
             head: status.head,
             head_commit: status.head_commit,
             upstream: status.upstream,
+            unpublished_commits,
             local_branches: refs.local,
             remote_branches: refs.remote,
             tags: refs.tags,

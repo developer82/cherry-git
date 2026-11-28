@@ -1036,6 +1036,7 @@ pub(crate) mod tests {
         assert_eq!(window.get_repo_name(), "orbit-api");
         assert_eq!(window.get_branch_name(), "main");
         assert_eq!(window.get_push_badge(), "1");
+        assert_eq!(window.get_pull_badge(), "");
         assert_eq!(window.get_status_changed_files(), 3);
         assert_eq!(slint::Model::row_count(&window.get_commits()), 19);
         let detail = window.get_commit_detail();

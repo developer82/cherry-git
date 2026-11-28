@@ -161,6 +161,11 @@ pub struct RepositorySnapshot {
     pub head_commit: Option<String>,
     /// Ahead/behind counts of the checked-out branch against its upstream.
     pub upstream: Option<AheadBehind>,
+    /// Commits on the checked-out branch that no remote-tracking branch
+    /// contains, i.e. what a first push would publish. Set only when the
+    /// branch has no upstream and the repository has a remote; `None`
+    /// otherwise (with an upstream, `upstream.ahead` is the count to push).
+    pub unpublished_commits: Option<u32>,
     /// Local branches.
     pub local_branches: Vec<LocalBranch>,
     /// Remote-tracking branches.

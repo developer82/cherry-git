@@ -114,10 +114,14 @@ spinning sync icon. Every operation reports its result in a
   settings decide how; when you set neither, Cherry Git only fast-forwards,
   and if both sides have new commits a toast offers **Merge** or **Rebase**.
   With uncommitted changes a dialog first asks to stash them during the pull
-  (they are restored afterwards). Progress toast with Cancel.
+  (they are restored afterwards). Progress toast with Cancel. Shows a badge
+  with the number of upstream commits not yet pulled (hidden when there are
+  none or no upstream); the count reflects the last fetch.
 - **Push** — pushes the checked-out branch. Shows a badge with the number of
-  commits ahead of the upstream (hidden when there is nothing to push or no
-  upstream). Without an upstream, the branch is pushed under the same name
+  commits to push: those ahead of the upstream or, for a branch without an
+  upstream (for example right after adding a remote), the commits no
+  remote-tracking branch has yet. Hidden when there is nothing to push or no
+  remote. Without an upstream, the branch is pushed under the same name
   to the push remote (`branch.<name>.pushRemote`, then `remote.pushDefault`,
   then the branch's remote, then `origin`, then the only remote) and becomes
   the upstream. If the remote has commits you don't have, a toast offers

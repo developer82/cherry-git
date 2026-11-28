@@ -29,6 +29,7 @@ pub(crate) fn snapshot(root: &Path) -> RepositorySnapshot {
         head: Head::Branch("main".into()),
         head_commit: None,
         upstream: None,
+        unpublished_commits: None,
         local_branches: vec![],
         remote_branches: vec![],
         tags: vec![],

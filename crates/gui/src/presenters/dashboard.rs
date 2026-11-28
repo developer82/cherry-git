@@ -1158,6 +1158,7 @@ mod working_copy_tests {
                 ahead: 1,
                 behind: 2,
             }),
+            unpublished_commits: None,
             local_branches: vec![],
             remote_branches: vec![],
             tags: vec![],

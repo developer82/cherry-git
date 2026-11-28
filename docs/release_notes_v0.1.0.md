@@ -318,3 +318,8 @@
   a remote: it says no remotes are set up and offers **Add remote…**, which
   opens a dialog asking for the remote's name (`origin` by default) and URL
   and runs `git remote add`.
+- The toolbar's **Pull** button now shows how many upstream commits are
+  waiting to be pulled, next to the **Push** button's count of commits to
+  push.
+- The **Push** count also shows for a branch that has no upstream yet (for
+  example right after adding a remote): it counts the commits no remote has.

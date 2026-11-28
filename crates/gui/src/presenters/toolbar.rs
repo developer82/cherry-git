@@ -1,6 +1,6 @@
 //! Toolbar presenter.
 //!
-//! The branch, unpushed-commit count, and available actions come from the
+//! The branch, unpushed / unpulled commit counts, and available actions come from the
 //! open repository; the operation controller marks the running action.
 
 use cherry_git_domain::{Head, RepositorySnapshot};
@@ -19,6 +19,7 @@ pub fn initial_toolbar() -> ToolbarViewModel {
         repository_open: false,
         branch_name: String::new(),
         unpushed_commits: 0,
+        unpulled_commits: 0,
         terminal_open: false,
         agent_open: false,
         switching_branch: false,
@@ -34,9 +35,13 @@ pub fn show_repository(view_model: &mut ToolbarViewModel, snapshot: Option<&Repo
     view_model.branch_name = snapshot
         .map(|snapshot| branch_label(&snapshot.head))
         .unwrap_or_default();
-    view_model.unpushed_commits = snapshot
-        .and_then(|snapshot| snapshot.upstream)
-        .map_or(0, |upstream| upstream.ahead);
+    let upstream = snapshot.and_then(|snapshot| snapshot.upstream);
+    // Without an upstream, Push publishes the commits no remote has yet.
+    view_model.unpushed_commits = upstream
+        .map(|upstream| upstream.ahead)
+        .or_else(|| snapshot.and_then(|snapshot| snapshot.unpublished_commits))
+        .unwrap_or(0);
+    view_model.unpulled_commits = upstream.map_or(0, |upstream| upstream.behind);
     view_model.actions = action_states(snapshot);
 }
 
@@ -71,11 +76,11 @@ pub fn toggle_agent(view_model: &mut ToolbarViewModel) {
     view_model.agent_open = !view_model.agent_open;
 }
 
-/// Badge text for the Push button: the unpushed-commit count, or `None`
-/// when there is nothing to push.
+/// Badge text for the Push and Pull buttons: the commit count, or `None`
+/// when there is nothing to push or pull.
 #[must_use]
-pub fn push_badge(unpushed_commits: u32) -> Option<String> {
-    (unpushed_commits > 0).then(|| unpushed_commits.to_string())
+pub fn count_badge(commits: u32) -> Option<String> {
+    (commits > 0).then(|| commits.to_string())
 }
 
 #[cfg(test)]
@@ -83,6 +88,7 @@ mod tests {
     use super::*;
     use crate::presenters::fixtures::fixture_snapshot;
     use crate::view_models::ToolbarAction;
+    use cherry_git_domain::AheadBehind;
 
     #[test]
     fn initial_toolbar_has_no_repository_and_closes_panels() {
@@ -90,6 +96,7 @@ mod tests {
         assert!(!view_model.repository_open);
         assert_eq!(view_model.branch_name, "");
         assert_eq!(view_model.unpushed_commits, 0);
+        assert_eq!(view_model.unpulled_commits, 0);
         assert!(!view_model.terminal_open);
         assert!(!view_model.agent_open);
     }
@@ -102,6 +109,7 @@ mod tests {
         assert!(view_model.repository_open);
         assert_eq!(view_model.branch_name, "main");
         assert_eq!(view_model.unpushed_commits, 1);
+        assert_eq!(view_model.unpulled_commits, 0);
         assert!(view_model.agent_open);
         show_repository(&mut view_model, None);
         assert_eq!(
@@ -143,10 +151,53 @@ mod tests {
     }
 
     #[test]
-    fn push_badge_is_hidden_when_nothing_to_push() {
-        assert_eq!(push_badge(0), None);
-        assert_eq!(push_badge(1).as_deref(), Some("1"));
-        assert_eq!(push_badge(42).as_deref(), Some("42"));
+    fn count_badge_is_hidden_when_there_are_no_commits() {
+        assert_eq!(count_badge(0), None);
+        assert_eq!(count_badge(1).as_deref(), Some("1"));
+        assert_eq!(count_badge(42).as_deref(), Some("42"));
+    }
+
+    #[test]
+    fn repository_behind_upstream_sets_unpulled_commits() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.upstream = Some(AheadBehind {
+            ahead: 2,
+            behind: 5,
+        });
+        let mut view_model = initial_toolbar();
+        show_repository(&mut view_model, Some(&snapshot));
+        assert_eq!(view_model.unpushed_commits, 2);
+        assert_eq!(view_model.unpulled_commits, 5);
+    }
+
+    #[test]
+    fn repository_without_upstream_has_no_counts() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.upstream = None;
+        let mut view_model = initial_toolbar();
+        show_repository(&mut view_model, Some(&snapshot));
+        assert_eq!(view_model.unpushed_commits, 0);
+        assert_eq!(view_model.unpulled_commits, 0);
+    }
+
+    #[test]
+    fn branch_without_upstream_counts_unpublished_commits_to_push() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.upstream = None;
+        snapshot.unpublished_commits = Some(4);
+        let mut view_model = initial_toolbar();
+        show_repository(&mut view_model, Some(&snapshot));
+        assert_eq!(view_model.unpushed_commits, 4);
+        assert_eq!(view_model.unpulled_commits, 0);
+    }
+
+    #[test]
+    fn upstream_count_wins_over_unpublished_commits() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.unpublished_commits = Some(9);
+        let mut view_model = initial_toolbar();
+        show_repository(&mut view_model, Some(&snapshot));
+        assert_eq!(view_model.unpushed_commits, 1);
     }
 
     #[test]

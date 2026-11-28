@@ -155,6 +155,8 @@ fn snapshot_reads_head_refs_history_and_changes() {
         Some(fixture.merge.as_str())
     );
     assert_eq!(snapshot.upstream, None);
+    // No remote: nothing to publish to.
+    assert_eq!(snapshot.unpublished_commits, None);
 
     let branches: Vec<_> = snapshot
         .local_branches
@@ -472,6 +474,7 @@ fn upstream_worktree_and_submodule_are_listed() {
 
     let snapshot = GitCli::new().snapshot(&clone, 50).unwrap();
     assert_eq!(snapshot.upstream.map(|ab| ab.ahead), Some(2));
+    assert_eq!(snapshot.unpublished_commits, None);
     assert_eq!(snapshot.remote_branches.len(), 1);
     assert_eq!(snapshot.remote_branches[0].name, "origin/main");
     assert!(snapshot.last_fetch.is_some(), "fetch writes FETCH_HEAD");
@@ -641,4 +644,47 @@ fn unborn_head_compares_with_every_target_file() {
             .unwrap(),
         vec!["a.txt"]
     );
+}
+
+#[test]
+fn branch_without_upstream_counts_commits_no_remote_has() {
+    let fixture = fixture();
+    let all_commits: u32 = git(&fixture.root, &["rev-list", "--count", "HEAD"])
+        .trim()
+        .parse()
+        .unwrap();
+    let remote = TempDir::new().unwrap();
+    git(&canonical(&remote), &["init", "-q", "--bare"]);
+    git(
+        &fixture.root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            canonical(&remote).to_str().unwrap(),
+        ],
+    );
+
+    // A just-added remote has no branches yet: the whole branch is new.
+    let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
+    assert_eq!(snapshot.upstream, None);
+    assert_eq!(snapshot.unpublished_commits, Some(all_commits));
+
+    // Commits already on a remote-tracking branch are not counted.
+    git(&fixture.root, &["push", "-q", "origin", "feature"]);
+    let feature_commits: u32 = git(&fixture.root, &["rev-list", "--count", "feature"])
+        .trim()
+        .parse()
+        .unwrap();
+    let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
+    assert_eq!(
+        snapshot.unpublished_commits,
+        Some(all_commits - feature_commits)
+    );
+
+    // Once the branch tracks an upstream, its ahead count is used instead.
+    git(&fixture.root, &["push", "-q", "-u", "origin", "main"]);
+    let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
+    assert_eq!(snapshot.upstream.map(|ab| ab.ahead), Some(0));
+    assert_eq!(snapshot.unpublished_commits, None);
 }

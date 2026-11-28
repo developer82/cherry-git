@@ -2,7 +2,7 @@
 
 use slint::SharedString;
 
-use crate::presenters::{enabled_actions, push_badge};
+use crate::presenters::{count_badge, enabled_actions};
 use crate::ui::{MainWindow, ToolbarAction as SlintToolbarAction, ToolbarActionsData};
 use crate::view_models::{ToolbarAction, ToolbarActionStates, ToolbarViewModel};
 
@@ -12,6 +12,7 @@ pub(crate) struct ToolbarProperties {
     pub repository_open: bool,
     pub branch_name: SharedString,
     pub push_badge: SharedString,
+    pub pull_badge: SharedString,
     pub terminal_open: bool,
     pub agent_open: bool,
     pub switching_branch: bool,
@@ -55,7 +56,10 @@ impl From<&ToolbarViewModel> for ToolbarProperties {
         Self {
             repository_open: view_model.repository_open,
             branch_name: view_model.branch_name.as_str().into(),
-            push_badge: push_badge(view_model.unpushed_commits)
+            push_badge: count_badge(view_model.unpushed_commits)
+                .unwrap_or_default()
+                .into(),
+            pull_badge: count_badge(view_model.unpulled_commits)
                 .unwrap_or_default()
                 .into(),
             terminal_open: view_model.terminal_open,
@@ -92,6 +96,7 @@ pub(crate) fn apply_toolbar(window: &MainWindow, view_model: &ToolbarViewModel) 
     window.set_repository_open(properties.repository_open);
     window.set_branch_name(properties.branch_name);
     window.set_push_badge(properties.push_badge);
+    window.set_pull_badge(properties.pull_badge);
     window.set_terminal_open(properties.terminal_open);
     window.set_agent_open(properties.agent_open);
     window.set_switching_branch(properties.switching_branch);
@@ -104,11 +109,12 @@ pub(crate) fn apply_toolbar(window: &MainWindow, view_model: &ToolbarViewModel) 
 mod tests {
     use super::*;
 
-    fn view_model(unpushed_commits: u32) -> ToolbarViewModel {
+    fn view_model(unpushed_commits: u32, unpulled_commits: u32) -> ToolbarViewModel {
         ToolbarViewModel {
             repository_open: true,
             branch_name: "feature/login".to_owned(),
             unpushed_commits,
+            unpulled_commits,
             terminal_open: true,
             agent_open: false,
             switching_branch: true,
@@ -122,10 +128,11 @@ mod tests {
 
     #[test]
     fn view_model_maps_to_properties() {
-        let properties = ToolbarProperties::from(&view_model(3));
+        let properties = ToolbarProperties::from(&view_model(3, 7));
         assert!(properties.repository_open);
         assert_eq!(properties.branch_name, "feature/login");
         assert_eq!(properties.push_badge, "3");
+        assert_eq!(properties.pull_badge, "7");
         assert!(properties.terminal_open);
         assert!(!properties.agent_open);
         assert!(properties.switching_branch);
@@ -136,7 +143,7 @@ mod tests {
 
     #[test]
     fn running_action_is_marked_and_actions_follow_states() {
-        let mut model = view_model(0);
+        let mut model = view_model(0, 0);
         model.switching_branch = false;
         let properties = ToolbarProperties::from(&model);
         assert!(properties.actions.push && !properties.actions.fetch);
@@ -148,8 +155,10 @@ mod tests {
     }
 
     #[test]
-    fn nothing_to_push_maps_to_empty_badge() {
-        assert_eq!(ToolbarProperties::from(&view_model(0)).push_badge, "");
+    fn nothing_to_push_or_pull_maps_to_empty_badges() {
+        let properties = ToolbarProperties::from(&view_model(0, 0));
+        assert_eq!(properties.push_badge, "");
+        assert_eq!(properties.pull_badge, "");
     }
 
     #[test]

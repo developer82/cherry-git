@@ -124,6 +124,8 @@ export component MainWindow inherits Window {
     in property <string> branch-name;
     // Unpushed-commit count shown on the Push button; empty hides the badge.
     in property <string> push-badge;
+    // Unpulled-commit count shown on the Pull button; empty hides the badge.
+    in property <string> pull-badge;
     in property <bool> terminal-open;
     in property <bool> agent-open;
     // Whether the user has asked for commit details (opens the inspector).
@@ -503,6 +505,7 @@ export component MainWindow inherits Window {
         Toolbar {
             branch-name: root.branch-name;
             push-badge: root.push-badge;
+            pull-badge: root.pull-badge;
             terminal-open: root.terminal-open;
             agent-open: root.agent-open;
             repository-open: root.repository-open;

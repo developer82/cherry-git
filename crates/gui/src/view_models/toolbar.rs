@@ -37,6 +37,9 @@ pub struct ToolbarViewModel {
     pub branch_name: String,
     /// Local commits not yet pushed (shown as a badge on Push when non-zero).
     pub unpushed_commits: u32,
+    /// Upstream commits not yet pulled (shown as a badge on Pull when
+    /// non-zero).
+    pub unpulled_commits: u32,
     /// Whether the Terminal panel is shown.
     pub terminal_open: bool,
     /// Whether the Agent panel is shown.

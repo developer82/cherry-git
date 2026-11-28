@@ -2235,6 +2235,8 @@ mod tests {
         let window = test_window();
         assert_eq!(window.get_branch_name(), MOCK_BRANCH_NAME);
         assert_eq!(window.get_push_badge(), MOCK_UNPUSHED_COMMITS.to_string());
+        // The mock branch is not behind its upstream.
+        assert_eq!(window.get_pull_badge(), "");
         assert!(!window.get_terminal_open());
         assert!(!window.get_agent_open());
     }

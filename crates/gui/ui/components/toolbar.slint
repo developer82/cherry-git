@@ -36,6 +36,8 @@ export component Toolbar inherits Rectangle {
     in property <string> branch-name;
     // Number of local commits not yet pushed, as badge text; empty hides it.
     in property <string> push-badge;
+    // Number of upstream commits not yet pulled, as badge text; empty hides it.
+    in property <string> pull-badge;
     // Whether the Terminal and Agent panels are shown.
     in property <bool> terminal-open;
     in property <bool> agent-open;
@@ -140,6 +142,7 @@ export component Toolbar inherits Rectangle {
                 icon: @image-url("../resources/icons/arrow_downward.svg");
                 label: @tr("Pull");
                 show-label: !root.compact;
+                badge: root.pull-badge;
                 enabled: root.repository-open && root.actions.pull;
                 busy: root.action-running && root.running-action == ToolbarAction.pull;
                 clicked => { root.action(ToolbarAction.pull); }

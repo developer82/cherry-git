@@ -517,6 +517,7 @@ mod tests {
             head: Head::Branch("main".into()),
             head_commit: None,
             upstream: None,
+            unpublished_commits: None,
             local_branches: vec![LocalBranch {
                 name: "main".into(),
                 tip: "5d02e7a91".into(),

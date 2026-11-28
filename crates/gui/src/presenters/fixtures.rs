@@ -346,6 +346,7 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
             ahead: 1,
             behind: 0,
         }),
+        unpublished_commits: None,
         local_branches: vec![
             local(
                 "feature/agent-panel",

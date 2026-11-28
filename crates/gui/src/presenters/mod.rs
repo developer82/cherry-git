@@ -71,6 +71,6 @@ pub use title_bar::{
     initial_theme, initial_title_bar, select_layout, theme_preference, toggle_theme,
 };
 pub use toolbar::{
-    branch_label, enabled_actions, initial_toolbar, push_badge, show_repository, toggle_agent,
+    branch_label, count_badge, enabled_actions, initial_toolbar, show_repository, toggle_agent,
     toggle_terminal,
 };
