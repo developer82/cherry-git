@@ -35,14 +35,27 @@ pub fn show_repository(view_model: &mut ToolbarViewModel, snapshot: Option<&Repo
     view_model.branch_name = snapshot
         .map(|snapshot| branch_label(&snapshot.head))
         .unwrap_or_default();
-    let upstream = snapshot.and_then(|snapshot| snapshot.upstream);
-    // Without an upstream, Push publishes the commits no remote has yet.
-    view_model.unpushed_commits = upstream
-        .map(|upstream| upstream.ahead)
-        .or_else(|| snapshot.and_then(|snapshot| snapshot.unpublished_commits))
-        .unwrap_or(0);
-    view_model.unpulled_commits = upstream.map_or(0, |upstream| upstream.behind);
+    view_model.unpushed_commits = snapshot.map_or(0, commits_to_push);
+    view_model.unpulled_commits = snapshot.map_or(0, commits_to_pull);
     view_model.actions = action_states(snapshot);
+}
+
+/// Commits a push would send: those ahead of the upstream or, without an
+/// upstream, the commits no remote has yet (what a first push publishes).
+#[must_use]
+pub(super) fn commits_to_push(snapshot: &RepositorySnapshot) -> u32 {
+    snapshot
+        .upstream
+        .map(|upstream| upstream.ahead)
+        .or(snapshot.unpublished_commits)
+        .unwrap_or(0)
+}
+
+/// Commits a pull would bring: those the upstream has and the branch lacks
+/// (as of the last fetch); none without an upstream.
+#[must_use]
+pub(super) fn commits_to_pull(snapshot: &RepositorySnapshot) -> u32 {
+    snapshot.upstream.map_or(0, |upstream| upstream.behind)
 }
 
 /// The actions that can be clicked now: the available ones, unless an

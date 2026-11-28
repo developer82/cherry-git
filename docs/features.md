@@ -295,8 +295,10 @@ The 26px bar at the bottom of the window summarizes the state of the open
 repository. Without one, only the keyboard hints and agent status are shown.
 
 - **Branch** — the checked-out branch (matching the toolbar).
-- **Ahead / behind** — commits ahead of and behind the upstream branch, shown
-  as `↑1 ↓0`.
+- **Ahead / behind** — commits to push and to pull, shown as `↑1 ↓0`,
+  matching the toolbar's Push and Pull badges: ahead of and behind the
+  upstream branch (behind as of the last fetch) or, for a branch without an
+  upstream, the commits no remote has yet and `↓0`.
 - **Changes** — number of changed files (including untracked files) and how
   many are staged, e.g. "3 changes · 2 staged".
 - **Size** — disk space used by the repository's history: the `.git` folder

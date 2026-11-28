@@ -4,7 +4,7 @@ use cherry_git_application::{RepositorySize, SizeMetrics};
 use cherry_git_domain::RepositorySnapshot;
 
 use super::storage::display_size;
-use super::toolbar::branch_label;
+use super::toolbar::{branch_label, commits_to_pull, commits_to_push};
 use crate::view_models::{RepositorySizeViewModel, SizeMetric, StatusBarViewModel};
 
 /// Builds the status bar for the open repository, or an empty one when no
@@ -17,12 +17,11 @@ pub fn present_status_bar(snapshot: Option<&RepositorySnapshot>) -> StatusBarVie
             ..StatusBarViewModel::default()
         };
     };
-    let upstream = snapshot.upstream.unwrap_or_default();
     StatusBarViewModel {
         repository_open: true,
         branch_name: branch_label(&snapshot.head),
-        ahead: upstream.ahead,
-        behind: upstream.behind,
+        ahead: commits_to_push(snapshot),
+        behind: commits_to_pull(snapshot),
         changed_files: snapshot.working_tree.changed,
         staged_files: snapshot.working_tree.staged,
         agent_ready: true,
@@ -98,6 +97,29 @@ mod tests {
         snapshot.upstream = None;
         let view_model = present_status_bar(Some(&snapshot));
         assert_eq!((view_model.ahead, view_model.behind), (0, 0));
+    }
+
+    #[test]
+    fn without_upstream_ahead_counts_unpublished_commits() {
+        // Regression: the toolbar showed the commits to push while the
+        // status bar showed 0 for a branch that was never pushed.
+        let mut snapshot = fixture_snapshot();
+        snapshot.upstream = None;
+        snapshot.unpublished_commits = Some(3);
+        let view_model = present_status_bar(Some(&snapshot));
+        assert_eq!((view_model.ahead, view_model.behind), (3, 0));
+    }
+
+    #[test]
+    fn behind_counts_upstream_commits_missing_locally() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.upstream = Some(cherry_git_domain::AheadBehind {
+            ahead: 2,
+            behind: 5,
+        });
+        snapshot.unpublished_commits = Some(9);
+        let view_model = present_status_bar(Some(&snapshot));
+        assert_eq!((view_model.ahead, view_model.behind), (2, 5));
     }
 
     use crate::view_models::{DisplaySize, SizeUnit};
