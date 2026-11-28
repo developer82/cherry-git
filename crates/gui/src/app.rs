@@ -4755,6 +4755,80 @@ mod tests {
         assert!(find(&window, "Resize Graph column").is_some());
     }
 
+    /// Right-clicks the history column header named `header`.
+    fn right_click_header(window: &MainWindow, header: &str) {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let position = center_of(window, header);
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+    }
+
+    /// Opens the header's context menu and chooses the column `item` with
+    /// the keyboard.
+    fn toggle_column(window: &MainWindow, item: &str) {
+        let items = ["Graph", "Description", "Author", "Date", "Commit"];
+        let index = items.iter().position(|name| *name == item).unwrap();
+        right_click_header(window, "DESCRIPTION");
+        for _ in 0..=index {
+            press_key(window, slint::platform::Key::DownArrow);
+        }
+        press_key(window, slint::platform::Key::Return);
+        settle(window);
+    }
+
+    #[test]
+    fn right_clicking_the_header_lists_the_column_names() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Author").is_none(), "menu closed at first");
+        right_click_header(&window, "DATE");
+        for item in ["Graph", "Description", "Author", "Date", "Commit"] {
+            assert!(find(&window, item).is_some(), "{item:?} in the menu");
+        }
+    }
+
+    #[test]
+    fn choosing_a_column_in_the_header_menu_hides_and_shows_it() {
+        let window = shown_window(FRAMELESS);
+        toggle_column(&window, "Author");
+        assert!(find(&window, "AUTHOR").is_none(), "header hidden");
+        assert!(find(&window, "Resize Author column").is_none());
+        // Description takes the Author column's 136px.
+        assert_eq!(column(&window, "DESCRIPTION").1, 160.0 + 136.0);
+        assert_eq!(column(&window, "DATE").0, 810.0 - 12.0 - 70.0 - 92.0);
+
+        toggle_column(&window, "Author");
+        assert_eq!(column(&window, "AUTHOR"), (500.0, 136.0));
+        assert_eq!(column(&window, "DESCRIPTION").1, 160.0);
+    }
+
+    #[test]
+    fn hiding_graph_and_commit_columns_widens_description() {
+        let window = shown_window(FRAMELESS);
+        toggle_column(&window, "Graph");
+        toggle_column(&window, "Commit");
+        assert!(find(&window, "GRAPH").is_none());
+        assert!(find(&window, "COMMIT").is_none());
+        assert!(find(&window, "Resize Graph column").is_none());
+        assert!(find(&window, "Resize Commit column").is_none());
+        assert_eq!(column(&window, "DESCRIPTION"), (256.0, 160.0 + 84.0 + 70.0));
+        assert_eq!(column(&window, "DATE").0, 810.0 - 12.0 - 92.0);
+    }
+
+    #[test]
+    fn description_column_cannot_be_hidden() {
+        let window = shown_window(FRAMELESS);
+        toggle_column(&window, "Description");
+        assert_eq!(column(&window, "DESCRIPTION").1, 160.0);
+    }
+
     #[test]
     fn hebrew_mirrors_column_splitters() {
         let window = shown_window(FRAMELESS);

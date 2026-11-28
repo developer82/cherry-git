@@ -593,6 +593,13 @@ A table of commits, newest first, with columns **Graph**, **Description**,
     each border as a slider ("Resize Graph column", …) whose value is the
     column width.
   - Mirrored in right-to-left languages. Column widths last for the session.
+- **Show or hide columns** — right-click the column headers (or use the
+  platform's context-menu gesture) to open a menu listing the column names.
+  Shown columns have a check mark; choosing one hides or shows it. Graph,
+  Author, Date, and Commit can be hidden; Description is always shown (it is
+  listed but disabled) and takes the width freed by hidden columns. A hidden
+  column has no resize border. Author and Date still hide in narrow windows
+  even when checked. Choices last for the session.
 
 ### Dashboard view
 

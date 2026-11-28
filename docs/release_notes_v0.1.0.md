@@ -42,6 +42,9 @@
 - Resizable history columns: drag the borders between column headers to
   resize the Graph, Author, Date, and Commit columns; the Description column
   takes the rest. Double-click a border to restore the default width.
+- Show or hide history columns: right-click the column headers for a menu
+  of the column names, and choose one to hide or show it (Graph, Author,
+  Date, Commit; Description always stays).
 - Settings dialog, opened from the gear button in the title bar
   (after the theme toggle): choose the
   System, Light, or Dark theme (System follows the OS appearance again) and
