@@ -4,6 +4,9 @@ import { Locale } from "../themes/locale.slint";
 
 // Toolbar button: monochrome icon, optional text label, optional count badge.
 //
+// The badge pops in when it appears and out when it is cleared; while it is
+// shown, a numeric badge counts up or down to its new value.
+//
 // Plain buttons are borderless and highlight on hover. Toggle buttons
 // (`toggle: true`) are outlined and show their on/off state with the accent
 // colors and the accessible checked state, not with color alone.
@@ -34,6 +37,43 @@ export component ToolbarButton inherits Rectangle {
         : root.highlighted ? Theme.fg : Theme.fg2;
     // Toggle buttons have a 1px border inside the 10px padding.
     private property <length> side-padding: root.toggle ? 11px : 8px;
+
+    // Badge animation. `last-badge` keeps the text drawn while a cleared
+    // badge pops out; `badge-leaving` holds the badge until then.
+    private property <string> last-badge;
+    private property <bool> badge-leaving;
+    private property <bool> numeric-badge: root.badge.is-float();
+    // The count as drawn. Assigned (not bound) when the badge changes: a
+    // binding is first evaluated only once the badge shows, and a first
+    // evaluation does not animate, so a new badge would skip its count.
+    private property <float> shown-count: 0;
+    animate shown-count { duration: Theme.badge-count-duration; easing: ease-out; }
+    private property <string> badge-text: root.badge == "" ? root.last-badge
+        : root.numeric-badge ? Math.round(root.shown-count) : root.badge;
+
+    changed badge => {
+        if root.badge != "" {
+            root.last-badge = root.badge;
+            root.badge-leaving = false;
+            if root.numeric-badge {
+                root.shown-count = root.badge.to-float();
+            }
+        } else if root.last-badge != "" {
+            root.badge-leaving = true;
+        }
+    }
+
+    // Removes a cleared badge once it has popped out.
+    Timer {
+        interval: Theme.badge-pop-duration;
+        running: root.badge-leaving;
+        triggered => {
+            root.badge-leaving = false;
+            root.last-badge = "";
+            // The next badge counts up from zero.
+            root.shown-count = 0;
+        }
+    }
 
     // Fixed height as constraints (also honored by flexbox rows).
     min-height: Theme.toolbar-control-height;
@@ -85,19 +125,31 @@ export component ToolbarButton inherits Rectangle {
             accessible-role: none;
         }
 
-        if root.badge != "": Rectangle {
+        if root.badge != "" || root.badge-leaving: badge := Rectangle {
+            // 0 to 1 as the badge pops in, back to 0 as it pops out. Only a
+            // badge that was not shown pops: a changed count keeps this
+            // element. Overshoots a little past full size, for the pop.
+            private property <float> pop: 0;
+            animate pop { duration: Theme.badge-pop-duration; easing: ease-out-back; }
+            private property <bool> leaving: root.badge-leaving;
+            init => { self.pop = 1; }
+            changed leaving => { self.pop = self.leaving ? 0 : 1; }
+
             height: 16px;
             border-radius: 4px;
             background: Theme.acc-soft;
+            // The ease overshoots below 0 when popping out; clamp it.
+            transform-scale: max(0, self.pop);
+            opacity: Math.clamp(self.pop, 0, 1);
 
             DirectionalRow {
                 cross-axis-alignment: center;
                 padding-start: 5px;
                 padding-end: 5px;
 
-                Text {
+                count-text := Text {
                     horizontal-alignment: Locale.text-start;
-                    text: root.badge;
+                    text: root.badge-text;
                     font-size: Theme.font-size-caption;
                     color: Theme.acc-text;
                     vertical-alignment: center;

@@ -2230,6 +2230,104 @@ mod tests {
         assert!(!window.window().is_visible());
     }
 
+    /// The toolbar count badges (Push / Pull) drawn now.
+    fn toolbar_badges(window: &MainWindow) -> Vec<i_slint_backend_testing::ElementHandle> {
+        i_slint_backend_testing::ElementHandle::find_by_element_id(window, "ToolbarButton::badge")
+            .collect()
+    }
+
+    fn button_label(window: &MainWindow, prefix: &str) -> String {
+        i_slint_backend_testing::ElementHandle::query_descendants(
+            &i_slint_backend_testing::ElementHandle::find_by_element_type_name(window, "Toolbar")
+                .next()
+                .expect("toolbar"),
+        )
+        .match_accessible_role(i_slint_backend_testing::AccessibleRole::Button)
+        .find_all()
+        .into_iter()
+        .filter_map(|button| button.accessible_label())
+        .map(|label| label.to_string())
+        .find(|label| label.starts_with(prefix))
+        .unwrap_or_else(|| panic!("no {prefix} button"))
+    }
+
+    #[test]
+    fn toolbar_badge_pops_counts_and_pops_out_only_when_shown_or_cleared() {
+        let window = test_window();
+        window.show().unwrap();
+        window.set_push_badge("".into());
+        // `changed` runs on the first advance and starts the pop-out timer.
+        advance(&window, 1000);
+        advance(&window, 1000);
+        assert!(toolbar_badges(&window).is_empty(), "no counts, no badges");
+
+        // A count appears: the badge pops in.
+        window.set_pull_badge("5".into());
+        // The first step creates the badge; its pop starts then.
+        advance(&window, 1);
+        advance(&window, 60);
+        let [badge] = &toolbar_badges(&window)[..] else {
+            panic!("one badge");
+        };
+        let opacity = badge.computed_opacity();
+        assert!(opacity > 0.0 && opacity < 1.0, "popping in: {opacity}");
+        advance(&window, 1000);
+        assert_eq!(badge.computed_opacity(), 1.0);
+        assert_eq!(button_label(&window, "Pull"), "Pull (5)");
+
+        // A two-digit count first shows one digit while counting up from 0.
+        window.set_pull_badge("".into());
+        advance(&window, 1000);
+        advance(&window, 1000);
+        window.set_pull_badge("30".into());
+        advance(&window, 1);
+        advance(&window, 10);
+        let count_width = || {
+            i_slint_backend_testing::ElementHandle::find_by_element_id(
+                &window,
+                "ToolbarButton::count-text",
+            )
+            .next()
+            .expect("count text")
+            .size()
+            .width
+        };
+        let counting = count_width();
+        advance(&window, 1000);
+        let done = count_width();
+        assert!(counting < done, "counting up: {counting} < {done}");
+        window.set_pull_badge("5".into());
+        advance(&window, 1000);
+
+        // A changed count keeps the shown badge: no new pop.
+        window.set_pull_badge("9".into());
+        advance(&window, 1);
+        advance(&window, 60);
+        let [badge] = &toolbar_badges(&window)[..] else {
+            panic!("same badge");
+        };
+        assert_eq!(badge.computed_opacity(), 1.0, "already shown: no pop");
+        advance(&window, 1000);
+        assert_eq!(button_label(&window, "Pull"), "Pull (9)");
+
+        // Cleared: the badge pops out, then goes away.
+        window.set_pull_badge("".into());
+        advance(&window, 1);
+        advance(&window, 60);
+        let [badge] = &toolbar_badges(&window)[..] else {
+            panic!("badge kept while popping out");
+        };
+        let opacity = badge.computed_opacity();
+        assert!(opacity > 0.0 && opacity < 1.0, "popping out: {opacity}");
+        advance(&window, 1000);
+        advance(&window, 1000);
+        assert!(
+            toolbar_badges(&window).is_empty(),
+            "removed after popping out"
+        );
+        assert_eq!(button_label(&window, "Pull"), "Pull");
+    }
+
     #[test]
     fn toolbar_starts_with_repo_branch_badge_and_closed_panels() {
         let window = test_window();

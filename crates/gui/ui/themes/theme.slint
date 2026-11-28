@@ -303,6 +303,12 @@ export global Theme {
     out property <length> toolbar-control-height: 32px;
     // Below this toolbar width, toolbar buttons show icons only.
     out property <length> toolbar-compact-width: 1180px;
+    // Toolbar count badges (Push / Pull): popping in when a count appears
+    // (and out when it goes away), and counting from the old number to the
+    // new one when it changes. Longer than other motion on purpose, so the
+    // pop and the counting can be followed; they never block input.
+    out property <duration> badge-pop-duration: 450ms;
+    out property <duration> badge-count-duration: 900ms;
 
     // Main window body: sidebar | main content | inspector.
     out property <length> sidebar-width: 244px;

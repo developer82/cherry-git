@@ -323,3 +323,5 @@
   push.
 - The **Push** count also shows for a branch that has no upstream yet (for
   example right after adding a remote): it counts the commits no remote has.
+- The Push and Pull count badges pop in when they appear (and out when
+  they clear), and count to the new number when it changes.
