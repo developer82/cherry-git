@@ -4,7 +4,7 @@ import { TitleBar } from "components/title_bar.slint";
 import { Toolbar, ToolbarAction } from "components/toolbar.slint";
 import { StatusBar } from "components/status_bar.slint";
 import {
-    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, AgentChoice, RepoAccessChoice, CacheKind, CacheUsageData,
+    SettingsDialog, ThemeChoice, LanguageChoice, StartupChoice, BranchLayoutChoice, AgentChoice, RepoAccessChoice, CacheKind, CacheUsageData,
 } from "dialogs/settings_dialog.slint";
 import { SizeUnit, SizeMetricState, SizeMetricData } from "components/size_text.slint";
 import { SettingsSearch } from "components/settings/settings_search.slint";
@@ -61,7 +61,7 @@ import {
 
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
-    AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice,
+    AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, BranchLayoutChoice,
     TerminalBridge, Theme, ThemeChoice, ChangesBridge, DashboardBridge, DashboardTexts,
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
@@ -204,6 +204,8 @@ export component MainWindow inherits Window {
     in property <ThemeChoice> theme-choice: ThemeChoice.system;
     in property <LanguageChoice> language-choice: LanguageChoice.english-us;
     in property <StartupChoice> startup-choice: StartupChoice.welcome-screen;
+    // How the sidebar lists local branches (settings dialog).
+    in property <BranchLayoutChoice> branch-layout-choice: BranchLayoutChoice.flat;
     // Settings dialog Font section: the default then the installed
     // families, the selected item, and whether the list is still being
     // read or could not be read.
@@ -298,6 +300,8 @@ export component MainWindow inherits Window {
     callback theme-choice-selected(choice: ThemeChoice);
     callback language-choice-selected(choice: LanguageChoice);
     callback startup-choice-selected(choice: StartupChoice);
+    // The user picked how the sidebar lists local branches.
+    callback branch-layout-choice-selected(choice: BranchLayoutChoice);
     callback author-photos-toggled(enabled: bool);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
@@ -594,6 +598,8 @@ export component MainWindow inherits Window {
             language-selected(choice) => { root.language-choice-selected(choice); }
             startup-choice: root.startup-choice;
             startup-selected(choice) => { root.startup-choice-selected(choice); }
+            branch-layout-choice: root.branch-layout-choice;
+            branch-layout-selected(choice) => { root.branch-layout-choice-selected(choice); }
             font-items: root.font-items;
             font-index: root.font-index;
             fonts-loading: root.fonts-loading;

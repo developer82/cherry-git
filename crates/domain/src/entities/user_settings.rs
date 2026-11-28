@@ -1,6 +1,7 @@
 //! The [`UserSettings`] entity.
 
 use crate::value_objects::ai_agent::AiAgent;
+use crate::value_objects::branch_layout::BranchLayout;
 use crate::value_objects::font_preference::FontPreference;
 use crate::value_objects::language::Language;
 use crate::value_objects::startup_view::StartupView;
@@ -36,6 +37,8 @@ pub struct UserSettings {
     pub agent_auto_run: bool,
     /// Font the user interface is displayed in.
     pub font: FontPreference,
+    /// How the sidebar lists local branches.
+    pub branch_layout: BranchLayout,
 }
 
 impl Default for UserSettings {
@@ -51,6 +54,7 @@ impl Default for UserSettings {
             terminal_assist: TerminalAssistSettings::default(),
             agent_auto_run: true,
             font: FontPreference::Default,
+            branch_layout: BranchLayout::default(),
         }
     }
 }
@@ -128,6 +132,14 @@ impl UserSettings {
     #[must_use]
     pub fn with_font(mut self, font: FontPreference) -> Self {
         self.font = font;
+        self
+    }
+
+    /// Returns a copy of these settings with `layout` as the sidebar's
+    /// branch layout.
+    #[must_use]
+    pub fn with_branch_layout(mut self, layout: BranchLayout) -> Self {
+        self.branch_layout = layout;
         self
     }
 }
@@ -264,6 +276,20 @@ mod tests {
             .with_theme(ThemePreference::Dark)
             .with_font(font.clone());
         assert_eq!(settings.font, font);
+        assert_eq!(settings.theme, ThemePreference::Dark);
+    }
+
+    #[test]
+    fn default_settings_list_branches_flat() {
+        assert_eq!(UserSettings::default().branch_layout, BranchLayout::Flat);
+    }
+
+    #[test]
+    fn with_branch_layout_replaces_only_the_branch_layout() {
+        let settings = UserSettings::default()
+            .with_theme(ThemePreference::Dark)
+            .with_branch_layout(BranchLayout::Folders);
+        assert_eq!(settings.branch_layout, BranchLayout::Folders);
         assert_eq!(settings.theme, ThemePreference::Dark);
     }
 }

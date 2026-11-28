@@ -405,6 +405,22 @@ Every border between panes in the body can be dragged to resize them:
   repository, returns the highlight to the checked-out branch. A branch
   whose tip is not in the loaded history is still highlighted, but the
   history selection stays.
+- **Branch folders** — with **Sidebar → Branch layout** set to **Folders**
+  in [Settings](#settings), local branch names are split at each `/` into
+  nested folders: `feature/help` is listed as **help** inside a
+  **feature** folder, and `feature/ui/menu` as **menu** inside
+  **feature → ui**. At each level folders come first (alphabetically), then
+  the branches. Each folder shows a chevron, a folder icon, and how many
+  branches it holds (including subfolders); the Branches header counts
+  branches, not folders. Click a folder (or use its accessibility default
+  action) to open or close it; its contents slide in and out (180 ms).
+  Folders start closed, except those holding the checked-out branch, which
+  are open when a repository opens; the open folders are kept while the
+  same repository is reloaded. Folders exist only in the sidebar: nothing
+  is stored and no git ref changes. Branches inside folders are selected,
+  checked out, and merged exactly like in the flat list, and folders have
+  no context menu. **Flat** (the default) lists every branch by its full
+  name.
 - **Branch context menu** — right-click a local branch under Branches (or
   use the platform's context-menu gesture) and choose **Checkout** to switch
   to it. This takes the same path as [switching branches](#branch-menu):
@@ -1394,7 +1410,7 @@ under its description.
 | -------- | -------- |
 | **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
-| **Display** | Author photos → Show author photos; Status bar → Show repository size, Show directory size |
+| **Display** | Sidebar → Branch layout; Author photos → Show author photos; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
 | **Repository** | Repository settings → Open repository settings |
 
@@ -1502,6 +1518,10 @@ under its description.
   - **Hide secrets** — a switch, on by default: masks passwords, tokens, and
     keys in the terminal output sent to the agent.
   All are saved immediately and apply to the open terminal at once.
+- **Sidebar → Branch layout** — **Flat** (the default) lists each local
+  branch by its full name; **Folders** groups the names into folders at
+  each `/` (see [Branch folders](#sidebar)). The sidebar changes at once,
+  and the choice is saved immediately.
 - **Author photos → Show author photos** — a switch, on by default. Off
   shows initials only and stops all photo lookups; on looks the open
   repository's authors up again. Saved immediately. See
@@ -1632,6 +1652,8 @@ Preferences are remembered between sessions. Currently saved:
 - **Startup** — `welcome` (the Welcome screen; the default) or
   `latest-repository`.
 - **Author photos** — `author_photos = true` (the default) or `false`.
+- **Branch layout** — `branch_layout = "flat"` (the default) or
+  `"folders"`; unknown values load as `flat`.
 - **Status bar sizes** — `status_repository_size` and
   `status_directory_size`, each `true` (the default) or `false`.
 - **AI agent** — `none` (the default), `claude`, `codex`, `gemini`,

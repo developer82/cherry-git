@@ -160,6 +160,8 @@ pub struct SettingsViewModel {
     pub language: LanguageChoice,
     /// Selected startup view.
     pub startup: StartupChoice,
+    /// How the sidebar lists local branches.
+    pub branch_layout: cherry_git_domain::BranchLayout,
     /// Font section.
     pub font: FontChoices,
     /// Whether authors' photos are looked up and shown.

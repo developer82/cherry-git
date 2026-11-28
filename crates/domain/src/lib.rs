@@ -82,6 +82,7 @@ pub use services::window_placement::{
 };
 pub use value_objects::ai_agent::AiAgent;
 pub use value_objects::avatar_photo::AvatarPhoto;
+pub use value_objects::branch_layout::BranchLayout;
 pub use value_objects::branch_name::{BranchName, BranchNameError};
 pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
 pub use value_objects::code_language::language_for_path;

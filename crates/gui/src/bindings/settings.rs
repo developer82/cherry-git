@@ -2,13 +2,15 @@
 
 use std::rc::Rc;
 
+use cherry_git_domain::BranchLayout;
 use slint::{ComponentHandle, ModelRc, VecModel};
 
 use crate::presenters::is_selected_agent_missing;
 use crate::ui::{
-    AgentChoice as SlintAgentChoice, DropdownItem, FontTexts,
-    LanguageChoice as SlintLanguageChoice, MainWindow, RepoAccessChoice as SlintRepoAccessChoice,
-    StartupChoice as SlintStartupChoice, Theme, ThemeChoice as SlintThemeChoice,
+    AgentChoice as SlintAgentChoice, BranchLayoutChoice as SlintBranchLayoutChoice, DropdownItem,
+    FontTexts, LanguageChoice as SlintLanguageChoice, MainWindow,
+    RepoAccessChoice as SlintRepoAccessChoice, StartupChoice as SlintStartupChoice, Theme,
+    ThemeChoice as SlintThemeChoice,
 };
 use crate::view_models::{
     AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel, StartupChoice, ThemeChoice,
@@ -81,6 +83,21 @@ pub(crate) fn startup_choice_from_slint(choice: SlintStartupChoice) -> StartupCh
     }
 }
 
+fn branch_layout_to_slint(layout: BranchLayout) -> SlintBranchLayoutChoice {
+    match layout {
+        BranchLayout::Flat => SlintBranchLayoutChoice::Flat,
+        BranchLayout::Folders => SlintBranchLayoutChoice::Folders,
+    }
+}
+
+/// Converts a branch layout picked in the UI into the domain type.
+pub(crate) fn branch_layout_from_slint(choice: SlintBranchLayoutChoice) -> BranchLayout {
+    match choice {
+        SlintBranchLayoutChoice::Flat => BranchLayout::Flat,
+        SlintBranchLayoutChoice::Folders => BranchLayout::Folders,
+    }
+}
+
 fn theme_choice_to_slint(choice: ThemeChoice) -> SlintThemeChoice {
     match choice {
         ThemeChoice::System => SlintThemeChoice::System,
@@ -127,6 +144,7 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_theme_choice(theme_choice_to_slint(view_model.theme));
     window.set_language_choice(language_choice_to_slint(view_model.language));
     window.set_startup_choice(startup_choice_to_slint(view_model.startup));
+    window.set_branch_layout_choice(branch_layout_to_slint(view_model.branch_layout));
     window.set_fonts_loading(view_model.font.loading);
     window.set_fonts_failed(view_model.font.failed);
     window.set_font_index(i32::try_from(view_model.font.selected).unwrap_or(0));
@@ -211,6 +229,16 @@ mod tests {
             assert_eq!(
                 agent_choice_from_slint(agent_choice_to_slint(choice)),
                 choice
+            );
+        }
+    }
+
+    #[test]
+    fn branch_layout_round_trips_through_slint() {
+        for layout in [BranchLayout::Flat, BranchLayout::Folders] {
+            assert_eq!(
+                branch_layout_from_slint(branch_layout_to_slint(layout)),
+                layout
             );
         }
     }

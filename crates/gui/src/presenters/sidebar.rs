@@ -7,10 +7,11 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use cherry_git_domain::{
-    FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree, UpstreamState,
+    BranchLayout, FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree,
     repository_display_name,
 };
 
+use super::branch_tree::{BranchTreeInput, present_branch_tree};
 use super::tag_tree::{folder_targets, present_tag_tree};
 
 use crate::view_models::{
@@ -75,6 +76,10 @@ pub struct SidebarInput<'a> {
     pub expanded_folders: &'a BTreeSet<FolderPath>,
     /// The workspace screen shown in the main content.
     pub active_view: WorkspaceKind,
+    /// How local branches are listed.
+    pub branch_layout: BranchLayout,
+    /// Branch folders (full paths) that show their contents.
+    pub expanded_branch_folders: &'a BTreeSet<String>,
 }
 
 /// A branch or tag the user picked in the sidebar, by name.
@@ -203,31 +208,19 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
     };
 
     let head = snapshot.head.branch_name();
-    let branches = snapshot
-        .local_branches
-        .iter()
-        .enumerate()
-        .map(|(lane, branch)| {
-            let kind = if Some(branch.name.as_str()) == head {
-                Kind::Head
-            } else {
-                Kind::Branch
-            };
-            SidebarItem {
-                selected: match picked {
-                    Some(PickedRef::Branch(name)) => *name == branch.name,
-                    Some(_) => false,
-                    None => kind == Kind::Head,
-                },
-                ..item(
-                    kind,
-                    Tint::Lane(lane),
-                    branch.name.clone(),
-                    upstream_meta(branch.upstream),
-                )
-            }
-        })
-        .collect();
+    let selected_branch = match picked {
+        Some(PickedRef::Branch(name)) => Some(name.as_str()),
+        Some(_) => None,
+        None => head,
+    };
+    let branches = present_branch_tree(&BranchTreeInput {
+        branches: &snapshot.local_branches,
+        head,
+        selected: selected_branch,
+        layout: input.branch_layout,
+        expanded: input.expanded_branch_folders,
+    })
+    .items;
     let remotes = snapshot
         .remote_branches
         .iter()
@@ -303,21 +296,6 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
     .collect()
 }
 
-/// `↑ahead ↓behind` for a tracking branch (zero counts left out).
-fn upstream_meta(upstream: UpstreamState) -> String {
-    let UpstreamState::Tracking(counts) = upstream else {
-        return String::new();
-    };
-    let mut parts = Vec::new();
-    if counts.ahead > 0 {
-        parts.push(format!("↑{}", counts.ahead));
-    }
-    if counts.behind > 0 {
-        parts.push(format!("↓{}", counts.behind));
-    }
-    parts.join(" ")
-}
-
 /// Time since `last_fetch`, rounded down to minutes, hours, or days. A
 /// fetch time in the future (clock changes) counts as just now.
 #[must_use]
@@ -377,6 +355,8 @@ mod tests {
             tag_folders: Box::leak(Box::default()),
             expanded_folders: Box::leak(Box::default()),
             active_view: WorkspaceKind::History,
+            branch_layout: BranchLayout::Flat,
+            expanded_branch_folders: Box::leak(Box::default()),
         }
     }
 

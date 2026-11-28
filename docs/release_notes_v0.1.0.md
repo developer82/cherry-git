@@ -302,3 +302,8 @@
 
   A range picker switches between 30 days, 90 days, 1 year, and all
   history.
+- New **Sidebar → Branch layout** setting (Settings → Display): **Flat**
+  lists local branches by their full names as before; **Folders** groups
+  them into collapsible folders at each `/` (`feature/help` shows as
+  **help** in a **feature** folder), with branch counts per folder. Folders
+  holding the checked-out branch open automatically.

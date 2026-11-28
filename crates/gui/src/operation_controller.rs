@@ -306,15 +306,19 @@ impl OperationController {
         }
     }
 
-    /// The user chose Merge in the context menu of sidebar local branch
-    /// `index` (in the sidebar's order): merges it into the checked-out
-    /// branch at once, the default way (fast-forward if possible). Nothing
-    /// happens for the checked-out branch, a detached `HEAD`, an unfinished
-    /// operation, or while another operation runs.
-    pub(crate) fn merge_branch(self: &Rc<Self>, index: usize) {
+    /// The user chose Merge in the context menu of the local branch on row
+    /// `row` of the sidebar's Branches section: merges it into the
+    /// checked-out branch at once, the default way (fast-forward if
+    /// possible). Nothing happens for a folder row, the checked-out branch, a
+    /// detached `HEAD`, an unfinished operation, or while another operation
+    /// runs.
+    pub(crate) fn merge_branch(self: &Rc<Self>, row: usize) {
         if self.parts.toolbar.borrow().running.is_some() {
             return;
         }
+        let Some(index) = self.parts.repository.branch_at_row(row) else {
+            return;
+        };
         let target = self.parts.repository.with_snapshot(|snapshot| {
             let snapshot = snapshot?;
             let current = snapshot.head.branch_name()?;
@@ -1639,6 +1643,22 @@ pub(crate) mod tests {
         harness.fake.fail("merge", GitError::GitNotFound);
         harness.operations.merge_branch(0);
         assert_eq!(last_toast(&harness).0, ToastMessage::MergeFailed);
+    }
+
+    #[test]
+    fn merge_in_branch_folders_uses_the_row_of_the_branch() {
+        let harness = harness();
+        harness
+            .repository
+            .set_branch_layout(cherry_git_domain::BranchLayout::Folders);
+        // Rows: 0 feature, 1 agent-panel, 2 fix, 3 rebase-conflict, ...
+        harness.operations.merge_branch(2);
+        assert!(harness.fake.calls().is_empty(), "a folder does nothing");
+        harness.operations.merge_branch(3);
+        assert_eq!(
+            harness.fake.calls(),
+            ["merge fix/rebase-conflict FastForwardIfPossible false"]
+        );
     }
 
     #[test]

@@ -14,6 +14,7 @@
 //!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
 //! agent_auto_run = true   # agent chat runs proposed commands without asking
 //! font = "Fira Code"      # interface font family; absent or "" = platform default
+//! branch_layout = "flat"  # sidebar branches: "flat" | "folders"
 //!
 //! [terminal_assist]
 //! enabled = true          # recognize the trigger at the shell prompt
@@ -32,7 +33,8 @@
 //! optional, and an invalid trigger falls back to `#`. `agent_auto_run`
 //! (default `true`) was added the same way, and so was `font` (absent, empty,
 //! or invalid names load as the platform default; the default is not
-//! written).
+//! written). `branch_layout` (default and unknown values: `"flat"`) was
+//! added the same way.
 
 use std::fs;
 use std::io;
@@ -41,8 +43,8 @@ use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
 use cherry_git_domain::{
-    AiAgent, AssistTrigger, FontFamilyName, FontPreference, Language, RepoAccess, StartupView,
-    TerminalAssistSettings, ThemePreference, UserSettings,
+    AiAgent, AssistTrigger, BranchLayout, FontFamilyName, FontPreference, Language, RepoAccess,
+    StartupView, TerminalAssistSettings, ThemePreference, UserSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -75,6 +77,8 @@ struct SettingsFile {
     /// Interface font family; empty for the platform default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     font: String,
+    #[serde(default)]
+    branch_layout: BranchLayoutEntry,
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
@@ -212,6 +216,35 @@ enum StartupEntry {
     Welcome,
 }
 
+/// On-disk sidebar branch layout value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "lowercase")]
+enum BranchLayoutEntry {
+    Folders,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(other)]
+    Flat,
+}
+
+impl From<BranchLayout> for BranchLayoutEntry {
+    fn from(layout: BranchLayout) -> Self {
+        match layout {
+            BranchLayout::Flat => Self::Flat,
+            BranchLayout::Folders => Self::Folders,
+        }
+    }
+}
+
+impl From<BranchLayoutEntry> for BranchLayout {
+    fn from(entry: BranchLayoutEntry) -> Self {
+        match entry {
+            BranchLayoutEntry::Flat => Self::Flat,
+            BranchLayoutEntry::Folders => Self::Folders,
+        }
+    }
+}
+
 /// On-disk AI agent value.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -338,6 +371,7 @@ impl From<&UserSettings> for SettingsFile {
                 .family()
                 .map(|family| family.as_str().to_owned())
                 .unwrap_or_default(),
+            branch_layout: settings.branch_layout.into(),
             terminal_assist: (&settings.terminal_assist).into(),
         }
     }
@@ -362,6 +396,7 @@ impl From<SettingsFile> for UserSettings {
             agent_auto_run: file.agent_auto_run,
             font: FontFamilyName::parse(&file.font)
                 .map_or(FontPreference::Default, FontPreference::Family),
+            branch_layout: file.branch_layout.into(),
         }
     }
 }
@@ -542,6 +577,26 @@ mod tests {
             .unwrap();
         assert!(!store.load().unwrap().unwrap().agent_auto_run);
         assert!(load_text("version = 1\n").unwrap().unwrap().agent_auto_run);
+    }
+
+    #[test]
+    fn branch_layout_round_trips_and_defaults_to_flat() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let folders = UserSettings::default().with_branch_layout(BranchLayout::Folders);
+        store.save(&folders).unwrap();
+        assert!(
+            fs::read_to_string(store.path())
+                .unwrap()
+                .contains("branch_layout = \"folders\"")
+        );
+        assert_eq!(store.load().unwrap(), Some(folders));
+        let older = load_text("version = 1\n").unwrap().unwrap();
+        assert_eq!(older.branch_layout, BranchLayout::Flat);
+        let unknown = load_text("version = 1\nbranch_layout = \"tree\"\n")
+            .unwrap()
+            .unwrap();
+        assert_eq!(unknown.branch_layout, BranchLayout::Flat);
     }
 
     #[test]

@@ -44,6 +44,14 @@ export enum StartupChoice {
     latest-repository,
 }
 
+// How the sidebar lists local branches, as picked in the settings.
+export enum BranchLayoutChoice {
+    // One row per branch with its full name (`feature/help`).
+    flat,
+    // Names split at `/` into nested folders.
+    folders,
+}
+
 // AI agent the user picked in the settings for background work on
 // repositories.
 // Whether the terminal AI agent may read repository files.
@@ -108,6 +116,9 @@ export component SettingsDialog inherits Rectangle {
     // Currently active startup choice.
     in property <StartupChoice> startup-choice;
 
+    // Currently active sidebar branch layout.
+    in property <BranchLayoutChoice> branch-layout-choice;
+
     // Font section: the default then the installed families (built by
     // Rust), the selected item, and whether the families are still being
     // read or could not be read.
@@ -155,6 +166,8 @@ export component SettingsDialog inherits Rectangle {
     callback language-selected(choice: LanguageChoice);
     // Emitted when the user picks what to show at startup.
     callback startup-selected(choice: StartupChoice);
+    // Emitted when the user picks how the sidebar lists branches.
+    callback branch-layout-selected(choice: BranchLayoutChoice);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
     // Emitted when the user picks an (installed) AI agent, or none.
@@ -182,6 +195,8 @@ export component SettingsDialog inherits Rectangle {
     private property <[LayoutMode]> layout-modes: [LayoutMode.tabs, LayoutMode.stacked, LayoutMode.floating];
     // Startup choices in segment order.
     private property <[StartupChoice]> startup-choices: [StartupChoice.welcome-screen, StartupChoice.latest-repository];
+    // Branch layouts in segment order.
+    private property <[BranchLayoutChoice]> branch-layouts: [BranchLayoutChoice.flat, BranchLayoutChoice.folders];
     // Language choices in list order.
     private property <[LanguageChoice]> language-choices: [
         LanguageChoice.english-us, LanguageChoice.spanish, LanguageChoice.chinese-simplified,
@@ -291,6 +306,7 @@ export component SettingsDialog inherits Rectangle {
         property <string> terminal-title: @tr("TERMINAL AI");
         property <string> photos-title: @tr("AUTHOR PHOTOS");
         property <string> status-title: @tr("STATUS BAR");
+        property <string> sidebar-title: @tr("SIDEBAR");
         property <string> storage-title: @tr("STORAGE");
 
         // Each setting's title and caption, shown in its row and searched.
@@ -332,6 +348,10 @@ export component SettingsDialog inherits Rectangle {
         property <string> never-label: @tr("Never");
         property <string> redact-name: @tr("Hide secrets");
         property <string> redact-caption: @tr("Masks passwords, tokens, and keys in the terminal output sent to the agent.");
+        property <string> branch-layout-name: @tr("Branch layout");
+        property <string> branch-layout-caption: @tr("How local branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help.");
+        property <string> flat-label: @tr("Flat");
+        property <string> folders-label: @tr("Folders");
         property <string> photos-name: @tr("Show author photos");
         property <string> photos-caption: @tr("Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only.");
         property <string> repo-size-name: @tr("Show repository size");
@@ -364,6 +384,8 @@ export component SettingsDialog inherits Rectangle {
         property <bool> hit-access: panel.hit(panel.ai-name, panel.terminal-title, panel.access-name, panel.access-caption,
             panel.ask-label + "\n" + panel.always-label + "\n" + panel.never-label);
         property <bool> hit-redact: panel.hit(panel.ai-name, panel.terminal-title, panel.redact-name, panel.redact-caption, "");
+        property <bool> hit-branch-layout: panel.hit(panel.display-name, panel.sidebar-title, panel.branch-layout-name,
+            panel.branch-layout-caption, panel.flat-label + "\n" + panel.folders-label);
         property <bool> hit-photos: panel.hit(panel.display-name, panel.photos-title, panel.photos-name, panel.photos-caption, "");
         property <bool> hit-repo-size: panel.hit(panel.display-name, panel.status-title, panel.repo-size-name, panel.repo-size-caption, "");
         property <bool> hit-dir-size: panel.hit(panel.display-name, panel.status-title, panel.dir-size-name, panel.dir-size-caption, "");
@@ -379,7 +401,7 @@ export component SettingsDialog inherits Rectangle {
             + (panel.hit-startup ? 1 : 0);
         property <int> ai-hits: (panel.hit-agent ? 1 : 0) + (panel.hit-assist ? 1 : 0) + (panel.hit-trigger ? 1 : 0)
             + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
-        property <int> display-hits: (panel.hit-photos ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
+        property <int> display-hits: (panel.hit-branch-layout ? 1 : 0) + (panel.hit-photos ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
         property <int> storage-hits: (panel.hit-caches ? root.cache-usage.length : 0) + (panel.hit-clear-all ? 1 : 0);
         property <int> repository-hits: panel.hit-repository ? 1 : 0;
 
@@ -761,6 +783,25 @@ export component SettingsDialog inherits Rectangle {
 
                                     if panel.searching && panel.display-hits > 0: SettingsCategoryHeading {
                                         text: panel.display-name;
+                                    }
+
+                                    if panel.shows(2, panel.hit-branch-layout): SettingsSection {
+                                        title: panel.sidebar-title;
+
+                                        SettingRow {
+                                            title: panel.branch-layout-name;
+                                            caption: panel.branch-layout-caption;
+
+                                            SegmentedControl {
+                                                label: panel.branch-layout-name;
+                                                items: [
+                                                    { label: panel.flat-label, description: @tr("List each branch by its full name") },
+                                                    { label: panel.folders-label, description: @tr("Group branches into folders at each \"/\"") },
+                                                ];
+                                                selected-index: root.branch-layout-choice == BranchLayoutChoice.flat ? 0 : 1;
+                                                selected(index) => { root.branch-layout-selected(root.branch-layouts[index]); }
+                                            }
+                                        }
                                     }
 
                                     if panel.shows(2, panel.hit-photos): SettingsSection {

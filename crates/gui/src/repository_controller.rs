@@ -387,6 +387,29 @@ impl RepositoryController {
         self.render();
     }
 
+    /// What row `index` of the sidebar's Branches section is.
+    pub(crate) fn branch_row(&self, index: usize) -> Option<crate::presenters::BranchRow> {
+        self.state.borrow().branch_row(index)
+    }
+
+    /// Index in the local branches of the branch on row `index` of the
+    /// sidebar's Branches section; `None` for a folder or a missing row.
+    pub(crate) fn branch_at_row(&self, index: usize) -> Option<usize> {
+        self.state.borrow().branch_at_row(index)
+    }
+
+    /// Shows or hides the contents of branch folder `path`.
+    pub(crate) fn toggle_branch_folder(&self, path: &str) {
+        self.state.borrow_mut().toggle_branch_folder(path);
+        self.render();
+    }
+
+    /// Lists the sidebar's local branches as `layout` says.
+    pub(crate) fn set_branch_layout(&self, layout: cherry_git_domain::BranchLayout) {
+        self.state.borrow_mut().set_branch_layout(layout);
+        self.render();
+    }
+
     /// Shows the contents of tag folder `path` and its parents.
     pub(crate) fn expand_folder(&self, path: &cherry_git_domain::FolderPath) {
         self.state.borrow_mut().expand_folder(path);

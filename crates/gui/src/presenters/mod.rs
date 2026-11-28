@@ -2,6 +2,7 @@
 
 pub mod agent;
 pub mod branch_menu;
+pub mod branch_tree;
 pub mod changes;
 pub mod chat_sessions;
 pub mod commit_detail;
@@ -27,6 +28,9 @@ pub mod title_bar;
 pub mod toolbar;
 
 pub use branch_menu::present_branch_menu;
+pub use branch_tree::{
+    BranchRow, BranchTree, BranchTreeInput, branch_folders, present_branch_tree,
+};
 pub use changes::{ChangesInput, present_changes};
 pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;

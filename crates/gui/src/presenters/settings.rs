@@ -20,6 +20,7 @@ pub fn settings_view_model(settings: &UserSettings) -> SettingsViewModel {
         theme: theme_choice(settings.theme),
         language: language_choice(settings.language),
         startup: startup_choice(settings.startup),
+        branch_layout: settings.branch_layout,
         font: FontChoices::default(),
         author_photos: settings.author_photos,
         show_repository_size: settings.status_repository_size,
@@ -220,6 +221,17 @@ mod tests {
         assert_eq!(view_model.theme, ThemeChoice::Dark);
         assert_eq!(view_model.language, LanguageChoice::Hebrew);
         assert_eq!(view_model.startup, StartupChoice::LatestRepository);
+        assert_eq!(
+            view_model.branch_layout,
+            cherry_git_domain::BranchLayout::Flat
+        );
+        let folders = settings_view_model(
+            &UserSettings::default().with_branch_layout(cherry_git_domain::BranchLayout::Folders),
+        );
+        assert_eq!(
+            folders.branch_layout,
+            cherry_git_domain::BranchLayout::Folders
+        );
         assert!(view_model.author_photos);
         let off = settings_view_model(&UserSettings::default().with_author_photos(false));
         assert!(!off.author_photos);

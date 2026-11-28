@@ -184,6 +184,7 @@ fn sidebar_section(section: &SidebarSection) -> SidebarSectionData {
         expanded: section.expanded,
         items: model(&section.items, sidebar_item),
         shown: slint_int(section.items.iter().filter(|item| !item.hidden).count()),
+        count: slint_int(section.object_count()),
     }
 }
 
@@ -849,6 +850,32 @@ mod tests {
             });
             assert_eq!(section_kind_from_slint(data.kind), kind);
         }
+    }
+
+    #[test]
+    fn section_header_counts_objects_but_not_folders() {
+        use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint};
+        let row = |kind, hidden| SidebarItem {
+            kind,
+            tint: SidebarTint::Muted,
+            label: String::new(),
+            meta: String::new(),
+            selected: false,
+            depth: 0,
+            expanded: None,
+            hidden,
+        };
+        let data = sidebar_section(&SidebarSection {
+            kind: SidebarSectionKind::Branches,
+            expanded: true,
+            items: vec![
+                row(SidebarItemKind::Folder, false),
+                row(SidebarItemKind::Branch, true),
+                row(SidebarItemKind::Head, false),
+            ],
+        });
+        assert_eq!(data.count, 2);
+        assert_eq!(data.shown, 2);
     }
 
     #[test]

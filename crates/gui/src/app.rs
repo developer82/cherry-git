@@ -23,7 +23,7 @@ use cherry_git_application::{
     ResolveAvatar, SaveSettings,
 };
 use cherry_git_domain::{
-    AiAgent, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
+    AiAgent, BranchLayout, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
     TerminalAssistSettings, ThemePreference, UserSettings, WindowGeometry, describe_repository,
 };
 use slint::ComponentHandle;
@@ -35,10 +35,11 @@ use crate::bindings::{
     agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
     apply_font_list, apply_language, apply_menu_bar_placement, apply_mono_font_family,
     apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, apply_window_geometry,
-    cache_kind_from_slint, hunk_choice_from_slint, language_choice_from_slint, layout_from_slint,
-    merge_mode_from_slint, perform_window_action, repo_access_from_slint, run_mode_from_slint,
-    section_kind_from_slint, startup_choice_from_slint, terminal_tab_from_slint,
-    theme_choice_from_slint, toolbar_action_from_slint,
+    branch_layout_from_slint, cache_kind_from_slint, hunk_choice_from_slint,
+    language_choice_from_slint, layout_from_slint, merge_mode_from_slint, perform_window_action,
+    repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
+    startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
+    toolbar_action_from_slint,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
@@ -422,6 +423,8 @@ pub fn run(
         }
     }));
     wire_author_photos(&window, &ui_settings, &controller, &avatars);
+    controller.set_branch_layout(settings.branch_layout);
+    wire_branch_layout(&window, &ui_settings, &controller);
     let repository_sizes = RepositorySizeController::new(
         window.as_weak(),
         services.load_repository_size,
@@ -591,7 +594,14 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
             return;
         };
         match section_kind_from_slint(kind) {
-            SidebarSectionKind::Branches => items.select_branch(index),
+            // A folder opens or closes; a branch is picked.
+            SidebarSectionKind::Branches => match items.branch_row(index) {
+                Some(crate::presenters::BranchRow::Folder(path)) => {
+                    items.toggle_branch_folder(&path);
+                }
+                Some(crate::presenters::BranchRow::Branch(branch)) => items.select_branch(branch),
+                None => {}
+            },
             SidebarSectionKind::Remotes => items.select_remote(index),
             // A folder opens or closes; a tag is picked.
             SidebarSectionKind::Tags => match items.tag_row(index) {
@@ -994,6 +1004,13 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Shows `layout` in the settings dialog and saves it in the background.
+    fn set_branch_layout(&self, window: &MainWindow, layout: BranchLayout) {
+        self.update_dialog(window, |dialog| dialog.branch_layout = layout);
+        self.update(|settings| settings.with_branch_layout(layout));
+        self.saved();
+    }
+
     /// Shows the author photos choice in the settings dialog and saves it
     /// in the background.
     fn set_author_photos(&self, window: &MainWindow, enabled: bool) {
@@ -1190,6 +1207,24 @@ fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
             let startup = startup_for_choice(startup_choice_from_slint(choice));
             startup_state.set_startup(&window, startup);
         }
+    });
+}
+
+/// Connects the sidebar branch layout choice: saves it and lists the
+/// sidebar's branches that way.
+fn wire_branch_layout(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    controller: &Rc<RepositoryController>,
+) {
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    let controller = Rc::clone(controller);
+    window.on_branch_layout_choice_selected(move |choice| {
+        let Some(window) = weak.upgrade() else { return };
+        let layout = branch_layout_from_slint(choice);
+        state.set_branch_layout(&window, layout);
+        controller.set_branch_layout(layout);
     });
 }
 
@@ -3875,6 +3910,93 @@ mod tests {
         assert!(!slint::Model::row_data(&rows, 3).unwrap().selected);
         // Negative indexes from the UI are ignored.
         window.invoke_commit_copy_requested(-1);
+    }
+
+    fn branch_labels(window: &MainWindow) -> Vec<(String, bool)> {
+        let sections = window.get_sidebar().sections;
+        let branches = slint::Model::row_data(&sections, 0).unwrap();
+        assert_eq!(branches.kind, crate::ui::SidebarSectionKind::Branches);
+        slint::Model::iter(&branches.items)
+            .map(|item| (item.label.to_string(), item.hidden))
+            .collect()
+    }
+
+    #[test]
+    fn branch_layout_choice_lists_sidebar_branches_in_folders_and_is_saved() {
+        use crate::ui::BranchLayoutChoice as SlintBranchLayoutChoice;
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, store) = recording_writer();
+        let writer = Rc::new(writer);
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let controller = wire_fixture_repository(&window, &ui_settings);
+        wire_branch_layout(&window, &ui_settings, &controller);
+        apply_window_frame(&window, FRAMELESS);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        settle(&window);
+        assert_eq!(
+            window.get_branch_layout_choice(),
+            SlintBranchLayoutChoice::Flat
+        );
+        assert_eq!(branch_labels(&window)[0].0, "feature/agent-panel");
+
+        window.invoke_branch_layout_choice_selected(SlintBranchLayoutChoice::Folders);
+        assert_eq!(
+            window.get_branch_layout_choice(),
+            SlintBranchLayoutChoice::Folders
+        );
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.branch_layout),
+            Some(BranchLayout::Folders)
+        );
+        let label = |text: &str, hidden| (text.to_owned(), hidden);
+        assert_eq!(
+            branch_labels(&window),
+            [
+                label("feature", false),
+                label("agent-panel", true),
+                label("fix", false),
+                label("rebase-conflict", true),
+                label("release", false),
+                label("2.4", true),
+                label("main", false),
+            ]
+        );
+        let header = slint::Model::row_data(&window.get_sidebar().sections, 0).unwrap();
+        assert_eq!(header.count, 4, "the header counts branches, not folders");
+        assert_eq!(highlighted_sidebar_items(&window), ["main"]);
+        settle(&window);
+
+        // Opening a folder slides its rows open, moving the rows below.
+        let main_y = |window: &MainWindow| {
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, "main, ↑1")
+                .next()
+                .expect("main row")
+                .absolute_position()
+                .y
+        };
+        let closed = main_y(&window);
+        click_at(&window, center_of(&window, "Folder fix, 1 branches"));
+        assert!(!branch_labels(&window)[3].1, "rebase-conflict shown");
+        advance(&window, 90);
+        let halfway = main_y(&window);
+        assert!(halfway > closed, "moving: {closed} → {halfway}");
+        settle(&window);
+        let open = main_y(&window);
+        assert!((open - closed - 29.0).abs() < 0.5, "one row lower: {open}");
+        assert!(halfway < open);
+
+        // A branch in a folder is picked like any other.
+        click_at(&window, center_of(&window, "rebase-conflict"));
+        assert_eq!(highlighted_sidebar_items(&window), ["rebase-conflict"]);
+        assert_eq!(selected_commits(&window), ["9f2b6d3"]);
+
+        // Back to flat: full names again.
+        window.invoke_branch_layout_choice_selected(SlintBranchLayoutChoice::Flat);
+        assert_eq!(branch_labels(&window)[1].0, "fix/rebase-conflict");
     }
 
     #[test]

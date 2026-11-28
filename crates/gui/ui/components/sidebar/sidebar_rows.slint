@@ -87,8 +87,8 @@ export component SidebarItemRow inherits Rectangle {
     in property <int> index;
     // "Parent / Child" names of every tag folder ("Move to" menu).
     in property <[string]> folder-targets;
-    // A row of the Branches section (local branches): offers Checkout and
-    // Merge in its context menu.
+    // A row of the Branches section (local branches): a branch offers
+    // Checkout and Merge in its context menu; a folder has no menu.
     in property <bool> branch-row;
     // The checked-out branch (Merge menu label); empty when detached.
     in property <string> current-branch;
@@ -133,7 +133,8 @@ export component SidebarItemRow inherits Rectangle {
     border-color: Theme.acc;
     animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: list-item;
-    accessible-label: root.folder ? @tr("Folder {0}, {1} tags", root.item.label, root.item.meta)
+    accessible-label: root.folder && root.branch-row ? @tr("Folder {0}, {1} branches", root.item.label, root.item.meta)
+        : root.folder ? @tr("Folder {0}, {1} tags", root.item.label, root.item.meta)
         : root.item.meta == "" ? root.item.label : root.item.label + ", " + root.item.meta;
     accessible-item-selectable: !root.folder;
     accessible-item-selected: root.item.selected;
@@ -238,10 +239,10 @@ export component SidebarItemRow inherits Rectangle {
     }
 
     // Right-click (or the platform's context-menu gesture) on a local
-    // branch. The checked-out branch cannot be checked out again, nor
-    // merged into itself; with a detached HEAD there is nothing to merge
-    // into.
-    if root.branch-row: ContextMenuArea {
+    // branch (not a branch folder). The checked-out branch cannot be
+    // checked out again, nor merged into itself; with a detached HEAD there
+    // is nothing to merge into.
+    if root.branch-row && !root.folder: ContextMenuArea {
         Menu {
             MenuItem {
                 title: @tr("Checkout");
@@ -346,7 +347,7 @@ export component SidebarSectionView inherits VerticalLayout {
         background: root.drop-over ? Theme.acc-soft : transparent;
         animate background { duration: Theme.hover-duration; easing: ease-in-out; }
         accessible-role: list-item;
-        accessible-label: root.title + " (" + root.section.items.length + ")";
+        accessible-label: root.title + " (" + root.section.count + ")";
         accessible-expandable: true;
         accessible-expanded: root.section.expanded;
         accessible-action-default => { root.toggled(); }
@@ -384,7 +385,7 @@ export component SidebarSectionView inherits VerticalLayout {
             }
             Text {
                 horizontal-alignment: Locale.text-start;
-                text: root.section.items.length;
+                text: root.section.count;
                 font-size: Theme.font-size-caption;
                 color: header-touch.has-hover ? Theme.fg : Theme.fg3;
                 vertical-alignment: center;

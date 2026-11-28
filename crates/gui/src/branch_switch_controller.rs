@@ -124,9 +124,13 @@ impl BranchSwitchController {
         }
     }
 
-    /// The user chose Checkout on sidebar local branch `index` (in the
-    /// sidebar's order). The branch already checked out does nothing.
-    pub(crate) fn checkout_branch(self: &Rc<Self>, index: usize) {
+    /// The user chose Checkout on the local branch on row `row` of the
+    /// sidebar's Branches section. The branch already checked out (and a
+    /// folder row) does nothing.
+    pub(crate) fn checkout_branch(self: &Rc<Self>, row: usize) {
+        let Some(index) = self.parts.repository.branch_at_row(row) else {
+            return;
+        };
         let name = self.parts.repository.with_snapshot(|snapshot| {
             snapshot?
                 .local_branches
@@ -683,6 +687,18 @@ mod tests {
                 "fix/rebase-conflict".to_owned()
             )]
         );
+    }
+
+    #[test]
+    fn checkout_in_branch_folders_uses_the_row_of_the_branch() {
+        let harness = harness(FixtureCheckout::default());
+        let repository = &harness.controller.parts.repository;
+        repository.set_branch_layout(cherry_git_domain::BranchLayout::Folders);
+        // Rows: 0 feature, 1 agent-panel, 2 fix, 3 rebase-conflict, ...
+        harness.controller.checkout_branch(2);
+        assert!(harness.checkout.calls().is_empty(), "a folder does nothing");
+        harness.controller.checkout_branch(3);
+        assert_eq!(harness.checkout.calls(), ["switch fix/rebase-conflict"]);
     }
 
     #[test]

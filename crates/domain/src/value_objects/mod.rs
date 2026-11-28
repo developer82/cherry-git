@@ -2,6 +2,7 @@
 
 pub mod ai_agent;
 pub mod avatar_photo;
+pub mod branch_layout;
 pub mod branch_name;
 pub mod branch_target;
 pub mod code_language;

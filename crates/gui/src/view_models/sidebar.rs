@@ -50,7 +50,7 @@ pub enum SidebarItemKind {
     Submodule,
     /// A linked worktree.
     Worktree,
-    /// A tag folder (Tags section only).
+    /// A folder (tag folders, or branch name folders).
     Folder,
 }
 
@@ -91,7 +91,7 @@ pub struct SidebarItem {
     pub meta: String,
     /// Whether the item is highlighted as active.
     pub selected: bool,
-    /// Nesting level inside tag folders (0 at the top).
+    /// Nesting level inside tag or branch folders (0 at the top).
     pub depth: usize,
     /// For a folder, whether it shows its contents; `None` for other items.
     pub expanded: Option<bool>,
@@ -109,6 +109,17 @@ pub struct SidebarSection {
     pub expanded: bool,
     /// Objects in the section.
     pub items: Vec<SidebarItem>,
+}
+
+impl SidebarSection {
+    /// Number of objects listed: every item except folder rows.
+    #[must_use]
+    pub fn object_count(&self) -> usize {
+        self.items
+            .iter()
+            .filter(|item| item.kind != SidebarItemKind::Folder)
+            .count()
+    }
 }
 
 /// A repository in the repository menu's recent list.

@@ -13,12 +13,13 @@ use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
 use std::collections::BTreeSet;
 
 use cherry_git_domain::{
-    ChangeDetails, ChangeTarget, ContextItem, DiffLine, EditorRules, FolderPath,
+    BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DiffLine, EditorRules, FolderPath,
     RecentRepositories, RepositorySnapshot, TagFolderTree, WorkingTreeStatus,
 };
 
 use crate::presenters::{
-    ExpandedSections, PickedRef, SidebarInput, TagRow, apply_editor_rules, default_selection,
+    BranchRow, BranchTreeInput, ExpandedSections, PickedRef, SidebarInput, TagRow,
+    apply_editor_rules, branch_folders, default_selection, present_branch_tree,
     present_change_details, present_repository_history, present_sidebar, present_status_bar,
     present_tag_tree, select_row,
 };
@@ -103,6 +104,12 @@ pub(crate) struct RepositoryState {
     /// Tag folders showing their contents (presentation state; folders
     /// start collapsed).
     expanded_folders: BTreeSet<FolderPath>,
+    /// How the sidebar lists local branches (the user's setting).
+    branch_layout: BranchLayout,
+    /// Branch folders (full paths) showing their contents (presentation
+    /// state). On opening another repository only the folders holding the
+    /// checked-out branch are open.
+    expanded_branch_folders: BTreeSet<String>,
     /// EditorConfig rules of the file whose diff is shown (by path).
     diff_rules: Option<(String, EditorRules)>,
     /// The workspace screen in the main content (presentation state; kept
@@ -172,6 +179,14 @@ impl RepositoryState {
                     // Another repository: its folders load separately.
                     self.tag_folders = TagFolderTree::default();
                     self.expanded_folders.clear();
+                    self.expanded_branch_folders = opened
+                        .snapshot
+                        .head
+                        .branch_name()
+                        .map(branch_folders)
+                        .unwrap_or_default()
+                        .into_iter()
+                        .collect();
                 }
                 self.picked = None;
                 self.marked.clear();
@@ -528,6 +543,45 @@ impl RepositoryState {
         .cloned()
     }
 
+    /// Sets how the sidebar lists local branches.
+    pub fn set_branch_layout(&mut self, layout: BranchLayout) {
+        self.branch_layout = layout;
+    }
+
+    /// Shows or hides the contents of branch folder `path` (e.g.
+    /// `feature/ui`).
+    pub fn toggle_branch_folder(&mut self, path: &str) {
+        if !self.expanded_branch_folders.remove(path) {
+            self.expanded_branch_folders.insert(path.to_owned());
+        }
+    }
+
+    /// What row `index` of the Branches section is.
+    #[must_use]
+    pub fn branch_row(&self, index: usize) -> Option<BranchRow> {
+        let snapshot = self.snapshot.as_ref()?;
+        present_branch_tree(&BranchTreeInput {
+            branches: &snapshot.local_branches,
+            head: None,
+            selected: None,
+            layout: self.branch_layout,
+            expanded: &self.expanded_branch_folders,
+        })
+        .rows
+        .get(index)
+        .cloned()
+    }
+
+    /// Index in the local branches of the branch on row `index` of the
+    /// Branches section; `None` for a folder or a missing row.
+    #[must_use]
+    pub fn branch_at_row(&self, index: usize) -> Option<usize> {
+        match self.branch_row(index)? {
+            BranchRow::Branch(branch) => Some(branch),
+            BranchRow::Folder(_) => None,
+        }
+    }
+
     /// Names of the open repository's tags.
     #[must_use]
     pub fn tag_names(&self) -> Vec<String> {
@@ -604,6 +658,8 @@ impl RepositoryState {
                 tag_folders: &self.tag_folders,
                 expanded_folders: &self.expanded_folders,
                 active_view: self.active_view,
+                branch_layout: self.branch_layout,
+                expanded_branch_folders: &self.expanded_branch_folders,
             }),
             history: self.history.clone(),
             commit_detail: self
@@ -713,6 +769,63 @@ mod tests {
         let generation = state.begin_open(PathBuf::from("/elsewhere"));
         state.finish_open(generation, Ok(other));
         assert!(state.tag_folders().is_empty());
+    }
+
+    #[test]
+    fn branch_folders_shape_the_branches_section() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.branch_row(0), None, "no repository");
+        open_fixture(&mut state);
+        assert_eq!(state.branch_row(0), Some(BranchRow::Branch(0)), "flat");
+        assert_eq!(state.branch_at_row(2), Some(2));
+        state.set_branch_layout(BranchLayout::Folders);
+        assert_eq!(
+            state.branch_row(0),
+            Some(BranchRow::Folder("feature".to_owned()))
+        );
+        assert_eq!(state.branch_at_row(0), None);
+        assert_eq!(state.branch_at_row(1), Some(0));
+        assert_eq!(state.branch_at_row(6), Some(2), "main at the top level");
+        assert_eq!(state.branch_at_row(7), None);
+        let branches = |state: &RepositoryState| {
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .sidebar
+                .sections
+                .into_iter()
+                .find(|section| section.kind == SidebarSectionKind::Branches)
+                .unwrap()
+        };
+        let section = branches(&state);
+        assert_eq!(section.object_count(), 4);
+        assert!(section.items[1].hidden, "folders start collapsed");
+        state.toggle_branch_folder("feature");
+        assert!(!branches(&state).items[1].hidden);
+        state.toggle_branch_folder("feature");
+        assert!(branches(&state).items[1].hidden);
+    }
+
+    #[test]
+    fn opening_another_repository_opens_the_folders_of_its_checked_out_branch() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        state.toggle_branch_folder("fix");
+        let mut other = opened();
+        other.snapshot.root = PathBuf::from("/elsewhere");
+        other.snapshot.head = cherry_git_domain::Head::Branch("feature/agent-panel".to_owned());
+        let generation = state.begin_open(PathBuf::from("/elsewhere"));
+        state.finish_open(generation, Ok(other));
+        assert_eq!(
+            state.expanded_branch_folders.iter().collect::<Vec<_>>(),
+            ["feature"]
+        );
+        // Reopening the same repository keeps what the user opened.
+        state.toggle_branch_folder("fix");
+        let mut same = opened();
+        same.snapshot.root = PathBuf::from("/elsewhere");
+        let generation = state.begin_open(PathBuf::from("/elsewhere"));
+        state.finish_open(generation, Ok(same));
+        assert!(state.expanded_branch_folders.contains("fix"));
     }
 
     #[test]

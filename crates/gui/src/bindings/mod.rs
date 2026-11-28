@@ -53,8 +53,8 @@ pub(crate) use repository_settings::{
 };
 pub(crate) use settings::{
     agent_choice_from_slint, apply_font_family, apply_font_list, apply_mono_font_family,
-    apply_settings, language_choice_from_slint, repo_access_from_slint, startup_choice_from_slint,
-    theme_choice_from_slint,
+    apply_settings, branch_layout_from_slint, language_choice_from_slint, repo_access_from_slint,
+    startup_choice_from_slint, theme_choice_from_slint,
 };
 pub(crate) use status_bar::{apply_repository_size, apply_status_bar};
 pub(crate) use storage::{apply_storage, cache_kind_from_slint};
