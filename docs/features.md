@@ -609,18 +609,28 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   hear "Not pushed yet". Nothing is marked when `HEAD` is detached or the
   repository has no remote. At most as many commits as the history loads
   are marked.
-- **Commits to push filter** — while there are commits to push, a "↑ N to
-  push" button sits after the Description header (N matches the Push
-  badge). Click it (or press Space or Enter on it) to list only those
-  commits: the uncommitted changes row and every other commit are hidden,
-  and the graph is drawn over the listed commits. The button then shows a
-  check mark and an accent fill; click it again to list every commit. The
-  selected and marked commits stay selected and marked when they are still
-  listed; otherwise the first listed commit is selected. When nothing is
-  left to push (for example after pushing), the history says "Every commit
-  is pushed" with a **Show all commits** button. The filter stays on while
-  the repository refreshes and turns off when another repository opens.
-  The button is left out when the Description column is too narrow for it.
+- **History filters** — buttons after the Description header narrow the
+  history. One filter is on at a time: clicking a button turns its filter on
+  (replacing another one) and clicking it again lists every commit. An
+  active button shows a check mark in place of its icon and an accent fill.
+  Space or Enter on a focused button toggles it too. The listed rows get
+  their own graph. The selected and marked commits stay selected and marked
+  when they are still listed; otherwise the first listed row is selected.
+  Filters stay on while the repository refreshes and turn off when another
+  repository opens. The buttons are left out when the Description column is
+  too narrow for them.
+  - **Current branch** (branch icon; shown whenever something is checked
+    out) — lists the uncommitted changes and the commits reachable from the
+    checked-out commit: the branch's own history, including the commits its
+    merges brought in. Commits only on other branches, remote branches, or
+    tags are hidden. Works with a detached `HEAD` too (the commits leading
+    to it). Only the loaded history is searched.
+  - **↑ N to push** (shown while there are commits to push; N matches the
+    Push badge) — lists only the commits Push would send, without the
+    uncommitted changes row.
+  - When a filter leaves nothing to list, the history says so ("Every commit
+    is pushed", or "No commits on this branch") and offers a **Show all
+    commits** button.
 
 ### Dashboard view
 

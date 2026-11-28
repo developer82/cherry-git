@@ -61,7 +61,9 @@ pub use services::avatar::{
     RemoteHost, avatar_sources, favicon_domain, github_noreply, is_cached_avatar_fresh,
     normalize_email,
 };
-pub use services::commit_graph::{GraphCommit, GraphEdge, GraphRow, layout_commit_graph};
+pub use services::commit_graph::{
+    GraphCommit, GraphEdge, GraphRow, layout_commit_graph, reachable_from,
+};
 pub use services::commit_message_draft::{
     DraftContext, DraftFile, DraftSource, MAX_DRAFT_DIFF_CHARS, MAX_DRAFT_DIFF_FILES,
     MAX_STYLE_SUBJECTS, build_draft_prompt, parse_draft,

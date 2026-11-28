@@ -224,13 +224,15 @@ impl RepositoryController {
         }
     }
 
-    /// Lists only the commits Push would send, or every commit again. The
-    /// selection stays when it is still listed (and is scrolled into view);
-    /// otherwise the first listed row is selected and its details load.
-    pub(crate) fn toggle_unpushed_only(self: &Rc<Self>) {
-        let filter = match self.state.borrow().history_filter() {
-            HistoryFilter::All => HistoryFilter::Unpushed,
-            HistoryFilter::Unpushed => HistoryFilter::All,
+    /// Turns history filter `filter` on (replacing any other), or off when
+    /// it is on, listing every commit again. The selection stays when it is
+    /// still listed (and is scrolled into view); otherwise the first listed
+    /// row is selected and its details load.
+    pub(crate) fn toggle_history_filter(self: &Rc<Self>, filter: HistoryFilter) {
+        let filter = if self.state.borrow().history_filter() == filter {
+            HistoryFilter::All
+        } else {
+            filter
         };
         let request = self.state.borrow_mut().set_history_filter(filter);
         self.render();
@@ -1056,18 +1058,22 @@ pub(crate) mod tests {
     }
 
     #[test]
-    fn unpushed_filter_lists_only_commits_to_push_in_the_window() {
-        use crate::ui::HistoryBridge;
+    fn history_filters_list_commits_to_push_or_the_current_branch_in_the_window() {
+        use crate::ui::{HistoryBridge, HistoryFilterKind};
         use i_slint_backend_testing::ElementHandle;
         use slint::ComponentHandle;
 
         let window = window();
         let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
         let controller = controller(&window, Rc::default(), recent);
         controller.start(true);
         let bridge = window.global::<HistoryBridge>();
-        assert!(!bridge.get_unpushed_only());
+        assert_eq!(bridge.get_filter(), HistoryFilterKind::All);
         assert_eq!(bridge.get_unpushed_count(), 1);
+        assert!(bridge.get_has_head_commit());
         let unpushed: Vec<bool> = slint::Model::iter(&window.get_commits())
             .map(|row| row.unpushed)
             .collect();
@@ -1079,8 +1085,8 @@ pub(crate) mod tests {
                 .expect("filter button shown while there are commits to push");
         assert_eq!(filter_button.accessible_checked(), Some(false));
 
-        controller.toggle_unpushed_only();
-        assert!(bridge.get_unpushed_only());
+        controller.toggle_history_filter(HistoryFilter::Unpushed);
+        assert_eq!(bridge.get_filter(), HistoryFilterKind::Unpushed);
         assert_eq!(slint::Model::row_count(&window.get_commits()), 1);
         assert_eq!(filter_button.accessible_checked(), Some(true));
         let detail = window.get_commit_detail();
@@ -1089,8 +1095,27 @@ pub(crate) mod tests {
             "the uncommitted changes are not listed"
         );
 
-        controller.toggle_unpushed_only();
-        assert!(!bridge.get_unpushed_only());
+        // Another filter replaces it.
+        controller.toggle_history_filter(HistoryFilter::CurrentBranch);
+        assert_eq!(bridge.get_filter(), HistoryFilterKind::CurrentBranch);
+        let shas: Vec<String> = slint::Model::iter(&window.get_commits())
+            .map(|row| row.sha.to_string())
+            .collect();
+        assert!(shas.contains(&"5d02e7a".to_owned()));
+        assert!(
+            !shas.contains(&"a1f3c92".to_owned()),
+            "feature/agent-panel's tip is not on main"
+        );
+        assert!(shas.len() < 19);
+        let branch_button =
+            ElementHandle::find_by_accessible_label(&window, "Show only the current branch")
+                .next()
+                .expect("current-branch button");
+        assert_eq!(branch_button.accessible_checked(), Some(true));
+        assert_eq!(filter_button.accessible_checked(), Some(false));
+
+        controller.toggle_history_filter(HistoryFilter::CurrentBranch);
+        assert_eq!(bridge.get_filter(), HistoryFilterKind::All);
         assert_eq!(slint::Model::row_count(&window.get_commits()), 19);
     }
 

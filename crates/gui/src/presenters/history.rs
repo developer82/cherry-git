@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use cherry_git_domain::{
     ChangeTarget, DomainError, GraphCommit, GraphEdge, RepositorySnapshot, layout_commit_graph,
-    normalize_email,
+    normalize_email, reachable_from,
 };
 
 use super::toolbar::commits_to_push;
@@ -56,9 +56,10 @@ pub struct HistoryEntry<'a> {
 /// "Uncommitted changes" row first when the working tree has changes, then
 /// the commits. Branch and tag badges are placed on the commits they point
 /// at (checked-out branch first, then local branches, remotes, and tags).
-/// Commits Push would send are marked unpushed; with
-/// [`HistoryFilter::Unpushed`] only those are listed (the graph is laid
-/// out over them alone).
+/// Commits Push would send are marked unpushed. [`HistoryFilter::Unpushed`]
+/// lists only those; [`HistoryFilter::CurrentBranch`] lists the uncommitted
+/// changes and the commits reachable from `HEAD`. A filtered graph is laid
+/// out over the listed commits alone.
 ///
 /// # Errors
 ///
@@ -68,12 +69,26 @@ pub fn present_repository_history(
     selected: Option<usize>,
     filter: HistoryFilter,
 ) -> Result<(HistoryViewModel, Vec<ChangeTarget>), DomainError> {
-    let only_unpushed = filter == HistoryFilter::Unpushed;
     let unpushed: HashSet<&str> = snapshot
         .unpushed_commit_ids
         .iter()
         .map(String::as_str)
         .collect();
+    let on_branch: HashSet<&str> = match (filter, snapshot.head_commit.as_deref()) {
+        (HistoryFilter::CurrentBranch, Some(head)) => reachable_from(
+            snapshot
+                .commits
+                .iter()
+                .map(|commit| (commit.id.as_str(), commit.parents.as_slice())),
+            head,
+        ),
+        _ => HashSet::new(),
+    };
+    let listed = |id: &str, is_unpushed: bool| match filter {
+        HistoryFilter::All => true,
+        HistoryFilter::Unpushed => is_unpushed,
+        HistoryFilter::CurrentBranch => on_branch.contains(id),
+    };
     let head_branch = snapshot.head.branch_name();
     let is_head = |name: &str| Some(name) == head_branch;
     let badges = snapshot
@@ -115,7 +130,7 @@ pub fn present_repository_history(
 
     let mut entries = Vec::with_capacity(snapshot.commits.len() + 1);
     let mut targets = Vec::with_capacity(snapshot.commits.len() + 1);
-    if !snapshot.working_tree.is_clean() && !only_unpushed {
+    if !snapshot.working_tree.is_clean() && filter != HistoryFilter::Unpushed {
         entries.push(HistoryEntry {
             id: WORKING_TREE_ID,
             short_id: "",
@@ -132,7 +147,7 @@ pub fn present_repository_history(
     }
     for (commit, parents) in snapshot.commits.iter().zip(&parents) {
         let is_unpushed = unpushed.contains(commit.id.as_str());
-        if only_unpushed && !is_unpushed {
+        if !listed(&commit.id, is_unpushed) {
             continue;
         }
         entries.push(HistoryEntry {
@@ -152,13 +167,16 @@ pub fn present_repository_history(
     let mut history = present_history(&entries, selected)?;
     history.filter = filter;
     history.unpushed_count = commits_to_push(snapshot);
+    history.has_head_commit = snapshot.head_commit.is_some();
     Ok((history, targets))
 }
 
 /// Row selected when a repository opens: the uncommitted changes if any,
 /// otherwise the checked-out commit, otherwise the first row. `None` when
 /// there are no rows. With [`HistoryFilter::Unpushed`], the first row (the
-/// newest commit to push, normally the checked-out one), if any.
+/// newest commit to push, normally the checked-out one), if any. With
+/// [`HistoryFilter::CurrentBranch`], the first row too: the uncommitted
+/// changes, or else the checked-out commit (the newest on its branch).
 #[must_use]
 pub fn default_selection(snapshot: &RepositorySnapshot, filter: HistoryFilter) -> Option<usize> {
     if filter == HistoryFilter::Unpushed {
@@ -166,6 +184,15 @@ pub fn default_selection(snapshot: &RepositorySnapshot, filter: HistoryFilter) -
             .commits
             .iter()
             .any(|commit| snapshot.unpushed_commit_ids.contains(&commit.id));
+        return listed.then_some(0);
+    }
+    if filter == HistoryFilter::CurrentBranch {
+        let head = snapshot.head_commit.as_deref();
+        let listed = !snapshot.working_tree.is_clean()
+            || snapshot
+                .commits
+                .iter()
+                .any(|commit| Some(commit.id.as_str()) == head);
         return listed.then_some(0);
     }
     if !snapshot.working_tree.is_clean() {
@@ -619,5 +646,62 @@ mod tests {
         // A commit beyond the loaded history is not listed.
         let snapshot = with_unpushed(&["not-loaded"]);
         assert_eq!(default_selection(&snapshot, HistoryFilter::Unpushed), None);
+    }
+
+    #[test]
+    fn current_branch_filter_lists_the_changes_and_head_ancestors() {
+        let snapshot = fixture_snapshot();
+        let (history, targets) =
+            present_repository_history(&snapshot, Some(0), HistoryFilter::CurrentBranch).unwrap();
+        assert_eq!(history.filter, HistoryFilter::CurrentBranch);
+        assert!(history.has_head_commit);
+        assert_eq!(targets[0], ChangeTarget::WorkingTree);
+        let shas = row_shas(&history);
+        assert_eq!(shas[1], "5d02e7a", "the checked-out commit");
+        // Both parents of the merge are on the branch; the other
+        // branch's tip is not.
+        assert!(shas.contains(&"c41a8f0") && shas.contains(&"9f2b6d3"));
+        assert!(!shas.contains(&"a1f3c92"));
+        let head = snapshot.head_commit.as_deref().unwrap();
+        let expected = reachable_from(
+            snapshot
+                .commits
+                .iter()
+                .map(|commit| (commit.id.as_str(), commit.parents.as_slice())),
+            head,
+        );
+        assert_eq!(history.rows.len(), expected.len() + 1);
+        assert_eq!(
+            default_selection(&snapshot, HistoryFilter::CurrentBranch),
+            Some(0)
+        );
+    }
+
+    #[test]
+    fn current_branch_filter_without_a_checked_out_commit_is_empty() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.head_commit = None;
+        snapshot.working_tree = cherry_git_domain::WorkingTreeStatus::default();
+        let (history, targets) =
+            present_repository_history(&snapshot, None, HistoryFilter::CurrentBranch).unwrap();
+        assert!(!history.has_head_commit);
+        assert!(history.rows.is_empty() && targets.is_empty());
+        assert_eq!(
+            default_selection(&snapshot, HistoryFilter::CurrentBranch),
+            None
+        );
+    }
+
+    #[test]
+    fn current_branch_filter_selects_the_checked_out_commit_when_clean() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.working_tree = cherry_git_domain::WorkingTreeStatus::default();
+        let (history, _) =
+            present_repository_history(&snapshot, Some(0), HistoryFilter::CurrentBranch).unwrap();
+        assert_eq!(
+            default_selection(&snapshot, HistoryFilter::CurrentBranch),
+            Some(0)
+        );
+        assert_eq!(history.rows[0].sha, "5d02e7a");
     }
 }

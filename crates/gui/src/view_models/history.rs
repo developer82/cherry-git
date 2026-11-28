@@ -109,6 +109,9 @@ pub enum HistoryFilter {
     All,
     /// Only the commits Push would send (no uncommitted-changes row).
     Unpushed,
+    /// The uncommitted changes and the commits reachable from `HEAD` (the
+    /// checked-out branch's history, including what merges brought in).
+    CurrentBranch,
 }
 
 /// What the history table should display.
@@ -120,4 +123,7 @@ pub struct HistoryViewModel {
     pub filter: HistoryFilter,
     /// Number of commits Push would send (may exceed the loaded rows).
     pub unpushed_count: u32,
+    /// Whether something is checked out (the current-branch filter has
+    /// commits to list).
+    pub has_head_commit: bool,
 }

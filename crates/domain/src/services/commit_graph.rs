@@ -6,7 +6,7 @@
 //! below). Lanes are reused once the branch they carried has ended, so the
 //! graph stays as narrow as the history allows.
 
-use std::collections::HashSet;
+use std::collections::{HashMap, HashSet};
 
 use crate::errors::DomainError;
 
@@ -167,6 +167,30 @@ fn free_lane(lanes: &mut Vec<Option<&str>>) -> usize {
         lanes.push(None);
         lanes.len() - 1
     }
+}
+
+/// Ids of the commits reachable from `start` (itself included) by
+/// following parent links, among `commits` given as `(id, parents)` pairs:
+/// the history of the branch whose tip is `start`. Parents that are not in
+/// `commits` (e.g. history beyond a loaded page) end the walk. Empty when
+/// `start` is not in `commits`.
+#[must_use]
+pub fn reachable_from<'a>(
+    commits: impl IntoIterator<Item = (&'a str, &'a [String])>,
+    start: &str,
+) -> HashSet<&'a str> {
+    let parents: HashMap<&'a str, &'a [String]> = commits.into_iter().collect();
+    let mut reached = HashSet::new();
+    let mut pending: Vec<&str> = vec![start];
+    while let Some(id) = pending.pop() {
+        let Some((&id, commit_parents)) = parents.get_key_value(id) else {
+            continue;
+        };
+        if reached.insert(id) {
+            pending.extend(commit_parents.iter().map(String::as_str));
+        }
+    }
+    reached
 }
 
 #[cfg(test)]
@@ -330,5 +354,51 @@ mod tests {
             row(0, false, &[(0, 0, 0), (1, 0, 1)], &[(0, 0, 0)]),
         ];
         assert_eq!(layout_commit_graph(&commits).unwrap(), expected);
+    }
+
+    fn ids(list: &[(&str, &[&str])]) -> Vec<(String, Vec<String>)> {
+        list.iter()
+            .map(|(id, parents)| {
+                (
+                    (*id).to_owned(),
+                    parents.iter().map(|&parent| parent.to_owned()).collect(),
+                )
+            })
+            .collect()
+    }
+
+    fn reached(commits: &[(String, Vec<String>)], start: &str) -> Vec<String> {
+        let mut found: Vec<String> = reachable_from(
+            commits
+                .iter()
+                .map(|(id, parents)| (id.as_str(), parents.as_slice())),
+            start,
+        )
+        .into_iter()
+        .map(str::to_owned)
+        .collect();
+        found.sort();
+        found
+    }
+
+    #[test]
+    fn reachable_commits_follow_every_parent() {
+        // main: m (merge of b and f), b, a; feature f off a; other o off a.
+        let commits = ids(&[
+            ("o", &["a"]),
+            ("m", &["b", "f"]),
+            ("f", &["a"]),
+            ("b", &["a"]),
+            ("a", &[]),
+        ]);
+        assert_eq!(reached(&commits, "m"), ["a", "b", "f", "m"]);
+        assert_eq!(reached(&commits, "f"), ["a", "f"]);
+    }
+
+    #[test]
+    fn reachable_walk_stops_at_unloaded_parents_and_unknown_starts() {
+        let commits = ids(&[("c", &["b"]), ("b", &["not-loaded"])]);
+        assert_eq!(reached(&commits, "c"), ["b", "c"]);
+        assert!(reached(&commits, "missing").is_empty());
     }
 }

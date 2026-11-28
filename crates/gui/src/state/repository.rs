@@ -1125,6 +1125,19 @@ mod tests {
     }
 
     #[test]
+    fn current_branch_filter_replaces_the_unpushed_filter() {
+        let mut state = RepositoryState::default();
+        open_with_unpushed(&mut state);
+        state.select_row(3);
+        state.set_history_filter(HistoryFilter::Unpushed);
+        assert_eq!(state.set_history_filter(HistoryFilter::CurrentBranch), None);
+        assert_eq!(state.history_filter(), HistoryFilter::CurrentBranch);
+        assert_eq!(state.selected_commit(), Some("9f2b6d3"));
+        assert!(!listed_shas(&state).contains(&"a1f3c92".to_owned()));
+        assert_eq!(state.targets[0], ChangeTarget::WorkingTree);
+    }
+
+    #[test]
     fn unpushed_filter_survives_refreshes_but_not_another_repository() {
         let mut state = RepositoryState::default();
         // Without a repository only the choice is kept.

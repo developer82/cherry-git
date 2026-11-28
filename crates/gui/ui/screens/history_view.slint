@@ -9,7 +9,7 @@ import { Locale } from "../themes/locale.slint";
 import { Splitter } from "../components/splitter.slint";
 import { AgentBridge } from "../components/agent/agent_bridge.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
-import { HistoryBridge } from "../components/history_bridge.slint";
+import { HistoryBridge, HistoryFilterKind } from "../components/history_bridge.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
@@ -22,12 +22,18 @@ component ColumnHeader inherits Text {
     overflow: elide;
 }
 
-// Toggles the history between every commit and only the commits Push
-// would send, and shows how many there are. Checked (accent fill, check
-// icon) while only those are listed.
-component UnpushedFilterButton inherits Rectangle {
+// Toggles a history filter: lists every commit, or only some. Checked
+// (accent fill, and a check mark in place of `icon`) while the filter is
+// on.
+component HistoryFilterButton inherits Rectangle {
     in property <bool> checked;
-    in property <int> count;
+    in property <string> label;
+    in property <image> icon;
+    // Color of `icon` while unchecked.
+    in property <color> icon-color: Theme.fg3;
+    // What the button does, for screen readers.
+    in property <string> action-label;
+    in property <string> action-description;
 
     callback toggled();
 
@@ -45,8 +51,8 @@ component UnpushedFilterButton inherits Rectangle {
     background: root.checked ? Theme.acc-soft : root.highlighted ? Theme.hover : transparent;
     animate background, border-color { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: button;
-    accessible-label: @tr("Show only commits to push");
-    accessible-description: @tr("{n} commit to push" | "{n} commits to push" % root.count);
+    accessible-label: root.action-label;
+    accessible-description: root.action-description;
     accessible-checkable: true;
     accessible-checked: root.checked;
     accessible-action-default => { root.toggled(); }
@@ -58,14 +64,14 @@ component UnpushedFilterButton inherits Rectangle {
         spacing: 4px;
 
         Image {
-            source: root.checked ? @image-url("../resources/icons/check.svg") : @image-url("../resources/icons/arrow_upward.svg");
+            source: root.checked ? @image-url("../resources/icons/check.svg") : root.icon;
             width: 12px;
             height: 12px;
-            colorize: root.checked ? root.foreground : Theme.amber;
+            colorize: root.checked ? root.foreground : root.icon-color;
             accessible-role: none;
         }
         Text {
-            text: @tr("{n} to push" | "{n} to push" % root.count);
+            text: root.label;
             font-size: Theme.font-size-caption;
             color: root.foreground;
             animate color { duration: Theme.hover-duration; easing: ease-in-out; }
@@ -348,10 +354,12 @@ component ColumnSplitter inherits Splitter {
 // Commit history table: column headers and a virtualized list of rows with
 // the commit graph. Author and Date columns are hidden when narrow.
 //
-// Commits Push would send are tinted and marked with an arrow. A button in
-// the Description header (shown while there are any, or while it is on)
-// lists only those commits; filtering is done in Rust (`HistoryBridge`),
-// so the graph is laid out over the listed commits.
+// Commits Push would send are tinted and marked with an arrow. Buttons in
+// the Description header filter the history: "Current branch" lists the
+// uncommitted changes and the checked-out branch's commits, and "N to
+// push" (shown while there are any) lists only the commits Push would
+// send. One filter is on at a time. Filtering is done in Rust
+// (`HistoryBridge`), so the graph is laid out over the listed commits.
 //
 // Right-clicking the header opens a menu of the column names; choosing one
 // shows or hides that column (session only). The Description column takes
@@ -464,9 +472,9 @@ export component HistoryView inherits Rectangle {
                     width: root.graph-width;
                     text: @tr("Graph").to-uppercase();
                 }
-                // The label spans the column; the filter button sits right
-                // after its text, and is left out when the column is too
-                // narrow for both.
+                // The label spans the column; the filter buttons sit right
+                // after its text, and are left out when the column is too
+                // narrow for them.
                 Rectangle {
                     horizontal-stretch: 1;
                     min-width: 0px;
@@ -476,16 +484,32 @@ export component HistoryView inherits Rectangle {
                         height: 100%;
                         text: @tr("Description").to-uppercase();
                     }
-                    if HistoryBridge.unpushed-count > 0 || HistoryBridge.unpushed-only: UnpushedFilterButton {
+                    filters := DirectionalRow {
                         private property <length> offset: description-header.preferred-width + Theme.spacing-small;
-                        visible: self.offset + self.width <= parent.width;
+
+                        visible: self.offset + self.preferred-width <= parent.width;
                         x: Locale.rtl ? parent.width - self.offset - self.width : self.offset;
                         y: (parent.height - self.height) / 2;
                         width: self.preferred-width;
                         height: Theme.history-filter-height;
-                        checked: HistoryBridge.unpushed-only;
-                        count: HistoryBridge.unpushed-count;
-                        toggled => { HistoryBridge.unpushed-only-toggled(); }
+                        spacing: Theme.spacing-small;
+
+                        if HistoryBridge.has-head-commit || HistoryBridge.filter == HistoryFilterKind.current-branch: HistoryFilterButton {
+                            checked: HistoryBridge.filter == HistoryFilterKind.current-branch;
+                            label: @tr("Current branch");
+                            icon: @image-url("../resources/icons/call_split.svg");
+                            action-label: @tr("Show only the current branch");
+                            toggled => { HistoryBridge.filter-toggled(HistoryFilterKind.current-branch); }
+                        }
+                        if HistoryBridge.unpushed-count > 0 || HistoryBridge.filter == HistoryFilterKind.unpushed: HistoryFilterButton {
+                            checked: HistoryBridge.filter == HistoryFilterKind.unpushed;
+                            label: @tr("{n} to push" | "{n} to push" % HistoryBridge.unpushed-count);
+                            icon: @image-url("../resources/icons/arrow_upward.svg");
+                            icon-color: Theme.amber;
+                            action-label: @tr("Show only commits to push");
+                            action-description: @tr("{n} commit to push" | "{n} commits to push" % HistoryBridge.unpushed-count);
+                            toggled => { HistoryBridge.filter-toggled(HistoryFilterKind.unpushed); }
+                        }
                     }
                 }
                 if root.show-author: ColumnHeader {
@@ -615,9 +639,9 @@ export component HistoryView inherits Rectangle {
         reset => { root.sha-user-width = Theme.history-sha-width; }
     }
 
-    // Listing only the commits to push, and there are none (e.g. after a
+    // A filter left nothing to list (e.g. no commits to push after a
     // push): say so and offer the whole history back.
-    if HistoryBridge.unpushed-only && root.rows.length == 0: VerticalLayout {
+    if HistoryBridge.filter != HistoryFilterKind.all && root.rows.length == 0: VerticalLayout {
         y: Theme.history-header-height;
         height: root.height - Theme.history-header-height;
         alignment: center;
@@ -625,7 +649,7 @@ export component HistoryView inherits Rectangle {
 
         Text {
             horizontal-alignment: center;
-            text: @tr("Every commit is pushed");
+            text: HistoryBridge.filter == HistoryFilterKind.unpushed ? @tr("Every commit is pushed") : @tr("No commits on this branch");
             font-size: Theme.font-size-control;
             color: Theme.fg3;
         }
@@ -634,7 +658,7 @@ export component HistoryView inherits Rectangle {
 
             PillButton {
                 label: @tr("Show all commits");
-                clicked => { HistoryBridge.unpushed-only-toggled(); }
+                clicked => { HistoryBridge.filter-toggled(HistoryBridge.filter); }
             }
         }
     }

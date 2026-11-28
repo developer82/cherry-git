@@ -1,12 +1,25 @@
+// Which commits the history lists (mirrors `HistoryFilter` in Rust).
+export enum HistoryFilterKind {
+    // Every loaded commit.
+    all,
+    // Only the commits Push would send.
+    unpushed,
+    // The uncommitted changes and the checked-out branch's commits.
+    current-branch,
+}
+
 // History filter state and intent, shared between Rust and the history
 // table so they need not be threaded through the screens in between.
 export global HistoryBridge {
-    // The history lists only the commits Push would send.
-    in property <bool> unpushed-only;
-    // Number of commits Push would send (0 hides the filter button unless
-    // the filter is on).
+    // Which commits the history lists.
+    in property <HistoryFilterKind> filter;
+    // Number of commits Push would send (0 hides the "to push" button
+    // unless that filter is on).
     in property <int> unpushed-count;
+    // Something is checked out, so the current branch has commits (shows
+    // the "Current branch" button).
+    in property <bool> has-head-commit;
 
-    // User asked to list every commit or only the unpushed ones.
-    callback unpushed-only-toggled();
+    // User clicked the button of `filter`: turn it on, or off when it is on.
+    callback filter-toggled(filter: HistoryFilterKind);
 }

@@ -36,7 +36,8 @@ pub(crate) use dashboard::habit_choice_count;
 pub(crate) use dashboard::{apply_dashboard, range_from_slint};
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{
-    apply_author_photo, apply_repository_views, reveal_commit, section_kind_from_slint,
+    apply_author_photo, apply_repository_views, history_filter, reveal_commit,
+    section_kind_from_slint,
 };
 #[cfg(test)]
 pub(crate) use operations::resolver_hunk_count;

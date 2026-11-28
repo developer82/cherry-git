@@ -9,9 +9,9 @@ use crate::state::repository::RepositoryViews;
 use crate::ui::{
     CommitDetailData, CommitRowData, DiffLineData, DiffLineKind as SlintDiffLineKind,
     FileChangeData, FileStatus as SlintFileStatus, GraphNodeStyle as SlintGraphNodeStyle,
-    GraphStrokeData, HistoryBridge, MainWindow, RecentRepositoryData, RefBadgeData,
-    RefKind as SlintRefKind, RepositoryError as SlintRepositoryError, SidebarData, SidebarItemData,
-    SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
+    GraphStrokeData, HistoryBridge, HistoryFilterKind, MainWindow, RecentRepositoryData,
+    RefBadgeData, RefKind as SlintRefKind, RepositoryError as SlintRepositoryError, SidebarData,
+    SidebarItemData, SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
     SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
     SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData, WorkspaceKind as SlintWorkspaceKind,
 };
@@ -41,8 +41,9 @@ pub(crate) fn apply_repository_views(
     window.set_sidebar(sidebar);
     window.set_commits(commit_rows(&views.history, photos));
     let history = window.global::<HistoryBridge>();
-    history.set_unpushed_only(views.history.filter == HistoryFilter::Unpushed);
+    history.set_filter(history_filter_kind(views.history.filter));
     history.set_unpushed_count(slint_int(views.history.unpushed_count));
+    history.set_has_head_commit(views.history.has_head_commit);
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
     window.set_details_open(views.details_open);
 }
@@ -272,6 +273,24 @@ pub(crate) fn apply_author_photo(
         detail.photo = photo.clone();
         detail.has_photo = true;
         window.set_commit_detail(detail);
+    }
+}
+
+/// The Slint counterpart of `filter`.
+fn history_filter_kind(filter: HistoryFilter) -> HistoryFilterKind {
+    match filter {
+        HistoryFilter::All => HistoryFilterKind::All,
+        HistoryFilter::Unpushed => HistoryFilterKind::Unpushed,
+        HistoryFilter::CurrentBranch => HistoryFilterKind::CurrentBranch,
+    }
+}
+
+/// The history filter chosen with Slint's `kind`.
+pub(crate) fn history_filter(kind: HistoryFilterKind) -> HistoryFilter {
+    match kind {
+        HistoryFilterKind::All => HistoryFilter::All,
+        HistoryFilterKind::Unpushed => HistoryFilter::Unpushed,
+        HistoryFilterKind::CurrentBranch => HistoryFilter::CurrentBranch,
     }
 }
 

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 16:50+0000\n"
+"POT-Creation-Date: 2026-11-28 19:26+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -5279,150 +5279,165 @@ msgctxt "DashboardView"
 msgid "Open a repository to see its dashboard."
 msgstr ""
 
-#: ui/screens/history_view.slint:48
-msgctxt "UnpushedFilterButton"
-msgid "Show only commits to push"
-msgstr ""
-
-#: ui/screens/history_view.slint:49
-msgctxt "UnpushedFilterButton"
-msgid "{n} commit to push"
-msgid_plural "{n} commits to push"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/screens/history_view.slint:68
-msgctxt "UnpushedFilterButton"
-msgid "{n} to push"
-msgid_plural "{n} to push"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/screens/history_view.slint:131
+#: ui/screens/history_view.slint:137
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/screens/history_view.slint:141
+#: ui/screens/history_view.slint:147
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr ""
 
-#: ui/screens/history_view.slint:144
+#: ui/screens/history_view.slint:150
 msgctxt "CommitRowView"
 msgid "Not pushed yet; marked for the agent chat"
 msgstr ""
 
-#: ui/screens/history_view.slint:145
+#: ui/screens/history_view.slint:151
 msgctxt "CommitRowView"
 msgid "Marked for the agent chat"
 msgstr ""
 
-#: ui/screens/history_view.slint:146
+#: ui/screens/history_view.slint:152
 msgctxt "CommitRowView"
 msgid "Not pushed yet"
 msgstr ""
 
-#: ui/screens/history_view.slint:315
+#: ui/screens/history_view.slint:321
 msgctxt "CommitRowView"
 msgid "Add to agent chat"
 msgstr ""
 
-#: ui/screens/history_view.slint:319
+#: ui/screens/history_view.slint:325
 msgctxt "CommitRowView"
 msgid "AI: Summarize commit…"
 msgstr ""
 
-#: ui/screens/history_view.slint:321
+#: ui/screens/history_view.slint:327
 msgctxt "CommitRowView"
 msgid "Summarize this commit"
 msgstr ""
 
-#: ui/screens/history_view.slint:324
+#: ui/screens/history_view.slint:330
 msgctxt "CommitRowView"
 msgid "Checkout"
 msgstr ""
 
-#: ui/screens/history_view.slint:329
+#: ui/screens/history_view.slint:335
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr ""
 
-#: ui/screens/history_view.slint:430
+#: ui/screens/history_view.slint:438
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr ""
 
-#: ui/screens/history_view.slint:465 ui/screens/history_view.slint:507
+#: ui/screens/history_view.slint:473 ui/screens/history_view.slint:534
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr ""
 
-#: ui/screens/history_view.slint:475 ui/screens/history_view.slint:512
+#: ui/screens/history_view.slint:485 ui/screens/history_view.slint:539
 msgctxt "HistoryView"
 msgid "Description"
 msgstr ""
 
-#: ui/screens/history_view.slint:490 ui/screens/history_view.slint:519
+#: ui/screens/history_view.slint:499
+msgctxt "HistoryView"
+msgid "Current branch"
+msgstr ""
+
+#: ui/screens/history_view.slint:501
+msgctxt "HistoryView"
+msgid "Show only the current branch"
+msgstr ""
+
+#: ui/screens/history_view.slint:506
+msgctxt "HistoryView"
+msgid "{n} to push"
+msgid_plural "{n} to push"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/screens/history_view.slint:509
+msgctxt "HistoryView"
+msgid "Show only commits to push"
+msgstr ""
+
+#: ui/screens/history_view.slint:510
+msgctxt "HistoryView"
+msgid "{n} commit to push"
+msgid_plural "{n} commits to push"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/screens/history_view.slint:517 ui/screens/history_view.slint:546
 msgctxt "HistoryView"
 msgid "Author"
 msgstr ""
 
-#: ui/screens/history_view.slint:494 ui/screens/history_view.slint:524
+#: ui/screens/history_view.slint:521 ui/screens/history_view.slint:551
 msgctxt "HistoryView"
 msgid "Date"
 msgstr ""
 
-#: ui/screens/history_view.slint:498 ui/screens/history_view.slint:529
+#: ui/screens/history_view.slint:525 ui/screens/history_view.slint:556
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr ""
 
-#: ui/screens/history_view.slint:572
+#: ui/screens/history_view.slint:599
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr ""
 
-#: ui/screens/history_view.slint:583
+#: ui/screens/history_view.slint:610
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr ""
 
-#: ui/screens/history_view.slint:594
+#: ui/screens/history_view.slint:621
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr ""
 
-#: ui/screens/history_view.slint:605
+#: ui/screens/history_view.slint:632
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr ""
 
-#: ui/screens/history_view.slint:625
+#: ui/screens/history_view.slint:652
 msgctxt "HistoryView"
 msgid "Every commit is pushed"
 msgstr ""
 
-#: ui/screens/history_view.slint:633
+#: ui/screens/history_view.slint:652
+msgctxt "HistoryView"
+msgid "No commits on this branch"
+msgstr ""
+
+#: ui/screens/history_view.slint:660
 msgctxt "HistoryView"
 msgid "Show all commits"
 msgstr ""
 
-#: ui/screens/history_view.slint:658 ui/screens/history_view.slint:667
+#: ui/screens/history_view.slint:685 ui/screens/history_view.slint:694
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/screens/history_view.slint:674
+#: ui/screens/history_view.slint:701
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr ""
 
-#: ui/screens/history_view.slint:682
+#: ui/screens/history_view.slint:709
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr ""

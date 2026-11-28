@@ -35,7 +35,7 @@ use crate::bindings::{
     agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
     apply_font_list, apply_language, apply_menu_bar_placement, apply_mono_font_family,
     apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, apply_window_geometry,
-    branch_layout_from_slint, cache_kind_from_slint, hunk_choice_from_slint,
+    branch_layout_from_slint, cache_kind_from_slint, history_filter, hunk_choice_from_slint,
     language_choice_from_slint, layout_from_slint, merge_mode_from_slint, perform_window_action,
     repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
     startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
@@ -638,7 +638,7 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
     let filter = Rc::clone(controller);
     window
         .global::<HistoryBridge>()
-        .on_unpushed_only_toggled(move || filter.toggle_unpushed_only());
+        .on_filter_toggled(move |kind| filter.toggle_history_filter(history_filter(kind)));
 
     // Closing the inspector hides the commit details and, where the agent
     // lives in the inspector (not floating), the agent too.
