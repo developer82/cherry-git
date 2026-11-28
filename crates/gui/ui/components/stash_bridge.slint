@@ -1,0 +1,17 @@
+// What the user asked to do with a stash.
+export enum StashAction {
+    // Apply the changes and keep the stash.
+    apply,
+    // Apply the changes and remove the stash.
+    pop,
+    // Remove the stash without applying it (asks first).
+    drop,
+}
+
+// Stash intents from the sidebar's Stashes menu and the inspector, handled
+// in Rust, so they need not be threaded through the components in between.
+export global StashBridge {
+    // `action` on the stash at `index` in the sidebar's Stashes section, or
+    // on the stash shown in the inspector when `index` is -1.
+    callback action(action: StashAction, index: int);
+}

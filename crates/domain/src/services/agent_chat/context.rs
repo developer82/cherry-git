@@ -120,6 +120,11 @@ impl ContextRenderer {
             ChangeTarget::WorkingTree => {
                 let _ = writeln!(text, "<uncommitted-changes>");
             }
+            ChangeTarget::Stash(id) => {
+                let _ = writeln!(text, "<stash id=\"{id}\">");
+                let _ = writeln!(text, "Date: {}", details.date);
+                let _ = writeln!(text, "Message: {}", details.subject);
+            }
         }
         let _ = writeln!(
             text,
@@ -145,6 +150,7 @@ impl ContextRenderer {
         let close = match details.target {
             ChangeTarget::Commit(_) => "</commit>",
             ChangeTarget::WorkingTree => "</uncommitted-changes>",
+            ChangeTarget::Stash(_) => "</stash>",
         };
         let _ = writeln!(text, "{close}");
         text
@@ -286,6 +292,14 @@ mod tests {
             ContextRenderer::default().render_change(&material(ChangeTarget::WorkingTree, 1));
         assert!(tree.starts_with("<uncommitted-changes>\n"));
         assert!(tree.ends_with("</uncommitted-changes>\n"));
+    }
+
+    #[test]
+    fn stash_is_tagged_with_its_message() {
+        let stash = ContextRenderer::default()
+            .render_change(&material(ChangeTarget::Stash("5ta5h".into()), 0));
+        assert!(stash.starts_with("<stash id=\"5ta5h\">\nDate: 2026-01-02\nMessage: Fix it\n"));
+        assert!(stash.ends_with("</stash>\n"));
     }
 
     #[test]

@@ -101,6 +101,8 @@ pub enum PickedRef {
     Remote(String),
     /// A tag.
     Tag(String),
+    /// A stash entry, by the id of its commit.
+    Stash(String),
 }
 
 /// Builds the sidebar. Without a repository only the card and its menu have
@@ -212,6 +214,7 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
         PickedRef::Branch(name) => snapshot.local_branches.iter().any(|b| b.name == *name),
         PickedRef::Remote(name) => snapshot.remote_branches.iter().any(|b| b.name == *name),
         PickedRef::Tag(name) => snapshot.tags.iter().any(|tag| tag.name == *name),
+        PickedRef::Stash(id) => snapshot.stashes.iter().any(|stash| stash.id == *id),
     });
     let selected_tag = match picked {
         Some(PickedRef::Tag(name)) => Some(name.as_str()),
@@ -255,8 +258,9 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
     let stashes = snapshot
         .stashes
         .iter()
-        .map(|stash| {
-            item(
+        .map(|stash| SidebarItem {
+            selected: matches!(picked, Some(PickedRef::Stash(id)) if *id == stash.id),
+            ..item(
                 Kind::Stash,
                 Tint::Muted,
                 stash.message.clone(),
@@ -647,11 +651,21 @@ mod tests {
     }
 
     #[test]
+    fn picked_stash_is_highlighted_instead_of_the_checked_out_branch() {
+        let id = fixture_snapshot().stashes[1].id.clone();
+        assert_eq!(
+            picked_items(&PickedRef::Stash(id)),
+            [(SidebarItemKind::Stash, "spike markdown".to_owned())]
+        );
+    }
+
+    #[test]
     fn unknown_picked_ref_falls_back_to_the_checked_out_branch() {
         for picked in [
             PickedRef::Tag("deleted-tag".into()),
             PickedRef::Branch("deleted-branch".into()),
             PickedRef::Remote("origin/gone".into()),
+            PickedRef::Stash("dropped-stash".into()),
         ] {
             assert_eq!(
                 picked_items(&picked),

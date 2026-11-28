@@ -8,6 +8,7 @@ import { AgentBridge } from "../agent/agent_bridge.slint";
 import { IconButton } from "../icon_button.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
+import { StashAction, StashBridge } from "../stash_bridge.slint";
 
 // Changed file: status letter, directory and name, added/deleted counts.
 component FileRow inherits Rectangle {
@@ -106,7 +107,7 @@ export component CommitDetails inherits Rectangle {
     // Short inspectors (stacked layout, small windows) cut off the bottom.
     clip: true;
     accessible-role: groupbox;
-    accessible-label: @tr("Commit details");
+    accessible-label: root.detail.stash ? @tr("Stash details") : @tr("Commit details");
 
     VerticalLayout {
         // Summary.
@@ -181,13 +182,35 @@ export component CommitDetails inherits Rectangle {
                 MonoText {
                     horizontal-stretch: 1;
                     horizontal-alignment: Locale.text-start;
-                    text: root.detail.merge ? root.detail.sha + " · " + @tr("merge") : root.detail.sha;
+                    text: root.detail.merge ? root.detail.sha + " · " + @tr("merge")
+                        : root.detail.stash ? root.detail.sha + " · " + @tr("stash") : root.detail.sha;
                     font-size: Theme.font-size-small;
                     color: Theme.fg2;
                     overflow: elide;
                 }
             }
-            DirectionalRow {
+            // A stash: what can be done with it (Delete asks first).
+            if root.detail.stash: DirectionalRow {
+                spacing: 6px;
+                alignment: start;
+
+                PillButton {
+                    label: @tr("Pop");
+                    icon: @image-url("../../resources/icons/unarchive.svg");
+                    has-icon: true;
+                    variant: PillVariant.solid;
+                    clicked => { StashBridge.action(StashAction.pop, -1); }
+                }
+                PillButton {
+                    label: @tr("Apply");
+                    clicked => { StashBridge.action(StashAction.apply, -1); }
+                }
+                PillButton {
+                    label: @tr("Delete…");
+                    clicked => { StashBridge.action(StashAction.drop, -1); }
+                }
+            }
+            if !root.detail.stash: DirectionalRow {
                 spacing: 6px;
                 alignment: start;
 

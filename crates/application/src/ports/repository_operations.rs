@@ -91,12 +91,21 @@ pub trait RepositoryOperations: Send + Sync {
     /// overwritten) or fails.
     fn stash_pop(&self, root: &Path) -> Result<IntegrationResult, GitError>;
 
-    /// Drops the latest stash.
+    /// Applies the stash whose commit id is `id`, and drops it when `pop`
+    /// is set. The stash is kept on conflicts (and always without `pop`).
     ///
     /// # Errors
     ///
-    /// A [`GitError`] if git fails.
-    fn stash_drop(&self, root: &Path) -> Result<(), GitError>;
+    /// A [`GitError`] if the stash no longer exists, or git refuses (e.g.
+    /// local changes would be overwritten) or fails.
+    fn stash_apply(&self, root: &Path, id: &str, pop: bool) -> Result<IntegrationResult, GitError>;
+
+    /// Drops the stash whose commit id is `id`.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if the stash no longer exists or git fails.
+    fn stash_drop(&self, root: &Path, id: &str) -> Result<(), GitError>;
 
     /// Unstages everything, keeping the working-tree changes.
     ///

@@ -134,8 +134,9 @@ export component Inspector inherits Rectangle {
                 InspectorTab {
                     horizontal-stretch: 0;
                     cross-axis-self-alignment: end;
-                    label: @tr("Commit");
-                    icon: @image-url("../../resources/icons/commit.svg");
+                    label: root.detail.stash ? @tr("Stash") : @tr("Commit");
+                    icon: root.detail.stash ? @image-url("../../resources/icons/inventory_2.svg")
+                        : @image-url("../../resources/icons/commit.svg");
                     active: !root.agent-open;
                     clicked => {
                         if root.agent-open {

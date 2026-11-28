@@ -630,7 +630,8 @@ fn conflicting_pop_keeps_the_stash_and_can_be_finished_or_aborted() {
         .resolve_with_side(&root, "a.txt", ConflictSide::Theirs)
         .unwrap();
     git_cli.unstage_all(&root).unwrap();
-    git_cli.stash_drop(&root).unwrap();
+    let id = git(&root, &["rev-parse", "stash@{0}"]);
+    git_cli.stash_drop(&root, &id).unwrap();
     assert_eq!(read(&root, "a.txt"), "one\nSTASHED\nthree\n");
     assert_eq!(git(&root, &["stash", "list"]), "");
     assert_eq!(git(&root, &["status", "--porcelain"]), "M a.txt");
@@ -640,4 +641,49 @@ fn conflicting_pop_keeps_the_stash_and_can_be_finished_or_aborted() {
 fn pop_without_stash_fails() {
     let (_dir, root) = diverged();
     assert!(cli().stash_pop(&root).is_err());
+}
+
+/// Stashes two changes to `a.txt` (`older`, then `newer`); returns the
+/// commit ids of the older and newer stash.
+fn two_stashes(root: &Path, git_cli: &GitCli) -> (String, String) {
+    write(root, "a.txt", "older\n");
+    git_cli.stash_push(root, Some("older"), false).unwrap();
+    let older = git(root, &["rev-parse", "stash@{0}"]);
+    write(root, "a.txt", "newer\n");
+    git_cli.stash_push(root, Some("newer"), false).unwrap();
+    let newer = git(root, &["rev-parse", "stash@{0}"]);
+    (older, newer)
+}
+
+#[test]
+fn chosen_stash_is_applied_and_kept_or_popped() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let (older, newer) = two_stashes(&root, &git_cli);
+    // Apply the older one (stash@{1}): it stays in the list.
+    assert_eq!(
+        git_cli.stash_apply(&root, &older, false).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert_eq!(read(&root, "a.txt"), "older\n");
+    assert_eq!(git(&root, &["stash", "list"]).lines().count(), 2);
+    git(&root, &["checkout", "--", "a.txt"]);
+    // Pop it: only the newer one is left.
+    git_cli.stash_apply(&root, &older, true).unwrap();
+    assert_eq!(read(&root, "a.txt"), "older\n");
+    assert_eq!(git(&root, &["stash", "list", "--format=%H"]), newer);
+}
+
+#[test]
+fn chosen_stash_is_dropped_and_a_missing_one_is_refused() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let (older, newer) = two_stashes(&root, &git_cli);
+    git_cli.stash_drop(&root, &older).unwrap();
+    assert_eq!(git(&root, &["stash", "list", "--format=%H"]), newer);
+    assert!(matches!(
+        git_cli.stash_drop(&root, &older),
+        Err(GitError::CommandFailed { .. })
+    ));
+    assert!(git_cli.stash_apply(&root, &older, false).is_err());
 }

@@ -110,6 +110,12 @@
 - **Merge _branch_ into _current_** in a sidebar branch's context menu merges
   that branch into the checked-out one right away (fast-forward when
   possible); the label names both branches.
+- Stashes open in the inspector: click a stash in the sidebar to see its
+  message, date, changed files (including the untracked files it saved),
+  and each file's diff against the commit it was made on. **Pop**,
+  **Apply**, and **Delete…** in the inspector (and **Apply stash**, **Pop
+  stash**, and **Delete stash…** in the stash's context menu) work on that
+  stash, not only the latest one; Delete asks first.
 - Settings → AI agent: choose the AI coding agent (Claude, Codex, Gemini,
   Copilot, OpenCode, Qwen, Amp, Crush, Hermes, Kimi, or Cline) Cherry Git will use for background work on
   your repository, or None. Cherry Git detects which agents are installed —

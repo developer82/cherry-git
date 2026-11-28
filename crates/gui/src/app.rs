@@ -49,7 +49,7 @@ use crate::dashboard_controller::{DashboardController, DashboardServices};
 use crate::font_controller::FontController;
 use crate::greeting::{GreetingServices, wire_greeting};
 use crate::operation_controller::{
-    Confirmations, OperationController, OperationParts, OperationServices,
+    Confirmations, OperationController, OperationParts, OperationServices, StashCommand,
 };
 use crate::presenters::{
     agent_availability, agent_choice, agent_for_choice, applied_font_family, assist_choices,
@@ -79,7 +79,7 @@ use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
     AgentBridge, ChangesBridge, ChatTexts, DashboardBridge, MainWindow, RepoSettingsBridge,
-    SettingsSearch, TerminalBridge, Theme,
+    SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
@@ -609,6 +609,7 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
                 Some(crate::presenters::TagRow::Tag(tag)) => items.select_tag(tag),
                 None => {}
             },
+            SidebarSectionKind::Stashes => items.select_stash(index),
             _ => {}
         }
     });
@@ -696,6 +697,15 @@ fn wire_branch_switch(
     window.on_stash_and_switch_confirmed(move || stash.confirmed(SwitchMode::StashFirst));
 }
 
+/// The stash command a Slint [`StashAction`] asks for.
+fn stash_command_from_slint(action: StashAction) -> StashCommand {
+    match action {
+        StashAction::Apply => StashCommand::Apply,
+        StashAction::Pop => StashCommand::Pop,
+        StashAction::Drop => StashCommand::Drop,
+    }
+}
+
 /// Connects the operation dialogs and confirmations.
 fn wire_operations(
     window: &MainWindow,
@@ -726,6 +736,15 @@ fn wire_operations(
             controller.merge_branch(index);
         }
     });
+    let controller = Rc::clone(operations);
+    window
+        .global::<StashBridge>()
+        .on_action(move |action, index| {
+            controller.stash_command(
+                stash_command_from_slint(action),
+                usize::try_from(index).ok(),
+            );
+        });
     let controller = Rc::clone(operations);
     window.on_add_remote_requested(move || controller.action(ToolbarAction::AddRemote));
     let controller = Rc::clone(operations);
@@ -3816,6 +3835,25 @@ mod tests {
     }
 
     #[test]
+    fn clicking_a_sidebar_stash_shows_it_in_the_inspector() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_sidebar_section_toggled(crate::ui::SidebarSectionKind::Stashes);
+        advance(&window, 1000);
+        click_at(&window, center_of(&window, "spike markdown, {1}"));
+        assert!(window.get_details_open());
+        let detail = window.get_commit_detail();
+        assert!(detail.stash);
+        assert!(!detail.merge);
+        assert!(!slint::Model::iter(&window.get_commits()).any(|row| row.selected));
+        let highlighted: Vec<_> = slint::Model::iter(&window.get_sidebar().sections)
+            .flat_map(|section| slint::Model::iter(&section.items).collect::<Vec<_>>())
+            .filter(|item| item.selected)
+            .map(|item| item.label.to_string())
+            .collect();
+        assert_eq!(highlighted, ["spike markdown"]);
+    }
+
+    #[test]
     fn clicking_a_sidebar_tag_selects_it_and_its_commit() {
         let window = shown_window(FRAMELESS);
         window.invoke_sidebar_section_toggled(crate::ui::SidebarSectionKind::Tags);
@@ -3844,7 +3882,7 @@ mod tests {
 
         // Items of sections without a target, and bad indexes, select
         // nothing.
-        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Stashes, 0);
+        window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Submodules, 0);
         window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Tags, -1);
         window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Branches, -1);
         assert!(

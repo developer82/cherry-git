@@ -186,6 +186,11 @@ pub enum ConfirmKind {
     /// Amend the last commit although it is already on the upstream branch
     /// (rewrites published history).
     AmendPushed,
+    /// Delete the stash with `message` without applying it.
+    DropStash {
+        /// Stash message.
+        message: String,
+    },
 }
 
 /// What the credential dialog asks for.

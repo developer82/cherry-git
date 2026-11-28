@@ -47,6 +47,7 @@ pub fn present_change_details(
         date: details.date.clone(),
         sha: details.short_id.clone(),
         is_merge: details.is_merge(),
+        stash: matches!(details.target, ChangeTarget::Stash(_)),
         additions: details.additions(),
         deletions: details.deletions(),
         files,
@@ -159,5 +160,17 @@ mod tests {
         assert!(detail.working_tree);
         assert_eq!(detail.files[1].status, FileStatus::Modified);
         assert_eq!(detail.files[2].status, FileStatus::Added);
+    }
+
+    #[test]
+    fn stash_is_marked_and_never_a_merge() {
+        let mut details = fixture_details();
+        details.target = ChangeTarget::Stash("5ta5h".into());
+        details.parent_count = 3;
+        let detail = present_change_details(&details, None, &[]);
+        assert!(detail.stash);
+        assert!(!detail.is_merge);
+        assert!(!detail.working_tree);
+        assert!(!present_change_details(&fixture_details(), None, &[]).stash);
     }
 }

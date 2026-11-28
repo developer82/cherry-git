@@ -144,7 +144,8 @@ spinning sync icon. Every operation reports its result in a
 - **Pop** — applies and removes the latest stash. Needs a stash. If applying
   conflicts, git keeps the stash and the conflict resolver opens; once all
   files are resolved Cherry Git finishes the pop (the changes stay
-  unstaged, as after a clean pop, and the stash is removed).
+  unstaged, as after a clean pop, and the stash is removed). To apply,
+  pop, or delete another stash, use the [Stashes](#sidebar) section.
 - **Filter field** — "Filter commits, authors, SHAs". You can type in it, but
   it does not filter anything yet. The shortcut hint shows ⌘K on macOS and
   Ctrl+K elsewhere; the shortcut itself is not wired yet.
@@ -469,6 +470,25 @@ Every border between panes in the body can be dragged to resize them:
   and shown in the inspector. Selecting another history row, or opening a
   repository, clears the tag selection. A tag whose commit is not in the
   loaded history is still highlighted, but the history selection stays.
+- **Stashes** — click a stash (or use its accessibility default action) to
+  show it in the [inspector](#inspector), like a commit: the stash is
+  highlighted in place of the checked-out branch and the history selection
+  is cleared, since stashes are not history rows. Selecting a history row,
+  or a branch or tag, ends it; so does opening a repository. Right-click a
+  stash for:
+  - **Apply stash** — applies its changes and keeps the stash.
+  - **Pop stash** — applies its changes and removes the stash.
+  - **Delete stash…** — asks first ("Delete stash "…"?"), then removes the
+    stash without applying it. This can't be undone.
+
+  These act on the stash you picked, not only the latest one; Cherry Git
+  finds it by its commit id, so stashes added or removed meanwhile do not
+  change which one is used (a stash that no longer exists is reported as a
+  failure). Applying keeps the changes unstaged, as git does by default. If
+  applying conflicts, git keeps the stash and the conflict resolver opens;
+  once all files are resolved, a pop removes that stash (an apply keeps
+  it). The outcome is shown as a notification and the repository is
+  reloaded. Nothing happens while another operation runs.
 - **Tag folders** — tags can be organized into nested folders shared with
   everyone who clones the repository (see
   [Repository settings](#repository-settings)). Right-click the **Tags**
@@ -998,6 +1018,13 @@ selecting a row or a branch or tag opens the inspector again.
   untracked files. Binary files show no diff, and diffs longer than 5,000
   lines are cut off. The file list scrolls when there are many files; the
   diff scrolls in both directions.
+- **Stash details** — for a stash picked in the sidebar: its message (for
+  example "On main: wip"), author, date, and abbreviated id marked "stash";
+  **Pop** (apply and remove), **Apply** (apply and keep), and **Delete…**
+  (asks first) in place of the commit buttons; and the changed files and
+  diffs, compared with the commit the stash was made on. Staged and
+  unstaged changes are shown together, and untracked files the stash saved
+  (`git stash -u`) are listed as added files.
 - **Agent** — a chat with your [AI agent](#settings) about the open
   repository; see [Agent chat](#agent-chat). The close button turns the
   Agent toggle off.
@@ -1008,7 +1035,8 @@ selecting a row or a branch or tag opens the inspector again.
 How the two are arranged depends on the layout chosen in
 [Settings](#settings) (**Appearance → Inspector layout**):
 
-- **A Tabs** — Commit and Agent tabs, and the Close inspector button. The
+- **A Tabs** — Commit and Agent tabs, and the Close inspector button. While
+  a stash is shown, the Commit tab reads **Stash** (with a box icon). The
   Agent tab is shown while the Agent toggle is on; clicking a tab switches
   the toggle.
 - **B Stacked** — commit details on top, and the agent below (about half of

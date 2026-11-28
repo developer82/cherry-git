@@ -347,6 +347,22 @@ impl RepositoryController {
         self.apply_ref_selection(selection);
     }
 
+    /// Picks sidebar stash `index`: highlights it and shows its changes in
+    /// the inspector.
+    pub(crate) fn select_stash(self: &Rc<Self>, index: usize) {
+        let request = self.state.borrow_mut().select_stash(index);
+        self.render();
+        if let Some(request) = request {
+            self.load_details(request);
+        }
+    }
+
+    /// Index in the stash list of the stash shown in the inspector, if one
+    /// is.
+    pub(crate) fn shown_stash(&self) -> Option<usize> {
+        self.state.borrow().shown_stash().map(|(_, index)| index)
+    }
+
     /// Shows a picked branch or tag and reveals and loads its commit.
     fn apply_ref_selection(self: &Rc<Self>, selection: RefSelection) {
         self.render();

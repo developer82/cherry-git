@@ -72,8 +72,8 @@ impl FinishConflicts {
     /// Continues `operation`. A merge is committed and a rebase applies its
     /// next commit (which may conflict again). A stash apply leaves the
     /// resolved changes unstaged, as a clean pop would, and drops the stash
-    /// when `drop_stash` is set (the app popped it, so git kept it only
-    /// because of the conflicts).
+    /// whose commit id is `drop_stash`, if given (the app popped it, so git
+    /// kept it only because of the conflicts).
     ///
     /// # Errors
     ///
@@ -82,12 +82,12 @@ impl FinishConflicts {
         &self,
         root: &Path,
         operation: &InProgressOperation,
-        drop_stash: bool,
+        drop_stash: Option<&str>,
     ) -> Result<IntegrationResult, ApplicationError> {
         let result = if *operation == InProgressOperation::StashApply {
             self.operations.unstage_all(root)?;
-            if drop_stash {
-                self.operations.stash_drop(root)?;
+            if let Some(id) = drop_stash {
+                self.operations.stash_drop(root, id)?;
             }
             IntegrationResult::Completed
         } else {
@@ -177,7 +177,7 @@ mod tests {
             .execute(
                 root(),
                 &InProgressOperation::Rebase { step: 1, total: 2 },
-                true,
+                Some("5ta5h"),
             )
             .unwrap();
         assert_eq!(result, IntegrationResult::Conflicts);
@@ -190,15 +190,15 @@ mod tests {
         let command = FinishConflicts::new(fake.clone());
         let operation = InProgressOperation::StashApply;
         assert_eq!(
-            command.execute(root(), &operation, true).unwrap(),
+            command.execute(root(), &operation, Some("5ta5h")).unwrap(),
             IntegrationResult::Completed
         );
-        command.execute(root(), &operation, false).unwrap();
-        assert_eq!(fake.calls(), vec!["unstage", "drop", "unstage"]);
+        command.execute(root(), &operation, None).unwrap();
+        assert_eq!(fake.calls(), vec!["unstage", "drop 5ta5h", "unstage"]);
         let failing = Arc::new(FakeOperations::failing("unstage", GitError::GitNotFound));
         assert!(
             FinishConflicts::new(failing)
-                .execute(root(), &operation, true)
+                .execute(root(), &operation, Some("5ta5h"))
                 .is_err()
         );
     }

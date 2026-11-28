@@ -223,7 +223,7 @@ impl RepositoryState {
     pub fn selected_commit(&self) -> Option<&str> {
         match self.targets.get(self.selected_row?)? {
             ChangeTarget::Commit(id) => Some(id),
-            ChangeTarget::WorkingTree => None,
+            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) => None,
         }
     }
 
@@ -244,7 +244,7 @@ impl RepositoryState {
     pub fn commit_ids(&self, index: usize) -> Option<(&str, &str)> {
         match self.targets.get(index)? {
             ChangeTarget::Commit(id) => Some((id, self.short_commit_id(index)?)),
-            ChangeTarget::WorkingTree => None,
+            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) => None,
         }
     }
 
@@ -314,7 +314,8 @@ impl RepositoryState {
                 short_id: view.sha.clone(),
                 subject: view.message.clone(),
             },
-            ChangeTarget::WorkingTree => ContextItem::WorkingTree,
+            // History rows are never stashes.
+            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) => ContextItem::WorkingTree,
         })
     }
 
@@ -378,6 +379,33 @@ impl RepositoryState {
         self.pick(picked)
     }
 
+    /// Picks stash `index` (in the sidebar's order) and shows it in the
+    /// inspector, like a commit: the history selection is cleared, since
+    /// stashes are not history rows. Returns the request for its details,
+    /// or `None` if there is no such stash.
+    pub fn select_stash(&mut self, index: usize) -> Option<DetailsRequest> {
+        let id = self.snapshot.as_ref()?.stashes.get(index)?.id.clone();
+        self.picked = Some(PickedRef::Stash(id.clone()));
+        self.details_open = true;
+        self.select_target(None, Some(ChangeTarget::Stash(id)))
+    }
+
+    /// The stash shown in the inspector, if one is: its commit id and its
+    /// index in the stash list.
+    #[must_use]
+    pub fn shown_stash(&self) -> Option<(&str, usize)> {
+        let Some(PickedRef::Stash(id)) = &self.picked else {
+            return None;
+        };
+        let index = self
+            .snapshot
+            .as_ref()?
+            .stashes
+            .iter()
+            .position(|stash| stash.id == *id)?;
+        Some((id, index))
+    }
+
     /// Highlights `picked` (a ref and the commit it points at) and selects
     /// that commit's history row when it is loaded.
     fn pick(&mut self, picked: Option<(PickedRef, String)>) -> RefSelection {
@@ -398,6 +426,17 @@ impl RepositoryState {
     }
 
     fn select(&mut self, row: Option<usize>) -> Option<DetailsRequest> {
+        let target = row.and_then(|row| self.targets.get(row)).cloned();
+        self.select_target(row, target)
+    }
+
+    /// Selects history row `row` (or none) and requests the details of
+    /// `target` (the row's, or a stash's).
+    fn select_target(
+        &mut self,
+        row: Option<usize>,
+        target: Option<ChangeTarget>,
+    ) -> Option<DetailsRequest> {
         self.details_generation += 1;
         self.selected_row = row;
         self.details = None;
@@ -405,7 +444,7 @@ impl RepositoryState {
         self.diff.clear();
         select_row(&mut self.history, row);
         let root = self.snapshot.as_ref()?.root.clone();
-        let target = self.targets.get(row?)?.clone();
+        let target = target?;
         Some(DetailsRequest {
             generation: self.details_generation,
             root,
@@ -1039,6 +1078,40 @@ mod tests {
         assert_eq!(state.select_remote(99), RefSelection::default());
         assert_eq!(state.selected_row(), before);
         assert_eq!(selected_items(&state), [FIXTURE_BRANCH]);
+    }
+
+    #[test]
+    fn picking_a_stash_shows_it_and_clears_the_history_selection() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.select_stash(0), None);
+        open_fixture(&mut state);
+        state.close_details();
+        let id = fixture_snapshot().stashes[1].id.clone();
+
+        let request = state.select_stash(1).expect("details requested");
+        assert_eq!(request.target, ChangeTarget::Stash(id.clone()));
+        assert_eq!(state.selected_row(), None);
+        assert_eq!(state.shown_stash(), Some((id.as_str(), 1)));
+        assert_eq!(selected_items(&state), ["spike markdown"]);
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        assert!(views.details_open);
+        assert!(views.history.rows.iter().all(|row| !row.selected));
+
+        // A missing stash changes nothing; a history row ends the pick.
+        assert_eq!(state.select_stash(9), None);
+        assert_eq!(state.shown_stash(), Some((id.as_str(), 1)));
+        state.select_row(0);
+        assert_eq!(state.shown_stash(), None);
+        assert_eq!(selected_items(&state), [FIXTURE_BRANCH]);
+    }
+
+    #[test]
+    fn dropped_stash_is_no_longer_shown() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        state.select_stash(0);
+        open_fixture(&mut state);
+        assert_eq!(state.shown_stash(), None);
     }
 
     #[test]

@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 07:57+0000\n"
+"POT-Creation-Date: 2026-11-28 09:21+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -11,92 +11,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:361
+#: ui/app.slint:362
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:380
+#: ui/app.slint:381
 msgctxt "MainWindow"
 msgid "File"
 msgstr "Archivo"
 
-#: ui/app.slint:382
+#: ui/app.slint:383
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "Abrir repositorio…"
 
-#: ui/app.slint:386
+#: ui/app.slint:387
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "Ajustes…"
 
-#: ui/app.slint:393
+#: ui/app.slint:394
 msgctxt "MainWindow"
 msgid "View"
 msgstr "Ver"
 
-#: ui/app.slint:395
+#: ui/app.slint:396
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "Tema oscuro"
 
-#: ui/app.slint:401
+#: ui/app.slint:402
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "Terminal"
 
-#: ui/app.slint:406
+#: ui/app.slint:407
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "Agente"
 
-#: ui/app.slint:413
+#: ui/app.slint:414
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "Repositorio"
 
-#: ui/app.slint:415
+#: ui/app.slint:416
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "Fetch"
 
-#: ui/app.slint:420
+#: ui/app.slint:421
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/app.slint:425
+#: ui/app.slint:426
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "Push"
 
-#: ui/app.slint:431
+#: ui/app.slint:432
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "Stash…"
 
-#: ui/app.slint:436
+#: ui/app.slint:437
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "Pop del stash"
 
-#: ui/app.slint:443
+#: ui/app.slint:444
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "Rama"
 
-#: ui/app.slint:445
+#: ui/app.slint:446
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "Nueva rama…"
 
-#: ui/app.slint:450
+#: ui/app.slint:451
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "Fusionar…"
 
-#: ui/app.slint:455
+#: ui/app.slint:456
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
@@ -1014,109 +1014,134 @@ msgid_plural "Add {n} commits to the chat"
 msgstr[0] "Añadir {n} commit al chat"
 msgstr[1] "Añadir {n} commits al chat"
 
-#: ui/components/inspector/commit_details.slint:20
+#: ui/components/inspector/commit_details.slint:21
 msgctxt "FileRow"
 msgid "added"
 msgstr "añadido"
 
-#: ui/components/inspector/commit_details.slint:21
+#: ui/components/inspector/commit_details.slint:22
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "eliminado"
 
-#: ui/components/inspector/commit_details.slint:21
+#: ui/components/inspector/commit_details.slint:22
 msgctxt "FileRow"
 msgid "modified"
 msgstr "modificado"
 
-#: ui/components/inspector/commit_details.slint:109
+#: ui/components/inspector/commit_details.slint:110
+msgctxt "CommitDetails"
+msgid "Stash details"
+msgstr "Detalles del stash"
+
+#: ui/components/inspector/commit_details.slint:110
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "Detalles del commit"
 
-#: ui/components/inspector/commit_details.slint:127
+#: ui/components/inspector/commit_details.slint:128
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "Cambios sin confirmar"
 
-#: ui/components/inspector/commit_details.slint:136
+#: ui/components/inspector/commit_details.slint:137
 msgctxt "CommitDetails"
 msgid "Close inspector"
 msgstr "Cerrar inspector"
 
-#: ui/components/inspector/commit_details.slint:184
+#: ui/components/inspector/commit_details.slint:185
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "fusión"
 
-#: ui/components/inspector/commit_details.slint:195
+#: ui/components/inspector/commit_details.slint:186
+msgctxt "CommitDetails"
+msgid "stash"
+msgstr "stash"
+
+#: ui/components/inspector/commit_details.slint:198
+msgctxt "CommitDetails"
+msgid "Pop"
+msgstr "Pop"
+
+#: ui/components/inspector/commit_details.slint:205
+msgctxt "CommitDetails"
+msgid "Apply"
+msgstr "Aplicar"
+
+#: ui/components/inspector/commit_details.slint:209
+msgctxt "CommitDetails"
+msgid "Delete…"
+msgstr "Eliminar…"
+
+#: ui/components/inspector/commit_details.slint:218
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "Explicar"
 
-#: ui/components/inspector/commit_details.slint:199
+#: ui/components/inspector/commit_details.slint:222
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "Explica este commit"
 
-#: ui/components/inspector/commit_details.slint:202
+#: ui/components/inspector/commit_details.slint:225
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "Revisar"
 
-#: ui/components/inspector/commit_details.slint:206
+#: ui/components/inspector/commit_details.slint:229
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "Revisa este commit"
 
-#: ui/components/inspector/commit_details.slint:209
+#: ui/components/inspector/commit_details.slint:232
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:212
+#: ui/components/inspector/commit_details.slint:235
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "Revertir"
 
-#: ui/components/inspector/commit_details.slint:225
+#: ui/components/inspector/commit_details.slint:248
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "Más acciones"
 
-#: ui/components/inspector/commit_details.slint:243
+#: ui/components/inspector/commit_details.slint:266
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "Archivos modificados"
 
-#: ui/components/inspector/commit_details.slint:254
+#: ui/components/inspector/commit_details.slint:277
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} archivo modificado"
 msgstr[1] "{n} archivos modificados"
 
-#: ui/components/inspector/commit_details.slint:317
+#: ui/components/inspector/commit_details.slint:340
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "Unificado"
 
-#: ui/components/inspector/commit_details.slint:339
+#: ui/components/inspector/commit_details.slint:362
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "Notas de EditorConfig"
 
-#: ui/components/inspector/commit_details.slint:354
+#: ui/components/inspector/commit_details.slint:377
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "Los finales de línea difieren de .editorconfig. "
 
-#: ui/components/inspector/commit_details.slint:355
+#: ui/components/inspector/commit_details.slint:378
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "El archivo no termina con un salto de línea. "
 
-#: ui/components/inspector/commit_details.slint:356
+#: ui/components/inspector/commit_details.slint:379
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "La marca de orden de bytes no coincide con el juego de caracteres."
@@ -1128,20 +1153,25 @@ msgstr "Inspector"
 
 #: ui/components/inspector/inspector.slint:137
 msgctxt "Inspector"
+msgid "Stash"
+msgstr "Stash"
+
+#: ui/components/inspector/inspector.slint:137
+msgctxt "Inspector"
 msgid "Commit"
 msgstr "Commit"
 
-#: ui/components/inspector/inspector.slint:149
+#: ui/components/inspector/inspector.slint:150
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "Agente"
 
-#: ui/components/inspector/inspector.slint:164
+#: ui/components/inspector/inspector.slint:165
 msgctxt "Inspector"
 msgid "Close inspector"
 msgstr "Cerrar inspector"
 
-#: ui/components/inspector/inspector.slint:208
+#: ui/components/inspector/inspector.slint:209
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "Cambiar tamaño del panel del agente"
@@ -1369,127 +1399,142 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "Nunca sincronizado"
 
-#: ui/components/sidebar/sidebar_rows.slint:18
+#: ui/components/sidebar/sidebar_rows.slint:19
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
 msgstr "Panel"
 
-#: ui/components/sidebar/sidebar_rows.slint:19
+#: ui/components/sidebar/sidebar_rows.slint:20
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "Cambios"
 
-#: ui/components/sidebar/sidebar_rows.slint:19
+#: ui/components/sidebar/sidebar_rows.slint:20
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "Historial"
 
-#: ui/components/sidebar/sidebar_rows.slint:137
+#: ui/components/sidebar/sidebar_rows.slint:141
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "Carpeta {0}, {1} ramas"
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:142
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "Carpeta {0}, {1} etiquetas"
 
-#: ui/components/sidebar/sidebar_rows.slint:249
+#: ui/components/sidebar/sidebar_rows.slint:253
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "Hacer checkout"
 
-#: ui/components/sidebar/sidebar_rows.slint:255
+#: ui/components/sidebar/sidebar_rows.slint:259
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "Fusionar {0} en la rama actual"
 
-#: ui/components/sidebar/sidebar_rows.slint:256
+#: ui/components/sidebar/sidebar_rows.slint:260
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "Fusionar {0} en {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:268
+#: ui/components/sidebar/sidebar_rows.slint:271
+msgctxt "SidebarItemRow"
+msgid "Apply stash"
+msgstr "Aplicar stash"
+
+#: ui/components/sidebar/sidebar_rows.slint:275
+msgctxt "SidebarItemRow"
+msgid "Pop stash"
+msgstr "Pop del stash"
+
+#: ui/components/sidebar/sidebar_rows.slint:279
+msgctxt "SidebarItemRow"
+msgid "Delete stash…"
+msgstr "Eliminar stash…"
+
+#: ui/components/sidebar/sidebar_rows.slint:290
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "Nueva subcarpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:272
+#: ui/components/sidebar/sidebar_rows.slint:294
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "Renombrar carpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:276
+#: ui/components/sidebar/sidebar_rows.slint:298
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "Definir patrón…"
 
-#: ui/components/sidebar/sidebar_rows.slint:280
+#: ui/components/sidebar/sidebar_rows.slint:302
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "Mover a"
 
-#: ui/components/sidebar/sidebar_rows.slint:283
+#: ui/components/sidebar/sidebar_rows.slint:305
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "Nivel superior"
 
-#: ui/components/sidebar/sidebar_rows.slint:292
+#: ui/components/sidebar/sidebar_rows.slint:314
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "Limpiar etiquetas que faltan"
 
-#: ui/components/sidebar/sidebar_rows.slint:296
+#: ui/components/sidebar/sidebar_rows.slint:318
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "Eliminar carpeta"
 
-#: ui/components/sidebar/sidebar_rows.slint:322
+#: ui/components/sidebar/sidebar_rows.slint:344
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ramas"
 
-#: ui/components/sidebar/sidebar_rows.slint:323
+#: ui/components/sidebar/sidebar_rows.slint:345
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Remotos"
 
-#: ui/components/sidebar/sidebar_rows.slint:324
+#: ui/components/sidebar/sidebar_rows.slint:346
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:325
+#: ui/components/sidebar/sidebar_rows.slint:347
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Etiquetas"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:348
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Stashes"
 
-#: ui/components/sidebar/sidebar_rows.slint:327
+#: ui/components/sidebar/sidebar_rows.slint:349
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Submódulos"
 
-#: ui/components/sidebar/sidebar_rows.slint:328
+#: ui/components/sidebar/sidebar_rows.slint:350
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Árboles de trabajo"
 
-#: ui/components/sidebar/sidebar_rows.slint:406
+#: ui/components/sidebar/sidebar_rows.slint:428
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "Crear carpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:482
+#: ui/components/sidebar/sidebar_rows.slint:505
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "Este repositorio no tiene remotos configurados."
 
-#: ui/components/sidebar/sidebar_rows.slint:491
+#: ui/components/sidebar/sidebar_rows.slint:514
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "Añadir remoto…"
@@ -1898,420 +1943,450 @@ msgstr "No se pudo aplicar el stash"
 
 #: ui/components/toast_texts.slint:23
 msgctxt "ToastTexts"
+msgid "Couldn't delete the stash"
+msgstr "No se pudo eliminar el stash"
+
+#: ui/components/toast_texts.slint:24
+msgctxt "ToastTexts"
 msgid "Conflicts to resolve"
 msgstr "Conflictos por resolver"
 
-#: ui/components/toast_texts.slint:24
+#: ui/components/toast_texts.slint:25
 msgctxt "ToastTexts"
 msgid "Couldn't continue"
 msgstr "No se pudo continuar"
 
-#: ui/components/toast_texts.slint:25
+#: ui/components/toast_texts.slint:26
 msgctxt "ToastTexts"
 msgid "Couldn't abort"
 msgstr "No se pudo abortar"
 
-#: ui/components/toast_texts.slint:26
+#: ui/components/toast_texts.slint:27
 msgctxt "ToastTexts"
 msgid "Couldn't resolve the file"
 msgstr "No se pudo resolver el archivo"
 
-#: ui/components/toast_texts.slint:27
+#: ui/components/toast_texts.slint:28
 msgctxt "ToastTexts"
 msgid "Repository settings turned on"
 msgstr "Configuración del repositorio activada"
 
-#: ui/components/toast_texts.slint:28
+#: ui/components/toast_texts.slint:29
 msgctxt "ToastTexts"
 msgid "Couldn't change repository settings"
 msgstr "No se pudo cambiar la configuración del repositorio"
 
-#: ui/components/toast_texts.slint:29
+#: ui/components/toast_texts.slint:30
 msgctxt "ToastTexts"
 msgid "Couldn't change tag folders"
 msgstr "No se pudieron cambiar las carpetas de etiquetas"
 
-#: ui/components/toast_texts.slint:30
+#: ui/components/toast_texts.slint:31
 msgctxt "ToastTexts"
 msgid "Repository icon saved"
 msgstr "Icono del repositorio guardado"
 
-#: ui/components/toast_texts.slint:31
+#: ui/components/toast_texts.slint:32
 msgctxt "ToastTexts"
 msgid "Couldn't change the repository icon"
 msgstr "No se pudo cambiar el icono del repositorio"
 
-#: ui/components/toast_texts.slint:32
+#: ui/components/toast_texts.slint:33
 msgctxt "ToastTexts"
 msgid "Couldn't open the image"
 msgstr "No se pudo abrir la imagen"
 
-#: ui/components/toast_texts.slint:33
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Couldn't commit"
 msgstr "No se pudo hacer commit"
 
-#: ui/components/toast_texts.slint:34
+#: ui/components/toast_texts.slint:35
 msgctxt "ToastTexts"
 msgid "Couldn't change the staged files"
 msgstr "No se pudieron cambiar los archivos preparados"
 
-#: ui/components/toast_texts.slint:35
+#: ui/components/toast_texts.slint:36
 msgctxt "ToastTexts"
 msgid "Couldn't discard the changes"
 msgstr "No se pudieron descartar los cambios"
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "Cambiado a {}"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "Se hizo stash de tus cambios y se cambió a {}"
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git no pudo cambiar a {}. Asegúrate de que ningún otro programa esté usando el repositorio y vuelve a intentarlo."
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git no pudo leer los cambios sin confirmar, así que no cambió a {}."
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "Haciendo fetch de todos los remotos…"
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "Haciendo pull en {}…"
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "Haciendo push de {}…"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "Fetch completado de todos los remotos"
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git no pudo hacer fetch de los remotos. Comprueba tu conexión e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} ya está actualizada"
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "Se trajeron los últimos cambios a {}"
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "{} y su rama remota tienen commits nuevos. Fusiona o haz rebase para combinarlos."
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git no pudo hacer pull en {}. Comprueba tu conexión y los cambios sin confirmar e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "Push de {} completado"
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "El remoto tiene commits que {} no tiene. Haz pull primero o fuerza el push para reemplazarlos."
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git no pudo hacer push de {}. Comprueba tu conexión e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "Este repositorio no tiene un remoto al que hacer push de {}."
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "El remoto no aceptó tus credenciales. Revísalas e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "Cancelado"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "Rama {} creada"
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "Rama {} creada y activada"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git no pudo crear {}."
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Added remote {}. Fetch to get its branches."
 msgstr "Se añadió el remoto {}. Haz fetch para obtener sus ramas."
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Git couldn't add remote {}."
 msgstr "Git no pudo añadir el remoto {}."
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "{} fusionada"
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "Se prepararon los cambios de {}. Revísalos y haz commit."
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git no pudo fusionar {}."
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "Rebase sobre {} completado"
 
-#: ui/components/toast_texts.slint:69
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git no pudo hacer rebase sobre {}."
 
-#: ui/components/toast_texts.slint:70
+#: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "Ya está al día con {}"
 
-#: ui/components/toast_texts.slint:71
+#: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "Tus cambios se guardaron en un stash"
 
-#: ui/components/toast_texts.slint:72
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git no pudo guardar tus cambios en un stash."
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "Se aplicó y eliminó el stash más reciente"
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git no pudo aplicar el stash más reciente. Haz commit o stash de tus cambios primero e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:75
+#: ui/components/toast_texts.slint:76
+msgctxt "ToastTexts"
+msgid "Applied stash \"{}\". The stash is kept."
+msgstr "Se aplicó el stash \"{}\". El stash se conserva."
+
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Applied and removed stash \"{}\""
+msgstr "Se aplicó y eliminó el stash \"{}\""
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Git couldn't apply stash \"{}\". Commit or stash your changes first, then try again."
+msgstr "Git no pudo aplicar el stash \"{}\". Haz commit o stash de tus cambios primero e inténtalo de nuevo."
+
+#: ui/components/toast_texts.slint:79
+msgctxt "ToastTexts"
+msgid "Deleted stash \"{}\""
+msgstr "Se eliminó el stash \"{}\""
+
+#: ui/components/toast_texts.slint:80
+msgctxt "ToastTexts"
+msgid "Git couldn't delete stash \"{}\"."
+msgstr "Git no pudo eliminar el stash \"{}\"."
+
+#: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "Algunos archivos tienen conflictos. Resuélvelos y luego continúa."
 
-#: ui/components/toast_texts.slint:76
+#: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "Todos los conflictos están resueltos y la operación ha terminado"
 
-#: ui/components/toast_texts.slint:77
+#: ui/components/toast_texts.slint:83
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git no pudo continuar. Asegúrate de que todos los conflictos estén resueltos e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:78
+#: ui/components/toast_texts.slint:84
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "Abortado. El repositorio volvió a su estado anterior."
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git no pudo abortar la operación."
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
 msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr "Se crearon .gitconfig y .editorconfig y se prepararon. Haz commit de ellos para compartir la configuración."
 
-#: ui/components/toast_texts.slint:81
+#: ui/components/toast_texts.slint:87
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr "Cherry Git no pudo guardar la configuración del repositorio. Asegúrate de que se pueda escribir en los archivos e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:82
+#: ui/components/toast_texts.slint:88
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr "Cherry Git no pudo guardar las carpetas de etiquetas en .gitconfig. Asegúrate de que se pueda escribir en el archivo e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:83
+#: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
 msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
 msgstr "Se guardó icon.gitcherry.png en la raíz del repositorio y se preparó. Haz commit de él para compartir el icono."
 
-#: ui/components/toast_texts.slint:84
+#: ui/components/toast_texts.slint:90
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
 msgstr "Cherry Git no pudo guardar icon.gitcherry.png. Asegúrate de que se pueda escribir en la raíz del repositorio e inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:85
+#: ui/components/toast_texts.slint:91
 msgctxt "ToastTexts"
 msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
 msgstr "Elige una imagen PNG, JPEG, GIF, WebP, BMP o ICO."
 
-#: ui/components/toast_texts.slint:86
+#: ui/components/toast_texts.slint:92
 msgctxt "ToastTexts"
 msgid "Committed {}"
 msgstr "Commit {} creado"
 
-#: ui/components/toast_texts.slint:87
+#: ui/components/toast_texts.slint:93
 msgctxt "ToastTexts"
 msgid "Amended the last commit, now {}"
 msgstr "Se modificó el último commit, ahora {}"
 
-#: ui/components/toast_texts.slint:88
+#: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
 msgid "Git couldn't commit the staged changes."
 msgstr "Git no pudo hacer commit de los cambios preparados."
 
-#: ui/components/toast_texts.slint:88
+#: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
 msgid "Git couldn't commit: {}"
 msgstr "Git no pudo hacer commit: {}"
 
-#: ui/components/toast_texts.slint:89
+#: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files."
 msgstr "Git no pudo preparar ni quitar los archivos."
 
-#: ui/components/toast_texts.slint:89
+#: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files: {}"
 msgstr "Git no pudo preparar ni quitar los archivos: {}"
 
-#: ui/components/toast_texts.slint:90
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes."
 msgstr "Git no pudo descartar los cambios."
 
-#: ui/components/toast_texts.slint:90
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes: {}"
 msgstr "Git no pudo descartar los cambios: {}"
 
-#: ui/components/toast_texts.slint:91
+#: ui/components/toast_texts.slint:97
 msgctxt "ToastTexts"
 msgid "The file changed, so its diff was reloaded. Try again."
 msgstr "El archivo cambió, así que sus diferencias se volvieron a cargar. Inténtalo de nuevo."
 
-#: ui/components/toast_texts.slint:92
+#: ui/components/toast_texts.slint:98
 msgctxt "ToastTexts"
 msgid "Replaced your commit message with the one the AI agent wrote."
 msgstr "Se reemplazó tu mensaje de commit por el que escribió el agente de IA."
 
-#: ui/components/toast_texts.slint:93
+#: ui/components/toast_texts.slint:99
 msgctxt "ToastTexts"
 msgid "There are no changes for the AI agent to describe."
 msgstr "No hay cambios que el agente de IA pueda describir."
 
-#: ui/components/toast_texts.slint:94
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message."
 msgstr "El agente de IA no escribió un mensaje de commit."
 
-#: ui/components/toast_texts.slint:95
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "The AI agent isn't installed. Choose another one in Settings."
 msgstr "El agente de IA no está instalado. Elige otro en Ajustes."
 
-#: ui/components/toast_texts.slint:96
+#: ui/components/toast_texts.slint:102
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message in time."
 msgstr "El agente de IA no escribió un mensaje de commit a tiempo."
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message."
 msgstr "El agente de IA no pudo escribir un mensaje de commit."
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message: {}"
 msgstr "El agente de IA no pudo escribir un mensaje de commit: {}"
 
-#: ui/components/toast_texts.slint:98
+#: ui/components/toast_texts.slint:104
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git no pudo guardar la resolución de {}."
 
-#: ui/components/toast_texts.slint:103
+#: ui/components/toast_texts.slint:109
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "Reintentar"
 
-#: ui/components/toast_texts.slint:104
+#: ui/components/toast_texts.slint:110
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: ui/components/toast_texts.slint:105
+#: ui/components/toast_texts.slint:111
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "Fusionar"
 
-#: ui/components/toast_texts.slint:106
+#: ui/components/toast_texts.slint:112
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toast_texts.slint:107
+#: ui/components/toast_texts.slint:113
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/components/toast_texts.slint:108
+#: ui/components/toast_texts.slint:114
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "Forzar push…"
 
-#: ui/components/toast_texts.slint:109
+#: ui/components/toast_texts.slint:115
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "Preguntar al agente"
 
-#: ui/components/toast_texts.slint:110
+#: ui/components/toast_texts.slint:116
 msgctxt "ToastTexts"
 msgid "Undo"
 msgstr "Deshacer"
 
-#: ui/components/toast_texts.slint:111
+#: ui/components/toast_texts.slint:117
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "Descartar"
@@ -2468,70 +2543,85 @@ msgstr "¿Modificar un commit ya enviado?"
 
 #: ui/dialogs/confirm_dialog.slint:26
 msgctxt "ConfirmDialog"
+msgid "Delete stash \"{}\"?"
+msgstr "¿Eliminar el stash \"{}\"?"
+
+#: ui/dialogs/confirm_dialog.slint:27
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr "¿Abortar la {}?"
 
-#: ui/dialogs/confirm_dialog.slint:36
+#: ui/dialogs/confirm_dialog.slint:37
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr "La rama remota se reemplazará por la tuya. Los commits que otros hayan subido desde tu último fetch están a salvo: el push se detiene si hay alguno."
 
-#: ui/dialogs/confirm_dialog.slint:38
+#: ui/dialogs/confirm_dialog.slint:39
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr "Tus {} archivos modificados se guardarán en un stash antes del pull y se restaurarán después."
 
-#: ui/dialogs/confirm_dialog.slint:40
+#: ui/dialogs/confirm_dialog.slint:41
 msgctxt "ConfirmDialog"
 msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
 msgstr "Se pierden sus cambios sin preparar; los preparados se conservan. Si el archivo no tiene seguimiento, se elimina. No se puede deshacer."
 
-#: ui/dialogs/confirm_dialog.slint:42
+#: ui/dialogs/confirm_dialog.slint:43
 msgctxt "ConfirmDialog"
 msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
 msgstr "Se pierden los cambios sin preparar de {} archivos y se eliminan los archivos sin seguimiento. Los cambios preparados y los archivos ignorados se conservan. No se puede deshacer."
 
-#: ui/dialogs/confirm_dialog.slint:44
+#: ui/dialogs/confirm_dialog.slint:45
 msgctxt "ConfirmDialog"
 msgid "These lines go back to their staged version. This can't be undone."
 msgstr "Estas líneas vuelven a su versión preparada. No se puede deshacer."
 
-#: ui/dialogs/confirm_dialog.slint:46
+#: ui/dialogs/confirm_dialog.slint:47
 msgctxt "ConfirmDialog"
 msgid "The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards."
 msgstr "El último commit ya está en el remoto. Modificarlo reescribe el historial, así que después habrá que forzar el push de la rama."
 
-#: ui/dialogs/confirm_dialog.slint:47
+#: ui/dialogs/confirm_dialog.slint:49
+msgctxt "ConfirmDialog"
+msgid "Its changes are deleted without being applied. This can't be undone."
+msgstr "Sus cambios se eliminan sin aplicarse. No se puede deshacer."
+
+#: ui/dialogs/confirm_dialog.slint:50
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr "El repositorio vuelve a su estado anterior. Se perderán los conflictos que hayas resuelto."
 
-#: ui/dialogs/confirm_dialog.slint:57
+#: ui/dialogs/confirm_dialog.slint:60
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: ui/dialogs/confirm_dialog.slint:62
+#: ui/dialogs/confirm_dialog.slint:65
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr "Forzar push"
 
-#: ui/dialogs/confirm_dialog.slint:63
+#: ui/dialogs/confirm_dialog.slint:66
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr "Hacer stash y pull"
 
-#: ui/dialogs/confirm_dialog.slint:65
+#: ui/dialogs/confirm_dialog.slint:68
 msgctxt "ConfirmDialog"
 msgid "Discard"
 msgstr "Descartar"
 
-#: ui/dialogs/confirm_dialog.slint:66
+#: ui/dialogs/confirm_dialog.slint:69
 msgctxt "ConfirmDialog"
 msgid "Amend"
 msgstr "Modificar"
 
-#: ui/dialogs/confirm_dialog.slint:67
+#: ui/dialogs/confirm_dialog.slint:70
+msgctxt "ConfirmDialog"
+msgid "Delete"
+msgstr "Eliminar"
+
+#: ui/dialogs/confirm_dialog.slint:71
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr "Abortar"

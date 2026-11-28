@@ -70,6 +70,68 @@ impl PopStash {
     }
 }
 
+/// Applies a chosen stash, keeping it or (when popping) dropping it.
+///
+/// Blocks on git; run it off the UI thread.
+#[derive(Clone)]
+pub struct ApplyStash {
+    operations: Arc<dyn RepositoryOperations>,
+}
+
+impl ApplyStash {
+    /// Creates the command with injected repository operations.
+    #[must_use]
+    pub fn new(operations: Arc<dyn RepositoryOperations>) -> Self {
+        Self { operations }
+    }
+
+    /// Applies the stash whose commit id is `id`; with `pop`, drops it
+    /// afterwards. On conflicts the stash is kept until the conflicts are
+    /// resolved (see [`FinishConflicts`](crate::FinishConflicts)).
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::Repository`] if the stash is gone, or git
+    /// refuses or fails.
+    pub fn execute(
+        &self,
+        root: &Path,
+        id: &str,
+        pop: bool,
+    ) -> Result<IntegrationResult, ApplicationError> {
+        let result = self.operations.stash_apply(root, id, pop)?;
+        tracing::info!(pop, ?result, "applied stash");
+        Ok(result)
+    }
+}
+
+/// Deletes a chosen stash without applying it.
+///
+/// Blocks on git; run it off the UI thread.
+#[derive(Clone)]
+pub struct DropStash {
+    operations: Arc<dyn RepositoryOperations>,
+}
+
+impl DropStash {
+    /// Creates the command with injected repository operations.
+    #[must_use]
+    pub fn new(operations: Arc<dyn RepositoryOperations>) -> Self {
+        Self { operations }
+    }
+
+    /// Drops the stash whose commit id is `id`.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::Repository`] if the stash is gone or git fails.
+    pub fn execute(&self, root: &Path, id: &str) -> Result<(), ApplicationError> {
+        self.operations.stash_drop(root, id)?;
+        tracing::info!("dropped stash");
+        Ok(())
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -109,5 +171,38 @@ mod tests {
         assert_eq!(fake.calls(), vec!["pop"]);
         let failing = Arc::new(FakeOperations::failing("pop", GitError::GitNotFound));
         assert!(PopStash::new(failing).execute(root()).is_err());
+    }
+
+    #[test]
+    fn apply_passes_the_stash_and_whether_to_pop() {
+        let fake = Arc::new(FakeOperations::default());
+        let command = ApplyStash::new(fake.clone());
+        assert_eq!(
+            command.execute(root(), "5ta5h", false).unwrap(),
+            IntegrationResult::Completed
+        );
+        *fake.integration.lock().unwrap() = Some(Ok(IntegrationResult::Conflicts));
+        assert_eq!(
+            command.execute(root(), "5ta5h", true).unwrap(),
+            IntegrationResult::Conflicts
+        );
+        assert_eq!(fake.calls(), vec!["apply 5ta5h false", "apply 5ta5h true"]);
+        let failing = Arc::new(FakeOperations::failing("apply", GitError::GitNotFound));
+        assert!(
+            ApplyStash::new(failing)
+                .execute(root(), "5ta5h", true)
+                .is_err()
+        );
+    }
+
+    #[test]
+    fn drop_passes_the_stash() {
+        let fake = Arc::new(FakeOperations::default());
+        DropStash::new(fake.clone())
+            .execute(root(), "5ta5h")
+            .unwrap();
+        assert_eq!(fake.calls(), vec!["drop 5ta5h"]);
+        let failing = Arc::new(FakeOperations::failing("drop", GitError::GitNotFound));
+        assert!(DropStash::new(failing).execute(root(), "5ta5h").is_err());
     }
 }

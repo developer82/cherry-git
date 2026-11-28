@@ -332,6 +332,7 @@ pub(crate) fn commit_detail_data(
         date: view_model.date.as_str().into(),
         sha: view_model.sha.as_str().into(),
         merge: view_model.is_merge,
+        stash: view_model.stash,
         files: model(&view_model.files, file_change),
         additions: slint_int(view_model.additions),
         deletions: slint_int(view_model.deletions),
@@ -711,6 +712,7 @@ mod tests {
             date: "Today".to_owned(),
             sha: "abc1234".to_owned(),
             is_merge: true,
+            stash: true,
             files: vec![
                 FileChange {
                     status: FileStatus::Added,
@@ -791,6 +793,7 @@ mod tests {
         assert_eq!(data.date, "Today");
         assert_eq!(data.sha, "abc1234");
         assert!(data.merge);
+        assert!(data.stash);
         assert_eq!(data.additions, 6);
         assert_eq!(data.deletions, 10);
         assert_eq!(data.diff_path, "src/a.rs");

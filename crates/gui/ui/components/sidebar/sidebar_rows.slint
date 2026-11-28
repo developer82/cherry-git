@@ -6,6 +6,7 @@ import {
 } from "../../models.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
+import { StashAction, StashBridge } from "../stash_bridge.slint";
 import { ChangesBridge } from "../changes/changes_bridge.slint";
 import { ActiveView } from "../../models.slint";
 import { WelcomeLink } from "../welcome_link.slint";
@@ -93,6 +94,9 @@ export component SidebarItemRow inherits Rectangle {
     in property <bool> branch-row;
     // The checked-out branch (Merge menu label); empty when detached.
     in property <string> current-branch;
+    // A row of the Stashes section: Apply, Pop, and Delete in its context
+    // menu.
+    in property <bool> stash-row;
 
     // The row was clicked (or activated by assistive technology).
     callback clicked();
@@ -256,6 +260,24 @@ export component SidebarItemRow inherits Rectangle {
                     : @tr("Merge {0} into {1}", root.item.label, root.current-branch);
                 enabled: root.item.kind != SidebarItemKind.head && root.current-branch != "";
                 activated => { root.merge-requested(); }
+            }
+        }
+    }
+
+    // Right-click (or the platform's context-menu gesture) on a stash.
+    if root.stash-row: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Apply stash");
+                activated => { StashBridge.action(StashAction.apply, root.index); }
+            }
+            MenuItem {
+                title: @tr("Pop stash");
+                activated => { StashBridge.action(StashAction.pop, root.index); }
+            }
+            MenuItem {
+                title: @tr("Delete stash…");
+                activated => { StashBridge.action(StashAction.drop, root.index); }
             }
         }
     }
@@ -442,6 +464,7 @@ export component SidebarSectionView inherits VerticalLayout {
                     item: item;
                     tag-row: root.tags;
                     branch-row: root.section.kind == SidebarSectionKind.branches;
+                    stash-row: root.section.kind == SidebarSectionKind.stashes;
                     index: index;
                     folder-targets: root.folder-targets;
                     current-branch: root.current-branch;

@@ -63,9 +63,9 @@ pub(crate) struct ConflictController {
     root: RefCell<Option<PathBuf>>,
     /// Continue or Abort runs.
     busy: Cell<bool>,
-    /// The app popped a stash that conflicted: finishing drops it, as a
-    /// clean pop would have.
-    popped_stash: Cell<bool>,
+    /// Commit id of a stash the app popped that conflicted: finishing drops
+    /// it, as a clean pop would have.
+    popped_stash: RefCell<Option<String>>,
     /// A snapshot showed the operation since the resolver opened. Until
     /// then a snapshot without one may predate the operation (the reload is
     /// still running), so it does not close the resolver.
@@ -79,7 +79,7 @@ impl ConflictController {
             session: RefCell::default(),
             root: RefCell::default(),
             busy: Cell::new(false),
-            popped_stash: Cell::new(false),
+            popped_stash: RefCell::default(),
             operation_seen: Cell::new(false),
         })
     }
@@ -99,9 +99,10 @@ impl ConflictController {
         }
     }
 
-    /// The app's pop of the latest stash stopped with conflicts.
-    pub(crate) fn stash_conflicted(&self) {
-        self.popped_stash.set(true);
+    /// The app's pop of the stash whose commit id is `id` stopped with
+    /// conflicts.
+    pub(crate) fn stash_conflicted(&self, id: String) {
+        *self.popped_stash.borrow_mut() = Some(id);
     }
 
     /// Opens the resolver on the open repository's conflicts.
@@ -346,12 +347,12 @@ impl ConflictController {
     fn finish(self: &Rc<Self>, root: PathBuf, operation: InProgressOperation) {
         self.set_busy(true);
         let command = self.parts.services.finish.clone();
-        let drop_stash = self.popped_stash.get();
+        let drop_stash = self.popped_stash.borrow().clone();
         let (job_root, job_operation) = (root.clone(), operation.clone());
         let result = self
             .parts
             .worker
-            .run(move || command.execute(&job_root, &job_operation, drop_stash));
+            .run(move || command.execute(&job_root, &job_operation, drop_stash.as_deref()));
         let this = Rc::clone(self);
         (self.parts.spawn)(Box::pin(async move {
             let outcome = result.await;
@@ -363,7 +364,7 @@ impl ConflictController {
                     this.open();
                 }
                 Some(Ok(_)) => {
-                    this.popped_stash.set(false);
+                    this.popped_stash.take();
                     this.close();
                     this.toast(ToastMessage::ConflictsFinished, ToastIcon::Success);
                     this.parts.repository.open(root);
@@ -407,7 +408,7 @@ impl ConflictController {
             this.set_busy(false);
             match outcome {
                 Some(Ok(())) => {
-                    this.popped_stash.set(false);
+                    this.popped_stash.take();
                     this.close();
                     this.toast(ToastMessage::Aborted, ToastIcon::Success);
                 }
@@ -617,10 +618,10 @@ mod tests {
     #[test]
     fn finishing_a_popped_stash_drops_it() {
         let harness = conflicted(InProgressOperation::StashApply, &[]);
-        harness.conflicts.stash_conflicted();
+        harness.conflicts.stash_conflicted("5ta5h".into());
         finish_in_snapshot(&harness);
         harness.conflicts.continue_operation();
-        assert_eq!(harness.fake.calls(), vec!["unstage", "drop"]);
+        assert_eq!(harness.fake.calls(), vec!["unstage", "drop 5ta5h"]);
     }
 
     #[test]
@@ -629,11 +630,11 @@ mod tests {
             InProgressOperation::StashApply,
             &[("a.txt", ConflictKind::Content)],
         );
-        harness.conflicts.stash_conflicted();
+        harness.conflicts.stash_conflicted("5ta5h".into());
         harness.conflicts.open();
         harness.conflicts.side_chosen(false, false);
         let calls = harness.fake.calls();
-        assert_eq!(calls[calls.len() - 2..], ["unstage", "drop"]);
+        assert_eq!(calls[calls.len() - 2..], ["unstage", "drop 5ta5h"]);
         assert_eq!(
             messages(&harness).last(),
             Some(&ToastMessage::ConflictsFinished)

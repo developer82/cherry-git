@@ -75,6 +75,16 @@ pub enum ToastMessage {
     StashPopped,
     /// git could not apply the latest stash.
     PopFailed,
+    /// Applied the stash with message `arg` and kept it.
+    StashApplied,
+    /// Applied and dropped the stash with message `arg`.
+    StashEntryPopped,
+    /// git could not apply the stash with message `arg`.
+    StashApplyFailed,
+    /// Deleted the stash with message `arg`.
+    StashDropped,
+    /// git could not delete the stash with message `arg`.
+    StashDropFailed,
     /// An operation stopped with conflicts.
     ConflictsFound,
     /// The operation finished after its conflicts were resolved.

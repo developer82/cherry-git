@@ -8,6 +8,10 @@ pub enum ChangeTarget {
     WorkingTree,
     /// A commit, compared with its first parent; holds the full commit id.
     Commit(String),
+    /// A stash entry, compared with the commit it was made on, including
+    /// the untracked files it saved; holds the full id of the stash commit
+    /// (stable while other stashes are added or dropped, unlike its index).
+    Stash(String),
 }
 
 /// How a file changed.
@@ -61,10 +65,11 @@ pub struct ChangeDetails {
 }
 
 impl ChangeDetails {
-    /// Whether these details describe a merge commit.
+    /// Whether these details describe a merge commit. A stash is stored as
+    /// a merge commit but is never one.
     #[must_use]
     pub fn is_merge(&self) -> bool {
-        self.parent_count > 1
+        self.parent_count > 1 && !matches!(self.target, ChangeTarget::Stash(_))
     }
 
     /// Sum of added lines over all files.
@@ -180,5 +185,12 @@ mod tests {
         assert!(details(2, vec![]).is_merge());
         assert!(!details(1, vec![]).is_merge());
         assert!(!details(0, vec![]).is_merge());
+    }
+
+    #[test]
+    fn stash_is_never_a_merge() {
+        let mut stash = details(3, vec![]);
+        stash.target = ChangeTarget::Stash("abc".into());
+        assert!(!stash.is_merge());
     }
 }

@@ -94,6 +94,9 @@ pub struct CommitDetailViewModel {
     pub sha: String,
     /// Whether the commit is a merge.
     pub is_merge: bool,
+    /// Whether these are a stash entry's changes (offering Apply, Pop, and
+    /// Delete instead of the commit actions).
+    pub stash: bool,
     /// Changed files.
     pub files: Vec<FileChange>,
     /// Sum of added lines over all files.

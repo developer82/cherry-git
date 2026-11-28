@@ -37,7 +37,7 @@ pub use commands::repository_settings::{
     SharedSettingsPorts,
 };
 pub use commands::save_settings::SaveSettings;
-pub use commands::stash::{PopStash, StashChanges};
+pub use commands::stash::{ApplyStash, DropStash, PopStash, StashChanges};
 pub use commands::switch_branch::{SwitchBranch, SwitchOutcome};
 pub use commands::sync::{Fetch, Pull, PullOutcome, Push, PushOutcome};
 pub use commands::tag_folders::{ChangeTagFolders, TagFolderChange};

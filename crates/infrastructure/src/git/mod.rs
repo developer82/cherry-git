@@ -32,7 +32,7 @@ use cherry_git_domain::{
 
 use crate::askpass::AskpassEnvironment;
 use crate::platform;
-use parse::{LOG_DATE, LOG_FORMAT, ParseError, REFS_FORMAT};
+use parse::{LOG_DATE, LOG_FORMAT, ParseError, REFS_FORMAT, STASH_FORMAT};
 use runner::{GitOutput, GitRunner, RunOptions};
 
 /// Reads and changes repositories by running the `git` executable.
@@ -358,8 +358,36 @@ impl GitCli {
     }
 
     fn first_parent(&self, root: &Path, id: &str) -> Result<Option<String>, GitError> {
+        Ok(self.parents(root, id)?.into_iter().next())
+    }
+
+    /// Ids of the parents of commit `id`, in order.
+    fn parents(&self, root: &Path, id: &str) -> Result<Vec<String>, GitError> {
         let output = self.text(root, &["rev-list", "--parents", "-n", "1", id, "--"])?;
-        Ok(output.split_whitespace().nth(1).map(str::to_owned))
+        Ok(output
+            .split_whitespace()
+            .skip(1)
+            .map(str::to_owned)
+            .collect())
+    }
+
+    /// Adds the files of a stash's untracked-files commit `untracked` (its
+    /// third parent, made by `git stash -u`) to `files` as added files,
+    /// unless already listed.
+    fn add_stashed_untracked(
+        &self,
+        root: &Path,
+        untracked: &str,
+        files: &mut Vec<FileChange>,
+    ) -> Result<(), GitError> {
+        for mut file in self.commit_files(root, untracked, None)? {
+            if files.iter().all(|listed| listed.path != file.path) {
+                file.kind = ChangeKind::Added;
+                file.old_path = None;
+                files.push(file);
+            }
+        }
+        Ok(())
     }
 }
 
@@ -428,7 +456,7 @@ impl GitRepository for GitCli {
         let has_refs = !(refs.local.is_empty() && refs.remote.is_empty() && refs.tags.is_empty());
         let commits = self.commits(root, status.head_commit.is_some(), has_refs, max_commits)?;
         let stashes =
-            parse::parse_stashes(&self.text(root, &["stash", "list", "-z", "--format=%s"])?);
+            parse::parse_stashes(&self.text(root, &["stash", "list", "-z", STASH_FORMAT])?);
         let worktrees =
             parse::parse_worktrees(&self.text(root, &["worktree", "list", "--porcelain"])?);
         let remotes = self.remotes(root)?;
@@ -484,7 +512,7 @@ impl GitRepository for GitCli {
                 parent_count: 0,
                 files: self.working_tree_files(root)?,
             }),
-            ChangeTarget::Commit(id) => {
+            ChangeTarget::Commit(id) | ChangeTarget::Stash(id) => {
                 let output =
                     self.text(root, &["show", "-s", "-z", LOG_DATE, LOG_FORMAT, id, "--"])?;
                 let commit = parse::parse_log(&output)
@@ -495,8 +523,11 @@ impl GitRepository for GitCli {
                         command: "show".to_owned(),
                         detail: "no commit".to_owned(),
                     })?;
-                let files =
+                let mut files =
                     self.commit_files(root, id, commit.parents.first().map(String::as_str))?;
+                if let (ChangeTarget::Stash(_), Some(untracked)) = (target, commit.parents.get(2)) {
+                    self.add_stashed_untracked(root, untracked, &mut files)?;
+                }
                 Ok(ChangeDetails {
                     target: target.clone(),
                     short_id: commit.short_id,
@@ -541,6 +572,29 @@ impl GitRepository for GitCli {
                 args.extend(pathspec);
                 self.text(root, &args)?
             }
+            ChangeTarget::Stash(id) => {
+                let parents = self.parents(root, id)?;
+                let base = parents.first().map_or("HEAD", String::as_str);
+                let mut args = vec!["diff", "-M", "--no-ext-diff", base, id];
+                args.extend(pathspec.iter().copied());
+                let output = self.text(root, &args)?;
+                match parents.get(2) {
+                    // Not a tracked change: an untracked file the stash saved.
+                    Some(untracked) if output.trim().is_empty() => self.text(
+                        root,
+                        &[
+                            "diff-tree",
+                            "-p",
+                            "--root",
+                            "--no-commit-id",
+                            untracked,
+                            "--",
+                            path,
+                        ],
+                    )?,
+                    _ => output,
+                }
+            }
             ChangeTarget::Commit(id) => match self.first_parent(root, id)? {
                 Some(parent) => {
                     let mut args = vec!["diff", "-M", "--no-ext-diff", parent.as_str(), id];
@@ -572,12 +626,14 @@ impl GitCli {
                 args.extend(self.working_tree_base(root)?);
                 self.text(root, &args)?
             }
-            ChangeTarget::Commit(id) => match self.first_parent(root, id)? {
-                Some(parent) => {
-                    self.text(root, &["diff", "-M", "-z", "--name-status", &parent, id])?
+            ChangeTarget::Commit(id) | ChangeTarget::Stash(id) => {
+                match self.first_parent(root, id)? {
+                    Some(parent) => {
+                        self.text(root, &["diff", "-M", "-z", "--name-status", &parent, id])?
+                    }
+                    None => return Ok(None),
                 }
-                None => return Ok(None),
-            },
+            }
         };
         Ok(parse::parse_name_status(&names)
             .map_err(unexpected("diff"))?

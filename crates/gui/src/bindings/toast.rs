@@ -59,6 +59,11 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::DraftFailed => SlintToastMessage::DraftFailed,
             ToastMessage::StashPopped => SlintToastMessage::StashPopped,
             ToastMessage::PopFailed => SlintToastMessage::PopFailed,
+            ToastMessage::StashApplied => SlintToastMessage::StashApplied,
+            ToastMessage::StashEntryPopped => SlintToastMessage::StashEntryPopped,
+            ToastMessage::StashApplyFailed => SlintToastMessage::StashApplyFailed,
+            ToastMessage::StashDropped => SlintToastMessage::StashDropped,
+            ToastMessage::StashDropFailed => SlintToastMessage::StashDropFailed,
             ToastMessage::ConflictsFound => SlintToastMessage::ConflictsFound,
             ToastMessage::ConflictsFinished => SlintToastMessage::ConflictsFinished,
             ToastMessage::ContinueFailed => SlintToastMessage::ContinueFailed,
@@ -237,6 +242,20 @@ mod tests {
             (ToastMessage::DraftFailed, SlintToastMessage::DraftFailed),
             (ToastMessage::StashPopped, SlintToastMessage::StashPopped),
             (ToastMessage::PopFailed, SlintToastMessage::PopFailed),
+            (ToastMessage::StashApplied, SlintToastMessage::StashApplied),
+            (
+                ToastMessage::StashEntryPopped,
+                SlintToastMessage::StashEntryPopped,
+            ),
+            (
+                ToastMessage::StashApplyFailed,
+                SlintToastMessage::StashApplyFailed,
+            ),
+            (ToastMessage::StashDropped, SlintToastMessage::StashDropped),
+            (
+                ToastMessage::StashDropFailed,
+                SlintToastMessage::StashDropFailed,
+            ),
             (
                 ToastMessage::ConflictsFound,
                 SlintToastMessage::ConflictsFound,

@@ -450,8 +450,13 @@ impl RepositoryOperations for FakeOperations {
         self.integration()
     }
 
-    fn stash_drop(&self, _: &Path) -> Result<(), GitError> {
-        self.record("drop", "drop".into())
+    fn stash_apply(&self, _: &Path, id: &str, pop: bool) -> Result<IntegrationResult, GitError> {
+        self.record("apply", format!("apply {id} {pop}"))?;
+        self.integration()
+    }
+
+    fn stash_drop(&self, _: &Path, id: &str) -> Result<(), GitError> {
+        self.record("drop", format!("drop {id}"))
     }
 
     fn unstage_all(&self, _: &Path) -> Result<(), GitError> {

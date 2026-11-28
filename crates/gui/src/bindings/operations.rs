@@ -203,6 +203,11 @@ pub(crate) fn confirm_data(kind: &ConfirmKind) -> ConfirmData {
             arg: SharedString::new(),
             operation: OperationKindData::None,
         },
+        ConfirmKind::DropStash { message } => ConfirmData {
+            kind: SlintConfirmKind::DropStash,
+            arg: message.as_str().into(),
+            operation: OperationKindData::None,
+        },
     }
 }
 

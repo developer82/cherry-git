@@ -282,16 +282,35 @@ pub(crate) fn main_remote(output: &str) -> Option<&str> {
 
 // ── stash, submodules, worktrees ─────────────────────────────────────────
 
-/// Parses `git stash list -z --format=%s`: one message per entry, newest
-/// first.
+/// `git stash list` format read by [`parse_stashes`]: commit id, space,
+/// message.
+pub(crate) const STASH_FORMAT: &str = "--format=%H %s";
+
+/// Parses `git stash list -z` with [`STASH_FORMAT`]: one entry per record,
+/// newest first.
 pub(crate) fn parse_stashes(output: &str) -> Vec<Stash> {
     nul_records(output)
+        .map(|record| record.trim_matches('\n'))
+        .filter(|record| !record.is_empty())
         .zip(0..)
-        .map(|(message, index)| Stash {
-            index,
-            message: message.trim_matches('\n').to_owned(),
+        .map(|(record, index)| {
+            let (id, message) = record.split_once(' ').unwrap_or((record, ""));
+            Stash {
+                index,
+                id: id.to_owned(),
+                message: message.to_owned(),
+            }
         })
         .collect()
+}
+
+/// The `stash@{n}` reference of the stash whose commit id is `id`, given
+/// `git stash list -z` output in [`STASH_FORMAT`]; `None` when it is gone.
+pub(crate) fn stash_ref(output: &str, id: &str) -> Option<String> {
+    parse_stashes(output)
+        .into_iter()
+        .find(|stash| !id.is_empty() && stash.id == id)
+        .map(|stash| format!("stash@{{{}}}", stash.index))
 }
 
 /// Parses `git config -z --get-regexp ^submodule\..*\.path$` output into
@@ -858,20 +877,36 @@ mod tests {
 
     #[test]
     fn stashes_are_numbered_newest_first() {
-        let stashes = parse_stashes("WIP on main: a\0On dev: b\0");
+        let stashes = parse_stashes("aaa WIP on main: a\0\nbbb On dev: b\0ccc\0");
         assert_eq!(
             stashes,
             [
                 Stash {
                     index: 0,
+                    id: "aaa".into(),
                     message: "WIP on main: a".into()
                 },
                 Stash {
                     index: 1,
+                    id: "bbb".into(),
                     message: "On dev: b".into()
+                },
+                Stash {
+                    index: 2,
+                    id: "ccc".into(),
+                    message: String::new()
                 }
             ]
         );
+    }
+
+    #[test]
+    fn stash_refs_are_found_by_commit_id() {
+        let output = "aaa On main: a\0bbb On dev: b\0";
+        assert_eq!(stash_ref(output, "bbb").as_deref(), Some("stash@{1}"));
+        assert_eq!(stash_ref(output, "aaa").as_deref(), Some("stash@{0}"));
+        assert_eq!(stash_ref(output, "zzz"), None);
+        assert_eq!(stash_ref(output, ""), None);
     }
 
     #[test]

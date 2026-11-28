@@ -377,10 +377,12 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
         stashes: vec![
             Stash {
                 index: 0,
+                id: "5ta5h00000000000000000000000000000000000".to_owned(),
                 message: "tweak lane colors".to_owned(),
             },
             Stash {
                 index: 1,
+                id: "5ta5h11111111111111111111111111111111111".to_owned(),
                 message: "spike markdown".to_owned(),
             },
         ],

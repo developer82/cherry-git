@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 07:57+0000\n"
+"POT-Creation-Date: 2026-11-28 09:21+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -11,92 +11,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:361
+#: ui/app.slint:362
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:380
+#: ui/app.slint:381
 msgctxt "MainWindow"
 msgid "File"
 msgstr "फ़ाइल"
 
-#: ui/app.slint:382
+#: ui/app.slint:383
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "रिपॉज़िटरी खोलें…"
 
-#: ui/app.slint:386
+#: ui/app.slint:387
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "सेटिंग्स…"
 
-#: ui/app.slint:393
+#: ui/app.slint:394
 msgctxt "MainWindow"
 msgid "View"
 msgstr "दृश्य"
 
-#: ui/app.slint:395
+#: ui/app.slint:396
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "गहरी थीम"
 
-#: ui/app.slint:401
+#: ui/app.slint:402
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "टर्मिनल"
 
-#: ui/app.slint:406
+#: ui/app.slint:407
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "एजेंट"
 
-#: ui/app.slint:413
+#: ui/app.slint:414
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "रिपॉज़िटरी"
 
-#: ui/app.slint:415
+#: ui/app.slint:416
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "फ़ेच"
 
-#: ui/app.slint:420
+#: ui/app.slint:421
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "पुल"
 
-#: ui/app.slint:425
+#: ui/app.slint:426
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "पुश"
 
-#: ui/app.slint:431
+#: ui/app.slint:432
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "स्टैश…"
 
-#: ui/app.slint:436
+#: ui/app.slint:437
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "स्टैश पॉप करें"
 
-#: ui/app.slint:443
+#: ui/app.slint:444
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "ब्रांच"
 
-#: ui/app.slint:445
+#: ui/app.slint:446
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "नई ब्रांच…"
 
-#: ui/app.slint:450
+#: ui/app.slint:451
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "मर्ज…"
 
-#: ui/app.slint:455
+#: ui/app.slint:456
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "रीबेस…"
@@ -1014,109 +1014,134 @@ msgid_plural "Add {n} commits to the chat"
 msgstr[0] "{n} कमिट चैट में जोड़ें"
 msgstr[1] "{n} कमिट चैट में जोड़ें"
 
-#: ui/components/inspector/commit_details.slint:20
+#: ui/components/inspector/commit_details.slint:21
 msgctxt "FileRow"
 msgid "added"
 msgstr "जोड़ा गया"
 
-#: ui/components/inspector/commit_details.slint:21
+#: ui/components/inspector/commit_details.slint:22
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "हटाया गया"
 
-#: ui/components/inspector/commit_details.slint:21
+#: ui/components/inspector/commit_details.slint:22
 msgctxt "FileRow"
 msgid "modified"
 msgstr "बदला गया"
 
-#: ui/components/inspector/commit_details.slint:109
+#: ui/components/inspector/commit_details.slint:110
+msgctxt "CommitDetails"
+msgid "Stash details"
+msgstr "स्टैश का विवरण"
+
+#: ui/components/inspector/commit_details.slint:110
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "कमिट विवरण"
 
-#: ui/components/inspector/commit_details.slint:127
+#: ui/components/inspector/commit_details.slint:128
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "बिना कमिट के बदलाव"
 
-#: ui/components/inspector/commit_details.slint:136
+#: ui/components/inspector/commit_details.slint:137
 msgctxt "CommitDetails"
 msgid "Close inspector"
 msgstr "इंस्पेक्टर बंद करें"
 
-#: ui/components/inspector/commit_details.slint:184
+#: ui/components/inspector/commit_details.slint:185
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "मर्ज"
 
-#: ui/components/inspector/commit_details.slint:195
+#: ui/components/inspector/commit_details.slint:186
+msgctxt "CommitDetails"
+msgid "stash"
+msgstr "स्टैश"
+
+#: ui/components/inspector/commit_details.slint:198
+msgctxt "CommitDetails"
+msgid "Pop"
+msgstr "पॉप"
+
+#: ui/components/inspector/commit_details.slint:205
+msgctxt "CommitDetails"
+msgid "Apply"
+msgstr "लागू करें"
+
+#: ui/components/inspector/commit_details.slint:209
+msgctxt "CommitDetails"
+msgid "Delete…"
+msgstr "हटाएँ…"
+
+#: ui/components/inspector/commit_details.slint:218
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "समझाएँ"
 
-#: ui/components/inspector/commit_details.slint:199
+#: ui/components/inspector/commit_details.slint:222
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "इस कमिट को समझाएँ"
 
-#: ui/components/inspector/commit_details.slint:202
+#: ui/components/inspector/commit_details.slint:225
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "समीक्षा"
 
-#: ui/components/inspector/commit_details.slint:206
+#: ui/components/inspector/commit_details.slint:229
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "इस कमिट की समीक्षा करें"
 
-#: ui/components/inspector/commit_details.slint:209
+#: ui/components/inspector/commit_details.slint:232
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "Cherry-pick"
 
-#: ui/components/inspector/commit_details.slint:212
+#: ui/components/inspector/commit_details.slint:235
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "रिवर्ट"
 
-#: ui/components/inspector/commit_details.slint:225
+#: ui/components/inspector/commit_details.slint:248
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "और कार्य"
 
-#: ui/components/inspector/commit_details.slint:243
+#: ui/components/inspector/commit_details.slint:266
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "बदली गई फ़ाइलें"
 
-#: ui/components/inspector/commit_details.slint:254
+#: ui/components/inspector/commit_details.slint:277
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} फ़ाइल बदली गई"
 msgstr[1] "{n} फ़ाइलें बदली गईं"
 
-#: ui/components/inspector/commit_details.slint:317
+#: ui/components/inspector/commit_details.slint:340
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "एकीकृत"
 
-#: ui/components/inspector/commit_details.slint:339
+#: ui/components/inspector/commit_details.slint:362
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "EditorConfig टिप्पणियाँ"
 
-#: ui/components/inspector/commit_details.slint:354
+#: ui/components/inspector/commit_details.slint:377
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "लाइन एंडिंग .editorconfig से अलग हैं। "
 
-#: ui/components/inspector/commit_details.slint:355
+#: ui/components/inspector/commit_details.slint:378
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "फ़ाइल न्यूलाइन से ख़त्म नहीं होती। "
 
-#: ui/components/inspector/commit_details.slint:356
+#: ui/components/inspector/commit_details.slint:379
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "बाइट-ऑर्डर मार्क कैरेक्टर सेट से मेल नहीं खाता।"
@@ -1128,20 +1153,25 @@ msgstr "इंस्पेक्टर"
 
 #: ui/components/inspector/inspector.slint:137
 msgctxt "Inspector"
+msgid "Stash"
+msgstr "स्टैश"
+
+#: ui/components/inspector/inspector.slint:137
+msgctxt "Inspector"
 msgid "Commit"
 msgstr "कमिट"
 
-#: ui/components/inspector/inspector.slint:149
+#: ui/components/inspector/inspector.slint:150
 msgctxt "Inspector"
 msgid "Agent"
 msgstr "एजेंट"
 
-#: ui/components/inspector/inspector.slint:164
+#: ui/components/inspector/inspector.slint:165
 msgctxt "Inspector"
 msgid "Close inspector"
 msgstr "इंस्पेक्टर बंद करें"
 
-#: ui/components/inspector/inspector.slint:208
+#: ui/components/inspector/inspector.slint:209
 msgctxt "Inspector"
 msgid "Resize agent panel"
 msgstr "एजेंट पैनल का आकार बदलें"
@@ -1369,127 +1399,142 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "कभी सिंक नहीं हुआ"
 
-#: ui/components/sidebar/sidebar_rows.slint:18
+#: ui/components/sidebar/sidebar_rows.slint:19
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
 msgstr "डैशबोर्ड"
 
-#: ui/components/sidebar/sidebar_rows.slint:19
+#: ui/components/sidebar/sidebar_rows.slint:20
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "बदलाव"
 
-#: ui/components/sidebar/sidebar_rows.slint:19
+#: ui/components/sidebar/sidebar_rows.slint:20
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "इतिहास"
 
-#: ui/components/sidebar/sidebar_rows.slint:137
+#: ui/components/sidebar/sidebar_rows.slint:141
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "फ़ोल्डर {0}, {1} ब्रांच"
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:142
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "फ़ोल्डर {0}, {1} टैग"
 
-#: ui/components/sidebar/sidebar_rows.slint:249
+#: ui/components/sidebar/sidebar_rows.slint:253
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "चेकआउट करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:255
+#: ui/components/sidebar/sidebar_rows.slint:259
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "{0} को वर्तमान ब्रांच में मर्ज करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:256
+#: ui/components/sidebar/sidebar_rows.slint:260
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "{0} को {1} में मर्ज करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:268
+#: ui/components/sidebar/sidebar_rows.slint:271
+msgctxt "SidebarItemRow"
+msgid "Apply stash"
+msgstr "स्टैश लागू करें"
+
+#: ui/components/sidebar/sidebar_rows.slint:275
+msgctxt "SidebarItemRow"
+msgid "Pop stash"
+msgstr "स्टैश पॉप करें"
+
+#: ui/components/sidebar/sidebar_rows.slint:279
+msgctxt "SidebarItemRow"
+msgid "Delete stash…"
+msgstr "स्टैश हटाएँ…"
+
+#: ui/components/sidebar/sidebar_rows.slint:290
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "नया सबफ़ोल्डर…"
 
-#: ui/components/sidebar/sidebar_rows.slint:272
+#: ui/components/sidebar/sidebar_rows.slint:294
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "फ़ोल्डर का नाम बदलें…"
 
-#: ui/components/sidebar/sidebar_rows.slint:276
+#: ui/components/sidebar/sidebar_rows.slint:298
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "पैटर्न सेट करें…"
 
-#: ui/components/sidebar/sidebar_rows.slint:280
+#: ui/components/sidebar/sidebar_rows.slint:302
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "यहाँ ले जाएँ"
 
-#: ui/components/sidebar/sidebar_rows.slint:283
+#: ui/components/sidebar/sidebar_rows.slint:305
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "शीर्ष स्तर"
 
-#: ui/components/sidebar/sidebar_rows.slint:292
+#: ui/components/sidebar/sidebar_rows.slint:314
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "ग़ायब टैग हटाएँ"
 
-#: ui/components/sidebar/sidebar_rows.slint:296
+#: ui/components/sidebar/sidebar_rows.slint:318
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "फ़ोल्डर हटाएँ"
 
-#: ui/components/sidebar/sidebar_rows.slint:322
+#: ui/components/sidebar/sidebar_rows.slint:344
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ब्रांच"
 
-#: ui/components/sidebar/sidebar_rows.slint:323
+#: ui/components/sidebar/sidebar_rows.slint:345
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "रिमोट"
 
-#: ui/components/sidebar/sidebar_rows.slint:324
+#: ui/components/sidebar/sidebar_rows.slint:346
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "पुल रिक्वेस्ट"
 
-#: ui/components/sidebar/sidebar_rows.slint:325
+#: ui/components/sidebar/sidebar_rows.slint:347
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "टैग"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:348
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "स्टैश"
 
-#: ui/components/sidebar/sidebar_rows.slint:327
+#: ui/components/sidebar/sidebar_rows.slint:349
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "सबमॉड्यूल"
 
-#: ui/components/sidebar/sidebar_rows.slint:328
+#: ui/components/sidebar/sidebar_rows.slint:350
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "वर्कट्री"
 
-#: ui/components/sidebar/sidebar_rows.slint:406
+#: ui/components/sidebar/sidebar_rows.slint:428
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "फ़ोल्डर बनाएँ…"
 
-#: ui/components/sidebar/sidebar_rows.slint:482
+#: ui/components/sidebar/sidebar_rows.slint:505
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "इस रिपॉज़िटरी के लिए कोई रिमोट सेट नहीं है।"
 
-#: ui/components/sidebar/sidebar_rows.slint:491
+#: ui/components/sidebar/sidebar_rows.slint:514
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "रिमोट जोड़ें…"
@@ -1898,420 +1943,450 @@ msgstr "स्टैश लागू नहीं हो सका"
 
 #: ui/components/toast_texts.slint:23
 msgctxt "ToastTexts"
+msgid "Couldn't delete the stash"
+msgstr "स्टैश हटाया नहीं जा सका"
+
+#: ui/components/toast_texts.slint:24
+msgctxt "ToastTexts"
 msgid "Conflicts to resolve"
 msgstr "सुलझाने के लिए टकराव"
 
-#: ui/components/toast_texts.slint:24
+#: ui/components/toast_texts.slint:25
 msgctxt "ToastTexts"
 msgid "Couldn't continue"
 msgstr "जारी नहीं रखा जा सका"
 
-#: ui/components/toast_texts.slint:25
+#: ui/components/toast_texts.slint:26
 msgctxt "ToastTexts"
 msgid "Couldn't abort"
 msgstr "रद्द नहीं हो सका"
 
-#: ui/components/toast_texts.slint:26
+#: ui/components/toast_texts.slint:27
 msgctxt "ToastTexts"
 msgid "Couldn't resolve the file"
 msgstr "फ़ाइल सुलझाई नहीं जा सकी"
 
-#: ui/components/toast_texts.slint:27
+#: ui/components/toast_texts.slint:28
 msgctxt "ToastTexts"
 msgid "Repository settings turned on"
 msgstr "रिपॉज़िटरी सेटिंग्स चालू की गईं"
 
-#: ui/components/toast_texts.slint:28
+#: ui/components/toast_texts.slint:29
 msgctxt "ToastTexts"
 msgid "Couldn't change repository settings"
 msgstr "रिपॉज़िटरी सेटिंग्स नहीं बदल सके"
 
-#: ui/components/toast_texts.slint:29
+#: ui/components/toast_texts.slint:30
 msgctxt "ToastTexts"
 msgid "Couldn't change tag folders"
 msgstr "टैग फ़ोल्डर नहीं बदल सके"
 
-#: ui/components/toast_texts.slint:30
+#: ui/components/toast_texts.slint:31
 msgctxt "ToastTexts"
 msgid "Repository icon saved"
 msgstr "रिपॉज़िटरी आइकन सहेजा गया"
 
-#: ui/components/toast_texts.slint:31
+#: ui/components/toast_texts.slint:32
 msgctxt "ToastTexts"
 msgid "Couldn't change the repository icon"
 msgstr "रिपॉज़िटरी आइकन नहीं बदला जा सका"
 
-#: ui/components/toast_texts.slint:32
+#: ui/components/toast_texts.slint:33
 msgctxt "ToastTexts"
 msgid "Couldn't open the image"
 msgstr "छवि नहीं खोली जा सकी"
 
-#: ui/components/toast_texts.slint:33
+#: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
 msgid "Couldn't commit"
 msgstr "कमिट नहीं हो सका"
 
-#: ui/components/toast_texts.slint:34
+#: ui/components/toast_texts.slint:35
 msgctxt "ToastTexts"
 msgid "Couldn't change the staged files"
 msgstr "स्टेज की गई फ़ाइलें नहीं बदली जा सकीं"
 
-#: ui/components/toast_texts.slint:35
+#: ui/components/toast_texts.slint:36
 msgctxt "ToastTexts"
 msgid "Couldn't discard the changes"
 msgstr "बदलाव छोड़े नहीं जा सके"
 
-#: ui/components/toast_texts.slint:41
+#: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "{} पर बदला गया"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "आपके बदलाव स्टैश किए गए और {} पर बदला गया"
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "Git {} पर नहीं बदल सका। पक्का करें कि कोई दूसरा प्रोग्राम रिपॉज़िटरी का उपयोग नहीं कर रहा है, फिर दोबारा कोशिश करें।"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "Cherry Git बिना कमिट के बदलाव नहीं पढ़ सका, इसलिए {} पर नहीं बदला गया।"
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "सभी रिमोट से फ़ेच हो रहा है…"
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "{} में पुल हो रहा है…"
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "{} पुश हो रहा है…"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "सभी रिमोट से फ़ेच हो गया"
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git रिमोट से फ़ेच नहीं कर सका। अपना कनेक्शन जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} पहले से अप-टू-डेट है"
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "नवीनतम बदलाव {} में पुल किए गए"
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "{} और उसकी अपस्ट्रीम दोनों में नए कमिट हैं। उन्हें जोड़ने के लिए मर्ज या रीबेस करें।"
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git {} में पुल नहीं कर सका। अपना कनेक्शन और बिना कमिट के बदलाव जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "{} पुश किया गया"
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "रिमोट में ऐसे कमिट हैं जो {} में नहीं हैं। पहले उन्हें पुल करें, या उन्हें बदलने के लिए फ़ोर्स पुश करें।"
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git {} को पुश नहीं कर सका। अपना कनेक्शन जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "इस रिपॉज़िटरी में {} को पुश करने के लिए कोई रिमोट नहीं है।"
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "रिमोट ने आपके क्रेडेंशियल स्वीकार नहीं किए। उन्हें जाँचें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "रद्द किया गया"
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "ब्रांच {} बनाई गई"
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "ब्रांच {} बनाई गई और उस पर जाया गया"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git {} नहीं बना सका।"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Added remote {}. Fetch to get its branches."
 msgstr "रिमोट {} जोड़ा गया। इसकी ब्रांचें पाने के लिए फ़ेच करें।"
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Git couldn't add remote {}."
 msgstr "Git रिमोट {} नहीं जोड़ सका।"
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "{} मर्ज किया गया"
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "{} के बदलाव स्टेज किए गए। उनकी समीक्षा करें और कमिट करें।"
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git {} को मर्ज नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "{} पर रीबेस किया गया"
 
-#: ui/components/toast_texts.slint:69
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git {} पर रीबेस नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:70
+#: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "{} के साथ पहले से अप-टू-डेट"
 
-#: ui/components/toast_texts.slint:71
+#: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "आपके बदलाव स्टैश किए गए"
 
-#: ui/components/toast_texts.slint:72
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git आपके बदलाव स्टैश नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "नवीनतम स्टैश लागू करके हटाया गया"
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git नवीनतम स्टैश लागू नहीं कर सका। पहले अपने बदलाव कमिट या स्टैश करें, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:75
+#: ui/components/toast_texts.slint:76
+msgctxt "ToastTexts"
+msgid "Applied stash \"{}\". The stash is kept."
+msgstr "स्टैश \"{}\" लागू किया गया। स्टैश रखा गया है।"
+
+#: ui/components/toast_texts.slint:77
+msgctxt "ToastTexts"
+msgid "Applied and removed stash \"{}\""
+msgstr "स्टैश \"{}\" लागू करके हटाया गया"
+
+#: ui/components/toast_texts.slint:78
+msgctxt "ToastTexts"
+msgid "Git couldn't apply stash \"{}\". Commit or stash your changes first, then try again."
+msgstr "Git स्टैश \"{}\" लागू नहीं कर सका। पहले अपने बदलाव कमिट या स्टैश करें, फिर दोबारा कोशिश करें।"
+
+#: ui/components/toast_texts.slint:79
+msgctxt "ToastTexts"
+msgid "Deleted stash \"{}\""
+msgstr "स्टैश \"{}\" हटाया गया"
+
+#: ui/components/toast_texts.slint:80
+msgctxt "ToastTexts"
+msgid "Git couldn't delete stash \"{}\"."
+msgstr "Git स्टैश \"{}\" हटा नहीं सका।"
+
+#: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "कुछ फ़ाइलों में टकराव है। उन्हें सुलझाएँ, फिर जारी रखें।"
 
-#: ui/components/toast_texts.slint:76
+#: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "सभी टकराव सुलझ गए और कार्रवाई पूरी हुई"
 
-#: ui/components/toast_texts.slint:77
+#: ui/components/toast_texts.slint:83
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git जारी नहीं रख सका। पक्का करें कि हर टकराव सुलझ गया है, फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:78
+#: ui/components/toast_texts.slint:84
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "रद्द किया गया। रिपॉज़िटरी पहले वाली स्थिति में लौट आई।"
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git कार्रवाई रद्द नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
 msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr ".gitconfig और .editorconfig बनाकर स्टेज किए गए। सेटिंग्स साझा करने के लिए इन्हें कमिट करें।"
 
-#: ui/components/toast_texts.slint:81
+#: ui/components/toast_texts.slint:87
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr "Cherry Git रिपॉज़िटरी सेटिंग्स सहेज नहीं सका। सुनिश्चित करें कि फ़ाइलें लिखने योग्य हैं, फिर पुनः प्रयास करें।"
 
-#: ui/components/toast_texts.slint:82
+#: ui/components/toast_texts.slint:88
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr "Cherry Git टैग फ़ोल्डर .gitconfig में सहेज नहीं सका। सुनिश्चित करें कि फ़ाइल लिखने योग्य है, फिर पुनः प्रयास करें।"
 
-#: ui/components/toast_texts.slint:83
+#: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
 msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
 msgstr "icon.gitcherry.png को रिपॉज़िटरी रूट में सहेजकर स्टेज किया गया। आइकन साझा करने के लिए इसे कमिट करें।"
 
-#: ui/components/toast_texts.slint:84
+#: ui/components/toast_texts.slint:90
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
 msgstr "Cherry Git icon.gitcherry.png नहीं सहेज सका। सुनिश्चित करें कि रिपॉज़िटरी रूट में लिखा जा सकता है, फिर से प्रयास करें।"
 
-#: ui/components/toast_texts.slint:85
+#: ui/components/toast_texts.slint:91
 msgctxt "ToastTexts"
 msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
 msgstr "PNG, JPEG, GIF, WebP, BMP या ICO छवि चुनें।"
 
-#: ui/components/toast_texts.slint:86
+#: ui/components/toast_texts.slint:92
 msgctxt "ToastTexts"
 msgid "Committed {}"
 msgstr "{} कमिट किया गया"
 
-#: ui/components/toast_texts.slint:87
+#: ui/components/toast_texts.slint:93
 msgctxt "ToastTexts"
 msgid "Amended the last commit, now {}"
 msgstr "पिछला कमिट बदला गया, अब {}"
 
-#: ui/components/toast_texts.slint:88
+#: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
 msgid "Git couldn't commit the staged changes."
 msgstr "Git स्टेज किए गए बदलावों को कमिट नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:88
+#: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
 msgid "Git couldn't commit: {}"
 msgstr "Git कमिट नहीं कर सका: {}"
 
-#: ui/components/toast_texts.slint:89
+#: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files."
 msgstr "Git फ़ाइलों को स्टेज या अनस्टेज नहीं कर सका।"
 
-#: ui/components/toast_texts.slint:89
+#: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files: {}"
 msgstr "Git फ़ाइलों को स्टेज या अनस्टेज नहीं कर सका: {}"
 
-#: ui/components/toast_texts.slint:90
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes."
 msgstr "Git बदलावों को छोड़ नहीं सका।"
 
-#: ui/components/toast_texts.slint:90
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes: {}"
 msgstr "Git बदलावों को छोड़ नहीं सका: {}"
 
-#: ui/components/toast_texts.slint:91
+#: ui/components/toast_texts.slint:97
 msgctxt "ToastTexts"
 msgid "The file changed, so its diff was reloaded. Try again."
 msgstr "फ़ाइल बदल गई, इसलिए उसका अंतर फिर से लोड किया गया। फिर से कोशिश करें।"
 
-#: ui/components/toast_texts.slint:92
+#: ui/components/toast_texts.slint:98
 msgctxt "ToastTexts"
 msgid "Replaced your commit message with the one the AI agent wrote."
 msgstr "आपका कमिट संदेश AI एजेंट द्वारा लिखे गए संदेश से बदल दिया गया।"
 
-#: ui/components/toast_texts.slint:93
+#: ui/components/toast_texts.slint:99
 msgctxt "ToastTexts"
 msgid "There are no changes for the AI agent to describe."
 msgstr "AI एजेंट के वर्णन करने के लिए कोई बदलाव नहीं हैं।"
 
-#: ui/components/toast_texts.slint:94
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message."
 msgstr "AI एजेंट ने कमिट संदेश नहीं लिखा।"
 
-#: ui/components/toast_texts.slint:95
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "The AI agent isn't installed. Choose another one in Settings."
 msgstr "AI एजेंट इंस्टॉल नहीं है। सेटिंग्स में कोई दूसरा चुनें।"
 
-#: ui/components/toast_texts.slint:96
+#: ui/components/toast_texts.slint:102
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message in time."
 msgstr "AI एजेंट ने समय पर कमिट संदेश नहीं लिखा।"
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message."
 msgstr "AI एजेंट कमिट संदेश नहीं लिख सका।"
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message: {}"
 msgstr "AI एजेंट कमिट संदेश नहीं लिख सका: {}"
 
-#: ui/components/toast_texts.slint:98
+#: ui/components/toast_texts.slint:104
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git {} का समाधान सहेज नहीं सका।"
 
-#: ui/components/toast_texts.slint:103
+#: ui/components/toast_texts.slint:109
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "फिर से कोशिश करें"
 
-#: ui/components/toast_texts.slint:104
+#: ui/components/toast_texts.slint:110
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/components/toast_texts.slint:105
+#: ui/components/toast_texts.slint:111
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "मर्ज"
 
-#: ui/components/toast_texts.slint:106
+#: ui/components/toast_texts.slint:112
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "रीबेस"
 
-#: ui/components/toast_texts.slint:107
+#: ui/components/toast_texts.slint:113
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "पुल"
 
-#: ui/components/toast_texts.slint:108
+#: ui/components/toast_texts.slint:114
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "फ़ोर्स पुश…"
 
-#: ui/components/toast_texts.slint:109
+#: ui/components/toast_texts.slint:115
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "एजेंट से पूछें"
 
-#: ui/components/toast_texts.slint:110
+#: ui/components/toast_texts.slint:116
 msgctxt "ToastTexts"
 msgid "Undo"
 msgstr "पूर्ववत करें"
 
-#: ui/components/toast_texts.slint:111
+#: ui/components/toast_texts.slint:117
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "हटाएँ"
@@ -2468,70 +2543,85 @@ msgstr "पुश हो चुके कमिट को संशोधित 
 
 #: ui/dialogs/confirm_dialog.slint:26
 msgctxt "ConfirmDialog"
+msgid "Delete stash \"{}\"?"
+msgstr "स्टैश \"{}\" हटाएँ?"
+
+#: ui/dialogs/confirm_dialog.slint:27
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr "{} रद्द करें?"
 
-#: ui/dialogs/confirm_dialog.slint:36
+#: ui/dialogs/confirm_dialog.slint:37
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr "रिमोट ब्रांच आपकी ब्रांच से बदल दी जाएगी। आपके पिछले फ़ेच के बाद दूसरों के पुश किए गए कमिट सुरक्षित रहते हैं: ऐसे कमिट होने पर पुश रुक जाता है।"
 
-#: ui/dialogs/confirm_dialog.slint:38
+#: ui/dialogs/confirm_dialog.slint:39
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr "आपकी {} बदली गई फ़ाइलें पुल से पहले स्टैश की जाएँगी और बाद में वापस लाई जाएँगी।"
 
-#: ui/dialogs/confirm_dialog.slint:40
+#: ui/dialogs/confirm_dialog.slint:41
 msgctxt "ConfirmDialog"
 msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
 msgstr "इसके अनस्टेज बदलाव खो जाएँगे; स्टेज किए गए बदलाव बने रहेंगे। अगर फ़ाइल ट्रैक नहीं की गई है, तो वह हटा दी जाएगी। इसे पूर्ववत नहीं किया जा सकता।"
 
-#: ui/dialogs/confirm_dialog.slint:42
+#: ui/dialogs/confirm_dialog.slint:43
 msgctxt "ConfirmDialog"
 msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
 msgstr "{} फ़ाइलों के अनस्टेज बदलाव खो जाएँगे और ट्रैक न की गई फ़ाइलें हटा दी जाएँगी। स्टेज किए गए बदलाव और अनदेखी फ़ाइलें बनी रहेंगी। इसे पूर्ववत नहीं किया जा सकता।"
 
-#: ui/dialogs/confirm_dialog.slint:44
+#: ui/dialogs/confirm_dialog.slint:45
 msgctxt "ConfirmDialog"
 msgid "These lines go back to their staged version. This can't be undone."
 msgstr "ये पंक्तियाँ अपने स्टेज किए गए संस्करण पर लौट जाएँगी। इसे पूर्ववत नहीं किया जा सकता।"
 
-#: ui/dialogs/confirm_dialog.slint:46
+#: ui/dialogs/confirm_dialog.slint:47
 msgctxt "ConfirmDialog"
 msgid "The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards."
 msgstr "आखिरी कमिट पहले से रिमोट पर है। इसे संशोधित करने से इतिहास फिर से लिखा जाता है, इसलिए बाद में ब्रांच को फ़ोर्स पुश करना होगा।"
 
-#: ui/dialogs/confirm_dialog.slint:47
+#: ui/dialogs/confirm_dialog.slint:49
+msgctxt "ConfirmDialog"
+msgid "Its changes are deleted without being applied. This can't be undone."
+msgstr "इसके बदलाव लागू किए बिना हटा दिए जाते हैं। इसे पूर्ववत नहीं किया जा सकता।"
+
+#: ui/dialogs/confirm_dialog.slint:50
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr "रिपॉज़िटरी पहले वाली स्थिति में लौट जाएगी। आपके सुलझाए गए टकराव खो जाएँगे।"
 
-#: ui/dialogs/confirm_dialog.slint:57
+#: ui/dialogs/confirm_dialog.slint:60
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/dialogs/confirm_dialog.slint:62
+#: ui/dialogs/confirm_dialog.slint:65
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr "फ़ोर्स पुश"
 
-#: ui/dialogs/confirm_dialog.slint:63
+#: ui/dialogs/confirm_dialog.slint:66
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr "स्टैश करें और पुल करें"
 
-#: ui/dialogs/confirm_dialog.slint:65
+#: ui/dialogs/confirm_dialog.slint:68
 msgctxt "ConfirmDialog"
 msgid "Discard"
 msgstr "छोड़ें"
 
-#: ui/dialogs/confirm_dialog.slint:66
+#: ui/dialogs/confirm_dialog.slint:69
 msgctxt "ConfirmDialog"
 msgid "Amend"
 msgstr "संशोधित करें"
 
-#: ui/dialogs/confirm_dialog.slint:67
+#: ui/dialogs/confirm_dialog.slint:70
+msgctxt "ConfirmDialog"
+msgid "Delete"
+msgstr "हटाएँ"
+
+#: ui/dialogs/confirm_dialog.slint:71
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr "रद्द करें"

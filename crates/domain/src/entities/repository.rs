@@ -84,6 +84,8 @@ pub struct Tag {
 pub struct Stash {
     /// Position in the stash list (0 is the newest).
     pub index: u32,
+    /// Full id of the stash commit.
+    pub id: String,
     /// Stash message.
     pub message: String,
 }

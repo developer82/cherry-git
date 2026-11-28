@@ -22,8 +22,9 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    AddRemote, ApplicationError, CancellationToken, CreateBranch, Fetch, GitError,
-    IntegrationResult, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome, Rebase, StashChanges,
+    AddRemote, ApplicationError, ApplyStash, CancellationToken, CreateBranch, DropStash, Fetch,
+    GitError, IntegrationResult, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome, Rebase,
+    StashChanges,
 };
 use cherry_git_domain::{BranchName, MergeMode, PullStrategy, RemoteName, RemoteUrl};
 
@@ -66,6 +67,21 @@ pub struct OperationServices {
     pub stash: StashChanges,
     /// Pops the latest stash.
     pub pop_stash: PopStash,
+    /// Applies (or pops) a chosen stash.
+    pub apply_stash: ApplyStash,
+    /// Deletes a chosen stash.
+    pub drop_stash: DropStash,
+}
+
+/// What the user asked to do with a chosen stash.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) enum StashCommand {
+    /// Apply it and keep it.
+    Apply,
+    /// Apply it and drop it.
+    Pop,
+    /// Drop it without applying it (asks first).
+    Drop,
 }
 
 /// The confirmation dialog and what runs when the user confirms. Shared by
@@ -799,6 +815,9 @@ impl OperationController {
         let command = self.parts.services.pop_stash.clone();
         let job_root = root.clone();
         let conflicts = Rc::clone(&self.parts.conflicts);
+        let latest = self.parts.repository.with_snapshot(|snapshot| {
+            snapshot.and_then(|snapshot| snapshot.stashes.first().map(|stash| stash.id.clone()))
+        });
         self.run(
             ToolbarAction::Pop,
             root,
@@ -806,7 +825,9 @@ impl OperationController {
             Box::new(move |_| command.execute(&job_root)),
             Box::new(move |result| match result {
                 Ok(IntegrationResult::Conflicts) => {
-                    conflicts.stash_conflicted();
+                    if let Some(latest) = latest {
+                        conflicts.stash_conflicted(latest);
+                    }
                     Next::Conflicts
                 }
                 Ok(_) => Next::Report(Report::new(
@@ -815,6 +836,92 @@ impl OperationController {
                     ToastIcon::Success,
                 )),
                 Err(error) => failure(&error, ToastMessage::PopFailed, String::new(), None),
+            }),
+        );
+    }
+
+    /// The user chose `command` for stash `index` in the sidebar's Stashes
+    /// section, or (`None`) for the stash shown in the inspector. Nothing
+    /// happens while another operation runs or when there is no such stash.
+    pub(crate) fn stash_command(self: &Rc<Self>, command: StashCommand, index: Option<usize>) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        let index = index.or_else(|| self.parts.repository.shown_stash());
+        let Some((root, id, message)) = self.parts.repository.with_snapshot(|snapshot| {
+            let snapshot = snapshot?;
+            let stash = snapshot.stashes.get(index?)?;
+            Some((
+                snapshot.root.clone(),
+                stash.id.clone(),
+                stash.message.clone(),
+            ))
+        }) else {
+            return;
+        };
+        match command {
+            StashCommand::Apply => self.apply_stash(root, id, message, false),
+            StashCommand::Pop => self.apply_stash(root, id, message, true),
+            StashCommand::Drop => {
+                let this = Rc::clone(self);
+                self.parts.confirmations.ask(
+                    ConfirmKind::DropStash {
+                        message: message.clone(),
+                    },
+                    Box::new(move || this.drop_stash(root, id, message)),
+                );
+            }
+        }
+    }
+
+    /// Applies stash `id` (dropping it when `pop` is set).
+    fn apply_stash(self: &Rc<Self>, root: PathBuf, id: String, message: String, pop: bool) {
+        let command = self.parts.services.apply_stash.clone();
+        let (job_root, job_id) = (root.clone(), id.clone());
+        let conflicts = Rc::clone(&self.parts.conflicts);
+        self.run(
+            ToolbarAction::Pop,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &job_id, pop)),
+            Box::new(move |result| match result {
+                Ok(IntegrationResult::Conflicts) => {
+                    // git keeps a conflicting stash; finishing a pop drops it.
+                    if pop {
+                        conflicts.stash_conflicted(id);
+                    }
+                    Next::Conflicts
+                }
+                Ok(_) => Next::Report(Report::new(
+                    if pop {
+                        ToastMessage::StashEntryPopped
+                    } else {
+                        ToastMessage::StashApplied
+                    },
+                    message,
+                    ToastIcon::Success,
+                )),
+                Err(error) => failure(&error, ToastMessage::StashApplyFailed, message, None),
+            }),
+        );
+    }
+
+    /// Drops stash `id` (after the user confirmed).
+    fn drop_stash(self: &Rc<Self>, root: PathBuf, id: String, message: String) {
+        let command = self.parts.services.drop_stash.clone();
+        let job_root = root.clone();
+        self.run(
+            ToolbarAction::Pop,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &id)),
+            Box::new(move |result| match result {
+                Ok(()) => Next::Report(Report::new(
+                    ToastMessage::StashDropped,
+                    message,
+                    ToastIcon::Success,
+                )),
+                Err(error) => failure(&error, ToastMessage::StashDropFailed, message, None),
             }),
         );
     }
@@ -1121,8 +1228,18 @@ pub(crate) mod tests {
             self.integration()
         }
 
-        fn stash_drop(&self, _: &Path) -> Result<(), GitError> {
-            self.record("drop", "drop".into())
+        fn stash_apply(
+            &self,
+            _: &Path,
+            id: &str,
+            pop: bool,
+        ) -> Result<IntegrationResult, GitError> {
+            self.record("apply", format!("apply {id} {pop}"))?;
+            self.integration()
+        }
+
+        fn stash_drop(&self, _: &Path, id: &str) -> Result<(), GitError> {
+            self.record("drop", format!("drop {id}"))
         }
 
         fn unstage_all(&self, _: &Path) -> Result<(), GitError> {
@@ -1197,6 +1314,8 @@ pub(crate) mod tests {
             rebase: Rebase::new(Arc::clone(fake) as _),
             stash: StashChanges::new(Arc::clone(fake) as _),
             pop_stash: PopStash::new(Arc::clone(fake) as _),
+            apply_stash: ApplyStash::new(Arc::clone(fake) as _),
+            drop_stash: DropStash::new(Arc::clone(fake) as _),
         }
     }
 
@@ -1826,6 +1945,132 @@ pub(crate) mod tests {
         harness.fake.fail("pop", GitError::GitNotFound);
         harness.operations.action(ToolbarAction::Pop);
         assert_eq!(last_toast(&harness).0, ToastMessage::PopFailed);
+    }
+
+    fn stash_id(index: usize) -> String {
+        fixture_snapshot().stashes[index].id.clone()
+    }
+
+    #[test]
+    fn chosen_stash_is_applied_and_kept() {
+        let harness = harness();
+        harness
+            .operations
+            .stash_command(StashCommand::Apply, Some(1));
+        assert_eq!(
+            harness.fake.calls(),
+            vec![format!("apply {} false", stash_id(1))]
+        );
+        let (message, arg, _) = last_toast(&harness);
+        assert_eq!(message, ToastMessage::StashApplied);
+        assert_eq!(arg, "spike markdown");
+    }
+
+    #[test]
+    fn stash_shown_in_the_inspector_is_popped() {
+        let harness = harness();
+        // Nothing is shown yet: nothing to pop.
+        harness.operations.stash_command(StashCommand::Pop, None);
+        assert!(harness.fake.calls().is_empty());
+        harness.repository.select_stash(0);
+        harness.operations.stash_command(StashCommand::Pop, None);
+        assert_eq!(
+            harness.fake.calls(),
+            vec![format!("apply {} true", stash_id(0))]
+        );
+        assert_eq!(last_toast(&harness).0, ToastMessage::StashEntryPopped);
+    }
+
+    #[test]
+    fn conflicting_pop_of_a_chosen_stash_drops_that_stash_when_finished() {
+        let harness = harness();
+        harness.fake.queue(Ok(IntegrationResult::Conflicts));
+        let mut conflicted = fixture_snapshot();
+        conflicted.operation = Some(InProgressOperation::StashApply);
+        *harness.git.snapshot.lock().unwrap() = Some(conflicted);
+        harness.operations.stash_command(StashCommand::Pop, Some(1));
+        assert!(harness.conflicts.is_open());
+        *harness.git.snapshot.lock().unwrap() = Some(fixture_snapshot());
+        harness.conflicts.continue_operation();
+        let calls = harness.fake.calls();
+        assert_eq!(calls.last(), Some(&format!("drop {}", stash_id(1))));
+    }
+
+    #[test]
+    fn conflicting_apply_keeps_the_stash_when_finished() {
+        let harness = harness();
+        harness.fake.queue(Ok(IntegrationResult::Conflicts));
+        let mut conflicted = fixture_snapshot();
+        conflicted.operation = Some(InProgressOperation::StashApply);
+        *harness.git.snapshot.lock().unwrap() = Some(conflicted);
+        harness
+            .operations
+            .stash_command(StashCommand::Apply, Some(1));
+        assert!(harness.conflicts.is_open());
+        *harness.git.snapshot.lock().unwrap() = Some(fixture_snapshot());
+        harness.conflicts.continue_operation();
+        assert!(
+            harness
+                .fake
+                .calls()
+                .iter()
+                .all(|call| !call.starts_with("drop"))
+        );
+    }
+
+    #[test]
+    fn deleting_a_stash_asks_first() {
+        let harness = harness();
+        harness
+            .operations
+            .stash_command(StashCommand::Drop, Some(0));
+        assert!(harness.window.get_confirm_open());
+        assert_eq!(harness.window.get_confirm().arg, "tweak lane colors");
+        harness.confirmations.cancel();
+        assert!(harness.fake.calls().is_empty());
+
+        harness
+            .operations
+            .stash_command(StashCommand::Drop, Some(0));
+        harness.confirmations.accept();
+        assert_eq!(harness.fake.calls(), vec![format!("drop {}", stash_id(0))]);
+        let (message, arg, _) = last_toast(&harness);
+        assert_eq!(message, ToastMessage::StashDropped);
+        assert_eq!(arg, "tweak lane colors");
+    }
+
+    #[test]
+    fn stash_failures_are_reported_and_missing_stashes_ignored() {
+        let harness = harness();
+        harness
+            .operations
+            .stash_command(StashCommand::Apply, Some(9));
+        assert!(harness.fake.calls().is_empty());
+        harness.fake.fail("apply", GitError::GitNotFound);
+        harness
+            .operations
+            .stash_command(StashCommand::Apply, Some(0));
+        assert_eq!(last_toast(&harness).0, ToastMessage::StashApplyFailed);
+        harness.fake.fail("drop", GitError::GitNotFound);
+        harness
+            .operations
+            .stash_command(StashCommand::Drop, Some(0));
+        harness.confirmations.accept();
+        assert_eq!(last_toast(&harness).0, ToastMessage::StashDropFailed);
+    }
+
+    #[test]
+    fn toolbar_pop_conflicts_drop_the_latest_stash_when_finished() {
+        let harness = harness();
+        harness.fake.queue(Ok(IntegrationResult::Conflicts));
+        let mut conflicted = fixture_snapshot();
+        conflicted.operation = Some(InProgressOperation::StashApply);
+        *harness.git.snapshot.lock().unwrap() = Some(conflicted);
+        harness.operations.action(ToolbarAction::Pop);
+        *harness.git.snapshot.lock().unwrap() = Some(fixture_snapshot());
+        harness.conflicts.continue_operation();
+        let calls = harness.fake.calls();
+        assert_eq!(calls.last(), Some(&format!("drop {}", stash_id(0))));
     }
 
     #[test]

@@ -6,10 +6,10 @@ use std::path::Path;
 use cherry_git_application::{GitError, IntegrationResult, RepositoryOperations};
 use cherry_git_domain::{BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl};
 
-use super::GitCli;
 use super::checkout::check_name;
 use super::classify::classify_failure;
 use super::runner::GitOutput;
+use super::{GitCli, parse};
 use crate::platform;
 
 /// Merge arguments.
@@ -60,6 +60,16 @@ impl GitCli {
     }
 
     /// Runs a local operation for its effect.
+    /// The current `stash@{n}` reference of the stash whose commit id is
+    /// `id` (indexes shift as stashes are added and dropped).
+    fn stash_ref(&self, root: &Path, id: &str) -> Result<String, GitError> {
+        let output = self.text(root, &["stash", "list", "-z", parse::STASH_FORMAT])?;
+        parse::stash_ref(&output, id).ok_or_else(|| GitError::CommandFailed {
+            command: "stash".to_owned(),
+            message: "the stash no longer exists".to_owned(),
+        })
+    }
+
     fn run_local(&self, root: &Path, args: &[&str]) -> Result<GitOutput, GitError> {
         let output = self.run_operation(root, args, false, None)?;
         if output.success() {
@@ -193,8 +203,21 @@ impl RepositoryOperations for GitCli {
         }
     }
 
-    fn stash_drop(&self, root: &Path) -> Result<(), GitError> {
-        self.run_local(root, &["stash", "drop"]).map(|_| ())
+    fn stash_apply(&self, root: &Path, id: &str, pop: bool) -> Result<IntegrationResult, GitError> {
+        let reference = self.stash_ref(root, id)?;
+        let action = if pop { "pop" } else { "apply" };
+        let output = self.run_operation(root, &["stash", action, &reference], false, None)?;
+        if output.success() {
+            Ok(IntegrationResult::Completed)
+        } else {
+            self.integration_failure(root, "stash", &output)
+        }
+    }
+
+    fn stash_drop(&self, root: &Path, id: &str) -> Result<(), GitError> {
+        let reference = self.stash_ref(root, id)?;
+        self.run_local(root, &["stash", "drop", &reference])
+            .map(|_| ())
     }
 
     fn unstage_all(&self, root: &Path) -> Result<(), GitError> {

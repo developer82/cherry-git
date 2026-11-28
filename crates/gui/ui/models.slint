@@ -204,6 +204,8 @@ export struct CommitDetailData {
     date: string,
     sha: string,
     merge: bool,
+    // A stash entry: Apply, Pop, and Delete replace the commit actions.
+    stash: bool,
     files: [FileChangeData],
     additions: int,
     deletions: int,
@@ -549,6 +551,7 @@ export enum ToastMessage {
     merged, merge-squashed, merge-failed,
     rebased, rebase-failed, up-to-date,
     stashed, stash-failed, stash-popped, pop-failed,
+    stash-applied, stash-entry-popped, stash-apply-failed, stash-dropped, stash-drop-failed,
     conflicts-found, conflicts-finished, continue-failed, aborted, abort-failed,
     resolve-failed,
     repo-settings-enabled, repo-settings-failed, tag-folders-failed,
@@ -642,12 +645,12 @@ export struct IntegrateDialogData {
 }
 
 // What a confirmation dialog asks.
-export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed }
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash }
 
 export struct ConfirmData {
     kind: ConfirmKind,
-    // Branch (force push), changed-file count (pull, discard all), or file
-    // name (discard), as text.
+    // Branch (force push), changed-file count (pull, discard all), file
+    // name (discard), or stash message (drop stash), as text.
     arg: string,
     // The operation to abort.
     operation: OperationKindData,

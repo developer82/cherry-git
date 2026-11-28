@@ -194,6 +194,10 @@ fn snapshot_reads_head_refs_history_and_changes() {
 
     assert_eq!(snapshot.stashes.len(), 1);
     assert!(snapshot.stashes[0].message.ends_with("wip"));
+    assert_eq!(
+        snapshot.stashes[0].id,
+        git(&fixture.root, &["rev-parse", "stash@{0}"])
+    );
     assert_eq!(snapshot.working_tree.changed, 2);
     assert_eq!(snapshot.working_tree.staged, 1);
     assert!(snapshot.worktrees.is_empty());
@@ -309,6 +313,52 @@ fn working_tree_details_include_staged_and_untracked_files() {
         .unwrap();
     assert_eq!(untracked.len(), 4);
     assert_eq!(untracked[3].new_line, Some(3));
+}
+
+#[test]
+fn stash_details_compare_with_its_base_and_include_untracked_files() {
+    let fixture = fixture();
+    let root = &fixture.root;
+    // Second stash, with the untracked c.txt and the staged d.txt.
+    git(root, &["stash", "push", "-q", "-u", "-m", "with untracked"]);
+    let id = git(root, &["rev-parse", "stash@{0}"]);
+    let target = ChangeTarget::Stash(id.clone());
+    let cli = GitCli::new();
+    let details = cli.change_details(root, &target).unwrap();
+    assert_eq!(details.target, target);
+    assert!(details.subject.ends_with("with untracked"));
+    assert_eq!(details.parent_count, 3);
+    assert!(!details.is_merge());
+    let files: Vec<_> = details
+        .files
+        .iter()
+        .map(|f| (f.path.as_str(), f.kind, f.additions))
+        .collect();
+    assert_eq!(
+        files,
+        [
+            ("d.txt", ChangeKind::Added, 1),
+            ("c.txt", ChangeKind::Added, 3)
+        ]
+    );
+    let tracked = cli.file_diff(root, &target, "d.txt").unwrap();
+    assert_eq!(tracked.last().unwrap().text, "staged");
+    let untracked = cli.file_diff(root, &target, "c.txt").unwrap();
+    assert_eq!(untracked.len(), 4);
+    assert_eq!(untracked[3].text, "z");
+    assert_eq!(untracked[3].new_line, Some(3));
+
+    // The older stash has no untracked files: only its change to a.txt.
+    let older = ChangeTarget::Stash(git(root, &["rev-parse", "stash@{1}"]));
+    let details = cli.change_details(root, &older).unwrap();
+    assert_eq!(details.files.len(), 1);
+    assert_eq!(details.files[0].path, "a.txt");
+    assert_eq!(details.files[0].kind, ChangeKind::Modified);
+    let diff = cli.file_diff(root, &older, "a.txt").unwrap();
+    assert!(
+        diff.iter()
+            .any(|line| line.kind == DiffLineKind::Added && line.text == "stashed")
+    );
 }
 
 #[test]
