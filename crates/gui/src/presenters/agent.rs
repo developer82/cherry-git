@@ -7,6 +7,7 @@ use cherry_git_domain::{
 };
 
 use super::terminal_assist::risk_view;
+use crate::presenters::inline_markdown::{code_span, escape};
 use crate::side_agent::{ChatFailure, ChatFlow, ChatStatus, StepStatus};
 use crate::view_models::{
     ActivityKind, ActivityView, ChatAvailability, ChatBlockKind, ChatBlockView, ChatEntryKind,
@@ -345,34 +346,6 @@ fn spans_markdown(spans: &[Span]) -> String {
             ),
         })
         .collect()
-}
-
-/// `text` with every ASCII punctuation character backslash-escaped.
-fn escape(text: &str) -> String {
-    let mut escaped = String::with_capacity(text.len());
-    for character in text.chars() {
-        if character.is_ascii_punctuation() {
-            escaped.push('\\');
-        }
-        escaped.push(character);
-    }
-    escaped
-}
-
-/// A code span holding `text` (fenced with more backticks than it holds).
-fn code_span(text: &str) -> String {
-    let longest = text
-        .split(|c| c != '`')
-        .map(str::len)
-        .max()
-        .unwrap_or_default();
-    let fence = "`".repeat(longest + 1);
-    let pad = if text.starts_with('`') || text.ends_with('`') {
-        " "
-    } else {
-        ""
-    };
-    format!("{fence}{pad}{text}{pad}{fence}")
 }
 
 /// A link target: only characters that need no escaping are kept as is;

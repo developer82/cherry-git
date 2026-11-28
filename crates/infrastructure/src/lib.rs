@@ -19,6 +19,7 @@ pub mod persistence;
 pub mod platform;
 pub mod shell_commands;
 pub mod terminal;
+pub mod url_opener;
 
 pub use agents::{CliAgentDetector, CliTerminalAssistant};
 pub use askpass::{AskpassEnvironment, AskpassServer};
@@ -39,3 +40,4 @@ pub use persistence::{
 };
 pub use shell_commands::ShellCommandRunner;
 pub use terminal::PtyTerminalLauncher;
+pub use url_opener::SystemUrlOpener;

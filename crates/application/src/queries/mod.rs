@@ -9,6 +9,7 @@ pub mod installed_agents;
 pub mod list_fonts;
 pub mod load_settings;
 pub mod prepare_branch_switch;
+pub mod readme;
 pub mod recent_repositories;
 pub mod repository_icon;
 pub mod repository_settings;

@@ -756,6 +756,14 @@ mod tests {
             Err(RepositoryFileError::OutsideRepository(relative.to_owned()))
         }
 
+        fn find_root_file(
+            &self,
+            _: &Path,
+            _: &[&str],
+        ) -> Result<Option<String>, RepositoryFileError> {
+            Ok(None)
+        }
+
         fn remove(&self, _: &Path, _: &str) -> Result<(), RepositoryFileError> {
             Ok(())
         }

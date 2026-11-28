@@ -157,6 +157,7 @@ fn workspace_item(item: &WorkspaceItem) -> WorkspaceItemData {
     WorkspaceItemData {
         kind: match item.kind {
             WorkspaceKind::Dashboard => SlintWorkspaceKind::Dashboard,
+            WorkspaceKind::Readme => SlintWorkspaceKind::Readme,
             WorkspaceKind::Changes => SlintWorkspaceKind::Changes,
             WorkspaceKind::History => SlintWorkspaceKind::History,
         },

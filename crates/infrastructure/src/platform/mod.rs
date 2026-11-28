@@ -123,6 +123,16 @@ pub fn configure_background_command(command: &mut std::process::Command) {
     os::configure_background_command(command);
 }
 
+/// The command that opens `url` (a checked web address) in the default
+/// browser: `open` on macOS, `xdg-open` on Linux, and the URL protocol
+/// handler on Windows. The URL is one argument; no shell is involved.
+#[must_use]
+pub fn open_url_command(url: &str) -> std::process::Command {
+    let mut command = os::open_url_command(url);
+    configure_background_command(&mut command);
+    command
+}
+
 /// Converts a path printed by a command (without the trailing newline) to a
 /// [`std::path::PathBuf`]; `None` if the bytes are not a valid path on this
 /// OS.

@@ -387,8 +387,9 @@ Every border between panes in the body can be dragged to resize them:
 - **Error note** — when a repository cannot be opened, a note under the card
   says why (Git not found, folder not found, not a Git repository, or another
   failure) with the folder path.
-- **Workspace** — **Dashboard**, **Changes** (with the number of changed
-  files, hidden when there are none), and **History**. Click one (or focus
+- **Workspace** — **Dashboard**, **Readme** (only when the repository has a
+  README; see [Readme view](#readme-view)), **Changes** (with the number of
+  changed files, hidden when there are none), and **History**. Click one (or focus
   it and use its default action) to show that screen in the main content;
   the screen shown is highlighted. They cross-fade (160 ms). History is shown when the app
   starts; the choice is kept when another repository opens.
@@ -693,6 +694,43 @@ The charts draw or grow in when they appear (300 ms) and animate to new
 values. Hover highlights fade in 100 ms. Every chart has an accessible
 summary. Text and cards mirror in right-to-left languages; time axes, the
 calendar, and the punch card keep time running left to right.
+
+### Readme view
+
+Shown in place of the history when **Readme** is picked in the sidebar.
+The **Readme** entry appears right below **Dashboard** when the open
+repository has a `README.md` file at the top of its working tree; the
+name is matched in any case (`readme.md`, `ReadMe.MD`, …). On a
+case-sensitive file system with several spellings, `README.md` is
+preferred. Only a regular file inside the repository counts (a folder named
+`readme.md`, or a link pointing outside the repository, is ignored). The
+entry can be hidden with **Settings → Display → Sidebar → Show Readme**.
+
+The screen shows the file name and the README as formatted text in a
+centered column (at most 860 px wide) that scrolls:
+
+- headings (levels 1 and 2 are underlined), paragraphs, bulleted and
+  numbered lists (nested lists are indented), task lists (☐ / ☑), block
+  quotes (with a bar at the reading start), fenced and indented code blocks
+  (monospace, scrolling sideways, never mirrored), horizontal rules, and
+  tables (equal-width columns, bold header row);
+- inline **bold**, *italic*, ~~strikethrough~~, `code`, and links.
+
+The text can be selected and copied. Clicking an `http` or `https` link
+opens it in the default web browser; other links (relative paths, anchors,
+`file:`, `mailto:`, scripts) are shown as plain text and do nothing. If the
+browser cannot be started, a notification says so. Images show their
+alternative text; HTML in the README is reduced to its text (`<br>` keeps
+the line break). A README larger than 512 KB is cut, and a note says only
+its beginning is shown.
+
+The README is read in the background each time the screen is shown and
+whenever the repository is read again while it is shown, so edits appear.
+While it is read the first time the screen says "Loading README…"; if it
+cannot be read it says so and offers **Try again**. When the README is
+deleted (or the setting is turned off) while the screen is shown, the
+Dashboard is shown instead. The screen fades in and out like the other
+screens (160 ms).
 
 ### Changes view
 
@@ -1466,7 +1504,7 @@ under its description.
 | -------- | -------- |
 | **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
-| **Display** | Sidebar → Branch layout; Author photos → Show author photos; Status bar → Show repository size, Show directory size |
+| **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
 | **Repository** | Repository settings → Open repository settings |
 
@@ -1578,6 +1616,10 @@ under its description.
   branch by its full name; **Folders** groups the names into folders at
   each `/` (see [Branch folders](#sidebar)). The sidebar changes at once,
   and the choice is saved immediately.
+- **Sidebar → Show Readme** — a switch, on by default: offers the
+  [Readme view](#readme-view) under **Dashboard** in the sidebar when the
+  repository has a README. Off hides the entry (and leaves the screen for
+  the Dashboard if it is shown). Saved immediately.
 - **Author photos → Show author photos** — a switch, on by default. Off
   shows initials only and stops all photo lookups; on looks the open
   repository's authors up again. Saved immediately. See
@@ -1710,6 +1752,7 @@ Preferences are remembered between sessions. Currently saved:
 - **Author photos** — `author_photos = true` (the default) or `false`.
 - **Branch layout** — `branch_layout = "flat"` (the default) or
   `"folders"`; unknown values load as `flat`.
+- **Readme entry** — `show_readme = true` (the default) or `false`.
 - **Status bar sizes** — `status_repository_size` and
   `status_directory_size`, each `true` (the default) or `false`.
 - **AI agent** — `none` (the default), `claude`, `codex`, `gemini`,

@@ -438,6 +438,12 @@ impl RepositoryController {
         self.render();
     }
 
+    /// Offers or withdraws the sidebar's Readme entry.
+    pub(crate) fn set_readme_offered(&self, offered: bool) {
+        self.state.borrow_mut().set_readme_offered(offered);
+        self.render();
+    }
+
     /// The workspace screen shown in the main content.
     pub(crate) fn active_view(&self) -> crate::view_models::WorkspaceKind {
         self.state.borrow().active_view()
@@ -929,6 +935,14 @@ pub(crate) mod tests {
             _bytes: &[u8],
         ) -> Result<(), cherry_git_application::RepositoryFileError> {
             Err(cherry_git_application::RepositoryFileError::OutsideRepository(relative.to_owned()))
+        }
+
+        fn find_root_file(
+            &self,
+            _root: &std::path::Path,
+            _names: &[&str],
+        ) -> Result<Option<String>, cherry_git_application::RepositoryFileError> {
+            Ok(None)
         }
 
         fn remove(

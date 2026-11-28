@@ -13,7 +13,9 @@ pub mod diff_rules;
 pub mod fixtures;
 pub mod font;
 pub mod history;
+pub(crate) mod inline_markdown;
 pub mod operations;
+pub mod readme;
 pub mod repository_icon;
 pub mod repository_settings;
 pub mod settings;
@@ -46,6 +48,7 @@ pub use operations::{
     present_banner, present_create_branch, present_integrate_dialog, present_stash_dialog,
     remote_problem,
 };
+pub use readme::present_readme;
 pub use repository_icon::{present_icon_editor, zoom_after_wheel};
 pub use repository_settings::{
     EDITOR_PAGE, choice_value, folder_name_problem, present_repository_settings, repo_banner,

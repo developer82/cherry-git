@@ -60,6 +60,7 @@ use crate::presenters::{
     startup_choice, startup_for_choice, theme_choice, theme_preference, toggle_agent,
     toggle_terminal, toggle_theme, trigger_for_choice,
 };
+use crate::readme_controller::{ReadmeController, ReadmeParts, ReadmeServices, wire_readme};
 use crate::repo_icon_controller::{
     RepoIconController, RepoIconParts, RepoIconServices, wire_repo_icon,
 };
@@ -160,6 +161,8 @@ pub struct GuiServices {
     pub repo_icon: RepoIconServices,
     /// The Dashboard screen's insights (run on its own worker thread).
     pub dashboard: DashboardServices,
+    /// The Readme screen (run on the repository worker).
+    pub readme: ReadmeServices,
     /// Shows the OS image chooser for the repository icon (UI thread).
     pub image_picker: Rc<dyn ImageFilePicker>,
 }
@@ -328,8 +331,19 @@ pub fn run(
         Rc::clone(&dashboard_worker),
         Rc::clone(&spawn),
     );
-    wire_changes(&window, &changes, &dashboard, &controller);
-    wire_dashboard(&window, &dashboard, &changes, &controller);
+    let readme = ReadmeController::new(ReadmeParts {
+        window: window.as_weak(),
+        services: services.readme,
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+        enabled: settings.show_readme,
+    });
+    wire_readme(&window, &readme, &controller);
+    wire_show_readme(&window, &ui_settings, &readme);
+    wire_changes(&window, &changes, &dashboard, &readme, &controller);
+    wire_dashboard(&window, &dashboard, &controller);
     let agent_toolbar = Rc::clone(&toolbar);
     let operations = OperationController::new(OperationParts {
         window: window.as_weak(),
@@ -785,6 +799,7 @@ fn wire_changes(
     window: &MainWindow,
     changes: &Rc<ChangesController>,
     dashboard: &Rc<DashboardController>,
+    readme: &Rc<ReadmeController>,
     repository: &Rc<RepositoryController>,
 ) {
     use crate::bindings::{
@@ -794,10 +809,12 @@ fn wire_changes(
     let bridge = window.global::<ChangesBridge>();
     let controller = Rc::clone(changes);
     let shown = Rc::clone(dashboard);
+    let readme = Rc::clone(readme);
     bridge.on_view_selected(move |view| {
         let view = active_view_from_slint(view);
         controller.show_view(view);
         shown.view_shown(view);
+        readme.view_shown(view);
     });
     let controller = Rc::clone(changes);
     bridge.on_row_selected(move |list, index| {
@@ -865,11 +882,9 @@ fn wire_changes(
 fn wire_dashboard(
     window: &MainWindow,
     dashboard: &Rc<DashboardController>,
-    changes: &Rc<ChangesController>,
     repository: &Rc<RepositoryController>,
 ) {
     use crate::bindings::range_from_slint;
-    use crate::view_models::WorkspaceKind;
 
     let weak_repository = Rc::downgrade(repository);
     let followed = Rc::downgrade(dashboard);
@@ -895,8 +910,7 @@ fn wire_dashboard(
             controller.set_habits_author(index);
         }
     });
-    let shown = Rc::clone(dashboard);
-    let views = Rc::clone(changes);
+    let weak_window = window.as_weak();
     let refs = Rc::clone(repository);
     bridge.on_ref_selected(move |name, tag| {
         let index = refs.with_snapshot(|snapshot| {
@@ -916,8 +930,12 @@ fn wire_dashboard(
         let Some(index) = index else {
             return;
         };
-        views.show_view(WorkspaceKind::History);
-        shown.view_shown(WorkspaceKind::History);
+        // Through the sidebar's path, so every screen follows.
+        if let Some(window) = weak_window.upgrade() {
+            window
+                .global::<ChangesBridge>()
+                .invoke_view_selected(crate::ui::ActiveView::History);
+        }
         if tag {
             refs.select_tag(index);
         } else {
@@ -1033,6 +1051,14 @@ impl UiSettings {
     fn set_branch_layout(&self, window: &MainWindow, layout: BranchLayout) {
         self.update_dialog(window, |dialog| dialog.branch_layout = layout);
         self.update(|settings| settings.with_branch_layout(layout));
+        self.saved();
+    }
+
+    /// Shows the Readme choice in the settings dialog and saves it in the
+    /// background.
+    fn set_show_readme(&self, window: &MainWindow, shown: bool) {
+        self.update_dialog(window, |dialog| dialog.show_readme = shown);
+        self.update(|settings| settings.with_show_readme(shown));
         self.saved();
     }
 
@@ -1250,6 +1276,19 @@ fn wire_branch_layout(
         let layout = branch_layout_from_slint(choice);
         state.set_branch_layout(&window, layout);
         controller.set_branch_layout(layout);
+    });
+}
+
+/// Connects the Readme switch: saves the choice and offers or withdraws the
+/// sidebar's Readme entry.
+fn wire_show_readme(window: &MainWindow, state: &Rc<UiSettings>, readme: &Rc<ReadmeController>) {
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    let readme = Rc::clone(readme);
+    window.on_show_readme_toggled(move |shown| {
+        let Some(window) = weak.upgrade() else { return };
+        state.set_show_readme(&window, shown);
+        readme.set_enabled(shown);
     });
 }
 
@@ -4274,6 +4313,60 @@ mod tests {
         let saved = last_saved(&writer, &store).unwrap();
         assert!(saved.status_repository_size);
         assert!(!saved.status_directory_size);
+    }
+
+    #[test]
+    fn readme_switch_saves_the_choice() {
+        use crate::repository_controller::tests::NoFiles;
+
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let controller = RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services(Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar: wire_toolbar(&window, |_| {}),
+            title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: no_avatars(),
+        });
+        let files: Arc<dyn cherry_git_application::RepositoryFiles> = Arc::new(NoFiles);
+        let readme = ReadmeController::new(ReadmeParts {
+            window: window.as_weak(),
+            services: ReadmeServices {
+                find: cherry_git_application::FindReadme::new(Arc::clone(&files)),
+                load: cherry_git_application::LoadReadme::new(files),
+                open_link: cherry_git_application::OpenLink::new(Arc::new(NoBrowser)),
+            },
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            repository: Rc::clone(&controller),
+            toasts: ToastController::new(&window),
+            enabled: true,
+        });
+        wire_show_readme(&window, &ui_settings, &readme);
+        assert!(window.get_show_readme());
+
+        window.set_show_readme(false);
+        window.invoke_show_readme_toggled(false);
+        assert!(!ui_settings.settings.borrow().show_readme);
+        assert!(!window.get_show_readme());
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.show_readme),
+            Some(false)
+        );
+    }
+
+    /// A browser that is never started.
+    struct NoBrowser;
+
+    impl cherry_git_application::UrlOpener for NoBrowser {
+        fn open(&self, _: &str) -> Result<(), cherry_git_application::UrlOpenError> {
+            Ok(())
+        }
     }
 
     #[test]

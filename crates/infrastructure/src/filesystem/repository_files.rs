@@ -53,6 +53,15 @@ fn ensure_inside(root: &Path, path: &Path, relative: &str) -> Result<(), Reposit
     }
 }
 
+/// The usual spelling of a lowercase file name: the stem in upper case and
+/// the extension as given (`readme.md` → `README.md`).
+fn conventional_spelling(name: &str) -> String {
+    match name.rsplit_once('.') {
+        Some((stem, extension)) => format!("{}.{extension}", stem.to_uppercase()),
+        None => name.to_uppercase(),
+    }
+}
+
 fn io_error(relative: &str, source: io::Error) -> RepositoryFileError {
     RepositoryFileError::Io {
         path: relative.to_owned(),
@@ -107,6 +116,38 @@ impl RepositoryFiles for FsRepositoryFiles {
             ensure_inside(root, parent, relative)?;
         }
         write_atomically(&path, bytes).map_err(|source| io_error(relative, source))
+    }
+
+    fn find_root_file(
+        &self,
+        root: &Path,
+        names: &[&str],
+    ) -> Result<Option<String>, RepositoryFileError> {
+        let entries = match fs::read_dir(root) {
+            Ok(entries) => entries,
+            Err(error) if error.kind() == io::ErrorKind::NotFound => return Ok(None),
+            Err(error) => return Err(io_error(".", error)),
+        };
+        // Names that are not valid Unicode cannot match `names`.
+        let mut found: Vec<String> = entries
+            .filter_map(Result::ok)
+            .filter_map(|entry| entry.file_name().into_string().ok())
+            .filter(|name| names.contains(&name.to_lowercase().as_str()))
+            .filter(|name| {
+                let path = root.join(name);
+                // A regular file (or a link to one) inside the repository.
+                path.is_file() && ensure_inside(root, &path, name).is_ok()
+            })
+            .collect();
+        found.sort_by_key(|name| {
+            let lower = name.to_lowercase();
+            let rank = names.iter().position(|wanted| *wanted == lower);
+            let unconventional = rank
+                .and_then(|rank| names.get(rank))
+                .is_none_or(|wanted| *name != conventional_spelling(wanted));
+            (rank, unconventional, name.clone())
+        });
+        Ok(found.into_iter().next())
     }
 
     fn remove(&self, root: &Path, relative: &str) -> Result<(), RepositoryFileError> {
@@ -247,5 +288,92 @@ mod tests {
         if let Err(error) = result {
             assert!(matches!(error, RepositoryFileError::Io { .. }));
         }
+    }
+
+    #[test]
+    fn root_files_are_found_ignoring_case() {
+        let dir = TempDir::new().expect("temp dir");
+        let files = FsRepositoryFiles::new();
+        assert_eq!(
+            files
+                .find_root_file(dir.path(), &["readme.md"])
+                .expect("list"),
+            None
+        );
+        fs::write(dir.path().join("ReadMe.MD"), "# x").expect("write");
+        fs::write(dir.path().join("README.txt"), "x").expect("write");
+        assert_eq!(
+            files
+                .find_root_file(dir.path(), &["readme.md"])
+                .expect("list")
+                .as_deref(),
+            Some("ReadMe.MD")
+        );
+    }
+
+    #[test]
+    fn directories_and_nested_files_are_not_root_files() {
+        let dir = TempDir::new().expect("temp dir");
+        fs::create_dir(dir.path().join("readme.md")).expect("dir");
+        fs::create_dir(dir.path().join("docs")).expect("dir");
+        fs::write(dir.path().join("docs").join("README.md"), "x").expect("write");
+        assert_eq!(
+            FsRepositoryFiles
+                .find_root_file(dir.path(), &["readme.md"])
+                .expect("list"),
+            None
+        );
+    }
+
+    #[test]
+    fn missing_root_has_no_files() {
+        let dir = TempDir::new().expect("temp dir");
+        assert_eq!(
+            FsRepositoryFiles
+                .find_root_file(&dir.path().join("gone"), &["readme.md"])
+                .expect("list"),
+            None
+        );
+    }
+
+    #[test]
+    fn conventional_spelling_upper_cases_the_stem() {
+        assert_eq!(conventional_spelling("readme.md"), "README.md");
+        assert_eq!(conventional_spelling("license"), "LICENSE");
+    }
+
+    #[cfg(target_os = "linux")]
+    #[test]
+    fn conventional_spelling_wins_among_case_variants() {
+        let dir = TempDir::new().expect("temp dir");
+        for name in ["readme.md", "README.md", "Readme.md"] {
+            fs::write(dir.path().join(name), "x").expect("write");
+        }
+        assert_eq!(
+            FsRepositoryFiles
+                .find_root_file(dir.path(), &["readme.md"])
+                .expect("list")
+                .as_deref(),
+            Some("README.md")
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn links_leaving_the_repository_are_not_root_files() {
+        let dir = TempDir::new().expect("temp dir");
+        let outside = TempDir::new().expect("temp dir");
+        fs::write(outside.path().join("notes.md"), "secret").expect("write");
+        std::os::unix::fs::symlink(
+            outside.path().join("notes.md"),
+            dir.path().join("README.md"),
+        )
+        .expect("link");
+        assert_eq!(
+            FsRepositoryFiles
+                .find_root_file(dir.path(), &["readme.md"])
+                .expect("list"),
+            None
+        );
     }
 }

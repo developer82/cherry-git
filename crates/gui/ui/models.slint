@@ -12,7 +12,7 @@ export enum LayoutMode { tabs, stacked, floating }
 
 // ── Sidebar ──────────────────────────────────────────────────────────────
 
-export enum WorkspaceKind { dashboard, changes, history }
+export enum WorkspaceKind { dashboard, readme, changes, history }
 
 export enum SidebarSectionKind { branches, remotes, pull-requests, tags, stashes, submodules, worktrees }
 
@@ -227,7 +227,7 @@ export struct CommitDetailData {
 // ── Changes ──────────────────────────────────────────────────────────────
 
 // Which screen the main content shows.
-export enum ActiveView { history, changes, dashboard }
+export enum ActiveView { history, changes, dashboard, readme }
 
 // A list on the Changes screen.
 export enum ChangeListKind { unstaged, staged, conflicts }
@@ -560,7 +560,7 @@ export enum ToastMessage {
     conflicts-found, conflicts-finished, continue-failed, aborted, abort-failed,
     resolve-failed,
     repo-settings-enabled, repo-settings-failed, tag-folders-failed,
-    repo-icon-saved, repo-icon-failed, repo-icon-unreadable,
+    repo-icon-saved, repo-icon-failed, repo-icon-unreadable, link-open-failed,
     committed, amended, commit-failed, stage-failed, discard-failed, hunk-changed,
     draft-replaced, draft-nothing, draft-no-answer, draft-not-installed, draft-timed-out,
     draft-failed,
@@ -869,4 +869,38 @@ export struct DashboardData {
     ownership-total: int,
     bus-factor: int,
     owned-lines: string,
+}
+
+// ── Readme ───────────────────────────────────────────────────────────────
+
+// Where the Readme screen is in reading the README.
+export enum ReadmeLoad { idle, loading, ready, missing, failed }
+
+export enum ReadmeBlockKind { heading, paragraph, list-item, quote, code, rule, table }
+
+// One row of a README table.
+export struct ReadmeTableRowData {
+    cells: [styled-text],
+    // Cell texts without markup (screen readers).
+    plain: string,
+    // The table's header row.
+    header: bool,
+}
+
+// One block of the README. Paragraphs, headings, list items, and quotes
+// carry `text` (links are web addresses only); code carries `plain`; a
+// table carries `rows`.
+export struct ReadmeBlockData {
+    kind: ReadmeBlockKind,
+    // Heading level, 1 to 6.
+    level: int,
+    // List nesting depth, 0 at the top.
+    depth: int,
+    // List bullet, number, or task box; empty for a continuation.
+    marker: string,
+    text: styled-text,
+    // Text without markup (screen readers), or the code.
+    plain: string,
+    // Rows of a table, the header first.
+    rows: [ReadmeTableRowData],
 }

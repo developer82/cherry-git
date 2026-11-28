@@ -9,12 +9,13 @@ import { Splitter } from "../components/splitter.slint";
 import { HistoryView } from "history_view.slint";
 import { ChangesView } from "changes_view.slint";
 import { DashboardView } from "dashboard_view.slint";
+import { ReadmeView } from "readme_view.slint";
 import { ChangesBridge } from "../components/changes/changes_bridge.slint";
 import { ActiveView } from "../models.slint";
 import { WelcomeView } from "welcome_view.slint";
 
 // Main content column: the current view (the commit history, the Changes
-// screen, or the Dashboard, picked in the sidebar; they cross-fade) with the optional bottom
+// screen, the Dashboard, or the Readme, picked in the sidebar; they cross-fade) with the optional bottom
 // panel (terminal) underneath. The bottom
 // panel's height is resizable with a splitter on its top border.
 component MainContent inherits Rectangle {
@@ -55,8 +56,12 @@ component MainContent inherits Rectangle {
     // tests).
     out property <float> dashboard-reveal: ChangesBridge.active-view == ActiveView.dashboard ? 1 : 0;
     animate dashboard-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
+    // How far the Readme has faded in over the history: 0 to 1 (read by
+    // tests).
+    out property <float> readme-reveal: ChangesBridge.active-view == ActiveView.readme ? 1 : 0;
+    animate readme-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
     // How hidden the history is behind the other screens: 0 to 1.
-    private property <float> history-cover: max(root.changes-reveal, root.dashboard-reveal);
+    private property <float> history-cover: max(root.changes-reveal, root.dashboard-reveal, root.readme-reveal);
 
     VerticalLayout {
         Rectangle {
@@ -80,6 +85,10 @@ component MainContent inherits Rectangle {
             // Created when shown and removed once faded out, like Changes.
             if root.dashboard-reveal > 0: DashboardView {
                 opacity: root.dashboard-reveal;
+            }
+            // Created when shown and removed once faded out, like Changes.
+            if root.readme-reveal > 0: ReadmeView {
+                opacity: root.readme-reveal;
             }
         }
 

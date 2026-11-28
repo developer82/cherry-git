@@ -1,0 +1,179 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { ReadmeBlockData, ReadmeBlockKind, ReadmeTableRowData } from "../../models.slint";
+import { ReadmeBridge } from "readme_bridge.slint";
+
+// Inline README text: selectable, links open through the bridge.
+component ReadmeText inherits StyledText {
+    horizontal-stretch: 1;
+    min-width: 0px;
+    horizontal-alignment: Locale.text-start;
+    default-color: Theme.fg;
+    default-font-size: Theme.font-size-body;
+    link-color: Theme.acc-text;
+    selectable: true;
+    accessible-role: none;
+    link-clicked(link) => { ReadmeBridge.link-clicked(link); }
+}
+
+// A code block: monospace on an inset background, scrolls sideways,
+// never mirrored.
+component ReadmeCode inherits Rectangle {
+    in property <string> code;
+
+    border-radius: Theme.radius-medium;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.inset;
+    accessible-role: text;
+    accessible-label: @tr("Code: {}", root.code);
+
+    // Code reads left to right in every language.
+    HorizontalLayout {
+        padding: 10px;
+
+        scroll := ScrollView {
+            min-height: code-text.preferred-height;
+            max-height: code-text.preferred-height;
+            content-width: code-text.preferred-width;
+
+            code-text := Text {
+                text: root.code;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-code;
+                color: Theme.fg;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// A table: rows of equal-width cells between rules, the header (bold,
+// from the presenter) above a stronger rule.
+component ReadmeTable inherits VerticalLayout {
+    in property <[ReadmeTableRowData]> rows;
+
+    private property <length> gap: 16px;
+    private property <length> edge: 4px;
+    // Every column is as wide (cells wrap), so rows line up.
+    private property <int> columns: max(1, root.rows.length > 0 ? root.rows[0].cells.length : 1);
+    private property <length> column: max(0px, (root.width - 2 * root.edge - root.gap * (root.columns - 1)) / root.columns);
+
+    for row[index] in root.rows: VerticalLayout {
+        accessible-role: text;
+        accessible-label: row.plain;
+
+        Rectangle {
+            height: 1px;
+            background: index == 1 && root.rows[0].header ? Theme.line2 : Theme.line;
+        }
+        // Not a `DirectionalRow`: a flexbox cannot size several wrapping
+        // cells. Mirrored by reading the cells from the end instead.
+        HorizontalLayout {
+            padding-top: 6px;
+            padding-bottom: 6px;
+            padding-left: root.edge;
+            padding-right: root.edge;
+            spacing: root.gap;
+
+            for cell[column] in row.cells: StyledText {
+                min-width: root.column;
+                max-width: root.column;
+                horizontal-alignment: Locale.text-start;
+                text: Locale.rtl ? row.cells[row.cells.length - 1 - column] : cell;
+                default-color: row.header ? Theme.fg : Theme.fg2;
+                default-font-size: Theme.font-size-control;
+                link-color: Theme.acc-text;
+                selectable: true;
+                accessible-role: none;
+                link-clicked(link) => { ReadmeBridge.link-clicked(link); }
+            }
+        }
+    }
+    Rectangle {
+        height: 1px;
+        background: Theme.line;
+    }
+}
+
+// The README's blocks, top to bottom.
+export component ReadmeBlocks inherits VerticalLayout {
+    in property <[ReadmeBlockData]> blocks;
+
+    spacing: 10px;
+
+    for block in root.blocks: VerticalLayout {
+        if block.kind == ReadmeBlockKind.heading: VerticalLayout {
+            padding-top: block.level <= 2 ? 10px : 4px;
+            spacing: 6px;
+            accessible-role: text;
+            accessible-label: block.plain;
+
+            ReadmeText {
+                text: block.text;
+                default-font-size: block.level == 1 ? Theme.font-size-readme-h1
+                    : block.level == 2 ? Theme.font-size-readme-h2
+                    : block.level == 3 ? Theme.font-size-readme-h3 : Theme.font-size-heading;
+            }
+            // Levels 1 and 2 are underlined, as on code hosts.
+            if block.level <= 2: Rectangle {
+                height: 1px;
+                background: Theme.line;
+            }
+        }
+        if block.kind == ReadmeBlockKind.paragraph: ReadmeText {
+            text: block.text;
+            accessible-role: text;
+            accessible-label: block.plain;
+        }
+        if block.kind == ReadmeBlockKind.list-item: DirectionalRow {
+            padding-start: block.depth * 20px;
+            spacing: 6px;
+            accessible-role: text;
+            accessible-label: block.marker == "" ? block.plain : block.marker + " " + block.plain;
+
+            Text {
+                min-width: 18px;
+                max-width: 18px;
+                horizontal-alignment: Locale.text-end;
+                text: block.marker;
+                font-size: Theme.font-size-body;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+            ReadmeText {
+                text: block.text;
+            }
+        }
+        if block.kind == ReadmeBlockKind.quote: DirectionalRow {
+            spacing: 10px;
+            accessible-role: text;
+            accessible-label: block.plain;
+
+            // The bar sits at the reading start (mirrored in RTL).
+            Rectangle {
+                min-width: 3px;
+                max-width: 3px;
+                border-radius: 1.5px;
+                background: Theme.line2;
+            }
+            ReadmeText {
+                text: block.text;
+                default-color: Theme.fg2;
+            }
+        }
+        if block.kind == ReadmeBlockKind.code: ReadmeCode {
+            code: block.plain;
+        }
+        if block.kind == ReadmeBlockKind.rule: Rectangle {
+            height: 1px;
+            background: Theme.line2;
+            accessible-role: none;
+        }
+        if block.kind == ReadmeBlockKind.table: ReadmeTable {
+            rows: block.rows;
+        }
+    }
+}

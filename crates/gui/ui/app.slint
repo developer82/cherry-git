@@ -38,6 +38,7 @@ import { AgentBridge } from "components/agent/agent_bridge.slint";
 import { ChangesBridge } from "components/changes/changes_bridge.slint";
 import { DashboardBridge } from "components/dashboard/dashboard_bridge.slint";
 import { DashboardTexts } from "components/dashboard/dashboard_texts.slint";
+import { ReadmeBridge } from "components/readme/readme_bridge.slint";
 import { ChatTexts } from "components/agent/composer.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -58,13 +59,13 @@ import {
     HunkActionSet, HunkActionKind, LayoutMode,
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
-    DashboardData,
+    DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
 } from "models.slint";
 
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, BranchLayoutChoice,
-    TerminalBridge, Theme, ThemeChoice, ChangesBridge, DashboardBridge, DashboardTexts,
+    TerminalBridge, Theme, ThemeChoice, ChangesBridge, DashboardBridge, DashboardTexts, ReadmeBridge,
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
@@ -89,7 +90,7 @@ export {
     HunkActionSet, HunkActionKind,
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
-    DashboardData,
+    DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -222,6 +223,8 @@ export component MainWindow inherits Window {
     in property <bool> fonts-loading: true;
     in property <bool> fonts-failed;
     in-out property <bool> author-photos: true;
+    // Settings dialog: whether the sidebar offers the Readme screen.
+    in-out property <bool> show-readme: true;
     // Settings dialog Status bar section.
     in-out property <bool> show-repository-size: true;
     in-out property <bool> show-directory-size: true;
@@ -313,6 +316,7 @@ export component MainWindow inherits Window {
     // The user picked how the sidebar lists local branches.
     callback branch-layout-choice-selected(choice: BranchLayoutChoice);
     callback author-photos-toggled(enabled: bool);
+    callback show-readme-toggled(shown: bool);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
     callback show-repository-size-toggled(shown: bool);
@@ -621,6 +625,8 @@ export component MainWindow inherits Window {
             font-selected(index) => { root.font-selected(index); }
             author-photos <=> root.author-photos;
             author-photos-toggled(enabled) => { root.author-photos-toggled(enabled); }
+            show-readme <=> root.show-readme;
+            show-readme-toggled(shown) => { root.show-readme-toggled(shown); }
             status-repository-size <=> root.show-repository-size;
             status-repository-size-toggled(shown) => { root.show-repository-size-toggled(shown); }
             status-directory-size <=> root.show-directory-size;

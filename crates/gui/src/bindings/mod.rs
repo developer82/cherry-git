@@ -8,6 +8,7 @@ mod dashboard;
 mod locale;
 mod main_area;
 mod operations;
+mod readme;
 mod repository_icon;
 mod repository_settings;
 mod settings;
@@ -44,6 +45,7 @@ pub(crate) use operations::{
     apply_credential, apply_integrate_dialog, apply_remote_problem, apply_resolver,
     apply_stash_dialog, hunk_choice_from_slint, merge_mode_from_slint,
 };
+pub(crate) use readme::apply_readme;
 pub(crate) use repository_icon::{
     apply_icon_editor_source, apply_icon_editor_view, apply_repo_icon, close_icon_editor,
 };

@@ -1,0 +1,133 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ReadmeLoad } from "../models.slint";
+import { ReadmeBridge } from "../components/readme/readme_bridge.slint";
+import { ReadmeBlocks } from "../components/readme/readme_blocks.slint";
+
+// A centered message with an optional "Try again" button (loading, missing,
+// and failed states).
+component ReadmeMessage inherits VerticalLayout {
+    in property <string> text;
+    in property <bool> retry;
+
+    alignment: center;
+    spacing: 10px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    Text {
+        horizontal-alignment: center;
+        text: root.text;
+        font-size: Theme.font-size-body;
+        color: Theme.fg2;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    if root.retry: HorizontalLayout {
+        alignment: center;
+        PillButton {
+            label: @tr("Try again");
+            variant: PillVariant.solid;
+            clicked => { ReadmeBridge.refresh(); }
+        }
+    }
+}
+
+// The repository's README as formatted text, in a readable column.
+export component ReadmeView inherits Rectangle {
+    private property <length> pad: 24px;
+    private property <length> column: min(scroll.visible-width - 2 * root.pad, Theme.readme-max-width);
+
+    background: Theme.bg;
+    accessible-role: main;
+    accessible-label: @tr("Readme");
+
+    if ReadmeBridge.load == ReadmeLoad.loading: ReadmeMessage {
+        text: @tr("Loading README…");
+    }
+    if ReadmeBridge.load == ReadmeLoad.missing: ReadmeMessage {
+        text: @tr("This repository has no README.");
+    }
+    if ReadmeBridge.load == ReadmeLoad.failed: ReadmeMessage {
+        text: @tr("The README could not be read.");
+        retry: true;
+    }
+
+    scroll := ScrollView {
+        visible: ReadmeBridge.load == ReadmeLoad.ready;
+        content-height: body.preferred-height;
+
+        body := VerticalLayout {
+            x: (scroll.visible-width - root.column) / 2;
+            width: root.column;
+            padding-top: root.pad;
+            padding-bottom: root.pad;
+            spacing: 14px;
+
+            // File name, at the reading start.
+            DirectionalRow {
+                spacing: 8px;
+
+                Image {
+                    cross-axis-self-alignment: center;
+                    width: 16px;
+                    height: 16px;
+                    source: @image-url("../resources/icons/description.svg");
+                    colorize: Theme.fg3;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    horizontal-alignment: Locale.text-start;
+                    vertical-alignment: center;
+                    text: ReadmeBridge.file-name;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                    overflow: elide;
+                }
+            }
+
+            if ReadmeBridge.truncated: Rectangle {
+                min-height: 34px;
+                border-radius: Theme.radius-medium;
+                background: Theme.amber.with-alpha(0.12);
+                border-width: 1px;
+                border-color: Theme.amber.with-alpha(0.35);
+                accessible-role: text;
+                accessible-label: notice.text;
+
+                DirectionalRow {
+                    padding-start: 12px;
+                    padding-end: 12px;
+                    spacing: 8px;
+
+                    Image {
+                        cross-axis-self-alignment: center;
+                        width: 16px;
+                        height: 16px;
+                        source: @image-url("../resources/icons/info.svg");
+                        colorize: Theme.amber;
+                        accessible-role: none;
+                    }
+                    notice := Text {
+                        horizontal-stretch: 1;
+                        horizontal-alignment: Locale.text-start;
+                        vertical-alignment: center;
+                        text: @tr("This README is very long; only its beginning is shown.");
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg2;
+                        wrap: word-wrap;
+                        accessible-role: none;
+                    }
+                }
+            }
+
+            ReadmeBlocks {
+                blocks: ReadmeBridge.blocks;
+            }
+        }
+    }
+}

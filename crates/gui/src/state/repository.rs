@@ -115,6 +115,9 @@ pub(crate) struct RepositoryState {
     /// The workspace screen in the main content (presentation state; kept
     /// when another repository opens).
     active_view: WorkspaceKind,
+    /// Whether the sidebar offers the Readme screen (set by the Readme
+    /// controller: the repository has a README and the setting shows it).
+    readme: bool,
 }
 
 impl RepositoryState {
@@ -682,6 +685,11 @@ impl RepositoryState {
         self.active_view = view;
     }
 
+    /// Offers or withdraws the sidebar's Readme entry.
+    pub fn set_readme_offered(&mut self, offered: bool) {
+        self.readme = offered;
+    }
+
     /// View models for everything the state affects, at time `now`.
     pub fn views(&self, now: SystemTime) -> RepositoryViews {
         let snapshot = self.snapshot.as_ref();
@@ -698,6 +706,7 @@ impl RepositoryState {
                 tag_folders: &self.tag_folders,
                 expanded_folders: &self.expanded_folders,
                 active_view: self.active_view,
+                readme: self.readme,
                 branch_layout: self.branch_layout,
                 expanded_branch_folders: &self.expanded_branch_folders,
             }),

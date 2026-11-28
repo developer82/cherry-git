@@ -28,6 +28,7 @@ pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, Resol
 pub use commands::draft_commit_message::{
     DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
 };
+pub use commands::open_link::OpenLink;
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::open_terminal::OpenTerminal;
 pub use commands::remote_operations::AddRemote;
@@ -81,6 +82,7 @@ pub use ports::terminal::{
 pub use ports::terminal_assistant::{
     AgentActivity, AgentError, AgentQuestion, AgentSandbox, TerminalAssistant, ToolAccess,
 };
+pub use ports::url_opener::{UrlOpenError, UrlOpener};
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;
 pub use ports::window_state_store::{WindowStateStore, WindowStateStoreError};
@@ -96,6 +98,7 @@ pub use queries::installed_agents::DetectInstalledAgents;
 pub use queries::list_fonts::{FontCatalogSnapshot, ListFonts};
 pub use queries::load_settings::LoadSettings;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
+pub use queries::readme::{FindReadme, LoadReadme};
 pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};
 pub use queries::repository_icon::{LoadRepositoryIcon, PrepareIconSource};
 pub use queries::repository_settings::{

@@ -39,6 +39,9 @@ pub struct UserSettings {
     pub font: FontPreference,
     /// How the sidebar lists local branches.
     pub branch_layout: BranchLayout,
+    /// Whether the sidebar offers the Readme screen when the open
+    /// repository has a README.
+    pub show_readme: bool,
 }
 
 impl Default for UserSettings {
@@ -55,6 +58,7 @@ impl Default for UserSettings {
             agent_auto_run: true,
             font: FontPreference::Default,
             branch_layout: BranchLayout::default(),
+            show_readme: true,
         }
     }
 }
@@ -142,6 +146,14 @@ impl UserSettings {
         self.branch_layout = layout;
         self
     }
+
+    /// Returns a copy of these settings with the sidebar's Readme entry
+    /// shown or hidden.
+    #[must_use]
+    pub fn with_show_readme(mut self, shown: bool) -> Self {
+        self.show_readme = shown;
+        self
+    }
 }
 
 #[cfg(test)]
@@ -195,6 +207,17 @@ mod tests {
         assert!(settings.status_repository_size);
         assert!(!settings.status_directory_size);
         assert!(settings.author_photos);
+    }
+
+    #[test]
+    fn readme_entry_is_shown_by_default_and_can_be_hidden() {
+        assert!(UserSettings::default().show_readme);
+        let settings = UserSettings::default()
+            .with_author_photos(false)
+            .with_show_readme(false);
+        assert!(!settings.show_readme);
+        assert!(!settings.author_photos);
+        assert!(settings.with_show_readme(true).show_readme);
     }
 
     #[test]

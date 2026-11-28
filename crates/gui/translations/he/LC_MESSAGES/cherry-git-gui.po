@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 09:31+0000\n"
+"POT-Creation-Date: 2026-11-28 11:50+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,92 +11,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:362
+#: ui/app.slint:368
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:381
+#: ui/app.slint:387
 msgctxt "MainWindow"
 msgid "File"
 msgstr "קובץ"
 
-#: ui/app.slint:383
+#: ui/app.slint:389
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "פתיחת מאגר…"
 
-#: ui/app.slint:387
+#: ui/app.slint:393
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "הגדרות…"
 
-#: ui/app.slint:394
+#: ui/app.slint:400
 msgctxt "MainWindow"
 msgid "View"
 msgstr "תצוגה"
 
-#: ui/app.slint:396
+#: ui/app.slint:402
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "ערכת נושא כהה"
 
-#: ui/app.slint:402
+#: ui/app.slint:408
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "מסוף"
 
-#: ui/app.slint:407
+#: ui/app.slint:413
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "סוכן"
 
-#: ui/app.slint:414
+#: ui/app.slint:420
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "מאגר"
 
-#: ui/app.slint:416
+#: ui/app.slint:422
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "אחזור"
 
-#: ui/app.slint:421
+#: ui/app.slint:427
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/app.slint:426
+#: ui/app.slint:432
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "דחיפה"
 
-#: ui/app.slint:432
+#: ui/app.slint:438
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "שמירה זמנית…"
 
-#: ui/app.slint:437
+#: ui/app.slint:443
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "שחזור שמירה זמנית"
 
-#: ui/app.slint:444
+#: ui/app.slint:450
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "ענף"
 
-#: ui/app.slint:446
+#: ui/app.slint:452
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "ענף חדש…"
 
-#: ui/app.slint:451
+#: ui/app.slint:457
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "מיזוג…"
 
-#: ui/app.slint:456
+#: ui/app.slint:462
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
@@ -1258,6 +1258,11 @@ msgctxt "OperationBanner"
 msgid "Continue"
 msgstr "המשך"
 
+#: ui/components/readme/readme_blocks.slint:31
+msgctxt "ReadmeCode"
+msgid "Code: {}"
+msgstr "קוד: {}"
+
 #: ui/components/repo_settings/repo_settings_bridge.slint:162
 msgctxt "RepoSettingsTexts"
 msgid "Not set"
@@ -1406,156 +1411,161 @@ msgstr "לוח בקרה"
 
 #: ui/components/sidebar/sidebar_rows.slint:20
 msgctxt "WorkspaceRow"
+msgid "Readme"
+msgstr "קרא אותי"
+
+#: ui/components/sidebar/sidebar_rows.slint:21
+msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "שינויים"
 
-#: ui/components/sidebar/sidebar_rows.slint:20
+#: ui/components/sidebar/sidebar_rows.slint:21
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "היסטוריה"
 
-#: ui/components/sidebar/sidebar_rows.slint:116
+#: ui/components/sidebar/sidebar_rows.slint:120
 msgctxt "SidebarItemRow"
 msgid "{n} min ago"
 msgid_plural "{n} min ago"
 msgstr[0] "לפני דקה"
 msgstr[1] "לפני {n} דקות"
 
-#: ui/components/sidebar/sidebar_rows.slint:118
+#: ui/components/sidebar/sidebar_rows.slint:122
 msgctxt "SidebarItemRow"
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "לפני שעה"
 msgstr[1] "לפני {n} שעות"
 
-#: ui/components/sidebar/sidebar_rows.slint:120
+#: ui/components/sidebar/sidebar_rows.slint:124
 msgctxt "SidebarItemRow"
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "לפני יום"
 msgstr[1] "לפני {n} ימים"
 
-#: ui/components/sidebar/sidebar_rows.slint:149
+#: ui/components/sidebar/sidebar_rows.slint:153
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "תיקייה {0}, {1} ענפים"
 
-#: ui/components/sidebar/sidebar_rows.slint:150
+#: ui/components/sidebar/sidebar_rows.slint:154
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "תיקייה {0}, {1} תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:261
+#: ui/components/sidebar/sidebar_rows.slint:265
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "מעבר לענף"
 
-#: ui/components/sidebar/sidebar_rows.slint:267
+#: ui/components/sidebar/sidebar_rows.slint:271
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "מיזוג {0} אל הענף הנוכחי"
 
-#: ui/components/sidebar/sidebar_rows.slint:268
+#: ui/components/sidebar/sidebar_rows.slint:272
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "מיזוג {0} אל {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:279
+#: ui/components/sidebar/sidebar_rows.slint:283
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "החלת השמירה הזמנית"
 
-#: ui/components/sidebar/sidebar_rows.slint:283
+#: ui/components/sidebar/sidebar_rows.slint:287
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "שחזור השמירה הזמנית"
 
-#: ui/components/sidebar/sidebar_rows.slint:287
+#: ui/components/sidebar/sidebar_rows.slint:291
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "מחיקת השמירה הזמנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:298
+#: ui/components/sidebar/sidebar_rows.slint:302
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "תת-תיקייה חדשה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:302
+#: ui/components/sidebar/sidebar_rows.slint:306
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "שינוי שם התיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:306
+#: ui/components/sidebar/sidebar_rows.slint:310
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "הגדרת תבנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:310
+#: ui/components/sidebar/sidebar_rows.slint:314
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "העברה אל"
 
-#: ui/components/sidebar/sidebar_rows.slint:313
+#: ui/components/sidebar/sidebar_rows.slint:317
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "רמה עליונה"
 
-#: ui/components/sidebar/sidebar_rows.slint:322
+#: ui/components/sidebar/sidebar_rows.slint:326
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "ניקוי תגיות חסרות"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:330
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "מחיקת תיקייה"
 
-#: ui/components/sidebar/sidebar_rows.slint:352
+#: ui/components/sidebar/sidebar_rows.slint:356
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ענפים"
 
-#: ui/components/sidebar/sidebar_rows.slint:353
+#: ui/components/sidebar/sidebar_rows.slint:357
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "מאגרים מרוחקים"
 
-#: ui/components/sidebar/sidebar_rows.slint:354
+#: ui/components/sidebar/sidebar_rows.slint:358
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "בקשות משיכה"
 
-#: ui/components/sidebar/sidebar_rows.slint:355
+#: ui/components/sidebar/sidebar_rows.slint:359
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:356
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "שמירות זמניות"
 
-#: ui/components/sidebar/sidebar_rows.slint:357
+#: ui/components/sidebar/sidebar_rows.slint:361
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "תת-מודולים"
 
-#: ui/components/sidebar/sidebar_rows.slint:358
+#: ui/components/sidebar/sidebar_rows.slint:362
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "עצי עבודה"
 
-#: ui/components/sidebar/sidebar_rows.slint:436
+#: ui/components/sidebar/sidebar_rows.slint:440
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "יצירת תיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:513
+#: ui/components/sidebar/sidebar_rows.slint:517
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "לא הוגדרו מאגרים מרוחקים למאגר הזה."
 
-#: ui/components/sidebar/sidebar_rows.slint:522
+#: ui/components/sidebar/sidebar_rows.slint:526
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "הוספת מאגר מרוחק…"
@@ -2019,455 +2029,465 @@ msgstr "לא ניתן לפתוח את התמונה"
 
 #: ui/components/toast_texts.slint:34
 msgctxt "ToastTexts"
+msgid "Couldn't open the link"
+msgstr "לא ניתן לפתוח את הקישור"
+
+#: ui/components/toast_texts.slint:35
+msgctxt "ToastTexts"
 msgid "Couldn't commit"
 msgstr "לא ניתן היה לבצע קומיט"
 
-#: ui/components/toast_texts.slint:35
+#: ui/components/toast_texts.slint:36
 msgctxt "ToastTexts"
 msgid "Couldn't change the staged files"
 msgstr "לא ניתן היה לשנות את הקבצים המוכנים"
 
-#: ui/components/toast_texts.slint:36
+#: ui/components/toast_texts.slint:37
 msgctxt "ToastTexts"
 msgid "Couldn't discard the changes"
 msgstr "לא ניתן היה לבטל את השינויים"
 
-#: ui/components/toast_texts.slint:42
+#: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
 msgid "Switched to {}"
 msgstr "הענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:43
+#: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
 msgid "Stashed your changes and switched to {}"
 msgstr "השינויים נשמרו שמירה זמנית והענף הוחלף אל {}"
 
-#: ui/components/toast_texts.slint:44
+#: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
 msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr "‏Git לא הצליח לעבור אל {}. יש לוודא שאף תוכנה אחרת לא משתמשת במאגר, ואז לנסות שוב."
 
-#: ui/components/toast_texts.slint:45
+#: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr "‏Cherry Git לא הצליח לקרוא את השינויים שטרם נשמרו בקומיט, ולכן לא עבר אל {}."
 
-#: ui/components/toast_texts.slint:46
+#: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
 msgid "Fetching from all remotes…"
 msgstr "מאחזרים מכל המאגרים המרוחקים…"
 
-#: ui/components/toast_texts.slint:47
+#: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
 msgid "Pulling into {}…"
 msgstr "מושכים אל {}…"
 
-#: ui/components/toast_texts.slint:48
+#: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
 msgid "Pushing {}…"
 msgstr "דוחפים את {}…"
 
-#: ui/components/toast_texts.slint:49
+#: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
 msgid "Fetched from all remotes"
 msgstr "האחזור מכל המאגרים המרוחקים הושלם"
 
-#: ui/components/toast_texts.slint:50
+#: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
 msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr "Git לא הצליח לאחזר מהמאגרים המרוחקים. בדקו את החיבור ונסו שוב."
 
-#: ui/components/toast_texts.slint:51
+#: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
 msgid "{} is already up to date"
 msgstr "{} כבר מעודכן"
 
-#: ui/components/toast_texts.slint:52
+#: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
 msgid "Pulled the latest changes into {}"
 msgstr "השינויים האחרונים נמשכו אל {}"
 
-#: ui/components/toast_texts.slint:53
+#: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
 msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr "גם ב-{} וגם בענף ה-upstream שלו יש קומיטים חדשים. מזגו או בצעו rebase כדי לשלב אותם."
 
-#: ui/components/toast_texts.slint:54
+#: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
 msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr "Git לא הצליח למשוך אל {}. בדקו את החיבור ואת השינויים שטרם נשמרו בקומיט ונסו שוב."
 
-#: ui/components/toast_texts.slint:55
+#: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
 msgid "Pushed {}"
 msgstr "{} נדחף"
 
-#: ui/components/toast_texts.slint:56
+#: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
 msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr "במאגר המרוחק יש קומיטים שאין ב-{}. משכו אותם קודם, או בצעו דחיפה בכפייה כדי להחליף אותם."
 
-#: ui/components/toast_texts.slint:57
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
 msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr "Git לא הצליח לדחוף את {}. בדקו את החיבור ונסו שוב."
 
-#: ui/components/toast_texts.slint:58
+#: ui/components/toast_texts.slint:59
 msgctxt "ToastTexts"
 msgid "This repository has no remote to push {} to."
 msgstr "למאגר הזה אין מאגר מרוחק שאליו אפשר לדחוף את {}."
 
-#: ui/components/toast_texts.slint:59
+#: ui/components/toast_texts.slint:60
 msgctxt "ToastTexts"
 msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr "המאגר המרוחק לא קיבל את פרטי ההתחברות שלך. בדקו אותם ונסו שוב."
 
-#: ui/components/toast_texts.slint:60
+#: ui/components/toast_texts.slint:61
 msgctxt "ToastTexts"
 msgid "Cancelled"
 msgstr "בוטל"
 
-#: ui/components/toast_texts.slint:61
+#: ui/components/toast_texts.slint:62
 msgctxt "ToastTexts"
 msgid "Created branch {}"
 msgstr "הענף {} נוצר"
 
-#: ui/components/toast_texts.slint:62
+#: ui/components/toast_texts.slint:63
 msgctxt "ToastTexts"
 msgid "Created branch {} and switched to it"
 msgstr "הענף {} נוצר והוחלף אליו"
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
 msgid "Git couldn't create {}."
 msgstr "Git לא הצליח ליצור את {}."
 
-#: ui/components/toast_texts.slint:64
+#: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
 msgid "Added remote {}. Fetch to get its branches."
 msgstr "המאגר המרוחק {} נוסף. בצעו אחזור כדי לקבל את הענפים שלו."
 
-#: ui/components/toast_texts.slint:65
+#: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
 msgid "Git couldn't add remote {}."
 msgstr "Git לא הצליח להוסיף את המאגר המרוחק {}."
 
-#: ui/components/toast_texts.slint:66
+#: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
 msgid "Merged {}"
 msgstr "{} מוזג"
 
-#: ui/components/toast_texts.slint:67
+#: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
 msgid "Staged the changes of {}. Review them and commit."
 msgstr "השינויים של {} הוכנו לקומיט. סקרו אותם ובצעו קומיט."
 
-#: ui/components/toast_texts.slint:68
+#: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
 msgid "Git couldn't merge {}."
 msgstr "Git לא הצליח למזג את {}."
 
-#: ui/components/toast_texts.slint:69
+#: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
 msgid "Rebased onto {}"
 msgstr "בוצע rebase על {}"
 
-#: ui/components/toast_texts.slint:70
+#: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
 msgid "Git couldn't rebase onto {}."
 msgstr "Git לא הצליח לבצע rebase על {}."
 
-#: ui/components/toast_texts.slint:71
+#: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
 msgid "Already up to date with {}"
 msgstr "כבר מעודכן ביחס ל-{}"
 
-#: ui/components/toast_texts.slint:72
+#: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
 msgid "Stashed your changes"
 msgstr "השינויים שלך נשמרו זמנית"
 
-#: ui/components/toast_texts.slint:73
+#: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
 msgid "Git couldn't stash your changes."
 msgstr "Git לא הצליח לשמור זמנית את השינויים שלך."
 
-#: ui/components/toast_texts.slint:74
+#: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
 msgid "Applied and removed the latest stash"
 msgstr "השמירה הזמנית האחרונה הוחלה והוסרה"
 
-#: ui/components/toast_texts.slint:75
+#: ui/components/toast_texts.slint:76
 msgctxt "ToastTexts"
 msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr "Git לא הצליח להחיל את השמירה הזמנית האחרונה. בצעו קודם קומיט או שמירה זמנית של השינויים ונסו שוב."
 
-#: ui/components/toast_texts.slint:76
+#: ui/components/toast_texts.slint:77
 msgctxt "ToastTexts"
 msgid "Applied stash \"{}\". The stash is kept."
 msgstr "השמירה הזמנית \"{}\" הוחלה. השמירה הזמנית נשמרת."
 
-#: ui/components/toast_texts.slint:77
+#: ui/components/toast_texts.slint:78
 msgctxt "ToastTexts"
 msgid "Applied and removed stash \"{}\""
 msgstr "השמירה הזמנית \"{}\" הוחלה והוסרה"
 
-#: ui/components/toast_texts.slint:78
+#: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
 msgid "Git couldn't apply stash \"{}\". Commit or stash your changes first, then try again."
 msgstr "Git לא הצליח להחיל את השמירה הזמנית \"{}\". בצעו קודם קומיט או שמירה זמנית של השינויים ונסו שוב."
 
-#: ui/components/toast_texts.slint:79
+#: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
 msgid "Deleted stash \"{}\""
 msgstr "השמירה הזמנית \"{}\" נמחקה"
 
-#: ui/components/toast_texts.slint:80
+#: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
 msgid "Git couldn't delete stash \"{}\"."
 msgstr "Git לא הצליח למחוק את השמירה הזמנית \"{}\"."
 
-#: ui/components/toast_texts.slint:81
+#: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
 msgid "Some files conflict. Resolve them, then continue."
 msgstr "בחלק מהקבצים יש קונפליקטים. פתרו אותם ואז המשיכו."
 
-#: ui/components/toast_texts.slint:82
+#: ui/components/toast_texts.slint:83
 msgctxt "ToastTexts"
 msgid "All conflicts are resolved and the operation is complete"
 msgstr "כל הקונפליקטים נפתרו והפעולה הושלמה"
 
-#: ui/components/toast_texts.slint:83
+#: ui/components/toast_texts.slint:84
 msgctxt "ToastTexts"
 msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr "Git לא הצליח להמשיך. ודאו שכל הקונפליקטים נפתרו ונסו שוב."
 
-#: ui/components/toast_texts.slint:84
+#: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
 msgid "Aborted. The repository is back to where it was before."
 msgstr "הפעולה בוטלה. המאגר חזר למצבו הקודם."
 
-#: ui/components/toast_texts.slint:85
+#: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
 msgid "Git couldn't abort the operation."
 msgstr "Git לא הצליח לבטל את הפעולה."
 
-#: ui/components/toast_texts.slint:86
+#: ui/components/toast_texts.slint:87
 msgctxt "ToastTexts"
 msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr "הקבצים ‎.gitconfig ו-‎.editorconfig נוצרו והוכנו לקומיט. יש לבצע להם קומיט כדי לשתף את ההגדרות."
 
-#: ui/components/toast_texts.slint:87
+#: ui/components/toast_texts.slint:88
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr "Cherry Git לא הצליח לשמור את הגדרות המאגר. יש לוודא שאפשר לכתוב לקבצים ולנסות שוב."
 
-#: ui/components/toast_texts.slint:88
+#: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr "Cherry Git לא הצליח לשמור את תיקיות התגיות ב-‎.gitconfig. יש לוודא שאפשר לכתוב לקובץ ולנסות שוב."
 
-#: ui/components/toast_texts.slint:89
+#: ui/components/toast_texts.slint:90
 msgctxt "ToastTexts"
 msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
 msgstr "הקובץ icon.gitcherry.png נשמר בשורש המאגר והוכן לקומיט. יש לבצע לו קומיט כדי לשתף את הסמל."
 
-#: ui/components/toast_texts.slint:90
+#: ui/components/toast_texts.slint:91
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
 msgstr "‏Cherry Git לא הצליח לשמור את icon.gitcherry.png. יש לוודא שאפשר לכתוב לשורש המאגר ולנסות שוב."
 
-#: ui/components/toast_texts.slint:91
+#: ui/components/toast_texts.slint:92
 msgctxt "ToastTexts"
 msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
 msgstr "יש לבחור תמונה מסוג PNG‏, JPEG‏, GIF‏, WebP‏, BMP או ICO."
 
-#: ui/components/toast_texts.slint:92
+#: ui/components/toast_texts.slint:93
+msgctxt "ToastTexts"
+msgid "Cherry Git couldn't start the web browser for {}."
+msgstr "Cherry Git לא הצליח להפעיל את דפדפן האינטרנט עבור {}."
+
+#: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
 msgid "Committed {}"
 msgstr "בוצע קומיט {}"
 
-#: ui/components/toast_texts.slint:93
+#: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
 msgid "Amended the last commit, now {}"
 msgstr "הקומיט האחרון תוקן, כעת {}"
 
-#: ui/components/toast_texts.slint:94
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Git couldn't commit the staged changes."
 msgstr "Git לא הצליח לבצע קומיט לשינויים המוכנים."
 
-#: ui/components/toast_texts.slint:94
+#: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
 msgid "Git couldn't commit: {}"
 msgstr "Git לא הצליח לבצע קומיט: {}"
 
-#: ui/components/toast_texts.slint:95
+#: ui/components/toast_texts.slint:97
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files."
 msgstr "Git לא הצליח להוסיף את הקבצים להכנה או להסיר אותם ממנה."
 
-#: ui/components/toast_texts.slint:95
+#: ui/components/toast_texts.slint:97
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files: {}"
 msgstr "Git לא הצליח להוסיף את הקבצים להכנה או להסיר אותם ממנה: {}"
 
-#: ui/components/toast_texts.slint:96
+#: ui/components/toast_texts.slint:98
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes."
 msgstr "Git לא הצליח לבטל את השינויים."
 
-#: ui/components/toast_texts.slint:96
+#: ui/components/toast_texts.slint:98
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes: {}"
 msgstr "Git לא הצליח לבטל את השינויים: {}"
 
-#: ui/components/toast_texts.slint:97
+#: ui/components/toast_texts.slint:99
 msgctxt "ToastTexts"
 msgid "The file changed, so its diff was reloaded. Try again."
 msgstr "הקובץ השתנה, ולכן ההבדלים נטענו מחדש. נסה שוב."
 
-#: ui/components/toast_texts.slint:98
+#: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
 msgid "Replaced your commit message with the one the AI agent wrote."
 msgstr "הודעת הקומיט שלך הוחלפה בהודעה שכתב סוכן ה-AI."
 
-#: ui/components/toast_texts.slint:99
+#: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
 msgid "There are no changes for the AI agent to describe."
 msgstr "אין שינויים שסוכן ה-AI יכול לתאר."
 
-#: ui/components/toast_texts.slint:100
+#: ui/components/toast_texts.slint:102
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message."
 msgstr "סוכן ה-AI לא כתב הודעת קומיט."
 
-#: ui/components/toast_texts.slint:101
+#: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
 msgid "The AI agent isn't installed. Choose another one in Settings."
 msgstr "סוכן ה-AI אינו מותקן. בחר סוכן אחר בהגדרות."
 
-#: ui/components/toast_texts.slint:102
+#: ui/components/toast_texts.slint:104
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message in time."
 msgstr "סוכן ה-AI לא כתב הודעת קומיט בזמן."
 
-#: ui/components/toast_texts.slint:103
+#: ui/components/toast_texts.slint:105
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message."
 msgstr "סוכן ה-AI לא הצליח לכתוב הודעת קומיט."
 
-#: ui/components/toast_texts.slint:103
+#: ui/components/toast_texts.slint:105
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message: {}"
 msgstr "סוכן ה-AI לא הצליח לכתוב הודעת קומיט: {}"
 
-#: ui/components/toast_texts.slint:104
+#: ui/components/toast_texts.slint:106
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr "Git לא הצליח לשמור את הפתרון של {}."
 
-#: ui/components/toast_texts.slint:109
+#: ui/components/toast_texts.slint:111
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr "ניסיון חוזר"
 
-#: ui/components/toast_texts.slint:110
+#: ui/components/toast_texts.slint:112
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/components/toast_texts.slint:111
+#: ui/components/toast_texts.slint:113
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr "מיזוג"
 
-#: ui/components/toast_texts.slint:112
+#: ui/components/toast_texts.slint:114
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toast_texts.slint:113
+#: ui/components/toast_texts.slint:115
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/components/toast_texts.slint:114
+#: ui/components/toast_texts.slint:116
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr "דחיפה בכפייה…"
 
-#: ui/components/toast_texts.slint:115
+#: ui/components/toast_texts.slint:117
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr "שאל את הסוכן"
 
-#: ui/components/toast_texts.slint:116
+#: ui/components/toast_texts.slint:118
 msgctxt "ToastTexts"
 msgid "Undo"
 msgstr "בטל"
 
-#: ui/components/toast_texts.slint:117
+#: ui/components/toast_texts.slint:119
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "סגירה"
 
-#: ui/components/toolbar.slint:133
+#: ui/components/toolbar.slint:135
 msgctxt "Toolbar"
 msgid "Fetch"
 msgstr "אחזור"
 
-#: ui/components/toolbar.slint:141
+#: ui/components/toolbar.slint:143
 msgctxt "Toolbar"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/components/toolbar.slint:149
+#: ui/components/toolbar.slint:152
 msgctxt "Toolbar"
 msgid "Push"
 msgstr "דחיפה"
 
-#: ui/components/toolbar.slint:166
+#: ui/components/toolbar.slint:169
 msgctxt "Toolbar"
 msgid "Branch"
 msgstr "ענף"
 
-#: ui/components/toolbar.slint:174
+#: ui/components/toolbar.slint:177
 msgctxt "Toolbar"
 msgid "Merge"
 msgstr "מיזוג"
 
-#: ui/components/toolbar.slint:182
+#: ui/components/toolbar.slint:185
 msgctxt "Toolbar"
 msgid "Rebase"
 msgstr "Rebase"
 
-#: ui/components/toolbar.slint:198
+#: ui/components/toolbar.slint:201
 msgctxt "Toolbar"
 msgid "Stash"
 msgstr "שמירה זמנית"
 
-#: ui/components/toolbar.slint:206
+#: ui/components/toolbar.slint:209
 msgctxt "Toolbar"
 msgid "Pop"
 msgstr "שחזור"
 
-#: ui/components/toolbar.slint:223
+#: ui/components/toolbar.slint:226
 msgctxt "Toolbar"
 msgid "Filter commits, authors, SHAs"
 msgstr "סינון קומיטים, מחברים, SHA"
 
-#: ui/components/toolbar.slint:224
+#: ui/components/toolbar.slint:227
 msgctxt "Toolbar"
 msgid "Ctrl+K"
 msgstr "Ctrl+K"
 
-#: ui/components/toolbar.slint:234
+#: ui/components/toolbar.slint:237
 msgctxt "Toolbar"
 msgid "Terminal"
 msgstr "מסוף"
 
-#: ui/components/toolbar.slint:242
+#: ui/components/toolbar.slint:245
 msgctxt "Toolbar"
 msgid "Agent"
 msgstr "סוכן"
@@ -3449,494 +3469,504 @@ msgctxt "RepositorySettingsDialog"
 msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
 msgstr "בקובץ יש עוד {0} מקטעים לקבצים מסוימים; כדי לשנות אותם יש לערוך את ‎.editorconfig."
 
-#: ui/dialogs/settings_dialog.slint:253
+#: ui/dialogs/settings_dialog.slint:258
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr "תמונות מחברים"
 
-#: ui/dialogs/settings_dialog.slint:258
+#: ui/dialogs/settings_dialog.slint:263
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr "מחיקת תמונות המחברים השמורות במטמון"
 
-#: ui/dialogs/settings_dialog.slint:263
+#: ui/dialogs/settings_dialog.slint:268
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr "מחשב…"
 
-#: ui/dialogs/settings_dialog.slint:264
+#: ui/dialogs/settings_dialog.slint:269
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr "הגודל אינו זמין"
 
-#: ui/dialogs/settings_dialog.slint:292
+#: ui/dialogs/settings_dialog.slint:297
 msgctxt "SettingsDialog"
 msgid "General"
 msgstr "כללי"
 
-#: ui/dialogs/settings_dialog.slint:293
+#: ui/dialogs/settings_dialog.slint:298
 msgctxt "SettingsDialog"
 msgid "AI"
 msgstr "בינה מלאכותית"
 
-#: ui/dialogs/settings_dialog.slint:294
+#: ui/dialogs/settings_dialog.slint:299
 msgctxt "SettingsDialog"
 msgid "Display"
 msgstr "תצוגה"
 
-#: ui/dialogs/settings_dialog.slint:295
+#: ui/dialogs/settings_dialog.slint:300
 msgctxt "SettingsDialog"
 msgid "Storage"
 msgstr "אחסון"
 
-#: ui/dialogs/settings_dialog.slint:296
+#: ui/dialogs/settings_dialog.slint:301
 msgctxt "SettingsDialog"
 msgid "Repository"
 msgstr "מאגר"
 
-#: ui/dialogs/settings_dialog.slint:297
+#: ui/dialogs/settings_dialog.slint:302
 msgctxt "SettingsDialog"
 msgid "REPOSITORY SETTINGS"
 msgstr "הגדרות המאגר"
 
-#: ui/dialogs/settings_dialog.slint:298
+#: ui/dialogs/settings_dialog.slint:303
 msgctxt "SettingsDialog"
 msgid "Shared repository settings"
 msgstr "הגדרות מאגר משותפות"
 
-#: ui/dialogs/settings_dialog.slint:299
+#: ui/dialogs/settings_dialog.slint:304
 msgctxt "SettingsDialog"
 msgid "Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them."
 msgstr "הגדרות Git והעורך שנשמרות במאגר (‎.gitconfig ו-‎.editorconfig), ותיקיות תגיות. נפתחות עם ⌘⇧, או Ctrl+Shift+,."
 
-#: ui/dialogs/settings_dialog.slint:300
+#: ui/dialogs/settings_dialog.slint:305
 msgctxt "SettingsDialog"
 msgid "gitconfig editorconfig pull rebase merge diff tag folders"
 msgstr "gitconfig editorconfig משיכה rebase מיזוג שינויים תיקיות תגיות"
 
-#: ui/dialogs/settings_dialog.slint:301
+#: ui/dialogs/settings_dialog.slint:306
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr "מראה"
 
-#: ui/dialogs/settings_dialog.slint:302
+#: ui/dialogs/settings_dialog.slint:307
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr "שפה"
 
-#: ui/dialogs/settings_dialog.slint:303
+#: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "FONT"
 msgstr "גופן"
 
-#: ui/dialogs/settings_dialog.slint:304
+#: ui/dialogs/settings_dialog.slint:309
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr "הפעלה"
 
-#: ui/dialogs/settings_dialog.slint:305
+#: ui/dialogs/settings_dialog.slint:310
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr "סוכן AI"
 
-#: ui/dialogs/settings_dialog.slint:306
+#: ui/dialogs/settings_dialog.slint:311
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr "בינה מלאכותית במסוף"
 
-#: ui/dialogs/settings_dialog.slint:307
+#: ui/dialogs/settings_dialog.slint:312
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr "תמונות מחברים"
 
-#: ui/dialogs/settings_dialog.slint:308
+#: ui/dialogs/settings_dialog.slint:313
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr "שורת המצב"
 
-#: ui/dialogs/settings_dialog.slint:309
+#: ui/dialogs/settings_dialog.slint:314
 msgctxt "SettingsDialog"
 msgid "SIDEBAR"
 msgstr "סרגל הצד"
 
-#: ui/dialogs/settings_dialog.slint:310
+#: ui/dialogs/settings_dialog.slint:315
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr "אחסון"
 
 #. Each setting's title and caption, shown in its row and searched.
-#: ui/dialogs/settings_dialog.slint:313
+#: ui/dialogs/settings_dialog.slint:318
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr "ערכת נושא"
 
-#: ui/dialogs/settings_dialog.slint:314
+#: ui/dialogs/settings_dialog.slint:319
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr "האפשרות „מערכת” פועלת לפי מראה מערכת ההפעלה."
 
-#: ui/dialogs/settings_dialog.slint:315
+#: ui/dialogs/settings_dialog.slint:320
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr "מערכת"
 
-#: ui/dialogs/settings_dialog.slint:316
+#: ui/dialogs/settings_dialog.slint:321
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr "בהיר"
 
-#: ui/dialogs/settings_dialog.slint:317
+#: ui/dialogs/settings_dialog.slint:322
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr "כהה"
 
-#: ui/dialogs/settings_dialog.slint:318
+#: ui/dialogs/settings_dialog.slint:323
 msgctxt "SettingsDialog"
 msgid "Inspector layout"
 msgstr "פריסת חלונית הפרטים"
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:324
 msgctxt "SettingsDialog"
 msgid "How commit details and the agent share the inspector."
 msgstr "איך פרטי הקומיט והסוכן חולקים את חלונית הפרטים."
 
-#: ui/dialogs/settings_dialog.slint:320
+#: ui/dialogs/settings_dialog.slint:325
 msgctxt "SettingsDialog"
 msgid "Tabs"
 msgstr "לשוניות"
 
-#: ui/dialogs/settings_dialog.slint:321
+#: ui/dialogs/settings_dialog.slint:326
 msgctxt "SettingsDialog"
 msgid "Stacked"
 msgstr "מוערם"
 
-#: ui/dialogs/settings_dialog.slint:322
+#: ui/dialogs/settings_dialog.slint:327
 msgctxt "SettingsDialog"
 msgid "Floating"
 msgstr "צף"
 
-#: ui/dialogs/settings_dialog.slint:323
+#: ui/dialogs/settings_dialog.slint:328
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr "שפה"
 
-#: ui/dialogs/settings_dialog.slint:324
+#: ui/dialogs/settings_dialog.slint:329
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr "שפת הממשק של היישום."
 
-#: ui/dialogs/settings_dialog.slint:328
+#: ui/dialogs/settings_dialog.slint:333
 msgctxt "SettingsDialog"
 msgid "Interface font"
 msgstr "גופן הממשק"
 
-#: ui/dialogs/settings_dialog.slint:329
+#: ui/dialogs/settings_dialog.slint:334
 msgctxt "SettingsDialog"
 msgid "Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font."
 msgstr "הגופן של כל הטקסט באפליקציה. המסוף, מזהי ה-commit וההשוואות נשארים בגופן ברוחב קבוע."
 
 #. Extra words that find the font setting.
-#: ui/dialogs/settings_dialog.slint:331
+#: ui/dialogs/settings_dialog.slint:336
 msgctxt "SettingsDialog"
 msgid "Typeface"
 msgstr "טיפוגרפיה"
 
-#: ui/dialogs/settings_dialog.slint:332
+#: ui/dialogs/settings_dialog.slint:337
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr "בהפעלה"
 
-#: ui/dialogs/settings_dialog.slint:333
+#: ui/dialogs/settings_dialog.slint:338
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr "מה Cherry Git מציג כשהוא נפתח."
 
-#: ui/dialogs/settings_dialog.slint:334
+#: ui/dialogs/settings_dialog.slint:339
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr "מסך פתיחה"
 
-#: ui/dialogs/settings_dialog.slint:335
+#: ui/dialogs/settings_dialog.slint:340
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr "המאגר האחרון"
 
-#: ui/dialogs/settings_dialog.slint:336
+#: ui/dialogs/settings_dialog.slint:341
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr "סוכן AI"
 
-#: ui/dialogs/settings_dialog.slint:337
+#: ui/dialogs/settings_dialog.slint:342
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr "הסוכן ש-Cherry Git משתמש בו לעבודת רקע במאגר. ניתן לבחור רק סוכנים מותקנים."
 
-#: ui/dialogs/settings_dialog.slint:340
+#: ui/dialogs/settings_dialog.slint:345
 msgctxt "SettingsDialog"
 msgid "Ask the agent from the terminal"
 msgstr "שאל את הסוכן מהמסוף"
 
-#: ui/dialogs/settings_dialog.slint:341
+#: ui/dialogs/settings_dialog.slint:346
 msgctxt "SettingsDialog"
 msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
 msgstr "הקלד {0} ובקשה בשורת פקודה ריקה במסוף כדי לקבל פקודה למעטפת שלך. פקודות רצות רק אחרי שתאשר אותן."
 
-#: ui/dialogs/settings_dialog.slint:342
+#: ui/dialogs/settings_dialog.slint:347
 msgctxt "SettingsDialog"
 msgid "Trigger character"
 msgstr "תו הפעלה"
 
-#: ui/dialogs/settings_dialog.slint:343
+#: ui/dialogs/settings_dialog.slint:348
 msgctxt "SettingsDialog"
 msgid "Typed first at the prompt, it turns the line into a request for the agent."
 msgstr "כשמקלידים אותו ראשון בשורה, השורה הופכת לבקשה לסוכן."
 
-#: ui/dialogs/settings_dialog.slint:344
+#: ui/dialogs/settings_dialog.slint:349
 msgctxt "SettingsDialog"
 msgid "Repository file access"
 msgstr "גישה לקבצי המאגר"
 
-#: ui/dialogs/settings_dialog.slint:345
+#: ui/dialogs/settings_dialog.slint:350
 msgctxt "SettingsDialog"
 msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
 msgstr "האם הסוכן רשאי לקרוא קבצים במאגר כדי לענות. הוא אף פעם לא משנה קבצים או מריץ פקודות בעצמו."
 
-#: ui/dialogs/settings_dialog.slint:346
+#: ui/dialogs/settings_dialog.slint:351
 msgctxt "SettingsDialog"
 msgid "Ask"
 msgstr "שאל"
 
-#: ui/dialogs/settings_dialog.slint:347
+#: ui/dialogs/settings_dialog.slint:352
 msgctxt "SettingsDialog"
 msgid "Always"
 msgstr "תמיד"
 
-#: ui/dialogs/settings_dialog.slint:348
+#: ui/dialogs/settings_dialog.slint:353
 msgctxt "SettingsDialog"
 msgid "Never"
 msgstr "לעולם לא"
 
-#: ui/dialogs/settings_dialog.slint:349
+#: ui/dialogs/settings_dialog.slint:354
 msgctxt "SettingsDialog"
 msgid "Hide secrets"
 msgstr "הסתר סודות"
 
-#: ui/dialogs/settings_dialog.slint:350
+#: ui/dialogs/settings_dialog.slint:355
 msgctxt "SettingsDialog"
 msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
 msgstr "מסתיר סיסמאות, אסימונים ומפתחות בפלט המסוף שנשלח לסוכן."
 
-#: ui/dialogs/settings_dialog.slint:351
+#: ui/dialogs/settings_dialog.slint:356
 msgctxt "SettingsDialog"
 msgid "Branch layout"
 msgstr "תצוגת ענפים"
 
-#: ui/dialogs/settings_dialog.slint:352
+#: ui/dialogs/settings_dialog.slint:357
 msgctxt "SettingsDialog"
 msgid "How local branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help."
 msgstr "איך ענפים מקומיים מוצגים בסרגל הצד. תיקיות מקבצת שמות לפי החלקים שמופרדים ב-\"/\", כמו feature/help."
 
-#: ui/dialogs/settings_dialog.slint:353
+#: ui/dialogs/settings_dialog.slint:358
 msgctxt "SettingsDialog"
 msgid "Flat"
 msgstr "שטוחה"
 
-#: ui/dialogs/settings_dialog.slint:354
+#: ui/dialogs/settings_dialog.slint:359
 msgctxt "SettingsDialog"
 msgid "Folders"
 msgstr "תיקיות"
 
-#: ui/dialogs/settings_dialog.slint:355
+#: ui/dialogs/settings_dialog.slint:360
+msgctxt "SettingsDialog"
+msgid "Show Readme"
+msgstr "הצג קרא אותי"
+
+#: ui/dialogs/settings_dialog.slint:361
+msgctxt "SettingsDialog"
+msgid "Shows the repository's README file under Dashboard in the sidebar, when it has one."
+msgstr "מציג את קובץ ה-README של המאגר מתחת ללוח הבקרה בסרגל הצד, אם יש כזה."
+
+#: ui/dialogs/settings_dialog.slint:362
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr "הצגת תמונות מחברים"
 
-#: ui/dialogs/settings_dialog.slint:356
+#: ui/dialogs/settings_dialog.slint:363
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr "מחפש באינטרנט תמונות של מחברי ה-commits לפי כתובת הדוא״ל (GitHub, GitLab, Gravatar, Libravatar וסמלי אתרים). כשהאפשרות כבויה מוצגים ראשי תיבות בלבד."
 
-#: ui/dialogs/settings_dialog.slint:357
+#: ui/dialogs/settings_dialog.slint:364
 msgctxt "SettingsDialog"
 msgid "Show repository size"
 msgstr "הצגת גודל המאגר"
 
-#: ui/dialogs/settings_dialog.slint:358
+#: ui/dialogs/settings_dialog.slint:365
 msgctxt "SettingsDialog"
 msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
 msgstr "שטח הדיסק שתופסת ההיסטוריה של המאגר (התיקייה ‎.git). נמדד ברקע."
 
-#: ui/dialogs/settings_dialog.slint:359
+#: ui/dialogs/settings_dialog.slint:366
 msgctxt "SettingsDialog"
 msgid "Show directory size"
 msgstr "הצגת גודל התיקייה"
 
-#: ui/dialogs/settings_dialog.slint:360
+#: ui/dialogs/settings_dialog.slint:367
 msgctxt "SettingsDialog"
 msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
 msgstr "שטח הדיסק שתופסת כל תיקיית המאגר, כולל תוצרי בנייה ותלויות מותקנות. נמדד ברקע."
 
-#: ui/dialogs/settings_dialog.slint:361
+#: ui/dialogs/settings_dialog.slint:368
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr "כל הנתונים במטמון"
 
-#: ui/dialogs/settings_dialog.slint:362
+#: ui/dialogs/settings_dialog.slint:369
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr "כל מה ש-Cherry Git שומר בתיקיית המטמון שלו. הנתונים יורדו שוב בעת הצורך."
 
-#: ui/dialogs/settings_dialog.slint:485
+#: ui/dialogs/settings_dialog.slint:493
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr "חלון הגדרות"
 
-#: ui/dialogs/settings_dialog.slint:500
+#: ui/dialogs/settings_dialog.slint:508
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr "הגדרות"
 
-#: ui/dialogs/settings_dialog.slint:510
+#: ui/dialogs/settings_dialog.slint:518
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr "סגירת ההגדרות"
 
-#: ui/dialogs/settings_dialog.slint:535
+#: ui/dialogs/settings_dialog.slint:543
 msgctxt "SettingsDialog"
 msgid "Search settings"
 msgstr "חיפוש בהגדרות"
 
-#: ui/dialogs/settings_dialog.slint:536
+#: ui/dialogs/settings_dialog.slint:544
 msgctxt "SettingsDialog"
 msgid "Ctrl+F"
 msgstr "Ctrl+F"
 
-#: ui/dialogs/settings_dialog.slint:542
+#: ui/dialogs/settings_dialog.slint:550
 msgctxt "SettingsDialog"
 msgid "Settings categories"
 msgstr "קטגוריות הגדרות"
 
-#: ui/dialogs/settings_dialog.slint:592
+#: ui/dialogs/settings_dialog.slint:600
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr "מעקב אחר המראה הבהיר או הכהה של מערכת ההפעלה"
 
-#: ui/dialogs/settings_dialog.slint:593
+#: ui/dialogs/settings_dialog.slint:601
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr "תמיד להשתמש בערכת הנושא הבהירה"
 
-#: ui/dialogs/settings_dialog.slint:594
+#: ui/dialogs/settings_dialog.slint:602
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr "תמיד להשתמש בערכת הנושא הכהה"
 
-#: ui/dialogs/settings_dialog.slint:609
+#: ui/dialogs/settings_dialog.slint:617
 msgctxt "SettingsDialog"
 msgid "Inspector with Commit / Agent tabs"
 msgstr "חלונית פרטים עם לשוניות קומיט / סוכן"
 
-#: ui/dialogs/settings_dialog.slint:610
+#: ui/dialogs/settings_dialog.slint:618
 msgctxt "SettingsDialog"
 msgid "Commit details above, agent below"
 msgstr "פרטי הקומיט למעלה, הסוכן למטה"
 
-#: ui/dialogs/settings_dialog.slint:611
+#: ui/dialogs/settings_dialog.slint:619
 msgctxt "SettingsDialog"
 msgid "Agent floats over the history"
 msgstr "הסוכן צף מעל ההיסטוריה"
 
-#: ui/dialogs/settings_dialog.slint:645
+#: ui/dialogs/settings_dialog.slint:653
 msgctxt "SettingsDialog"
 msgid "Reading the installed fonts…"
 msgstr "קורא את הגופנים המותקנים…"
 
-#: ui/dialogs/settings_dialog.slint:646
+#: ui/dialogs/settings_dialog.slint:654
 msgctxt "SettingsDialog"
 msgid "The installed fonts could not be read. Only the default font is available."
 msgstr "לא ניתן היה לקרוא את הגופנים המותקנים. רק גופן ברירת המחדל זמין."
 
-#: ui/dialogs/settings_dialog.slint:670
+#: ui/dialogs/settings_dialog.slint:678
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr "התחלה עם מסך הפתיחה"
 
-#: ui/dialogs/settings_dialog.slint:671
+#: ui/dialogs/settings_dialog.slint:679
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr "פתיחה מחדש של המאגר האחרון שהיה בשימוש"
 
-#: ui/dialogs/settings_dialog.slint:690
+#: ui/dialogs/settings_dialog.slint:698
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr "בודק אילו סוכנים מותקנים…"
 
-#: ui/dialogs/settings_dialog.slint:691
+#: ui/dialogs/settings_dialog.slint:699
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr "הסוכן שנבחר אינו מותקן. התקינו אותו או בחרו סוכן אחר."
 
-#: ui/dialogs/settings_dialog.slint:696
+#: ui/dialogs/settings_dialog.slint:704
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr "לא מותקן"
 
-#: ui/dialogs/settings_dialog.slint:699
+#: ui/dialogs/settings_dialog.slint:707
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr "ללא"
 
-#: ui/dialogs/settings_dialog.slint:758
+#: ui/dialogs/settings_dialog.slint:766
 msgctxt "SettingsDialog"
 msgid "Ask the first time the agent needs to read files"
 msgstr "שאל בפעם הראשונה שהסוכן צריך לקרוא קבצים"
 
-#: ui/dialogs/settings_dialog.slint:759
+#: ui/dialogs/settings_dialog.slint:767
 msgctxt "SettingsDialog"
 msgid "Let the agent read files without asking"
 msgstr "אפשר לסוכן לקרוא קבצים בלי לשאול"
 
-#: ui/dialogs/settings_dialog.slint:760
+#: ui/dialogs/settings_dialog.slint:768
 msgctxt "SettingsDialog"
 msgid "Never let the agent read files"
 msgstr "לעולם אל תאפשר לסוכן לקרוא קבצים"
 
-#: ui/dialogs/settings_dialog.slint:798
+#: ui/dialogs/settings_dialog.slint:806
 msgctxt "SettingsDialog"
 msgid "List each branch by its full name"
 msgstr "הצגת כל ענף בשמו המלא"
 
-#: ui/dialogs/settings_dialog.slint:799
+#: ui/dialogs/settings_dialog.slint:807
 msgctxt "SettingsDialog"
 msgid "Group branches into folders at each \"/\""
 msgstr "קיבוץ ענפים לתיקיות בכל \"/\""
 
-#: ui/dialogs/settings_dialog.slint:875
+#: ui/dialogs/settings_dialog.slint:896
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr "ניקוי"
 
-#: ui/dialogs/settings_dialog.slint:893
+#: ui/dialogs/settings_dialog.slint:914
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr "ניקוי הכול"
 
-#: ui/dialogs/settings_dialog.slint:911
+#: ui/dialogs/settings_dialog.slint:932
 msgctxt "SettingsDialog"
 msgid "{0}: shared settings"
 msgstr "{0}: הגדרות משותפות"
 
-#: ui/dialogs/settings_dialog.slint:913
+#: ui/dialogs/settings_dialog.slint:934
 msgctxt "SettingsDialog"
 msgid "Open a repository to change its settings."
 msgstr "יש לפתוח מאגר כדי לשנות את הגדרותיו."
 
-#: ui/dialogs/settings_dialog.slint:922
+#: ui/dialogs/settings_dialog.slint:943
 msgctxt "SettingsDialog"
 msgid "Open repository settings"
 msgstr "פתיחת הגדרות המאגר"
 
-#: ui/dialogs/settings_dialog.slint:943
+#: ui/dialogs/settings_dialog.slint:964
 msgctxt "SettingsDialog"
 msgid "No settings match “{0}”"
 msgstr "אין הגדרות שתואמות ל־„{0}”"
@@ -5357,20 +5387,50 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "נקה"
 
-#: ui/screens/main_screen.slint:102
+#: ui/screens/main_screen.slint:111
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:274
+#: ui/screens/main_screen.slint:283
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:290
+#: ui/screens/main_screen.slint:299
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"
+
+#: ui/screens/readme_view.slint:32
+msgctxt "ReadmeMessage"
+msgid "Try again"
+msgstr "נסה שוב"
+
+#: ui/screens/readme_view.slint:46
+msgctxt "ReadmeView"
+msgid "Readme"
+msgstr "קרא אותי"
+
+#: ui/screens/readme_view.slint:49
+msgctxt "ReadmeView"
+msgid "Loading README…"
+msgstr "טוען README…"
+
+#: ui/screens/readme_view.slint:52
+msgctxt "ReadmeView"
+msgid "This repository has no README."
+msgstr "למאגר הזה אין README."
+
+#: ui/screens/readme_view.slint:55
+msgctxt "ReadmeView"
+msgid "The README could not be read."
+msgstr "לא ניתן לקרוא את ה-README."
+
+#: ui/screens/readme_view.slint:119
+msgctxt "ReadmeView"
+msgid "This README is very long; only its beginning is shown."
+msgstr "קובץ ה-README ארוך מאוד; מוצגת רק תחילתו."
 
 #: ui/screens/welcome_view.slint:40
 msgctxt "WelcomeView"

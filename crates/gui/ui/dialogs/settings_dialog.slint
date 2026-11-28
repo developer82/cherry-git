@@ -130,6 +130,9 @@ export component SettingsDialog inherits Rectangle {
     // Whether authors' photos are looked up online.
     in-out property <bool> author-photos;
 
+    // Whether the sidebar offers the Readme screen.
+    in-out property <bool> show-readme;
+
     // Status bar section: whether the repository and directory sizes are
     // shown (and measured).
     in-out property <bool> status-repository-size;
@@ -179,6 +182,8 @@ export component SettingsDialog inherits Rectangle {
     callback assist-redact-toggled(enabled: bool);
     // Emitted when the user turns author photos on or off.
     callback author-photos-toggled(enabled: bool);
+    // Emitted when the user shows or hides the sidebar's Readme entry.
+    callback show-readme-toggled(shown: bool);
     // Emitted when the user shows or hides a status bar size.
     callback status-repository-size-toggled(shown: bool);
     callback status-directory-size-toggled(shown: bool);
@@ -352,6 +357,8 @@ export component SettingsDialog inherits Rectangle {
         property <string> branch-layout-caption: @tr("How local branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help.");
         property <string> flat-label: @tr("Flat");
         property <string> folders-label: @tr("Folders");
+        property <string> readme-name: @tr("Show Readme");
+        property <string> readme-caption: @tr("Shows the repository's README file under Dashboard in the sidebar, when it has one.");
         property <string> photos-name: @tr("Show author photos");
         property <string> photos-caption: @tr("Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only.");
         property <string> repo-size-name: @tr("Show repository size");
@@ -386,6 +393,7 @@ export component SettingsDialog inherits Rectangle {
         property <bool> hit-redact: panel.hit(panel.ai-name, panel.terminal-title, panel.redact-name, panel.redact-caption, "");
         property <bool> hit-branch-layout: panel.hit(panel.display-name, panel.sidebar-title, panel.branch-layout-name,
             panel.branch-layout-caption, panel.flat-label + "\n" + panel.folders-label);
+        property <bool> hit-readme: panel.hit(panel.display-name, panel.sidebar-title, panel.readme-name, panel.readme-caption, "");
         property <bool> hit-photos: panel.hit(panel.display-name, panel.photos-title, panel.photos-name, panel.photos-caption, "");
         property <bool> hit-repo-size: panel.hit(panel.display-name, panel.status-title, panel.repo-size-name, panel.repo-size-caption, "");
         property <bool> hit-dir-size: panel.hit(panel.display-name, panel.status-title, panel.dir-size-name, panel.dir-size-caption, "");
@@ -401,7 +409,7 @@ export component SettingsDialog inherits Rectangle {
             + (panel.hit-startup ? 1 : 0);
         property <int> ai-hits: (panel.hit-agent ? 1 : 0) + (panel.hit-assist ? 1 : 0) + (panel.hit-trigger ? 1 : 0)
             + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
-        property <int> display-hits: (panel.hit-branch-layout ? 1 : 0) + (panel.hit-photos ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
+        property <int> display-hits: (panel.hit-branch-layout ? 1 : 0) + (panel.hit-readme ? 1 : 0) + (panel.hit-photos ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
         property <int> storage-hits: (panel.hit-caches ? root.cache-usage.length : 0) + (panel.hit-clear-all ? 1 : 0);
         property <int> repository-hits: panel.hit-repository ? 1 : 0;
 
@@ -785,10 +793,10 @@ export component SettingsDialog inherits Rectangle {
                                         text: panel.display-name;
                                     }
 
-                                    if panel.shows(2, panel.hit-branch-layout): SettingsSection {
+                                    if panel.shows(2, panel.hit-branch-layout || panel.hit-readme): SettingsSection {
                                         title: panel.sidebar-title;
 
-                                        SettingRow {
+                                        if !panel.searching || panel.hit-branch-layout: SettingRow {
                                             title: panel.branch-layout-name;
                                             caption: panel.branch-layout-caption;
 
@@ -800,6 +808,19 @@ export component SettingsDialog inherits Rectangle {
                                                 ];
                                                 selected-index: root.branch-layout-choice == BranchLayoutChoice.flat ? 0 : 1;
                                                 selected(index) => { root.branch-layout-selected(root.branch-layouts[index]); }
+                                            }
+                                        }
+
+                                        if !panel.searching || panel.hit-readme: SettingRow {
+                                            title: panel.readme-name;
+                                            caption: panel.readme-caption;
+
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.readme-name;
+                                                    checked <=> root.show-readme;
+                                                    toggled => { root.show-readme-toggled(self.checked); }
+                                                }
                                             }
                                         }
                                     }

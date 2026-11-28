@@ -26,14 +26,15 @@ use cherry_git_application::{
     RepositoryConfig, RepositoryFiles, SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting,
     SetSharedSettingsApplied, SharedSettingsPorts,
 };
+use cherry_git_application::{FindReadme, LoadReadme, OpenLink, UrlOpener};
 use cherry_git_domain::{
     Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
 };
 use cherry_git_gui::{
     ActivationSource, ChangesServices, ConflictServices, DashboardServices, GreetingServices,
     GuiCredentialPrompt, GuiServices, MenuBarPlacement, OperationServices, PlacementListener,
-    PlacementSource, RepoIconServices, RepoSettingsServices, RepositoryServices, SideAgentServices,
-    StorageServices, TerminalServices, WindowFrame,
+    PlacementSource, ReadmeServices, RepoIconServices, RepoSettingsServices, RepositoryServices,
+    SideAgentServices, StorageServices, TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
@@ -47,9 +48,9 @@ use cherry_git_infrastructure::{
     FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryChatStore,
     InMemoryRecentRepositoriesStore, InMemorySettingsStore, InMemoryWindowStateStore,
     JsonChatStore, NotifyRepositoryWatcher, PtyTerminalLauncher, RfdFolderPicker, RfdImagePicker,
-    ShellCommandRunner, SystemClipboard, SystemFontCatalog, SystemLocalClock, SystemUserIdentity,
-    SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore,
-    UreqHttpClient, avatar_providers,
+    ShellCommandRunner, SystemClipboard, SystemFontCatalog, SystemLocalClock, SystemUrlOpener,
+    SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore,
+    TomlWindowStateStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -100,6 +101,8 @@ pub struct Services {
     pub repo_icon: RepoIconServices,
     /// The Dashboard screen's insights.
     pub dashboard: DashboardServices,
+    /// The Readme screen.
+    pub readme: ReadmeServices,
     /// The in-app credential prompt (answered in the window).
     pub credential_prompt: Arc<GuiCredentialPrompt>,
     /// Serves credential prompts to git's askpass helper; must stay alive
@@ -134,6 +137,7 @@ impl Services {
             repo_icon: self.repo_icon,
             image_picker: Rc::new(RfdImagePicker),
             dashboard: self.dashboard,
+            readme: self.readme,
         }
     }
 }
@@ -200,6 +204,10 @@ pub fn build_services() -> Services {
         // Not reported to the Git output view: the dashboard runs many
         // read-only commands (one blame per file for code ownership).
         dashboard: dashboard_services(Arc::new(GitCli::new())),
+        readme: readme_services(
+            Arc::new(FsRepositoryFiles::new()),
+            Arc::new(SystemUrlOpener::new()),
+        ),
         credential_prompt,
         askpass,
     }
@@ -214,6 +222,19 @@ pub fn dashboard_services(
         load: LoadInsightData::new(Arc::clone(&source)),
         build: BuildDashboard::new(Arc::new(SystemWallClock), Arc::new(SystemLocalClock)),
         ownership: LoadCodeOwnership::new(source),
+    }
+}
+
+/// The Readme screen backed by `files` and `opener` (web links).
+#[must_use]
+pub fn readme_services(
+    files: Arc<dyn RepositoryFiles>,
+    opener: Arc<dyn UrlOpener>,
+) -> ReadmeServices {
+    ReadmeServices {
+        find: FindReadme::new(Arc::clone(&files)),
+        load: LoadReadme::new(files),
+        open_link: OpenLink::new(opener),
     }
 }
 

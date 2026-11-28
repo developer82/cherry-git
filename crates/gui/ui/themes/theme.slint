@@ -126,6 +126,10 @@ export global Theme {
     // Dialog headings.
     out property <length> font-size-heading: 15px;
     out property <length> font-size-title: 32px;
+    // README headings, levels 1 to 3 (4 to 6 use `font-size-heading`).
+    out property <length> font-size-readme-h1: 24px;
+    out property <length> font-size-readme-h2: 19px;
+    out property <length> font-size-readme-h3: 16px;
 
     out property <length> radius-small: 5px;
     out property <length> radius-medium: 6px;
@@ -230,6 +234,8 @@ export global Theme {
     // Widths below which the card grid uses fewer columns.
     out property <length> dashboard-three-columns-width: 1180px;
     out property <length> dashboard-two-columns-width: 720px;
+    // Widest the README text column grows (readable line length).
+    out property <length> readme-max-width: 860px;
     // Size of one contribution calendar day, and the gap between days.
     out property <length> dashboard-heat-cell: 11px;
     out property <length> dashboard-heat-gap: 3px;

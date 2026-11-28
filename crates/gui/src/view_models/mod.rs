@@ -8,6 +8,7 @@ pub mod conflicts;
 pub mod dashboard;
 pub mod history;
 pub mod operations;
+pub mod readme;
 pub mod repository_icon;
 pub mod repository_settings;
 pub mod settings;
@@ -51,6 +52,9 @@ pub use operations::{
     CredentialPromptKind, CredentialViewModel, IntegrateDialogViewModel, IntegrateKind,
     OperationBannerViewModel, OperationKind, RemoteProblem, StashDialogViewModel,
     ToolbarActionStates,
+};
+pub use readme::{
+    ReadmeBlockKind, ReadmeBlockView, ReadmeLoad, ReadmeTableRowView, ReadmeViewModel,
 };
 pub use repository_icon::IconEditorView;
 pub use repository_settings::{

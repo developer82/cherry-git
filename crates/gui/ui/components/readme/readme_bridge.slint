@@ -1,0 +1,17 @@
+import { ReadmeBlockData, ReadmeLoad } from "../../models.slint";
+
+// State and intents of the Readme screen. Rust sets the `in` properties
+// and handles the callbacks.
+export global ReadmeBridge {
+    in property <ReadmeLoad> load;
+    // The README's file name, e.g. "README.md".
+    in property <string> file-name;
+    // Only the beginning of a very long README is shown.
+    in property <bool> truncated;
+    in property <[ReadmeBlockData]> blocks;
+
+    // A link in the README was clicked (web links open in the browser).
+    callback link-clicked(link: string);
+    // Read the README again.
+    callback refresh();
+}

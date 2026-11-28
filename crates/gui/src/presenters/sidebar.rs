@@ -86,6 +86,9 @@ pub struct SidebarInput<'a> {
     pub expanded_folders: &'a BTreeSet<FolderPath>,
     /// The workspace screen shown in the main content.
     pub active_view: WorkspaceKind,
+    /// Whether the Readme entry is offered (the repository has a README
+    /// and the user's setting shows it).
+    pub readme: bool,
     /// How local branches are listed.
     pub branch_layout: BranchLayout,
     /// Branch folders (full paths) that show their contents.
@@ -134,7 +137,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
 
     let (workspace, sections, sync) = match input.snapshot {
         Some(snapshot) => (
-            workspace(snapshot, input.active_view),
+            workspace(snapshot, input.active_view, input.readme),
             sections(snapshot, input),
             sync_age(snapshot.last_fetch, input.now),
         ),
@@ -167,25 +170,38 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
     }
 }
 
-fn workspace(snapshot: &RepositorySnapshot, active: WorkspaceKind) -> Vec<WorkspaceItem> {
+fn workspace(
+    snapshot: &RepositorySnapshot,
+    active: WorkspaceKind,
+    readme: bool,
+) -> Vec<WorkspaceItem> {
     let changed = snapshot.working_tree.changed;
-    vec![
-        WorkspaceItem {
+    let readme = readme.then_some(WorkspaceItem {
+        kind: WorkspaceKind::Readme,
+        count: None,
+        selected: active == WorkspaceKind::Readme,
+    });
+    [
+        Some(WorkspaceItem {
             kind: WorkspaceKind::Dashboard,
             count: None,
             selected: active == WorkspaceKind::Dashboard,
-        },
-        WorkspaceItem {
+        }),
+        readme,
+        Some(WorkspaceItem {
             kind: WorkspaceKind::Changes,
             count: (changed > 0).then_some(changed),
             selected: active == WorkspaceKind::Changes,
-        },
-        WorkspaceItem {
+        }),
+        Some(WorkspaceItem {
             kind: WorkspaceKind::History,
             count: None,
             selected: active == WorkspaceKind::History,
-        },
+        }),
     ]
+    .into_iter()
+    .flatten()
+    .collect()
 }
 
 fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -> SidebarItem {
@@ -375,6 +391,7 @@ mod tests {
             tag_folders: Box::leak(Box::default()),
             expanded_folders: Box::leak(Box::default()),
             active_view: WorkspaceKind::History,
+            readme: false,
             branch_layout: BranchLayout::Flat,
             expanded_branch_folders: Box::leak(Box::default()),
         }
@@ -400,6 +417,37 @@ mod tests {
                 (WorkspaceKind::Changes, true),
                 (WorkspaceKind::History, false)
             ]
+        );
+    }
+
+    #[test]
+    fn readme_entry_follows_dashboard_when_offered() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&SidebarInput {
+            active_view: WorkspaceKind::Readme,
+            readme: true,
+            ..input(Some(&snapshot), &recent)
+        });
+        let selected: Vec<_> = sidebar
+            .workspace
+            .iter()
+            .map(|item| (item.kind, item.selected, item.count))
+            .collect();
+        assert_eq!(
+            selected[..2],
+            [
+                (WorkspaceKind::Dashboard, false, None),
+                (WorkspaceKind::Readme, true, None),
+            ]
+        );
+        assert_eq!(selected.len(), 4);
+        let hidden = present_sidebar(&input(Some(&snapshot), &recent));
+        assert!(
+            hidden
+                .workspace
+                .iter()
+                .all(|item| item.kind != WorkspaceKind::Readme)
         );
     }
 

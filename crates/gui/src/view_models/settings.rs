@@ -166,6 +166,8 @@ pub struct SettingsViewModel {
     pub font: FontChoices,
     /// Whether authors' photos are looked up and shown.
     pub author_photos: bool,
+    /// Whether the sidebar offers the Readme screen.
+    pub show_readme: bool,
     /// Whether the status bar shows the repository (git directory) size.
     pub show_repository_size: bool,
     /// Whether the status bar shows the working directory size.

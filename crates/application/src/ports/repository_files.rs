@@ -70,6 +70,21 @@ pub trait RepositoryFiles: Send + Sync {
         bytes: &[u8],
     ) -> Result<(), RepositoryFileError>;
 
+    /// The name of a regular file directly in `root` whose name, ignoring
+    /// case, is one of `names` (lowercase, in order of preference), or
+    /// `None` when there is none. When several files match one name (on a
+    /// case-sensitive file system), the one spelled exactly as `names` in
+    /// upper case wins, then the first in byte order.
+    ///
+    /// # Errors
+    ///
+    /// The directory cannot be listed.
+    fn find_root_file(
+        &self,
+        root: &Path,
+        names: &[&str],
+    ) -> Result<Option<String>, RepositoryFileError>;
+
     /// Deletes `relative`; a missing file is not an error.
     ///
     /// # Errors

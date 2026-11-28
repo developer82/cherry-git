@@ -35,6 +35,13 @@ pub(super) fn default_font_candidates() -> Vec<String> {
 /// Child processes need no adjustment here.
 pub(super) fn configure_background_command(_command: &mut std::process::Command) {}
 
+/// `open URL` (see [`super::open_url_command`]).
+pub(super) fn open_url_command(url: &str) -> std::process::Command {
+    let mut command = std::process::Command::new("open");
+    command.arg(url);
+    command
+}
+
 /// A path printed by a command: raw bytes on Unix.
 pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     use std::os::unix::ffi::OsStringExt;

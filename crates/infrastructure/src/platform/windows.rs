@@ -31,6 +31,15 @@ pub(super) fn configure_background_command(command: &mut std::process::Command) 
     command.creation_flags(CREATE_NO_WINDOW);
 }
 
+/// `rundll32 url.dll,FileProtocolHandler URL` (see
+/// [`super::open_url_command`]): opens the URL with its registered
+/// handler without a shell, so `&` and `^` in it are not interpreted.
+pub(super) fn open_url_command(url: &str) -> std::process::Command {
+    let mut command = std::process::Command::new("rundll32");
+    command.arg("url.dll,FileProtocolHandler").arg(url);
+    command
+}
+
 /// A path printed by a command: git for Windows prints UTF-8.
 pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     String::from_utf8(bytes).ok().map(Into::into)

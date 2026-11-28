@@ -776,6 +776,7 @@ dependencies = [
 name = "cherry-git-domain"
 version = "0.1.0"
 dependencies = [
+ "pulldown-cmark",
  "thiserror 2.0.21",
 ]
 

@@ -69,6 +69,10 @@ pub use services::commit_message_draft::{
 pub use services::default_font::choose_default_font;
 pub use services::insights::calendar::{CivilDate, LocalTime, civil_from_days};
 pub use services::insights::{DashboardReport, ReportWindow, build_report};
+pub use services::readme::{
+    MAX_README_BYTES, README_FILE_NAMES, ReadmeBlock, ReadmeDocument, ReadmeInline, ReadmeSpan,
+    ReadmeSpanStyle, is_web_link, parse_readme,
+};
 pub use services::terminal_assist::answer::{AssistAnswer, MAX_STEPS, SuggestedStep, parse_answer};
 pub use services::terminal_assist::input::{assist_request, typed_input};
 pub use services::terminal_assist::prompt::{

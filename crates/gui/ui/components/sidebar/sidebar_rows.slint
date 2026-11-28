@@ -11,12 +11,13 @@ import { ChangesBridge } from "../changes/changes_bridge.slint";
 import { ActiveView } from "../../models.slint";
 import { WelcomeLink } from "../welcome_link.slint";
 
-// Workspace entry (Dashboard / Changes / History): icon, label, optional
+// Workspace entry (Dashboard / Readme / Changes / History): icon, label, optional
 // count.
 export component WorkspaceRow inherits Rectangle {
     in property <WorkspaceItemData> item;
 
     private property <string> label: root.item.kind == WorkspaceKind.dashboard ? @tr("Dashboard")
+        : root.item.kind == WorkspaceKind.readme ? @tr("Readme")
         : root.item.kind == WorkspaceKind.changes ? @tr("Changes") : @tr("History");
 
     // Fixed height as constraints (also honored by flexbox rows).
@@ -33,6 +34,7 @@ export component WorkspaceRow inherits Rectangle {
     // Shows this entry's screen.
     function pick() {
         ChangesBridge.view-selected(root.item.kind == WorkspaceKind.dashboard ? ActiveView.dashboard
+            : root.item.kind == WorkspaceKind.readme ? ActiveView.readme
             : root.item.kind == WorkspaceKind.changes ? ActiveView.changes : ActiveView.history);
     }
 
@@ -47,6 +49,8 @@ export component WorkspaceRow inherits Rectangle {
             height: 18px;
             source: root.item.kind == WorkspaceKind.dashboard
                 ? @image-url("../../resources/icons/dashboard.svg")
+                : root.item.kind == WorkspaceKind.readme
+                ? @image-url("../../resources/icons/description.svg")
                 : root.item.kind == WorkspaceKind.changes
                 ? @image-url("../../resources/icons/edit_note.svg")
                 : @image-url("../../resources/icons/history.svg");

@@ -5,6 +5,8 @@
 pub enum WorkspaceKind {
     /// Repository insights.
     Dashboard,
+    /// The repository's README.
+    Readme,
     /// Uncommitted changes in the working tree.
     Changes,
     /// Commit history.

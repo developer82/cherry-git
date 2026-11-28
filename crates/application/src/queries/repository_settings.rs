@@ -505,6 +505,14 @@ pub(crate) mod fakes {
             Ok(())
         }
 
+        fn find_root_file(
+            &self,
+            _root: &Path,
+            _names: &[&str],
+        ) -> Result<Option<String>, RepositoryFileError> {
+            Ok(None)
+        }
+
         fn remove(&self, _root: &Path, relative: &str) -> Result<(), RepositoryFileError> {
             if self.fail {
                 return Err(Self::error(relative));

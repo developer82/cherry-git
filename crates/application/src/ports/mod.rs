@@ -29,6 +29,7 @@ pub mod repository_watcher;
 pub mod settings_store;
 pub mod terminal;
 pub mod terminal_assistant;
+pub mod url_opener;
 pub mod user_identity;
 pub mod wall_clock;
 pub mod window_state_store;

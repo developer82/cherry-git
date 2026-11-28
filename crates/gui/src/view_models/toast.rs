@@ -109,6 +109,8 @@ pub enum ToastMessage {
     RepoIconFailed,
     /// The picked file is not a usable image.
     RepoIconUnreadable,
+    /// The browser could not be started for link `arg`.
+    LinkOpenFailed,
     /// Committed as `arg` (abbreviated id).
     Committed,
     /// Amended the last commit, now `arg`.
