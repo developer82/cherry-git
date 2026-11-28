@@ -602,6 +602,25 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   listed but disabled) and takes the width freed by hidden columns. A hidden
   column has no resize border. Author and Date still hide in narrow windows
   even when checked. Choices last for the session.
+- **Unpushed commits** — commits on the checked-out branch that **Push**
+  would send (those ahead of the upstream or, for a branch without an
+  upstream, those no remote-tracking branch has) have a faint amber tint
+  and an amber up-arrow at the start of the description; screen readers
+  hear "Not pushed yet". Nothing is marked when `HEAD` is detached or the
+  repository has no remote. At most as many commits as the history loads
+  are marked.
+- **Commits to push filter** — while there are commits to push, a "↑ N to
+  push" button sits after the Description header (N matches the Push
+  badge). Click it (or press Space or Enter on it) to list only those
+  commits: the uncommitted changes row and every other commit are hidden,
+  and the graph is drawn over the listed commits. The button then shows a
+  check mark and an accent fill; click it again to list every commit. The
+  selected and marked commits stay selected and marked when they are still
+  listed; otherwise the first listed commit is selected. When nothing is
+  left to push (for example after pushing), the history says "Every commit
+  is pushed" with a **Show all commits** button. The filter stays on while
+  the repository refreshes and turns off when another repository opens.
+  The button is left out when the Description column is too narrow for it.
 
 ### Dashboard view
 

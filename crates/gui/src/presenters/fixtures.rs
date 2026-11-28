@@ -44,6 +44,7 @@ const fn commit(
         date,
         parents,
         refs,
+        unpushed: false,
     }
 }
 
@@ -59,6 +60,7 @@ pub const FIXTURE_HISTORY: [HistoryEntry<'static>; 19] = [
         date: "now",
         parents: &["5d02e7a"],
         refs: &[],
+        unpushed: false,
     },
     commit(
         "a1f3c92",
@@ -347,6 +349,7 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
             behind: 0,
         }),
         unpublished_commits: None,
+        unpushed_commit_ids: vec!["5d02e7a".to_owned()],
         local_branches: vec![
             local(
                 "feature/agent-panel",

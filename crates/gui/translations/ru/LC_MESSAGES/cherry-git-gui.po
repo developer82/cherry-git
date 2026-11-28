@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 11:50+0000\n"
+"POT-Creation-Date: 2026-11-28 16:50+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,92 +11,92 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:368
+#: ui/app.slint:369
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:387
+#: ui/app.slint:388
 msgctxt "MainWindow"
 msgid "File"
 msgstr "Файл"
 
-#: ui/app.slint:389
+#: ui/app.slint:390
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "Открыть репозиторий…"
 
-#: ui/app.slint:393
+#: ui/app.slint:394
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "Настройки…"
 
-#: ui/app.slint:400
+#: ui/app.slint:401
 msgctxt "MainWindow"
 msgid "View"
 msgstr "Вид"
 
-#: ui/app.slint:402
+#: ui/app.slint:403
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "Тёмная тема"
 
-#: ui/app.slint:408
+#: ui/app.slint:409
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "Терминал"
 
-#: ui/app.slint:413
+#: ui/app.slint:414
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/app.slint:420
+#: ui/app.slint:421
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "Репозиторий"
 
-#: ui/app.slint:422
+#: ui/app.slint:423
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "Fetch"
 
-#: ui/app.slint:427
+#: ui/app.slint:428
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/app.slint:432
+#: ui/app.slint:433
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "Push"
 
-#: ui/app.slint:438
+#: ui/app.slint:439
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "Stash…"
 
-#: ui/app.slint:443
+#: ui/app.slint:444
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "Pop stash"
 
-#: ui/app.slint:450
+#: ui/app.slint:451
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "Ветка"
 
-#: ui/app.slint:452
+#: ui/app.slint:453
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "Новая ветка…"
 
-#: ui/app.slint:457
+#: ui/app.slint:458
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "Слить…"
 
-#: ui/app.slint:462
+#: ui/app.slint:463
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
@@ -5304,7 +5304,28 @@ msgctxt "DashboardView"
 msgid "Open a repository to see its dashboard."
 msgstr "Откройте репозиторий, чтобы увидеть обзор."
 
-#: ui/screens/history_view.slint:58
+#: ui/screens/history_view.slint:48
+msgctxt "UnpushedFilterButton"
+msgid "Show only commits to push"
+msgstr "Показывать только коммиты для отправки"
+
+#: ui/screens/history_view.slint:49
+msgctxt "UnpushedFilterButton"
+msgid "{n} commit to push"
+msgid_plural "{n} commits to push"
+msgstr[0] "{n} коммит для отправки"
+msgstr[1] "{n} коммита для отправки"
+msgstr[2] "{n} коммитов для отправки"
+
+#: ui/screens/history_view.slint:68
+msgctxt "UnpushedFilterButton"
+msgid "{n} to push"
+msgid_plural "{n} to push"
+msgstr[0] "{n} к отправке"
+msgstr[1] "{n} к отправке"
+msgstr[2] "{n} к отправке"
+
+#: ui/screens/history_view.slint:131
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
@@ -5312,92 +5333,112 @@ msgstr[0] "Незафиксированные изменения · {n} файл
 msgstr[1] "Незафиксированные изменения · {n} файла"
 msgstr[2] "Незафиксированные изменения · {n} файлов"
 
-#: ui/screens/history_view.slint:67
+#: ui/screens/history_view.slint:141
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "Коммит {}: {}"
 
-#: ui/screens/history_view.slint:70
+#: ui/screens/history_view.slint:144
+msgctxt "CommitRowView"
+msgid "Not pushed yet; marked for the agent chat"
+msgstr "Ещё не отправлен; отмечен для чата с агентом"
+
+#: ui/screens/history_view.slint:145
 msgctxt "CommitRowView"
 msgid "Marked for the agent chat"
 msgstr "Отмечено для чата с агентом"
 
-#: ui/screens/history_view.slint:230
+#: ui/screens/history_view.slint:146
+msgctxt "CommitRowView"
+msgid "Not pushed yet"
+msgstr "Ещё не отправлен"
+
+#: ui/screens/history_view.slint:315
 msgctxt "CommitRowView"
 msgid "Add to agent chat"
 msgstr "Добавить в чат с агентом"
 
-#: ui/screens/history_view.slint:234
+#: ui/screens/history_view.slint:319
 msgctxt "CommitRowView"
 msgid "AI: Summarize commit…"
 msgstr "ИИ: Кратко описать коммит…"
 
-#: ui/screens/history_view.slint:236
+#: ui/screens/history_view.slint:321
 msgctxt "CommitRowView"
 msgid "Summarize this commit"
 msgstr "Кратко опиши этот коммит"
 
-#: ui/screens/history_view.slint:239
+#: ui/screens/history_view.slint:324
 msgctxt "CommitRowView"
 msgid "Checkout"
 msgstr "Перейти к коммиту"
 
-#: ui/screens/history_view.slint:244
+#: ui/screens/history_view.slint:329
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "Копировать"
 
-#: ui/screens/history_view.slint:327
+#: ui/screens/history_view.slint:430
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "История коммитов"
 
-#: ui/screens/history_view.slint:362
+#: ui/screens/history_view.slint:465 ui/screens/history_view.slint:507
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "Граф"
 
-#: ui/screens/history_view.slint:366
+#: ui/screens/history_view.slint:475 ui/screens/history_view.slint:512
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "Описание"
 
-#: ui/screens/history_view.slint:370
+#: ui/screens/history_view.slint:490 ui/screens/history_view.slint:519
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "Автор"
 
-#: ui/screens/history_view.slint:374
+#: ui/screens/history_view.slint:494 ui/screens/history_view.slint:524
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "Дата"
 
-#: ui/screens/history_view.slint:378
+#: ui/screens/history_view.slint:498 ui/screens/history_view.slint:529
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "Коммит"
 
-#: ui/screens/history_view.slint:416
+#: ui/screens/history_view.slint:572
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "Изменить ширину столбца «Граф»"
 
-#: ui/screens/history_view.slint:427
+#: ui/screens/history_view.slint:583
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "Изменить ширину столбца «Автор»"
 
-#: ui/screens/history_view.slint:438
+#: ui/screens/history_view.slint:594
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "Изменить ширину столбца «Дата»"
 
-#: ui/screens/history_view.slint:449
+#: ui/screens/history_view.slint:605
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "Изменить ширину столбца «Коммит»"
 
-#: ui/screens/history_view.slint:478 ui/screens/history_view.slint:487
+#: ui/screens/history_view.slint:625
+msgctxt "HistoryView"
+msgid "Every commit is pushed"
+msgstr "Все коммиты отправлены"
+
+#: ui/screens/history_view.slint:633
+msgctxt "HistoryView"
+msgid "Show all commits"
+msgstr "Показать все коммиты"
+
+#: ui/screens/history_view.slint:658 ui/screens/history_view.slint:667
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
@@ -5405,12 +5446,12 @@ msgstr[0] "Отмечен {n} коммит"
 msgstr[1] "Отмечено {n} коммита"
 msgstr[2] "Отмечено {n} коммитов"
 
-#: ui/screens/history_view.slint:494
+#: ui/screens/history_view.slint:674
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr "Добавить в чат с агентом"
 
-#: ui/screens/history_view.slint:502
+#: ui/screens/history_view.slint:682
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr "Очистить"

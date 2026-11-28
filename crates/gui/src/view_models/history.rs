@@ -97,6 +97,18 @@ pub struct CommitRow {
     pub selected: bool,
     /// Marked to add to the agent chat together.
     pub marked: bool,
+    /// A commit on the checked-out branch that Push would send.
+    pub unpushed: bool,
+}
+
+/// Which commits the history table lists (presentation state).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum HistoryFilter {
+    /// Every loaded commit, after the uncommitted changes.
+    #[default]
+    All,
+    /// Only the commits Push would send (no uncommitted-changes row).
+    Unpushed,
 }
 
 /// What the history table should display.
@@ -104,4 +116,8 @@ pub struct CommitRow {
 pub struct HistoryViewModel {
     /// Rows, newest first.
     pub rows: Vec<CommitRow>,
+    /// Which commits the rows are.
+    pub filter: HistoryFilter,
+    /// Number of commits Push would send (may exceed the loaded rows).
+    pub unpushed_count: u32,
 }

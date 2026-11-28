@@ -24,7 +24,7 @@ use crate::presenters::{
     present_tag_tree, select_row, starts_expanded,
 };
 use crate::view_models::{
-    CommitDetailViewModel, CommitRowKind, HistoryViewModel, RepositoryErrorKind,
+    CommitDetailViewModel, CommitRowKind, HistoryFilter, HistoryViewModel, RepositoryErrorKind,
     RepositoryErrorView, SidebarSectionKind, SidebarViewModel, StatusBarViewModel, WorkspaceKind,
 };
 
@@ -53,6 +53,20 @@ pub(crate) struct RefSelection {
     pub row: Option<usize>,
     /// Request for the selected row's details.
     pub details: Option<DetailsRequest>,
+}
+
+/// History rows of `snapshot` listing `filter`'s commits, with row
+/// `selected` selected, and what each row describes. A graph that cannot be
+/// laid out leaves the history empty.
+fn history_rows(
+    snapshot: &RepositorySnapshot,
+    selected: Option<usize>,
+    filter: HistoryFilter,
+) -> (HistoryViewModel, Vec<ChangeTarget>) {
+    present_repository_history(snapshot, selected, filter).unwrap_or_else(|error| {
+        tracing::error!(%error, "could not lay out the commit graph");
+        (HistoryViewModel::default(), Vec::new())
+    })
 }
 
 /// Everything the window shows about repositories.
@@ -118,6 +132,9 @@ pub(crate) struct RepositoryState {
     /// Whether the sidebar offers the Readme screen (set by the Readme
     /// controller: the repository has a README and the setting shows it).
     readme: bool,
+    /// Which commits the history lists (presentation state; kept when the
+    /// open repository refreshes, reset when another one opens).
+    history_filter: HistoryFilter,
 }
 
 impl RepositoryState {
@@ -177,9 +194,10 @@ impl RepositoryState {
                 self.error = None;
                 self.recent = opened.recent;
                 self.recent_branches.clear();
-                let selected = default_selection(&opened.snapshot);
                 if self.snapshot.as_ref().map(|shown| &shown.root) != Some(&opened.snapshot.root) {
-                    // Another repository: its folders load separately.
+                    // Another repository: its folders load separately, and
+                    // its whole history is listed.
+                    self.history_filter = HistoryFilter::All;
                     self.tag_folders = TagFolderTree::default();
                     self.expanded_folders.clear();
                     self.expanded_branch_folders = opened
@@ -194,17 +212,9 @@ impl RepositoryState {
                 self.picked = None;
                 self.marked.clear();
                 self.mark_anchor = None;
-                match present_repository_history(&opened.snapshot, selected) {
-                    Ok((history, targets)) => {
-                        self.history = history;
-                        self.targets = targets;
-                    }
-                    Err(error) => {
-                        tracing::error!(%error, "could not lay out the commit graph");
-                        self.history = HistoryViewModel::default();
-                        self.targets.clear();
-                    }
-                }
+                let selected = default_selection(&opened.snapshot, self.history_filter);
+                (self.history, self.targets) =
+                    history_rows(&opened.snapshot, selected, self.history_filter);
                 self.snapshot = Some(opened.snapshot);
                 self.select(selected.filter(|&row| row < self.targets.len()))
             }
@@ -217,6 +227,51 @@ impl RepositoryState {
                 self.error = Some(repository_error(&path, &error));
                 None
             }
+        }
+    }
+
+    /// Which commits the history lists.
+    #[must_use]
+    pub fn history_filter(&self) -> HistoryFilter {
+        self.history_filter
+    }
+
+    /// Lists every commit or only the unpushed ones. The selected and
+    /// marked rows stay selected and marked when they are still listed; a
+    /// selected row that is not is replaced by the default row, whose
+    /// details request is returned. Without a repository only the choice
+    /// is kept.
+    pub fn set_history_filter(&mut self, filter: HistoryFilter) -> Option<DetailsRequest> {
+        if filter == self.history_filter {
+            return None;
+        }
+        self.history_filter = filter;
+        let snapshot = self.snapshot.as_ref()?;
+        let target_of = |row: usize| self.targets.get(row).cloned();
+        let selected = self.selected_row.and_then(target_of);
+        let marked: Vec<ChangeTarget> = self
+            .marked
+            .iter()
+            .filter_map(|&row| target_of(row))
+            .collect();
+        let (history, targets) = history_rows(snapshot, None, filter);
+        let row_of = |target: &ChangeTarget| targets.iter().position(|shown| shown == target);
+        self.marked = marked.iter().filter_map(row_of).collect();
+        self.mark_anchor = None;
+        let kept = selected.as_ref().and_then(row_of);
+        let fallback = default_selection(snapshot, filter);
+        self.history = history;
+        self.targets = targets;
+        self.show_marks();
+        match (selected, kept) {
+            // Nothing (or a stash) was selected: nothing to replace.
+            (None, _) => None,
+            (Some(_), Some(row)) => {
+                self.selected_row = Some(row);
+                select_row(&mut self.history, Some(row));
+                None
+            }
+            (Some(_), None) => self.select(fallback.filter(|&row| row < self.targets.len())),
         }
     }
 
@@ -987,6 +1042,116 @@ mod tests {
                 .update_working_tree(status)
                 .is_none()
         );
+    }
+
+    /// The fixture with commits 5d02e7a and 9f2b6d3 (rows 2 and 3 of the
+    /// full history) to push.
+    fn open_with_unpushed(state: &mut RepositoryState) {
+        let mut opened = opened();
+        opened.snapshot.unpushed_commit_ids = vec!["5d02e7a".to_owned(), "9f2b6d3".to_owned()];
+        let generation = state.begin_open(opened.snapshot.root.clone());
+        state.finish_open(generation, Ok(opened));
+    }
+
+    fn listed_shas(state: &RepositoryState) -> Vec<String> {
+        state
+            .history
+            .rows
+            .iter()
+            .map(|row| row.sha.clone())
+            .collect()
+    }
+
+    #[test]
+    fn unpushed_filter_keeps_a_listed_selection_without_reloading() {
+        let mut state = RepositoryState::default();
+        open_with_unpushed(&mut state);
+        state.select_row(3);
+        let details_generation = state.details_generation;
+        assert_eq!(state.set_history_filter(HistoryFilter::Unpushed), None);
+        assert_eq!(state.history_filter(), HistoryFilter::Unpushed);
+        assert_eq!(listed_shas(&state), ["5d02e7a", "9f2b6d3"]);
+        assert_eq!(state.selected_row(), Some(1));
+        assert_eq!(state.selected_commit(), Some("9f2b6d3"));
+        assert!(state.history.rows[1].selected);
+        assert_eq!(state.details_generation, details_generation);
+        // Setting the same filter again changes nothing.
+        assert_eq!(state.set_history_filter(HistoryFilter::Unpushed), None);
+
+        // Back to every commit: the same commit stays selected.
+        assert_eq!(state.set_history_filter(HistoryFilter::All), None);
+        assert_eq!(state.selected_row(), Some(3));
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).history.filter,
+            HistoryFilter::All
+        );
+    }
+
+    #[test]
+    fn unpushed_filter_replaces_a_hidden_selection_with_the_first_row() {
+        let mut state = RepositoryState::default();
+        open_with_unpushed(&mut state);
+        assert_eq!(state.selected_row(), Some(0), "the uncommitted changes");
+        let request = state
+            .set_history_filter(HistoryFilter::Unpushed)
+            .expect("details of the newly selected row");
+        assert_eq!(request.target, ChangeTarget::Commit("5d02e7a".to_owned()));
+        assert_eq!(state.selected_row(), Some(0));
+        assert_eq!(state.selected_commit(), Some("5d02e7a"));
+    }
+
+    #[test]
+    fn unpushed_filter_keeps_listed_marks_only() {
+        let mut state = RepositoryState::default();
+        open_with_unpushed(&mut state);
+        state.mark_row(1, false);
+        state.mark_row(3, false);
+        state.set_history_filter(HistoryFilter::Unpushed);
+        assert_eq!(state.marked_count(), 1);
+        assert!(state.history.rows[1].marked);
+        assert!(!state.history.rows[0].marked);
+        state.set_history_filter(HistoryFilter::All);
+        assert_eq!(state.marked.iter().copied().collect::<Vec<_>>(), [3]);
+    }
+
+    #[test]
+    fn unpushed_filter_leaves_a_shown_stash_alone() {
+        let mut state = RepositoryState::default();
+        open_with_unpushed(&mut state);
+        state.select_stash(0).expect("fixture stash");
+        assert_eq!(state.set_history_filter(HistoryFilter::Unpushed), None);
+        assert_eq!(state.selected_row(), None);
+        assert!(state.shown_stash().is_some());
+    }
+
+    #[test]
+    fn unpushed_filter_survives_refreshes_but_not_another_repository() {
+        let mut state = RepositoryState::default();
+        // Without a repository only the choice is kept.
+        assert_eq!(state.set_history_filter(HistoryFilter::Unpushed), None);
+        open_with_unpushed(&mut state);
+        assert_eq!(
+            state.history_filter(),
+            HistoryFilter::All,
+            "first repository"
+        );
+        state.set_history_filter(HistoryFilter::Unpushed);
+
+        // Refreshing after a push: nothing left to list or select.
+        let mut pushed = opened();
+        pushed.snapshot.unpushed_commit_ids.clear();
+        let generation = state.begin_open(fixture_snapshot().root);
+        assert_eq!(state.finish_open(generation, Ok(pushed)), None);
+        assert_eq!(state.history_filter(), HistoryFilter::Unpushed);
+        assert!(listed_shas(&state).is_empty());
+        assert_eq!(state.selected_row(), None);
+
+        let mut other = opened();
+        other.snapshot.root = PathBuf::from("/elsewhere");
+        let generation = state.begin_open(PathBuf::from("/elsewhere"));
+        state.finish_open(generation, Ok(other));
+        assert_eq!(state.history_filter(), HistoryFilter::All);
+        assert_eq!(state.history.rows.len(), 19);
     }
 
     #[test]

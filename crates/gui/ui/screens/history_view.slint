@@ -9,6 +9,7 @@ import { Locale } from "../themes/locale.slint";
 import { Splitter } from "../components/splitter.slint";
 import { AgentBridge } from "../components/agent/agent_bridge.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { HistoryBridge } from "../components/history_bridge.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
@@ -19,6 +20,76 @@ component ColumnHeader inherits Text {
     color: Theme.fg3;
     vertical-alignment: center;
     overflow: elide;
+}
+
+// Toggles the history between every commit and only the commits Push
+// would send, and shows how many there are. Checked (accent fill, check
+// icon) while only those are listed.
+component UnpushedFilterButton inherits Rectangle {
+    in property <bool> checked;
+    in property <int> count;
+
+    callback toggled();
+
+    private property <bool> highlighted: touch.has-hover || focus.has-focus;
+    private property <color> foreground: root.checked ? Theme.acc-text : Theme.fg2;
+
+    // Fixed size as constraints (honored by flexbox rows).
+    min-height: Theme.history-filter-height;
+    max-height: Theme.history-filter-height;
+    min-width: content.preferred-width;
+    max-width: content.preferred-width;
+    border-radius: self.height / 2;
+    border-width: 1px;
+    border-color: root.checked ? Theme.acc-line : Theme.line2;
+    background: root.checked ? Theme.acc-soft : root.highlighted ? Theme.hover : transparent;
+    animate background, border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: @tr("Show only commits to push");
+    accessible-description: @tr("{n} commit to push" | "{n} commits to push" % root.count);
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(); }
+
+    content := DirectionalRow {
+        cross-axis-alignment: center;
+        padding-start: 6px;
+        padding-end: 8px;
+        spacing: 4px;
+
+        Image {
+            source: root.checked ? @image-url("../resources/icons/check.svg") : @image-url("../resources/icons/arrow_upward.svg");
+            width: 12px;
+            height: 12px;
+            colorize: root.checked ? root.foreground : Theme.amber;
+            accessible-role: none;
+        }
+        Text {
+            text: @tr("{n} to push" | "{n} to push" % root.count);
+            font-size: Theme.font-size-caption;
+            color: root.foreground;
+            animate color { duration: Theme.hover-duration; easing: ease-in-out; }
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only; see `IconButton`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.toggled();
+                return accept;
+            }
+            reject
+        }
+    }
 }
 
 // One commit (or the uncommitted changes) in the history table.
@@ -63,13 +134,16 @@ component CommitRowView inherits Rectangle {
     height: Theme.commit-row-height;
     background: root.commit.selected ? Theme.acc-soft
         : root.commit.marked ? Theme.hunk-bg
-        : touch.has-hover ? Theme.rowh : transparent;
+        : touch.has-hover ? Theme.rowh
+        : root.commit.unpushed ? Theme.unpushed-bg : transparent;
     animate background { duration: Theme.hover-duration; }
     accessible-role: list-item;
     accessible-label: root.commit.working-tree ? root.message : @tr("Commit {}: {}", root.commit.sha, root.commit.message);
     accessible-item-selectable: true;
     accessible-item-selected: root.commit.selected;
-    accessible-description: root.commit.marked ? @tr("Marked for the agent chat") : "";
+    accessible-description: root.commit.marked && root.commit.unpushed ? @tr("Not pushed yet; marked for the agent chat")
+        : root.commit.marked ? @tr("Marked for the agent chat")
+        : root.commit.unpushed ? @tr("Not pushed yet") : "";
     accessible-action-default => { root.clicked(); }
 
     // Marked for the agent: a dashed-looking accent edge at the reading end.
@@ -115,6 +189,15 @@ component CommitRowView inherits Rectangle {
                 padding-end: 8px;
                 spacing: 6px;
 
+                // Not pushed yet (the row tint alone is too subtle).
+                if root.commit.unpushed: Image {
+                    cross-axis-self-alignment: center;
+                    source: @image-url("../resources/icons/arrow_upward.svg");
+                    width: 12px;
+                    height: 12px;
+                    colorize: Theme.amber;
+                    accessible-role: none;
+                }
                 for badge in root.commit.refs: RefBadge {
                     cross-axis-self-alignment: center;
                     badge: badge;
@@ -265,6 +348,11 @@ component ColumnSplitter inherits Splitter {
 // Commit history table: column headers and a virtualized list of rows with
 // the commit graph. Author and Date columns are hidden when narrow.
 //
+// Commits Push would send are tinted and marked with an arrow. A button in
+// the Description header (shown while there are any, or while it is on)
+// lists only those commits; filtering is done in Rust (`HistoryBridge`),
+// so the graph is laid out over the listed commits.
+//
 // Right-clicking the header opens a menu of the column names; choosing one
 // shows or hides that column (session only). The Description column takes
 // the remaining width and cannot be hidden.
@@ -376,9 +464,29 @@ export component HistoryView inherits Rectangle {
                     width: root.graph-width;
                     text: @tr("Graph").to-uppercase();
                 }
-                ColumnHeader {
+                // The label spans the column; the filter button sits right
+                // after its text, and is left out when the column is too
+                // narrow for both.
+                Rectangle {
                     horizontal-stretch: 1;
-                    text: @tr("Description").to-uppercase();
+                    min-width: 0px;
+
+                    description-header := ColumnHeader {
+                        width: 100%;
+                        height: 100%;
+                        text: @tr("Description").to-uppercase();
+                    }
+                    if HistoryBridge.unpushed-count > 0 || HistoryBridge.unpushed-only: UnpushedFilterButton {
+                        private property <length> offset: description-header.preferred-width + Theme.spacing-small;
+                        visible: self.offset + self.width <= parent.width;
+                        x: Locale.rtl ? parent.width - self.offset - self.width : self.offset;
+                        y: (parent.height - self.height) / 2;
+                        width: self.preferred-width;
+                        height: Theme.history-filter-height;
+                        checked: HistoryBridge.unpushed-only;
+                        count: HistoryBridge.unpushed-count;
+                        toggled => { HistoryBridge.unpushed-only-toggled(); }
+                    }
                 }
                 if root.show-author: ColumnHeader {
                     width: root.author-width;
@@ -505,6 +613,30 @@ export component HistoryView inherits Rectangle {
         reversed: !Locale.rtl;
         resize(size) => { root.sha-user-width = size; }
         reset => { root.sha-user-width = Theme.history-sha-width; }
+    }
+
+    // Listing only the commits to push, and there are none (e.g. after a
+    // push): say so and offer the whole history back.
+    if HistoryBridge.unpushed-only && root.rows.length == 0: VerticalLayout {
+        y: Theme.history-header-height;
+        height: root.height - Theme.history-header-height;
+        alignment: center;
+        spacing: 10px;
+
+        Text {
+            horizontal-alignment: center;
+            text: @tr("Every commit is pushed");
+            font-size: Theme.font-size-control;
+            color: Theme.fg3;
+        }
+        DirectionalRow {
+            alignment: LayoutAlignment.center;
+
+            PillButton {
+                label: @tr("Show all commits");
+                clicked => { HistoryBridge.unpushed-only-toggled(); }
+            }
+        }
     }
 
     // Marked rows: how many, and what to do with them. Slides up from the

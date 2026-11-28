@@ -491,6 +491,7 @@ mod tests {
             head_commit: None,
             upstream: None,
             unpublished_commits: None,
+            unpushed_commit_ids: Vec::new(),
             local_branches: vec![LocalBranch {
                 name: "main".into(),
                 tip: "5d02e7a91".into(),

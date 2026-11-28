@@ -150,6 +150,7 @@ mod tests {
                 behind: 3,
             }),
             unpublished_commits: None,
+            unpushed_commit_ids: Vec::new(),
             local_branches: Vec::new(),
             remote_branches: Vec::new(),
             tags: Vec::new(),

@@ -30,6 +30,7 @@ pub(crate) fn snapshot(root: &Path) -> RepositorySnapshot {
         head_commit: None,
         upstream: None,
         unpublished_commits: None,
+        unpushed_commit_ids: Vec::new(),
         local_branches: vec![],
         remote_branches: vec![],
         tags: vec![],

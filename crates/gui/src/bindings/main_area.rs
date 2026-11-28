@@ -3,22 +3,22 @@
 
 use std::rc::Rc;
 
-use slint::{Image, Model, ModelRc, SharedString, VecModel};
+use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use crate::state::repository::RepositoryViews;
 use crate::ui::{
     CommitDetailData, CommitRowData, DiffLineData, DiffLineKind as SlintDiffLineKind,
     FileChangeData, FileStatus as SlintFileStatus, GraphNodeStyle as SlintGraphNodeStyle,
-    GraphStrokeData, MainWindow, RecentRepositoryData, RefBadgeData, RefKind as SlintRefKind,
-    RepositoryError as SlintRepositoryError, SidebarData, SidebarItemData,
+    GraphStrokeData, HistoryBridge, MainWindow, RecentRepositoryData, RefBadgeData,
+    RefKind as SlintRefKind, RepositoryError as SlintRepositoryError, SidebarData, SidebarItemData,
     SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
     SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
     SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData, WorkspaceKind as SlintWorkspaceKind,
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRow, CommitRowKind, DiffLine, DiffLineKind, FileChange,
-    FileStatus, GraphNodeStyle, HistoryViewModel, RecentRepositoryItem, RefBadge, RefKind,
-    RepositoryErrorKind, SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind,
+    FileStatus, GraphNodeStyle, HistoryFilter, HistoryViewModel, RecentRepositoryItem, RefBadge,
+    RefKind, RepositoryErrorKind, SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind,
     SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem, WorkspaceKind,
 };
 
@@ -40,6 +40,9 @@ pub(crate) fn apply_repository_views(
     sidebar.sections = update_sections_in_place(window.get_sidebar().sections, sidebar.sections);
     window.set_sidebar(sidebar);
     window.set_commits(commit_rows(&views.history, photos));
+    let history = window.global::<HistoryBridge>();
+    history.set_unpushed_only(views.history.filter == HistoryFilter::Unpushed);
+    history.set_unpushed_count(slint_int(views.history.unpushed_count));
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
     window.set_details_open(views.details_open);
 }
@@ -299,6 +302,7 @@ fn commit_row(row: &CommitRow, photos: PhotoLookup<'_>) -> CommitRowData {
         date: row.date.as_str().into(),
         selected: row.selected,
         marked: row.marked,
+        unpushed: row.unpushed,
         strokes: model(&row.graph.strokes, |stroke| GraphStrokeData {
             commands: stroke.commands.as_str().into(),
             lane: slint_int(stroke.lane),
@@ -662,6 +666,7 @@ mod tests {
             },
             selected: true,
             marked: true,
+            unpushed: true,
         }
     }
 
@@ -675,6 +680,7 @@ mod tests {
                 ),
                 commit_row_view_model(CommitRowKind::Commit, GraphNodeStyle::Filled),
             ],
+            ..HistoryViewModel::default()
         };
         let rows = items(&commit_rows(&history, &|_| None));
         assert!(rows[0].working_tree);
@@ -693,6 +699,7 @@ mod tests {
         assert!(!row.has_photo);
         assert_eq!(row.date, "Today");
         assert!(row.selected);
+        assert!(row.unpushed);
         assert!((row.node_x - 26.0).abs() < f32::EPSILON);
         assert_eq!(row.node_lane, 1);
         let strokes = items(&row.strokes);
@@ -723,6 +730,7 @@ mod tests {
                 commit_row_view_model(CommitRowKind::Commit, GraphNodeStyle::Filled),
                 other,
             ],
+            ..HistoryViewModel::default()
         };
         let rows = items(&commit_rows(&history, &lookup));
         assert!(rows[0].has_photo);

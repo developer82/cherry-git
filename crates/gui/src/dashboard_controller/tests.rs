@@ -195,6 +195,7 @@ fn snapshot(root: &str, head: &str) -> RepositorySnapshot {
         head_commit: Some(head.to_owned()),
         upstream: None,
         unpublished_commits: None,
+        unpushed_commit_ids: Vec::new(),
         local_branches: vec![],
         remote_branches: vec![],
         tags: vec![],

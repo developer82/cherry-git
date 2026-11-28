@@ -45,6 +45,9 @@
 - Show or hide history columns: right-click the column headers for a menu
   of the column names, and choose one to hide or show it (Graph, Author,
   Date, Commit; Description always stays).
+- Unpushed commits stand out in the history with a tint and an up-arrow,
+  and a "N to push" button in the Description header lists only the
+  commits Push would send (click it again to see every commit).
 - Settings dialog, opened from the gear button in the title bar
   (after the theme toggle): choose the
   System, Light, or Dark theme (System follows the OS appearance again) and

@@ -166,6 +166,12 @@ pub struct RepositorySnapshot {
     /// branch has no upstream and the repository has a remote; `None`
     /// otherwise (with an upstream, `upstream.ahead` is the count to push).
     pub unpublished_commits: Option<u32>,
+    /// Full ids of the commits on the checked-out branch that Push would
+    /// send, newest first: those ahead of the upstream or, without an
+    /// upstream, those no remote-tracking branch contains. Empty when there
+    /// is nothing to push, no remote, or `HEAD` is detached; capped at the
+    /// history limit.
+    pub unpushed_commit_ids: Vec<String>,
     /// Local branches.
     pub local_branches: Vec<LocalBranch>,
     /// Remote-tracking branches.

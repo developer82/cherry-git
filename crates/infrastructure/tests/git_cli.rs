@@ -681,10 +681,50 @@ fn branch_without_upstream_counts_commits_no_remote_has() {
         snapshot.unpublished_commits,
         Some(all_commits - feature_commits)
     );
+    let mut unpushed = snapshot.unpushed_commit_ids.clone();
+    unpushed.sort();
+    let mut expected = vec![fixture.merge.clone(), fixture.second.clone()];
+    expected.sort();
+    assert_eq!(unpushed, expected);
 
     // Once the branch tracks an upstream, its ahead count is used instead.
     git(&fixture.root, &["push", "-q", "-u", "origin", "main"]);
     let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
     assert_eq!(snapshot.upstream.map(|ab| ab.ahead), Some(0));
     assert_eq!(snapshot.unpublished_commits, None);
+    assert!(snapshot.unpushed_commit_ids.is_empty());
+
+    // Commits ahead of the upstream are the ones to push.
+    write(&fixture.root, "e.txt", "new\n");
+    let ahead = commit_all(&fixture.root, "Add e");
+    let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
+    assert_eq!(snapshot.upstream.map(|ab| ab.ahead), Some(1));
+    assert_eq!(snapshot.unpushed_commit_ids, vec![ahead]);
+}
+
+#[test]
+fn unpushed_commit_ids_are_capped_and_empty_without_a_remote() {
+    let fixture = fixture();
+    let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
+    assert!(snapshot.unpushed_commit_ids.is_empty());
+
+    let remote = TempDir::new().unwrap();
+    git(&canonical(&remote), &["init", "-q", "--bare"]);
+    git(
+        &fixture.root,
+        &[
+            "remote",
+            "add",
+            "origin",
+            canonical(&remote).to_str().unwrap(),
+        ],
+    );
+    let snapshot = GitCli::new().snapshot(&fixture.root, 2).unwrap();
+    assert_eq!(snapshot.unpushed_commit_ids.len(), 2);
+    assert_eq!(snapshot.unpushed_commit_ids[0], fixture.merge);
+
+    // A detached HEAD pushes nothing.
+    git(&fixture.root, &["switch", "-q", "--detach", &fixture.first]);
+    let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
+    assert!(snapshot.unpushed_commit_ids.is_empty());
 }

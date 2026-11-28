@@ -79,8 +79,8 @@ use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
-    AgentBridge, ChangesBridge, ChatTexts, DashboardBridge, MainWindow, RepoSettingsBridge,
-    SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
+    AgentBridge, ChangesBridge, ChatTexts, DashboardBridge, HistoryBridge, MainWindow,
+    RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
@@ -634,6 +634,11 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
             rows.select_row(index);
         }
     });
+
+    let filter = Rc::clone(controller);
+    window
+        .global::<HistoryBridge>()
+        .on_unpushed_only_toggled(move || filter.toggle_unpushed_only());
 
     // Closing the inspector hides the commit details and, where the agent
     // lives in the inspector (not floating), the agent too.

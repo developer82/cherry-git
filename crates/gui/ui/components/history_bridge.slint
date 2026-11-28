@@ -1,0 +1,12 @@
+// History filter state and intent, shared between Rust and the history
+// table so they need not be threaded through the screens in between.
+export global HistoryBridge {
+    // The history lists only the commits Push would send.
+    in property <bool> unpushed-only;
+    // Number of commits Push would send (0 hides the filter button unless
+    // the filter is on).
+    in property <int> unpushed-count;
+
+    // User asked to list every commit or only the unpushed ones.
+    callback unpushed-only-toggled();
+}

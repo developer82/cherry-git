@@ -74,6 +74,8 @@ export global Theme {
     out property <color> del-bg: themed(#e978711c, #ea6a641f);
     out property <color> del-fg: themed(#fbb7b0, #892122);
     out property <color> hunk-bg: themed(#6aa7f414, #2474cf12);
+    // History rows of commits not yet pushed (with an amber arrow icon).
+    out property <color> unpushed-bg: themed(#ebb25f0d, #b170000d);
 
     // Commit graph lane colors, cycled by lane index.
     out property <[color]> lanes: [
@@ -344,6 +346,8 @@ export global Theme {
     // content widths below which the Author and Date columns are hidden.
     out property <length> commit-row-height: 32px;
     out property <length> history-header-height: 30px;
+    // Height of the "to push" filter button in the Description header.
+    out property <length> history-filter-height: 20px;
     out property <length> history-graph-width: 84px;
     out property <length> history-author-width: 136px;
     out property <length> history-date-width: 92px;

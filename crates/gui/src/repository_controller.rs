@@ -31,7 +31,7 @@ use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
 use crate::state::repository::{DetailsRequest, DiffRequest, RefSelection, RepositoryState};
 use crate::ui::MainWindow;
-use crate::view_models::{SidebarSectionKind, TitleBarViewModel, ToolbarViewModel};
+use crate::view_models::{HistoryFilter, SidebarSectionKind, TitleBarViewModel, ToolbarViewModel};
 
 /// Runs a future on the UI thread.
 pub(crate) type LocalSpawner = Rc<dyn Fn(Pin<Box<dyn Future<Output = ()>>>)>;
@@ -219,6 +219,22 @@ impl RepositoryController {
     pub(crate) fn select_row(self: &Rc<Self>, index: usize) {
         let request = self.state.borrow_mut().select_row(index);
         self.render();
+        if let Some(request) = request {
+            self.load_details(request);
+        }
+    }
+
+    /// Lists only the commits Push would send, or every commit again. The
+    /// selection stays when it is still listed (and is scrolled into view);
+    /// otherwise the first listed row is selected and its details load.
+    pub(crate) fn toggle_unpushed_only(self: &Rc<Self>) {
+        let filter = match self.state.borrow().history_filter() {
+            HistoryFilter::All => HistoryFilter::Unpushed,
+            HistoryFilter::Unpushed => HistoryFilter::All,
+        };
+        let request = self.state.borrow_mut().set_history_filter(filter);
+        self.render();
+        self.reveal_selection();
         if let Some(request) = request {
             self.load_details(request);
         }
@@ -1037,6 +1053,45 @@ pub(crate) mod tests {
             "main",
             "recent branches are read at startup"
         );
+    }
+
+    #[test]
+    fn unpushed_filter_lists_only_commits_to_push_in_the_window() {
+        use crate::ui::HistoryBridge;
+        use i_slint_backend_testing::ElementHandle;
+        use slint::ComponentHandle;
+
+        let window = window();
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let controller = controller(&window, Rc::default(), recent);
+        controller.start(true);
+        let bridge = window.global::<HistoryBridge>();
+        assert!(!bridge.get_unpushed_only());
+        assert_eq!(bridge.get_unpushed_count(), 1);
+        let unpushed: Vec<bool> = slint::Model::iter(&window.get_commits())
+            .map(|row| row.unpushed)
+            .collect();
+        assert_eq!(unpushed.iter().filter(|&&flag| flag).count(), 1);
+        assert!(unpushed[2], "the checked-out commit 5d02e7a");
+        let filter_button =
+            ElementHandle::find_by_accessible_label(&window, "Show only commits to push")
+                .next()
+                .expect("filter button shown while there are commits to push");
+        assert_eq!(filter_button.accessible_checked(), Some(false));
+
+        controller.toggle_unpushed_only();
+        assert!(bridge.get_unpushed_only());
+        assert_eq!(slint::Model::row_count(&window.get_commits()), 1);
+        assert_eq!(filter_button.accessible_checked(), Some(true));
+        let detail = window.get_commit_detail();
+        assert!(
+            !detail.working_tree,
+            "the uncommitted changes are not listed"
+        );
+
+        controller.toggle_unpushed_only();
+        assert!(!bridge.get_unpushed_only());
+        assert_eq!(slint::Model::row_count(&window.get_commits()), 19);
     }
 
     #[test]

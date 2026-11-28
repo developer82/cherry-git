@@ -155,6 +155,8 @@ export struct CommitRowData {
     selected: bool,
     // Marked (Cmd/Ctrl- or Shift-click) to add to the agent chat together.
     marked: bool,
+    // A commit Push would send.
+    unpushed: bool,
     strokes: [GraphStrokeData],
     // Node center, in pixels from the graph cell's left edge.
     node-x: float,

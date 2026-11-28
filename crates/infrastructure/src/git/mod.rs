@@ -204,6 +204,24 @@ impl GitCli {
             })
     }
 
+    /// Full ids of the commits on `HEAD` that Push would send, newest
+    /// first and at most `max_commits`: those ahead of the upstream, or,
+    /// with `upstream` absent, those no remote-tracking branch contains.
+    fn unpushed_commit_ids(
+        &self,
+        root: &Path,
+        upstream: bool,
+        max_commits: usize,
+    ) -> Result<Vec<String>, GitError> {
+        let max_count = format!("--max-count={max_commits}");
+        let exclude = if upstream { "@{upstream}" } else { "--remotes" };
+        let output = self.text(
+            root,
+            &["rev-list", &max_count, "HEAD", "--not", exclude, "--"],
+        )?;
+        Ok(output.lines().map(str::to_owned).collect())
+    }
+
     fn commits(
         &self,
         root: &Path,
@@ -482,6 +500,16 @@ impl GitRepository for GitCli {
         } else {
             None
         };
+        let on_branch = matches!(status.head, Head::Branch(_)) && status.head_commit.is_some();
+        let unpushed_commit_ids = match status.upstream {
+            Some(upstream) if on_branch && upstream.ahead > 0 => {
+                self.unpushed_commit_ids(root, true, max_commits)?
+            }
+            None if unpublished_commits.is_some_and(|count| count > 0) => {
+                self.unpushed_commit_ids(root, false, max_commits)?
+            }
+            _ => Vec::new(),
+        };
         let operation = self.in_progress(root)?;
         Ok(RepositorySnapshot {
             root: root.to_owned(),
@@ -489,6 +517,7 @@ impl GitRepository for GitCli {
             head_commit: status.head_commit,
             upstream: status.upstream,
             unpublished_commits,
+            unpushed_commit_ids,
             local_branches: refs.local,
             remote_branches: refs.remote,
             tags: refs.tags,

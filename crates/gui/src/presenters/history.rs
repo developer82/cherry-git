@@ -1,6 +1,6 @@
 //! History presenter: lays out the commit graph and builds the table rows.
 
-use std::collections::HashMap;
+use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use cherry_git_domain::{
@@ -8,9 +8,10 @@ use cherry_git_domain::{
     normalize_email,
 };
 
+use super::toolbar::commits_to_push;
 use crate::view_models::{
-    CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryViewModel, RefBadge,
-    RefKind,
+    CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
+    HistoryViewModel, RefBadge, RefKind,
 };
 
 /// Height of a history row, in pixels (matches `Theme.commit-row-height`).
@@ -47,12 +48,17 @@ pub struct HistoryEntry<'a> {
     pub parents: &'a [&'a str],
     /// References pointing at the commit.
     pub refs: &'a [(RefKind, &'a str)],
+    /// Whether Push would send the commit.
+    pub unpushed: bool,
 }
 
 /// History rows of `snapshot` and what each row describes: an
 /// "Uncommitted changes" row first when the working tree has changes, then
 /// the commits. Branch and tag badges are placed on the commits they point
 /// at (checked-out branch first, then local branches, remotes, and tags).
+/// Commits Push would send are marked unpushed; with
+/// [`HistoryFilter::Unpushed`] only those are listed (the graph is laid
+/// out over them alone).
 ///
 /// # Errors
 ///
@@ -60,7 +66,14 @@ pub struct HistoryEntry<'a> {
 pub fn present_repository_history(
     snapshot: &RepositorySnapshot,
     selected: Option<usize>,
+    filter: HistoryFilter,
 ) -> Result<(HistoryViewModel, Vec<ChangeTarget>), DomainError> {
+    let only_unpushed = filter == HistoryFilter::Unpushed;
+    let unpushed: HashSet<&str> = snapshot
+        .unpushed_commit_ids
+        .iter()
+        .map(String::as_str)
+        .collect();
     let head_branch = snapshot.head.branch_name();
     let is_head = |name: &str| Some(name) == head_branch;
     let badges = snapshot
@@ -102,7 +115,7 @@ pub fn present_repository_history(
 
     let mut entries = Vec::with_capacity(snapshot.commits.len() + 1);
     let mut targets = Vec::with_capacity(snapshot.commits.len() + 1);
-    if !snapshot.working_tree.is_clean() {
+    if !snapshot.working_tree.is_clean() && !only_unpushed {
         entries.push(HistoryEntry {
             id: WORKING_TREE_ID,
             short_id: "",
@@ -113,10 +126,15 @@ pub fn present_repository_history(
             date: "",
             parents: &head_parent,
             refs: &[],
+            unpushed: false,
         });
         targets.push(ChangeTarget::WorkingTree);
     }
     for (commit, parents) in snapshot.commits.iter().zip(&parents) {
+        let is_unpushed = unpushed.contains(commit.id.as_str());
+        if only_unpushed && !is_unpushed {
+            continue;
+        }
         entries.push(HistoryEntry {
             id: &commit.id,
             short_id: &commit.short_id,
@@ -127,17 +145,29 @@ pub fn present_repository_history(
             date: &commit.date,
             parents,
             refs: refs.get(commit.id.as_str()).unwrap_or(&empty_refs),
+            unpushed: is_unpushed,
         });
         targets.push(ChangeTarget::Commit(commit.id.clone()));
     }
-    Ok((present_history(&entries, selected)?, targets))
+    let mut history = present_history(&entries, selected)?;
+    history.filter = filter;
+    history.unpushed_count = commits_to_push(snapshot);
+    Ok((history, targets))
 }
 
 /// Row selected when a repository opens: the uncommitted changes if any,
 /// otherwise the checked-out commit, otherwise the first row. `None` when
-/// there are no rows.
+/// there are no rows. With [`HistoryFilter::Unpushed`], the first row (the
+/// newest commit to push, normally the checked-out one), if any.
 #[must_use]
-pub fn default_selection(snapshot: &RepositorySnapshot) -> Option<usize> {
+pub fn default_selection(snapshot: &RepositorySnapshot, filter: HistoryFilter) -> Option<usize> {
+    if filter == HistoryFilter::Unpushed {
+        let listed = snapshot
+            .commits
+            .iter()
+            .any(|commit| snapshot.unpushed_commit_ids.contains(&commit.id));
+        return listed.then_some(0);
+    }
     if !snapshot.working_tree.is_clean() {
         return Some(0);
     }
@@ -230,11 +260,15 @@ pub fn present_history(
                 },
                 selected: selected == Some(index),
                 marked: false,
+                unpushed: entry.unpushed,
             }
         })
         .collect();
 
-    Ok(HistoryViewModel { rows })
+    Ok(HistoryViewModel {
+        rows,
+        ..HistoryViewModel::default()
+    })
 }
 
 /// Center of `lane` within the graph cell.
@@ -448,8 +482,12 @@ mod tests {
     #[test]
     fn repository_history_matches_fixture_entries() {
         let snapshot = fixture_snapshot();
-        let (history, targets) =
-            present_repository_history(&snapshot, default_selection(&snapshot)).unwrap();
+        let (history, targets) = present_repository_history(
+            &snapshot,
+            default_selection(&snapshot, HistoryFilter::All),
+            HistoryFilter::All,
+        )
+        .unwrap();
         let expected = fixture_history();
         assert_eq!(history.rows.len(), expected.rows.len());
         assert_eq!(targets[0], ChangeTarget::WorkingTree);
@@ -464,7 +502,8 @@ mod tests {
 
     #[test]
     fn local_branches_follow_head_and_remotes_and_tags_get_badges() {
-        let (history, _) = present_repository_history(&fixture_snapshot(), None).unwrap();
+        let (history, _) =
+            present_repository_history(&fixture_snapshot(), None, HistoryFilter::All).unwrap();
         let names = |index: usize| -> Vec<(RefKind, String)> {
             history.rows[index]
                 .refs
@@ -483,14 +522,15 @@ mod tests {
     fn clean_working_tree_selects_checked_out_commit() {
         let mut snapshot = fixture_snapshot();
         snapshot.working_tree = cherry_git_domain::WorkingTreeStatus::default();
-        assert_eq!(default_selection(&snapshot), Some(1));
-        let (history, targets) = present_repository_history(&snapshot, Some(1)).unwrap();
+        assert_eq!(default_selection(&snapshot, HistoryFilter::All), Some(1));
+        let (history, targets) =
+            present_repository_history(&snapshot, Some(1), HistoryFilter::All).unwrap();
         assert_eq!(history.rows.len(), targets.len());
         assert_eq!(history.rows[1].sha, "5d02e7a");
         snapshot.head_commit = Some("unknown".into());
-        assert_eq!(default_selection(&snapshot), Some(0));
+        assert_eq!(default_selection(&snapshot, HistoryFilter::All), Some(0));
         snapshot.commits.clear();
-        assert_eq!(default_selection(&snapshot), None);
+        assert_eq!(default_selection(&snapshot, HistoryFilter::All), None);
     }
 
     #[test]
@@ -507,5 +547,77 @@ mod tests {
         assert_eq!(selected, [4]);
         select_row(&mut history, None);
         assert!(history.rows.iter().all(|row| !row.selected));
+    }
+
+    fn with_unpushed(ids: &[&str]) -> RepositorySnapshot {
+        let mut snapshot = fixture_snapshot();
+        snapshot.unpushed_commit_ids = ids.iter().map(|&id| id.to_owned()).collect();
+        snapshot
+    }
+
+    fn row_shas(history: &HistoryViewModel) -> Vec<&str> {
+        history.rows.iter().map(|row| row.sha.as_str()).collect()
+    }
+
+    #[test]
+    fn unpushed_commits_are_marked_in_the_full_history() {
+        let snapshot = with_unpushed(&["5d02e7a", "9f2b6d3"]);
+        let (history, targets) =
+            present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        assert_eq!(history.filter, HistoryFilter::All);
+        assert_eq!(history.unpushed_count, 1, "the upstream's ahead count");
+        assert_eq!(history.rows.len(), targets.len());
+        let unpushed: Vec<&str> = history
+            .rows
+            .iter()
+            .filter(|row| row.unpushed)
+            .map(|row| row.sha.as_str())
+            .collect();
+        assert_eq!(unpushed, ["5d02e7a", "9f2b6d3"]);
+        assert!(!history.rows[0].unpushed, "the uncommitted changes");
+    }
+
+    #[test]
+    fn unpushed_filter_lists_only_commits_to_push() {
+        let snapshot = with_unpushed(&["5d02e7a", "9f2b6d3"]);
+        let (history, targets) =
+            present_repository_history(&snapshot, Some(0), HistoryFilter::Unpushed).unwrap();
+        assert_eq!(history.filter, HistoryFilter::Unpushed);
+        assert_eq!(row_shas(&history), ["5d02e7a", "9f2b6d3"]);
+        assert!(history.rows.iter().all(|row| row.unpushed));
+        assert!(history.rows[0].selected);
+        assert_eq!(
+            targets,
+            [
+                ChangeTarget::Commit("5d02e7a".to_owned()),
+                ChangeTarget::Commit("9f2b6d3".to_owned())
+            ]
+        );
+        // The graph is laid out over the listed commits: 9f2b6d3 is the
+        // merge's second parent, so it gets its own lane.
+        assert_eq!(history.rows[0].graph.node_lane, 0);
+        assert_eq!(history.rows[1].graph.node_lane, 1);
+    }
+
+    #[test]
+    fn unpushed_filter_without_commits_to_push_is_empty() {
+        let snapshot = with_unpushed(&[]);
+        let (history, targets) =
+            present_repository_history(&snapshot, None, HistoryFilter::Unpushed).unwrap();
+        assert!(history.rows.is_empty());
+        assert!(targets.is_empty());
+        assert_eq!(default_selection(&snapshot, HistoryFilter::Unpushed), None);
+    }
+
+    #[test]
+    fn unpushed_filter_selects_the_newest_commit_to_push() {
+        let snapshot = with_unpushed(&["5d02e7a"]);
+        assert_eq!(
+            default_selection(&snapshot, HistoryFilter::Unpushed),
+            Some(0)
+        );
+        // A commit beyond the loaded history is not listed.
+        let snapshot = with_unpushed(&["not-loaded"]);
+        assert_eq!(default_selection(&snapshot, HistoryFilter::Unpushed), None);
     }
 }
