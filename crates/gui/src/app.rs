@@ -3814,6 +3814,29 @@ mod tests {
     }
 
     #[test]
+    fn welcome_screen_picked_with_a_repository_open_fades_in_and_out() {
+        use crate::ui::{ActiveView, ChangesBridge};
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let (window, controller, _) = welcome_window(recent, None);
+        controller.open(fixture_snapshot().root);
+        assert!(find(&window, "Welcome").is_none());
+
+        let bridge = window.global::<ChangesBridge>();
+        bridge.set_active_view(ActiveView::Welcome);
+        advance(&window, 1);
+        assert!(find(&window, "Welcome").is_some(), "fading in");
+        advance(&window, 400);
+        assert!(find(&window, "Welcome").is_some());
+        assert!(find(&window, "Inspector").is_none());
+
+        bridge.set_active_view(ActiveView::History);
+        advance(&window, 50);
+        assert!(find(&window, "Welcome").is_some(), "kept while fading out");
+        advance(&window, 400);
+        assert!(find(&window, "Welcome").is_none(), "removed once faded out");
+    }
+
+    #[test]
     fn open_repository_item_opens_the_chosen_folder() {
         let (window, _, _) =
             welcome_window(RecentRepositories::default(), Some(fixture_snapshot().root));

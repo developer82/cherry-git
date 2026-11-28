@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 19:26+0000\n"
+"POT-Creation-Date: 2026-11-28 19:52+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -38,65 +38,70 @@ msgstr "दृश्य"
 
 #: ui/app.slint:403
 msgctxt "MainWindow"
+msgid "Welcome screen"
+msgstr "स्वागत स्क्रीन"
+
+#: ui/app.slint:408
+msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "गहरी थीम"
 
-#: ui/app.slint:409
+#: ui/app.slint:414
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "टर्मिनल"
 
-#: ui/app.slint:414
+#: ui/app.slint:419
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "एजेंट"
 
-#: ui/app.slint:421
+#: ui/app.slint:426
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "रिपॉज़िटरी"
 
-#: ui/app.slint:423
+#: ui/app.slint:428
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "फ़ेच"
 
-#: ui/app.slint:428
+#: ui/app.slint:433
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "पुल"
 
-#: ui/app.slint:433
+#: ui/app.slint:438
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "पुश"
 
-#: ui/app.slint:439
+#: ui/app.slint:444
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "स्टैश…"
 
-#: ui/app.slint:444
+#: ui/app.slint:449
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "स्टैश पॉप करें"
 
-#: ui/app.slint:451
+#: ui/app.slint:456
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "ब्रांच"
 
-#: ui/app.slint:453
+#: ui/app.slint:458
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "नई ब्रांच…"
 
-#: ui/app.slint:458
+#: ui/app.slint:463
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "मर्ज…"
 
-#: ui/app.slint:463
+#: ui/app.slint:468
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "रीबेस…"
@@ -5446,12 +5451,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:283
+#: ui/screens/main_screen.slint:296
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:299
+#: ui/screens/main_screen.slint:312
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"

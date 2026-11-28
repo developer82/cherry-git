@@ -194,7 +194,21 @@ impl RepositoryController {
             .get(index)
             .map(std::path::Path::to_owned);
         if let Some(path) = path {
+            self.leave_welcome();
             self.open(path);
+        }
+    }
+
+    /// When the Welcome screen was picked in the View menu, returns to the
+    /// history, so a repository the user opens shows instead of it.
+    /// Through the sidebar's path, so every screen follows.
+    fn leave_welcome(&self) {
+        if self.active_view() != crate::view_models::WorkspaceKind::Welcome {
+            return;
+        }
+        if let Some(window) = self.window.upgrade() {
+            slint::ComponentHandle::global::<crate::ui::ChangesBridge>(&window)
+                .invoke_view_selected(crate::ui::ActiveView::History);
         }
     }
 
@@ -210,6 +224,7 @@ impl RepositoryController {
         let this = Rc::clone(self);
         (self.spawn)(Box::pin(async move {
             if let Some(path) = picked.await {
+                this.leave_welcome();
                 this.open(path);
             }
         }));
@@ -742,7 +757,7 @@ pub(crate) mod tests {
     use crate::avatar_loader::tests as avatar_tests;
     use crate::presenters::fixtures::{fixture_details, fixture_diff, fixture_snapshot};
     use crate::presenters::{initial_title_bar, initial_toolbar};
-    use crate::view_models::ThemeMode;
+    use crate::view_models::{ThemeMode, WorkspaceKind};
 
     /// Fake git knowing only the fixture repository (at its root).
     #[derive(Default)]
@@ -1159,6 +1174,89 @@ pub(crate) mod tests {
             *seen.borrow(),
             [Some(fixture_snapshot().root), Some(fixture_snapshot().root)]
         );
+    }
+
+    /// Wires the Changes bridge's view selection like the app does (to the
+    /// active view), and records each selected view.
+    fn record_view_selection(
+        window: &MainWindow,
+        controller: &Rc<RepositoryController>,
+    ) -> Rc<RefCell<Vec<WorkspaceKind>>> {
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let record = Rc::clone(&seen);
+        let weak = Rc::downgrade(controller);
+        slint::ComponentHandle::global::<crate::ui::ChangesBridge>(window).on_view_selected(
+            move |view| {
+                let view = crate::bindings::active_view_from_slint(view);
+                record.borrow_mut().push(view);
+                if let Some(controller) = weak.upgrade() {
+                    controller.set_active_view(view);
+                }
+            },
+        );
+        seen
+    }
+
+    #[test]
+    fn opening_a_recent_repository_leaves_the_welcome_screen() {
+        let window = window();
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let controller = controller(&window, Rc::default(), recent);
+        let seen = record_view_selection(&window, &controller);
+        controller.start(true);
+        controller.set_active_view(WorkspaceKind::Welcome);
+        controller.open_recent(0);
+        assert_eq!(*seen.borrow(), [WorkspaceKind::History]);
+        assert_eq!(controller.active_view(), WorkspaceKind::History);
+        assert!(window.get_sidebar().has_repository);
+    }
+
+    #[test]
+    fn opening_a_chosen_folder_leaves_the_welcome_screen() {
+        let window = window();
+        let picker = Rc::new(FakePicker::default());
+        *picker.answer.borrow_mut() = Some(fixture_snapshot().root);
+        let controller = controller(&window, picker, RecentRepositories::default());
+        let seen = record_view_selection(&window, &controller);
+        controller.set_active_view(WorkspaceKind::Welcome);
+        controller.choose_folder();
+        assert_eq!(*seen.borrow(), [WorkspaceKind::History]);
+        assert_eq!(controller.active_view(), WorkspaceKind::History);
+    }
+
+    #[test]
+    fn cancelling_the_folder_chooser_keeps_the_welcome_screen() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        let seen = record_view_selection(&window, &controller);
+        controller.set_active_view(WorkspaceKind::Welcome);
+        controller.choose_folder();
+        assert!(seen.borrow().is_empty());
+        assert_eq!(controller.active_view(), WorkspaceKind::Welcome);
+    }
+
+    #[test]
+    fn opening_a_repository_keeps_any_other_screen() {
+        let window = window();
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let controller = controller(&window, Rc::default(), recent);
+        let seen = record_view_selection(&window, &controller);
+        controller.set_active_view(WorkspaceKind::Dashboard);
+        controller.open_recent(0);
+        assert!(seen.borrow().is_empty());
+        assert_eq!(controller.active_view(), WorkspaceKind::Dashboard);
+    }
+
+    #[test]
+    fn reloading_the_repository_keeps_the_welcome_screen() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        let seen = record_view_selection(&window, &controller);
+        controller.open(fixture_snapshot().root);
+        controller.set_active_view(WorkspaceKind::Welcome);
+        controller.open(fixture_snapshot().root);
+        assert!(seen.borrow().is_empty());
+        assert_eq!(controller.active_view(), WorkspaceKind::Welcome);
     }
 
     #[test]

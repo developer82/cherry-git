@@ -169,9 +169,18 @@ export component MainScreen inherits Rectangle {
         content.reveal-commit(index);
     }
 
-    // Without a repository the Welcome screen replaces the history and the
-    // inspector; the sidebar stays.
-    private property <bool> welcome: !root.sidebar.has-repository;
+    // Whether the Welcome screen was picked in the View menu while a
+    // repository is open.
+    private property <bool> welcome-picked: root.sidebar.has-repository
+        && ChangesBridge.active-view == ActiveView.welcome;
+    // Without a repository, or when picked in the View menu, the Welcome
+    // screen replaces the history and the inspector; the sidebar stays.
+    private property <bool> welcome: !root.sidebar.has-repository || root.welcome-picked;
+    // How far the picked Welcome screen has faded in over the main content:
+    // 0 to 1 (read by tests). Opening or closing a repository swaps the
+    // screens at once instead.
+    out property <float> welcome-reveal: root.welcome-picked ? 1 : 0;
+    animate welcome-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
     // The inspector shows the commit details and, outside the floating
     // layout, the agent. It opens only on a user action.
     private property <bool> inspector-open: !root.welcome
@@ -227,7 +236,10 @@ export component MainScreen inherits Rectangle {
         open-repository => { root.open-repository(); }
     }
 
-    if root.welcome: WelcomeView {
+    // Created when shown and removed once faded out, so its links leave the
+    // accessibility tree.
+    if !root.sidebar.has-repository || root.welcome-reveal > 0: WelcomeView {
+        opacity: root.sidebar.has-repository ? root.welcome-reveal : 1;
         x: Locale.rtl ? 0px : root.sidebar-width;
         y: 0px;
         width: max(0px, root.width - root.sidebar-width);
@@ -242,7 +254,8 @@ export component MainScreen inherits Rectangle {
     }
 
     content := MainContent {
-        visible: !root.welcome;
+        visible: root.sidebar.has-repository && root.welcome-reveal < 1;
+        opacity: 1 - root.welcome-reveal;
         x: Locale.rtl ? root.inspector-width : root.sidebar-width;
         y: 0px;
         width: max(0px, root.width - root.sidebar-width - root.inspector-width);

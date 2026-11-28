@@ -400,6 +400,11 @@ export component MainWindow inherits Window {
         Menu {
             title: @tr("View");
             MenuItem {
+                title: @tr("Welcome screen");
+                activated => { ChangesBridge.view-selected(ActiveView.welcome); }
+            }
+            MenuSeparator { }
+            MenuItem {
                 title: @tr("Dark theme");
                 checked: Theme.dark;
                 activated => { root.toggle-theme-requested(); }

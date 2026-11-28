@@ -62,6 +62,7 @@ pub(crate) fn apply_active_view(window: &MainWindow, view: WorkspaceKind) {
             WorkspaceKind::Readme => ActiveView::Readme,
             WorkspaceKind::Changes => ActiveView::Changes,
             WorkspaceKind::History => ActiveView::History,
+            WorkspaceKind::Welcome => ActiveView::Welcome,
         });
 }
 
@@ -72,6 +73,7 @@ pub(crate) fn active_view_from_slint(view: ActiveView) -> WorkspaceKind {
         ActiveView::Readme => WorkspaceKind::Readme,
         ActiveView::Changes => WorkspaceKind::Changes,
         ActiveView::History => WorkspaceKind::History,
+        ActiveView::Welcome => WorkspaceKind::Welcome,
     }
 }
 
@@ -294,6 +296,10 @@ mod tests {
         assert_eq!(
             active_view_from_slint(ActiveView::Readme),
             WorkspaceKind::Readme
+        );
+        assert_eq!(
+            active_view_from_slint(ActiveView::Welcome),
+            WorkspaceKind::Welcome
         );
         for (slint, kind) in [
             (SlintCommitKind::Commit, CommitKind::Commit),

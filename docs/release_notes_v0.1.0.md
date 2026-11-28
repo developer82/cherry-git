@@ -339,3 +339,6 @@
   formatted text — headings, lists, task lists, quotes, code blocks, tables,
   and inline styles. Web links open in the browser. **Settings → Display →
   Sidebar → Show Readme** hides the entry.
+- **View → Welcome screen** (macOS menu bar) shows the Welcome screen in the
+  main view, even while a repository is open; picking a sidebar screen or
+  opening a repository from it returns to the repository.

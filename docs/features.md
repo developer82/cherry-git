@@ -77,7 +77,8 @@ The other menus hold the actions the window already offers:
 
 - **File** — Open repository…, which opens the folder chooser like the
   Welcome screen's button.
-- **View** — Dark theme (checked while the dark theme is on; choosing it
+- **View** — Welcome screen (shows the [Welcome screen](#welcome-screen) in
+  the main view, also while a repository is open), Dark theme (checked while the dark theme is on; choosing it
   switches themes like the title bar toggle), Terminal, and Agent (checked
   while their panel is open; choosing one shows or hides it).
 - **Repository** — Fetch, Pull, Push, Stash…, and Pop stash.
@@ -1350,6 +1351,14 @@ When no repository is open (always on the very first start), the Cherry Git
 logo with a greeting below it, centered, replaces the history, the terminal panel, and the inspector. The
 title bar, toolbar (with repository actions disabled), sidebar, and status
 bar stay, so you can open a repository from the repository menu.
+
+On macOS, **View → Welcome screen** shows it while a repository is open too:
+it fades in over the main view (the history, Changes, Dashboard, or Readme),
+and the inspector and terminal panel are hidden until it goes. Picking a screen in the sidebar's
+workspace list fades it out again. Opening a repository from it (a recent
+one, or **Open local repository…**) returns to the history; cancelling the
+folder chooser keeps it. The repository reloading in the background (for
+example after a branch switch) does not close it.
 
 The logo matches the color theme (the dark-theme version on dark), and
 cross-fades with the rest of the window when the theme changes.

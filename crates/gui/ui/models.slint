@@ -228,8 +228,9 @@ export struct CommitDetailData {
 
 // ── Changes ──────────────────────────────────────────────────────────────
 
-// Which screen the main content shows.
-export enum ActiveView { history, changes, dashboard, readme }
+// Which screen the main content shows. `welcome` is the Welcome screen,
+// opened from the View menu while a repository is open.
+export enum ActiveView { history, changes, dashboard, readme, welcome }
 
 // A list on the Changes screen.
 export enum ChangeListKind { unstaged, staged, conflicts }

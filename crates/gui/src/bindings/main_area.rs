@@ -163,7 +163,8 @@ fn workspace_item(item: &WorkspaceItem) -> WorkspaceItemData {
             WorkspaceKind::Dashboard => SlintWorkspaceKind::Dashboard,
             WorkspaceKind::Readme => SlintWorkspaceKind::Readme,
             WorkspaceKind::Changes => SlintWorkspaceKind::Changes,
-            WorkspaceKind::History => SlintWorkspaceKind::History,
+            // The Welcome screen is never a sidebar entry.
+            WorkspaceKind::History | WorkspaceKind::Welcome => SlintWorkspaceKind::History,
         },
         count: optional_number(item.count),
         selected: item.selected,

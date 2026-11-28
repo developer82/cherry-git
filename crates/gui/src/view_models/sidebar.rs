@@ -12,6 +12,8 @@ pub enum WorkspaceKind {
     /// Commit history.
     #[default]
     History,
+    /// The Welcome screen, opened from the View menu (not a sidebar entry).
+    Welcome,
 }
 
 /// Collapsible group of repository objects in the sidebar.
