@@ -198,6 +198,7 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
         depth: 0,
         expanded: None,
         hidden: false,
+        age: SyncAge::Never,
     }
 }
 
@@ -260,11 +261,12 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
         .iter()
         .map(|stash| SidebarItem {
             selected: matches!(picked, Some(PickedRef::Stash(id)) if *id == stash.id),
+            age: sync_age(stash.created, input.now),
             ..item(
                 Kind::Stash,
                 Tint::Muted,
                 stash.message.clone(),
-                format!("{{{}}}", stash.index),
+                String::new(),
             )
         })
         .collect();
@@ -564,7 +566,7 @@ mod tests {
         let branches = &sidebar.sections[0].items;
         let metas: Vec<_> = branches.iter().map(|item| item.meta.as_str()).collect();
         assert_eq!(metas, ["↑3 ↓1", "", "↑1", ""]);
-        assert_eq!(sidebar.sections[3].items[1].meta, "{1}");
+        assert_eq!(sidebar.sections[3].items[1].meta, "");
         assert_eq!(sidebar.sections[4].items[0].meta, "a3c91e0");
         assert_eq!(sidebar.sections[5].items[0].meta, "hotfix");
         assert_eq!(sidebar.sections[2].items[0].meta, "2026-11-14");
@@ -657,6 +659,29 @@ mod tests {
             picked_items(&PickedRef::Stash(id)),
             [(SidebarItemKind::Stash, "spike markdown".to_owned())]
         );
+    }
+
+    #[test]
+    fn stashes_show_their_age_instead_of_their_index() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let created = snapshot.stashes[0].created.expect("fixture time");
+        let sidebar = present_sidebar(&SidebarInput {
+            now: created + Duration::from_secs(2 * 86_400 + 60),
+            ..input(Some(&snapshot), &recent)
+        });
+        let stashes = sidebar
+            .sections
+            .iter()
+            .find(|section| section.kind == SidebarSectionKind::Stashes)
+            .expect("stashes section");
+        let shown: Vec<_> = stashes
+            .items
+            .iter()
+            .map(|item| (item.meta.as_str(), item.age))
+            .collect();
+        // The second stash has no time: no age.
+        assert_eq!(shown, [("", SyncAge::Days(2)), ("", SyncAge::Never)]);
     }
 
     #[test]

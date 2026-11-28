@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 09:21+0000\n"
+"POT-Creation-Date: 2026-11-28 09:31+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -1398,127 +1398,145 @@ msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "历史"
 
-#: ui/components/sidebar/sidebar_rows.slint:141
+#: ui/components/sidebar/sidebar_rows.slint:116
+msgctxt "SidebarItemRow"
+msgid "{n} min ago"
+msgid_plural "{n} min ago"
+msgstr[0] "{n} 分钟前"
+
+#: ui/components/sidebar/sidebar_rows.slint:118
+msgctxt "SidebarItemRow"
+msgid "{n} hour ago"
+msgid_plural "{n} hours ago"
+msgstr[0] "{n} 小时前"
+
+#: ui/components/sidebar/sidebar_rows.slint:120
+msgctxt "SidebarItemRow"
+msgid "{n} day ago"
+msgid_plural "{n} days ago"
+msgstr[0] "{n} 天前"
+
+#: ui/components/sidebar/sidebar_rows.slint:149
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "文件夹 {0}，{1} 个分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:142
+#: ui/components/sidebar/sidebar_rows.slint:150
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "文件夹 {0}，{1} 个标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:253
+#: ui/components/sidebar/sidebar_rows.slint:261
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "检出"
 
-#: ui/components/sidebar/sidebar_rows.slint:259
+#: ui/components/sidebar/sidebar_rows.slint:267
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "将 {0} 合并到当前分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:260
+#: ui/components/sidebar/sidebar_rows.slint:268
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "将 {0} 合并到 {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:271
+#: ui/components/sidebar/sidebar_rows.slint:279
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "应用贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:275
+#: ui/components/sidebar/sidebar_rows.slint:283
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:279
+#: ui/components/sidebar/sidebar_rows.slint:287
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "删除贮藏…"
 
-#: ui/components/sidebar/sidebar_rows.slint:290
+#: ui/components/sidebar/sidebar_rows.slint:298
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "新建子文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:294
+#: ui/components/sidebar/sidebar_rows.slint:302
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "重命名文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:298
+#: ui/components/sidebar/sidebar_rows.slint:306
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "设置模式…"
 
-#: ui/components/sidebar/sidebar_rows.slint:302
+#: ui/components/sidebar/sidebar_rows.slint:310
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "移动到"
 
-#: ui/components/sidebar/sidebar_rows.slint:305
+#: ui/components/sidebar/sidebar_rows.slint:313
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "顶层"
 
-#: ui/components/sidebar/sidebar_rows.slint:314
+#: ui/components/sidebar/sidebar_rows.slint:322
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "清理缺失的标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:318
+#: ui/components/sidebar/sidebar_rows.slint:326
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "删除文件夹"
 
-#: ui/components/sidebar/sidebar_rows.slint:344
+#: ui/components/sidebar/sidebar_rows.slint:352
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:345
+#: ui/components/sidebar/sidebar_rows.slint:353
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:346
+#: ui/components/sidebar/sidebar_rows.slint:354
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:347
+#: ui/components/sidebar/sidebar_rows.slint:355
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:348
+#: ui/components/sidebar/sidebar_rows.slint:356
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:349
+#: ui/components/sidebar/sidebar_rows.slint:357
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:350
+#: ui/components/sidebar/sidebar_rows.slint:358
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
 
-#: ui/components/sidebar/sidebar_rows.slint:428
+#: ui/components/sidebar/sidebar_rows.slint:436
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "新建文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:505
+#: ui/components/sidebar/sidebar_rows.slint:513
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "此仓库尚未设置远程仓库。"
 
-#: ui/components/sidebar/sidebar_rows.slint:514
+#: ui/components/sidebar/sidebar_rows.slint:522
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "添加远程仓库…"

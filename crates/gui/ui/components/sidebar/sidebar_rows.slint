@@ -2,7 +2,7 @@ import { Theme } from "../../themes/theme.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import {
     WorkspaceItemData, WorkspaceKind, SidebarItemData, SidebarItemKind, SidebarTint,
-    SidebarSectionData, SidebarSectionKind,
+    SidebarSectionData, SidebarSectionKind, SyncAgeUnit,
 } from "../../models.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
@@ -111,6 +111,14 @@ export component SidebarItemRow inherits Rectangle {
         : root.item.tint == SidebarTint.green ? Theme.green
         : root.item.tint == SidebarTint.amber ? Theme.amber : Theme.fg3;
     private property <bool> folder: root.item.kind == SidebarItemKind.folder;
+    // Secondary text at the end of the row: the age (stashes), else `meta`.
+    private property <string> meta-text: root.item.age-unit == SyncAgeUnit.minutes
+        ? @tr("{n} min ago" | "{n} min ago" % root.item.age-amount)
+        : root.item.age-unit == SyncAgeUnit.hours
+        ? @tr("{n} hour ago" | "{n} hours ago" % root.item.age-amount)
+        : root.item.age-unit == SyncAgeUnit.days
+        ? @tr("{n} day ago" | "{n} days ago" % root.item.age-amount)
+        : root.item.meta;
     // Dragged Tags row over this folder (not the dragged row itself).
     private property <bool> drop-over: root.tag-row && root.folder && RepoSettingsBridge.dragging
         && RepoSettingsBridge.drag-from != root.index
@@ -140,7 +148,7 @@ export component SidebarItemRow inherits Rectangle {
     accessible-role: list-item;
     accessible-label: root.folder && root.branch-row ? @tr("Folder {0}, {1} branches", root.item.label, root.item.meta)
         : root.folder ? @tr("Folder {0}, {1} tags", root.item.label, root.item.meta)
-        : root.item.meta == "" ? root.item.label : root.item.label + ", " + root.item.meta;
+        : root.meta-text == "" ? root.item.label : root.item.label + ", " + root.meta-text;
     accessible-item-selectable: !root.folder;
     accessible-item-selected: root.item.selected;
     accessible-expandable: root.item.expandable;
@@ -196,7 +204,7 @@ export component SidebarItemRow inherits Rectangle {
         }
         Text {
             horizontal-alignment: Locale.text-start;
-            text: root.item.meta;
+            text: root.meta-text;
             font-size: 10.5px;
             color: Theme.fg3;
             vertical-alignment: center;

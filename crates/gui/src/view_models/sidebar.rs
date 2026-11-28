@@ -98,6 +98,9 @@ pub struct SidebarItem {
     /// Inside a collapsed folder: kept (so collapsing animates) but not
     /// shown.
     pub hidden: bool,
+    /// How long ago the object was made (stashes), shown at the right in
+    /// place of `meta`; [`SyncAge::Never`] for none.
+    pub age: SyncAge,
 }
 
 /// A collapsible sidebar section.

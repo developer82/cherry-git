@@ -3839,7 +3839,7 @@ mod tests {
         let window = shown_window(FRAMELESS);
         window.invoke_sidebar_section_toggled(crate::ui::SidebarSectionKind::Stashes);
         advance(&window, 1000);
-        click_at(&window, center_of(&window, "spike markdown, {1}"));
+        click_at(&window, center_of(&window, "spike markdown"));
         assert!(window.get_details_open());
         let detail = window.get_commit_detail();
         assert!(detail.stash);

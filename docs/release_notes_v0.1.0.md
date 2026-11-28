@@ -115,7 +115,8 @@
   and each file's diff against the commit it was made on. **Pop**,
   **Apply**, and **Delete…** in the inspector (and **Apply stash**, **Pop
   stash**, and **Delete stash…** in the stash's context menu) work on that
-  stash, not only the latest one; Delete asks first.
+  stash, not only the latest one; Delete asks first. Each stash in the
+  sidebar shows how long ago it was made.
 - Settings → AI agent: choose the AI coding agent (Claude, Codex, Gemini,
   Copilot, OpenCode, Qwen, Amp, Crush, Hermes, Kimi, or Cline) Cherry Git will use for background work on
   your repository, or None. Cherry Git detects which agents are installed —

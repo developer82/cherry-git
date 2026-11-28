@@ -391,7 +391,8 @@ Every border between panes in the body can be dragged to resize them:
   Expanded sections list their items with an icon for the kind of object
   (check mark for the checked-out branch, branch, cloud, tag, …) and short
   details: `↑ahead ↓behind` for branches with an upstream, the date for tags,
-  `{n}` for stashes, the recorded commit for submodules, and the branch for
+  how long ago a stash was made ("5 min ago", "3 hours ago", "2 days
+  ago"), the recorded commit for submodules, and the branch for
   worktrees. Click a section header (or use its accessibility default
   action) to collapse or expand it: the items slide open or closed and the
   chevron turns (180 ms). Branches start expanded and the others

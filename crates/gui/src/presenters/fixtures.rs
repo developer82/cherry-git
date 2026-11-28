@@ -3,6 +3,7 @@
 //! snapshot, and change details.
 
 use std::path::PathBuf;
+use std::time::{Duration, UNIX_EPOCH};
 
 use cherry_git_domain::{
     AheadBehind, ChangeDetails, ChangeKind, ChangeTarget, Commit, DiffLine, Head, LocalBranch,
@@ -378,11 +379,13 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
             Stash {
                 index: 0,
                 id: "5ta5h00000000000000000000000000000000000".to_owned(),
+                created: Some(UNIX_EPOCH + Duration::from_secs(1_700_000_000)),
                 message: "tweak lane colors".to_owned(),
             },
             Stash {
                 index: 1,
                 id: "5ta5h11111111111111111111111111111111111".to_owned(),
+                created: None,
                 message: "spike markdown".to_owned(),
             },
         ],

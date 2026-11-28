@@ -113,12 +113,7 @@ fn optional_number(value: Option<u32>) -> SharedString {
 }
 
 pub(crate) fn sidebar_data(view_model: &SidebarViewModel) -> SidebarData {
-    let (sync_unit, sync_amount) = match view_model.sync {
-        SyncAge::Never => (SlintSyncAgeUnit::None, 0),
-        SyncAge::Minutes(amount) => (SlintSyncAgeUnit::Minutes, amount),
-        SyncAge::Hours(amount) => (SlintSyncAgeUnit::Hours, amount),
-        SyncAge::Days(amount) => (SlintSyncAgeUnit::Days, amount),
-    };
+    let (sync_unit, sync_amount) = age_data(view_model.sync);
     let (error, error_path) = match &view_model.error {
         None => (SlintRepositoryError::None, SharedString::new()),
         Some(error) => (
@@ -143,7 +138,7 @@ pub(crate) fn sidebar_data(view_model: &SidebarViewModel) -> SidebarData {
         workspace: model(&view_model.workspace, workspace_item),
         sections: model(&view_model.sections, sidebar_section),
         sync_unit,
-        sync_amount: slint_int(sync_amount),
+        sync_amount,
         folder_targets: model(&view_model.folder_targets, |label| label.as_str().into()),
         current_branch: view_model.current_branch.as_str().into(),
     }
@@ -203,6 +198,7 @@ pub(crate) fn section_kind_from_slint(kind: SlintSidebarSectionKind) -> SidebarS
 }
 
 fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
+    let (age_unit, age_amount) = age_data(item.age);
     let (tint, lane) = match item.tint {
         SidebarTint::Lane(lane) => (SlintSidebarTint::Lane, slint_int(lane)),
         SidebarTint::Muted => (SlintSidebarTint::Muted, 0),
@@ -230,6 +226,18 @@ fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
         expandable: item.expanded.is_some(),
         expanded: item.expanded.unwrap_or(false),
         hidden: item.hidden,
+        age_unit,
+        age_amount,
+    }
+}
+
+/// A sidebar age as its Slint unit and amount.
+fn age_data(age: SyncAge) -> (SlintSyncAgeUnit, i32) {
+    match age {
+        SyncAge::Never => (SlintSyncAgeUnit::None, 0),
+        SyncAge::Minutes(amount) => (SlintSyncAgeUnit::Minutes, slint_int(amount)),
+        SyncAge::Hours(amount) => (SlintSyncAgeUnit::Hours, slint_int(amount)),
+        SyncAge::Days(amount) => (SlintSyncAgeUnit::Days, slint_int(amount)),
     }
 }
 
@@ -429,6 +437,7 @@ mod tests {
                         depth: 0,
                         expanded: None,
                         hidden: false,
+                        age: SyncAge::Never,
                     },
                     SidebarItem {
                         kind: SidebarItemKind::Tag,
@@ -439,6 +448,7 @@ mod tests {
                         depth: 0,
                         expanded: None,
                         hidden: false,
+                        age: SyncAge::Never,
                     },
                 ],
                 no_remotes: false,
@@ -524,6 +534,30 @@ mod tests {
             assert_eq!(data.error_path, "/p");
         }
     }
+    #[test]
+    fn sidebar_item_age_maps_to_unit_and_amount() {
+        let item = |age| SidebarItem {
+            kind: SidebarItemKind::Stash,
+            tint: SidebarTint::Muted,
+            label: String::new(),
+            meta: String::new(),
+            selected: false,
+            depth: 0,
+            expanded: None,
+            hidden: false,
+            age,
+        };
+        let data = sidebar_item(&item(SyncAge::Days(3)));
+        assert_eq!(
+            (data.age_unit, data.age_amount),
+            (SlintSyncAgeUnit::Days, 3)
+        );
+        let data = sidebar_item(&item(SyncAge::Never));
+        assert_eq!(
+            (data.age_unit, data.age_amount),
+            (SlintSyncAgeUnit::None, 0)
+        );
+    }
 
     #[test]
     fn every_sidebar_kind_maps() {
@@ -538,6 +572,7 @@ mod tests {
             depth: 0,
             expanded: None,
             hidden: false,
+            age: SyncAge::Never,
         };
         let kinds = [
             (K::Head, SlintSidebarItemKind::Head),
@@ -872,6 +907,7 @@ mod tests {
             depth: 0,
             expanded: None,
             hidden,
+            age: SyncAge::Never,
         };
         let data = sidebar_section(&SidebarSection {
             kind: SidebarSectionKind::Branches,

@@ -4,6 +4,7 @@
 
 use std::collections::HashMap;
 use std::path::PathBuf;
+use std::time::{Duration, UNIX_EPOCH};
 
 use cherry_git_domain::{
     AheadBehind, ChangeKind, Commit, DiffLine, DiffLineKind, EntryState, FileChange, Head, HunkId,
@@ -282,22 +283,27 @@ pub(crate) fn main_remote(output: &str) -> Option<&str> {
 
 // ── stash, submodules, worktrees ─────────────────────────────────────────
 
-/// `git stash list` format read by [`parse_stashes`]: commit id, space,
-/// message.
-pub(crate) const STASH_FORMAT: &str = "--format=%H %s";
+/// `git stash list` format read by [`parse_stashes`]: commit id, commit
+/// time (Unix seconds), and message, separated by spaces.
+pub(crate) const STASH_FORMAT: &str = "--format=%H %ct %s";
 
 /// Parses `git stash list -z` with [`STASH_FORMAT`]: one entry per record,
-/// newest first.
+/// newest first. An unreadable time leaves `created` empty.
 pub(crate) fn parse_stashes(output: &str) -> Vec<Stash> {
     nul_records(output)
         .map(|record| record.trim_matches('\n'))
         .filter(|record| !record.is_empty())
         .zip(0..)
         .map(|(record, index)| {
-            let (id, message) = record.split_once(' ').unwrap_or((record, ""));
+            let (id, rest) = record.split_once(' ').unwrap_or((record, ""));
+            let (time, message) = rest.split_once(' ').unwrap_or((rest, ""));
             Stash {
                 index,
                 id: id.to_owned(),
+                created: time
+                    .parse()
+                    .ok()
+                    .map(|seconds| UNIX_EPOCH + Duration::from_secs(seconds)),
                 message: message.to_owned(),
             }
         })
@@ -877,23 +883,26 @@ mod tests {
 
     #[test]
     fn stashes_are_numbered_newest_first() {
-        let stashes = parse_stashes("aaa WIP on main: a\0\nbbb On dev: b\0ccc\0");
+        let stashes = parse_stashes("aaa 60 WIP on main: a\0\nbbb x On dev: b\0ccc\0");
         assert_eq!(
             stashes,
             [
                 Stash {
                     index: 0,
                     id: "aaa".into(),
+                    created: Some(UNIX_EPOCH + Duration::from_secs(60)),
                     message: "WIP on main: a".into()
                 },
                 Stash {
                     index: 1,
                     id: "bbb".into(),
+                    created: None,
                     message: "On dev: b".into()
                 },
                 Stash {
                     index: 2,
                     id: "ccc".into(),
+                    created: None,
                     message: String::new()
                 }
             ]
@@ -902,7 +911,7 @@ mod tests {
 
     #[test]
     fn stash_refs_are_found_by_commit_id() {
-        let output = "aaa On main: a\0bbb On dev: b\0";
+        let output = "aaa 1 On main: a\0bbb 2 On dev: b\0";
         assert_eq!(stash_ref(output, "bbb").as_deref(), Some("stash@{1}"));
         assert_eq!(stash_ref(output, "aaa").as_deref(), Some("stash@{0}"));
         assert_eq!(stash_ref(output, "zzz"), None);

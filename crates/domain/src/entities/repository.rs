@@ -86,6 +86,8 @@ pub struct Stash {
     pub index: u32,
     /// Full id of the stash commit.
     pub id: String,
+    /// When the stash was made, if git reported it.
+    pub created: Option<SystemTime>,
     /// Stash message.
     pub message: String,
 }

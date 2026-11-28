@@ -198,6 +198,7 @@ fn snapshot_reads_head_refs_history_and_changes() {
         snapshot.stashes[0].id,
         git(&fixture.root, &["rev-parse", "stash@{0}"])
     );
+    assert!(snapshot.stashes[0].created.is_some());
     assert_eq!(snapshot.working_tree.changed, 2);
     assert_eq!(snapshot.working_tree.staged, 1);
     assert!(snapshot.worktrees.is_empty());

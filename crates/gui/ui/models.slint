@@ -28,6 +28,10 @@ export struct WorkspaceItemData {
     selected: bool,
 }
 
+// Unit of an age (time since the last fetch, or since a stash was made);
+// `none` when there is none.
+export enum SyncAgeUnit { none, minutes, hours, days }
+
 export struct SidebarItemData {
     kind: SidebarItemKind,
     tint: SidebarTint,
@@ -44,6 +48,10 @@ export struct SidebarItemData {
     expanded: bool,
     // Inside a collapsed folder: kept so collapsing animates, not shown.
     hidden: bool,
+    // How long ago the object was made (stashes), shown in place of `meta`;
+    // `none` for no age.
+    age-unit: SyncAgeUnit,
+    age-amount: int,
 }
 
 export struct SidebarSectionData {
@@ -72,9 +80,6 @@ export struct RecentRepositoryData {
 
 // Why the last attempt to open a repository failed.
 export enum RepositoryError { none, git-not-found, missing-directory, not-a-repository, failed }
-
-// Unit of the time since the last fetch; `none` when it never happened.
-export enum SyncAgeUnit { none, minutes, hours, days }
 
 // Part of the day the Welcome screen greets the user for.
 export enum GreetingPeriod { morning, afternoon, evening, night }

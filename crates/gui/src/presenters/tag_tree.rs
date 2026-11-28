@@ -8,7 +8,7 @@ use std::collections::{BTreeSet, HashMap};
 
 use cherry_git_domain::{FolderPath, Tag, TagFolderTree};
 
-use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint};
+use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint, SyncAge};
 
 /// What a row of the Tags section shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -84,6 +84,7 @@ impl Builder<'_> {
                 depth,
                 expanded: Some(open),
                 hidden,
+                age: SyncAge::Never,
             });
             tree.rows.push(TagRow::Folder(folder.path.clone()));
             self.emit(tree, Some(&folder.path), depth + 1, hidden || !open);
@@ -100,6 +101,7 @@ impl Builder<'_> {
                 depth,
                 expanded: None,
                 hidden,
+                age: SyncAge::Never,
             });
             tree.rows.push(TagRow::Tag(index));
         }

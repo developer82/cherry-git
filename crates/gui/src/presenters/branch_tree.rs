@@ -9,7 +9,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use cherry_git_domain::{BranchLayout, LocalBranch, UpstreamState};
 
-use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint};
+use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint, SyncAge};
 
 /// What a row of the Branches section shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -134,6 +134,7 @@ impl Node {
                 depth,
                 expanded: Some(open),
                 hidden,
+                age: SyncAge::Never,
             });
             tree.rows.push(BranchRow::Folder(path.clone()));
             folder.emit(input, tree, &path, depth + 1, hidden || !open);
@@ -168,6 +169,7 @@ fn branch_item(
         depth,
         expanded: None,
         hidden,
+        age: SyncAge::Never,
     }
 }
 
