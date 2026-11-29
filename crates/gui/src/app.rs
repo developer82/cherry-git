@@ -20,7 +20,7 @@ use std::time::SystemTime;
 
 use cherry_git_application::{
     DetectInstalledAgents, FolderPicker, ImageFilePicker, ListFonts, LoadRepositorySize,
-    ResolveAvatar, SaveSettings,
+    ResolveAvatar, SaveSettings, WindowActivity,
 };
 use cherry_git_domain::{
     AiAgent, BranchLayout, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
@@ -48,6 +48,7 @@ use crate::credential_prompt::GuiCredentialPrompt;
 use crate::dashboard_controller::{DashboardController, DashboardServices};
 use crate::font_controller::FontController;
 use crate::greeting::{GreetingServices, wire_greeting};
+use crate::idle_train_controller::{IdleTrainController, TrainClock, system_train_clock};
 use crate::operation_controller::{
     Confirmations, OperationController, OperationParts, OperationServices, StashCommand,
 };
@@ -100,11 +101,11 @@ pub enum GuiError {
     Worker(#[source] std::io::Error),
 }
 
-/// Receives window activation changes: `true` when the window becomes the
-/// active (focused) window, `false` when it stops being active.
-pub type ActivationListener = Box<dyn Fn(bool)>;
+/// Receives what the platform reports about the window's use: focus
+/// changes, visibility changes, and user input.
+pub type ActivationListener = Box<dyn Fn(WindowActivity)>;
 
-/// Connects a platform source of window activation events to a window.
+/// Connects a platform source of window activity events to a window.
 /// Called once, on the UI thread, right after the window is created.
 pub type ActivationSource = Box<dyn FnOnce(&slint::Window, ActivationListener)>;
 
@@ -472,11 +473,23 @@ pub fn run(
     agents.refresh();
     controller.start(settings.startup == StartupView::LatestRepository);
     let activated_changes = Rc::clone(&changes);
-    wire_activation(&window, activation, move || {
-        refresh_greeting();
-        // Files may have changed in other programs.
-        activated_changes.refresh_if_shown();
-    });
+    let train = wire_idle_train(
+        &window,
+        &ui_settings,
+        &controller,
+        settings.idle_train,
+        system_train_clock(),
+    );
+    wire_activation(
+        &window,
+        activation,
+        move || {
+            refresh_greeting();
+            // Files may have changed in other programs.
+            activated_changes.refresh_if_shown();
+        },
+        move |activity| train.on_activity(activity),
+    );
 
     let result = window.run();
 
@@ -1119,6 +1132,14 @@ impl UiSettings {
     fn set_branch_layout(&self, window: &MainWindow, layout: BranchLayout) {
         self.update_dialog(window, |dialog| dialog.branch_layout = layout);
         self.update(|settings| settings.with_branch_layout(layout));
+        self.saved();
+    }
+
+    /// Shows the idle train choice in the settings dialog and saves it in
+    /// the background.
+    fn set_idle_train(&self, window: &MainWindow, enabled: bool) {
+        self.update_dialog(window, |dialog| dialog.idle_train = enabled);
+        self.update(|settings| settings.with_idle_train(enabled));
         self.saved();
     }
 
@@ -1911,24 +1932,57 @@ fn wire_terminal_assist(
 }
 
 /// Mirrors OS window activation into the UI (inactive windows show grayed
-/// window controls).
+/// window controls), and tells `on_activity` about every activity event.
 fn wire_activation(
     window: &MainWindow,
     activation: ActivationSource,
     on_activated: impl Fn() + 'static,
+    on_activity: impl Fn(WindowActivity) + 'static,
 ) {
     let weak = window.as_weak();
     activation(
         window.window(),
-        Box::new(move |active| {
-            if let Some(window) = weak.upgrade() {
-                window.set_window_active(active);
+        Box::new(move |activity| {
+            if let WindowActivity::Focused(active) = activity {
+                if let Some(window) = weak.upgrade() {
+                    window.set_window_active(active);
+                }
+                if active {
+                    on_activated();
+                }
             }
-            if active {
-                on_activated();
-            }
+            on_activity(activity);
         }),
     );
+}
+
+/// Starts the idle train: it follows the shown history's graph and the
+/// user's setting.
+fn wire_idle_train(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    repository: &Rc<RepositoryController>,
+    enabled: bool,
+    clock: TrainClock,
+) -> Rc<IdleTrainController> {
+    let train = IdleTrainController::new(window, clock, enabled);
+    let rendered = Rc::clone(&train);
+    let shown = Rc::downgrade(repository);
+    repository.add_render_listener(Box::new(move || {
+        if let Some(repository) = shown.upgrade() {
+            rendered.history_changed(repository.history_graph());
+        }
+    }));
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    let toggled = Rc::clone(&train);
+    window.on_idle_train_toggled(move |enabled| {
+        let Some(window) = weak.upgrade() else { return };
+        state.set_idle_train(&window, enabled);
+        toggled.set_enabled(enabled);
+    });
+    train.start();
+    train
 }
 
 /// Lets the platform place the window before it first appears.
@@ -2078,22 +2132,38 @@ mod tests {
         let slot = Rc::clone(&listener);
         let activations = Rc::new(Cell::new(0));
         let count = Rc::clone(&activations);
+        let seen = Rc::new(RefCell::new(Vec::new()));
+        let events = Rc::clone(&seen);
         wire_activation(
             &window,
             Box::new(move |_, on_change| *slot.borrow_mut() = Some(on_change)),
             move || count.set(count.get() + 1),
+            move |activity| events.borrow_mut().push(activity),
         );
         let listener = listener.borrow();
         let notify = listener
             .as_ref()
             .expect("activation source received a listener");
 
-        notify(false);
+        notify(WindowActivity::Focused(false));
         assert!(!window.get_window_active());
         assert_eq!(activations.get(), 0, "deactivation does not refresh");
-        notify(true);
+        notify(WindowActivity::Input);
+        notify(WindowActivity::Occluded(true));
+        assert!(!window.get_window_active(), "other activity is not focus");
+        notify(WindowActivity::Focused(true));
         assert!(window.get_window_active());
         assert_eq!(activations.get(), 1, "activation refreshes the greeting");
+        assert_eq!(
+            *seen.borrow(),
+            [
+                WindowActivity::Focused(false),
+                WindowActivity::Input,
+                WindowActivity::Occluded(true),
+                WindowActivity::Focused(true),
+            ],
+            "every event is passed on"
+        );
     }
 
     #[test]
@@ -2988,6 +3058,72 @@ mod tests {
         // the uncommitted changes (row 0), which come back into view.
         controller.open(fixture_snapshot().root);
         assert!(history_row_in_view(&window, first));
+    }
+
+    #[test]
+    fn idle_train_drives_up_the_history_scrolling_along_and_can_be_turned_off() {
+        use crate::state::idle_train::IDLE_TRAIN_DELAY;
+        use crate::ui::TrainBridge;
+
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, store) = recording_writer();
+        let writer = Rc::new(writer);
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let controller = wire_fixture_repository(&window, &ui_settings);
+        let time = Rc::new(Cell::new(std::time::Duration::ZERO));
+        let now = Rc::clone(&time);
+        let train = wire_idle_train(
+            &window,
+            &ui_settings,
+            &controller,
+            true,
+            Rc::new(move || now.get()),
+        );
+        apply_window_frame(&window, FRAMELESS);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 420.0));
+        reveal_commit(&window, LAST_ROW_INDEX);
+        slint::platform::update_timers_and_animations();
+
+        // The history tells the train where the visible rows are.
+        let bridge = window.global::<TrainBridge>();
+        assert!(bridge.get_graph_shown());
+        assert!(bridge.get_list_height() > 0.0);
+        let scrolled = bridge.get_list_top();
+        assert!(scrolled > 0.0, "scrolled down to the last row");
+
+        train.on_activity(WindowActivity::Focused(false));
+        time.set(IDLE_TRAIN_DELAY);
+        train.check();
+        assert!(bridge.get_running(), "two idle minutes in view");
+
+        // The list scrolls up along with the train, to the top.
+        let mut step = IDLE_TRAIN_DELAY;
+        while bridge.get_running() && step < IDLE_TRAIN_DELAY * 2 {
+            step += std::time::Duration::from_millis(250);
+            time.set(step);
+            train.frame();
+            slint::platform::update_timers_and_animations();
+            assert!(bridge.get_list_top() <= scrolled);
+        }
+        assert!(!bridge.get_running(), "drove off the top");
+        assert_eq!(bridge.get_list_top(), 0.0, "followed it to row 0");
+
+        // Turning it off saves the choice.
+        assert!(window.get_idle_train());
+        window.set_idle_train(false);
+        window.invoke_idle_train_toggled(false);
+        assert!(!ui_settings.settings.borrow().idle_train);
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.idle_train),
+            Some(false)
+        );
+        time.set(step + 10 * IDLE_TRAIN_DELAY);
+        train.check();
+        assert!(!bridge.get_running());
     }
 
     #[test]

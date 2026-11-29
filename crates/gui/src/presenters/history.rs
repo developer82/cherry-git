@@ -11,7 +11,7 @@ use cherry_git_domain::{
 use super::toolbar::{branch_label, commits_to_push};
 use crate::view_models::{
     BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
-    HistoryViewModel, RefBadge, RefKind,
+    HistoryViewModel, LaneEdge, RefBadge, RefKind,
 };
 
 /// Height of a history row, in pixels (matches `Theme.commit-row-height`).
@@ -295,6 +295,8 @@ pub fn present_history(
                     } else {
                         GraphNodeStyle::Filled
                     },
+                    top_edges: lane_edges(&graph.top),
+                    bottom_edges: lane_edges(&graph.bottom),
                 },
                 selected: selected == Some(index),
                 marked: false,
@@ -336,6 +338,17 @@ fn owner_label(
             .collect::<Vec<_>>()
             .join(", "),
     })
+}
+
+/// The lanes `edges` join, without their colors.
+fn lane_edges(edges: &[GraphEdge]) -> Vec<LaneEdge> {
+    edges
+        .iter()
+        .map(|edge| LaneEdge {
+            from_lane: edge.from_lane,
+            to_lane: edge.to_lane,
+        })
+        .collect()
 }
 
 /// Center of `lane` within the graph cell.

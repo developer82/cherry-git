@@ -38,6 +38,7 @@ import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
 import { StashAction, StashBridge } from "components/stash_bridge.slint";
 import { CommitAction, HistoryBridge, HistoryFilterKind } from "components/history_bridge.slint";
+import { TrainBridge, TrainCarData, SteamPuffData } from "components/train_bridge.slint";
 import { AgentBridge } from "components/agent/agent_bridge.slint";
 import { ChangesBridge } from "components/changes/changes_bridge.slint";
 import { DashboardBridge } from "components/dashboard/dashboard_bridge.slint";
@@ -75,6 +76,7 @@ export {
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
     RepoIconBridge, StashAction, StashBridge, HistoryBridge, HistoryFilterKind, CommitAction,
     CommitDialogBridge, CommitDialogKind, CommitNameProblem,
+    TrainBridge, TrainCarData, SteamPuffData,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -230,6 +232,8 @@ export component MainWindow inherits Window {
     in-out property <bool> author-photos: true;
     // Settings dialog: whether the sidebar offers the Readme screen.
     in-out property <bool> show-readme: true;
+    // Settings dialog: whether the idle train drives up the commit graph.
+    in-out property <bool> idle-train: true;
     // Settings dialog Status bar section.
     in-out property <bool> show-repository-size: true;
     in-out property <bool> show-directory-size: true;
@@ -326,6 +330,7 @@ export component MainWindow inherits Window {
     callback branch-layout-choice-selected(choice: BranchLayoutChoice);
     callback author-photos-toggled(enabled: bool);
     callback show-readme-toggled(shown: bool);
+    callback idle-train-toggled(enabled: bool);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
     callback show-repository-size-toggled(shown: bool);
@@ -712,6 +717,8 @@ export component MainWindow inherits Window {
             author-photos-toggled(enabled) => { root.author-photos-toggled(enabled); }
             show-readme <=> root.show-readme;
             show-readme-toggled(shown) => { root.show-readme-toggled(shown); }
+            idle-train <=> root.idle-train;
+            idle-train-toggled(enabled) => { root.idle-train-toggled(enabled); }
             status-repository-size <=> root.show-repository-size;
             status-repository-size-toggled(shown) => { root.show-repository-size-toggled(shown); }
             status-directory-size <=> root.show-directory-size;

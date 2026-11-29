@@ -2,5 +2,6 @@
 
 pub(crate) mod changes;
 pub(crate) mod conflicts;
+pub(crate) mod idle_train;
 pub(crate) mod repository;
 pub(crate) mod toasts;

@@ -13,6 +13,7 @@ pub mod diff_rules;
 pub mod fixtures;
 pub mod font;
 pub mod history;
+pub mod idle_train;
 pub(crate) mod inline_markdown;
 pub mod operations;
 pub mod readme;

@@ -682,7 +682,7 @@ pub fn install_window_backend(events: WindowEvents) -> Result<WindowBackend, sli
 /// Window activation events from the windowing backend, for the GUI.
 #[must_use]
 pub fn window_activation_source() -> ActivationSource {
-    Box::new(platform::observe_window_activation)
+    Box::new(platform::observe_window_activity)
 }
 
 /// Builds the log filter from an optional directive string, falling back to

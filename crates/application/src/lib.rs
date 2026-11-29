@@ -92,6 +92,7 @@ pub use ports::terminal_assistant::{
 pub use ports::url_opener::{UrlOpenError, UrlOpener};
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;
+pub use ports::window_activity::WindowActivity;
 pub use ports::window_state_store::{WindowStateStore, WindowStateStoreError};
 pub use ports::working_copy::{CommitOptions, WorkingCopy};
 pub use queries::cache_usage::LoadCacheUsage;

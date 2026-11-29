@@ -55,6 +55,17 @@ pub struct GraphStroke {
     pub lane: usize,
 }
 
+/// A lane line within one half of a graph row, from lane `from_lane` at the
+/// half's upper edge to lane `to_lane` at its lower edge (the node's height
+/// for the upper half, the row's bottom for the lower half).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct LaneEdge {
+    /// Lane at the upper edge of the half.
+    pub from_lane: usize,
+    /// Lane at the lower edge of the half.
+    pub to_lane: usize,
+}
+
 /// Drawing of a row's graph cell.
 #[derive(Debug, Clone, PartialEq)]
 pub struct GraphCell {
@@ -66,6 +77,11 @@ pub struct GraphCell {
     pub node_lane: usize,
     /// Node shape.
     pub node_style: GraphNodeStyle,
+    /// Lane lines in the upper half of the row (what the idle train drives
+    /// along).
+    pub top_edges: Vec<LaneEdge>,
+    /// Lane lines in the lower half of the row.
+    pub bottom_edges: Vec<LaneEdge>,
 }
 
 /// What a history row represents.

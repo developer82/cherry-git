@@ -24,6 +24,7 @@ pub fn settings_view_model(settings: &UserSettings) -> SettingsViewModel {
         font: FontChoices::default(),
         author_photos: settings.author_photos,
         show_readme: settings.show_readme,
+        idle_train: settings.idle_train,
         show_repository_size: settings.status_repository_size,
         show_directory_size: settings.status_directory_size,
         agent: agent_choice(settings.ai_agent),
@@ -236,6 +237,8 @@ mod tests {
         assert!(view_model.author_photos);
         assert!(view_model.show_readme);
         assert!(!settings_view_model(&UserSettings::default().with_show_readme(false)).show_readme);
+        assert!(view_model.idle_train);
+        assert!(!settings_view_model(&UserSettings::default().with_idle_train(false)).idle_train);
         let off = settings_view_model(&UserSettings::default().with_author_photos(false));
         assert!(!off.author_photos);
         assert!(view_model.show_repository_size && view_model.show_directory_size);

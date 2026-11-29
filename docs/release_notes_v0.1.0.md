@@ -369,3 +369,7 @@
 - **Driver View** for the commit graph (off by default; turn it on from the
   history column headers' right-click menu): commit nodes show the author's
   photo or initials in a larger circle ringed in the branch line's color.
+- **Idle train** (on by default; Settings → Display → History): when
+  Cherry Git sits in view but unused for two minutes, a little steam train
+  drives up the commit graph along its branch lines, scrolling the history
+  to the top, and drives off the screen.

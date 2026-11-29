@@ -11,6 +11,8 @@ import { AgentBridge } from "../components/agent/agent_bridge.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
 import { CommitAction, HistoryBridge, HistoryFilterKind } from "../components/history_bridge.slint";
 import { Tooltip } from "../components/tooltip.slint";
+import { IdleTrain } from "../components/idle_train.slint";
+import { TrainBridge } from "../components/train_bridge.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
@@ -797,6 +799,57 @@ export component HistoryView inherits Rectangle {
                 ask-agent-requested(prompt) => { AgentBridge.history-ask(index, prompt); }
                 dropped-on-agent => { AgentBridge.history-add(index); }
                 action-requested(action) => { HistoryBridge.commit-action(action, index); }
+            }
+        }
+    }
+
+    // Idle train: rides the graph in the list's content coordinates, so it
+    // stays on the lines while the list scrolls. Cut off at the list's
+    // edges (it drives in from the bottom and off the top).
+    Rectangle {
+        y: Theme.history-header-height;
+        height: commit-list.visible-height;
+        clip: true;
+
+        if root.show-graph: Rectangle {
+            x: Locale.rtl ? root.width - root.branch-end - root.graph-width : root.branch-end;
+            y: commit-list.content-y;
+            width: root.graph-width;
+            height: 0px;
+            // Mirrored like the graph cells.
+            transform-scale-x: Locale.rtl ? -100% : 100%;
+
+            IdleTrain {
+                x: 0px;
+                y: 0px;
+                width: 0px;
+                height: 0px;
+            }
+        }
+    }
+
+    // What the idle train needs to plan a trip, kept up to date for Rust.
+    private property <length> list-top: -commit-list.content-y;
+    private property <length> list-height: commit-list.visible-height;
+    changed list-top => { TrainBridge.list-top = self.list-top; }
+    changed list-height => { TrainBridge.list-height = self.list-height; }
+    changed show-graph => { TrainBridge.graph-shown = self.show-graph; }
+    init => {
+        TrainBridge.list-top = self.list-top;
+        TrainBridge.list-height = self.list-height;
+        TrainBridge.graph-shown = self.show-graph;
+    }
+
+    // Scrolls up along with the train once its engine passes
+    // `Theme.train-follow-line` of the list's height from the top, until
+    // the list's top (row 0) is in view; the train then drives off the top.
+    private property <float> train-engine-y: TrainBridge.engine-y;
+    changed train-engine-y => {
+        if TrainBridge.running {
+            let line = commit-list.visible-height * Theme.train-follow-line;
+            let engine = self.train-engine-y * 1px;
+            if engine - self.list-top < line {
+                commit-list.content-y = -max(0px, engine - line);
             }
         }
     }

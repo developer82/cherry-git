@@ -168,6 +168,8 @@ pub struct SettingsViewModel {
     pub author_photos: bool,
     /// Whether the sidebar offers the Readme screen.
     pub show_readme: bool,
+    /// Whether the idle train drives up the commit graph.
+    pub idle_train: bool,
     /// Whether the status bar shows the repository (git directory) size.
     pub show_repository_size: bool,
     /// Whether the status bar shows the working directory size.

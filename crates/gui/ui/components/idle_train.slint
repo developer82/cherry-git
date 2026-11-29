@@ -1,0 +1,117 @@
+import { Theme } from "../themes/theme.slint";
+import { TrainBridge, TrainCarData, SteamPuffData } from "train_bridge.slint";
+
+// One car seen from above, nose up; rotated to its heading around its
+// center.
+component TrainCar {
+    in property <TrainCarData> car;
+
+    x: root.car.x * 1px - Theme.train-car-width / 2;
+    y: root.car.y * 1px - Theme.train-car-length / 2;
+    width: Theme.train-car-width;
+    height: Theme.train-car-length;
+
+    // Rotation applies only to child elements.
+    Rectangle {
+        transform-rotation: root.car.heading * 1deg;
+        // Wheels, sticking out at both sides.
+        for wheel in [0.2, 0.8]: Rectangle {
+            x: -2px;
+            y: root.height * wheel - self.height / 2;
+            width: root.width + 4px;
+            height: 4px;
+            border-radius: 1px;
+            background: Theme.train-wheel;
+        }
+
+        if root.car.engine: Rectangle {
+            // Boiler, ahead of the cab.
+            Rectangle {
+                x: 1px;
+                y: 0px;
+                width: parent.width - 2px;
+                height: parent.height * 0.65;
+                border-radius: self.width / 2;
+                background: Theme.train-engine;
+            }
+            // Cab, at the back.
+            Rectangle {
+                y: parent.height * 0.6;
+                height: parent.height * 0.4;
+                border-radius: 2px;
+                background: Theme.train-cab;
+            }
+            // Chimney, near the front.
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: 3px;
+                width: 5px;
+                height: 5px;
+                border-radius: self.width / 2;
+                background: Theme.train-wheel;
+            }
+            // Headlamp.
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: -1px;
+                width: 4px;
+                height: 2px;
+                border-radius: 1px;
+                background: Theme.amber;
+            }
+        }
+
+        if !root.car.engine: Rectangle {
+            border-radius: 2px;
+            background: Theme.lanes[Math.mod(root.car.lane, Theme.lanes.length)];
+            border-width: 1px;
+            border-color: Theme.train-wheel;
+
+            // Coupling to the car ahead.
+            Rectangle {
+                x: (parent.width - self.width) / 2;
+                y: -3px;
+                width: 2px;
+                height: 3px;
+                background: Theme.train-wheel;
+            }
+        }
+    }
+}
+
+// A puff of steam that grows and fades as it ages.
+component SteamPuff inherits Rectangle {
+    in property <SteamPuffData> puff;
+
+    private property <length> size: Theme.train-puff-size * (0.5 + root.puff.age);
+
+    x: root.puff.x * 1px - self.size / 2;
+    y: root.puff.y * 1px - self.size / 2;
+    width: self.size;
+    height: self.size;
+    border-radius: self.size / 2;
+    background: Theme.train-steam;
+    opacity: 0.85 * (1 - root.puff.age);
+}
+
+// The idle train and its steam, drawn in the history list's content
+// coordinates (place it at the graph column's start, moved with the
+// scrolling). Decorative: hidden from screen readers.
+export component IdleTrain inherits Rectangle {
+    // Fades in when a trip starts.
+    out property <float> appear: TrainBridge.running ? 1 : 0;
+    animate appear { duration: Theme.train-fade-duration; easing: ease-in-out; }
+
+    accessible-role: none;
+    opacity: root.appear;
+
+    if TrainBridge.running: Rectangle {
+        for puff in TrainBridge.puffs: SteamPuff {
+            visible: puff.shown;
+            puff: puff;
+        }
+        for car in TrainBridge.cars: TrainCar {
+            car: car;
+        }
+    }
+}

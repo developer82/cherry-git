@@ -715,6 +715,8 @@ mod tests {
                 node_x: 26.0,
                 node_lane: 1,
                 node_style: style,
+                top_edges: Vec::new(),
+                bottom_edges: Vec::new(),
             },
             selected: true,
             marked: true,

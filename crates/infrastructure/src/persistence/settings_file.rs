@@ -16,6 +16,7 @@
 //! font = "Fira Code"      # interface font family; absent or "" = platform default
 //! branch_layout = "flat"  # sidebar branches: "flat" | "folders"
 //! show_readme = true      # sidebar offers the Readme screen
+//! idle_train = true       # a train drives up the commit graph when idle
 //!
 //! [terminal_assist]
 //! enabled = true          # recognize the trigger at the shell prompt
@@ -35,7 +36,8 @@
 //! (default `true`) was added the same way, and so was `font` (absent, empty,
 //! or invalid names load as the platform default; the default is not
 //! written). `branch_layout` (default and unknown values: `"flat"`) was
-//! added the same way, and so was `show_readme` (default `true`).
+//! added the same way, and so were `show_readme` and `idle_train` (both
+//! default `true`).
 
 use std::fs;
 use std::io;
@@ -82,6 +84,8 @@ struct SettingsFile {
     branch_layout: BranchLayoutEntry,
     #[serde(default = "default_shown")]
     show_readme: bool,
+    #[serde(default = "default_shown")]
+    idle_train: bool,
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
@@ -376,6 +380,7 @@ impl From<&UserSettings> for SettingsFile {
                 .unwrap_or_default(),
             branch_layout: settings.branch_layout.into(),
             show_readme: settings.show_readme,
+            idle_train: settings.idle_train,
             terminal_assist: (&settings.terminal_assist).into(),
         }
     }
@@ -402,6 +407,7 @@ impl From<SettingsFile> for UserSettings {
                 .map_or(FontPreference::Default, FontPreference::Family),
             branch_layout: file.branch_layout.into(),
             show_readme: file.show_readme,
+            idle_train: file.idle_train,
         }
     }
 }
@@ -602,6 +608,21 @@ mod tests {
             .unwrap()
             .unwrap();
         assert_eq!(unknown.branch_layout, BranchLayout::Flat);
+    }
+
+    #[test]
+    fn idle_train_choice_round_trips_and_defaults_to_on() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let off = UserSettings::default().with_idle_train(false);
+        store.save(&off).unwrap();
+        assert!(
+            fs::read_to_string(store.path())
+                .unwrap()
+                .contains("idle_train = false")
+        );
+        assert_eq!(store.load().unwrap(), Some(off));
+        assert!(load_text("version = 1\n").unwrap().unwrap().idle_train);
     }
 
     #[test]

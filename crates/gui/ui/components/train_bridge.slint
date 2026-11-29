@@ -1,0 +1,46 @@
+// Idle train: a small steam train that drives up the commit graph when the
+// app sits idle in view. Rust plans the trip and moves the train; the
+// history view draws it and scrolls along.
+
+// One car of the train, in pixels of the history list's content (`x` from
+// the graph column's start edge, `y` from the top of the first row).
+export struct TrainCarData {
+    x: float,
+    y: float,
+    // Degrees clockwise from straight up.
+    heading: float,
+    // The engine (else a wagon).
+    engine: bool,
+    // Wagon color: index into `Theme.lanes`.
+    lane: int,
+}
+
+// One steam puff, in the same coordinates as the cars.
+export struct SteamPuffData {
+    x: float,
+    y: float,
+    // 0 = just out of the chimney, 1 = gone.
+    age: float,
+    // Whether the slot holds a puff.
+    shown: bool,
+}
+
+export global TrainBridge {
+    // A trip is under way.
+    in property <bool> running;
+    // The cars, the last wagon first and the engine last, so the engine
+    // is drawn on top (a fixed number of rows, updated in place).
+    in property <[TrainCarData]> cars;
+    // Steam puff slots (a fixed number of rows, updated in place).
+    in property <[SteamPuffData]> puffs;
+    // The engine's height in content pixels: the history scrolls to keep
+    // it in view.
+    in property <float> engine-y;
+
+    // Written by the history view, read by Rust when a trip starts: the
+    // top of the visible part of the list (content pixels), its height,
+    // and whether the Graph column is shown.
+    in-out property <length> list-top;
+    in-out property <length> list-height;
+    in-out property <bool> graph-shown;
+}

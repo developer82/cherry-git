@@ -34,6 +34,8 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 use std::sync::OnceLock;
 
+use cherry_git_application::WindowActivity;
+
 /// How the operating system frames the main window.
 #[derive(Debug, Clone, Copy, PartialEq)]
 pub enum WindowFrameSupport {
@@ -92,18 +94,38 @@ pub fn install_window_backend(events: WindowEvents) -> Result<WindowBackend, sli
     })
 }
 
-/// Calls `listener` with `true`/`false` whenever `window` gains or loses
-/// OS focus (becomes the active window or not). Events are delivered on the
-/// UI thread. Does nothing if the window is not backed by winit.
-pub fn observe_window_activation(window: &slint::Window, listener: impl Fn(bool) + 'static) {
-    use slint::winit_030::{EventResult, WinitWindowAccessor, winit::event::WindowEvent};
+/// Calls `listener` whenever `window` gains or loses OS focus, becomes
+/// hidden or visible again, or receives user input (pointer, wheel, touch,
+/// or keyboard). Events are delivered on the UI thread. Does nothing if the
+/// window is not backed by winit.
+pub fn observe_window_activity(
+    window: &slint::Window,
+    listener: impl Fn(WindowActivity) + 'static,
+) {
+    use slint::winit_030::{EventResult, WinitWindowAccessor};
 
     window.on_winit_window_event(move |_, event| {
-        if let WindowEvent::Focused(active) = event {
-            listener(*active);
+        if let Some(activity) = window_activity(event) {
+            listener(activity);
         }
         EventResult::Propagate
     });
+}
+
+/// The activity a winit window event reports, if any.
+fn window_activity(event: &slint::winit_030::winit::event::WindowEvent) -> Option<WindowActivity> {
+    use slint::winit_030::winit::event::WindowEvent;
+
+    match event {
+        WindowEvent::Focused(active) => Some(WindowActivity::Focused(*active)),
+        WindowEvent::Occluded(occluded) => Some(WindowActivity::Occluded(*occluded)),
+        WindowEvent::CursorMoved { .. }
+        | WindowEvent::MouseWheel { .. }
+        | WindowEvent::MouseInput { .. }
+        | WindowEvent::Touch(_)
+        | WindowEvent::KeyboardInput { .. } => Some(WindowActivity::Input),
+        _ => None,
+    }
 }
 
 /// The platform's default monospace font families for code-like text, most
@@ -350,5 +372,33 @@ mod terminal_shell_tests {
     #[test]
     fn terminal_shell_has_a_name() {
         assert!(!terminal_shell().name.is_empty());
+    }
+}
+
+#[cfg(test)]
+mod window_activity_tests {
+    use super::*;
+    use slint::winit_030::winit::event::WindowEvent;
+
+    #[test]
+    fn focus_and_occlusion_events_are_reported() {
+        assert_eq!(
+            window_activity(&WindowEvent::Focused(true)),
+            Some(WindowActivity::Focused(true))
+        );
+        assert_eq!(
+            window_activity(&WindowEvent::Focused(false)),
+            Some(WindowActivity::Focused(false))
+        );
+        assert_eq!(
+            window_activity(&WindowEvent::Occluded(true)),
+            Some(WindowActivity::Occluded(true))
+        );
+    }
+
+    #[test]
+    fn other_window_events_are_not_activity() {
+        assert_eq!(window_activity(&WindowEvent::CloseRequested), None);
+        assert_eq!(window_activity(&WindowEvent::RedrawRequested), None);
     }
 }

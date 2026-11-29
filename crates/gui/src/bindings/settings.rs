@@ -150,6 +150,7 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_font_index(i32::try_from(view_model.font.selected).unwrap_or(0));
     window.set_author_photos(view_model.author_photos);
     window.set_show_readme(view_model.show_readme);
+    window.set_idle_train(view_model.idle_train);
     window.set_show_repository_size(view_model.show_repository_size);
     window.set_show_directory_size(view_model.show_directory_size);
     window.set_agent_choice(agent_choice_to_slint(view_model.agent));

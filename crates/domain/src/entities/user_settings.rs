@@ -42,6 +42,9 @@ pub struct UserSettings {
     /// Whether the sidebar offers the Readme screen when the open
     /// repository has a README.
     pub show_readme: bool,
+    /// Whether a little steam train drives up the commit graph when the
+    /// app sits idle in view.
+    pub idle_train: bool,
 }
 
 impl Default for UserSettings {
@@ -59,6 +62,7 @@ impl Default for UserSettings {
             font: FontPreference::Default,
             branch_layout: BranchLayout::default(),
             show_readme: true,
+            idle_train: true,
         }
     }
 }
@@ -154,6 +158,13 @@ impl UserSettings {
         self.show_readme = shown;
         self
     }
+
+    /// Returns a copy of these settings with the idle train on or off.
+    #[must_use]
+    pub fn with_idle_train(mut self, enabled: bool) -> Self {
+        self.idle_train = enabled;
+        self
+    }
 }
 
 #[cfg(test)]
@@ -218,6 +229,15 @@ mod tests {
         assert!(!settings.show_readme);
         assert!(!settings.author_photos);
         assert!(settings.with_show_readme(true).show_readme);
+    }
+
+    #[test]
+    fn idle_train_is_on_by_default_and_can_be_turned_off() {
+        assert!(UserSettings::default().idle_train);
+        let settings = UserSettings::default().with_idle_train(false);
+        assert!(!settings.idle_train);
+        assert!(settings.show_readme);
+        assert!(settings.with_idle_train(true).idle_train);
     }
 
     #[test]

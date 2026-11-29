@@ -16,6 +16,9 @@ mod credential_prompt;
 mod dashboard_controller;
 mod font_controller;
 mod greeting;
+mod idle_train_controller;
+#[cfg(test)]
+mod idle_train_tests;
 mod operation_controller;
 pub mod presenters;
 mod readme_controller;

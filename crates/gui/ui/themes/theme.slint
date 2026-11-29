@@ -264,6 +264,20 @@ export global Theme {
     out property <duration> avatar-photo-fade-duration: 200ms;
     // Graph nodes switching between dots and avatars (Driver View).
     out property <duration> history-driver-transition-duration: 150ms;
+    // Idle train: car size (seen from above, nose up), colors, steam
+    // puff size (fully grown), and the fade-in when a trip starts. Car
+    // sizes match `CAR_LENGTH` in `presenters/idle_train.rs`.
+    out property <length> train-car-width: 10px;
+    out property <length> train-car-length: 20px;
+    out property <color> train-engine: themed(#3d4350, #2b2f37);
+    out property <color> train-cab: themed(#c0463a, #b23a2f);
+    out property <color> train-wheel: themed(#15171c, #15171c);
+    out property <color> train-steam: themed(#e8eaee, #d9dce2);
+    out property <length> train-puff-size: 12px;
+    out property <duration> train-fade-duration: 300ms;
+    // Share of the history's height, from the top, the train's engine
+    // stays below while the list scrolls up along with it.
+    out property <float> train-follow-line: 0.4;
     // The repository icon cross-fading in over the initials tile.
     out property <duration> repo-icon-fade-duration: 200ms;
     // Repository icon editor: the framing circle's diameter, the margin

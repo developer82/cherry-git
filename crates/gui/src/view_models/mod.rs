@@ -45,7 +45,7 @@ pub use dashboard::{
 };
 pub use history::{
     BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
-    HistoryViewModel, RefBadge, RefKind,
+    HistoryViewModel, LaneEdge, RefBadge, RefKind,
 };
 pub use operations::{
     AddRemoteViewModel, BranchBase, BranchNameProblem, CommitAction, CommitDialogKind,

@@ -596,6 +596,24 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   cross-fades between dots and avatars. The choice lasts for the session.
   In right-to-left languages the graph is mirrored but photos and initials
   are not.
+- **Idle train** — on by default; turn it off in Settings → Display →
+  History. When Cherry Git is in view but not in use (another app is
+  focused, the window isn't minimized or fully covered, and the history is
+  shown with its Graph column) for two minutes since the last
+  interaction — focusing the window, moving the pointer over it, clicking,
+  scrolling, or typing — or since the last train, a small steam train (an
+  engine and three wagons in branch-line colors, puffing steam) drives in
+  from below the visible rows. It follows the graph's lines, curving through
+  lane changes and preferring the most winding route, up to the newest row;
+  the list scrolls up along with it, and at the top the train drives off and
+  disappears. Using the app during a trip doesn't stop it (it only restarts
+  the two minutes). A trip ends early if the history's graph changes (for
+  example after a refresh), the Graph column or the history is hidden, or
+  the setting is turned off. Trains drive at a steady pace, faster on very
+  long routes so a trip takes at most a minute. In right-to-left languages
+  the train follows the mirrored graph. It is decorative and hidden from
+  screen readers. Platforms that don't report the window being covered
+  (some Linux and Windows setups) treat it as visible.
 - **First row** — "Uncommitted changes · N files", in italics, when the
   working tree has changes.
 - **Reference badges** — branches, the checked-out branch (check mark),
@@ -1678,7 +1696,7 @@ under its description.
 | -------- | -------- |
 | **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
-| **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; Status bar → Show repository size, Show directory size |
+| **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
 | **Repository** | Repository settings → Open repository settings |
 
@@ -1798,6 +1816,10 @@ under its description.
   shows initials only and stops all photo lookups; on looks the open
   repository's authors up again. Saved immediately. See
   [Author photos](#author-photos).
+- **History → Idle train** — a switch, on by default: lets a little steam
+  train drive up the commit graph when the app sits idle in view (see
+  Idle train under the history). Off stops a trip under way. Saved
+  immediately.
 - **Status bar → Show repository size** / **Show directory size** — two
   switches, on by default, showing or hiding the
   [status bar](#status-bar) sizes. A hidden size is not measured; turning

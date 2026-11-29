@@ -31,7 +31,9 @@ use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
 use crate::state::repository::{DetailsRequest, DiffRequest, RefSelection, RepositoryState};
 use crate::ui::MainWindow;
-use crate::view_models::{HistoryFilter, SidebarSectionKind, TitleBarViewModel, ToolbarViewModel};
+use crate::view_models::{
+    GraphCell, HistoryFilter, SidebarSectionKind, TitleBarViewModel, ToolbarViewModel,
+};
 
 /// Runs a future on the UI thread.
 pub(crate) type LocalSpawner = Rc<dyn Fn(Pin<Box<dyn Future<Output = ()>>>)>;
@@ -80,6 +82,8 @@ pub(crate) struct RepositoryController {
     avatars: Rc<AvatarLoader>,
     /// Authors of the shown history rows, in order (for photo updates).
     row_emails: RefCell<Vec<String>>,
+    /// Graph of the shown history rows, in order (for the idle train).
+    history_graph: RefCell<Rc<Vec<GraphCell>>>,
     /// Author of the shown commit details.
     detail_email: RefCell<String>,
     /// Told the open repository's root (or `None`) on every render.
@@ -131,6 +135,7 @@ impl RepositoryController {
             title_bar: parts.title_bar,
             avatars: parts.avatars,
             row_emails: RefCell::default(),
+            history_graph: RefCell::default(),
             detail_email: RefCell::default(),
             repository_listener: RefCell::default(),
             render_listeners: RefCell::default(),
@@ -776,6 +781,14 @@ impl RepositoryController {
         apply_status_bar(&window, &views.status_bar);
         let avatars = &self.avatars;
         apply_repository_views(&window, &views, &|email| avatars.photo(email));
+        *self.history_graph.borrow_mut() = Rc::new(
+            views
+                .history
+                .rows
+                .iter()
+                .map(|row| row.graph.clone())
+                .collect(),
+        );
         *self.row_emails.borrow_mut() = views
             .history
             .rows
@@ -793,6 +806,11 @@ impl RepositoryController {
         for listener in self.render_listeners.borrow().iter() {
             listener();
         }
+    }
+
+    /// Graph of the shown history rows, newest first.
+    pub(crate) fn history_graph(&self) -> Rc<Vec<GraphCell>> {
+        Rc::clone(&self.history_graph.borrow())
     }
 
     /// Adds a function called after every render, and calls it now.
