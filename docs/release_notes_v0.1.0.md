@@ -362,3 +362,7 @@
 - Commit bookmarks: a **Bookmarks** sidebar section lists bookmarked
   commits; click one to jump to it in the history, right-click to remove
   it. Bookmarks are kept per repository by Cherry Git.
+- Optional **Branch / Tag** history column (off by default; turn it on from
+  the column headers' right-click menu). It labels each run of commits with
+  the branch or tag it belongs to, with a "+N" count and tooltip for extra
+  references, and a line joining the label to the commit graph.

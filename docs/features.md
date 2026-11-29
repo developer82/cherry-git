@@ -563,7 +563,25 @@ The section list scrolls when it does not fit.
 ### History view
 
 A table of commits, newest first, with columns **Graph**, **Description**,
-**Author**, **Date**, and **Commit** (abbreviated SHA).
+**Author**, **Date**, and **Commit** (abbreviated SHA), plus an optional
+**Branch / Tag** column before Graph (hidden by default).
+
+- **Branch / Tag column** — shows the branch or tag each commit belongs to.
+  - Turn it on from the column headers' context menu (its first item).
+  - A commit with branches or tags owns itself. Any other commit belongs to
+    the branch of its nearest child (the highest row) that has it as first
+    parent, so a branch's label runs down its first-parent line. A merge's
+    second parent keeps its own branch.
+  - Rows are grouped: the label is shown only on the top row of each run of
+    consecutive rows with the same owner. Rows that nothing owns (such as the
+    uncommitted changes) stay empty.
+  - The label is the owner's first reference: the checked-out branch, then
+    local branches, remote branches, and tags. Other references on the same
+    commit are counted in a "+N" chip, and hovering the cell shows them all
+    in a tooltip. Screen readers read "Branch or tag: …" with every name.
+  - While the Graph column is shown, a line in the branch's lane color joins
+    the label to the commit's node. Hiding Graph removes the line.
+  - Description keeps its reference badges as well.
 
 - **Commit graph** — each branch line has its own color; lines curve where
   branches split and merge. Ordinary commits are solid dots; merge commits
@@ -676,14 +694,16 @@ A table of commits, newest first, with columns **Graph**, **Description**,
 - The history lists all local branches, remote branches, and tags, newest
   first (topological order), up to 2,000 commits.
 - In narrow windows the Author column is hidden first, then the Date column.
+  While the Branch / Tag column is shown, they hide at widths 120px larger,
+  so the Description column keeps room.
   Hiding depends only on the table width, so resizing a column never hides
   another one.
 - **Resizable columns** — drag the borders between column headers to resize
-  the Graph, Author, Date, and Commit columns; the Description column takes
+  the Branch / Tag, Graph, Author, Date, and Commit columns; the Description column takes
   the remaining width and always keeps at least 120px. Each border resizes
   the column on the far side from Description (e.g. the Description | Author
-  border resizes Author), so the border follows the pointer. Limits: Graph
-  40–280px, Author 64–320px, Date 56–220px, Commit 48–160px.
+  border resizes Author), so the border follows the pointer. Limits: Branch /
+  Tag 60–280px (default 120px), Graph 40–280px, Author 64–320px, Date 56–220px, Commit 48–160px.
   - When the table gets too narrow for widened columns, they give back their
     extra width proportionally (never below their defaults) and get it back
     when there is room again.
@@ -694,8 +714,8 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   - Mirrored in right-to-left languages. Column widths last for the session.
 - **Show or hide columns** — right-click the column headers (or use the
   platform's context-menu gesture) to open a menu listing the column names.
-  Shown columns have a check mark; choosing one hides or shows it. Graph,
-  Author, Date, and Commit can be hidden; Description is always shown (it is
+  Shown columns have a check mark; choosing one hides or shows it. Branch /
+  Tag (first, off by default), Graph, Author, Date, and Commit can be toggled; Description is always shown (it is
   listed but disabled) and takes the width freed by hidden columns. A hidden
   column has no resize border. Author and Date still hide in narrow windows
   even when checked. Choices last for the session.

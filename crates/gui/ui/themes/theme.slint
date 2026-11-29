@@ -355,14 +355,20 @@ export global Theme {
     // Height of the "to push" filter button in the Description header.
     out property <length> history-filter-height: 20px;
     out property <length> history-graph-width: 84px;
+    // Branch / Tag column (hidden until chosen in the header's menu).
+    out property <length> history-branch-width: 120px;
     out property <length> history-author-width: 136px;
     out property <length> history-date-width: 92px;
     out property <length> history-sha-width: 70px;
     out property <length> history-author-min-content-width: 560px;
     out property <length> history-date-min-content-width: 460px;
-    // Resizable history columns: the limits the user can drag the Graph,
-    // Author, Date, and Commit columns to. The Description column keeps at
+    // Resizable history columns: the limits the user can drag the Branch /
+    // Tag, Graph, Author, Date, and Commit columns to. The Description column keeps at
     // least `history-description-min-width` (default widths always leave it).
+    out property <length> history-branch-width-min: 60px;
+    out property <length> history-branch-width-max: 280px;
+    // Thickness of the line joining a Branch / Tag label to its commit node.
+    out property <length> history-branch-line-width: 2px;
     out property <length> history-graph-width-min: 40px;
     out property <length> history-graph-width-max: 280px;
     out property <length> history-author-width-min: 64px;

@@ -44,7 +44,7 @@ pub use dashboard::{
     Gauge, HeatCell, InsightRow, Kpi, MonthMark, OwnershipState, Segment, Trend, WorkingCopyFacts,
 };
 pub use history::{
-    CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
+    BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
     HistoryViewModel, RefBadge, RefKind,
 };
 pub use operations::{

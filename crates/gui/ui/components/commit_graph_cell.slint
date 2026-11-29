@@ -9,6 +9,11 @@ export component CommitGraphCell inherits Rectangle {
     in property <int> node-lane;
     in property <GraphNodeStyle> node-style;
     in property <bool> selected;
+    // Draw a line from the cell's start edge to the node, in lane
+    // `lead-in-lane`'s color: the end of the line joining the Branch / Tag
+    // column's label to this commit.
+    in property <bool> lead-in;
+    in property <int> lead-in-lane;
 
     private property <color> node-color: Theme.lanes[Math.mod(root.node-lane, Theme.lanes.length)];
     // Filled nodes grow slightly when their row is selected.
@@ -31,6 +36,15 @@ export component CommitGraphCell inherits Rectangle {
         stroke-width: 2px;
         stroke-line-cap: butt;
         clip: false;
+    }
+
+    // Under the node, so the node stays on top.
+    if root.lead-in: Rectangle {
+        x: 0px;
+        y: (root.height - self.height) / 2;
+        width: root.node-x * 1px;
+        height: Theme.history-branch-line-width;
+        background: Theme.lanes[Math.mod(root.lead-in-lane, Theme.lanes.length)];
     }
 
     Rectangle {

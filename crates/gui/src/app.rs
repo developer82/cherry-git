@@ -5113,7 +5113,14 @@ mod tests {
     /// Opens the header's context menu and chooses the column `item` with
     /// the keyboard.
     fn toggle_column(window: &MainWindow, item: &str) {
-        let items = ["Graph", "Description", "Author", "Date", "Commit"];
+        let items = [
+            "Branch / Tag",
+            "Graph",
+            "Description",
+            "Author",
+            "Date",
+            "Commit",
+        ];
         let index = items.iter().position(|name| *name == item).unwrap();
         right_click_header(window, "DESCRIPTION");
         for _ in 0..=index {
@@ -5128,7 +5135,14 @@ mod tests {
         let window = shown_window(FRAMELESS);
         assert!(find(&window, "Author").is_none(), "menu closed at first");
         right_click_header(&window, "DATE");
-        for item in ["Graph", "Description", "Author", "Date", "Commit"] {
+        for item in [
+            "Branch / Tag",
+            "Graph",
+            "Description",
+            "Author",
+            "Date",
+            "Commit",
+        ] {
             assert!(find(&window, item).is_some(), "{item:?} in the menu");
         }
     }
@@ -5159,6 +5173,57 @@ mod tests {
         assert!(find(&window, "Resize Commit column").is_none());
         assert_eq!(column(&window, "DESCRIPTION"), (256.0, 160.0 + 84.0 + 70.0));
         assert_eq!(column(&window, "DATE").0, 810.0 - 12.0 - 92.0);
+    }
+
+    #[test]
+    fn branch_tag_column_is_hidden_until_chosen_first_in_the_header_menu() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "BRANCH / TAG").is_none(), "hidden by default");
+        assert!(find(&window, "Resize Branch / Tag column").is_none());
+
+        toggle_column(&window, "Branch / Tag");
+        // Before the graph, which moves over by the column's 120px.
+        assert_eq!(column(&window, "BRANCH / TAG"), (256.0, 120.0));
+        assert_eq!(column(&window, "GRAPH"), (376.0, 84.0));
+        assert_eq!(
+            center_of(&window, "Resize Branch / Tag column").x,
+            256.0 + 120.0
+        );
+        assert_eq!(
+            center_of(&window, "Resize Graph column").x,
+            256.0 + 120.0 + 84.0
+        );
+        // Too narrow for Author and Date next to it: Description keeps
+        // more than its minimum.
+        assert!(find(&window, "AUTHOR").is_none());
+        assert!(find(&window, "DATE").is_none());
+        assert_eq!(
+            column(&window, "DESCRIPTION").1,
+            566.0 - 24.0 - 120.0 - 84.0 - 70.0
+        );
+
+        toggle_column(&window, "Branch / Tag");
+        assert!(find(&window, "BRANCH / TAG").is_none());
+        assert_eq!(column(&window, "GRAPH"), (256.0, 84.0));
+        assert_eq!(column(&window, "DESCRIPTION").1, 160.0);
+    }
+
+    #[test]
+    fn branch_tag_column_labels_the_rows_that_start_a_branch_run() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Branch or tag: main, origin/main").is_none());
+        toggle_column(&window, "Branch / Tag");
+        assert!(find(&window, "Branch or tag: main, origin/main").is_some());
+    }
+
+    #[test]
+    fn branch_tag_column_resizes_and_restores_its_default_width() {
+        let window = shown_window(FRAMELESS);
+        toggle_column(&window, "Branch / Tag");
+        drag_splitter(&window, "Resize Branch / Tag column", -1000.0, 0.0);
+        assert_eq!(column(&window, "BRANCH / TAG").1, 60.0);
+        double_click_at(&window, center_of(&window, "Resize Branch / Tag column"));
+        assert_eq!(column(&window, "BRANCH / TAG").1, 120.0);
     }
 
     #[test]

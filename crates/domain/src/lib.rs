@@ -65,7 +65,7 @@ pub use services::avatar::{
     normalize_email,
 };
 pub use services::commit_graph::{
-    GraphCommit, GraphEdge, GraphRow, layout_commit_graph, reachable_from,
+    GraphCommit, GraphEdge, GraphRow, branch_owners, layout_commit_graph, reachable_from,
 };
 pub use services::commit_message_draft::{
     DraftContext, DraftFile, DraftSource, MAX_DRAFT_DIFF_CHARS, MAX_DRAFT_DIFF_FILES,

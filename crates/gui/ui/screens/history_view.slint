@@ -10,6 +10,7 @@ import { Splitter } from "../components/splitter.slint";
 import { AgentBridge } from "../components/agent/agent_bridge.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
 import { CommitAction, HistoryBridge, HistoryFilterKind } from "../components/history_bridge.slint";
+import { Tooltip } from "../components/tooltip.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
@@ -101,11 +102,13 @@ component HistoryFilterButton inherits Rectangle {
 // One commit (or the uncommitted changes) in the history table.
 component CommitRowView inherits Rectangle {
     in property <CommitRowData> commit;
+    in property <bool> show-branch;
     in property <bool> show-graph;
     in property <bool> show-author;
     in property <bool> show-date;
     in property <bool> show-sha;
     // Column widths, set by the table header.
+    in property <length> branch-width;
     in property <length> graph-width;
     in property <length> author-width;
     in property <length> date-width;
@@ -138,6 +141,13 @@ component CommitRowView inherits Rectangle {
     private property <length> press-x;
     private property <length> press-y;
     private property <bool> dragged;
+
+    // The row shows a Branch / Tag label.
+    private property <bool> has-branch-label: root.show-branch && root.commit.has-branch-label;
+    // Pointer over the Branch / Tag cell (its tooltip lists every reference).
+    private property <bool> branch-hovered: root.has-branch-label && touch.has-hover
+        && (Locale.rtl ? root.width - touch.mouse-x : touch.mouse-x) >= Theme.spacing-medium
+        && (Locale.rtl ? root.width - touch.mouse-x : touch.mouse-x) < Theme.spacing-medium + root.branch-width;
 
     private property <string> message: root.commit.working-tree
         ? @tr("Uncommitted changes · {n} file" | "Uncommitted changes · {n} files" % root.commit.changed-files)
@@ -176,6 +186,62 @@ component CommitRowView inherits Rectangle {
         padding-start: Theme.spacing-medium;
         padding-end: Theme.spacing-medium;
 
+        // Branch / Tag column: the branch or tag the commit belongs to, on
+        // the top row of each run of rows it owns. A line in its lane color
+        // joins the label to the commit's node while the graph is shown.
+        if root.show-branch: Rectangle {
+            width: root.branch-width;
+            // Labels wider than a narrowed column are cut off.
+            clip: true;
+
+            if root.commit.has-branch-label: Rectangle {
+                accessible-role: text;
+                accessible-label: @tr("Branch or tag: {}", root.commit.branch-label-names);
+
+                labels := DirectionalRow {
+                    x: Locale.rtl ? parent.width - self.width : 0px;
+                    width: min(self.preferred-width, parent.width);
+                    spacing: 4px;
+
+                    RefBadge {
+                        cross-axis-self-alignment: center;
+                        badge: root.commit.branch-label;
+                    }
+                    // More references on the same commit: "+N".
+                    if root.commit.branch-label-extra > 0: Rectangle {
+                        cross-axis-self-alignment: center;
+                        min-height: 19px;
+                        max-height: 19px;
+                        min-width: extra-count.preferred-width + 10px;
+                        max-width: extra-count.preferred-width + 10px;
+                        border-radius: 4px;
+                        border-width: 1px;
+                        border-color: Theme.line2;
+
+                        extra-count := Text {
+                            text: "+" + root.commit.branch-label-extra;
+                            font-size: Theme.font-size-caption;
+                            font-weight: 500;
+                            color: Theme.fg3;
+                            horizontal-alignment: center;
+                            vertical-alignment: center;
+                            accessible-role: none;
+                        }
+                    }
+                }
+
+                // From the labels to the cell's end edge; the graph cell
+                // continues it to the node.
+                if root.show-graph && labels.width + 4px < parent.width: Rectangle {
+                    x: Locale.rtl ? 0px : labels.width + 4px;
+                    y: (parent.height - self.height) / 2;
+                    width: parent.width - labels.width - 4px;
+                    height: Theme.history-branch-line-width;
+                    background: Theme.lanes[Math.mod(root.commit.branch-label.lane, Theme.lanes.length)];
+                }
+            }
+        }
+
         if root.show-graph: CommitGraphCell {
             width: root.graph-width;
             // Lanes past a narrowed column are cut off.
@@ -188,6 +254,8 @@ component CommitRowView inherits Rectangle {
             node-lane: root.commit.node-lane;
             node-style: root.commit.node-style;
             selected: root.commit.selected;
+            lead-in: root.has-branch-label;
+            lead-in-lane: root.commit.branch-label.lane;
         }
 
         // Clipped so reference badges wider than a narrowed Description
@@ -417,6 +485,17 @@ component CommitRowView inherits Rectangle {
             }
         }
     }
+
+    // Every reference of the label's commit, beside the Branch / Tag cell
+    // (within the row's height, so later rows do not cover it).
+    branch-tooltip := Tooltip {
+        private property <length> start: Theme.spacing-medium + root.branch-width + 4px;
+
+        x: Locale.rtl ? root.width - self.start - self.width : self.start;
+        y: (root.height - self.height) / 2;
+        text: root.commit.branch-label-names;
+        shown: root.branch-hovered;
+    }
 }
 
 // Splitter over a column border in the history header, centered on
@@ -444,8 +523,11 @@ component ColumnSplitter inherits Splitter {
 // shows or hides that column (session only). The Description column takes
 // the remaining width and cannot be hidden.
 //
-// Splitters on the header's column borders resize the Graph, Author, Date,
-// and Commit columns (session only); the Description column takes the rest
+// The Branch / Tag column (hidden until chosen in that menu) shows, before
+// the graph, the branch or tag each run of commits belongs to.
+//
+// Splitters on the header's column borders resize the Branch / Tag, Graph,
+// Author, Date, and Commit columns (session only); the Description column takes the rest
 // and keeps at least `Theme.history-description-min-width`. Double-clicking
 // a splitter restores the column's default width. Column hiding depends on
 // the table width only, so resizing a column never hides another.
@@ -460,20 +542,28 @@ export component HistoryView inherits Rectangle {
     callback commit-checkout-requested(index: int);
 
     // Column widths the user dragged to (defaults until then).
+    private property <length> branch-user-width: Theme.history-branch-width;
     private property <length> graph-user-width: Theme.history-graph-width;
     private property <length> author-user-width: Theme.history-author-width;
     private property <length> date-user-width: Theme.history-date-width;
     private property <length> sha-user-width: Theme.history-sha-width;
 
-    // Columns the user left on in the header's context menu.
+    // Columns the user left on in the header's context menu. The Branch /
+    // Tag column starts hidden.
+    private property <bool> branch-enabled: false;
     private property <bool> graph-enabled: true;
     private property <bool> author-enabled: true;
     private property <bool> date-enabled: true;
     private property <bool> sha-enabled: true;
 
+    private property <bool> show-branch: root.branch-enabled;
     private property <bool> show-graph: root.graph-enabled;
-    private property <bool> show-author: root.author-enabled && root.width >= Theme.history-author-min-content-width;
-    private property <bool> show-date: root.date-enabled && root.width >= Theme.history-date-min-content-width;
+    // Author and Date hide in narrow tables; the Branch / Tag column, when
+    // shown, raises those widths by its default width so the Description
+    // column keeps its minimum.
+    private property <length> branch-reserve: root.show-branch ? Theme.history-branch-width : 0px;
+    private property <bool> show-author: root.author-enabled && root.width >= Theme.history-author-min-content-width + root.branch-reserve;
+    private property <bool> show-date: root.date-enabled && root.width >= Theme.history-date-min-content-width + root.branch-reserve;
     private property <bool> show-sha: root.sha-enabled;
     private property <length> side-padding: Theme.spacing-medium;
 
@@ -481,24 +571,28 @@ export component HistoryView inherits Rectangle {
     // default is given back, proportionally across the visible columns,
     // when the table gets too narrow to keep the Description column at
     // `Theme.history-description-min-width` (default widths always fit).
+    private property <length> branch-extra: root.show-branch ? max(0px, root.branch-user-width - Theme.history-branch-width) : 0px;
     private property <length> graph-extra: root.show-graph ? max(0px, root.graph-user-width - Theme.history-graph-width) : 0px;
     private property <length> author-extra: root.show-author ? max(0px, root.author-user-width - Theme.history-author-width) : 0px;
     private property <length> date-extra: root.show-date ? max(0px, root.date-user-width - Theme.history-date-width) : 0px;
     private property <length> sha-extra: root.show-sha ? max(0px, root.sha-user-width - Theme.history-sha-width) : 0px;
-    private property <length> total-extra: root.graph-extra + root.author-extra + root.date-extra + root.sha-extra;
+    private property <length> total-extra: root.branch-extra + root.graph-extra + root.author-extra + root.date-extra + root.sha-extra;
     private property <length> room-for-extra: max(0px, root.width - 2 * root.side-padding
         - Theme.history-description-min-width
+        - (root.show-branch ? min(root.branch-user-width, Theme.history-branch-width) : 0px)
         - (root.show-graph ? min(root.graph-user-width, Theme.history-graph-width) : 0px)
         - (root.show-author ? min(root.author-user-width, Theme.history-author-width) : 0px)
         - (root.show-date ? min(root.date-user-width, Theme.history-date-width) : 0px)
         - (root.show-sha ? min(root.sha-user-width, Theme.history-sha-width) : 0px));
     private property <float> extra-scale: root.total-extra > 0px ? min(1, root.room-for-extra / root.total-extra) : 1;
+    private property <length> branch-width: min(root.branch-user-width, Theme.history-branch-width) + root.branch-extra * root.extra-scale;
     private property <length> graph-width: min(root.graph-user-width, Theme.history-graph-width) + root.graph-extra * root.extra-scale;
     private property <length> author-width: min(root.author-user-width, Theme.history-author-width) + root.author-extra * root.extra-scale;
     private property <length> date-width: min(root.date-user-width, Theme.history-date-width) + root.date-extra * root.extra-scale;
     private property <length> sha-width: min(root.sha-user-width, Theme.history-sha-width) + root.sha-extra * root.extra-scale;
 
     private property <length> description-width: root.width - 2 * root.side-padding
+        - (root.show-branch ? root.branch-width : 0px)
         - (root.show-graph ? root.graph-width : 0px)
         - (root.show-author ? root.author-width : 0px) - (root.show-date ? root.date-width : 0px)
         - (root.show-sha ? root.sha-width : 0px);
@@ -507,8 +601,10 @@ export component HistoryView inherits Rectangle {
     private property <length> description-slack: max(0px, root.description-width - Theme.history-description-min-width);
 
     // Start edges (from the left, before mirroring) of the columns after
-    // the Description column, and the end edge of the Graph column.
-    private property <length> graph-end: root.side-padding + root.graph-width;
+    // the Description column, and the end edges of the Branch / Tag and
+    // Graph columns.
+    private property <length> branch-end: root.side-padding + (root.show-branch ? root.branch-width : 0px);
+    private property <length> graph-end: root.branch-end + root.graph-width;
     private property <length> sha-start: root.width - root.side-padding - (root.show-sha ? root.sha-width : 0px);
     private property <length> date-start: root.sha-start - root.date-width;
     private property <length> author-start: (root.show-date ? root.date-start : root.sha-start) - root.author-width;
@@ -547,6 +643,10 @@ export component HistoryView inherits Rectangle {
                 padding-start: root.side-padding;
                 padding-end: root.side-padding;
 
+                if root.show-branch: ColumnHeader {
+                    width: root.branch-width;
+                    text: @tr("Branch / Tag").to-uppercase();
+                }
                 if root.show-graph: ColumnHeader {
                     width: root.graph-width;
                     text: @tr("Graph").to-uppercase();
@@ -610,6 +710,11 @@ export component HistoryView inherits Rectangle {
             ContextMenuArea {
                 Menu {
                     MenuItem {
+                        title: @tr("Branch / Tag");
+                        checkable: true;
+                        checked <=> root.branch-enabled;
+                    }
+                    MenuItem {
                         title: @tr("Graph");
                         checkable: true;
                         checked <=> root.graph-enabled;
@@ -650,10 +755,12 @@ export component HistoryView inherits Rectangle {
             vertical-stretch: 1;
             for row[index] in root.rows: CommitRowView {
                 commit: row;
+                show-branch: root.show-branch;
                 show-graph: root.show-graph;
                 show-author: root.show-author;
                 show-date: root.show-date;
                 show-sha: root.show-sha;
+                branch-width: root.branch-width;
                 graph-width: root.graph-width;
                 author-width: root.author-width;
                 date-width: root.date-width;
@@ -675,6 +782,17 @@ export component HistoryView inherits Rectangle {
     // column on the far side of the Description column, so the border
     // follows the pointer. `x` and `reversed` are mirrored in right-to-left
     // languages.
+    if root.show-branch: ColumnSplitter {
+        label: @tr("Resize Branch / Tag column");
+        border: Locale.rtl ? root.width - root.branch-end : root.branch-end;
+        size: root.branch-width;
+        minimum: Theme.history-branch-width-min;
+        maximum: max(self.minimum, min(Theme.history-branch-width-max, root.branch-width + root.description-slack));
+        reversed: Locale.rtl;
+        resize(size) => { root.branch-user-width = size; }
+        reset => { root.branch-user-width = Theme.history-branch-width; }
+    }
+
     if root.show-graph: ColumnSplitter {
         label: @tr("Resize Graph column");
         border: Locale.rtl ? root.width - root.graph-end : root.graph-end;

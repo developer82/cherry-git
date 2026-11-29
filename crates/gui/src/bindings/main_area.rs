@@ -320,6 +320,21 @@ fn commit_row(row: &CommitRow, photos: PhotoLookup<'_>) -> CommitRowData {
         sha: row.sha.as_str().into(),
         message: row.message.as_str().into(),
         refs: model(&row.refs, ref_badge),
+        has_branch_label: row.branch_label.is_some(),
+        branch_label: row
+            .branch_label
+            .as_ref()
+            .map(|label| ref_badge(&label.badge))
+            .unwrap_or_default(),
+        branch_label_extra: row
+            .branch_label
+            .as_ref()
+            .map_or(0, |label| slint_int(label.extra)),
+        branch_label_names: row
+            .branch_label
+            .as_ref()
+            .map(|label| label.names.as_str().into())
+            .unwrap_or_default(),
         author: row.author.as_str().into(),
         initials: row.initials.as_str().into(),
         avatar: slint_int(row.avatar),
@@ -422,7 +437,7 @@ mod tests {
     use slint::Model;
 
     use super::*;
-    use crate::view_models::{GraphCell, GraphStroke};
+    use crate::view_models::{BranchLabel, GraphCell, GraphStroke};
 
     fn items<T: Clone + 'static>(model: &ModelRc<T>) -> Vec<T> {
         model.iter().collect()
@@ -678,6 +693,15 @@ mod tests {
                     lane: 1,
                 },
             ],
+            branch_label: (kind == CommitRowKind::Commit).then(|| BranchLabel {
+                badge: RefBadge {
+                    name: "main".to_owned(),
+                    kind: RefKind::Head,
+                    lane: 3,
+                },
+                extra: 2,
+                names: "main, origin/main, v1".to_owned(),
+            }),
             author: "Ann Lee".to_owned(),
             author_email: "ann@x.io".to_owned(),
             initials: "AL".to_owned(),
@@ -733,6 +757,14 @@ mod tests {
         let strokes = items(&row.strokes);
         assert_eq!(strokes[0].commands, "M12 0 L12 16");
         assert_eq!(strokes[0].lane, 1);
+        assert!(!rows[0].has_branch_label);
+        assert_eq!(rows[0].branch_label_extra, 0);
+        assert!(row.has_branch_label);
+        assert_eq!(row.branch_label.name, "main");
+        assert_eq!(row.branch_label.kind, SlintRefKind::Head);
+        assert_eq!(row.branch_label.lane, 3);
+        assert_eq!(row.branch_label_extra, 2);
+        assert_eq!(row.branch_label_names, "main, origin/main, v1");
         let refs: Vec<_> = items(&row.refs).iter().map(|badge| badge.kind).collect();
         assert_eq!(
             refs,

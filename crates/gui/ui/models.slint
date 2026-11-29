@@ -144,6 +144,15 @@ export struct CommitRowData {
     sha: string,
     message: string,
     refs: [RefBadgeData],
+    // Branch / Tag column: shown only when `has-branch-label` (the top row of
+    // a run of rows owned by the same branch or tag).
+    has-branch-label: bool,
+    // First reference of the owning commit, in the owner's lane color.
+    branch-label: RefBadgeData,
+    // How many more references the owner has ("+N" chip).
+    branch-label-extra: int,
+    // Every reference of the owner, comma separated (tooltip).
+    branch-label-names: string,
     author: string,
     initials: string,
     // Avatar color index.

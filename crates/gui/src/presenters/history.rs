@@ -5,12 +5,12 @@ use std::fmt::Write as _;
 
 use cherry_git_domain::{
     ChangeTarget, DomainError, GraphCommit, GraphEdge, InProgressOperation, RepositorySnapshot,
-    layout_commit_graph, normalize_email, reachable_from,
+    branch_owners, layout_commit_graph, normalize_email, reachable_from,
 };
 
 use super::toolbar::{branch_label, commits_to_push};
 use crate::view_models::{
-    CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
+    BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
     HistoryViewModel, RefBadge, RefKind,
 };
 
@@ -236,6 +236,13 @@ pub fn present_history(
         .map(|entry| GraphCommit::new(entry.id, entry.parents))
         .collect();
     let layout = layout_commit_graph(&graph_commits)?;
+    let owners = branch_owners(
+        graph_commits
+            .iter()
+            .zip(entries)
+            .map(|(commit, entry)| (commit, !entry.refs.is_empty())),
+    );
+    let columns: Vec<usize> = layout.iter().map(|graph| graph.column).collect();
 
     let rows = entries
         .iter()
@@ -273,6 +280,7 @@ pub fn present_history(
                         lane: column,
                     })
                     .collect(),
+                branch_label: owner_label(entries, &owners, &columns, index),
                 author: entry.author.to_owned(),
                 author_email: normalize_email(entry.author_email).unwrap_or_default(),
                 initials: initials(entry.author),
@@ -298,6 +306,35 @@ pub fn present_history(
     Ok(HistoryViewModel {
         rows,
         ..HistoryViewModel::default()
+    })
+}
+
+/// Branch / Tag label of row `index`: its owner's first reference, shown
+/// only on the top row of a run of rows with the same owner.
+fn owner_label(
+    entries: &[HistoryEntry<'_>],
+    owners: &[Option<usize>],
+    columns: &[usize],
+    index: usize,
+) -> Option<BranchLabel> {
+    let owner = owners.get(index).copied().flatten()?;
+    if index > 0 && owners.get(index - 1).copied().flatten() == Some(owner) {
+        return None;
+    }
+    let refs = entries.get(owner)?.refs;
+    let &(kind, name) = refs.first()?;
+    Some(BranchLabel {
+        badge: RefBadge {
+            name: name.to_owned(),
+            kind,
+            lane: columns.get(owner).copied().unwrap_or_default(),
+        },
+        extra: refs.len() - 1,
+        names: refs
+            .iter()
+            .map(|&(_, name)| name)
+            .collect::<Vec<_>>()
+            .join(", "),
     })
 }
 
@@ -719,5 +756,127 @@ mod tests {
             Some(0)
         );
         assert_eq!(history.rows[0].sha, "5d02e7a");
+    }
+
+    fn entry<'a>(
+        id: &'a str,
+        parents: &'a [&'a str],
+        refs: &'a [(RefKind, &'a str)],
+    ) -> HistoryEntry<'a> {
+        HistoryEntry {
+            id,
+            short_id: id,
+            working_tree_files: None,
+            message: "",
+            author: "",
+            author_email: "",
+            date: "",
+            parents,
+            refs,
+            unpushed: false,
+        }
+    }
+
+    fn label_names(history: &HistoryViewModel) -> Vec<Option<&str>> {
+        history
+            .rows
+            .iter()
+            .map(|row| {
+                row.branch_label
+                    .as_ref()
+                    .map(|label| label.badge.name.as_str())
+            })
+            .collect()
+    }
+
+    #[test]
+    fn branch_labels_show_on_the_top_row_of_each_owner_run() {
+        let entries = [
+            HistoryEntry {
+                working_tree_files: Some(2),
+                ..entry("working-tree", &["f2"], &[])
+            },
+            entry("f2", &["f1"], &[(RefKind::Branch, "feature")]),
+            entry("m2", &["m1"], &[(RefKind::Head, "main")]),
+            entry("f1", &["m1"], &[]),
+            entry("m1", &["m0"], &[]),
+            entry("m0", &[], &[]),
+        ];
+        let history = present_history(&entries, None).unwrap();
+        // m1 is the first parent of both m2 and f1; the higher child (m2)
+        // wins, so the run switches back to main at m1 and m0 continues it.
+        assert_eq!(
+            label_names(&history),
+            [
+                None,
+                Some("feature"),
+                Some("main"),
+                Some("feature"),
+                Some("main"),
+                None
+            ]
+        );
+    }
+
+    #[test]
+    fn branch_label_counts_extra_refs_and_uses_the_owner_lane() {
+        let entries = [
+            entry("f", &["b"], &[(RefKind::Branch, "feature")]),
+            entry(
+                "m",
+                &["a"],
+                &[
+                    (RefKind::Head, "main"),
+                    (RefKind::Remote, "origin/main"),
+                    (RefKind::Tag, "v1.0"),
+                ],
+            ),
+            entry("a", &["b"], &[]),
+            entry("b", &[], &[]),
+        ];
+        let history = present_history(&entries, None).unwrap();
+        let main = history.rows[1].branch_label.clone().unwrap();
+        assert_eq!(
+            main,
+            BranchLabel {
+                badge: RefBadge {
+                    name: "main".to_owned(),
+                    kind: RefKind::Head,
+                    lane: history.rows[1].graph.node_lane,
+                },
+                extra: 2,
+                names: "main, origin/main, v1.0".to_owned(),
+            }
+        );
+        assert_eq!(history.rows[1].graph.node_lane, 1);
+        assert_eq!(history.rows[2].branch_label, None);
+        let feature = history.rows[3].branch_label.clone().unwrap();
+        assert_eq!(
+            (feature.badge.name.as_str(), feature.badge.lane),
+            ("feature", 0)
+        );
+        assert_eq!((feature.extra, feature.names.as_str()), (0, "feature"));
+    }
+
+    #[test]
+    fn fixture_history_labels_only_rows_that_start_an_owner_run() {
+        let history = fixture_history();
+        let labelled: Vec<usize> = history
+            .rows
+            .iter()
+            .enumerate()
+            .filter(|(_, row)| row.branch_label.is_some())
+            .map(|(index, _)| index)
+            .collect();
+        assert!(labelled.contains(&2));
+        assert_eq!(history.rows[0].branch_label, None);
+        for &index in &labelled {
+            assert!(
+                history.rows[index]
+                    .branch_label
+                    .as_ref()
+                    .is_some_and(|label| !label.names.is_empty())
+            );
+        }
     }
 }

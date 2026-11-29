@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-29 12:27+0000\n"
+"POT-Creation-Date: 2026-11-29 14:10+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -5662,230 +5662,245 @@ msgctxt "DashboardView"
 msgid "Open a repository to see its dashboard."
 msgstr "יש לפתוח מאגר כדי לראות את לוח הבקרה שלו."
 
-#: ui/screens/history_view.slint:143
+#: ui/screens/history_view.slint:153
 msgctxt "CommitRowView"
 msgid "Uncommitted changes · {n} file"
 msgid_plural "Uncommitted changes · {n} files"
 msgstr[0] "שינויים שטרם נשמרו בקומיט · קובץ אחד"
 msgstr[1] "שינויים שטרם נשמרו בקומיט · {n} קבצים"
 
-#: ui/screens/history_view.slint:153
+#: ui/screens/history_view.slint:163
 msgctxt "CommitRowView"
 msgid "Commit {}: {}"
 msgstr "קומיט {}: {}"
 
-#: ui/screens/history_view.slint:156
+#: ui/screens/history_view.slint:166
 msgctxt "CommitRowView"
 msgid "Not pushed yet; marked for the agent chat"
 msgstr "עדיין לא נדחף; מסומן לצ׳אט הסוכן"
 
-#: ui/screens/history_view.slint:157
+#: ui/screens/history_view.slint:167
 msgctxt "CommitRowView"
 msgid "Marked for the agent chat"
 msgstr "מסומן לצ׳אט הסוכן"
 
-#: ui/screens/history_view.slint:158
+#: ui/screens/history_view.slint:168
 msgctxt "CommitRowView"
 msgid "Not pushed yet"
 msgstr "עדיין לא נדחף"
 
-#: ui/screens/history_view.slint:330
+#: ui/screens/history_view.slint:199
+msgctxt "CommitRowView"
+msgid "Branch or tag: {}"
+msgstr "ענף או תגית: {}"
+
+#: ui/screens/history_view.slint:398
 msgctxt "CommitRowView"
 msgid "Checkout"
 msgstr "מעבר לקומיט"
 
-#: ui/screens/history_view.slint:335
+#: ui/screens/history_view.slint:403
 msgctxt "CommitRowView"
 msgid "Branch…"
 msgstr "ענף…"
 
-#: ui/screens/history_view.slint:340
+#: ui/screens/history_view.slint:408
 msgctxt "CommitRowView"
 msgid "Tag…"
 msgstr "תגית…"
 
-#: ui/screens/history_view.slint:345
+#: ui/screens/history_view.slint:413
 msgctxt "CommitRowView"
 msgid "Bookmark…"
 msgstr "סימנייה…"
 
-#: ui/screens/history_view.slint:351
+#: ui/screens/history_view.slint:419
 msgctxt "CommitRowView"
 msgid "Merge…"
 msgstr "מיזוג…"
 
-#: ui/screens/history_view.slint:356
+#: ui/screens/history_view.slint:424
 msgctxt "CommitRowView"
 msgid "Rebase…"
 msgstr "Rebase…"
 
-#: ui/screens/history_view.slint:361
+#: ui/screens/history_view.slint:429
 msgctxt "CommitRowView"
 msgid "Cherry Pick"
 msgstr "Cherry-pick"
 
-#: ui/screens/history_view.slint:366
+#: ui/screens/history_view.slint:434
 msgctxt "CommitRowView"
 msgid "Continue cherry pick"
 msgstr "המשך cherry-pick"
 
-#: ui/screens/history_view.slint:371
+#: ui/screens/history_view.slint:439
 msgctxt "CommitRowView"
 msgid "Abort cherry pick"
 msgstr "ביטול cherry-pick"
 
-#: ui/screens/history_view.slint:377
+#: ui/screens/history_view.slint:445
 msgctxt "CommitRowView"
 msgid "Reset {} to this commit"
 msgstr "Reset של {} לקומיט הזה"
 
-#: ui/screens/history_view.slint:382
+#: ui/screens/history_view.slint:450
 msgctxt "CommitRowView"
 msgid "Reverse commit…"
 msgstr "היפוך קומיט…"
 
-#: ui/screens/history_view.slint:388
+#: ui/screens/history_view.slint:456
 msgctxt "CommitRowView"
 msgid "Create Patch…"
 msgstr "יצירת טלאי…"
 
-#: ui/screens/history_view.slint:393
+#: ui/screens/history_view.slint:461
 msgctxt "CommitRowView"
 msgid "Archive…"
 msgstr "ארכיון…"
 
-#: ui/screens/history_view.slint:399
+#: ui/screens/history_view.slint:467
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "העתק"
 
-#: ui/screens/history_view.slint:404
+#: ui/screens/history_view.slint:472
 msgctxt "CommitRowView"
 msgid "Copy full SHA-1"
 msgstr "העתקת SHA-1 מלא"
 
-#: ui/screens/history_view.slint:410
+#: ui/screens/history_view.slint:478
 msgctxt "CommitRowView"
 msgid "AI: Add to context…"
 msgstr "AI: הוסף להקשר…"
 
-#: ui/screens/history_view.slint:414
+#: ui/screens/history_view.slint:482
 msgctxt "CommitRowView"
 msgid "AI: Summarize commit…"
 msgstr "AI: סכם קומיט…"
 
-#: ui/screens/history_view.slint:416
+#: ui/screens/history_view.slint:484
 msgctxt "CommitRowView"
 msgid "Summarize this commit"
 msgstr "סכם את הקומיט הזה"
 
-#: ui/screens/history_view.slint:517
+#: ui/screens/history_view.slint:609
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "היסטוריית קומיטים"
 
-#: ui/screens/history_view.slint:552 ui/screens/history_view.slint:613
+#: ui/screens/history_view.slint:644 ui/screens/history_view.slint:709
+msgctxt "HistoryView"
+msgid "Branch / Tag"
+msgstr "ענף / תגית"
+
+#: ui/screens/history_view.slint:648 ui/screens/history_view.slint:714
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "גרף"
 
-#: ui/screens/history_view.slint:564 ui/screens/history_view.slint:618
+#: ui/screens/history_view.slint:660 ui/screens/history_view.slint:719
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "תיאור"
 
-#: ui/screens/history_view.slint:578
+#: ui/screens/history_view.slint:674
 msgctxt "HistoryView"
 msgid "Current branch"
 msgstr "הענף הנוכחי"
 
-#: ui/screens/history_view.slint:580
+#: ui/screens/history_view.slint:676
 msgctxt "HistoryView"
 msgid "Show only the current branch"
 msgstr "הצגת הענף הנוכחי בלבד"
 
-#: ui/screens/history_view.slint:585
+#: ui/screens/history_view.slint:681
 msgctxt "HistoryView"
 msgid "{n} to push"
 msgid_plural "{n} to push"
 msgstr[0] "{n} לדחיפה"
 msgstr[1] "{n} לדחיפה"
 
-#: ui/screens/history_view.slint:588
+#: ui/screens/history_view.slint:684
 msgctxt "HistoryView"
 msgid "Show only commits to push"
 msgstr "הצגת קומיטים לדחיפה בלבד"
 
-#: ui/screens/history_view.slint:589
+#: ui/screens/history_view.slint:685
 msgctxt "HistoryView"
 msgid "{n} commit to push"
 msgid_plural "{n} commits to push"
 msgstr[0] "קומיט {n} לדחיפה"
 msgstr[1] "{n} קומיטים לדחיפה"
 
-#: ui/screens/history_view.slint:596 ui/screens/history_view.slint:625
+#: ui/screens/history_view.slint:692 ui/screens/history_view.slint:726
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "מחבר"
 
-#: ui/screens/history_view.slint:600 ui/screens/history_view.slint:630
+#: ui/screens/history_view.slint:696 ui/screens/history_view.slint:731
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "תאריך"
 
-#: ui/screens/history_view.slint:604 ui/screens/history_view.slint:635
+#: ui/screens/history_view.slint:700 ui/screens/history_view.slint:736
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "קומיט"
 
-#: ui/screens/history_view.slint:679
+#: ui/screens/history_view.slint:782
+msgctxt "HistoryView"
+msgid "Resize Branch / Tag column"
+msgstr "שינוי גודל עמודת ענף / תגית"
+
+#: ui/screens/history_view.slint:793
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "שינוי גודל עמודת הגרף"
 
-#: ui/screens/history_view.slint:690
+#: ui/screens/history_view.slint:804
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "שינוי גודל עמודת המחבר"
 
-#: ui/screens/history_view.slint:701
+#: ui/screens/history_view.slint:815
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "שינוי גודל עמודת התאריך"
 
-#: ui/screens/history_view.slint:712
+#: ui/screens/history_view.slint:826
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "שינוי גודל עמודת הקומיט"
 
-#: ui/screens/history_view.slint:732
+#: ui/screens/history_view.slint:846
 msgctxt "HistoryView"
 msgid "Every commit is pushed"
 msgstr "כל הקומיטים נדחפו"
 
-#: ui/screens/history_view.slint:732
+#: ui/screens/history_view.slint:846
 msgctxt "HistoryView"
 msgid "No commits on this branch"
 msgstr "אין קומיטים בענף הזה"
 
-#: ui/screens/history_view.slint:740
+#: ui/screens/history_view.slint:854
 msgctxt "HistoryView"
 msgid "Show all commits"
 msgstr "הצגת כל הקומיטים"
 
-#: ui/screens/history_view.slint:765 ui/screens/history_view.slint:774
+#: ui/screens/history_view.slint:879 ui/screens/history_view.slint:888
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
 msgstr[0] "קומיט {n} מסומן"
 msgstr[1] "{n} קומיטים מסומנים"
 
-#: ui/screens/history_view.slint:781
+#: ui/screens/history_view.slint:895
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr "הוסף לצ׳אט הסוכן"
 
-#: ui/screens/history_view.slint:789
+#: ui/screens/history_view.slint:903
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr "נקה"

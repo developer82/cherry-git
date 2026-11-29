@@ -193,6 +193,38 @@ pub fn reachable_from<'a>(
     reached
 }
 
+/// For each commit, the index of the row whose refs own it, for labelling
+/// commits with the branch or tag they belong to.
+///
+/// `commits` are given newest first (each listed before its parents), each
+/// paired with whether it carries refs (branches or tags). A commit with refs
+/// owns itself. Any other commit inherits the owner of its first child, in
+/// list order, that has it as **first** parent, so a branch's label runs down
+/// its first-parent line and a merge's second parent keeps its own owner. A
+/// commit no owned commit leads to (e.g. the uncommitted changes, or history
+/// without refs) has no owner.
+#[must_use]
+pub fn branch_owners<'a>(
+    commits: impl IntoIterator<Item = (&'a GraphCommit, bool)>,
+) -> Vec<Option<usize>> {
+    let mut inherited: HashMap<&'a str, usize> = HashMap::new();
+    commits
+        .into_iter()
+        .enumerate()
+        .map(|(index, (commit, has_refs))| {
+            let owner = if has_refs {
+                Some(index)
+            } else {
+                inherited.get(commit.id.as_str()).copied()
+            };
+            if let (Some(owner), Some(parent)) = (owner, commit.parents.first()) {
+                inherited.entry(parent.as_str()).or_insert(owner);
+            }
+            owner
+        })
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
@@ -400,5 +432,56 @@ mod tests {
         let commits = ids(&[("c", &["b"]), ("b", &["not-loaded"])]);
         assert_eq!(reached(&commits, "c"), ["b", "c"]);
         assert!(reached(&commits, "missing").is_empty());
+    }
+
+    fn owners(list: &[(&str, &[&str], bool)]) -> Vec<Option<usize>> {
+        let commits: Vec<(GraphCommit, bool)> = list
+            .iter()
+            .map(|&(id, parents, has_refs)| (GraphCommit::new(id, parents), has_refs))
+            .collect();
+        branch_owners(commits.iter().map(|(commit, has_refs)| (commit, *has_refs)))
+    }
+
+    #[test]
+    fn branch_owner_runs_down_the_first_parent_line() {
+        let list: &[(&str, &[&str], bool)] =
+            &[("c", &["b"], true), ("b", &["a"], false), ("a", &[], false)];
+        assert_eq!(owners(list), vec![Some(0), Some(0), Some(0)]);
+    }
+
+    #[test]
+    fn branch_owner_comes_from_the_highest_child_and_refs_take_over() {
+        let list: &[(&str, &[&str], bool)] = &[
+            ("f", &["b"], true),
+            ("m", &["c"], true),
+            ("c", &["b"], false),
+            ("b", &["a"], true),
+            ("a", &[], false),
+        ];
+        assert_eq!(
+            owners(list),
+            vec![Some(0), Some(1), Some(1), Some(3), Some(3)]
+        );
+        let shared: &[(&str, &[&str], bool)] =
+            &[("f", &["b"], true), ("m", &["b"], true), ("b", &[], false)];
+        assert_eq!(owners(shared), vec![Some(0), Some(1), Some(0)]);
+    }
+
+    #[test]
+    fn merge_second_parent_does_not_inherit_the_owner() {
+        let list: &[(&str, &[&str], bool)] = &[
+            ("m", &["a", "b"], true),
+            ("b", &["a"], false),
+            ("a", &[], false),
+        ];
+        assert_eq!(owners(list), vec![Some(0), None, Some(0)]);
+    }
+
+    #[test]
+    fn commits_without_owned_children_have_no_owner() {
+        let list: &[(&str, &[&str], bool)] =
+            &[("w", &["c"], false), ("c", &["b"], false), ("b", &[], true)];
+        assert_eq!(owners(list), vec![None, None, Some(2)]);
+        assert_eq!(owners(&[]), Vec::<Option<usize>>::new());
     }
 }

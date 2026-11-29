@@ -24,6 +24,18 @@ pub struct RefBadge {
     pub lane: usize,
 }
 
+/// Branch or tag a commit belongs to, shown in the Branch / Tag column on
+/// the top row of each run of rows with the same owner.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct BranchLabel {
+    /// First reference of the owning commit, in the owner's lane color.
+    pub badge: RefBadge,
+    /// How many more references the owning commit has (the "+N" chip).
+    pub extra: usize,
+    /// Every reference of the owning commit, comma separated (tooltip).
+    pub names: String,
+}
+
 /// How a commit's node is drawn in the graph.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum GraphNodeStyle {
@@ -80,6 +92,9 @@ pub struct CommitRow {
     pub message: String,
     /// Reference badges.
     pub refs: Vec<RefBadge>,
+    /// Owning branch or tag for the Branch / Tag column; `None` when the
+    /// row has no owner or continues the run of the row above.
+    pub branch_label: Option<BranchLabel>,
     /// Author name.
     pub author: String,
     /// Author email address, normalized for photo lookups; empty when
