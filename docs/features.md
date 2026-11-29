@@ -570,6 +570,10 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   left edge.
 - **Context menu** — right-click a commit row (or use the platform's
   context-menu gesture) to open its menu:
+  Items, in order: **Copy**, **Checkout**, **Add to agent chat**, and
+  **AI: Summarize commit…** (see [Agent chat](#agent-chat)).
+  - **Copy** — copies the commit's abbreviated SHA, as shown in the Commit
+    column, to the system clipboard. Opening the menu does not change the selection.
   - **Checkout** — checks out the commit directly (detached `HEAD`, like
     `git switch --detach <commit>`). It works like
     [picking a branch](#branch-menu): with no uncommitted changes the
@@ -580,8 +584,6 @@ A table of commits, newest first, with columns **Graph**, **Description**,
     and the repository reloads. Choosing the commit already checked out
     (detached) does nothing; checking out the tip of a branch still detaches
     `HEAD` (pick the branch in the branch menu to switch to the branch).
-  - **Copy** — copies the commit's abbreviated SHA, as shown in the Commit
-    column, to the system clipboard. Opening the menu does not change the selection.
   - On the uncommitted changes row, Checkout and Copy are disabled (it has
     no commit id).
   - On Linux the copied text stays available to other applications only

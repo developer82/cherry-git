@@ -319,13 +319,9 @@ component CommitRowView inherits Rectangle {
     ContextMenuArea {
         Menu {
             MenuItem {
-                title: @tr("Add to agent chat");
-                activated => { root.add-to-chat-requested(); }
-            }
-            MenuItem {
-                title: @tr("AI: Summarize commit…");
+                title: @tr("Copy");
                 enabled: !root.commit.working-tree;
-                activated => { root.ask-agent-requested(@tr("Summarize this commit")); }
+                activated => { root.copy-requested(); }
             }
             MenuItem {
                 title: @tr("Checkout");
@@ -333,9 +329,13 @@ component CommitRowView inherits Rectangle {
                 activated => { root.checkout-requested(); }
             }
             MenuItem {
-                title: @tr("Copy");
+                title: @tr("Add to agent chat");
+                activated => { root.add-to-chat-requested(); }
+            }
+            MenuItem {
+                title: @tr("AI: Summarize commit…");
                 enabled: !root.commit.working-tree;
-                activated => { root.copy-requested(); }
+                activated => { root.ask-agent-requested(@tr("Summarize this commit")); }
             }
         }
     }
