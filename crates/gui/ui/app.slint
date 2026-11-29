@@ -366,6 +366,26 @@ export component MainWindow inherits Window {
         main-screen.reveal-commit(index);
     }
 
+    // The history table is on screen (the arrow keys and ⌘C act on it).
+    private property <bool> history-shown: root.repository-open && !root.resolver-open
+        && ChangesBridge.active-view == ActiveView.history;
+
+    // Keys go to the window-wide shortcuts until a control takes the focus.
+    forward-focus: shortcuts;
+
+    // A panel that closes takes the focus with it when it had it; the
+    // window-wide shortcuts take it back so the keyboard keeps working.
+    changed terminal-open => {
+        if !self.terminal-open {
+            shortcuts.focus();
+        }
+    }
+    changed agent-open => {
+        if !self.agent-open {
+            shortcuts.focus();
+        }
+    }
+
     title: @tr("Cherry Git");
     icon: @image-url("../../../assets/icons/app-icon.svg");
     no-frame: !root.native-frame;
@@ -412,6 +432,8 @@ export component MainWindow inherits Window {
             MenuSeparator { }
             MenuItem {
                 title: @tr("Terminal");
+                // ⌘J; works whatever has the focus.
+                shortcut: @keys(Control + J);
                 checked: root.terminal-open;
                 activated => { root.toggle-terminal-requested(); }
             }
@@ -477,22 +499,62 @@ export component MainWindow inherits Window {
         border-radius: root.round-corners && !root.maximized && !root.full-screen ? Theme.radius-window : 0;
         clip: root.round-corners;
 
-        // Window-wide shortcuts, seen before the focused control:
-        // ⌘I (Ctrl+I elsewhere) opens the agent chat and focuses it.
-        FocusScope {
+        // Window-wide shortcuts, seen before the focused control. Slint
+        // reports ⌘ as `control` on macOS (and Control as `meta`), so
+        // `control` is ⌘ there and Ctrl elsewhere.
+        //
+        // This scope holds the keyboard focus when no control does (at
+        // startup, after clicking a history row, after the terminal or agent
+        // closes): with nothing focused, Slint delivers no key events at all.
+        shortcuts := FocusScope {
             focus-on-click: false;
+            // ⌘I (Ctrl+I elsewhere) opens the agent chat and focuses it.
             capture-key-pressed(event) => {
                 if (event.text == "i" || event.text == "I")
-                    && (Platform.os == OperatingSystemType.macos ? event.modifiers.meta : event.modifiers.control)
+                    && event.modifiers.control
                     && !event.modifiers.alt {
                     root.agent-shortcut();
                     return accept;
                 }
+                // ⌘J (Ctrl+J elsewhere) shows or hides the terminal.
+                if (event.text == "j" || event.text == "J")
+                    && event.modifiers.control
+                    && !event.modifiers.alt && !event.modifiers.shift {
+                    root.toggle-terminal-requested();
+                    return accept;
+                }
                 // ⌘⇧, (Ctrl+Shift+, elsewhere) opens the repository settings.
                 if (event.text == "," || event.text == "<")
-                    && (Platform.os == OperatingSystemType.macos ? event.modifiers.meta : event.modifiers.control)
+                    && event.modifiers.control
                     && event.modifiers.shift && !event.modifiers.alt {
                     RepoSettingsBridge.open-requested();
+                    return accept;
+                }
+                reject
+            }
+            // Keys no focused control used: Escape closes the commit
+            // details; with the history shown, Up / Down move its selection
+            // and ⌘C (Ctrl+C elsewhere) copies the selected commit's id.
+            key-pressed(event) => {
+                if event.text == Key.Escape && root.details-open && root.repository-open {
+                    HistoryBridge.close-details();
+                    return accept;
+                }
+                if !root.history-shown {
+                    return reject;
+                }
+                if event.text == Key.UpArrow && !event.modifiers.shift {
+                    HistoryBridge.step-selection(-1);
+                    return accept;
+                }
+                if event.text == Key.DownArrow && !event.modifiers.shift {
+                    HistoryBridge.step-selection(1);
+                    return accept;
+                }
+                if (event.text == "c" || event.text == "C")
+                    && event.modifiers.control
+                    && !event.modifiers.alt && !event.modifiers.shift {
+                    HistoryBridge.copy-selected();
                     return accept;
                 }
                 reject
@@ -568,7 +630,11 @@ export component MainWindow inherits Window {
             branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
             branch-merge-requested(index) => { root.branch-merge-requested(index); }
             add-remote-requested => { root.add-remote-requested(); }
-            commit-selected(index) => { root.commit-selected(index); }
+            commit-selected(index) => {
+                // The arrow keys and ⌘C then act on the history.
+                shortcuts.focus();
+                root.commit-selected(index);
+            }
             commit-copy-requested(index) => { root.commit-copy-requested(index); }
             commit-checkout-requested(index) => { root.commit-checkout-requested(index); }
             file-selected(index) => { root.file-selected(index); }

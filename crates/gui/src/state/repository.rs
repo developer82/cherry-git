@@ -397,6 +397,19 @@ impl RepositoryState {
         self.select(Some(index))
     }
 
+    /// The history row `delta` rows from the selected one (negative is up),
+    /// kept within the listed rows; the first row when nothing is selected.
+    /// `None` when no rows are listed or the selection would not move.
+    #[must_use]
+    pub fn row_after_step(&self, delta: isize) -> Option<usize> {
+        let last = self.targets.len().checked_sub(1)?;
+        let next = match self.selected_row {
+            Some(row) => row.saturating_add_signed(delta).min(last),
+            None => 0,
+        };
+        (self.selected_row != Some(next)).then_some(next)
+    }
+
     /// Hides the commit details (the user closed the inspector). The
     /// selection stays; selecting a row or a ref shows the details again.
     pub fn close_details(&mut self) {
@@ -1502,6 +1515,25 @@ mod tests {
             state.views(SystemTime::UNIX_EPOCH).details_open,
             "reopening keeps the inspector the user opened"
         );
+    }
+
+    #[test]
+    fn stepping_moves_the_selection_within_the_listed_rows() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.row_after_step(1), None, "no repository, no rows");
+        open_fixture(&mut state);
+        let last = state.targets.len() - 1;
+        state.selected_row = None;
+        assert_eq!(state.row_after_step(1), Some(0), "nothing selected");
+        assert_eq!(state.row_after_step(-1), Some(0), "nothing selected");
+        state.select_row(1);
+        assert_eq!(state.row_after_step(1), Some(2));
+        assert_eq!(state.row_after_step(-1), Some(0));
+        state.select_row(0);
+        assert_eq!(state.row_after_step(-1), None, "already at the top");
+        state.select_row(last);
+        assert_eq!(state.row_after_step(1), None, "already at the bottom");
+        assert_eq!(state.row_after_step(isize::MAX), None);
     }
 
     #[test]

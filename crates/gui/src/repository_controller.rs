@@ -239,6 +239,26 @@ impl RepositoryController {
         }
     }
 
+    /// Moves the history selection `delta` rows (negative is up; arrow
+    /// keys), scrolls it into view, and loads its details. Nothing happens
+    /// at either end of the list.
+    pub(crate) fn step_selection(self: &Rc<Self>, delta: isize) {
+        let Some(index) = self.state.borrow().row_after_step(delta) else {
+            return;
+        };
+        self.select_row(index);
+        self.reveal_selection();
+    }
+
+    /// Copies the abbreviated id of the selected history commit (⌘C /
+    /// Ctrl+C), like [`Self::copy_commit_id`].
+    pub(crate) fn copy_selected_commit_id(&self) {
+        let selected = self.state.borrow().selected_row();
+        if let Some(index) = selected {
+            self.copy_commit_id(index);
+        }
+    }
+
     /// Turns history filter `filter` on (replacing any other), or off when
     /// it is on, listing every commit again. The selection stays when it is
     /// still listed (and is scrolled into view); otherwise the first listed
@@ -1382,6 +1402,29 @@ pub(crate) mod tests {
         controller.copy_commit_id(0);
         controller.copy_commit_id(500);
         assert!(clipboard.written.lock().unwrap().is_empty());
+    }
+
+    #[test]
+    fn copying_the_selection_writes_the_selected_commits_id() {
+        let window = window();
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let controller = controller_with_clipboard(&window, Arc::clone(&clipboard));
+        controller.select_row(0);
+        controller.copy_selected_commit_id();
+        assert!(
+            clipboard.written.lock().unwrap().is_empty(),
+            "the uncommitted changes have no id"
+        );
+        controller.step_selection(2);
+        controller.copy_selected_commit_id();
+        assert_eq!(*clipboard.written.lock().unwrap(), ["5d02e7a"]);
+        let rows = window.get_commits();
+        assert!(slint::Model::row_data(&rows, 2).unwrap().selected);
+        // At the top, stepping up changes nothing.
+        controller.select_row(0);
+        controller.step_selection(-1);
+        let rows = window.get_commits();
+        assert!(slint::Model::row_data(&rows, 0).unwrap().selected);
     }
 
     #[test]

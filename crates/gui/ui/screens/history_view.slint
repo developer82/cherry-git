@@ -304,7 +304,8 @@ component CommitRowView inherits Rectangle {
             }
             if root.press-modifiers.shift {
                 root.mark-requested(true);
-            } else if (Platform.os == OperatingSystemType.macos ? root.press-modifiers.meta : root.press-modifiers.control) {
+            } else if root.press-modifiers.control {
+                // ⌘-click on macOS (Slint reports ⌘ as `control`), Ctrl-click elsewhere.
                 root.mark-requested(false);
             } else {
                 root.clicked();

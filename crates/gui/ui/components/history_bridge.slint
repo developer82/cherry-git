@@ -22,4 +22,11 @@ export global HistoryBridge {
 
     // User clicked the button of `filter`: turn it on, or off when it is on.
     callback filter-toggled(filter: HistoryFilterKind);
+    // Up / Down arrow in the history: select the row `delta` rows away
+    // (negative is up).
+    callback step-selection(delta: int);
+    // ⌘C (Ctrl+C elsewhere) in the history: copy the selected commit's id.
+    callback copy-selected();
+    // Escape while the commit details are shown: close them.
+    callback close-details();
 }

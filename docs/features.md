@@ -322,8 +322,9 @@ repository. Without one, only the keyboard hints and agent status are shown.
   slightly from `du`. Each size can be hidden in the settings
   (**Status bar**); a hidden size is not measured at all.
 - **Keyboard hints** — "⌘J terminal · ⌘I agent · ↑↓ navigate" on macOS, with
-  Ctrl instead of ⌘ elsewhere. The shortcuts themselves are not wired yet. In
-  narrow windows the hint is shortened with an ellipsis.
+  Ctrl instead of ⌘ elsewhere. ⌘J toggles the [terminal](#bottom-panel-terminal),
+  ⌘I opens the [agent chat](#agent-chat), and the arrow keys move through the
+  [history](#history-view) once it has the focus. In narrow windows the hint is shortened with an ellipsis.
 - **Agent status** — a dot plus "Agent ready" (green dot) or
   "Agent unavailable" (gray dot); the text always states the status.
 
@@ -577,6 +578,16 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   - On Linux the copied text stays available to other applications only
     while Cherry Git is running (X11/Wayland clipboards are served by the
     application that copied).
+- **Keyboard** — while the history is shown and no text field, terminal, or
+  other control has the keyboard focus (for example right after startup, or
+  after clicking a row), Up / Down Arrow select the previous / next row
+  (scrolling it into view and showing it in the inspector), stopping at the
+  first and last rows. ⌘C (Ctrl+C on Windows and Linux) copies the selected
+  commit's abbreviated SHA, like **Copy** in the context menu (nothing is
+  copied on the uncommitted changes row).
+  Escape closes the commit details in the inspector (the selection stays,
+  and the agent chat, when docked there, stays open); selecting a row again
+  reopens them.
 - The history lists all local branches, remote branches, and tags, newest
   first (topological order), up to 2,000 commits.
 - In narrow windows the Author column is hidden first, then the Date column.
@@ -920,7 +931,9 @@ for linked worktrees) with the operating system's file notifications
 ### Bottom panel (terminal)
 
 Shown under the history while the Terminal toggle is on (220px high by
-default; [resizable](#resizable-panes)). It has two tabs, a "New terminal"
+default; [resizable](#resizable-panes)). ⌘J (Ctrl+J on Windows and Linux)
+turns the Terminal toggle on or off from anywhere in the window (on macOS it
+is also shown next to **View → Terminal**). It has two tabs, a "New terminal"
 button (not functional yet), a Clear button, and a Close button (which turns
 the Terminal toggle off).
 

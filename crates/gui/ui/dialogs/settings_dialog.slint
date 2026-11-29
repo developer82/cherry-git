@@ -455,7 +455,7 @@ export component SettingsDialog inherits Rectangle {
                 }
                 // ⌘F (Ctrl+F elsewhere) focuses the search.
                 if (event.text == "f" || event.text == "F")
-                    && (Platform.os == OperatingSystemType.macos ? event.modifiers.meta : event.modifiers.control)
+                    && event.modifiers.control
                     && !event.modifiers.alt {
                     search.focus();
                     return accept;

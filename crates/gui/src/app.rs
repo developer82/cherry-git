@@ -635,10 +635,19 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
         }
     });
 
+    let history = window.global::<HistoryBridge>();
     let filter = Rc::clone(controller);
-    window
-        .global::<HistoryBridge>()
-        .on_filter_toggled(move |kind| filter.toggle_history_filter(history_filter(kind)));
+    history.on_filter_toggled(move |kind| filter.toggle_history_filter(history_filter(kind)));
+    let step = Rc::clone(controller);
+    history.on_step_selection(move |delta| {
+        if let Ok(delta) = isize::try_from(delta) {
+            step.step_selection(delta);
+        }
+    });
+    let copy = Rc::clone(controller);
+    history.on_copy_selected(move || copy.copy_selected_commit_id());
+    let close = Rc::clone(controller);
+    history.on_close_details(move || close.close_details());
 
     // Closing the inspector hides the commit details and, where the agent
     // lives in the inspector (not floating), the agent too.
@@ -1921,10 +1930,23 @@ mod tests {
         window: &MainWindow,
         ui_settings: &UiSettings,
     ) -> Rc<RepositoryController> {
+        wire_fixture_repository_with(
+            window,
+            ui_settings,
+            services(std::sync::Arc::new(FixtureGit::default())),
+        )
+    }
+
+    /// Like [`wire_fixture_repository`], with `services`.
+    fn wire_fixture_repository_with(
+        window: &MainWindow,
+        ui_settings: &UiSettings,
+        services: crate::repository_controller::RepositoryServices,
+    ) -> Rc<RepositoryController> {
         let toolbar = wire_toolbar(window, |_| {});
         let controller = RepositoryController::new(ControllerParts {
             window: window.as_weak(),
-            services: services(std::sync::Arc::new(FixtureGit::default())),
+            services,
             worker: Rc::new(RepositoryWorker::inline()),
             folder_picker: Rc::new(FakePicker::default()),
             spawn: immediate_spawner(),
@@ -4100,6 +4122,148 @@ mod tests {
         assert!(slint::Model::row_data(&rows, 3).unwrap().selected);
     }
 
+    /// Presses `key` with ⌘ (macOS) or Ctrl (elsewhere) held. Slint
+    /// reports ⌘ as Control on macOS (its winit backend swaps the two), and
+    /// the testing backend does no swapping, so Control stands for both.
+    fn press_command_chord(window: &MainWindow, key: &str) {
+        use slint::platform::WindowEvent;
+        let modifier: slint::SharedString = slint::platform::Key::Control.into();
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::KeyPressed {
+            text: modifier.clone(),
+        });
+        slint_window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        slint_window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        slint_window.dispatch_event(WindowEvent::KeyReleased { text: modifier });
+    }
+
+    fn selected_rows(window: &MainWindow) -> Vec<usize> {
+        let rows = window.get_commits();
+        slint::Model::iter(&rows)
+            .enumerate()
+            .filter_map(|(index, row)| row.selected.then_some(index))
+            .collect()
+    }
+
+    /// A shown window with the terminal and agent closed, as at startup
+    /// (nothing has been clicked).
+    fn startup_window() -> MainWindow {
+        let window = test_window();
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        settle(&window);
+        window
+    }
+
+    #[test]
+    fn arrow_keys_move_the_history_selection_without_clicking_first() {
+        use slint::platform::Key;
+        let window = startup_window();
+        assert_eq!(selected_rows(&window), [FIXTURE_SELECTED_ROW]);
+        press_key(&window, Key::DownArrow);
+        assert_eq!(selected_rows(&window), [FIXTURE_SELECTED_ROW + 1]);
+        press_key(&window, Key::UpArrow);
+        assert_eq!(selected_rows(&window), [FIXTURE_SELECTED_ROW]);
+        for _ in 0..10 {
+            press_key(&window, Key::UpArrow);
+        }
+        assert_eq!(selected_rows(&window), [0], "stops at the top");
+    }
+
+    #[test]
+    fn arrow_keys_move_the_history_selection_after_clicking_a_row() {
+        use slint::platform::Key;
+        let window = shown_window(FRAMELESS);
+        click_at(&window, center_of(&window, ROW_3_LABEL));
+        assert_eq!(selected_rows(&window), [3]);
+        press_key(&window, Key::DownArrow);
+        assert_eq!(selected_rows(&window), [4]);
+        press_key(&window, Key::UpArrow);
+        press_key(&window, Key::UpArrow);
+        assert_eq!(selected_rows(&window), [2]);
+    }
+
+    #[test]
+    fn arrow_keys_leave_the_history_alone_on_other_screens() {
+        use slint::platform::Key;
+        let window = startup_window();
+        window
+            .global::<ChangesBridge>()
+            .set_active_view(crate::ui::ActiveView::Dashboard);
+        settle(&window);
+        press_key(&window, Key::DownArrow);
+        assert_eq!(selected_rows(&window), [FIXTURE_SELECTED_ROW]);
+    }
+
+    #[test]
+    fn command_j_shows_and_hides_the_terminal_without_clicking_first() {
+        let window = startup_window();
+        assert!(!window.get_terminal_open());
+        press_command_chord(&window, "j");
+        assert!(window.get_terminal_open());
+        settle(&window);
+        // Pressed again while the terminal has the focus.
+        press_command_chord(&window, "j");
+        assert!(!window.get_terminal_open());
+        settle(&window);
+        // The focus left with the terminal and came back to the window.
+        press_command_chord(&window, "j");
+        assert!(window.get_terminal_open());
+    }
+
+    #[test]
+    fn command_i_reaches_the_agent_shortcut_without_clicking_first() {
+        let window = startup_window();
+        let pressed = Rc::new(Cell::new(0));
+        let count = Rc::clone(&pressed);
+        window.on_agent_shortcut(move || count.set(count.get() + 1));
+        press_command_chord(&window, "i");
+        assert_eq!(pressed.get(), 1);
+    }
+
+    #[test]
+    fn escape_closes_the_commit_details_and_keeps_the_selection() {
+        use slint::platform::Key;
+        let window = startup_window();
+        press_key(&window, Key::Escape);
+        assert!(!window.get_details_open(), "nothing to close");
+        window.invoke_commit_selected(2);
+        assert!(window.get_details_open());
+        press_key(&window, Key::Escape);
+        assert!(!window.get_details_open());
+        assert_eq!(selected_rows(&window), [2], "selection stays");
+        // The arrow keys open them again with the next row.
+        press_key(&window, Key::DownArrow);
+        assert!(window.get_details_open());
+    }
+
+    #[test]
+    fn command_c_copies_the_selected_commit_id() {
+        use crate::repository_controller::tests::RecordingClipboard;
+        use slint::platform::Key;
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _) = recording_writer();
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let services = crate::repository_controller::RepositoryServices {
+            clipboard: Arc::clone(&clipboard) as _,
+            ..services(Arc::new(FixtureGit::default()))
+        };
+        wire_fixture_repository_with(&window, &ui_settings, services);
+        window.show().unwrap();
+        settle(&window);
+        window.invoke_commit_selected(2);
+        press_command_chord(&window, "c");
+        assert_eq!(*clipboard.written.lock().unwrap(), ["5d02e7a"]);
+        // Plain "c" is not the shortcut.
+        press_key(&window, Key::DownArrow);
+        type_text(&window, "c");
+        assert_eq!(clipboard.written.lock().unwrap().len(), 1);
+    }
+
     #[test]
     fn right_clicking_a_commit_row_offers_copy_without_selecting() {
         use slint::platform::{PointerEventButton, WindowEvent};
@@ -5545,18 +5709,7 @@ mod tests {
         open_dialog(&window);
         open_category(&window, "AI");
         // ⌘F on macOS, Ctrl+F elsewhere.
-        let modifier = if cfg!(target_os = "macos") {
-            slint::platform::Key::Meta
-        } else {
-            slint::platform::Key::Control
-        };
-        let control: slint::SharedString = modifier.into();
-        let slint_window = window.window();
-        slint_window.dispatch_event(slint::platform::WindowEvent::KeyPressed {
-            text: control.clone(),
-        });
-        type_text(&window, "f");
-        slint_window.dispatch_event(slint::platform::WindowEvent::KeyReleased { text: control });
+        press_command_chord(&window, "f");
         type_text(&window, "x");
         assert_eq!(
             settings_search(&window).accessible_value().as_deref(),

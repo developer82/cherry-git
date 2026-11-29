@@ -342,3 +342,8 @@
 - **View → Welcome screen** (macOS menu bar) shows the Welcome screen in the
   main view, even while a repository is open; picking a sidebar screen or
   opening a repository from it returns to the repository.
+- Keyboard shortcuts: **⌘J** (Ctrl+J on Windows and Linux) shows or hides the
+  terminal; **Up / Down Arrow** move the history selection; **⌘C** (Ctrl+C)
+  copies the selected commit's SHA; **Esc** closes the open commit's
+  details. **⌘I** (Ctrl+I) still opens the agent
+  chat.
