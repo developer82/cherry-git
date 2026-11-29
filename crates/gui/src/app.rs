@@ -82,6 +82,7 @@ use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
     AgentBridge, ChangesBridge, ChatTexts, DashboardBridge, HistoryBridge, MainWindow,
     RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
+    TrainBridge,
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
@@ -1973,6 +1974,12 @@ fn wire_idle_train(
             rendered.history_changed(repository.history_graph());
         }
     }));
+    let requested = Rc::downgrade(&train);
+    window.global::<TrainBridge>().on_start_requested(move || {
+        if let Some(train) = requested.upgrade() {
+            train.start_now();
+        }
+    });
     let weak = window.as_weak();
     let state = Rc::clone(state);
     let toggled = Rc::clone(&train);
@@ -3063,7 +3070,6 @@ mod tests {
     #[test]
     fn idle_train_drives_up_the_history_scrolling_along_and_can_be_turned_off() {
         use crate::state::idle_train::IDLE_TRAIN_DELAY;
-        use crate::ui::TrainBridge;
 
         i_slint_backend_testing::init_no_event_loop();
         let window = MainWindow::new().unwrap();
@@ -3111,6 +3117,15 @@ mod tests {
         }
         assert!(!bridge.get_running(), "drove off the top");
         assert_eq!(bridge.get_list_top(), 0.0, "followed it to row 0");
+
+        // ⌘⇧T (Ctrl+Shift+T elsewhere) starts one at once; again while it
+        // drives changes nothing.
+        press_command_shift_chord(&window, "T");
+        assert!(bridge.get_running(), "shortcut starts a train");
+        let engine = bridge.get_engine_y();
+        press_command_shift_chord(&window, "T");
+        assert!(bridge.get_running());
+        assert_eq!(bridge.get_engine_y(), engine, "the same train");
 
         // Turning it off saves the choice.
         assert!(window.get_idle_train());
@@ -4375,6 +4390,25 @@ mod tests {
         slint_window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
         slint_window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
         slint_window.dispatch_event(WindowEvent::KeyReleased { text: modifier });
+    }
+
+    /// Presses ⌘⇧`key` (Ctrl+Shift+`key` elsewhere): the testing backend
+    /// reports ⌘ as Control on every OS.
+    fn press_command_shift_chord(window: &MainWindow, key: &str) {
+        use slint::platform::{Key, WindowEvent};
+        let control: slint::SharedString = Key::Control.into();
+        let shift: slint::SharedString = Key::Shift.into();
+        let slint_window = window.window();
+        for modifier in [&control, &shift] {
+            slint_window.dispatch_event(WindowEvent::KeyPressed {
+                text: modifier.clone(),
+            });
+        }
+        slint_window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        slint_window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+        for modifier in [shift, control] {
+            slint_window.dispatch_event(WindowEvent::KeyReleased { text: modifier });
+        }
     }
 
     fn selected_rows(window: &MainWindow) -> Vec<usize> {

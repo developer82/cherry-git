@@ -609,7 +609,10 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   disappears. Using the app during a trip doesn't stop it (it only restarts
   the two minutes). A trip ends early if the history's graph changes (for
   example after a refresh), the Graph column or the history is hidden, or
-  the setting is turned off. Trains drive at a steady pace, faster on very
+  the setting is turned off. **⌘⇧T** (Ctrl+Shift+T on Windows and Linux)
+  starts a train right away while the history's graph is shown, whatever
+  the idle time or the setting; it does nothing while a train is already on
+  its way. Trains drive at a steady pace, faster on very
   long routes so a trip takes at most a minute. In right-to-left languages
   the train follows the mirrored graph. It is decorative and hidden from
   screen readers. Platforms that don't report the window being covered

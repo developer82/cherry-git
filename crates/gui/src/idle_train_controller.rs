@@ -139,6 +139,21 @@ impl IdleTrainController {
         }
     }
 
+    /// Starts a train right away (the user asked for one), whatever the
+    /// idle time and the setting, when the history's graph is shown.
+    /// Ignored while a train is already on its way.
+    pub(crate) fn start_now(self: &Rc<Self>) {
+        if self.trip.borrow().is_some() {
+            return;
+        }
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        if self.graph_in_view(&window) {
+            self.start_trip(&window, (self.clock)());
+        }
+    }
+
     /// Whether the history with its Graph column is the shown screen.
     fn graph_in_view(&self, window: &MainWindow) -> bool {
         window.global::<ChangesBridge>().get_active_view() == ActiveView::History
@@ -468,6 +483,43 @@ mod tests {
         setup.controller.set_enabled(false);
         assert!(!setup.controller.running());
         assert!(!setup.bridge().get_running());
+    }
+
+    #[test]
+    fn asking_starts_a_train_at_once_even_when_in_use_or_off() {
+        let setup = Setup::new(false);
+        setup.controller.on_activity(WindowActivity::Focused(true));
+        setup.at(Duration::from_secs(1)).controller.start_now();
+        assert!(setup.controller.running());
+        assert!(setup.bridge().get_running());
+    }
+
+    #[test]
+    fn asking_again_while_a_train_drives_changes_nothing() {
+        let setup = Setup::new(true);
+        setup.at(Duration::from_secs(1)).controller.start_now();
+        setup.at(Duration::from_secs(3)).controller.frame();
+        let engine = setup.bridge().get_engine_y();
+        setup.controller.start_now();
+        assert!(setup.controller.running());
+        assert_eq!(
+            setup.bridge().get_engine_y(),
+            engine,
+            "same trip, same place"
+        );
+        setup.at(Duration::from_secs(4)).controller.frame();
+        assert!(
+            setup.bridge().get_engine_y() < engine,
+            "still timed from its start"
+        );
+    }
+
+    #[test]
+    fn asking_without_the_graph_shown_does_nothing() {
+        let setup = Setup::new(true);
+        setup.bridge().set_graph_shown(false);
+        setup.controller.start_now();
+        assert!(!setup.controller.running());
     }
 
     #[test]

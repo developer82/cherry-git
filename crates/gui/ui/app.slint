@@ -541,6 +541,13 @@ export component MainWindow inherits Window {
                     root.toggle-terminal-requested();
                     return accept;
                 }
+                // ⌘⇧T (Ctrl+Shift+T elsewhere) starts the idle train now.
+                if (event.text == "t" || event.text == "T")
+                    && event.modifiers.control
+                    && event.modifiers.shift && !event.modifiers.alt {
+                    TrainBridge.start-requested();
+                    return accept;
+                }
                 // ⌘⇧, (Ctrl+Shift+, elsewhere) opens the repository settings.
                 if (event.text == "," || event.text == "<")
                     && event.modifiers.control

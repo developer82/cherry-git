@@ -43,4 +43,8 @@ export global TrainBridge {
     in-out property <length> list-top;
     in-out property <length> list-height;
     in-out property <bool> graph-shown;
+
+    // ⌘⇧T (Ctrl+Shift+T elsewhere): start a train now, unless one is
+    // already on its way.
+    callback start-requested();
 }
