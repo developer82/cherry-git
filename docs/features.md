@@ -464,6 +464,14 @@ Every border between panes in the body can be dragged to resize them:
   checked out, and merged exactly like in the flat list, and folders have
   no context menu. **Flat** (the default) lists every branch by its full
   name.
+- **Remote branch folders** — the same **Branch layout** setting groups the
+  Remotes section: each remote is the outermost folder, and the rest of the
+  name is split at each `/` like local branches (`origin/feature/help` is
+  listed as **help** inside **origin → feature**). Folders open, close,
+  count, and animate as under Branches. Remote folders start closed (also
+  when another repository opens) and stay as you left them while the same
+  repository is reloaded. Remote branches inside folders are selected
+  exactly like in the flat list.
 - **Branch context menu** — right-click a local branch under Branches (or
   use the platform's context-menu gesture) and choose **Checkout** to switch
   to it. This takes the same path as [switching branches](#branch-menu):
@@ -1750,8 +1758,8 @@ under its description.
     keys in the terminal output sent to the agent.
   All are saved immediately and apply to the open terminal at once.
 - **Sidebar → Branch layout** — **Flat** (the default) lists each local
-  branch by its full name; **Folders** groups the names into folders at
-  each `/` (see [Branch folders](#sidebar)). The sidebar changes at once,
+  and remote branch by its full name; **Folders** groups the names into
+  folders at each `/` (see [Branch folders](#sidebar)). The sidebar changes at once,
   and the choice is saved immediately.
 - **Sidebar → Show Readme** — a switch, on by default: offers the
   [Readme view](#readme-view) under **Dashboard** in the sidebar when the

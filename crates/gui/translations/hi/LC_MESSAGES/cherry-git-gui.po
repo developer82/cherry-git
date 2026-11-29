@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-29 10:38+0000\n"
+"POT-Creation-Date: 2026-11-29 12:27+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -1471,137 +1471,138 @@ msgid_plural "{n} days ago"
 msgstr[0] "{n} दिन पहले"
 msgstr[1] "{n} दिन पहले"
 
-#: ui/components/sidebar/sidebar_rows.slint:156
+#. Branch folders (local or remote) count branches; tag folders tags.
+#: ui/components/sidebar/sidebar_rows.slint:157
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "फ़ोल्डर {0}, {1} ब्रांच"
 
-#: ui/components/sidebar/sidebar_rows.slint:157
+#: ui/components/sidebar/sidebar_rows.slint:158
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "फ़ोल्डर {0}, {1} टैग"
 
-#: ui/components/sidebar/sidebar_rows.slint:269
+#: ui/components/sidebar/sidebar_rows.slint:270
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "चेकआउट करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:275
+#: ui/components/sidebar/sidebar_rows.slint:276
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "{0} को वर्तमान ब्रांच में मर्ज करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:276
+#: ui/components/sidebar/sidebar_rows.slint:277
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "{0} को {1} में मर्ज करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:287
+#: ui/components/sidebar/sidebar_rows.slint:288
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "स्टैश लागू करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:291
+#: ui/components/sidebar/sidebar_rows.slint:292
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "स्टैश पॉप करें"
 
-#: ui/components/sidebar/sidebar_rows.slint:295
+#: ui/components/sidebar/sidebar_rows.slint:296
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "स्टैश हटाएँ…"
 
-#: ui/components/sidebar/sidebar_rows.slint:305
+#: ui/components/sidebar/sidebar_rows.slint:306
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "बुकमार्क हटाएँ"
 
-#: ui/components/sidebar/sidebar_rows.slint:316
+#: ui/components/sidebar/sidebar_rows.slint:317
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "नया सबफ़ोल्डर…"
 
-#: ui/components/sidebar/sidebar_rows.slint:320
+#: ui/components/sidebar/sidebar_rows.slint:321
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "फ़ोल्डर का नाम बदलें…"
 
-#: ui/components/sidebar/sidebar_rows.slint:324
+#: ui/components/sidebar/sidebar_rows.slint:325
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "पैटर्न सेट करें…"
 
-#: ui/components/sidebar/sidebar_rows.slint:328
+#: ui/components/sidebar/sidebar_rows.slint:329
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "यहाँ ले जाएँ"
 
-#: ui/components/sidebar/sidebar_rows.slint:331
+#: ui/components/sidebar/sidebar_rows.slint:332
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "शीर्ष स्तर"
 
-#: ui/components/sidebar/sidebar_rows.slint:340
+#: ui/components/sidebar/sidebar_rows.slint:341
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "ग़ायब टैग हटाएँ"
 
-#: ui/components/sidebar/sidebar_rows.slint:344
+#: ui/components/sidebar/sidebar_rows.slint:345
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "फ़ोल्डर हटाएँ"
 
-#: ui/components/sidebar/sidebar_rows.slint:370
+#: ui/components/sidebar/sidebar_rows.slint:371
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ब्रांच"
 
-#: ui/components/sidebar/sidebar_rows.slint:371
+#: ui/components/sidebar/sidebar_rows.slint:372
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "रिमोट"
 
-#: ui/components/sidebar/sidebar_rows.slint:372
+#: ui/components/sidebar/sidebar_rows.slint:373
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "पुल रिक्वेस्ट"
 
-#: ui/components/sidebar/sidebar_rows.slint:373
+#: ui/components/sidebar/sidebar_rows.slint:374
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "टैग"
 
-#: ui/components/sidebar/sidebar_rows.slint:374
+#: ui/components/sidebar/sidebar_rows.slint:375
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "स्टैश"
 
-#: ui/components/sidebar/sidebar_rows.slint:375
+#: ui/components/sidebar/sidebar_rows.slint:376
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "सबमॉड्यूल"
 
-#: ui/components/sidebar/sidebar_rows.slint:376
+#: ui/components/sidebar/sidebar_rows.slint:377
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "बुकमार्क"
 
-#: ui/components/sidebar/sidebar_rows.slint:377
+#: ui/components/sidebar/sidebar_rows.slint:378
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "वर्कट्री"
 
-#: ui/components/sidebar/sidebar_rows.slint:455
+#: ui/components/sidebar/sidebar_rows.slint:456
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "फ़ोल्डर बनाएँ…"
 
-#: ui/components/sidebar/sidebar_rows.slint:533
+#: ui/components/sidebar/sidebar_rows.slint:534
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "इस रिपॉज़िटरी के लिए कोई रिमोट सेट नहीं है।"
 
-#: ui/components/sidebar/sidebar_rows.slint:542
+#: ui/components/sidebar/sidebar_rows.slint:543
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "रिमोट जोड़ें…"
@@ -4136,8 +4137,8 @@ msgstr "ब्रांच लेआउट"
 
 #: ui/dialogs/settings_dialog.slint:357
 msgctxt "SettingsDialog"
-msgid "How local branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help."
-msgstr "साइडबार में लोकल ब्रांच कैसे दिखाई जाती हैं। फ़ोल्डर नामों को उनके \"/\" वाले हिस्सों से समूहित करता है, जैसे feature/help।"
+msgid "How local and remote branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help."
+msgstr "साइडबार में लोकल और रिमोट ब्रांच कैसे दिखाई जाती हैं। फ़ोल्डर नामों को उनके \"/\" वाले हिस्सों से समूहित करता है, जैसे feature/help।"
 
 #: ui/dialogs/settings_dialog.slint:358
 msgctxt "SettingsDialog"

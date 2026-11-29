@@ -11,7 +11,9 @@ use cherry_git_domain::{
     repository_display_name,
 };
 
-use super::branch_tree::{BranchTreeInput, present_branch_tree};
+use super::branch_tree::{
+    BranchTreeInput, RemoteTreeInput, present_branch_tree, present_remote_tree,
+};
 use super::tag_tree::{folder_targets, present_tag_tree};
 
 use crate::view_models::{
@@ -89,10 +91,13 @@ pub struct SidebarInput<'a> {
     /// Whether the Readme entry is offered (the repository has a README
     /// and the user's setting shows it).
     pub readme: bool,
-    /// How local branches are listed.
+    /// How local and remote-tracking branches are listed.
     pub branch_layout: BranchLayout,
     /// Branch folders (full paths) that show their contents.
     pub expanded_branch_folders: &'a BTreeSet<String>,
+    /// Remote branch folders (full paths, e.g. `origin/feature`) that show
+    /// their contents.
+    pub expanded_remote_folders: &'a BTreeSet<String>,
     /// The repository's commit bookmarks.
     pub bookmarks: &'a Bookmarks,
 }
@@ -254,19 +259,16 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
         expanded: input.expanded_branch_folders,
     })
     .items;
-    let remotes = snapshot
-        .remote_branches
-        .iter()
-        .map(|branch| SidebarItem {
-            selected: matches!(picked, Some(PickedRef::Remote(name)) if *name == branch.name),
-            ..item(
-                Kind::Remote,
-                Tint::Muted,
-                branch.name.clone(),
-                String::new(),
-            )
-        })
-        .collect();
+    let remotes = present_remote_tree(&RemoteTreeInput {
+        branches: &snapshot.remote_branches,
+        selected: match picked {
+            Some(PickedRef::Remote(name)) => Some(name.as_str()),
+            _ => None,
+        },
+        layout: input.branch_layout,
+        expanded: input.expanded_remote_folders,
+    })
+    .items;
     let tags = present_tag_tree(
         &snapshot.tags,
         input.tag_folders,
@@ -411,6 +413,7 @@ mod tests {
             readme: false,
             branch_layout: BranchLayout::Flat,
             expanded_branch_folders: Box::leak(Box::default()),
+            expanded_remote_folders: Box::leak(Box::default()),
             bookmarks: Box::leak(Box::default()),
         }
     }

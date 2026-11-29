@@ -323,6 +323,9 @@
   them into collapsible folders at each `/` (`feature/help` shows as
   **help** in a **feature** folder), with branch counts per folder. Folders
   holding the checked-out branch open automatically.
+- The **Folders** branch layout also groups the sidebar's **Remotes**
+  section: each remote (such as `origin`) is a folder, with its branches
+  nested at each `/` like local branches.
 - The sidebar's **Remotes** section now also shows in repositories without
   a remote: it says no remotes are set up and offers **Add remote…**, which
   opens a dialog asking for the remote's name (`origin` by default) and URL

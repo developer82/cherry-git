@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-29 10:38+0000\n"
+"POT-Creation-Date: 2026-11-29 12:27+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -1471,137 +1471,138 @@ msgid_plural "{n} days ago"
 msgstr[0] "hace {n} día"
 msgstr[1] "hace {n} días"
 
-#: ui/components/sidebar/sidebar_rows.slint:156
+#. Branch folders (local or remote) count branches; tag folders tags.
+#: ui/components/sidebar/sidebar_rows.slint:157
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "Carpeta {0}, {1} ramas"
 
-#: ui/components/sidebar/sidebar_rows.slint:157
+#: ui/components/sidebar/sidebar_rows.slint:158
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "Carpeta {0}, {1} etiquetas"
 
-#: ui/components/sidebar/sidebar_rows.slint:269
+#: ui/components/sidebar/sidebar_rows.slint:270
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "Hacer checkout"
 
-#: ui/components/sidebar/sidebar_rows.slint:275
+#: ui/components/sidebar/sidebar_rows.slint:276
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "Fusionar {0} en la rama actual"
 
-#: ui/components/sidebar/sidebar_rows.slint:276
+#: ui/components/sidebar/sidebar_rows.slint:277
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "Fusionar {0} en {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:287
+#: ui/components/sidebar/sidebar_rows.slint:288
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "Aplicar stash"
 
-#: ui/components/sidebar/sidebar_rows.slint:291
+#: ui/components/sidebar/sidebar_rows.slint:292
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "Pop del stash"
 
-#: ui/components/sidebar/sidebar_rows.slint:295
+#: ui/components/sidebar/sidebar_rows.slint:296
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "Eliminar stash…"
 
-#: ui/components/sidebar/sidebar_rows.slint:305
+#: ui/components/sidebar/sidebar_rows.slint:306
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "Quitar marcador"
 
-#: ui/components/sidebar/sidebar_rows.slint:316
+#: ui/components/sidebar/sidebar_rows.slint:317
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "Nueva subcarpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:320
+#: ui/components/sidebar/sidebar_rows.slint:321
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "Renombrar carpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:324
+#: ui/components/sidebar/sidebar_rows.slint:325
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "Definir patrón…"
 
-#: ui/components/sidebar/sidebar_rows.slint:328
+#: ui/components/sidebar/sidebar_rows.slint:329
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "Mover a"
 
-#: ui/components/sidebar/sidebar_rows.slint:331
+#: ui/components/sidebar/sidebar_rows.slint:332
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "Nivel superior"
 
-#: ui/components/sidebar/sidebar_rows.slint:340
+#: ui/components/sidebar/sidebar_rows.slint:341
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "Limpiar etiquetas que faltan"
 
-#: ui/components/sidebar/sidebar_rows.slint:344
+#: ui/components/sidebar/sidebar_rows.slint:345
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "Eliminar carpeta"
 
-#: ui/components/sidebar/sidebar_rows.slint:370
+#: ui/components/sidebar/sidebar_rows.slint:371
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ramas"
 
-#: ui/components/sidebar/sidebar_rows.slint:371
+#: ui/components/sidebar/sidebar_rows.slint:372
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Remotos"
 
-#: ui/components/sidebar/sidebar_rows.slint:372
+#: ui/components/sidebar/sidebar_rows.slint:373
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:373
+#: ui/components/sidebar/sidebar_rows.slint:374
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Etiquetas"
 
-#: ui/components/sidebar/sidebar_rows.slint:374
+#: ui/components/sidebar/sidebar_rows.slint:375
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Stashes"
 
-#: ui/components/sidebar/sidebar_rows.slint:375
+#: ui/components/sidebar/sidebar_rows.slint:376
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Submódulos"
 
-#: ui/components/sidebar/sidebar_rows.slint:376
+#: ui/components/sidebar/sidebar_rows.slint:377
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "Marcadores"
 
-#: ui/components/sidebar/sidebar_rows.slint:377
+#: ui/components/sidebar/sidebar_rows.slint:378
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Árboles de trabajo"
 
-#: ui/components/sidebar/sidebar_rows.slint:455
+#: ui/components/sidebar/sidebar_rows.slint:456
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "Crear carpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:533
+#: ui/components/sidebar/sidebar_rows.slint:534
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "Este repositorio no tiene remotos configurados."
 
-#: ui/components/sidebar/sidebar_rows.slint:542
+#: ui/components/sidebar/sidebar_rows.slint:543
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "Añadir remoto…"
@@ -4136,8 +4137,8 @@ msgstr "Disposición de ramas"
 
 #: ui/dialogs/settings_dialog.slint:357
 msgctxt "SettingsDialog"
-msgid "How local branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help."
-msgstr "Cómo se listan las ramas locales en la barra lateral. Carpetas agrupa los nombres por sus partes separadas por \"/\", como feature/help."
+msgid "How local and remote branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help."
+msgstr "Cómo se listan las ramas locales y remotas en la barra lateral. Carpetas agrupa los nombres por sus partes separadas por \"/\", como feature/help."
 
 #: ui/dialogs/settings_dialog.slint:358
 msgctxt "SettingsDialog"

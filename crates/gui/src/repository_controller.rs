@@ -530,7 +530,19 @@ impl RepositoryController {
         self.render();
     }
 
-    /// Lists the sidebar's local branches as `layout` says.
+    /// What row `index` of the sidebar's Remotes section is.
+    pub(crate) fn remote_row(&self, index: usize) -> Option<crate::presenters::BranchRow> {
+        self.state.borrow().remote_row(index)
+    }
+
+    /// Shows or hides the contents of remote branch folder `path`.
+    pub(crate) fn toggle_remote_folder(&self, path: &str) {
+        self.state.borrow_mut().toggle_remote_folder(path);
+        self.render();
+    }
+
+    /// Lists the sidebar's local and remote-tracking branches as `layout`
+    /// says.
     pub(crate) fn set_branch_layout(&self, layout: cherry_git_domain::BranchLayout) {
         self.state.borrow_mut().set_branch_layout(layout);
         self.render();

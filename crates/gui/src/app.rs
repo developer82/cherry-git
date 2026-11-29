@@ -620,7 +620,14 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
                 Some(crate::presenters::BranchRow::Branch(branch)) => items.select_branch(branch),
                 None => {}
             },
-            SidebarSectionKind::Remotes => items.select_remote(index),
+            // A folder opens or closes; a remote-tracking branch is picked.
+            SidebarSectionKind::Remotes => match items.remote_row(index) {
+                Some(crate::presenters::BranchRow::Folder(path)) => {
+                    items.toggle_remote_folder(&path);
+                }
+                Some(crate::presenters::BranchRow::Branch(branch)) => items.select_remote(branch),
+                None => {}
+            },
             // A folder opens or closes; a tag is picked.
             SidebarSectionKind::Tags => match items.tag_row(index) {
                 Some(crate::presenters::TagRow::Folder(path)) => items.toggle_folder(&path),
@@ -4156,6 +4163,56 @@ mod tests {
         window.invoke_sidebar_item_selected(crate::ui::SidebarSectionKind::Remotes, 2);
         assert_eq!(highlighted_sidebar_items(&window), ["origin/main"]);
         assert_eq!(selected_commits(&window), ["5d02e7a"]);
+    }
+
+    fn remote_labels(window: &MainWindow) -> Vec<(String, bool)> {
+        let sections = window.get_sidebar().sections;
+        let remotes = slint::Model::iter(&sections)
+            .find(|section| section.kind == crate::ui::SidebarSectionKind::Remotes)
+            .expect("Remotes section");
+        slint::Model::iter(&remotes.items)
+            .map(|item| (item.label.to_string(), item.hidden))
+            .collect()
+    }
+
+    #[test]
+    fn branch_folders_setting_also_groups_remote_branches() {
+        use crate::ui::BranchLayoutChoice as SlintBranchLayoutChoice;
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _store) = recording_writer();
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
+        let controller = wire_fixture_repository(&window, &ui_settings);
+        wire_branch_layout(&window, &ui_settings, &controller);
+        assert_eq!(remote_labels(&window)[0].0, "origin/develop");
+
+        window.invoke_branch_layout_choice_selected(SlintBranchLayoutChoice::Folders);
+        let label = |text: &str, hidden| (text.to_owned(), hidden);
+        assert_eq!(
+            remote_labels(&window),
+            [
+                label("origin", false),
+                label("feature", true),
+                label("agent-panel", true),
+                label("develop", true),
+                label("main", true),
+            ]
+        );
+
+        // The remote folder opens; its branches are picked by their row.
+        let remotes = crate::ui::SidebarSectionKind::Remotes;
+        window.invoke_sidebar_item_selected(remotes, 0);
+        assert!(!remote_labels(&window)[4].1, "origin/main shown");
+        assert!(remote_labels(&window)[2].1, "origin/feature still closed");
+        window.invoke_sidebar_item_selected(remotes, 4);
+        assert_eq!(highlighted_sidebar_items(&window), ["main"]);
+        assert_eq!(selected_commits(&window), ["5d02e7a"]);
+        window.invoke_sidebar_item_selected(remotes, 0);
+        assert!(remote_labels(&window)[4].1, "origin closed again");
+
+        // Back to flat: full names again.
+        window.invoke_branch_layout_choice_selected(SlintBranchLayoutChoice::Flat);
+        assert_eq!(remote_labels(&window)[2], label("origin/main", false));
     }
 
     /// History row 3 of the fixture (row 2 starts selected).

@@ -31,7 +31,8 @@ pub mod toolbar;
 
 pub use branch_menu::present_branch_menu;
 pub use branch_tree::{
-    BranchRow, BranchTree, BranchTreeInput, branch_folders, present_branch_tree,
+    BranchRow, BranchTree, BranchTreeInput, RemoteTreeInput, branch_folders, present_branch_tree,
+    present_remote_tree,
 };
 pub use changes::{ChangesInput, present_changes};
 pub use commit_detail::present_change_details;

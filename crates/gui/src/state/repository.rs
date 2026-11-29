@@ -19,10 +19,10 @@ use cherry_git_domain::{
 };
 
 use crate::presenters::{
-    BranchRow, BranchTreeInput, ExpandedSections, PickedRef, SidebarInput, TagRow,
+    BranchRow, BranchTreeInput, ExpandedSections, PickedRef, RemoteTreeInput, SidebarInput, TagRow,
     apply_editor_rules, branch_folders, default_selection, present_branch_tree,
-    present_change_details, present_repository_history, present_sidebar, present_status_bar,
-    present_tag_tree, select_row, starts_expanded,
+    present_change_details, present_remote_tree, present_repository_history, present_sidebar,
+    present_status_bar, present_tag_tree, select_row, starts_expanded,
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRowKind, HistoryFilter, HistoryViewModel, RepositoryErrorKind,
@@ -127,6 +127,10 @@ pub(crate) struct RepositoryState {
     /// state). On opening another repository only the folders holding the
     /// checked-out branch are open.
     expanded_branch_folders: BTreeSet<String>,
+    /// Remote branch folders (full paths, e.g. `origin/feature`) showing
+    /// their contents (presentation state; they start collapsed, also when
+    /// another repository opens).
+    expanded_remote_folders: BTreeSet<String>,
     /// EditorConfig rules of the file whose diff is shown (by path).
     diff_rules: Option<(String, EditorRules)>,
     /// The workspace screen in the main content (presentation state; kept
@@ -204,6 +208,7 @@ impl RepositoryState {
                     self.tag_folders = TagFolderTree::default();
                     self.bookmarks = Bookmarks::default();
                     self.expanded_folders.clear();
+                    self.expanded_remote_folders.clear();
                     self.expanded_branch_folders = opened
                         .snapshot
                         .head
@@ -443,8 +448,9 @@ impl RepositoryState {
         self.pick(picked)
     }
 
-    /// Picks remote-tracking branch `index` (in the sidebar's order) and
-    /// selects the history row of its tip, like [`Self::select_tag`].
+    /// Picks remote-tracking branch `index` (in the repository's list of
+    /// remote-tracking branches) and selects the history row of its tip,
+    /// like [`Self::select_tag`].
     pub fn select_remote(&mut self, index: usize) -> RefSelection {
         let picked = self
             .snapshot
@@ -713,6 +719,29 @@ impl RepositoryState {
         }
     }
 
+    /// Shows or hides the contents of remote branch folder `path` (e.g.
+    /// `origin/feature`).
+    pub fn toggle_remote_folder(&mut self, path: &str) {
+        if !self.expanded_remote_folders.remove(path) {
+            self.expanded_remote_folders.insert(path.to_owned());
+        }
+    }
+
+    /// What row `index` of the Remotes section is.
+    #[must_use]
+    pub fn remote_row(&self, index: usize) -> Option<BranchRow> {
+        let snapshot = self.snapshot.as_ref()?;
+        present_remote_tree(&RemoteTreeInput {
+            branches: &snapshot.remote_branches,
+            selected: None,
+            layout: self.branch_layout,
+            expanded: &self.expanded_remote_folders,
+        })
+        .rows
+        .get(index)
+        .cloned()
+    }
+
     /// Names of the open repository's tags.
     #[must_use]
     pub fn tag_names(&self) -> Vec<String> {
@@ -798,6 +827,7 @@ impl RepositoryState {
                 readme: self.readme,
                 branch_layout: self.branch_layout,
                 expanded_branch_folders: &self.expanded_branch_folders,
+                expanded_remote_folders: &self.expanded_remote_folders,
                 bookmarks: &self.bookmarks,
             }),
             history: self.history.clone(),
@@ -972,6 +1002,54 @@ mod tests {
         assert!(!branches(&state).items[1].hidden);
         state.toggle_branch_folder("feature");
         assert!(branches(&state).items[1].hidden);
+    }
+
+    #[test]
+    fn remote_folders_shape_the_remotes_section() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.remote_row(0), None, "no repository");
+        open_fixture(&mut state);
+        assert_eq!(state.remote_row(1), Some(BranchRow::Branch(1)), "flat");
+        state.set_branch_layout(BranchLayout::Folders);
+        assert_eq!(
+            state.remote_row(0),
+            Some(BranchRow::Folder("origin".to_owned()))
+        );
+        assert_eq!(
+            state.remote_row(1),
+            Some(BranchRow::Folder("origin/feature".to_owned()))
+        );
+        assert_eq!(state.remote_row(2), Some(BranchRow::Branch(1)));
+        assert_eq!(state.remote_row(3), Some(BranchRow::Branch(0)));
+        assert_eq!(state.remote_row(5), None);
+        let remotes = |state: &RepositoryState| {
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .sidebar
+                .sections
+                .into_iter()
+                .find(|section| section.kind == SidebarSectionKind::Remotes)
+                .unwrap()
+        };
+        let section = remotes(&state);
+        assert_eq!(section.object_count(), 3);
+        assert!(section.items[1].hidden, "remote folders start collapsed");
+        state.toggle_remote_folder("origin");
+        let section = remotes(&state);
+        assert!(!section.items[1].hidden);
+        assert!(section.items[2].hidden, "origin/feature still collapsed");
+        // Picking a remote branch by its index highlights its row.
+        state.select_remote(1);
+        assert!(remotes(&state).items[2].selected);
+        // Another repository starts with its remote folders collapsed.
+        let mut other = opened();
+        other.snapshot.root = PathBuf::from("/elsewhere");
+        let generation = state.begin_open(PathBuf::from("/elsewhere"));
+        state.finish_open(generation, Ok(other));
+        assert!(state.expanded_remote_folders.is_empty());
+        state.toggle_remote_folder("origin");
+        state.toggle_remote_folder("origin");
+        assert!(state.expanded_remote_folders.is_empty());
     }
 
     #[test]

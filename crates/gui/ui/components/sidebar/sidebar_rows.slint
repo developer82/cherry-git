@@ -153,7 +153,8 @@ export component SidebarItemRow inherits Rectangle {
     border-color: Theme.acc;
     animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: list-item;
-    accessible-label: root.folder && root.branch-row ? @tr("Folder {0}, {1} branches", root.item.label, root.item.meta)
+    // Branch folders (local or remote) count branches; tag folders tags.
+    accessible-label: root.folder && !root.tag-row ? @tr("Folder {0}, {1} branches", root.item.label, root.item.meta)
         : root.folder ? @tr("Folder {0}, {1} tags", root.item.label, root.item.meta)
         : root.meta-text == "" ? root.item.label : root.item.label + ", " + root.meta-text;
     accessible-item-selectable: !root.folder;

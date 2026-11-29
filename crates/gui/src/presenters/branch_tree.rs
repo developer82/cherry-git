@@ -1,5 +1,7 @@
-//! The Branches section: local branches listed flat or, split at `/`, as
-//! nested folders (`feature/help` shows as `help` in folder `feature`).
+//! The Branches and Remotes sections: local and remote-tracking branches
+//! listed flat or, split at `/`, as nested folders (`feature/help` shows as
+//! `help` in folder `feature`; `origin/feature/help` as `help` in folder
+//! `feature` in folder `origin`). Both follow the same layout setting.
 //!
 //! Folders come from the branch names only; nothing about them is stored.
 //! Rows inside a collapsed folder are kept but marked hidden, so the
@@ -7,20 +9,21 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cherry_git_domain::{BranchLayout, LocalBranch, UpstreamState};
+use cherry_git_domain::{BranchLayout, LocalBranch, RemoteBranch, UpstreamState};
 
 use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint, SyncAge};
 
-/// What a row of the Branches section shows.
+/// What a row of the Branches or Remotes section shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum BranchRow {
-    /// A folder, by its full path (e.g. `feature/ui`).
+    /// A folder, by its full path (e.g. `feature/ui` or `origin/feature`).
     Folder(String),
-    /// The branch at this index of the repository's local branches.
+    /// The branch at this index of the repository's local branches
+    /// (Branches) or remote-tracking branches (Remotes).
     Branch(usize),
 }
 
-/// The Branches section rows and what each one is.
+/// The rows of a Branches or Remotes section and what each one is.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct BranchTree {
     /// Rows in display order.
@@ -44,24 +47,77 @@ pub struct BranchTreeInput<'a> {
     pub expanded: &'a BTreeSet<String>,
 }
 
+/// What the Remotes section shows.
+#[derive(Debug, Clone, Copy)]
+pub struct RemoteTreeInput<'a> {
+    /// The repository's remote-tracking branches (e.g. `origin/main`).
+    pub branches: &'a [RemoteBranch],
+    /// The remote-tracking branch to highlight, if any.
+    pub selected: Option<&'a str>,
+    /// Flat list or folders (the same setting as local branches).
+    pub layout: BranchLayout,
+    /// Folders (full paths, e.g. `origin/feature`) that show their contents.
+    pub expanded: &'a BTreeSet<String>,
+}
+
 /// Lays out the local branches as `input.layout` says.
 #[must_use]
 pub fn present_branch_tree(input: &BranchTreeInput<'_>) -> BranchTree {
+    lay_out(
+        input.branches.iter().map(|branch| branch.name.as_str()),
+        input.layout,
+        input.expanded,
+        &|index, label, depth, hidden| branch_item(input, index, label, depth, hidden),
+    )
+}
+
+/// Lays out the remote-tracking branches as `input.layout` says; in folders
+/// each remote is the outermost folder.
+#[must_use]
+pub fn present_remote_tree(input: &RemoteTreeInput<'_>) -> BranchTree {
+    lay_out(
+        input.branches.iter().map(|branch| branch.name.as_str()),
+        input.layout,
+        input.expanded,
+        &|index, label, depth, hidden| SidebarItem {
+            kind: SidebarItemKind::Remote,
+            tint: SidebarTint::Muted,
+            label,
+            meta: String::new(),
+            selected: Some(input.branches[index].name.as_str()) == input.selected,
+            depth,
+            expanded: None,
+            hidden,
+            age: SyncAge::Never,
+        },
+    )
+}
+
+/// Makes the row of the branch at an index, given its label, depth, and
+/// whether it is hidden.
+type LeafItem<'a> = dyn Fn(usize, String, usize, bool) -> SidebarItem + 'a;
+
+/// Lists `names` flat (by full name) or in folders, as `layout` says.
+fn lay_out<'n>(
+    names: impl Iterator<Item = &'n str>,
+    layout: BranchLayout,
+    expanded: &BTreeSet<String>,
+    leaf: &LeafItem<'_>,
+) -> BranchTree {
     let mut tree = BranchTree::default();
-    match input.layout {
+    match layout {
         BranchLayout::Flat => {
-            for (index, branch) in input.branches.iter().enumerate() {
-                tree.items
-                    .push(branch_item(input, index, branch.name.clone(), 0, false));
+            for (index, name) in names.enumerate() {
+                tree.items.push(leaf(index, name.to_owned(), 0, false));
                 tree.rows.push(BranchRow::Branch(index));
             }
         }
         BranchLayout::Folders => {
             let mut root = Node::default();
-            for (index, branch) in input.branches.iter().enumerate() {
-                root.insert(&branch.name, index);
+            for (index, name) in names.enumerate() {
+                root.insert(name, index);
             }
-            root.emit(input, &mut tree, "", 0, false);
+            root.emit(expanded, leaf, &mut tree, "", 0, false);
         }
     }
     tree
@@ -112,7 +168,8 @@ impl Node {
 
     fn emit(
         &self,
-        input: &BranchTreeInput<'_>,
+        expanded: &BTreeSet<String>,
+        leaf: &LeafItem<'_>,
         tree: &mut BranchTree,
         prefix: &str,
         depth: usize,
@@ -124,7 +181,7 @@ impl Node {
             } else {
                 format!("{prefix}/{name}")
             };
-            let open = input.expanded.contains(&path);
+            let open = expanded.contains(&path);
             tree.items.push(SidebarItem {
                 kind: SidebarItemKind::Folder,
                 tint: SidebarTint::Muted,
@@ -137,11 +194,10 @@ impl Node {
                 age: SyncAge::Never,
             });
             tree.rows.push(BranchRow::Folder(path.clone()));
-            folder.emit(input, tree, &path, depth + 1, hidden || !open);
+            folder.emit(expanded, leaf, tree, &path, depth + 1, hidden || !open);
         }
-        for (leaf, index) in &self.branches {
-            tree.items
-                .push(branch_item(input, *index, leaf.clone(), depth, hidden));
+        for (label, index) in &self.branches {
+            tree.items.push(leaf(*index, label.clone(), depth, hidden));
             tree.rows.push(BranchRow::Branch(*index));
         }
     }
@@ -347,6 +403,94 @@ mod tests {
                 ("/".to_owned(), 0, false),
             ]
         );
+    }
+
+    fn remotes() -> Vec<RemoteBranch> {
+        ["origin/feature/help", "origin/main", "upstream/main"]
+            .into_iter()
+            .map(|name| RemoteBranch {
+                name: name.to_owned(),
+                tip: "abc".to_owned(),
+            })
+            .collect()
+    }
+
+    fn remote_input<'a>(
+        branches: &'a [RemoteBranch],
+        layout: BranchLayout,
+        expanded: &'a BTreeSet<String>,
+    ) -> RemoteTreeInput<'a> {
+        RemoteTreeInput {
+            branches,
+            selected: Some("origin/main"),
+            layout,
+            expanded,
+        }
+    }
+
+    #[test]
+    fn flat_remotes_list_every_remote_branch_by_full_name() {
+        let remotes = remotes();
+        let expanded = BTreeSet::new();
+        let tree = present_remote_tree(&remote_input(&remotes, BranchLayout::Flat, &expanded));
+        assert_eq!(
+            labels(&tree),
+            [
+                ("origin/feature/help".to_owned(), 0, false),
+                ("origin/main".to_owned(), 0, false),
+                ("upstream/main".to_owned(), 0, false),
+            ]
+        );
+        assert_eq!(tree.rows, (0..3).map(BranchRow::Branch).collect::<Vec<_>>());
+        assert!(
+            tree.items
+                .iter()
+                .all(|item| item.kind == SidebarItemKind::Remote)
+        );
+        assert!(
+            tree.items
+                .iter()
+                .all(|item| item.tint == SidebarTint::Muted)
+        );
+        assert!(tree.items[1].selected);
+        assert!(!tree.items[2].selected);
+    }
+
+    #[test]
+    fn remote_folders_start_at_the_remote_and_hide_collapsed_contents() {
+        let remotes = remotes();
+        let expanded = set(&["origin"]);
+        let tree = present_remote_tree(&remote_input(&remotes, BranchLayout::Folders, &expanded));
+        assert_eq!(
+            labels(&tree),
+            [
+                ("origin".to_owned(), 0, false),
+                ("feature".to_owned(), 1, false),
+                ("help".to_owned(), 2, true),
+                ("main".to_owned(), 1, false),
+                ("upstream".to_owned(), 0, false),
+                ("main".to_owned(), 1, true),
+            ]
+        );
+        assert_eq!(
+            tree.rows,
+            [
+                BranchRow::Folder("origin".to_owned()),
+                BranchRow::Folder("origin/feature".to_owned()),
+                BranchRow::Branch(0),
+                BranchRow::Branch(1),
+                BranchRow::Folder("upstream".to_owned()),
+                BranchRow::Branch(2),
+            ]
+        );
+        let origin = &tree.items[0];
+        assert_eq!(origin.kind, SidebarItemKind::Folder);
+        assert_eq!(origin.meta, "2");
+        assert_eq!(origin.expanded, Some(true));
+        assert_eq!(tree.items[4].expanded, Some(false));
+        assert_eq!(tree.items[3].kind, SidebarItemKind::Remote);
+        assert!(tree.items[3].selected, "origin/main, not upstream/main");
+        assert!(!tree.items[5].selected);
     }
 
     #[test]
