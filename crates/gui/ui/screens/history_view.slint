@@ -104,6 +104,8 @@ component CommitRowView inherits Rectangle {
     in property <CommitRowData> commit;
     in property <bool> show-branch;
     in property <bool> show-graph;
+    // Graph nodes show the author's avatar (Driver View).
+    in property <bool> driver-view;
     in property <bool> show-author;
     in property <bool> show-date;
     in property <bool> show-sha;
@@ -256,6 +258,13 @@ component CommitRowView inherits Rectangle {
             selected: root.commit.selected;
             lead-in: root.has-branch-label;
             lead-in-lane: root.commit.branch-label.lane;
+            driver-view: root.driver-view;
+            has-author: !root.commit.working-tree;
+            initials: root.commit.initials;
+            avatar-index: root.commit.avatar;
+            photo: root.commit.photo;
+            has-photo: root.commit.has-photo;
+            mirrored: Locale.rtl;
         }
 
         // Clipped so reference badges wider than a narrowed Description
@@ -526,6 +535,10 @@ component ColumnSplitter inherits Splitter {
 // The Branch / Tag column (hidden until chosen in that menu) shows, before
 // the graph, the branch or tag each run of commits belongs to.
 //
+// Driver View (last in that menu, after a divider; off by default, session
+// only) draws each commit's node in the graph as its author's avatar,
+// ringed in the lane color.
+//
 // Splitters on the header's column borders resize the Branch / Tag, Graph,
 // Author, Date, and Commit columns (session only); the Description column takes the rest
 // and keeps at least `Theme.history-description-min-width`. Double-clicking
@@ -555,6 +568,9 @@ export component HistoryView inherits Rectangle {
     private property <bool> author-enabled: true;
     private property <bool> date-enabled: true;
     private property <bool> sha-enabled: true;
+    // Driver View (header menu): graph nodes show author avatars. Off by
+    // default.
+    private property <bool> driver-view-enabled: false;
 
     private property <bool> show-branch: root.branch-enabled;
     private property <bool> show-graph: root.graph-enabled;
@@ -741,6 +757,12 @@ export component HistoryView inherits Rectangle {
                         checkable: true;
                         checked <=> root.sha-enabled;
                     }
+                    MenuSeparator {}
+                    MenuItem {
+                        title: @tr("Driver View");
+                        checkable: true;
+                        checked <=> root.driver-view-enabled;
+                    }
                 }
             }
 
@@ -757,6 +779,7 @@ export component HistoryView inherits Rectangle {
                 commit: row;
                 show-branch: root.show-branch;
                 show-graph: root.show-graph;
+                driver-view: root.driver-view-enabled;
                 show-author: root.show-author;
                 show-date: root.show-date;
                 show-sha: root.show-sha;

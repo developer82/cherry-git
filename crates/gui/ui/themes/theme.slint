@@ -262,6 +262,8 @@ export global Theme {
     out property <length> about-close-icon-size: 14px;
     // An author's photo cross-fading in over their initials.
     out property <duration> avatar-photo-fade-duration: 200ms;
+    // Graph nodes switching between dots and avatars (Driver View).
+    out property <duration> history-driver-transition-duration: 150ms;
     // The repository icon cross-fading in over the initials tile.
     out property <duration> repo-icon-fade-duration: 200ms;
     // Repository icon editor: the framing circle's diameter, the margin
@@ -369,6 +371,11 @@ export global Theme {
     out property <length> history-branch-width-max: 280px;
     // Thickness of the line joining a Branch / Tag label to its commit node.
     out property <length> history-branch-line-width: 2px;
+    // Driver View (header menu): graph nodes show the author's avatar as a
+    // circle of this diameter, its edge ringed in the lane color. Fits
+    // between neighbor lanes (14px apart) without covering their lines.
+    out property <length> history-driver-avatar-size: 22px;
+    out property <length> history-driver-border-width: 2px;
     out property <length> history-graph-width-min: 40px;
     out property <length> history-graph-width-max: 280px;
     out property <length> history-author-width-min: 64px;

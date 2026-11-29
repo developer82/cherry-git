@@ -9,6 +9,8 @@ mod avatar_loader;
 mod bindings;
 mod branch_switch_controller;
 mod changes_controller;
+#[cfg(test)]
+mod commit_graph_cell_tests;
 mod conflict_controller;
 mod credential_prompt;
 mod dashboard_controller;

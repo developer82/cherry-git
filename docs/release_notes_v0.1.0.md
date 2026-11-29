@@ -366,3 +366,6 @@
   the column headers' right-click menu). It labels each run of commits with
   the branch or tag it belongs to, with a "+N" count and tooltip for extra
   references, and a line joining the label to the commit graph.
+- **Driver View** for the commit graph (off by default; turn it on from the
+  history column headers' right-click menu): commit nodes show the author's
+  photo or initials in a larger circle ringed in the branch line's color.

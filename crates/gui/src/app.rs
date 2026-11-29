@@ -5113,6 +5113,7 @@ mod tests {
     /// Opens the header's context menu and chooses the column `item` with
     /// the keyboard.
     fn toggle_column(window: &MainWindow, item: &str) {
+        // Keyboard navigation skips the divider before Driver View.
         let items = [
             "Branch / Tag",
             "Graph",
@@ -5120,6 +5121,7 @@ mod tests {
             "Author",
             "Date",
             "Commit",
+            "Driver View",
         ];
         let index = items.iter().position(|name| *name == item).unwrap();
         right_click_header(window, "DESCRIPTION");
@@ -5142,6 +5144,7 @@ mod tests {
             "Author",
             "Date",
             "Commit",
+            "Driver View",
         ] {
             assert!(find(&window, item).is_some(), "{item:?} in the menu");
         }
@@ -5224,6 +5227,58 @@ mod tests {
         assert_eq!(column(&window, "BRANCH / TAG").1, 60.0);
         double_click_at(&window, center_of(&window, "Resize Branch / Tag column"));
         assert_eq!(column(&window, "BRANCH / TAG").1, 120.0);
+    }
+
+    /// Driver View avatar nodes drawn in the history graph now.
+    fn driver_avatars(window: &MainWindow) -> Vec<i_slint_backend_testing::ElementHandle> {
+        i_slint_backend_testing::ElementHandle::find_by_element_id(
+            window,
+            "CommitGraphCell::avatar-node",
+        )
+        .collect()
+    }
+
+    #[test]
+    fn driver_view_is_off_by_default_and_toggles_author_avatars_in_the_graph() {
+        let window = shown_window(FRAMELESS);
+        assert!(driver_avatars(&window).is_empty(), "off by default");
+
+        toggle_column(&window, "Driver View");
+        let avatars = driver_avatars(&window);
+        assert!(!avatars.is_empty(), "commit nodes show avatars");
+        // 22px circle, edged by a lane-colored ring, centered on its lane's
+        // node: 12px into the Graph column, then every 14px.
+        let graph_x = column(&window, "GRAPH").0;
+        for node in &avatars {
+            let size = node.size();
+            assert_eq!((size.width, size.height), (22.0, 22.0));
+            let center = node.absolute_position().x + size.width / 2.0 - graph_x;
+            assert_eq!((center - 12.0) % 14.0, 0.0, "on a lane, got {center}");
+            // The avatar fills the whole circle (regression: it stretched
+            // to another size and was not round).
+            let avatar = node
+                .query_descendants()
+                .match_inherits("Avatar")
+                .find_first()
+                .expect("avatar in the node");
+            assert_eq!(avatar.size(), size);
+            assert_eq!(avatar.absolute_position(), node.absolute_position());
+        }
+
+        toggle_column(&window, "Driver View");
+        assert!(driver_avatars(&window).is_empty(), "removed once faded out");
+    }
+
+    #[test]
+    fn driver_view_leaves_the_uncommitted_changes_node_a_dot() {
+        let window = shown_window(FRAMELESS);
+        let commits = slint::Model::iter(&window.get_commits())
+            .filter(|row| !row.working_tree)
+            .count();
+        toggle_column(&window, "Driver View");
+        // Rows are virtualized: at most every commit row has an avatar.
+        let avatars = driver_avatars(&window).len();
+        assert!(avatars > 0 && avatars <= commits);
     }
 
     #[test]

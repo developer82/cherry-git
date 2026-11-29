@@ -587,6 +587,15 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   branches split and merge. Ordinary commits are solid dots; merge commits
   and the uncommitted changes are rings. The uncommitted changes row has a
   dashed line to its parent.
+- **Driver View** — off by default; turn it on or off from the last item of
+  the column headers' right-click menu (after a divider). Each commit's node
+  in the graph then shows its author's profile photo, or their initials on a
+  colored avatar when there is no photo, filling a larger round node
+  (22px, its edge ringed 2px in the same color as the branch line) so authors are easy to follow
+  down the graph. The uncommitted changes row keeps its ring. Switching
+  cross-fades between dots and avatars. The choice lasts for the session.
+  In right-to-left languages the graph is mirrored but photos and initials
+  are not.
 - **First row** — "Uncommitted changes · N files", in italics, when the
   working tree has changes.
 - **Reference badges** — branches, the checked-out branch (check mark),

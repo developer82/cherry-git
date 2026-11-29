@@ -1,4 +1,5 @@
 import { Theme } from "../themes/theme.slint";
+import { Avatar } from "avatar.slint";
 import { GraphStrokeData, GraphNodeStyle } from "../models.slint";
 
 // Graph column of one history row: lane lines (paths built in Rust, in
@@ -14,10 +15,28 @@ export component CommitGraphCell inherits Rectangle {
     // column's label to this commit.
     in property <bool> lead-in;
     in property <int> lead-in-lane;
+    // Driver View: draw the author's avatar (photo, else initials), ringed
+    // in the lane color, instead of the dot. Rows without an author (the
+    // uncommitted changes) keep the dot.
+    in property <bool> driver-view;
+    in property <bool> has-author;
+    in property <string> initials;
+    // Index into `Theme.avatars`.
+    in property <int> avatar-index;
+    in property <image> photo;
+    in property <bool> has-photo;
+    // The cell is drawn mirrored (right-to-left languages); the avatar is
+    // flipped back so its photo and initials read normally.
+    in property <bool> mirrored;
 
     private property <color> node-color: Theme.lanes[Math.mod(root.node-lane, Theme.lanes.length)];
     // Filled nodes grow slightly when their row is selected.
     private property <length> radius: root.node-style == GraphNodeStyle.filled && root.selected ? 5.5px : 4.5px;
+    private property <bool> show-avatar: root.driver-view && root.has-author;
+    // Avatar visibility: 0 = dot, 1 = avatar; cross-fades when toggled.
+    // Read-only output (for tests).
+    out property <float> avatar-opacity: root.show-avatar ? 1 : 0;
+    animate avatar-opacity { duration: Theme.history-driver-transition-duration; easing: ease-in-out; }
 
     accessible-role: none;
 
@@ -47,7 +66,10 @@ export component CommitGraphCell inherits Rectangle {
         background: Theme.lanes[Math.mod(root.lead-in-lane, Theme.lanes.length)];
     }
 
-    Rectangle {
+    // Removed once fully replaced by the avatar, and the avatar once fully
+    // faded out, so hidden nodes leave the accessibility tree.
+    if root.avatar-opacity < 1: Rectangle {
+        opacity: 1 - root.avatar-opacity;
         x: root.node-x * 1px - root.radius;
         y: root.height / 2 - root.radius;
         width: 2 * root.radius;
@@ -56,5 +78,37 @@ export component CommitGraphCell inherits Rectangle {
         background: root.node-style == GraphNodeStyle.filled ? root.node-color : Theme.bg;
         border-width: root.node-style == GraphNodeStyle.filled ? 0px : 2px;
         border-color: root.node-color;
+    }
+
+    // Driver View node: the avatar filling a circle, ringed in the lane
+    // color on top. Grows in from slightly smaller as it fades in.
+    if root.avatar-opacity > 0: avatar-node := Rectangle {
+        opacity: root.avatar-opacity;
+        x: root.node-x * 1px - self.width / 2;
+        y: (root.height - self.height) / 2;
+        width: Theme.history-driver-avatar-size;
+        height: Theme.history-driver-avatar-size;
+        transform-scale-x: (root.mirrored ? -1 : 1) * (0.7 + 0.3 * root.avatar-opacity);
+        transform-scale-y: 0.7 + 0.3 * root.avatar-opacity;
+
+        // Sized explicitly: outside a layout the avatar's own size
+        // constraints don't apply.
+        Avatar {
+            x: 0px;
+            y: 0px;
+            width: parent.width;
+            height: parent.height;
+            size: parent.width;
+            initials: root.initials;
+            color-index: root.avatar-index;
+            photo: root.photo;
+            has-photo: root.has-photo;
+        }
+
+        Rectangle {
+            border-radius: self.width / 2;
+            border-width: Theme.history-driver-border-width;
+            border-color: root.node-color;
+        }
     }
 }
