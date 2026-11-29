@@ -9,7 +9,7 @@ import { Locale } from "../themes/locale.slint";
 import { Splitter } from "../components/splitter.slint";
 import { AgentBridge } from "../components/agent/agent_bridge.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
-import { HistoryBridge, HistoryFilterKind } from "../components/history_bridge.slint";
+import { CommitAction, HistoryBridge, HistoryFilterKind } from "../components/history_bridge.slint";
 
 // Uppercase column header label.
 component ColumnHeader inherits Text {
@@ -124,6 +124,12 @@ component CommitRowView inherits Rectangle {
     callback ask-agent-requested(prompt: string);
     // The row (with the marked rows, when marked) was dropped on the agent.
     callback dropped-on-agent();
+    // A git action chosen in the context menu (commit rows only).
+    callback action-requested(action: CommitAction);
+
+    // A commit row while no operation is unfinished: actions that start
+    // one are available.
+    private property <bool> can-start: !root.commit.working-tree && !HistoryBridge.operation-in-progress;
 
     // Modifiers held when the pointer was pressed.
     private property <KeyboardModifiers> press-modifiers;
@@ -314,20 +320,92 @@ component CommitRowView inherits Rectangle {
     }
 
     // Right-click (or the platform's context-menu gesture) on a commit.
-    // The working-tree row has no id, so Checkout, Copy, and the "AI:"
-    // items are disabled on it.
+    // The working-tree row has no id, so only "AI: Add to context…" works
+    // on it. Actions that would start a merge, rebase, cherry-pick, reset,
+    // or revert are off while another operation is unfinished; Continue and
+    // Abort cherry pick only work while one is.
     ContextMenuArea {
         Menu {
+            MenuItem {
+                title: @tr("Checkout");
+                enabled: !root.commit.working-tree;
+                activated => { root.checkout-requested(); }
+            }
+            MenuItem {
+                title: @tr("Branch…");
+                enabled: !root.commit.working-tree;
+                activated => { root.action-requested(CommitAction.branch); }
+            }
+            MenuItem {
+                title: @tr("Tag…");
+                enabled: !root.commit.working-tree;
+                activated => { root.action-requested(CommitAction.tag); }
+            }
+            MenuItem {
+                title: @tr("Bookmark…");
+                enabled: !root.commit.working-tree;
+                activated => { root.action-requested(CommitAction.bookmark); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: @tr("Merge…");
+                enabled: root.can-start;
+                activated => { root.action-requested(CommitAction.merge); }
+            }
+            MenuItem {
+                title: @tr("Rebase…");
+                enabled: root.can-start;
+                activated => { root.action-requested(CommitAction.rebase); }
+            }
+            MenuItem {
+                title: @tr("Cherry Pick");
+                enabled: root.can-start;
+                activated => { root.action-requested(CommitAction.cherry-pick); }
+            }
+            MenuItem {
+                title: @tr("Continue cherry pick");
+                enabled: HistoryBridge.cherry-pick-in-progress;
+                activated => { root.action-requested(CommitAction.continue-cherry-pick); }
+            }
+            MenuItem {
+                title: @tr("Abort cherry pick");
+                enabled: HistoryBridge.cherry-pick-in-progress;
+                activated => { root.action-requested(CommitAction.abort-cherry-pick); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: @tr("Reset {} to this commit", HistoryBridge.current-branch);
+                enabled: root.can-start;
+                activated => { root.action-requested(CommitAction.reset); }
+            }
+            MenuItem {
+                title: @tr("Reverse commit…");
+                enabled: root.can-start;
+                activated => { root.action-requested(CommitAction.revert); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: @tr("Create Patch…");
+                enabled: !root.commit.working-tree;
+                activated => { root.action-requested(CommitAction.patch); }
+            }
+            MenuItem {
+                title: @tr("Archive…");
+                enabled: !root.commit.working-tree;
+                activated => { root.action-requested(CommitAction.archive); }
+            }
+            MenuSeparator {}
             MenuItem {
                 title: @tr("Copy");
                 enabled: !root.commit.working-tree;
                 activated => { root.copy-requested(); }
             }
             MenuItem {
-                title: @tr("Checkout");
+                title: @tr("Copy full SHA-1");
                 enabled: !root.commit.working-tree;
-                activated => { root.checkout-requested(); }
+                activated => { root.action-requested(CommitAction.copy-full-sha); }
             }
+            MenuSeparator {}
             MenuItem {
                 title: @tr("AI: Add to context…");
                 activated => { root.add-to-chat-requested(); }
@@ -588,6 +666,7 @@ export component HistoryView inherits Rectangle {
                 add-to-chat-requested => { AgentBridge.history-add(index); }
                 ask-agent-requested(prompt) => { AgentBridge.history-ask(index, prompt); }
                 dropped-on-agent => { AgentBridge.history-add(index); }
+                action-requested(action) => { HistoryBridge.commit-action(action, index); }
             }
         }
     }

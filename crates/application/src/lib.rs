@@ -22,8 +22,13 @@ pub use commands::ask_side_agent::{
 pub use commands::ask_terminal_assist::{
     ASSIST_TIMEOUT, AskTerminalAssist, AssistOutcome, AssistRequest, MAX_OUTPUT_LINES,
 };
+pub use commands::bookmarks::ManageBookmarks;
 pub use commands::branch_operations::{CreateBranch, Merge, Rebase};
 pub use commands::clear_cache::{CacheScope, ClearCache};
+pub use commands::commit_operations::{
+    ArchiveCommit, CherryPick, CreatePatch, CreateTag, PushTag, PushTagOutcome, ResetBranch,
+    RevertCommit, archive_file_name, patch_file_name,
+};
 pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
 pub use commands::draft_commit_message::{
     DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
@@ -49,6 +54,7 @@ pub use ports::agent_detector::AgentDetector;
 pub use ports::app_cache::{AppCache, AppCacheError, CacheCategory, CacheUsage};
 pub use ports::avatar_cache::{AvatarCache, AvatarCacheError, CachedAvatar, CachedAvatarEntry};
 pub use ports::avatar_provider::{AvatarLookup, AvatarProvider, AvatarRequest};
+pub use ports::bookmark_store::{BookmarkStore, BookmarkStoreError};
 pub use ports::branch_checkout::BranchCheckout;
 pub use ports::cancellation::CancellationToken;
 pub use ports::chat_store::{
@@ -75,6 +81,7 @@ pub use ports::repository_operations::{IntegrationResult, RepositoryOperations};
 pub use ports::repository_watcher::{
     RepositoryWatcher, WatchError, WatchEvent, WatchGuard, WatchSink,
 };
+pub use ports::save_file_picker::{PickSaveFuture, SaveFilePicker, SaveFilter};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
 pub use ports::terminal::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,

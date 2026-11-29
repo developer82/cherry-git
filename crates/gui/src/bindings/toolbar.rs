@@ -48,6 +48,7 @@ pub(crate) fn toolbar_action_to_slint(action: ToolbarAction) -> SlintToolbarActi
         ToolbarAction::Stash => SlintToolbarAction::Stash,
         ToolbarAction::Pop => SlintToolbarAction::Pop,
         ToolbarAction::AddRemote => SlintToolbarAction::AddRemote,
+        ToolbarAction::CommitAction => SlintToolbarAction::CommitAction,
     }
 }
 
@@ -87,6 +88,7 @@ pub(crate) fn toolbar_action_from_slint(action: SlintToolbarAction) -> ToolbarAc
         SlintToolbarAction::Stash => ToolbarAction::Stash,
         SlintToolbarAction::Pop => ToolbarAction::Pop,
         SlintToolbarAction::AddRemote => ToolbarAction::AddRemote,
+        SlintToolbarAction::CommitAction => ToolbarAction::CommitAction,
     }
 }
 

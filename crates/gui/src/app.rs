@@ -35,9 +35,9 @@ use crate::bindings::{
     agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
     apply_font_list, apply_language, apply_menu_bar_placement, apply_mono_font_family,
     apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, apply_window_geometry,
-    branch_layout_from_slint, cache_kind_from_slint, history_filter, hunk_choice_from_slint,
-    language_choice_from_slint, layout_from_slint, merge_mode_from_slint, perform_window_action,
-    repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
+    branch_layout_from_slint, cache_kind_from_slint, commit_action_from_slint, history_filter,
+    hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
+    perform_window_action, repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
     startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
     toolbar_action_from_slint,
 };
@@ -165,6 +165,8 @@ pub struct GuiServices {
     pub readme: ReadmeServices,
     /// Shows the OS image chooser for the repository icon (UI thread).
     pub image_picker: Rc<dyn ImageFilePicker>,
+    /// Shows the OS save dialog for patches and archives (UI thread).
+    pub save_picker: Rc<dyn cherry_git_application::SaveFilePicker>,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -355,9 +357,11 @@ pub fn run(
         worker: Rc::clone(&operation_worker),
         spawn: Rc::clone(&spawn),
         toolbar,
+        save_picker: services.save_picker,
     });
     wire_branch_switch(&window, &branch_switch, &operations);
     wire_operations(&window, &operations, &confirmations);
+    wire_commit_actions(&window, &operations, &controller);
     let follow_up = Rc::downgrade(&operations);
     changes.set_follow_up(Rc::new(move |kind| {
         if let Some(operations) = follow_up.upgrade() {
@@ -624,6 +628,7 @@ fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
                 None => {}
             },
             SidebarSectionKind::Stashes => items.select_stash(index),
+            SidebarSectionKind::Bookmarks => items.pick_bookmark(index),
             _ => {}
         }
     });
@@ -783,6 +788,48 @@ fn wire_operations(
     window.on_operation_dialog_cancelled(move || controller.dialog_cancelled());
     let confirm = Rc::clone(confirmations);
     window.on_confirm_accepted(move || confirm.accept());
+}
+
+/// Connects the commit rows' context menu, the commit dialog, and the
+/// sidebar's bookmarks to the operation controller; bookmarks load whenever
+/// a repository opens.
+fn wire_commit_actions(
+    window: &MainWindow,
+    operations: &Rc<OperationController>,
+    repository: &Rc<RepositoryController>,
+) {
+    let history = window.global::<HistoryBridge>();
+    let controller = Rc::clone(operations);
+    history.on_commit_action(move |action, index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.commit_action(commit_action_from_slint(action), index);
+        }
+    });
+    let controller = Rc::clone(operations);
+    history.on_remove_bookmark(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.remove_bookmark(index);
+        }
+    });
+    let dialog = window.global::<crate::ui::CommitDialogBridge>();
+    let controller = Rc::clone(operations);
+    dialog.on_name_edited(move |text| controller.commit_name_edited(&text));
+    let controller = Rc::clone(operations);
+    dialog.on_confirmed(move || controller.commit_dialog_confirmed());
+    let controller = Rc::clone(operations);
+    dialog.on_cancelled(move || controller.dialog_cancelled());
+    let weak = Rc::downgrade(operations);
+    repository.set_bookmark_picker(Rc::new(move |index| {
+        if let Some(controller) = weak.upgrade() {
+            controller.select_bookmark(index);
+        }
+    }));
+    let weak = Rc::downgrade(operations);
+    repository.add_opened_listener(Box::new(move || {
+        if let Some(controller) = weak.upgrade() {
+            controller.load_bookmarks();
+        }
+    }));
 }
 
 /// Connects the credential dialog: the answer goes back to the waiting git
@@ -6634,9 +6681,11 @@ mod tests {
             worker: Rc::new(RepositoryWorker::inline()),
             spawn: immediate_spawner(),
             toolbar: Rc::clone(&toolbar),
+            save_picker: Rc::new(crate::operation_controller::tests::FakeSavePicker::default()),
         });
         wire_branch_switch(&window, &branch_switch, &operations);
         wire_operations(&window, &operations, &confirmations);
+        wire_commit_actions(&window, &operations, &controller);
         controller.open(fixture_snapshot().root);
         apply_window_frame(&window, FRAMELESS);
         window.show().unwrap();
@@ -6720,6 +6769,64 @@ mod tests {
         window.invoke_commit_checkout_requested(3);
         let id = &fixture_snapshot().commits[2].id;
         assert_eq!(checkout.calls(), [format!("detach {id}")]);
+    }
+
+    #[test]
+    fn a_commit_row_menu_offers_every_commit_action_and_routes_them() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (window, _) = branch_window(Default::default());
+        let position = center_of(&window, ROW_3_LABEL);
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+        for label in [
+            "Branch…",
+            "Tag…",
+            "Bookmark…",
+            "Merge…",
+            "Rebase…",
+            "Cherry Pick",
+            "Continue cherry pick",
+            "Abort cherry pick",
+            "Reset main to this commit",
+            "Reverse commit…",
+            "Create Patch…",
+            "Archive…",
+            "Copy",
+            "Copy full SHA-1",
+        ] {
+            assert!(find(&window, label).is_some(), "{label} offered");
+        }
+        let history = window.global::<HistoryBridge>();
+        assert_eq!(history.get_current_branch(), "main");
+        assert!(!history.get_cherry_pick_in_progress());
+        // Negative indexes from the UI are ignored; others reach the
+        // operation controller (Merge… opens the merge dialog).
+        history.invoke_commit_action(crate::ui::CommitAction::Merge, -1);
+        assert!(!window.get_integrate_open());
+        history.invoke_commit_action(crate::ui::CommitAction::Merge, 3);
+        assert!(window.get_integrate_open());
+        window.invoke_operation_dialog_cancelled();
+        history.invoke_commit_action(crate::ui::CommitAction::Tag, 3);
+        let dialog = window.global::<crate::ui::CommitDialogBridge>();
+        assert!(dialog.get_open());
+        dialog.invoke_name_edited("bad name".into());
+        assert_eq!(
+            dialog.get_problem(),
+            crate::ui::CommitNameProblem::InvalidCharacter
+        );
+        dialog.invoke_cancelled();
+        assert!(!dialog.get_open());
+        history.invoke_remove_bookmark(-1);
+        history.invoke_remove_bookmark(0);
+        dialog.invoke_confirmed();
     }
 
     #[test]

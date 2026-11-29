@@ -8,6 +8,36 @@ export enum HistoryFilterKind {
     current-branch,
 }
 
+// An action chosen in a commit row's context menu (handled in Rust).
+export enum CommitAction {
+    // Create a branch at the commit (opens the new-branch dialog).
+    branch,
+    // Tag the commit (opens the tag dialog).
+    tag,
+    // Bookmark the commit (opens the bookmark dialog).
+    bookmark,
+    // Merge the commit into the checked-out branch (opens the merge dialog).
+    merge,
+    // Rebase the checked-out branch onto the commit (opens the rebase dialog).
+    rebase,
+    // Apply the commit on top of the checked-out branch.
+    cherry-pick,
+    // Continue the unfinished cherry-pick.
+    continue-cherry-pick,
+    // Abort the unfinished cherry-pick (asks first).
+    abort-cherry-pick,
+    // Move the checked-out branch to the commit (asks how first).
+    reset,
+    // Undo the commit with a new one (asks first).
+    revert,
+    // Save the commit as a patch file (asks where).
+    patch,
+    // Save the commit's files as an archive (asks where).
+    archive,
+    // Copy the commit's full id.
+    copy-full-sha,
+}
+
 // History filter state and intent, shared between Rust and the history
 // table so they need not be threaded through the screens in between.
 export global HistoryBridge {
@@ -19,6 +49,15 @@ export global HistoryBridge {
     // Something is checked out, so the current branch has commits (shows
     // the "Current branch" button).
     in property <bool> has-head-commit;
+    // The checked-out branch (or short commit id when detached), named by
+    // the commit rows' Reset item.
+    in property <string> current-branch;
+    // A merge, rebase, cherry-pick, revert, or stash apply is unfinished:
+    // commit actions that would start another are unavailable.
+    in property <bool> operation-in-progress;
+    // The unfinished operation is a cherry-pick (enables its Continue and
+    // Abort items).
+    in property <bool> cherry-pick-in-progress;
 
     // User clicked the button of `filter`: turn it on, or off when it is on.
     callback filter-toggled(filter: HistoryFilterKind);
@@ -29,4 +68,9 @@ export global HistoryBridge {
     callback copy-selected();
     // Escape while the commit details are shown: close them.
     callback close-details();
+    // `action` chosen in the context menu of history row `index`.
+    callback commit-action(action: CommitAction, index: int);
+    // "Remove bookmark" chosen for row `index` of the sidebar's Bookmarks
+    // section.
+    callback remove-bookmark(index: int);
 }

@@ -1,15 +1,21 @@
-//! [`RepositoryOperations`] for [`GitCli`]: branches, remotes, merge, rebase, stash,
-//! and unfinished operations.
+//! [`RepositoryOperations`] for [`GitCli`]: branches, tags, remotes, merge, rebase,
+//! reset, revert, cherry-pick, stash, archives, patches, and unfinished
+//! operations.
 
+use std::ffi::OsString;
 use std::path::Path;
 
 use cherry_git_application::{GitError, IntegrationResult, RepositoryOperations};
-use cherry_git_domain::{BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl};
+use cherry_git_domain::{
+    ArchiveFormat, BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl, ResetMode,
+    TagName,
+};
 
 use super::checkout::check_name;
 use super::classify::classify_failure;
 use super::runner::GitOutput;
 use super::{GitCli, parse};
+use crate::persistence::write_atomically;
 use crate::platform;
 
 /// Merge arguments.
@@ -25,6 +31,49 @@ fn merge_args(branch: &str, mode: MergeMode, autostash: bool) -> Vec<&str> {
         args.push("--autostash");
     }
     args.push(branch);
+    args
+}
+
+/// Reset arguments.
+fn reset_args(commit: &str, mode: ResetMode) -> [&str; 4] {
+    let mode = match mode {
+        ResetMode::Soft => "--soft",
+        ResetMode::Mixed => "--mixed",
+        ResetMode::Hard => "--hard",
+    };
+    ["reset", "-q", mode, commit]
+}
+
+/// Revert arguments; `merge` reverts against the first parent.
+fn revert_args(commit: &str, merge: bool, no_commit: bool) -> Vec<&str> {
+    let mut args = vec!["revert", "--no-edit"];
+    if merge {
+        args.extend(["-m", "1"]);
+    }
+    if no_commit {
+        args.push("--no-commit");
+    }
+    args.push(commit);
+    args
+}
+
+/// Cherry-pick arguments; `merge` applies against the first parent.
+fn cherry_pick_args(commit: &str, merge: bool) -> Vec<&str> {
+    let mut args = vec!["cherry-pick"];
+    if merge {
+        args.extend(["-m", "1"]);
+    }
+    args.push(commit);
+    args
+}
+
+/// Tag arguments: annotated with `message`, otherwise lightweight.
+fn tag_args<'a>(name: &'a TagName, commit: &'a str, message: Option<&'a str>) -> Vec<&'a str> {
+    let mut args = vec!["tag"];
+    if let Some(message) = message {
+        args.extend(["-a", "-m", message]);
+    }
+    args.extend([name.as_str(), commit]);
     args
 }
 
@@ -59,7 +108,12 @@ impl GitCli {
         }
     }
 
-    /// Runs a local operation for its effect.
+    /// Whether `commit` has more than one parent.
+    fn is_merge_commit(&self, root: &Path, commit: &str) -> Result<bool, GitError> {
+        let output = self.text(root, &["rev-list", "--parents", "-n", "1", commit, "--"])?;
+        Ok(output.split_whitespace().count() > 2)
+    }
+
     /// The current `stash@{n}` reference of the stash whose commit id is
     /// `id` (indexes shift as stashes are added and dropped).
     fn stash_ref(&self, root: &Path, id: &str) -> Result<String, GitError> {
@@ -299,6 +353,88 @@ impl RepositoryOperations for GitCli {
         };
         self.run_local(root, args).map(|_| ())
     }
+
+    fn create_tag(
+        &self,
+        root: &Path,
+        name: &TagName,
+        commit: &str,
+        message: Option<&str>,
+    ) -> Result<(), GitError> {
+        check_name("tag", commit)?;
+        self.run_local(root, &tag_args(name, commit, message))
+            .map(|_| ())
+    }
+
+    fn reset(&self, root: &Path, commit: &str, mode: ResetMode) -> Result<(), GitError> {
+        check_name("reset", commit)?;
+        self.run_local(root, &reset_args(commit, mode)).map(|_| ())
+    }
+
+    fn revert(
+        &self,
+        root: &Path,
+        commit: &str,
+        no_commit: bool,
+    ) -> Result<IntegrationResult, GitError> {
+        check_name("revert", commit)?;
+        let merge = self.is_merge_commit(root, commit)?;
+        let before = self.head_id(root);
+        let output =
+            self.run_operation(root, &revert_args(commit, merge, no_commit), false, None)?;
+        if !output.success() {
+            return self.integration_failure(root, "revert", &output);
+        }
+        if no_commit {
+            return Ok(if self.has_staged_changes(root)? {
+                IntegrationResult::Completed
+            } else {
+                IntegrationResult::UpToDate
+            });
+        }
+        self.success_result(root, before.as_deref())
+    }
+
+    fn cherry_pick(&self, root: &Path, commit: &str) -> Result<IntegrationResult, GitError> {
+        check_name("cherry-pick", commit)?;
+        let merge = self.is_merge_commit(root, commit)?;
+        let before = self.head_id(root);
+        let output = self.run_operation(root, &cherry_pick_args(commit, merge), false, None)?;
+        if !output.success() {
+            return self.integration_failure(root, "cherry-pick", &output);
+        }
+        self.success_result(root, before.as_deref())
+    }
+
+    fn archive(
+        &self,
+        root: &Path,
+        commit: &str,
+        destination: &Path,
+        format: ArchiveFormat,
+    ) -> Result<(), GitError> {
+        check_name("archive", commit)?;
+        // Passed as an OS string: paths are not always UTF-8 (Windows).
+        let mut output_option = OsString::from("--output=");
+        output_option.push(destination.as_os_str());
+        let format_option = format!("--format={}", format.git_name());
+        let args: [OsString; 4] = [
+            "archive".into(),
+            format_option.into(),
+            output_option,
+            commit.into(),
+        ];
+        self.runner.run(root, &args).map(|_| ())
+    }
+
+    fn create_patch(&self, root: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
+        check_name("format-patch", commit)?;
+        let output = self.runner.run(
+            root,
+            ["format-patch", "-1", "--stdout", "--no-signature", commit],
+        )?;
+        write_atomically(destination, &output.stdout).map_err(GitError::Io)
+    }
 }
 
 #[cfg(test)]
@@ -322,6 +458,41 @@ mod tests {
         assert_eq!(
             merge_args("dev", MergeMode::Squash, false),
             ["merge", "--no-edit", "--squash", "dev"]
+        );
+    }
+
+    #[test]
+    fn commit_operation_arguments() {
+        assert_eq!(
+            reset_args("abc", ResetMode::Soft),
+            ["reset", "-q", "--soft", "abc"]
+        );
+        assert_eq!(
+            reset_args("abc", ResetMode::Mixed),
+            ["reset", "-q", "--mixed", "abc"]
+        );
+        assert_eq!(
+            reset_args("abc", ResetMode::Hard),
+            ["reset", "-q", "--hard", "abc"]
+        );
+        assert_eq!(
+            revert_args("abc", false, false),
+            ["revert", "--no-edit", "abc"]
+        );
+        assert_eq!(
+            revert_args("abc", true, true),
+            ["revert", "--no-edit", "-m", "1", "--no-commit", "abc"]
+        );
+        assert_eq!(cherry_pick_args("abc", false), ["cherry-pick", "abc"]);
+        assert_eq!(
+            cherry_pick_args("abc", true),
+            ["cherry-pick", "-m", "1", "abc"]
+        );
+        let name = TagName::parse("v1").unwrap();
+        assert_eq!(tag_args(&name, "abc", None), ["tag", "v1", "abc"]);
+        assert_eq!(
+            tag_args(&name, "abc", Some("Release")),
+            ["tag", "-a", "-m", "Release", "v1", "abc"]
         );
     }
 

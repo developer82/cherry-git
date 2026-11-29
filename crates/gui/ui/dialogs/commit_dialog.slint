@@ -1,0 +1,178 @@
+import { LineEdit, CheckBox } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { Dropdown } from "../components/dropdown.slint";
+import { ModalFrame, DialogTitle, DialogText, DialogWarning, FieldLabel } from "../components/modal_frame.slint";
+import { CommitDialogBridge, CommitDialogKind, CommitNameProblem } from "../components/commit_dialog_bridge.slint";
+
+// Button row of the commit dialogs: Cancel and the confirm button.
+component CommitDialogButtons inherits DirectionalRow {
+    in property <string> confirm-label;
+    in property <bool> enabled: true;
+
+    callback submit();
+
+    padding-top: Theme.spacing-small;
+    spacing: Theme.spacing-small;
+
+    Rectangle { horizontal-stretch: 1; }
+
+    PillButton {
+        label: @tr("Cancel");
+        clicked => { CommitDialogBridge.cancelled(); }
+    }
+
+    PillButton {
+        label: root.confirm-label;
+        variant: PillVariant.solid;
+        enabled: root.enabled;
+        clicked => { root.submit(); }
+    }
+}
+
+// Asks for the name of a tag (with an optional message, and whether to
+// push it) or of a bookmark for a commit picked in the history. Driven by
+// `CommitDialogBridge`; Rust checks the name as it is typed.
+export component CommitNameDialog inherits ModalFrame {
+    private property <bool> tag: CommitDialogBridge.kind == CommitDialogKind.tag;
+    private property <bool> valid: CommitDialogBridge.problem == CommitNameProblem.none;
+    private property <string> problem-text:
+        CommitDialogBridge.problem == CommitNameProblem.invalid-character
+            ? (root.tag ? @tr("Names can't contain spaces or any of ~ ^ : ? * [ \\") : @tr("Names can't contain control characters"))
+        : CommitDialogBridge.problem == CommitNameProblem.starts-with-dash ? @tr("Names can't start with -")
+        : CommitDialogBridge.problem == CommitNameProblem.invalid-sequence ? @tr("Names can't contain .., @{{ or //")
+        : CommitDialogBridge.problem == CommitNameProblem.invalid-component ? @tr("Names can't start with a dot, end with / or ., or end with .lock")
+        : CommitDialogBridge.problem == CommitNameProblem.exists ? @tr("A tag with this name already exists")
+        : CommitDialogBridge.problem == CommitNameProblem.too-long ? @tr("The name is too long")
+        : "";
+
+    open: CommitDialogBridge.open && (root.tag || CommitDialogBridge.kind == CommitDialogKind.bookmark);
+    label: root.tag ? @tr("Tag commit") : @tr("Bookmark commit");
+    card-width: Theme.operation-dialog-width;
+    opened => { name-input.focus(); }
+    confirm => { root.submit(); }
+    cancel => { CommitDialogBridge.cancelled(); }
+
+    function submit() {
+        if root.valid {
+            CommitDialogBridge.confirmed();
+        }
+    }
+
+    DialogTitle {
+        icon: root.tag ? @image-url("../resources/icons/sell.svg") : @image-url("../resources/icons/bookmark.svg");
+        text: root.label;
+    }
+
+    DialogText {
+        text: CommitDialogBridge.commit-label;
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Name"); }
+
+        name-input := LineEdit {
+            text <=> CommitDialogBridge.name;
+            placeholder-text: root.tag ? @tr("v1.0.0") : @tr("Bookmark name");
+            accessible-label: root.tag ? @tr("Tag name") : @tr("Bookmark name");
+            edited(text) => { CommitDialogBridge.name-edited(text); }
+            accepted => { root.submit(); }
+        }
+
+        if root.problem-text != "": Text {
+            text: root.problem-text;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.red;
+            wrap: word-wrap;
+        }
+    }
+
+    if root.tag: VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Message (optional)"); }
+
+        LineEdit {
+            text <=> CommitDialogBridge.message;
+            placeholder-text: @tr("Leave empty for a lightweight tag");
+            accessible-label: @tr("Tag message");
+            accepted => { root.submit(); }
+        }
+    }
+
+    if root.tag: CheckBox {
+        text: @tr("Push the tag to the remote");
+        enabled: CommitDialogBridge.can-push;
+        checked <=> CommitDialogBridge.option;
+    }
+
+    CommitDialogButtons {
+        confirm-label: root.tag ? @tr("Create tag") : @tr("Add bookmark");
+        enabled: root.valid;
+        submit => { root.submit(); }
+    }
+}
+
+// Asks how to reset the checked-out branch to a commit picked in the
+// history (soft, mixed, or hard, warning that hard loses changes), or
+// whether to commit or only stage the reversal of that commit. Driven by
+// `CommitDialogBridge`.
+export component CommitConfirmDialog inherits ModalFrame {
+    private property <bool> reset: CommitDialogBridge.kind == CommitDialogKind.reset;
+
+    open: CommitDialogBridge.open && (root.reset || CommitDialogBridge.kind == CommitDialogKind.revert);
+    label: root.reset ? @tr("Reset {} to this commit?", CommitDialogBridge.branch) : @tr("Reverse commit?");
+    card-width: Theme.operation-dialog-width;
+    confirm => { CommitDialogBridge.confirmed(); }
+    cancel => { CommitDialogBridge.cancelled(); }
+
+    DialogTitle {
+        icon: root.reset ? @image-url("../resources/icons/history.svg") : @image-url("../resources/icons/undo.svg");
+        icon-color: Theme.amber;
+        text: root.label;
+    }
+
+    DialogText {
+        text: root.reset
+            ? @tr("Moves {} to {}. Commits after it are no longer on the branch.", CommitDialogBridge.branch, CommitDialogBridge.commit-label)
+            : @tr("Creates a new commit that undoes the changes of {}.", CommitDialogBridge.commit-label);
+    }
+
+    if root.reset: VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Mode"); }
+
+        Dropdown {
+            label: @tr("Mode");
+            items: [
+                { label: @tr("Soft: keep all changes staged"), enabled: true },
+                { label: @tr("Mixed: keep changes, unstaged"), enabled: true },
+                { label: @tr("Hard: discard all changes"), enabled: true },
+            ];
+            current-index: CommitDialogBridge.mode-index;
+            selected(index) => { CommitDialogBridge.mode-index = index; }
+        }
+    }
+
+    if root.reset && CommitDialogBridge.mode-index == 2: DialogWarning {
+        text: CommitDialogBridge.changed-files > 0
+            ? @tr("Your {n} uncommitted change is lost. This can't be undone." | "Your {n} uncommitted changes are lost. This can't be undone." % CommitDialogBridge.changed-files)
+            : @tr("Changes in the working tree and the index are lost. This can't be undone.");
+    }
+
+    if !root.reset: CheckBox {
+        text: @tr("Only stage the changes; don't commit");
+        checked <=> CommitDialogBridge.option;
+    }
+
+    CommitDialogButtons {
+        confirm-label: root.reset ? @tr("Reset") : @tr("Reverse");
+        submit => { CommitDialogBridge.confirmed(); }
+    }
+}

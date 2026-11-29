@@ -1,5 +1,5 @@
 //! Options and states of repository operations started from the toolbar
-//! (pull, push, merge, rebase, stash).
+//! and the history (pull, push, merge, rebase, stash, reset, archive).
 
 /// How a branch is merged into the checked-out one.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -67,6 +67,68 @@ pub enum InProgressOperation {
     StashApply,
 }
 
+/// How `git reset` moves the checked-out branch to a commit.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ResetMode {
+    /// Move the branch only; keep the index and working tree
+    /// (`--soft`).
+    Soft,
+    /// Move the branch and reset the index; keep the working tree
+    /// (`--mixed`, git's default).
+    #[default]
+    Mixed,
+    /// Move the branch and discard every change in the index and working
+    /// tree (`--hard`).
+    Hard,
+}
+
+impl ResetMode {
+    /// Whether the reset throws away uncommitted work.
+    #[must_use]
+    pub fn discards_changes(self) -> bool {
+        self == Self::Hard
+    }
+}
+
+/// The file format `git archive` writes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum ArchiveFormat {
+    /// A `.zip` file.
+    #[default]
+    Zip,
+    /// A gzip-compressed tarball (`.tar.gz` / `.tgz`).
+    TarGz,
+}
+
+impl ArchiveFormat {
+    /// The format a file name asks for: `.tar.gz` / `.tgz` give a tarball,
+    /// anything else a zip.
+    #[must_use]
+    pub fn from_file_name(name: &str) -> Self {
+        let lower = name.to_ascii_lowercase();
+        if lower.ends_with(".tar.gz") || lower.ends_with(".tgz") {
+            Self::TarGz
+        } else {
+            Self::Zip
+        }
+    }
+
+    /// The name git's `--format` option uses.
+    #[must_use]
+    pub fn git_name(self) -> &'static str {
+        match self {
+            Self::Zip => "zip",
+            Self::TarGz => "tar.gz",
+        }
+    }
+
+    /// The usual file extension, without the dot.
+    #[must_use]
+    pub fn extension(self) -> &'static str {
+        self.git_name()
+    }
+}
+
 /// The version of a conflicted file to keep.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum ConflictSide {
@@ -125,6 +187,36 @@ mod tests {
             PullStrategy::FromConfig
         );
         assert_eq!(MergeMode::default(), MergeMode::FastForwardIfPossible);
+    }
+
+    #[test]
+    fn only_hard_reset_discards_changes() {
+        assert_eq!(ResetMode::default(), ResetMode::Mixed);
+        assert!(ResetMode::Hard.discards_changes());
+        assert!(!ResetMode::Mixed.discards_changes());
+        assert!(!ResetMode::Soft.discards_changes());
+    }
+
+    #[test]
+    fn archive_format_follows_the_file_name() {
+        assert_eq!(
+            ArchiveFormat::from_file_name("repo-1a2b3c4.tar.gz"),
+            ArchiveFormat::TarGz
+        );
+        assert_eq!(
+            ArchiveFormat::from_file_name("REPO.TGZ"),
+            ArchiveFormat::TarGz
+        );
+        assert_eq!(
+            ArchiveFormat::from_file_name("repo.zip"),
+            ArchiveFormat::Zip
+        );
+        assert_eq!(ArchiveFormat::from_file_name("repo"), ArchiveFormat::Zip);
+        assert_eq!(ArchiveFormat::from_file_name(""), ArchiveFormat::Zip);
+        assert_eq!(ArchiveFormat::Zip.git_name(), "zip");
+        assert_eq!(ArchiveFormat::TarGz.git_name(), "tar.gz");
+        assert_eq!(ArchiveFormat::TarGz.extension(), "tar.gz");
+        assert_eq!(ArchiveFormat::default(), ArchiveFormat::Zip);
     }
 
     fn remotes(names: &[&str]) -> Vec<String> {

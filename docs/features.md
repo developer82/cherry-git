@@ -536,6 +536,14 @@ Every border between panes in the body can be dragged to resize them:
   tags this clone does not have (another clone may have them); those are
   not shown, and **Clean Up Missing Tags** forgets them. Every change
   rewrites only the folder sections of `.gitconfig` and stages the file.
+- **Bookmarks** — commits bookmarked from a history row's context menu,
+  oldest first, each with its name and short SHA (the section is shown
+  only when there are bookmarks and starts collapsed). Click a bookmark to
+  select its commit in the history and scroll to it; if the commit is not
+  in the loaded history (or no longer exists) a toast says so. Right-click
+  a bookmark for **Remove bookmark**. Bookmarks belong to the repository
+  folder and are kept by Cherry Git, not in git, so they are not shared
+  with other clones.
 - **Repository card menu** — right-click the repository card for
   **Repository Settings…**.
 - **Footer** — time since the repository last fetched ("Synced 5 min ago",
@@ -569,11 +577,16 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   The selection is highlighted with an accent background and a bar on its
   left edge.
 - **Context menu** — right-click a commit row (or use the platform's
-  context-menu gesture) to open its menu:
-  Items, in order: **Copy**, **Checkout**, **AI: Add to context…**, and
-  **AI: Summarize commit…** (see [Agent chat](#agent-chat)).
-  - **Copy** — copies the commit's abbreviated SHA, as shown in the Commit
-    column, to the system clipboard. Opening the menu does not change the selection.
+  context-menu gesture) to open its menu. Opening the menu does not change
+  the selection. Items, grouped by dividers:
+  1. **Checkout**, **Branch…**, **Tag…**, **Bookmark…**
+  2. **Merge…**, **Rebase…**, **Cherry Pick**, **Continue cherry pick**,
+     **Abort cherry pick**
+  3. **Reset <branch> to this commit**, **Reverse commit…**
+  4. **Create Patch…**, **Archive…**
+  5. **Copy**, **Copy full SHA-1**
+  6. **AI: Add to context…**, **AI: Summarize commit…** (see
+     [Agent chat](#agent-chat))
   - **Checkout** — checks out the commit directly (detached `HEAD`, like
     `git switch --detach <commit>`). It works like
     [picking a branch](#branch-menu): with no uncommitted changes the
@@ -584,8 +597,61 @@ A table of commits, newest first, with columns **Graph**, **Description**,
     and the repository reloads. Choosing the commit already checked out
     (detached) does nothing; checking out the tip of a branch still detaches
     `HEAD` (pick the branch in the branch menu to switch to the branch).
-  - On the uncommitted changes row, Checkout and Copy are disabled (it has
-    no commit id).
+  - **Branch…** — opens the [new branch](#toolbar) dialog with the commit
+    picked as the starting point (the checked-out commit is listed as
+    `HEAD`).
+  - **Tag…** — asks for a tag name (checked as you type with git's rules;
+    a name already used by a tag is refused), an optional message, and
+    **Push the tag to the remote** (off by default; unavailable without a
+    remote). Without a message the tag is lightweight; with one it is
+    annotated. A pushed tag goes to the remote the checked-out branch
+    pushes to (its push remote, `remote.pushDefault`, its upstream's remote,
+    `origin`, or the only remote), with a progress toast and Cancel. If the
+    remote already has a different tag of that name the tag stays local and
+    a toast says so.
+  - **Bookmark…** — asks for a bookmark name (prefilled with the commit's
+    subject, or its current bookmark name; trimmed, at most 100
+    characters, no control characters) and adds the commit to the
+    sidebar's [Bookmarks](#sidebar) section. Bookmarking a commit again
+    renames its bookmark. Bookmarks are kept by Cherry Git per repository
+    (in `bookmarks.toml` in the per-user data folder), not in git.
+  - **Merge…** / **Rebase…** — open the [merge or rebase](#toolbar) dialog
+    with the commit listed first and picked (the branches follow, so
+    another target can still be chosen). Merging offers the same modes
+    and stash option as the toolbar's Merge. The result toast names the
+    short SHA.
+  - **Cherry Pick** — applies the commit on top of the checked-out branch
+    (`git cherry-pick`; a merge commit is applied against its first
+    parent). Conflicts open the [conflict resolver](#unfinished-operations-and-conflicts)
+    and the unfinished-operation banner.
+  - **Continue cherry pick** / **Abort cherry pick** — enabled only while a
+    cherry-pick is unfinished; they do what the banner's Continue and
+    Abort do (Abort asks first).
+  - **Reset <branch> to this commit** — names the checked-out branch (or
+    the short SHA when `HEAD` is detached) and asks how: **Soft** (keep all
+    changes staged), **Mixed** (the default: keep changes, unstaged), or
+    **Hard** (discard every change in the working tree and the index; the
+    dialog warns, with the number of uncommitted changes). Runs
+    `git reset --soft|--mixed|--hard <commit>`.
+  - **Reverse commit…** — asks to confirm creating a new commit that undoes
+    the commit (`git revert`; a merge commit is reverted against its first
+    parent). **Only stage the changes; don't commit** stages the undo
+    instead (`--no-commit`). Conflicts open the resolver.
+  - **Create Patch…** — asks where to save (the native save dialog,
+    proposing `<short SHA>-<subject>.patch`) and writes the commit as an
+    email-style patch (`git format-patch`), which `git am` applies.
+  - **Archive…** — asks where to save (proposing `<repository>-<short
+    SHA>.zip`) and writes the commit's files (`git archive`): a file name
+    ending in `.tar.gz` or `.tgz` gives a gzipped tarball, anything else a
+    zip.
+  - **Copy** copies the abbreviated SHA, as shown in the Commit column;
+    **Copy full SHA-1** copies the full commit id.
+  - On the uncommitted changes row only **AI: Add to context…** is
+    available (it has no commit id). Merge, Rebase, Cherry Pick, Reset, and
+    Reverse are disabled while a merge, rebase, cherry-pick, revert, or
+    stash apply is unfinished, and every commit action waits while another
+    operation runs. Each one reports its result in a toast (with **Ask
+    agent** on failures) and the repository reloads.
   - On Linux the copied text stays available to other applications only
     while Cherry Git is running (X11/Wayland clipboards are served by the
     application that copied).

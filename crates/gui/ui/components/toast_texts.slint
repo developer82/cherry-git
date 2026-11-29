@@ -35,6 +35,15 @@ export global ToastTexts {
             : message == ToastMessage.commit-failed ? @tr("Couldn't commit")
             : message == ToastMessage.stage-failed ? @tr("Couldn't change the staged files")
             : message == ToastMessage.discard-failed ? @tr("Couldn't discard the changes")
+            : message == ToastMessage.tag-create-failed ? @tr("Couldn't create tag")
+            : message == ToastMessage.tag-push-rejected ? @tr("Tag push rejected")
+            : message == ToastMessage.tag-push-failed ? @tr("Couldn't push tag")
+            : message == ToastMessage.bookmark-failed ? @tr("Couldn't change bookmarks")
+            : message == ToastMessage.reset-failed ? @tr("Couldn't reset")
+            : message == ToastMessage.revert-failed ? @tr("Couldn't reverse commit")
+            : message == ToastMessage.cherry-pick-failed ? @tr("Couldn't cherry-pick")
+            : message == ToastMessage.patch-failed ? @tr("Couldn't create patch")
+            : message == ToastMessage.archive-failed ? @tr("Couldn't create archive")
             : "";
     }
 
@@ -103,6 +112,26 @@ export global ToastTexts {
             : message == ToastMessage.draft-not-installed ? @tr("The AI agent isn't installed. Choose another one in Settings.")
             : message == ToastMessage.draft-timed-out ? @tr("The AI agent didn't write a commit message in time.")
             : message == ToastMessage.draft-failed ? (arg == "" ? @tr("The AI agent couldn't write a commit message.") : @tr("The AI agent couldn't write a commit message: {}", arg))
+            : message == ToastMessage.tag-created ? @tr("Created tag {}", arg)
+            : message == ToastMessage.tag-created-and-pushed ? @tr("Created tag {} and pushed it", arg)
+            : message == ToastMessage.tag-create-failed ? @tr("Git couldn't create tag {}.", arg)
+            : message == ToastMessage.tag-push-rejected ? @tr("Created tag {}, but the remote already has a different tag with that name.", arg)
+            : message == ToastMessage.tag-push-failed ? @tr("Created tag {}, but Git couldn't push it. Check your connection, then try again.", arg)
+            : message == ToastMessage.bookmark-added ? @tr("Bookmarked as \"{}\"", arg)
+            : message == ToastMessage.bookmark-removed ? @tr("Removed bookmark \"{}\"", arg)
+            : message == ToastMessage.bookmark-failed ? @tr("Cherry Git couldn't save the bookmarks. Make sure its data folder is writable, then try again.")
+            : message == ToastMessage.bookmark-not-in-history ? @tr("The commit of bookmark \"{}\" isn't in the loaded history.", arg)
+            : message == ToastMessage.branch-reset ? @tr("Reset to {}", arg)
+            : message == ToastMessage.reset-failed ? @tr("Git couldn't reset to {}.", arg)
+            : message == ToastMessage.reverted ? @tr("Reversed {}", arg)
+            : message == ToastMessage.revert-staged ? @tr("Staged the reversal of {}. Review it and commit.", arg)
+            : message == ToastMessage.revert-failed ? @tr("Git couldn't reverse {}. Commit or stash your changes first, then try again.", arg)
+            : message == ToastMessage.cherry-picked ? @tr("Cherry-picked {}", arg)
+            : message == ToastMessage.cherry-pick-failed ? @tr("Git couldn't cherry-pick {}. Commit or stash your changes first, then try again.", arg)
+            : message == ToastMessage.patch-saved ? @tr("Saved patch {}", arg)
+            : message == ToastMessage.patch-failed ? @tr("Git couldn't save the patch {}.", arg)
+            : message == ToastMessage.archive-saved ? @tr("Saved archive {}", arg)
+            : message == ToastMessage.archive-failed ? @tr("Git couldn't save the archive {}.", arg)
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 

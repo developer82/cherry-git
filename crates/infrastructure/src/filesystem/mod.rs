@@ -21,6 +21,10 @@ pub const SETTINGS_FILE_NAME: &str = "settings.toml";
 /// directory.
 pub const RECENT_REPOSITORIES_FILE_NAME: &str = "recent_repositories.toml";
 
+/// File name of the commit bookmarks inside the application data
+/// directory.
+pub const BOOKMARKS_FILE_NAME: &str = "bookmarks.toml";
+
 /// File name of the main window's size and position inside the
 /// configuration directory.
 pub const WINDOW_STATE_FILE_NAME: &str = "window_state.toml";
@@ -74,6 +78,18 @@ pub fn chats_dir_path() -> Option<PathBuf> {
     dirs::data_dir().map(|data| data.join(APP_ID).join("chats"))
 }
 
+/// Path of the commit bookmarks file in the per-user data directory, or
+/// `None` if the OS reports none.
+///
+/// - macOS: `~/Library/Application Support/cherry-git/bookmarks.toml`
+/// - Linux: `$XDG_DATA_HOME/cherry-git/bookmarks.toml` (or
+///   `~/.local/share/...`)
+/// - Windows: `%APPDATA%\cherry-git\bookmarks.toml`
+#[must_use]
+pub fn bookmarks_file_path() -> Option<PathBuf> {
+    dirs::data_dir().map(|data| data.join(APP_ID).join(BOOKMARKS_FILE_NAME))
+}
+
 /// Settings file location within a given configuration directory.
 fn settings_file_in(config_dir: &Path) -> PathBuf {
     app_file_in(config_dir, SETTINGS_FILE_NAME)
@@ -104,6 +120,13 @@ mod tests {
         {
             assert_eq!(recent.parent(), settings.parent());
             assert!(recent.ends_with(RECENT_REPOSITORIES_FILE_NAME));
+        }
+    }
+
+    #[test]
+    fn bookmarks_file_is_in_the_app_data_folder() {
+        if let Some(path) = bookmarks_file_path() {
+            assert!(path.ends_with(Path::new(APP_ID).join(BOOKMARKS_FILE_NAME)));
         }
     }
 

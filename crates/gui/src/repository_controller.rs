@@ -87,10 +87,16 @@ pub(crate) struct RepositoryController {
     render_listeners: RefCell<Vec<RenderListener>>,
     /// Called after each repository (re)load finishes.
     opened_listeners: RefCell<Vec<RenderListener>>,
+    /// Picks a row of the sidebar's Bookmarks section (set by the
+    /// operation controller, which owns bookmarks).
+    bookmark_picker: RefCell<Option<BookmarkPicker>>,
 }
 
 /// Receives the open repository's root, or `None` when none is open.
 pub(crate) type RepositoryListener = Box<dyn Fn(Option<&std::path::Path>)>;
+
+/// Picks row `index` of the sidebar's Bookmarks section.
+pub(crate) type BookmarkPicker = Rc<dyn Fn(usize)>;
 
 /// Called after each render, with no state borrowed (it may read the
 /// snapshot with [`RepositoryController::with_snapshot`]).
@@ -129,6 +135,7 @@ impl RepositoryController {
             repository_listener: RefCell::default(),
             render_listeners: RefCell::default(),
             opened_listeners: RefCell::default(),
+            bookmark_picker: RefCell::default(),
         });
         let weak = Rc::downgrade(&controller);
         controller
@@ -304,6 +311,56 @@ impl RepositoryController {
                 None => tracing::warn!("copying the commit id did not finish"),
             }
         }));
+    }
+
+    /// Copies the full id of the commit in history row `index` to the
+    /// clipboard, in the background, like [`Self::copy_commit_id`].
+    pub(crate) fn copy_full_commit_id(&self, index: usize) {
+        let Some((id, _)) = self.commit_ids(index) else {
+            return;
+        };
+        let clipboard = Arc::clone(&self.services.clipboard);
+        let written = self.worker.run(move || clipboard.write_text(&id));
+        (self.spawn)(Box::pin(async move {
+            match written.await {
+                Some(Ok(())) => {}
+                Some(Err(error)) => tracing::warn!(%error, "could not copy the commit id"),
+                None => tracing::warn!("copying the commit id did not finish"),
+            }
+        }));
+    }
+
+    /// Sets what picking a row of the sidebar's Bookmarks section does.
+    pub(crate) fn set_bookmark_picker(&self, pick: BookmarkPicker) {
+        *self.bookmark_picker.borrow_mut() = Some(pick);
+    }
+
+    /// The user picked row `index` of the sidebar's Bookmarks section.
+    pub(crate) fn pick_bookmark(&self, index: usize) {
+        let pick = self.bookmark_picker.borrow().clone();
+        if let Some(pick) = pick {
+            pick(index);
+        }
+    }
+
+    /// Shows `bookmarks` as the open repository's commit bookmarks.
+    pub(crate) fn set_bookmarks(&self, bookmarks: cherry_git_domain::Bookmarks) {
+        self.state.borrow_mut().set_bookmarks(bookmarks);
+        self.render();
+    }
+
+    /// The bookmark on row `index` of the sidebar's Bookmarks section.
+    pub(crate) fn bookmark_row(&self, index: usize) -> Option<cherry_git_domain::Bookmark> {
+        self.state.borrow().bookmark_row(index).cloned()
+    }
+
+    /// The name of the bookmark of commit `id`, if it has one.
+    pub(crate) fn bookmark_name(&self, id: &str) -> Option<String> {
+        self.state
+            .borrow()
+            .bookmarks()
+            .get(id)
+            .map(|bookmark| bookmark.name.clone())
     }
 
     /// Marks history row `index` for the agent chat (or a range of rows
@@ -1392,6 +1449,55 @@ pub(crate) mod tests {
         // Copying does not change the selection.
         let rows = window.get_commits();
         assert!(!slint::Model::row_data(&rows, 2).unwrap().selected);
+    }
+
+    #[test]
+    fn copying_the_full_id_writes_the_whole_commit_id() {
+        let window = window();
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let controller = controller_with_clipboard(&window, Arc::clone(&clipboard));
+        let (full, short) = controller.commit_ids(2).unwrap();
+        assert!(full.starts_with(&short));
+        assert!(
+            fixture_snapshot()
+                .commits
+                .iter()
+                .any(|commit| commit.id == full)
+        );
+        controller.copy_full_commit_id(2);
+        controller.copy_full_commit_id(0);
+        controller.copy_full_commit_id(500);
+        assert_eq!(*clipboard.written.lock().unwrap(), [full]);
+    }
+
+    #[test]
+    fn bookmarks_are_shown_and_picked_through_the_controller() {
+        let window = window();
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let controller = controller_with_clipboard(&window, clipboard);
+        let (id, _) = controller.commit_ids(2).unwrap();
+        controller.set_bookmarks(cherry_git_domain::Bookmarks::from_entries([
+            cherry_git_domain::Bookmark {
+                name: "Good".into(),
+                commit_id: id.clone(),
+            },
+        ]));
+        assert_eq!(controller.bookmark_name(&id).as_deref(), Some("Good"));
+        assert_eq!(controller.bookmark_name("nope"), None);
+        assert_eq!(controller.bookmark_row(0).unwrap().commit_id, id);
+        assert!(controller.bookmark_row(1).is_none());
+        // Picking does nothing until a picker is set, then calls it.
+        controller.pick_bookmark(0);
+        let picked = Rc::new(RefCell::new(Vec::new()));
+        let seen = Rc::clone(&picked);
+        controller.set_bookmark_picker(Rc::new(move |index| seen.borrow_mut().push(index)));
+        controller.pick_bookmark(3);
+        assert_eq!(*picked.borrow(), [3]);
+        let sections = window.get_sidebar().sections;
+        assert!(
+            slint::Model::iter(&sections)
+                .any(|section| { section.kind == crate::ui::SidebarSectionKind::Bookmarks })
+        );
     }
 
     #[test]

@@ -143,8 +143,15 @@ pub struct IntegrateDialogViewModel {
     pub kind: IntegrateKind,
     /// The checked-out branch (or short commit id).
     pub current_branch: String,
-    /// Branches to choose from (local, then remote-tracking).
+    /// Labels of the revisions to choose from: a commit picked in the
+    /// history first (when there is one), then the branches (local, then
+    /// remote-tracking).
     pub branches: Vec<String>,
+    /// What git is given for each of `branches` (a commit id or a branch
+    /// name).
+    pub revisions: Vec<String>,
+    /// Entry selected when the dialog opens.
+    pub selected: usize,
     /// Uncommitted changes; non-zero requires stashing them around the
     /// operation.
     pub changed_files: u32,
@@ -191,6 +198,91 @@ pub enum ConfirmKind {
         /// Stash message.
         message: String,
     },
+}
+
+/// An action chosen in a commit row's context menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitAction {
+    /// Create a branch at the commit.
+    Branch,
+    /// Tag the commit.
+    Tag,
+    /// Bookmark the commit.
+    Bookmark,
+    /// Merge the commit into the checked-out branch.
+    Merge,
+    /// Rebase the checked-out branch onto the commit.
+    Rebase,
+    /// Apply the commit on top of the checked-out branch.
+    CherryPick,
+    /// Continue the unfinished cherry-pick.
+    ContinueCherryPick,
+    /// Abort the unfinished cherry-pick.
+    AbortCherryPick,
+    /// Move the checked-out branch to the commit.
+    Reset,
+    /// Undo the commit with a new one.
+    Revert,
+    /// Save the commit as a patch file.
+    Patch,
+    /// Save the commit's files as an archive.
+    Archive,
+    /// Copy the commit's full id.
+    CopyFullSha,
+}
+
+/// What the commit dialog asks for.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitDialogKind {
+    /// A tag name, an optional message, and whether to push it.
+    Tag,
+    /// A bookmark name.
+    Bookmark,
+    /// How to reset the checked-out branch.
+    Reset,
+    /// Whether to commit the revert or only stage it.
+    Revert,
+}
+
+/// Why a typed tag or bookmark name cannot be used.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum CommitNameProblem {
+    /// The name is usable.
+    None,
+    /// No name yet.
+    Empty,
+    /// A character that is not allowed.
+    InvalidCharacter,
+    /// Starts with `-` (tags).
+    StartsWithDash,
+    /// Contains `..`, `@{`, `//`, or is `@` (tags).
+    InvalidSequence,
+    /// A part starts with `.` or ends with `.lock`, or the name ends with
+    /// `/` or `.` (tags).
+    InvalidComponent,
+    /// A tag with this name exists.
+    Exists,
+    /// Longer than allowed (bookmarks).
+    TooLong,
+}
+
+/// The commit dialog (tag, bookmark, reset, or revert).
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CommitDialogViewModel {
+    /// What it asks.
+    pub kind: CommitDialogKind,
+    /// Short id and subject of the commit.
+    pub commit_label: String,
+    /// The checked-out branch (or short commit id when detached).
+    pub branch: String,
+    /// Uncommitted changes.
+    pub changed_files: u32,
+    /// Whether the repository has a remote to push a tag to.
+    pub can_push: bool,
+    /// Name the dialog starts with.
+    pub name: String,
+    /// Problem with that name.
+    pub problem: CommitNameProblem,
 }
 
 /// What the credential dialog asks for.

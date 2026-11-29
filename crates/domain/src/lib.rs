@@ -8,6 +8,9 @@ pub mod errors;
 pub mod services;
 pub mod value_objects;
 
+pub use entities::bookmarks::{
+    Bookmark, BookmarkNameProblem, Bookmarks, MAX_BOOKMARK_NAME_CHARS, bookmark_name,
+};
 pub use entities::change_details::{
     ChangeDetails, ChangeKind, ChangeTarget, DiffLine, DiffLineKind, FileChange,
 };
@@ -105,7 +108,8 @@ pub use value_objects::glob::Glob;
 pub use value_objects::insight_range::{BucketSize, InsightRange};
 pub use value_objects::language::{Language, TextDirection};
 pub use value_objects::operations::{
-    ConflictSide, InProgressOperation, MergeMode, PullStrategy, choose_push_remote,
+    ArchiveFormat, ConflictSide, InProgressOperation, MergeMode, PullStrategy, ResetMode,
+    choose_push_remote,
 };
 pub use value_objects::remote::{RemoteName, RemoteUrl, RemoteUrlError};
 pub use value_objects::repository_icon::{
@@ -118,6 +122,7 @@ pub use value_objects::shared_git_setting::{
 };
 pub use value_objects::shell_kind::ShellKind;
 pub use value_objects::startup_view::StartupView;
+pub use value_objects::tag_name::TagName;
 pub use value_objects::terminal_assist::{
     AssistTrigger, AssistTriggerError, RepoAccess, TerminalAssistSettings,
 };

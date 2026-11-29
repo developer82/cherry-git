@@ -44,9 +44,10 @@ pub use font::{
 };
 pub use history::{default_selection, present_repository_history, select_row};
 pub use operations::{
-    action_states, branch_name_problem, checked_out_branch, operation_kind, present_add_remote,
-    present_banner, present_create_branch, present_integrate_dialog, present_stash_dialog,
-    remote_problem,
+    action_states, bookmark_name_problem, branch_name_problem, checked_out_branch, commit_label,
+    operation_kind, present_add_remote, present_banner, present_commit_dialog,
+    present_create_branch, present_integrate_dialog, present_stash_dialog, remote_problem,
+    tag_name_problem,
 };
 pub use readme::present_readme;
 pub use repository_icon::{present_icon_editor, zoom_after_wheel};

@@ -350,3 +350,12 @@
 - **About Cherry Git** (macOS application menu) opens an About dialog with
   the Cherry Git logo, the version, a short description, and links to the
   GitHub repository and the website.
+- Commit row context menu actions, grouped by dividers: **Branch…**,
+  **Tag…** (lightweight or annotated, optionally pushed), **Bookmark…**,
+  **Merge…**, **Rebase…**, **Cherry Pick** with **Continue** / **Abort
+  cherry pick**, **Reset <branch> to this commit** (soft, mixed, or hard),
+  **Reverse commit…** (commit or only stage the revert), **Create Patch…**,
+  **Archive…** (zip or tar.gz), and **Copy full SHA-1**.
+- Commit bookmarks: a **Bookmarks** sidebar section lists bookmarked
+  commits; click one to jump to it in the history, right-click to remove
+  it. Bookmarks are kept per repository by Cherry Git.

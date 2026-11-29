@@ -4,11 +4,11 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use cherry_git_domain::{
-    ChangeTarget, DomainError, GraphCommit, GraphEdge, RepositorySnapshot, layout_commit_graph,
-    normalize_email, reachable_from,
+    ChangeTarget, DomainError, GraphCommit, GraphEdge, InProgressOperation, RepositorySnapshot,
+    layout_commit_graph, normalize_email, reachable_from,
 };
 
-use super::toolbar::commits_to_push;
+use super::toolbar::{branch_label, commits_to_push};
 use crate::view_models::{
     CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
     HistoryViewModel, RefBadge, RefKind,
@@ -168,6 +168,9 @@ pub fn present_repository_history(
     history.filter = filter;
     history.unpushed_count = commits_to_push(snapshot);
     history.has_head_commit = snapshot.head_commit.is_some();
+    history.current_branch = branch_label(&snapshot.head);
+    history.operation_in_progress = snapshot.operation.is_some();
+    history.cherry_pick_in_progress = snapshot.operation == Some(InProgressOperation::CherryPick);
     Ok((history, targets))
 }
 
@@ -655,6 +658,8 @@ mod tests {
             present_repository_history(&snapshot, Some(0), HistoryFilter::CurrentBranch).unwrap();
         assert_eq!(history.filter, HistoryFilter::CurrentBranch);
         assert!(history.has_head_commit);
+        assert_eq!(history.current_branch, branch_label(&snapshot.head));
+        assert!(!history.operation_in_progress && !history.cherry_pick_in_progress);
         assert_eq!(targets[0], ChangeTarget::WorkingTree);
         let shas = row_shas(&history);
         assert_eq!(shas[1], "5d02e7a", "the checked-out commit");
@@ -675,6 +680,17 @@ mod tests {
             default_selection(&snapshot, HistoryFilter::CurrentBranch),
             Some(0)
         );
+    }
+
+    #[test]
+    fn history_tells_the_commit_menu_about_an_unfinished_cherry_pick() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.operation = Some(InProgressOperation::CherryPick);
+        let (history, _) = present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        assert!(history.operation_in_progress && history.cherry_pick_in_progress);
+        snapshot.operation = Some(InProgressOperation::Merge);
+        let (history, _) = present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        assert!(history.operation_in_progress && !history.cherry_pick_in_progress);
     }
 
     #[test]

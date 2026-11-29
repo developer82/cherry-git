@@ -1,6 +1,8 @@
 //! Application-level errors.
 
-use cherry_git_domain::{DomainError, EditorValueError, SharedValueError, TagFolderError};
+use cherry_git_domain::{
+    BookmarkNameProblem, DomainError, EditorValueError, SharedValueError, TagFolderError,
+};
 use thiserror::Error;
 
 use crate::ports::disk_usage::DiskUsageError;
@@ -30,6 +32,18 @@ pub enum ApplicationError {
     /// The saved list of recent repositories could not be read.
     #[error("recent repositories could not be loaded")]
     RecentRepositoriesUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// The saved commit bookmarks could not be read.
+    #[error("bookmarks could not be loaded")]
+    BookmarksUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// The commit bookmarks could not be saved.
+    #[error("bookmarks could not be saved")]
+    BookmarksNotSaved(#[source] Box<dyn std::error::Error + Send + Sync>),
+
+    /// A bookmark name was refused.
+    #[error(transparent)]
+    InvalidBookmark(#[from] BookmarkNameProblem),
 
     /// The application cache could not be read.
     #[error("cache could not be read")]

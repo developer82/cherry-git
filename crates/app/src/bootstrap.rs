@@ -21,6 +21,10 @@ use cherry_git_application::{
     TerminalAssistant, WorkingCopy,
 };
 use cherry_git_application::{
+    ArchiveCommit, BookmarkStore, CherryPick, CreatePatch, CreateTag, ManageBookmarks, PushTag,
+    ResetBranch, RevertCommit,
+};
+use cherry_git_application::{
     ChangeTagFolders, EnableSharedSettings, IconImages, LoadEditorRules, LoadRepositoryIcon,
     LoadRepositorySettings, LoadTagFolders, PrepareIconSource, RemoveRepositoryIcon,
     RepositoryConfig, RepositoryFiles, SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting,
@@ -37,20 +41,21 @@ use cherry_git_gui::{
     SideAgentServices, StorageServices, TerminalServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
-    cache_dir_path, chats_dir_path, recent_repositories_file_path, settings_file_path,
-    window_state_file_path,
+    bookmarks_file_path, cache_dir_path, chats_dir_path, recent_repositories_file_path,
+    settings_file_path, window_state_file_path,
 };
 use cherry_git_infrastructure::platform::{
     self, DisplayRequests, WindowEvents, WindowFrameSupport,
 };
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
-    FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryChatStore,
-    InMemoryRecentRepositoriesStore, InMemorySettingsStore, InMemoryWindowStateStore,
-    JsonChatStore, NotifyRepositoryWatcher, PtyTerminalLauncher, RfdFolderPicker, RfdImagePicker,
-    ShellCommandRunner, SystemClipboard, SystemFontCatalog, SystemLocalClock, SystemUrlOpener,
-    SystemUserIdentity, SystemWallClock, TomlRecentRepositoriesStore, TomlSettingsStore,
-    TomlWindowStateStore, UreqHttpClient, avatar_providers,
+    FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryBookmarkStore,
+    InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
+    InMemoryWindowStateStore, JsonChatStore, NotifyRepositoryWatcher, PtyTerminalLauncher,
+    RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker, ShellCommandRunner, SystemClipboard,
+    SystemFontCatalog, SystemLocalClock, SystemUrlOpener, SystemUserIdentity, SystemWallClock,
+    TomlBookmarkStore, TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore,
+    UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -136,6 +141,7 @@ impl Services {
             repo_settings: self.repo_settings,
             repo_icon: self.repo_icon,
             image_picker: Rc::new(RfdImagePicker),
+            save_picker: Rc::new(RfdSaveFilePicker),
             dashboard: self.dashboard,
             readme: self.readme,
         }
@@ -184,7 +190,11 @@ pub fn build_services() -> Services {
         ),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
         list_fonts: ListFonts::new(Arc::new(SystemFontCatalog::new())),
-        operations: operation_services(Arc::new(git_cli()), Arc::new(git_cli())),
+        operations: operation_services(
+            Arc::new(git_cli()),
+            Arc::new(git_cli()),
+            bookmark_store(bookmarks_file_path()),
+        ),
         conflicts: conflict_services(Arc::new(git_cli()), Arc::new(git_cli())),
         changes: changes_services(
             Arc::new(git_cli()),
@@ -292,16 +302,26 @@ fn start_askpass(
     }
 }
 
-/// The toolbar's operations backed by `remote` and `operations`.
+/// The toolbar's and the commit menu's operations backed by `remote` and
+/// `operations`, with bookmarks kept in `bookmarks`.
 #[must_use]
 pub fn operation_services(
     remote: Arc<dyn RemoteSync>,
     operations: Arc<dyn RepositoryOperations>,
+    bookmarks: Arc<dyn BookmarkStore>,
 ) -> OperationServices {
     OperationServices {
         fetch: Fetch::new(Arc::clone(&remote)),
         pull: Pull::new(Arc::clone(&remote)),
-        push: Push::new(remote),
+        push: Push::new(Arc::clone(&remote)),
+        push_tag: PushTag::new(remote),
+        create_tag: CreateTag::new(Arc::clone(&operations)),
+        reset: ResetBranch::new(Arc::clone(&operations)),
+        revert: RevertCommit::new(Arc::clone(&operations)),
+        cherry_pick: CherryPick::new(Arc::clone(&operations)),
+        archive: ArchiveCommit::new(Arc::clone(&operations)),
+        create_patch: CreatePatch::new(Arc::clone(&operations)),
+        bookmarks: ManageBookmarks::new(bookmarks),
         create_branch: CreateBranch::new(Arc::clone(&operations)),
         add_remote: AddRemote::new(Arc::clone(&operations)),
         merge: Merge::new(Arc::clone(&operations)),
@@ -457,6 +477,22 @@ pub fn repository_services(
         switch_branch: SwitchBranch::new(checkout),
         clipboard,
         load_editor_rules: LoadEditorRules::new(Arc::new(FsRepositoryFiles::new())),
+    }
+}
+
+/// Commit bookmarks stored in the file at `path`, or kept in memory for this
+/// session when the OS provides no data directory.
+#[must_use]
+pub fn bookmark_store(path: Option<PathBuf>) -> Arc<dyn BookmarkStore> {
+    match path {
+        Some(path) => {
+            tracing::debug!(path = %path.display(), "bookmarks file");
+            Arc::new(TomlBookmarkStore::new(path))
+        }
+        None => {
+            tracing::warn!("no data directory; bookmarks will not persist");
+            Arc::new(InMemoryBookmarkStore::default())
+        }
     }
 }
 
@@ -689,7 +725,11 @@ mod tests {
     fn operation_and_conflict_services_run_git() {
         let dir = tempfile::TempDir::new().unwrap();
         let git = Arc::new(GitCli::with_program("cherry-git-no-such-git-binary"));
-        let operations = operation_services(Arc::clone(&git) as _, Arc::clone(&git) as _);
+        let operations = operation_services(
+            Arc::clone(&git) as _,
+            Arc::clone(&git) as _,
+            bookmark_store(None),
+        );
         let token = cherry_git_application::CancellationToken::new();
         let error = operations.fetch.execute(dir.path(), &token).unwrap_err();
         assert!(matches!(

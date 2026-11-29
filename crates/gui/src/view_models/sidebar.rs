@@ -33,6 +33,8 @@ pub enum SidebarSectionKind {
     Submodules,
     /// Linked worktrees.
     Worktrees,
+    /// Commits the user bookmarked.
+    Bookmarks,
 }
 
 /// Kind of object a sidebar item represents (selects its icon).
@@ -56,6 +58,8 @@ pub enum SidebarItemKind {
     Worktree,
     /// A folder (tag folders, or branch name folders).
     Folder,
+    /// A bookmarked commit.
+    Bookmark,
 }
 
 /// Color of a sidebar item's icon.

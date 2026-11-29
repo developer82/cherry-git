@@ -1,5 +1,6 @@
 //! Entities: domain objects with identity or lifecycle.
 
+pub mod bookmarks;
 pub mod change_details;
 pub mod conflict;
 pub mod insights;

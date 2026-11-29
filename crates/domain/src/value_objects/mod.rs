@@ -18,6 +18,7 @@ pub mod repository_icon;
 pub mod shared_git_setting;
 pub mod shell_kind;
 pub mod startup_view;
+pub mod tag_name;
 pub mod terminal_assist;
 pub mod terminal_screen;
 pub mod terminal_size;

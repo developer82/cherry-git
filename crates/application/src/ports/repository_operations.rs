@@ -2,7 +2,10 @@
 
 use std::path::Path;
 
-use cherry_git_domain::{BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl};
+use cherry_git_domain::{
+    ArchiveFormat, BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl, ResetMode,
+    TagName,
+};
 
 use crate::ports::git_repository::GitError;
 
@@ -17,8 +20,9 @@ pub enum IntegrationResult {
     Conflicts,
 }
 
-/// Creates branches and remotes, merges, rebases, stashes, and continues or aborts
-/// unfinished operations.
+/// Creates branches, tags, and remotes, merges, rebases, resets, reverts,
+/// cherry-picks, stashes, exports commits, and continues or aborts unfinished
+/// operations.
 ///
 /// Implementations block (they run git); never call them on the UI thread.
 pub trait RepositoryOperations: Send + Sync {
@@ -140,4 +144,69 @@ pub trait RepositoryOperations: Send + Sync {
     /// A [`GitError`] if git fails.
     fn abort_operation(&self, root: &Path, operation: &InProgressOperation)
     -> Result<(), GitError>;
+
+    /// Tags `commit` as `name`: an annotated tag when `message` is given,
+    /// otherwise a lightweight one.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses (e.g. the tag exists) or fails.
+    fn create_tag(
+        &self,
+        root: &Path,
+        name: &TagName,
+        commit: &str,
+        message: Option<&str>,
+    ) -> Result<(), GitError>;
+
+    /// Moves the checked-out branch to `commit` with `mode`.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses or fails.
+    fn reset(&self, root: &Path, commit: &str, mode: ResetMode) -> Result<(), GitError>;
+
+    /// Creates a commit undoing `commit` (against its first parent when it
+    /// is a merge). With `no_commit`, the undo is only staged.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses (e.g. local changes would be
+    /// overwritten) or fails.
+    fn revert(
+        &self,
+        root: &Path,
+        commit: &str,
+        no_commit: bool,
+    ) -> Result<IntegrationResult, GitError>;
+
+    /// Applies `commit` on top of the checked-out branch (against its first
+    /// parent when it is a merge).
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses (e.g. local changes would be
+    /// overwritten) or fails.
+    fn cherry_pick(&self, root: &Path, commit: &str) -> Result<IntegrationResult, GitError>;
+
+    /// Writes the files of `commit` to `destination` as `format`.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git fails or the file cannot be written.
+    fn archive(
+        &self,
+        root: &Path,
+        commit: &str,
+        destination: &Path,
+        format: ArchiveFormat,
+    ) -> Result<(), GitError>;
+
+    /// Writes `commit` as an email-style patch (`git format-patch`) to
+    /// `destination`.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git fails or the file cannot be written.
+    fn create_patch(&self, root: &Path, commit: &str, destination: &Path) -> Result<(), GitError>;
 }

@@ -126,4 +126,13 @@ pub struct HistoryViewModel {
     /// Whether something is checked out (the current-branch filter has
     /// commits to list).
     pub has_head_commit: bool,
+    /// The checked-out branch (or short commit id when detached), named by
+    /// the commit rows' Reset menu item.
+    pub current_branch: String,
+    /// Whether a merge, rebase, cherry-pick, revert, or stash apply is
+    /// unfinished (commit actions that start one are unavailable).
+    pub operation_in_progress: bool,
+    /// Whether the unfinished operation is a cherry-pick (enables Continue
+    /// and Abort cherry-pick in the commit rows' menu).
+    pub cherry_pick_in_progress: bool,
 }

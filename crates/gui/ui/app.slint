@@ -28,6 +28,8 @@ import {
 import { TagDragBubble } from "components/repo_settings/tag_drag_bubble.slint";
 import { SharedSettingsBanner } from "components/repo_settings/shared_settings_banner.slint";
 import { TagFolderDialog } from "dialogs/tag_folder_dialog.slint";
+import { CommitNameDialog, CommitConfirmDialog } from "dialogs/commit_dialog.slint";
+import { CommitDialogBridge, CommitDialogKind, CommitNameProblem } from "components/commit_dialog_bridge.slint";
 import { RepositorySettingsDialog } from "dialogs/repository_settings_dialog.slint";
 import { RepositoryIconDialog } from "dialogs/repository_icon_dialog.slint";
 import { RepoIconBridge } from "components/repo_settings/repo_icon_bridge.slint";
@@ -35,7 +37,7 @@ import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
 import { StashAction, StashBridge } from "components/stash_bridge.slint";
-import { HistoryBridge, HistoryFilterKind } from "components/history_bridge.slint";
+import { CommitAction, HistoryBridge, HistoryFilterKind } from "components/history_bridge.slint";
 import { AgentBridge } from "components/agent/agent_bridge.slint";
 import { ChangesBridge } from "components/changes/changes_bridge.slint";
 import { DashboardBridge } from "components/dashboard/dashboard_bridge.slint";
@@ -71,7 +73,8 @@ export {
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
-    RepoIconBridge, StashAction, StashBridge, HistoryBridge, HistoryFilterKind,
+    RepoIconBridge, StashAction, StashBridge, HistoryBridge, HistoryFilterKind, CommitAction,
+    CommitDialogBridge, CommitDialogKind, CommitNameProblem,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -815,6 +818,20 @@ export component MainWindow inherits Window {
             data: root.confirm;
             accepted => { root.confirm-accepted(); }
             cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        CommitNameDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        CommitConfirmDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
         }
 
         TagFolderDialog {

@@ -2,15 +2,16 @@
 //! available, the unfinished-operation banner, and the operation dialogs.
 
 use cherry_git_domain::{
-    BranchName, BranchNameError, Head, InProgressOperation, RemoteName, RemoteUrl, RemoteUrlError,
-    RepositorySnapshot,
+    BookmarkNameProblem, BranchName, BranchNameError, Commit, Head, InProgressOperation,
+    RemoteName, RemoteUrl, RemoteUrlError, RepositorySnapshot, TagName, bookmark_name,
 };
 
 use crate::presenters::toolbar::branch_label;
 use crate::view_models::{
-    AddRemoteViewModel, BranchBase, BranchNameProblem, CreateBranchViewModel,
-    IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel, OperationKind,
-    RemoteProblem, StashDialogViewModel, ToolbarActionStates,
+    AddRemoteViewModel, BranchBase, BranchNameProblem, CommitDialogKind, CommitDialogViewModel,
+    CommitNameProblem, CreateBranchViewModel, IntegrateDialogViewModel, IntegrateKind,
+    OperationBannerViewModel, OperationKind, RemoteProblem, StashDialogViewModel,
+    ToolbarActionStates,
 };
 
 /// Length of abbreviated commit ids in labels.
@@ -127,11 +128,14 @@ pub fn branch_name_problem(text: &str, snapshot: Option<&RepositorySnapshot>) ->
 
 /// The create-branch dialog: the checked-out commit first, then the other
 /// branches, then the commit selected in the history (if it is another
-/// commit). The name starts empty.
+/// commit). The name starts empty. With `start_at_commit`, the selected
+/// commit (the checked-out one when it is that commit) is the starting
+/// point picked; otherwise the checked-out commit is.
 #[must_use]
 pub fn present_create_branch(
     snapshot: &RepositorySnapshot,
     selected_commit: Option<&str>,
+    start_at_commit: bool,
 ) -> CreateBranchViewModel {
     let mut bases = vec![BranchBase {
         label: branch_label(&snapshot.head),
@@ -144,18 +148,28 @@ pub fn present_create_branch(
     let selected = selected_commit
         .filter(|id| snapshot.head_commit.as_deref() != Some(*id))
         .and_then(|id| snapshot.commits.iter().find(|commit| commit.id == id));
+    let mut base_index = 0;
     if let Some(commit) = selected {
-        let short: String = commit.id.chars().take(SHORT_ID_LENGTH).collect();
         bases.push(BranchBase {
-            label: format!("{short} {}", commit.subject),
+            label: commit_label(commit),
             revision: commit.id.clone(),
         });
+        if start_at_commit {
+            base_index = bases.len() - 1;
+        }
     }
     CreateBranchViewModel {
         bases,
-        base_index: 0,
+        base_index,
         problem: BranchNameProblem::Empty,
     }
+}
+
+/// Short id and subject of `commit`, as shown in dialogs.
+#[must_use]
+pub fn commit_label(commit: &Commit) -> String {
+    let short: String = commit.id.chars().take(SHORT_ID_LENGTH).collect();
+    format!("{short} {}", commit.subject)
 }
 
 /// Name the add-remote dialog suggests when it is free.
@@ -207,18 +221,98 @@ pub fn present_stash_dialog(snapshot: &RepositorySnapshot) -> StashDialogViewMod
     }
 }
 
-/// The merge or rebase dialog.
+/// The merge or rebase dialog. With `commit` (picked in the history), that
+/// commit is listed first and picked; otherwise the first branch is.
 #[must_use]
 pub fn present_integrate_dialog(
     kind: IntegrateKind,
     snapshot: &RepositorySnapshot,
+    commit: Option<&str>,
 ) -> IntegrateDialogViewModel {
+    let branches = other_branches(snapshot);
+    let mut revisions = branches.clone();
+    let mut labels = branches;
+    if let Some(commit) = commit.and_then(|id| snapshot.commits.iter().find(|c| c.id == id)) {
+        labels.insert(0, commit_label(commit));
+        revisions.insert(0, commit.id.clone());
+    }
     IntegrateDialogViewModel {
         kind,
         current_branch: branch_label(&snapshot.head),
-        branches: other_branches(snapshot),
+        branches: labels,
+        revisions,
+        selected: 0,
         changed_files: snapshot.working_tree.changed,
     }
+}
+
+/// What is wrong with `text` as the name of a new tag in `snapshot`.
+#[must_use]
+pub fn tag_name_problem(text: &str, snapshot: Option<&RepositorySnapshot>) -> CommitNameProblem {
+    match TagName::parse(text) {
+        Ok(name) => {
+            let exists = snapshot
+                .is_some_and(|snapshot| snapshot.tags.iter().any(|tag| tag.name == name.as_str()));
+            if exists {
+                CommitNameProblem::Exists
+            } else {
+                CommitNameProblem::None
+            }
+        }
+        Err(BranchNameError::Empty) => CommitNameProblem::Empty,
+        Err(BranchNameError::InvalidCharacter) => CommitNameProblem::InvalidCharacter,
+        Err(BranchNameError::StartsWithDash) => CommitNameProblem::StartsWithDash,
+        Err(BranchNameError::InvalidSequence) => CommitNameProblem::InvalidSequence,
+        Err(BranchNameError::InvalidComponent) => CommitNameProblem::InvalidComponent,
+    }
+}
+
+/// What is wrong with `text` as a bookmark name.
+#[must_use]
+pub fn bookmark_name_problem(text: &str) -> CommitNameProblem {
+    match bookmark_name(text) {
+        Ok(_) => CommitNameProblem::None,
+        Err(BookmarkNameProblem::Empty) => CommitNameProblem::Empty,
+        Err(BookmarkNameProblem::InvalidCharacter) => CommitNameProblem::InvalidCharacter,
+        Err(BookmarkNameProblem::TooLong) => CommitNameProblem::TooLong,
+    }
+}
+
+/// The commit dialog of `kind` for the commit `commit_id` in `snapshot`.
+/// A bookmark starts named after the commit's subject (or its existing
+/// bookmark name, `bookmark`); a tag starts unnamed. `None` when the commit
+/// is not in the loaded history.
+#[must_use]
+pub fn present_commit_dialog(
+    kind: CommitDialogKind,
+    snapshot: &RepositorySnapshot,
+    commit_id: &str,
+    bookmark: Option<&str>,
+) -> Option<CommitDialogViewModel> {
+    let commit = snapshot
+        .commits
+        .iter()
+        .find(|commit| commit.id == commit_id)?;
+    let name = match kind {
+        CommitDialogKind::Bookmark => {
+            bookmark.map_or_else(|| commit.subject.chars().take(60).collect(), str::to_owned)
+        }
+        _ => String::new(),
+    };
+    let problem = match kind {
+        CommitDialogKind::Tag => tag_name_problem(&name, Some(snapshot)),
+        CommitDialogKind::Bookmark => bookmark_name_problem(&name),
+        CommitDialogKind::Reset | CommitDialogKind::Revert => CommitNameProblem::None,
+    };
+    Some(CommitDialogViewModel {
+        kind,
+        commit_label: commit_label(commit),
+        branch: branch_label(&snapshot.head),
+        changed_files: snapshot.working_tree.changed,
+        can_push: !snapshot.remotes.is_empty(),
+        name,
+        problem,
+    })
 }
 
 #[cfg(test)]
@@ -375,7 +469,10 @@ mod tests {
             tip: "x".into(),
         });
         let other = snapshot.commits[5].clone();
-        let dialog = present_create_branch(&snapshot, Some(&other.id));
+        let dialog = present_create_branch(&snapshot, Some(&other.id), false);
+        assert_eq!(dialog.base_index, 0);
+        let picked = present_create_branch(&snapshot, Some(&other.id), true);
+        assert_eq!(picked.base_index, picked.bases.len() - 1);
         assert_eq!(dialog.bases[0].label, "main");
         assert_eq!(dialog.bases[0].revision, "HEAD");
         assert!(dialog.bases.iter().all(|base| base.label != "origin/HEAD"));
@@ -385,8 +482,9 @@ mod tests {
         assert!(last.label.ends_with(&other.subject));
         assert_eq!(dialog.problem, BranchNameProblem::Empty);
         let head = snapshot.head_commit.clone().unwrap();
-        let without = present_create_branch(&snapshot, Some(&head));
+        let without = present_create_branch(&snapshot, Some(&head), true);
         assert_eq!(without.bases.len(), dialog.bases.len() - 1);
+        assert_eq!(without.base_index, 0, "the checked-out commit is first");
     }
 
     #[test]
@@ -394,7 +492,8 @@ mod tests {
         let snapshot = fixture_snapshot();
         let stash = present_stash_dialog(&snapshot);
         assert_eq!(stash.changed_files, snapshot.working_tree.changed);
-        let merge = present_integrate_dialog(IntegrateKind::Rebase, &snapshot);
+        let merge = present_integrate_dialog(IntegrateKind::Rebase, &snapshot, None);
+        assert_eq!(merge.branches, merge.revisions);
         assert_eq!(merge.kind, IntegrateKind::Rebase);
         assert_eq!(merge.current_branch, "main");
         assert!(!merge.branches.contains(&"main".to_owned()));
@@ -404,5 +503,84 @@ mod tests {
         let mut detached = snapshot;
         detached.head = Head::Detached("abc".into());
         assert_eq!(checked_out_branch(&detached), None);
+    }
+
+    #[test]
+    fn integrating_a_commit_lists_it_first() {
+        let snapshot = fixture_snapshot();
+        let commit = snapshot.commits[3].clone();
+        let dialog = present_integrate_dialog(IntegrateKind::Merge, &snapshot, Some(&commit.id));
+        assert_eq!(dialog.revisions[0], commit.id);
+        assert_eq!(dialog.branches[0], commit_label(&commit));
+        assert_eq!(dialog.selected, 0);
+        assert_eq!(dialog.branches.len(), dialog.revisions.len());
+        let unknown = present_integrate_dialog(IntegrateKind::Merge, &snapshot, Some("nope"));
+        assert_eq!(unknown.branches, unknown.revisions);
+    }
+
+    #[test]
+    fn tag_names_follow_git_rules_and_must_be_new() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.tags.push(cherry_git_domain::Tag {
+            name: "v1".into(),
+            target: "x".into(),
+            date: String::new(),
+        });
+        for (text, problem) in [
+            ("v2", CommitNameProblem::None),
+            ("v1", CommitNameProblem::Exists),
+            ("", CommitNameProblem::Empty),
+            ("a b", CommitNameProblem::InvalidCharacter),
+            ("-v", CommitNameProblem::StartsWithDash),
+            ("a..b", CommitNameProblem::InvalidSequence),
+            ("v.lock", CommitNameProblem::InvalidComponent),
+        ] {
+            assert_eq!(tag_name_problem(text, Some(&snapshot)), problem, "{text}");
+        }
+        assert_eq!(tag_name_problem("v1", None), CommitNameProblem::None);
+    }
+
+    #[test]
+    fn bookmark_names_are_checked() {
+        assert_eq!(bookmark_name_problem(" Good "), CommitNameProblem::None);
+        assert_eq!(bookmark_name_problem("  "), CommitNameProblem::Empty);
+        assert_eq!(
+            bookmark_name_problem("a\u{7}"),
+            CommitNameProblem::InvalidCharacter
+        );
+        assert_eq!(
+            bookmark_name_problem(&"x".repeat(500)),
+            CommitNameProblem::TooLong
+        );
+    }
+
+    #[test]
+    fn commit_dialogs_describe_the_commit() {
+        let snapshot = fixture_snapshot();
+        let commit = snapshot.commits[2].clone();
+        let tag =
+            present_commit_dialog(CommitDialogKind::Tag, &snapshot, &commit.id, None).unwrap();
+        assert_eq!(tag.commit_label, commit_label(&commit));
+        assert_eq!(tag.branch, "main");
+        assert_eq!(tag.name, "");
+        assert_eq!(tag.problem, CommitNameProblem::Empty);
+        assert_eq!(tag.can_push, !snapshot.remotes.is_empty());
+        let bookmark =
+            present_commit_dialog(CommitDialogKind::Bookmark, &snapshot, &commit.id, None).unwrap();
+        assert!(commit.subject.starts_with(&bookmark.name));
+        let renamed = present_commit_dialog(
+            CommitDialogKind::Bookmark,
+            &snapshot,
+            &commit.id,
+            Some("Mine"),
+        )
+        .unwrap();
+        assert_eq!(renamed.name, "Mine");
+        assert_eq!(renamed.problem, CommitNameProblem::None);
+        let reset =
+            present_commit_dialog(CommitDialogKind::Reset, &snapshot, &commit.id, None).unwrap();
+        assert_eq!(reset.problem, CommitNameProblem::None);
+        assert_eq!(reset.changed_files, snapshot.working_tree.changed);
+        assert!(present_commit_dialog(CommitDialogKind::Revert, &snapshot, "nope", None).is_none());
     }
 }

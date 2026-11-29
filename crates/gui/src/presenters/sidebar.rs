@@ -7,7 +7,7 @@ use std::path::Path;
 use std::time::{Duration, SystemTime};
 
 use cherry_git_domain::{
-    BranchLayout, FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree,
+    Bookmarks, BranchLayout, FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree,
     repository_display_name,
 };
 
@@ -93,6 +93,8 @@ pub struct SidebarInput<'a> {
     pub branch_layout: BranchLayout,
     /// Branch folders (full paths) that show their contents.
     pub expanded_branch_folders: &'a BTreeSet<String>,
+    /// The repository's commit bookmarks.
+    pub bookmarks: &'a Bookmarks,
 }
 
 /// A branch or tag the user picked in the sidebar, by name.
@@ -311,10 +313,25 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
         })
         .collect();
 
+    let bookmarks = input
+        .bookmarks
+        .entries()
+        .iter()
+        .map(|bookmark| {
+            item(
+                Kind::Bookmark,
+                Tint::Amber,
+                bookmark.name.clone(),
+                bookmark.commit_id.chars().take(SHORT_ID_LENGTH).collect(),
+            )
+        })
+        .collect();
+
     [
         (Section::Branches, branches),
         (Section::Remotes, remotes),
         (Section::Tags, tags),
+        (Section::Bookmarks, bookmarks),
         (Section::Stashes, stashes),
         (Section::Submodules, submodules),
         (Section::Worktrees, worktrees),
@@ -394,6 +411,7 @@ mod tests {
             readme: false,
             branch_layout: BranchLayout::Flat,
             expanded_branch_folders: Box::leak(Box::default()),
+            bookmarks: Box::leak(Box::default()),
         }
     }
 
@@ -587,6 +605,38 @@ mod tests {
                 .sections
                 .iter()
                 .all(|section| !section.items.is_empty())
+        );
+    }
+
+    #[test]
+    fn bookmarks_are_listed_with_their_short_ids() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let bookmarks = Bookmarks::from_entries([cherry_git_domain::Bookmark {
+            name: "Good build".into(),
+            commit_id: "0123456789abcdef".into(),
+        }]);
+        let sidebar = present_sidebar(&SidebarInput {
+            bookmarks: &bookmarks,
+            ..input(Some(&snapshot), &recent)
+        });
+        let section = sidebar
+            .sections
+            .iter()
+            .find(|section| section.kind == SidebarSectionKind::Bookmarks)
+            .expect("a Bookmarks section");
+        assert!(!section.expanded);
+        assert_eq!(section.items.len(), 1);
+        assert_eq!(section.items[0].kind, SidebarItemKind::Bookmark);
+        assert_eq!(section.items[0].label, "Good build");
+        assert_eq!(section.items[0].meta, "0123456");
+        // Without bookmarks the section is left out.
+        let plain = present_sidebar(&input(Some(&snapshot), &recent));
+        assert!(
+            plain
+                .sections
+                .iter()
+                .all(|section| section.kind != SidebarSectionKind::Bookmarks)
         );
     }
 

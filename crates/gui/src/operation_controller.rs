@@ -13,24 +13,32 @@
 //! Merge in a sidebar branch's context menu merges that branch into the
 //! checked-out one at once, without the dialog.
 //!
+//! A commit row's context menu acts on that commit (see
+//! [`commit_actions`]): branch, tag, bookmark, merge, rebase, cherry-pick,
+//! reset, revert, patch, archive, and copying its full id.
+//!
 //! Thread ownership: the [`OperationController`], [`Confirmations`], and
 //! their state live on the UI thread; no borrow is held across work or UI
 //! callbacks.
+
+mod commit_actions;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    AddRemote, ApplicationError, ApplyStash, CancellationToken, CreateBranch, DropStash, Fetch,
-    GitError, IntegrationResult, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome, Rebase,
-    StashChanges,
+    AddRemote, ApplicationError, ApplyStash, ArchiveCommit, CancellationToken, CherryPick,
+    CreateBranch, CreatePatch, CreateTag, DropStash, Fetch, GitError, IntegrationResult,
+    ManageBookmarks, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome, PushTag, Rebase,
+    ResetBranch, RevertCommit, SaveFilePicker, StashChanges,
 };
 use cherry_git_domain::{BranchName, MergeMode, PullStrategy, RemoteName, RemoteUrl};
 
 use crate::bindings::{
-    apply_add_remote, apply_branch_name_problem, apply_confirm, apply_create_branch,
-    apply_integrate_dialog, apply_remote_problem, apply_stash_dialog, apply_toolbar,
+    apply_add_remote, apply_branch_name_problem, apply_commit_dialog, apply_confirm,
+    apply_create_branch, apply_integrate_dialog, apply_remote_problem, apply_stash_dialog,
+    apply_toolbar,
 };
 use crate::conflict_controller::ConflictController;
 use crate::presenters::{
@@ -42,8 +50,8 @@ use crate::repository_worker::RepositoryWorker;
 use crate::toast_controller::{ToastActionHandler, ToastController};
 use crate::ui::MainWindow;
 use crate::view_models::{
-    BranchBase, CommitKind, ConfirmKind, IntegrateKind, ToastActionKind, ToastIcon, ToastMessage,
-    ToastViewModel, ToolbarAction, ToolbarViewModel,
+    BranchBase, CommitDialogKind, CommitKind, ConfirmKind, IntegrateKind, ToastActionKind,
+    ToastIcon, ToastMessage, ToastViewModel, ToolbarAction, ToolbarViewModel,
 };
 
 /// Use cases behind the toolbar's operations (run on the operation worker).
@@ -71,6 +79,22 @@ pub struct OperationServices {
     pub apply_stash: ApplyStash,
     /// Deletes a chosen stash.
     pub drop_stash: DropStash,
+    /// Tags a commit.
+    pub create_tag: CreateTag,
+    /// Pushes a tag.
+    pub push_tag: PushTag,
+    /// Resets the checked-out branch to a commit.
+    pub reset: ResetBranch,
+    /// Reverts a commit.
+    pub revert: RevertCommit,
+    /// Cherry-picks a commit.
+    pub cherry_pick: CherryPick,
+    /// Saves a commit as an archive.
+    pub archive: ArchiveCommit,
+    /// Saves a commit as a patch.
+    pub create_patch: CreatePatch,
+    /// Reads and changes commit bookmarks.
+    pub bookmarks: ManageBookmarks,
 }
 
 /// What the user asked to do with a chosen stash.
@@ -142,6 +166,8 @@ pub(crate) struct OperationParts {
     pub spawn: LocalSpawner,
     /// Shared with the toolbar callbacks and the repository controller.
     pub toolbar: Rc<RefCell<ToolbarViewModel>>,
+    /// Asks where to save patches and archives.
+    pub save_picker: Rc<dyn SaveFilePicker>,
 }
 
 /// A dialog waiting for the user.
@@ -159,7 +185,19 @@ enum OpenDialog {
     Integrate {
         root: PathBuf,
         kind: IntegrateKind,
-        branches: Vec<String>,
+        /// Shown names (also used in the result toast).
+        labels: Vec<String>,
+        /// What git is given for each label.
+        revisions: Vec<String>,
+    },
+    /// The commit dialog (tag, bookmark, reset, revert) for a commit.
+    Commit {
+        root: PathBuf,
+        kind: CommitDialogKind,
+        commit_id: String,
+        short_id: String,
+        /// The checked-out branch (`None` when detached).
+        branch: Option<String>,
     },
 }
 
@@ -303,7 +341,7 @@ impl OperationController {
             return;
         };
         match action {
-            ToolbarAction::SwitchBranch => {}
+            ToolbarAction::SwitchBranch | ToolbarAction::CommitAction => {}
             ToolbarAction::Fetch => self.fetch(root),
             ToolbarAction::Pull => {
                 if let Some(branch) = branch {
@@ -316,13 +354,13 @@ impl OperationController {
                 }
             }
             ToolbarAction::Pop => self.pop(root),
-            ToolbarAction::CreateBranch => self.open_create_branch(root),
+            ToolbarAction::CreateBranch => self.open_create_branch(root, None),
             ToolbarAction::AddRemote => self.open_add_remote(root),
             ToolbarAction::Stash => self.open_stash(root),
-            ToolbarAction::Merge => self.open_integrate(root, IntegrateKind::Merge),
+            ToolbarAction::Merge => self.open_integrate(root, IntegrateKind::Merge, None),
             ToolbarAction::Rebase => {
                 if branch.is_some() {
-                    self.open_integrate(root, IntegrateKind::Rebase);
+                    self.open_integrate(root, IntegrateKind::Rebase, None);
                 }
             }
         }
@@ -349,7 +387,7 @@ impl OperationController {
                 .then(|| (snapshot.root.clone(), branch.name.as_str().to_owned()))
         });
         if let Some((root, branch)) = target {
-            self.merge(root, branch, MergeMode::default(), false);
+            self.merge(root, branch.clone(), branch, MergeMode::default(), false);
         }
     }
 
@@ -406,10 +444,15 @@ impl OperationController {
 
     // ── dialogs ──
 
-    fn open_create_branch(&self, root: PathBuf) {
-        let selected = self.parts.repository.selected_commit();
+    /// Opens the new-branch dialog; with `commit`, starting at it (else at
+    /// the checked-out commit, offering the selected one).
+    fn open_create_branch(&self, root: PathBuf, commit: Option<String>) {
+        let start_at_commit = commit.is_some();
+        let selected = commit.or_else(|| self.parts.repository.selected_commit());
         let Some(dialog) = self.parts.repository.with_snapshot(|snapshot| {
-            snapshot.map(|snapshot| present_create_branch(snapshot, selected.as_deref()))
+            snapshot.map(|snapshot| {
+                present_create_branch(snapshot, selected.as_deref(), start_at_commit)
+            })
         }) else {
             return;
         };
@@ -450,9 +493,11 @@ impl OperationController {
         *self.dialog.borrow_mut() = Some(OpenDialog::Stash { root });
     }
 
-    fn open_integrate(&self, root: PathBuf, kind: IntegrateKind) {
+    /// Opens the merge or rebase dialog; with `commit`, offering (and
+    /// picking) that commit first.
+    fn open_integrate(&self, root: PathBuf, kind: IntegrateKind, commit: Option<&str>) {
         let Some(dialog) = self.parts.repository.with_snapshot(|snapshot| {
-            snapshot.map(|snapshot| present_integrate_dialog(kind, snapshot))
+            snapshot.map(|snapshot| present_integrate_dialog(kind, snapshot, commit))
         }) else {
             return;
         };
@@ -462,7 +507,8 @@ impl OperationController {
         *self.dialog.borrow_mut() = Some(OpenDialog::Integrate {
             root,
             kind,
-            branches: dialog.branches,
+            labels: dialog.branches,
+            revisions: dialog.revisions,
         });
     }
 
@@ -479,6 +525,7 @@ impl OperationController {
             apply_add_remote(&window, None);
             apply_stash_dialog(&window, None);
             apply_integrate_dialog(&window, None);
+            apply_commit_dialog(&window, None);
         }
     }
 
@@ -597,18 +644,29 @@ impl OperationController {
         let Some(OpenDialog::Integrate {
             root,
             kind,
-            branches,
+            labels,
+            revisions,
         }) = self.dialog.borrow_mut().take()
         else {
             return;
         };
         self.close_dialogs();
-        let Some(branch) = branches.into_iter().nth(branch) else {
+        let (Some(label), Some(revision)) = (
+            labels.into_iter().nth(branch),
+            revisions.into_iter().nth(branch),
+        ) else {
             return;
         };
+        // A commit's label is its short id and subject; the toast names the
+        // short id.
+        let label = if label == revision {
+            label
+        } else {
+            label.split(' ').next().unwrap_or_default().to_owned()
+        };
         match kind {
-            IntegrateKind::Merge => self.merge(root, branch, mode, autostash),
-            IntegrateKind::Rebase => self.rebase(root, branch, autostash),
+            IntegrateKind::Merge => self.merge(root, revision, label, mode, autostash),
+            IntegrateKind::Rebase => self.rebase(root, revision, label, autostash),
         }
     }
 
@@ -761,10 +819,18 @@ impl OperationController {
         );
     }
 
-    fn merge(self: &Rc<Self>, root: PathBuf, branch: String, mode: MergeMode, autostash: bool) {
+    /// Merges `revision` (named `branch` in the toast).
+    fn merge(
+        self: &Rc<Self>,
+        root: PathBuf,
+        revision: String,
+        branch: String,
+        mode: MergeMode,
+        autostash: bool,
+    ) {
         let command = self.parts.services.merge.clone();
         let job_root = root.clone();
-        let job_branch = branch.clone();
+        let job_branch = revision;
         self.run(
             ToolbarAction::Merge,
             root,
@@ -789,10 +855,11 @@ impl OperationController {
         );
     }
 
-    fn rebase(self: &Rc<Self>, root: PathBuf, onto: String, autostash: bool) {
+    /// Rebases onto `revision` (named `onto` in the toast).
+    fn rebase(self: &Rc<Self>, root: PathBuf, revision: String, onto: String, autostash: bool) {
         let command = self.parts.services.rebase.clone();
         let job_root = root.clone();
-        let job_onto = onto.clone();
+        let job_onto = revision;
         self.run(
             ToolbarAction::Rebase,
             root,
@@ -1064,11 +1131,13 @@ pub(crate) mod tests {
     use std::sync::{Arc, Mutex};
 
     use cherry_git_application::{
-        AbortOperation, ConflictResolution, FinishConflicts, LoadConflictFile, LoadConflicts,
-        PullConfig, PushConfig, PushDestination, RemoteSync, RepositoryOperations, ResolveConflict,
+        AbortOperation, BookmarkStore, ConflictResolution, FinishConflicts, LoadConflictFile,
+        LoadConflicts, PullConfig, PushConfig, PushDestination, RemoteSync, RepositoryOperations,
+        ResolveConflict,
     };
     use cherry_git_domain::{
-        ConflictKind, ConflictSide, ConflictedFile, InProgressOperation, RepositorySnapshot,
+        ArchiveFormat, Bookmarks, ConflictKind, ConflictSide, ConflictedFile, InProgressOperation,
+        RepositorySnapshot, ResetMode, TagName,
     };
 
     use super::*;
@@ -1093,6 +1162,76 @@ pub(crate) mod tests {
         pub remotes: Vec<String>,
         /// `fetch_all` waits until cancelled.
         pub wait_for_cancel: bool,
+        /// Saved bookmarks, per repository root.
+        pub bookmarks: Mutex<std::collections::HashMap<std::path::PathBuf, Bookmarks>>,
+        /// `load` / `save` of bookmarks fail.
+        pub bookmarks_fail: std::sync::atomic::AtomicBool,
+    }
+
+    /// Answers the save dialog with `answer` (`None`: cancelled) and
+    /// records the proposed file names and filter counts.
+    #[derive(Default)]
+    pub(crate) struct FakeSavePicker {
+        pub answer: RefCell<Option<std::path::PathBuf>>,
+        pub requests: RefCell<Vec<(String, usize)>>,
+    }
+
+    impl SaveFilePicker for FakeSavePicker {
+        fn pick_save(
+            &self,
+            _: Option<&Path>,
+            file_name: &str,
+            filters: &[cherry_git_application::SaveFilter],
+        ) -> cherry_git_application::PickSaveFuture {
+            self.requests
+                .borrow_mut()
+                .push((file_name.to_owned(), filters.len()));
+            let answer = self.answer.borrow().clone();
+            Box::pin(async move { answer })
+        }
+    }
+
+    impl BookmarkStore for FixtureOperations {
+        fn load(
+            &self,
+            root: &Path,
+        ) -> Result<Bookmarks, cherry_git_application::BookmarkStoreError> {
+            if self
+                .bookmarks_fail
+                .load(std::sync::atomic::Ordering::SeqCst)
+            {
+                return Err("unreadable".into());
+            }
+            Ok(self
+                .bookmarks
+                .lock()
+                .unwrap()
+                .get(root)
+                .cloned()
+                .unwrap_or_default())
+        }
+
+        fn save(
+            &self,
+            root: &Path,
+            bookmarks: &Bookmarks,
+        ) -> Result<(), cherry_git_application::BookmarkStoreError> {
+            if self
+                .bookmarks_fail
+                .load(std::sync::atomic::Ordering::SeqCst)
+            {
+                return Err("read-only".into());
+            }
+            self.calls
+                .lock()
+                .unwrap()
+                .push(format!("bookmarks {}", bookmarks.entries().len()));
+            self.bookmarks
+                .lock()
+                .unwrap()
+                .insert(root.to_owned(), bookmarks.clone());
+            Ok(())
+        }
     }
 
     impl FixtureOperations {
@@ -1175,6 +1314,16 @@ pub(crate) mod tests {
             _: &CancellationToken,
         ) -> Result<(), GitError> {
             self.record("push", format!("push {} {force}", destination.branch))
+        }
+
+        fn push_tag(
+            &self,
+            _: &Path,
+            remote: &str,
+            tag: &TagName,
+            _: &CancellationToken,
+        ) -> Result<(), GitError> {
+            self.record("push-tag", format!("push-tag {remote} {tag}"))
         }
     }
 
@@ -1266,6 +1415,52 @@ pub(crate) mod tests {
         ) -> Result<(), GitError> {
             self.record("abort", format!("abort {operation:?}"))
         }
+
+        fn create_tag(
+            &self,
+            _: &Path,
+            name: &TagName,
+            commit: &str,
+            message: Option<&str>,
+        ) -> Result<(), GitError> {
+            self.record("tag", format!("tag {name} {commit} {message:?}"))
+        }
+
+        fn reset(&self, _: &Path, commit: &str, mode: ResetMode) -> Result<(), GitError> {
+            self.record("reset", format!("reset {commit} {mode:?}"))
+        }
+
+        fn revert(
+            &self,
+            _: &Path,
+            commit: &str,
+            no_commit: bool,
+        ) -> Result<IntegrationResult, GitError> {
+            self.record("revert", format!("revert {commit} {no_commit}"))?;
+            self.integration()
+        }
+
+        fn cherry_pick(&self, _: &Path, commit: &str) -> Result<IntegrationResult, GitError> {
+            self.record("cherry-pick", format!("cherry-pick {commit}"))?;
+            self.integration()
+        }
+
+        fn archive(
+            &self,
+            _: &Path,
+            commit: &str,
+            destination: &Path,
+            format: ArchiveFormat,
+        ) -> Result<(), GitError> {
+            self.record(
+                "archive",
+                format!("archive {commit} {} {format:?}", destination.display()),
+            )
+        }
+
+        fn create_patch(&self, _: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
+            self.record("patch", format!("patch {commit} {}", destination.display()))
+        }
     }
 
     impl ConflictResolution for FixtureOperations {
@@ -1316,6 +1511,14 @@ pub(crate) mod tests {
             pop_stash: PopStash::new(Arc::clone(fake) as _),
             apply_stash: ApplyStash::new(Arc::clone(fake) as _),
             drop_stash: DropStash::new(Arc::clone(fake) as _),
+            create_tag: CreateTag::new(Arc::clone(fake) as _),
+            push_tag: PushTag::new(Arc::clone(fake) as _),
+            reset: ResetBranch::new(Arc::clone(fake) as _),
+            revert: RevertCommit::new(Arc::clone(fake) as _),
+            cherry_pick: CherryPick::new(Arc::clone(fake) as _),
+            archive: ArchiveCommit::new(Arc::clone(fake) as _),
+            create_patch: CreatePatch::new(Arc::clone(fake) as _),
+            bookmarks: ManageBookmarks::new(Arc::clone(fake) as _),
         }
     }
 
@@ -1339,6 +1542,7 @@ pub(crate) mod tests {
         pub confirmations: Rc<Confirmations>,
         pub conflicts: Rc<ConflictController>,
         pub operations: Rc<OperationController>,
+        pub save_picker: Rc<FakeSavePicker>,
     }
 
     /// Everything wired to fakes, with `snapshot` (or the fixture) open.
@@ -1367,6 +1571,7 @@ pub(crate) mod tests {
         });
         let banner = Rc::clone(&conflicts);
         repository.add_render_listener(Box::new(move || banner.render_banner()));
+        let save_picker = Rc::new(FakeSavePicker::default());
         let operations = OperationController::new(OperationParts {
             window: slint::ComponentHandle::as_weak(&window),
             services: operation_services(&fake),
@@ -1377,8 +1582,10 @@ pub(crate) mod tests {
             worker: Rc::new(RepositoryWorker::inline()),
             spawn: immediate_spawner(),
             toolbar: Rc::clone(&toolbar),
+            save_picker: Rc::clone(&save_picker) as _,
         });
         Harness {
+            save_picker,
             window,
             git,
             fake,
@@ -1408,7 +1615,7 @@ pub(crate) mod tests {
             .collect()
     }
 
-    fn last_toast(harness: &Harness) -> (ToastMessage, String, Vec<ToastActionKind>) {
+    pub(crate) fn last_toast(harness: &Harness) -> (ToastMessage, String, Vec<ToastActionKind>) {
         toasts(harness).pop().expect("a toast")
     }
 
@@ -1496,6 +1703,7 @@ pub(crate) mod tests {
             worker: Rc::new(RepositoryWorker::spawn().unwrap()),
             spawn: Rc::new(move |future| queue.borrow_mut().push(future)),
             toolbar: Rc::clone(&harness.toolbar),
+            save_picker: Rc::new(FakeSavePicker::default()),
         });
         operations.action(ToolbarAction::Fetch);
         assert_eq!(harness.toolbar.borrow().running, Some(ToolbarAction::Fetch));
@@ -1647,6 +1855,7 @@ pub(crate) mod tests {
             worker: Rc::new(RepositoryWorker::inline()),
             spawn: immediate_spawner(),
             toolbar: Rc::clone(&harness.toolbar),
+            save_picker: Rc::new(FakeSavePicker::default()),
         });
         operations.action(ToolbarAction::Push);
         assert_eq!(last_toast(&harness).0, ToastMessage::NoPushRemote);
@@ -2101,6 +2310,7 @@ pub(crate) mod tests {
             worker: Rc::new(RepositoryWorker::inline()),
             spawn: immediate_spawner(),
             toolbar: Rc::clone(&toolbar),
+            save_picker: Rc::new(FakeSavePicker::default()),
         });
         for action in [
             ToolbarAction::Fetch,

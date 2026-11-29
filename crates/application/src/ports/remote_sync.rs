@@ -2,7 +2,7 @@
 
 use std::path::Path;
 
-use cherry_git_domain::PullStrategy;
+use cherry_git_domain::{PullStrategy, TagName};
 
 use crate::ports::cancellation::CancellationToken;
 use crate::ports::git_repository::GitError;
@@ -98,6 +98,21 @@ pub trait RemoteSync: Send + Sync {
         root: &Path,
         destination: &PushDestination,
         force: bool,
+        cancel: &CancellationToken,
+    ) -> Result<(), GitError>;
+
+    /// Pushes tag `tag` to `remote`.
+    ///
+    /// # Errors
+    ///
+    /// [`GitError::Rejected`] if the remote already has a different tag of
+    /// that name, [`GitError::Cancelled`] if cancelled, or another
+    /// [`GitError`] if git fails.
+    fn push_tag(
+        &self,
+        root: &Path,
+        remote: &str,
+        tag: &TagName,
         cancel: &CancellationToken,
     ) -> Result<(), GitError>;
 }

@@ -14,9 +14,9 @@ export enum LayoutMode { tabs, stacked, floating }
 
 export enum WorkspaceKind { dashboard, readme, changes, history }
 
-export enum SidebarSectionKind { branches, remotes, pull-requests, tags, stashes, submodules, worktrees }
+export enum SidebarSectionKind { branches, remotes, pull-requests, tags, stashes, submodules, worktrees, bookmarks }
 
-export enum SidebarItemKind { head, branch, remote, pull-request, tag, stash, submodule, worktree, folder }
+export enum SidebarItemKind { head, branch, remote, pull-request, tag, stash, submodule, worktree, folder, bookmark }
 
 // Icon color of a sidebar item. `lane` uses the item's `lane` index.
 export enum SidebarTint { lane, muted, green, amber }
@@ -567,6 +567,10 @@ export enum ToastMessage {
     committed, amended, commit-failed, stage-failed, discard-failed, hunk-changed,
     draft-replaced, draft-nothing, draft-no-answer, draft-not-installed, draft-timed-out,
     draft-failed,
+    tag-created, tag-created-and-pushed, tag-create-failed, tag-push-rejected, tag-push-failed,
+    bookmark-added, bookmark-removed, bookmark-failed, bookmark-not-in-history,
+    branch-reset, reset-failed, reverted, revert-staged, revert-failed,
+    cherry-picked, cherry-pick-failed, patch-saved, patch-failed, archive-saved, archive-failed,
 }
 
 export enum ToastIcon { none, info, success, warning, error }

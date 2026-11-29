@@ -1,0 +1,64 @@
+// State and intent of the commit dialog (opened from a commit row's
+// context menu), shared between Rust and the dialog so it need not be
+// threaded through the window.
+
+// What the commit dialog asks for.
+export enum CommitDialogKind {
+    // A tag name, an optional message, and whether to push it.
+    tag,
+    // A bookmark name.
+    bookmark,
+    // How to reset the checked-out branch to the commit.
+    reset,
+    // Whether to commit the revert or only stage it.
+    revert,
+}
+
+// Why the typed name cannot be used (mirrors the Rust presenter).
+export enum CommitNameProblem {
+    none,
+    empty,
+    invalid-character,
+    starts-with-dash,
+    invalid-sequence,
+    invalid-component,
+    // A tag with this name exists.
+    exists,
+    too-long,
+}
+
+export global CommitDialogBridge {
+    in property <bool> open;
+    in property <CommitDialogKind> kind;
+    // Short id and subject of the commit.
+    in property <string> commit-label;
+    // The checked-out branch (or short commit id when detached).
+    in property <string> branch;
+    // Uncommitted changes (a hard reset loses them).
+    in property <int> changed-files;
+    // The repository has a remote to push a tag to.
+    in property <bool> can-push;
+    // Problem with `name` (tag and bookmark).
+    in property <CommitNameProblem> problem;
+
+    // Reset by Rust each time the dialog opens.
+    in-out property <string> name;
+    in-out property <string> message;
+    // Tag: push it after creating it. Revert: stage only, don't commit.
+    in-out property <bool> option;
+    // Reset: 0 soft, 1 mixed, 2 hard.
+    in-out property <int> mode-index: 1;
+
+    // Names of the file types offered when saving a patch or an archive
+    // (read by Rust for the save dialog's filters).
+    out property <string> patch-filter: @tr("Patch files");
+    out property <string> zip-filter: @tr("Zip archives");
+    out property <string> tarball-filter: @tr("Gzipped tarballs");
+
+    // The name changed: Rust checks it and sets `problem`.
+    callback name-edited(text: string);
+    // The user confirmed with the values above.
+    callback confirmed();
+    // The user cancelled.
+    callback cancelled();
+}

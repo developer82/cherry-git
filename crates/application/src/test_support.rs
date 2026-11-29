@@ -5,9 +5,9 @@ use std::path::{Path, PathBuf};
 use std::sync::Mutex;
 
 use cherry_git_domain::{
-    BranchName, ChangeDetails, ChangeTarget, ConflictSide, ConflictedFile, DiffLine, Head,
-    InProgressOperation, MergeMode, PullStrategy, RecentRepositories, RemoteName, RemoteUrl,
-    RepositorySnapshot, WorkingTreeStatus,
+    ArchiveFormat, BranchName, ChangeDetails, ChangeTarget, ConflictSide, ConflictedFile, DiffLine,
+    Head, InProgressOperation, MergeMode, PullStrategy, RecentRepositories, RemoteName, RemoteUrl,
+    RepositorySnapshot, ResetMode, TagName, WorkingTreeStatus,
 };
 
 use crate::ports::app_cache::{AppCache, AppCacheError, CacheCategory};
@@ -405,6 +405,16 @@ impl RemoteSync for FakeOperations {
             format!("push {remote} {branch} {set_upstream} {force}"),
         )
     }
+
+    fn push_tag(
+        &self,
+        _: &Path,
+        remote: &str,
+        tag: &TagName,
+        _: &CancellationToken,
+    ) -> Result<(), GitError> {
+        self.record("push-tag", format!("push-tag {remote} {tag}"))
+    }
 }
 
 impl RepositoryOperations for FakeOperations {
@@ -480,6 +490,52 @@ impl RepositoryOperations for FakeOperations {
 
     fn abort_operation(&self, _: &Path, operation: &InProgressOperation) -> Result<(), GitError> {
         self.record("abort", format!("abort {operation:?}"))
+    }
+
+    fn create_tag(
+        &self,
+        _: &Path,
+        name: &TagName,
+        commit: &str,
+        message: Option<&str>,
+    ) -> Result<(), GitError> {
+        self.record("tag", format!("tag {name} {commit} {message:?}"))
+    }
+
+    fn reset(&self, _: &Path, commit: &str, mode: ResetMode) -> Result<(), GitError> {
+        self.record("reset", format!("reset {commit} {mode:?}"))
+    }
+
+    fn revert(
+        &self,
+        _: &Path,
+        commit: &str,
+        no_commit: bool,
+    ) -> Result<IntegrationResult, GitError> {
+        self.record("revert", format!("revert {commit} {no_commit}"))?;
+        self.integration()
+    }
+
+    fn cherry_pick(&self, _: &Path, commit: &str) -> Result<IntegrationResult, GitError> {
+        self.record("cherry-pick", format!("cherry-pick {commit}"))?;
+        self.integration()
+    }
+
+    fn archive(
+        &self,
+        _: &Path,
+        commit: &str,
+        destination: &Path,
+        format: ArchiveFormat,
+    ) -> Result<(), GitError> {
+        self.record(
+            "archive",
+            format!("archive {commit} {} {format:?}", destination.display()),
+        )
+    }
+
+    fn create_patch(&self, _: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
+        self.record("patch", format!("patch {commit} {}", destination.display()))
     }
 }
 

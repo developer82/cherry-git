@@ -3,8 +3,10 @@
 pub mod agent_chat;
 pub mod ask_side_agent;
 pub mod ask_terminal_assist;
+pub mod bookmarks;
 pub mod branch_operations;
 pub mod clear_cache;
+pub mod commit_operations;
 pub mod conflicts;
 pub mod draft_commit_message;
 pub mod open_link;

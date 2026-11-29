@@ -7,6 +7,7 @@ import {
 import { Locale } from "../../themes/locale.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
 import { StashAction, StashBridge } from "../stash_bridge.slint";
+import { HistoryBridge } from "../history_bridge.slint";
 import { ChangesBridge } from "../changes/changes_bridge.slint";
 import { ActiveView } from "../../models.slint";
 import { WelcomeLink } from "../welcome_link.slint";
@@ -101,6 +102,8 @@ export component SidebarItemRow inherits Rectangle {
     // A row of the Stashes section: Apply, Pop, and Delete in its context
     // menu.
     in property <bool> stash-row;
+    // A row of the Bookmarks section: Remove bookmark in its context menu.
+    in property <bool> bookmark-row;
 
     // The row was clicked (or activated by assistive technology).
     callback clicked();
@@ -191,6 +194,7 @@ export component SidebarItemRow inherits Rectangle {
                 : root.item.kind == SidebarItemKind.stash ? @image-url("../../resources/icons/inventory_2.svg")
                 : root.item.kind == SidebarItemKind.submodule ? @image-url("../../resources/icons/deployed_code.svg")
                 : root.item.kind == SidebarItemKind.folder ? @image-url("../../resources/icons/folder_open.svg")
+                : root.item.kind == SidebarItemKind.bookmark ? @image-url("../../resources/icons/bookmark.svg")
                 : @image-url("../../resources/icons/account_tree.svg");
             colorize: root.tint;
             accessible-role: none;
@@ -294,6 +298,16 @@ export component SidebarItemRow inherits Rectangle {
         }
     }
 
+    // Right-click (or the platform's context-menu gesture) on a bookmark.
+    if root.bookmark-row: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Remove bookmark");
+                activated => { HistoryBridge.remove-bookmark(root.index); }
+            }
+        }
+    }
+
     // Right-click (or the platform's context-menu gesture) on a tag or
     // folder. Moving by menu is the keyboard alternative to dragging.
     if root.tag-row: ContextMenuArea {
@@ -359,6 +373,7 @@ export component SidebarSectionView inherits VerticalLayout {
         : root.section.kind == SidebarSectionKind.tags ? @tr("Tags")
         : root.section.kind == SidebarSectionKind.stashes ? @tr("Stashes")
         : root.section.kind == SidebarSectionKind.submodules ? @tr("Submodules")
+        : root.section.kind == SidebarSectionKind.bookmarks ? @tr("Bookmarks")
         : @tr("Worktrees");
     // Height of the expanded items: rows of fixed height, each after a 1px gap
     // (the first gap separates them from the header).
@@ -477,6 +492,7 @@ export component SidebarSectionView inherits VerticalLayout {
                     tag-row: root.tags;
                     branch-row: root.section.kind == SidebarSectionKind.branches;
                     stash-row: root.section.kind == SidebarSectionKind.stashes;
+                    bookmark-row: root.section.kind == SidebarSectionKind.bookmarks;
                     index: index;
                     folder-targets: root.folder-targets;
                     current-branch: root.current-branch;

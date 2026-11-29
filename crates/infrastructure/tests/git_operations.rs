@@ -11,8 +11,8 @@ use cherry_git_application::{
     PullOutcome, Push, PushOutcome, RemoteSync, RepositoryOperations,
 };
 use cherry_git_domain::{
-    BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice, InProgressOperation,
-    MergeMode, PullStrategy, RemoteName, RemoteUrl,
+    ArchiveFormat, BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice,
+    InProgressOperation, MergeMode, PullStrategy, RemoteName, RemoteUrl, ResetMode, TagName,
 };
 use cherry_git_infrastructure::GitCli;
 use std::sync::Arc;
@@ -686,4 +686,192 @@ fn chosen_stash_is_dropped_and_a_missing_one_is_refused() {
         Err(GitError::CommandFailed { .. })
     ));
     assert!(git_cli.stash_apply(&root, &older, false).is_err());
+}
+
+#[test]
+fn tags_are_lightweight_or_annotated() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let first = git(&root, &["rev-parse", "HEAD~1"]);
+    let light = TagName::parse("v1").unwrap();
+    let annotated = TagName::parse("v2").unwrap();
+    git_cli.create_tag(&root, &light, &first, None).unwrap();
+    git_cli
+        .create_tag(&root, &annotated, "HEAD", Some("Release two"))
+        .unwrap();
+    assert_eq!(git(&root, &["rev-parse", "v1"]), first);
+    assert_eq!(git(&root, &["cat-file", "-t", "v1"]), "commit");
+    assert_eq!(git(&root, &["cat-file", "-t", "v2"]), "tag");
+    assert_eq!(
+        git(&root, &["tag", "-l", "--format=%(contents:subject)", "v2"]),
+        "Release two"
+    );
+    // A duplicate is refused, and so is a commit git would read as an option.
+    assert!(git_cli.create_tag(&root, &light, "HEAD", None).is_err());
+    assert!(
+        git_cli
+            .create_tag(&root, &annotated, "--all", None)
+            .is_err()
+    );
+}
+
+#[test]
+fn tags_are_pushed_to_a_remote() {
+    let remote = remote();
+    let git_cli = cli();
+    let tag = TagName::parse("v1").unwrap();
+    git_cli.create_tag(&remote.a, &tag, "HEAD", None).unwrap();
+    git_cli
+        .push_tag(&remote.a, "origin", &tag, &token())
+        .unwrap();
+    assert_eq!(git(&remote.bare, &["rev-parse", "v1"]), head(&remote.a));
+    // Another clone's different tag of the same name is rejected.
+    commit(&remote.b, "b.txt", "b\n", "second");
+    git_cli.create_tag(&remote.b, &tag, "HEAD", None).unwrap();
+    assert!(matches!(
+        git_cli.push_tag(&remote.b, "origin", &tag, &token()),
+        Err(GitError::Rejected { .. })
+    ));
+    assert!(git_cli.push_tag(&remote.a, "-x", &tag, &token()).is_err());
+}
+
+#[test]
+fn reset_moves_the_branch_with_each_mode() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let first = git(&root, &["rev-parse", "HEAD~1"]);
+    let last = head(&root);
+
+    git_cli.reset(&root, &first, ResetMode::Soft).unwrap();
+    assert_eq!(head(&root), first);
+    assert_eq!(git(&root, &["diff", "--cached", "--name-only"]), "a.txt");
+
+    git_cli.reset(&root, &last, ResetMode::Mixed).unwrap();
+    write(&root, "a.txt", "dirty\n");
+    git_cli.reset(&root, &first, ResetMode::Mixed).unwrap();
+    assert_eq!(git(&root, &["diff", "--cached", "--name-only"]), "");
+    assert_eq!(read(&root, "a.txt"), "dirty\n");
+
+    git_cli.reset(&root, &first, ResetMode::Hard).unwrap();
+    assert_eq!(read(&root, "a.txt"), "one\ntwo\nthree\n");
+    assert!(
+        git_cli
+            .reset(&root, "no-such-commit", ResetMode::Hard)
+            .is_err()
+    );
+    assert!(git_cli.reset(&root, "-q", ResetMode::Hard).is_err());
+}
+
+#[test]
+fn revert_commits_or_stages_the_undo() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let last = head(&root);
+    assert_eq!(
+        git_cli.revert(&root, &last, true).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert_eq!(head(&root), last);
+    assert_eq!(read(&root, "a.txt"), "one\ntwo\nthree\n");
+    git(&root, &["reset", "-q", "--hard"]);
+    assert_eq!(
+        git_cli.revert(&root, &last, false).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert_ne!(head(&root), last);
+    assert!(git(&root, &["log", "-1", "--format=%s"]).starts_with("Revert"));
+}
+
+#[test]
+fn reverting_a_merge_uses_the_first_parent() {
+    let dir = TempDir::new().unwrap();
+    let root = fs::canonicalize(dir.path()).unwrap();
+    git(&root, &["init", "-q", "-b", "main"]);
+    configure(&root);
+    commit(&root, "a.txt", "a\n", "first");
+    git(&root, &["switch", "-q", "-c", "feature"]);
+    commit(&root, "b.txt", "b\n", "feature");
+    git(&root, &["switch", "-q", "main"]);
+    commit(&root, "c.txt", "c\n", "main");
+    git(&root, &["merge", "-q", "--no-edit", "feature"]);
+    let git_cli = cli();
+    assert_eq!(
+        git_cli.revert(&root, "HEAD", false).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert!(!root.join("b.txt").exists());
+    assert!(root.join("c.txt").exists());
+}
+
+#[test]
+fn cherry_pick_applies_or_stops_with_conflicts() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    // A commit that applies cleanly.
+    git(&root, &["switch", "-q", "feature"]);
+    commit(&root, "new.txt", "new\n", "add new");
+    let clean = head(&root);
+    git(&root, &["switch", "-q", "main"]);
+    assert_eq!(
+        git_cli.cherry_pick(&root, &clean).unwrap(),
+        IntegrationResult::Completed
+    );
+    assert_eq!(read(&root, "new.txt"), "new\n");
+    // A conflicting one stops in a cherry-pick that can be aborted.
+    let conflicting = git(&root, &["rev-parse", "feature~1"]);
+    let before = head(&root);
+    assert_eq!(
+        git_cli.cherry_pick(&root, &conflicting).unwrap(),
+        IntegrationResult::Conflicts
+    );
+    assert_eq!(
+        git_cli.in_progress(&root).unwrap(),
+        Some(InProgressOperation::CherryPick)
+    );
+    git_cli
+        .abort_operation(&root, &InProgressOperation::CherryPick)
+        .unwrap();
+    assert_eq!(head(&root), before);
+    assert_eq!(git_cli.in_progress(&root).unwrap(), None);
+    assert!(git_cli.cherry_pick(&root, "-n").is_err());
+}
+
+#[test]
+fn archives_are_written_as_zip_or_tarball() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let out = TempDir::new().unwrap();
+    let zip = out.path().join("repo.zip");
+    let tarball = out.path().join("repo.tar.gz");
+    git_cli
+        .archive(&root, "HEAD", &zip, ArchiveFormat::Zip)
+        .unwrap();
+    git_cli
+        .archive(&root, "HEAD~1", &tarball, ArchiveFormat::TarGz)
+        .unwrap();
+    assert_eq!(&fs::read(&zip).unwrap()[..2], b"PK");
+    assert_eq!(&fs::read(&tarball).unwrap()[..2], &[0x1f, 0x8b]);
+    assert!(
+        git_cli
+            .archive(&root, "missing", &zip, ArchiveFormat::Zip)
+            .is_err()
+    );
+}
+
+#[test]
+fn patches_apply_with_git_am() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let out = TempDir::new().unwrap();
+    let patch = out.path().join("change.patch");
+    let feature = git(&root, &["rev-parse", "feature"]);
+    git_cli.create_patch(&root, &feature, &patch).unwrap();
+    let text = fs::read_to_string(&patch).unwrap();
+    assert!(text.contains("Subject: [PATCH] feature change"));
+    assert!(text.contains("+FEATURE"));
+    // The patch applies on the commit it was made against.
+    git(&root, &["switch", "-q", "--detach", "feature~1"]);
+    git(&root, &["am", "-q", patch.to_str().unwrap()]);
+    assert_eq!(read(&root, "a.txt"), "one\nFEATURE\nthree\n");
+    assert!(git_cli.create_patch(&root, "missing", &patch).is_err());
 }

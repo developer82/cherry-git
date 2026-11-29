@@ -26,6 +26,8 @@ pub enum ToolbarAction {
     /// Add a remote (no toolbar button: the sidebar's Remotes section
     /// offers it).
     AddRemote,
+    /// An action from a commit row's context menu (no toolbar button).
+    CommitAction,
 }
 
 /// What the toolbar should display.

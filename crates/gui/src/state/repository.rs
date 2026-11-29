@@ -13,8 +13,9 @@ use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
 use std::collections::BTreeSet;
 
 use cherry_git_domain::{
-    BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DiffLine, EditorRules, FolderPath,
-    RecentRepositories, RepositorySnapshot, TagFolderTree, WorkingTreeStatus,
+    Bookmark, Bookmarks, BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DiffLine,
+    EditorRules, FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree,
+    WorkingTreeStatus,
 };
 
 use crate::presenters::{
@@ -115,6 +116,8 @@ pub(crate) struct RepositoryState {
     mark_anchor: Option<usize>,
     /// The open repository's tag folders (empty until loaded).
     tag_folders: TagFolderTree,
+    /// The open repository's commit bookmarks (empty until loaded).
+    bookmarks: Bookmarks,
     /// Tag folders showing their contents (presentation state; folders
     /// start collapsed).
     expanded_folders: BTreeSet<FolderPath>,
@@ -199,6 +202,7 @@ impl RepositoryState {
                     // its whole history is listed.
                     self.history_filter = HistoryFilter::All;
                     self.tag_folders = TagFolderTree::default();
+                    self.bookmarks = Bookmarks::default();
                     self.expanded_folders.clear();
                     self.expanded_branch_folders = opened
                         .snapshot
@@ -622,6 +626,23 @@ impl RepositoryState {
         &self.tag_folders
     }
 
+    /// Replaces the commit bookmarks (loaded or changed in the background).
+    pub fn set_bookmarks(&mut self, bookmarks: Bookmarks) {
+        self.bookmarks = bookmarks;
+    }
+
+    /// The commit bookmarks.
+    #[must_use]
+    pub fn bookmarks(&self) -> &Bookmarks {
+        &self.bookmarks
+    }
+
+    /// The bookmark on row `index` of the sidebar's Bookmarks section.
+    #[must_use]
+    pub fn bookmark_row(&self, index: usize) -> Option<&Bookmark> {
+        self.bookmarks.entries().get(index)
+    }
+
     /// Shows or hides the contents of tag folder `path`.
     pub fn toggle_folder(&mut self, path: &FolderPath) {
         if !self.expanded_folders.remove(path) {
@@ -777,6 +798,7 @@ impl RepositoryState {
                 readme: self.readme,
                 branch_layout: self.branch_layout,
                 expanded_branch_folders: &self.expanded_branch_folders,
+                bookmarks: &self.bookmarks,
             }),
             history: self.history.clone(),
             commit_detail: self
@@ -886,6 +908,36 @@ mod tests {
         let generation = state.begin_open(PathBuf::from("/elsewhere"));
         state.finish_open(generation, Ok(other));
         assert!(state.tag_folders().is_empty());
+    }
+
+    #[test]
+    fn bookmarks_are_listed_and_forgotten_for_another_repository() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let bookmarks = Bookmarks::from_entries([Bookmark {
+            name: "Good".into(),
+            commit_id: "abc".into(),
+        }]);
+        state.set_bookmarks(bookmarks.clone());
+        assert_eq!(state.bookmarks(), &bookmarks);
+        assert_eq!(state.bookmark_row(0).map(|b| b.name.as_str()), Some("Good"));
+        assert_eq!(state.bookmark_row(1), None);
+        assert!(
+            state
+                .views(SystemTime::UNIX_EPOCH)
+                .sidebar
+                .sections
+                .iter()
+                .any(|section| section.kind == SidebarSectionKind::Bookmarks)
+        );
+        // Reopening the same repository keeps them; another starts without.
+        open_fixture(&mut state);
+        assert_eq!(state.bookmarks(), &bookmarks);
+        let mut other = opened();
+        other.snapshot.root = PathBuf::from("/elsewhere");
+        let generation = state.begin_open(PathBuf::from("/elsewhere"));
+        state.finish_open(generation, Ok(other));
+        assert!(state.bookmarks().is_empty());
     }
 
     #[test]

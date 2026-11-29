@@ -26,7 +26,7 @@ pub use askpass::{AskpassEnvironment, AskpassServer};
 pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use clipboard::SystemClipboard;
-pub use dialogs::{RfdFolderPicker, RfdImagePicker};
+pub use dialogs::{RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker};
 pub use filesystem::{FsRepositoryDiskUsage, FsRepositoryFiles, NotifyRepositoryWatcher};
 pub use fonts::SystemFontCatalog;
 pub use git::GitCli;
@@ -34,9 +34,9 @@ pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
 pub use images::ImageIconImages;
 pub use networking::UreqHttpClient;
 pub use persistence::{
-    InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
-    InMemoryWindowStateStore, JsonChatStore, TomlRecentRepositoriesStore, TomlSettingsStore,
-    TomlWindowStateStore,
+    InMemoryBookmarkStore, InMemoryChatStore, InMemoryRecentRepositoriesStore,
+    InMemorySettingsStore, InMemoryWindowStateStore, JsonChatStore, TomlBookmarkStore,
+    TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore,
 };
 pub use shell_commands::ShellCommandRunner;
 pub use terminal::PtyTerminalLauncher;

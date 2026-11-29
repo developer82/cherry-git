@@ -136,6 +136,46 @@ pub enum ToastMessage {
     DraftTimedOut,
     /// The AI agent could not write a message; `arg` holds its error.
     DraftFailed,
+    /// Created tag `arg`.
+    TagCreated,
+    /// Created tag `arg` and pushed it.
+    TagCreatedAndPushed,
+    /// git could not create tag `arg`.
+    TagCreateFailed,
+    /// Tag `arg` was created, but the remote has a different tag of that name.
+    TagPushRejected,
+    /// Tag `arg` was created, but git could not push it.
+    TagPushFailed,
+    /// Bookmarked a commit as `arg`.
+    BookmarkAdded,
+    /// Removed bookmark `arg`.
+    BookmarkRemoved,
+    /// The bookmarks could not be read or saved.
+    BookmarkFailed,
+    /// The commit of bookmark `arg` is not in the loaded history.
+    BookmarkNotInHistory,
+    /// Reset the checked-out branch to commit `arg`.
+    BranchReset,
+    /// git could not reset to commit `arg`.
+    ResetFailed,
+    /// Committed the reversal of commit `arg`.
+    Reverted,
+    /// Staged the reversal of commit `arg`.
+    RevertStaged,
+    /// git could not reverse commit `arg`.
+    RevertFailed,
+    /// Applied commit `arg` on the checked-out branch.
+    CherryPicked,
+    /// git could not cherry-pick commit `arg`.
+    CherryPickFailed,
+    /// Saved a patch as file `arg`.
+    PatchSaved,
+    /// git could not save the patch `arg`.
+    PatchFailed,
+    /// Saved an archive as file `arg`.
+    ArchiveSaved,
+    /// git could not save the archive `arg`.
+    ArchiveFailed,
 }
 
 /// Icon shown at the reading start of a toast.

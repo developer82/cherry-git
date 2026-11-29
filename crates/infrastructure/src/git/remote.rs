@@ -6,7 +6,7 @@ use cherry_git_application::{
     CancellationToken, GitError, IntegrationResult, PullConfig, PushConfig, PushDestination,
     RemoteSync,
 };
-use cherry_git_domain::PullStrategy;
+use cherry_git_domain::{PullStrategy, TagName};
 
 use super::GitCli;
 use super::checkout::check_name;
@@ -133,6 +133,28 @@ impl RemoteSync for GitCli {
         check_name("push", &destination.branch)?;
         let args = push_args(destination, force);
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let output = self.run_operation(root, &args, true, Some(cancel))?;
+        if output.success() {
+            return Ok(());
+        }
+        if push_was_rejected(&output.text()) {
+            return Err(GitError::Rejected {
+                message: output.stderr,
+            });
+        }
+        Err(classify_failure("push", &output.stderr))
+    }
+
+    fn push_tag(
+        &self,
+        root: &Path,
+        remote: &str,
+        tag: &TagName,
+        cancel: &CancellationToken,
+    ) -> Result<(), GitError> {
+        check_name("push", remote)?;
+        let refspec = format!("refs/tags/{tag}");
+        let args = ["push", "--porcelain", remote, refspec.as_str()];
         let output = self.run_operation(root, &args, true, Some(cancel))?;
         if output.success() {
             return Ok(());

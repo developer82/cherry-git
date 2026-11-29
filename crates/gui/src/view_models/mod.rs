@@ -48,7 +48,8 @@ pub use history::{
     HistoryViewModel, RefBadge, RefKind,
 };
 pub use operations::{
-    AddRemoteViewModel, BranchBase, BranchNameProblem, ConfirmKind, CreateBranchViewModel,
+    AddRemoteViewModel, BranchBase, BranchNameProblem, CommitAction, CommitDialogKind,
+    CommitDialogViewModel, CommitNameProblem, ConfirmKind, CreateBranchViewModel,
     CredentialPromptKind, CredentialViewModel, IntegrateDialogViewModel, IntegrateKind,
     OperationBannerViewModel, OperationKind, RemoteProblem, StashDialogViewModel,
     ToolbarActionStates,

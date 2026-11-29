@@ -44,6 +44,9 @@ pub(crate) fn apply_repository_views(
     history.set_filter(history_filter_kind(views.history.filter));
     history.set_unpushed_count(slint_int(views.history.unpushed_count));
     history.set_has_head_commit(views.history.has_head_commit);
+    history.set_current_branch(views.history.current_branch.as_str().into());
+    history.set_operation_in_progress(views.history.operation_in_progress);
+    history.set_cherry_pick_in_progress(views.history.cherry_pick_in_progress);
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
     window.set_details_open(views.details_open);
 }
@@ -181,6 +184,7 @@ fn sidebar_section(section: &SidebarSection) -> SidebarSectionData {
             SidebarSectionKind::Stashes => SlintSidebarSectionKind::Stashes,
             SidebarSectionKind::Submodules => SlintSidebarSectionKind::Submodules,
             SidebarSectionKind::Worktrees => SlintSidebarSectionKind::Worktrees,
+            SidebarSectionKind::Bookmarks => SlintSidebarSectionKind::Bookmarks,
         },
         expanded: section.expanded,
         items: model(&section.items, sidebar_item),
@@ -200,6 +204,7 @@ pub(crate) fn section_kind_from_slint(kind: SlintSidebarSectionKind) -> SidebarS
         SlintSidebarSectionKind::Stashes => SidebarSectionKind::Stashes,
         SlintSidebarSectionKind::Submodules => SidebarSectionKind::Submodules,
         SlintSidebarSectionKind::Worktrees => SidebarSectionKind::Worktrees,
+        SlintSidebarSectionKind::Bookmarks => SidebarSectionKind::Bookmarks,
     }
 }
 
@@ -221,6 +226,7 @@ fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
             SidebarItemKind::Stash => SlintSidebarItemKind::Stash,
             SidebarItemKind::Submodule => SlintSidebarItemKind::Submodule,
             SidebarItemKind::Worktree => SlintSidebarItemKind::Worktree,
+            SidebarItemKind::Bookmark => SlintSidebarItemKind::Bookmark,
             SidebarItemKind::Folder => SlintSidebarItemKind::Folder,
         },
         tint,
@@ -609,6 +615,7 @@ mod tests {
             (K::Submodule, SlintSidebarItemKind::Submodule),
             (K::Worktree, SlintSidebarItemKind::Worktree),
             (K::Folder, SlintSidebarItemKind::Folder),
+            (K::Bookmark, SlintSidebarItemKind::Bookmark),
         ];
         for (kind, expected) in kinds {
             assert_eq!(sidebar_item(&item(kind)).kind, expected);
@@ -631,6 +638,7 @@ mod tests {
             (S::Stashes, SlintSidebarSectionKind::Stashes),
             (S::Submodules, SlintSidebarSectionKind::Submodules),
             (S::Worktrees, SlintSidebarSectionKind::Worktrees),
+            (S::Bookmarks, SlintSidebarSectionKind::Bookmarks),
         ];
         for (kind, expected) in sections {
             let section = SidebarSection {
@@ -911,6 +919,7 @@ mod tests {
             SidebarSectionKind::Stashes,
             SidebarSectionKind::Submodules,
             SidebarSectionKind::Worktrees,
+            SidebarSectionKind::Bookmarks,
         ];
         for kind in kinds {
             let data = sidebar_section(&SidebarSection {

@@ -4,19 +4,23 @@ use slint::{ModelRc, SharedString, VecModel};
 
 use super::main_area::{slint_int, update_in_place};
 use crate::ui::{
-    AddRemoteData, BranchNameProblem as SlintNameProblem, ConfirmData,
-    ConfirmKind as SlintConfirmKind, ConflictFileRowData, ConflictHunkData, ConflictKindData,
-    ConflictResolverData, CreateBranchData, CredentialData, CredentialKindData, DropdownItem,
-    HunkChoiceData, IntegrateDialogData, MainWindow, MergeModeChoice, OperationBannerData,
-    OperationKindData, RemoteProblem as SlintRemoteProblem, StashDialogData,
+    AddRemoteData, BranchNameProblem as SlintNameProblem, CommitAction as SlintCommitAction,
+    CommitDialogBridge, CommitDialogKind as SlintCommitDialogKind,
+    CommitNameProblem as SlintCommitNameProblem, ConfirmData, ConfirmKind as SlintConfirmKind,
+    ConflictFileRowData, ConflictHunkData, ConflictKindData, ConflictResolverData,
+    CreateBranchData, CredentialData, CredentialKindData, DropdownItem, HunkChoiceData,
+    IntegrateDialogData, MainWindow, MergeModeChoice, OperationBannerData, OperationKindData,
+    RemoteProblem as SlintRemoteProblem, StashDialogData,
 };
 use crate::view_models::{
-    AddRemoteViewModel, BranchNameProblem, ConfirmKind, ConflictFileKind,
-    ConflictResolverViewModel, CreateBranchViewModel, CredentialPromptKind, CredentialViewModel,
-    HunkChoiceView, IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel,
-    OperationKind, RemoteProblem, StashDialogViewModel,
+    AddRemoteViewModel, BranchNameProblem, CommitAction, CommitDialogKind, CommitDialogViewModel,
+    CommitNameProblem, ConfirmKind, ConflictFileKind, ConflictResolverViewModel,
+    CreateBranchViewModel, CredentialPromptKind, CredentialViewModel, HunkChoiceView,
+    IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel, OperationKind,
+    RemoteProblem, StashDialogViewModel,
 };
-use cherry_git_domain::MergeMode;
+use cherry_git_domain::{MergeMode, ResetMode};
+use slint::ComponentHandle;
 
 /// The Slint kind and rebase progress of `kind`.
 fn operation_data(kind: Option<OperationKind>) -> (OperationKindData, i32, i32) {
@@ -158,11 +162,91 @@ pub(crate) fn apply_integrate_dialog(
             branches: dropdown(dialog.branches.iter().cloned()),
             changed_files: slint_int(dialog.changed_files),
         });
-        window.set_integrate_branch(0);
+        window.set_integrate_branch(slint_int(dialog.selected));
         window.set_integrate_mode(0);
         window.set_integrate_autostash(false);
     }
     window.set_integrate_open(dialog.is_some());
+}
+
+/// Converts a commit-row menu action picked in the UI.
+pub(crate) fn commit_action_from_slint(action: SlintCommitAction) -> CommitAction {
+    match action {
+        SlintCommitAction::Branch => CommitAction::Branch,
+        SlintCommitAction::Tag => CommitAction::Tag,
+        SlintCommitAction::Bookmark => CommitAction::Bookmark,
+        SlintCommitAction::Merge => CommitAction::Merge,
+        SlintCommitAction::Rebase => CommitAction::Rebase,
+        SlintCommitAction::CherryPick => CommitAction::CherryPick,
+        SlintCommitAction::ContinueCherryPick => CommitAction::ContinueCherryPick,
+        SlintCommitAction::AbortCherryPick => CommitAction::AbortCherryPick,
+        SlintCommitAction::Reset => CommitAction::Reset,
+        SlintCommitAction::Revert => CommitAction::Revert,
+        SlintCommitAction::Patch => CommitAction::Patch,
+        SlintCommitAction::Archive => CommitAction::Archive,
+        SlintCommitAction::CopyFullSha => CommitAction::CopyFullSha,
+    }
+}
+
+fn commit_name_problem(problem: CommitNameProblem) -> SlintCommitNameProblem {
+    match problem {
+        CommitNameProblem::None => SlintCommitNameProblem::None,
+        CommitNameProblem::Empty => SlintCommitNameProblem::Empty,
+        CommitNameProblem::InvalidCharacter => SlintCommitNameProblem::InvalidCharacter,
+        CommitNameProblem::StartsWithDash => SlintCommitNameProblem::StartsWithDash,
+        CommitNameProblem::InvalidSequence => SlintCommitNameProblem::InvalidSequence,
+        CommitNameProblem::InvalidComponent => SlintCommitNameProblem::InvalidComponent,
+        CommitNameProblem::Exists => SlintCommitNameProblem::Exists,
+        CommitNameProblem::TooLong => SlintCommitNameProblem::TooLong,
+    }
+}
+
+/// Opens the commit dialog for `dialog` (resetting its fields: no message,
+/// no push or stage-only, mixed reset), or closes it.
+pub(crate) fn apply_commit_dialog(window: &MainWindow, dialog: Option<&CommitDialogViewModel>) {
+    let bridge = window.global::<CommitDialogBridge>();
+    if let Some(dialog) = dialog {
+        bridge.set_kind(match dialog.kind {
+            CommitDialogKind::Tag => SlintCommitDialogKind::Tag,
+            CommitDialogKind::Bookmark => SlintCommitDialogKind::Bookmark,
+            CommitDialogKind::Reset => SlintCommitDialogKind::Reset,
+            CommitDialogKind::Revert => SlintCommitDialogKind::Revert,
+        });
+        bridge.set_commit_label(dialog.commit_label.as_str().into());
+        bridge.set_branch(dialog.branch.as_str().into());
+        bridge.set_changed_files(slint_int(dialog.changed_files));
+        bridge.set_can_push(dialog.can_push);
+        bridge.set_problem(commit_name_problem(dialog.problem));
+        bridge.set_name(dialog.name.as_str().into());
+        bridge.set_message(SharedString::new());
+        bridge.set_option(false);
+        bridge.set_mode_index(1);
+    }
+    bridge.set_open(dialog.is_some());
+}
+
+/// Shows `problem` under the name field of the open commit dialog.
+pub(crate) fn apply_commit_name_problem(window: &MainWindow, problem: CommitNameProblem) {
+    window
+        .global::<CommitDialogBridge>()
+        .set_problem(commit_name_problem(problem));
+}
+
+/// What the user entered in the open commit dialog: name, message, the
+/// option (push a tag / only stage a revert), and the reset mode.
+pub(crate) fn commit_dialog_values(window: &MainWindow) -> (String, String, bool, ResetMode) {
+    let bridge = window.global::<CommitDialogBridge>();
+    let mode = match bridge.get_mode_index() {
+        0 => ResetMode::Soft,
+        2 => ResetMode::Hard,
+        _ => ResetMode::Mixed,
+    };
+    (
+        bridge.get_name().into(),
+        bridge.get_message().into(),
+        bridge.get_option(),
+        mode,
+    )
 }
 
 /// The Slint data of a confirmation.
@@ -468,11 +552,14 @@ mod tests {
             Some(&IntegrateDialogViewModel {
                 kind: IntegrateKind::Rebase,
                 current_branch: "main".into(),
-                branches: vec!["dev".into()],
+                branches: vec!["abc1234 Fix".into(), "dev".into()],
+                revisions: vec!["abc1234".into(), "dev".into()],
+                selected: 1,
                 changed_files: 0,
             }),
         );
         assert!(window.get_integrate().rebase && window.get_integrate_open());
+        assert_eq!(window.get_integrate_branch(), 1);
         apply_integrate_dialog(&window, None);
         assert!(!window.get_integrate_open());
 
