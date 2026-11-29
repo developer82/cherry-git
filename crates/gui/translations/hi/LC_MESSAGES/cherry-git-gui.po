@@ -5352,8 +5352,8 @@ msgstr "अभी पुश नहीं हुआ"
 
 #: ui/screens/history_view.slint:322
 msgctxt "CommitRowView"
-msgid "Add to agent chat"
-msgstr "एजेंट चैट में जोड़ें"
+msgid "AI: Add to context…"
+msgstr "AI: संदर्भ में जोड़ें…"
 
 #: ui/screens/history_view.slint:326
 msgctxt "CommitRowView"

@@ -5353,7 +5353,7 @@ msgstr ""
 
 #: ui/screens/history_view.slint:322
 msgctxt "CommitRowView"
-msgid "Add to agent chat"
+msgid "AI: Add to context…"
 msgstr ""
 
 #: ui/screens/history_view.slint:326

@@ -5379,8 +5379,8 @@ msgstr "Ещё не отправлен"
 
 #: ui/screens/history_view.slint:322
 msgctxt "CommitRowView"
-msgid "Add to agent chat"
-msgstr "Добавить в чат с агентом"
+msgid "AI: Add to context…"
+msgstr "ИИ: Добавить в контекст…"
 
 #: ui/screens/history_view.slint:326
 msgctxt "CommitRowView"

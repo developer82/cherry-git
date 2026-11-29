@@ -5352,8 +5352,8 @@ msgstr "עדיין לא נדחף"
 
 #: ui/screens/history_view.slint:322
 msgctxt "CommitRowView"
-msgid "Add to agent chat"
-msgstr "הוסף לצ׳אט הסוכן"
+msgid "AI: Add to context…"
+msgstr "AI: הוסף להקשר…"
 
 #: ui/screens/history_view.slint:326
 msgctxt "CommitRowView"

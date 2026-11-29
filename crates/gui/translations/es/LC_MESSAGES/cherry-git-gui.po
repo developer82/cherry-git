@@ -5352,8 +5352,8 @@ msgstr "Aún no enviado"
 
 #: ui/screens/history_view.slint:322
 msgctxt "CommitRowView"
-msgid "Add to agent chat"
-msgstr "Añadir al chat del agente"
+msgid "AI: Add to context…"
+msgstr "IA: Añadir al contexto…"
 
 #: ui/screens/history_view.slint:326
 msgctxt "CommitRowView"

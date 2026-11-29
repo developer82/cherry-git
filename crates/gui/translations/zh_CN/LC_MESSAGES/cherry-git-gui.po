@@ -5325,8 +5325,8 @@ msgstr "尚未推送"
 
 #: ui/screens/history_view.slint:322
 msgctxt "CommitRowView"
-msgid "Add to agent chat"
-msgstr "添加到智能体对话"
+msgid "AI: Add to context…"
+msgstr "AI：添加到上下文…"
 
 #: ui/screens/history_view.slint:326
 msgctxt "CommitRowView"

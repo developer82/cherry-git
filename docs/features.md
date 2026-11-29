@@ -570,7 +570,7 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   left edge.
 - **Context menu** — right-click a commit row (or use the platform's
   context-menu gesture) to open its menu:
-  Items, in order: **Copy**, **Checkout**, **Add to agent chat**, and
+  Items, in order: **Copy**, **Checkout**, **AI: Add to context…**, and
   **AI: Summarize commit…** (see [Agent chat](#agent-chat)).
   - **Copy** — copies the commit's abbreviated SHA, as shown in the Commit
     column, to the system clipboard. Opening the menu does not change the selection.
@@ -1196,7 +1196,7 @@ so far, and the items you put in context.
   - **@ mentions** — type `@` and part of a commit id or subject, a branch
     name, "changes", or "conflicts"; pick a match with the arrow keys and
     Enter (or Tab, or a click).
-  - **Add to agent chat** in a history row's context menu.
+  - **AI: Add to context…** in a history row's context menu.
   - **Marking rows** — Cmd-click (Ctrl-click on Windows and Linux) marks a
     history row, Shift-click marks a range. A bar at the bottom of the
     history shows how many are marked, with **Add to agent chat** and

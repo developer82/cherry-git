@@ -118,7 +118,7 @@ component CommitRowView inherits Rectangle {
     callback checkout-requested();
     // Cmd/Ctrl-click (toggle) or Shift-click (`range`): mark for the agent.
     callback mark-requested(range: bool);
-    // "Add to agent chat" chosen in the context menu.
+    // "AI: Add to context…" chosen in the context menu.
     callback add-to-chat-requested();
     // An "AI:" context-menu item: send `prompt` about this row alone.
     callback ask-agent-requested(prompt: string);
@@ -329,7 +329,7 @@ component CommitRowView inherits Rectangle {
                 activated => { root.checkout-requested(); }
             }
             MenuItem {
-                title: @tr("Add to agent chat");
+                title: @tr("AI: Add to context…");
                 activated => { root.add-to-chat-requested(); }
             }
             MenuItem {
