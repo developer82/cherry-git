@@ -4237,6 +4237,13 @@ mod tests {
         settle(&window);
         assert!(find(&window, "About Cherry Git").is_some());
         assert!(has_label(&window, "Version 1.2.3"));
+        // A small close button in the card's top left corner, over the
+        // logo row instead of taking a row of its own.
+        let (card_x, card_top, _, _) = bounds(&window, "About Cherry Git");
+        let (close_x, close_top, close_width, close_height) = bounds(&window, "Close");
+        assert!(close_top - card_top < 20.0, "in the top padding");
+        assert!(close_x - card_x < 20.0, "at the left");
+        assert!(close_width <= 22.0 && close_height <= 22.0, "small");
         click_at(&window, center_of(&window, "GitHub"));
         click_at(&window, center_of(&window, "Website"));
         assert_eq!(

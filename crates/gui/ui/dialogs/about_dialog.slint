@@ -1,5 +1,6 @@
 import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
+import { Locale } from "../themes/locale.slint";
 import { PillButton } from "../components/pill_button.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { ModalFrame, DialogText } from "../components/modal_frame.slint";
@@ -17,19 +18,6 @@ export component AboutDialog inherits ModalFrame {
     label: @tr("About Cherry Git");
     card-width: Theme.about-dialog-width;
     confirm => { root.cancel(); }
-
-    // The close button, in the top end corner (mirrored in right-to-left
-    // languages).
-    DirectionalRow {
-        Rectangle { horizontal-stretch: 1; }
-
-        IconButton {
-            icon: @image-url("../resources/icons/close.svg");
-            label: @tr("Close");
-            icon-color: Theme.fg3;
-            clicked => { root.cancel(); }
-        }
-    }
 
     // The horizontal logo for the light or dark color set, cross-faded with
     // the theme transition. The artwork reads left to right in every
@@ -55,6 +43,23 @@ export component AboutDialog inherits ModalFrame {
             source: @image-url("../../../../assets/logo/cherry-git-horizontal-on-dark.svg");
             image-fit: contain;
             opacity: Theme.dark-amount;
+        }
+
+        // A small close button over the logo row's top start corner
+        // (top left; mirrored in right-to-left languages), so it takes no
+        // height of its own; pulled into the card's padding, clear of the
+        // centered logo. Sized explicitly: outside a layout an element
+        // would otherwise fill its parent.
+        IconButton {
+            width: Theme.about-close-size;
+            height: Theme.about-close-size;
+            x: Locale.rtl ? parent.width - self.width + Theme.spacing-small : -Theme.spacing-small;
+            y: -Theme.spacing-small;
+            icon-size: Theme.about-close-icon-size;
+            icon: @image-url("../resources/icons/close.svg");
+            label: @tr("Close");
+            icon-color: Theme.fg3;
+            clicked => { root.cancel(); }
         }
     }
 

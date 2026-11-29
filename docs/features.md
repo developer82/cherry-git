@@ -79,8 +79,8 @@ Hide, and Quit items, and **Settings…** (⌘,), which opens
 short description of the app, and two links that open in the browser:
 **GitHub** (`https://github.com/developer82/cherry-git`) and **Website**
 (`http://cherrygit.susita.com`). If the browser cannot be started, a
-notification says so. The close (×) button in its top corner, Esc, or a click
-outside the dialog closes it.
+notification says so. The small close (×) button in its top left corner
+(top right in Hebrew), Esc, or a click outside the dialog closes it.
 
 The other menus hold the actions the window already offers:
 

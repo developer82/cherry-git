@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-29 07:51+0000\n"
+"POT-Creation-Date: 2026-11-29 08:43+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -2537,37 +2537,37 @@ msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "Развернуть окно"
 
-#: ui/dialogs/about_dialog.slint:17
+#: ui/dialogs/about_dialog.slint:18
 msgctxt "AboutDialog"
 msgid "About Cherry Git"
 msgstr "О программе Cherry Git"
 
-#: ui/dialogs/about_dialog.slint:28
-msgctxt "AboutDialog"
-msgid "Close"
-msgstr "Закрыть"
-
-#: ui/dialogs/about_dialog.slint:39
+#: ui/dialogs/about_dialog.slint:27
 msgctxt "AboutDialog"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/dialogs/about_dialog.slint:62
+#: ui/dialogs/about_dialog.slint:60
+msgctxt "AboutDialog"
+msgid "Close"
+msgstr "Закрыть"
+
+#: ui/dialogs/about_dialog.slint:67
 msgctxt "AboutDialog"
 msgid "Version {}"
 msgstr "Версия {}"
 
-#: ui/dialogs/about_dialog.slint:69
+#: ui/dialogs/about_dialog.slint:74
 msgctxt "AboutDialog"
 msgid "A fast, friendly Git client for macOS, Windows, and Linux, with an AI agent built in."
 msgstr "Быстрый и удобный Git-клиент для macOS, Windows и Linux со встроенным ИИ-агентом."
 
-#: ui/dialogs/about_dialog.slint:80
+#: ui/dialogs/about_dialog.slint:85
 msgctxt "AboutDialog"
 msgid "GitHub"
 msgstr "GitHub"
 
-#: ui/dialogs/about_dialog.slint:86
+#: ui/dialogs/about_dialog.slint:91
 msgctxt "AboutDialog"
 msgid "Website"
 msgstr "Веб-сайт"
