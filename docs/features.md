@@ -70,8 +70,17 @@ other Mac apps.
 On macOS the application menus are in the system menu bar at the top of the
 screen, not in the window. The application menu next to the Apple logo is
 named **Cherry Git** (also when the app runs outside an app bundle, such as
-with `cargo run`) and holds the standard About, Services, Hide, and Quit
-items, plus **Settings…** (⌘,), which opens [Settings](#settings).
+with `cargo run`) and holds **About Cherry Git**, the standard Services,
+Hide, and Quit items, and **Settings…** (⌘,), which opens
+[Settings](#settings).
+
+**About Cherry Git** opens a dialog in the window with the Cherry Git logo
+(the light or dark version, following the theme), the version number, a
+short description of the app, and two links that open in the browser:
+**GitHub** (`https://github.com/developer82/cherry-git`) and **Website**
+(`http://cherrygit.susita.com`). If the browser cannot be started, a
+notification says so. The close (×) button in its top corner, Esc, or a click
+outside the dialog closes it.
 
 The other menus hold the actions the window already offers:
 

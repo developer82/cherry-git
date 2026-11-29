@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-28 19:52+0000\n"
+"POT-Creation-Date: 2026-11-29 07:51+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,97 +11,102 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:369
+#: ui/app.slint:394
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:388
+#: ui/app.slint:413
 msgctxt "MainWindow"
 msgid "File"
 msgstr "文件"
 
-#: ui/app.slint:390
+#: ui/app.slint:415
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "打开仓库…"
 
-#: ui/app.slint:394
+#: ui/app.slint:419
+msgctxt "MainWindow"
+msgid "About Cherry Git"
+msgstr "关于 Cherry Git"
+
+#: ui/app.slint:424
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "设置…"
 
-#: ui/app.slint:401
+#: ui/app.slint:431
 msgctxt "MainWindow"
 msgid "View"
 msgstr "视图"
 
-#: ui/app.slint:403
+#: ui/app.slint:433
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "欢迎屏幕"
 
-#: ui/app.slint:408
+#: ui/app.slint:438
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "深色主题"
 
-#: ui/app.slint:414
+#: ui/app.slint:444
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "终端"
 
-#: ui/app.slint:419
+#: ui/app.slint:451
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/app.slint:426
+#: ui/app.slint:458
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/app.slint:428
+#: ui/app.slint:460
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "获取"
 
-#: ui/app.slint:433
+#: ui/app.slint:465
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/app.slint:438
+#: ui/app.slint:470
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "推送"
 
-#: ui/app.slint:444
+#: ui/app.slint:476
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "贮藏…"
 
-#: ui/app.slint:449
+#: ui/app.slint:481
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/app.slint:456
+#: ui/app.slint:488
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/app.slint:458
+#: ui/app.slint:490
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "新建分支…"
 
-#: ui/app.slint:463
+#: ui/app.slint:495
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "合并…"
 
-#: ui/app.slint:468
+#: ui/app.slint:500
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "变基…"
@@ -2491,6 +2496,41 @@ msgstr "最小化窗口"
 msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "最大化窗口"
+
+#: ui/dialogs/about_dialog.slint:17
+msgctxt "AboutDialog"
+msgid "About Cherry Git"
+msgstr "关于 Cherry Git"
+
+#: ui/dialogs/about_dialog.slint:28
+msgctxt "AboutDialog"
+msgid "Close"
+msgstr "关闭"
+
+#: ui/dialogs/about_dialog.slint:39
+msgctxt "AboutDialog"
+msgid "Cherry Git"
+msgstr "Cherry Git"
+
+#: ui/dialogs/about_dialog.slint:62
+msgctxt "AboutDialog"
+msgid "Version {}"
+msgstr "版本 {}"
+
+#: ui/dialogs/about_dialog.slint:69
+msgctxt "AboutDialog"
+msgid "A fast, friendly Git client for macOS, Windows, and Linux, with an AI agent built in."
+msgstr "一款快速、易用的 Git 客户端，适用于 macOS、Windows 和 Linux，内置 AI 智能体。"
+
+#: ui/dialogs/about_dialog.slint:80
+msgctxt "AboutDialog"
+msgid "GitHub"
+msgstr "GitHub"
+
+#: ui/dialogs/about_dialog.slint:86
+msgctxt "AboutDialog"
+msgid "Website"
+msgstr "网站"
 
 #: ui/dialogs/add_remote_dialog.slint:23
 msgctxt "AddRemoteDialog"
@@ -5283,135 +5323,135 @@ msgctxt "CommitRowView"
 msgid "Not pushed yet"
 msgstr "尚未推送"
 
-#: ui/screens/history_view.slint:321
+#: ui/screens/history_view.slint:322
 msgctxt "CommitRowView"
 msgid "Add to agent chat"
 msgstr "添加到智能体对话"
 
-#: ui/screens/history_view.slint:325
+#: ui/screens/history_view.slint:326
 msgctxt "CommitRowView"
 msgid "AI: Summarize commit…"
 msgstr "AI：总结提交…"
 
-#: ui/screens/history_view.slint:327
+#: ui/screens/history_view.slint:328
 msgctxt "CommitRowView"
 msgid "Summarize this commit"
 msgstr "总结此提交"
 
-#: ui/screens/history_view.slint:330
+#: ui/screens/history_view.slint:331
 msgctxt "CommitRowView"
 msgid "Checkout"
 msgstr "检出"
 
-#: ui/screens/history_view.slint:335
+#: ui/screens/history_view.slint:336
 msgctxt "CommitRowView"
 msgid "Copy"
 msgstr "复制"
 
-#: ui/screens/history_view.slint:438
+#: ui/screens/history_view.slint:439
 msgctxt "HistoryView"
 msgid "Commit history"
 msgstr "提交历史"
 
-#: ui/screens/history_view.slint:473 ui/screens/history_view.slint:534
+#: ui/screens/history_view.slint:474 ui/screens/history_view.slint:535
 msgctxt "HistoryView"
 msgid "Graph"
 msgstr "图形"
 
-#: ui/screens/history_view.slint:485 ui/screens/history_view.slint:539
+#: ui/screens/history_view.slint:486 ui/screens/history_view.slint:540
 msgctxt "HistoryView"
 msgid "Description"
 msgstr "描述"
 
-#: ui/screens/history_view.slint:499
+#: ui/screens/history_view.slint:500
 msgctxt "HistoryView"
 msgid "Current branch"
 msgstr "当前分支"
 
-#: ui/screens/history_view.slint:501
+#: ui/screens/history_view.slint:502
 msgctxt "HistoryView"
 msgid "Show only the current branch"
 msgstr "仅显示当前分支"
 
-#: ui/screens/history_view.slint:506
+#: ui/screens/history_view.slint:507
 msgctxt "HistoryView"
 msgid "{n} to push"
 msgid_plural "{n} to push"
 msgstr[0] "{n} 个待推送"
 
-#: ui/screens/history_view.slint:509
+#: ui/screens/history_view.slint:510
 msgctxt "HistoryView"
 msgid "Show only commits to push"
 msgstr "仅显示待推送的提交"
 
-#: ui/screens/history_view.slint:510
+#: ui/screens/history_view.slint:511
 msgctxt "HistoryView"
 msgid "{n} commit to push"
 msgid_plural "{n} commits to push"
 msgstr[0] "{n} 个待推送的提交"
 
-#: ui/screens/history_view.slint:517 ui/screens/history_view.slint:546
+#: ui/screens/history_view.slint:518 ui/screens/history_view.slint:547
 msgctxt "HistoryView"
 msgid "Author"
 msgstr "作者"
 
-#: ui/screens/history_view.slint:521 ui/screens/history_view.slint:551
+#: ui/screens/history_view.slint:522 ui/screens/history_view.slint:552
 msgctxt "HistoryView"
 msgid "Date"
 msgstr "日期"
 
-#: ui/screens/history_view.slint:525 ui/screens/history_view.slint:556
+#: ui/screens/history_view.slint:526 ui/screens/history_view.slint:557
 msgctxt "HistoryView"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/history_view.slint:599
+#: ui/screens/history_view.slint:600
 msgctxt "HistoryView"
 msgid "Resize Graph column"
 msgstr "调整“图形”列宽度"
 
-#: ui/screens/history_view.slint:610
+#: ui/screens/history_view.slint:611
 msgctxt "HistoryView"
 msgid "Resize Author column"
 msgstr "调整“作者”列宽度"
 
-#: ui/screens/history_view.slint:621
+#: ui/screens/history_view.slint:622
 msgctxt "HistoryView"
 msgid "Resize Date column"
 msgstr "调整“日期”列宽度"
 
-#: ui/screens/history_view.slint:632
+#: ui/screens/history_view.slint:633
 msgctxt "HistoryView"
 msgid "Resize Commit column"
 msgstr "调整“提交”列宽度"
 
-#: ui/screens/history_view.slint:652
+#: ui/screens/history_view.slint:653
 msgctxt "HistoryView"
 msgid "Every commit is pushed"
 msgstr "所有提交均已推送"
 
-#: ui/screens/history_view.slint:652
+#: ui/screens/history_view.slint:653
 msgctxt "HistoryView"
 msgid "No commits on this branch"
 msgstr "此分支上没有提交"
 
-#: ui/screens/history_view.slint:660
+#: ui/screens/history_view.slint:661
 msgctxt "HistoryView"
 msgid "Show all commits"
 msgstr "显示所有提交"
 
-#: ui/screens/history_view.slint:685 ui/screens/history_view.slint:694
+#: ui/screens/history_view.slint:686 ui/screens/history_view.slint:695
 msgctxt "HistoryView"
 msgid "{n} commit marked"
 msgid_plural "{n} commits marked"
 msgstr[0] "已标记 {n} 个提交"
 
-#: ui/screens/history_view.slint:701
+#: ui/screens/history_view.slint:702
 msgctxt "HistoryView"
 msgid "Add to agent chat"
 msgstr "添加到智能体对话"
 
-#: ui/screens/history_view.slint:709
+#: ui/screens/history_view.slint:710
 msgctxt "HistoryView"
 msgid "Clear"
 msgstr "清除"

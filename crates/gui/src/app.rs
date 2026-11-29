@@ -4224,6 +4224,42 @@ mod tests {
     }
 
     #[test]
+    fn about_dialog_shows_the_version_and_links_and_closes_on_escape_or_its_button() {
+        use slint::platform::Key;
+        let window = startup_window();
+        let opened = Rc::new(RefCell::new(Vec::<String>::new()));
+        let record = Rc::clone(&opened);
+        window.on_about_link_clicked(move |url| record.borrow_mut().push(url.into()));
+        assert!(find(&window, "GitHub").is_none(), "closed at startup");
+
+        window.set_app_version("1.2.3".into());
+        window.set_about_open(true);
+        settle(&window);
+        assert!(find(&window, "About Cherry Git").is_some());
+        assert!(has_label(&window, "Version 1.2.3"));
+        click_at(&window, center_of(&window, "GitHub"));
+        click_at(&window, center_of(&window, "Website"));
+        assert_eq!(
+            *opened.borrow(),
+            [
+                "https://github.com/developer82/cherry-git",
+                "http://cherrygit.susita.com"
+            ]
+        );
+
+        press_key(&window, Key::Escape);
+        assert!(!window.get_about_open());
+        settle(&window);
+        assert!(find(&window, "GitHub").is_none(), "gone after fading out");
+
+        // The close button closes it too.
+        window.set_about_open(true);
+        settle(&window);
+        click_at(&window, center_of(&window, "Close"));
+        assert!(!window.get_about_open());
+    }
+
+    #[test]
     fn escape_closes_the_commit_details_and_keeps_the_selection() {
         use slint::platform::Key;
         let window = startup_window();

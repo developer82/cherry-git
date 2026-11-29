@@ -1,0 +1,93 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton } from "../components/pill_button.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { ModalFrame, DialogText } from "../components/modal_frame.slint";
+
+// "About Cherry Git": the logo, the version, a short description, and links
+// to the project's GitHub repository and website. Opened from the
+// application menu (macOS).
+export component AboutDialog inherits ModalFrame {
+    // This build's version, e.g. "0.1.0".
+    in property <string> version;
+
+    // A link was clicked; Rust opens it in the browser.
+    callback link-clicked(url: string);
+
+    label: @tr("About Cherry Git");
+    card-width: Theme.about-dialog-width;
+    confirm => { root.cancel(); }
+
+    // The close button, in the top end corner (mirrored in right-to-left
+    // languages).
+    DirectionalRow {
+        Rectangle { horizontal-stretch: 1; }
+
+        IconButton {
+            icon: @image-url("../resources/icons/close.svg");
+            label: @tr("Close");
+            icon-color: Theme.fg3;
+            clicked => { root.cancel(); }
+        }
+    }
+
+    // The horizontal logo for the light or dark color set, cross-faded with
+    // the theme transition. The artwork reads left to right in every
+    // language, so it is never mirrored.
+    Rectangle {
+        accessible-role: image;
+        accessible-label: @tr("Cherry Git");
+        min-height: Theme.about-logo-width * 256 / 891.9;
+        max-height: self.min-height;
+
+        Image {
+            x: (parent.width - self.width) / 2;
+            width: Theme.about-logo-width;
+            height: parent.height;
+            source: @image-url("../../../../assets/logo/cherry-git-horizontal.svg");
+            image-fit: contain;
+            opacity: 1 - Theme.dark-amount;
+        }
+        Image {
+            x: (parent.width - self.width) / 2;
+            width: Theme.about-logo-width;
+            height: parent.height;
+            source: @image-url("../../../../assets/logo/cherry-git-horizontal-on-dark.svg");
+            image-fit: contain;
+            opacity: Theme.dark-amount;
+        }
+    }
+
+    Text {
+        text: @tr("Version {}", root.version);
+        horizontal-alignment: center;
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+    }
+
+    DialogText {
+        text: @tr("A fast, friendly Git client for macOS, Windows, and Linux, with an AI agent built in.");
+        horizontal-alignment: center;
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("GitHub");
+            accessible-description: "https://github.com/developer82/cherry-git";
+            clicked => { root.link-clicked("https://github.com/developer82/cherry-git"); }
+        }
+
+        PillButton {
+            label: @tr("Website");
+            accessible-description: "http://cherrygit.susita.com";
+            clicked => { root.link-clicked("http://cherrygit.susita.com"); }
+        }
+
+        Rectangle { horizontal-stretch: 1; }
+    }
+}

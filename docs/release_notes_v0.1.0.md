@@ -347,3 +347,6 @@
   copies the selected commit's SHA; **Esc** closes the open commit's
   details. **⌘I** (Ctrl+I) still opens the agent
   chat.
+- **About Cherry Git** (macOS application menu) opens an About dialog with
+  the Cherry Git logo, the version, a short description, and links to the
+  GitHub repository and the website.

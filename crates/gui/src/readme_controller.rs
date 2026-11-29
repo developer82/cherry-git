@@ -179,8 +179,8 @@ impl ReadmeController {
         self.load();
     }
 
-    /// Opens `link` (a link in the README) in the browser; links other
-    /// than web addresses do nothing.
+    /// Opens `link` (a link in the README or the About dialog) in the
+    /// browser; links other than web addresses do nothing.
     pub(crate) fn link_clicked(self: &Rc<Self>, link: &str) {
         let open = self.services.open_link.clone();
         let job_link = link.to_owned();
@@ -193,7 +193,7 @@ impl ReadmeController {
                 Some(Err(error)) => {
                     tracing::warn!(
                         error = &error as &dyn std::error::Error,
-                        "could not open a README link"
+                        "could not open a link"
                     );
                     this.toasts.show(
                         ToastViewModel::new(ToastMessage::LinkOpenFailed, link, ToastIcon::Error)
@@ -292,8 +292,8 @@ impl ReadmeController {
     }
 }
 
-/// Connects the Readme screen's intents to `readme`, and keeps it
-/// following the repository `repository` opens.
+/// Connects the Readme screen's intents (and the About dialog's links) to
+/// `readme`, and keeps it following the repository `repository` opens.
 pub(crate) fn wire_readme(
     window: &MainWindow,
     readme: &Rc<ReadmeController>,
@@ -309,6 +309,8 @@ pub(crate) fn wire_readme(
     let bridge = window.global::<ReadmeBridge>();
     let controller = Rc::clone(readme);
     bridge.on_link_clicked(move |link| controller.link_clicked(&link));
+    let controller = Rc::clone(readme);
+    window.on_about_link_clicked(move |link| controller.link_clicked(&link));
     let controller = Rc::clone(readme);
     bridge.on_refresh(move || controller.refresh());
 }

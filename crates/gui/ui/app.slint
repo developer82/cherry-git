@@ -15,6 +15,7 @@ import { AddRemoteDialog } from "dialogs/add_remote_dialog.slint";
 import { StashDialog } from "dialogs/stash_dialog.slint";
 import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
 import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
+import { AboutDialog } from "dialogs/about_dialog.slint";
 import { CredentialDialog } from "dialogs/credential_dialog.slint";
 import { OperationBanner } from "components/operation_banner.slint";
 import { ConflictResolver } from "screens/conflict_resolver.slint";
@@ -310,6 +311,10 @@ export component MainWindow inherits Window {
 
     // Settings intents, handled in Rust.
     callback settings-requested();
+    // A link in the About dialog was clicked.
+    callback about-link-clicked(url: string);
+    // The About dialog is presented (presentation state only).
+    in-out property <bool> about-open;
     callback settings-close-requested();
     callback theme-choice-selected(choice: ThemeChoice);
     callback language-choice-selected(choice: LanguageChoice);
@@ -399,8 +404,8 @@ export component MainWindow inherits Window {
     default-font-family: Theme.font-family-ui;
 
     // The application menus in the OS menu bar (macOS); elsewhere the title
-    // bar shows them. The OS adds the application menu (About, Hide, Quit),
-    // named after the app bundle; Settings joins it through its role.
+    // bar shows them. The OS adds the application menu (Hide, Quit), named
+    // after the app bundle; About and Settings join it through their roles.
     // Items mirror the actions the window already offers. Menus without
     // items (Edit, Help) are left out: macOS would hide them anyway.
     if root.native-menu-bar: MenuBar {
@@ -409,6 +414,11 @@ export component MainWindow inherits Window {
             MenuItem {
                 title: @tr("Open repository…");
                 activated => { root.open-repository-requested(); }
+            }
+            MenuItem {
+                title: @tr("About Cherry Git");
+                role: about;
+                activated => { root.about-open = true; }
             }
             MenuItem {
                 title: @tr("Settings…");
@@ -827,6 +837,17 @@ export component MainWindow inherits Window {
             y: Theme.title-bar-height;
             width: parent.width;
             height: parent.height - Theme.title-bar-height;
+        }
+
+        AboutDialog {
+            open: root.about-open;
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+            version: root.app-version;
+            link-clicked(url) => { root.about-link-clicked(url); }
+            cancel => { root.about-open = false; }
         }
 
         // Above the other dialogs: git may ask while one is open.
