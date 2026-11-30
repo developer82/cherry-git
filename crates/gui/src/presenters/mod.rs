@@ -41,7 +41,8 @@ pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;
 pub use conflicts::{conflict_file_kind, hunk_choice, hunk_choice_view};
 pub use description_links::{
-    LinkDraft, linked_lines, linked_markdown, present_description_link_rows, present_link_draft,
+    LinkDraft, linked_lines, linked_markdown, message_parts, present_description_link_rows,
+    present_link_draft,
 };
 pub use diff_rules::{apply_editor_rules, expand_tabs};
 pub use font::{

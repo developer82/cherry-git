@@ -20,9 +20,9 @@ use cherry_git_domain::{
 
 use crate::presenters::{
     BranchRow, BranchTreeInput, ExpandedSections, PickedRef, RemoteTreeInput, SidebarInput, TagRow,
-    apply_editor_rules, branch_folders, commit_link, default_selection, present_branch_tree,
-    present_change_details, present_remote_tree, present_repository_history, present_sidebar,
-    present_status_bar, present_tag_tree, select_row, starts_expanded,
+    apply_editor_rules, branch_folders, commit_link, default_selection, message_parts,
+    present_branch_tree, present_change_details, present_remote_tree, present_repository_history,
+    present_sidebar, present_status_bar, present_tag_tree, select_row, starts_expanded,
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRowKind, HistoryFilter, HistoryViewModel, RepositoryErrorKind,
@@ -227,6 +227,7 @@ impl RepositoryState {
                 let selected = default_selection(&opened.snapshot, self.history_filter);
                 (self.history, self.targets) =
                     history_rows(&opened.snapshot, selected, self.history_filter);
+                self.link_history();
                 self.snapshot = Some(opened.snapshot);
                 self.select(selected.filter(|&row| row < self.targets.len()))
             }
@@ -274,6 +275,7 @@ impl RepositoryState {
         let fallback = default_selection(snapshot, filter);
         self.history = history;
         self.targets = targets;
+        self.link_history();
         self.show_marks();
         match (selected, kept) {
             // Nothing (or a stash) was selected: nothing to replace.
@@ -666,6 +668,15 @@ impl RepositoryState {
     /// background).
     pub fn set_description_links(&mut self, links: DescriptionLinks) {
         self.description_links = links;
+        self.link_history();
+    }
+
+    /// Cuts the history subjects into plain text and description links
+    /// (once per history or rule change, not on every render).
+    fn link_history(&mut self) {
+        for row in &mut self.history.rows {
+            row.message_parts = message_parts(&row.message, &self.description_links);
+        }
     }
 
     /// The description links.

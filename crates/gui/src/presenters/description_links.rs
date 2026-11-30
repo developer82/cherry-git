@@ -5,7 +5,7 @@
 use cherry_git_domain::{DescriptionLink, DescriptionLinks};
 
 use super::inline_markdown::escape;
-use crate::view_models::{DescriptionLinkRow, LinkDraftView, LinkPreview};
+use crate::view_models::{DescriptionLinkRow, LinkDraftView, LinkPreview, MessagePart};
 
 /// The saved rules, in order, with why each makes no links.
 #[must_use]
@@ -103,6 +103,38 @@ pub fn linked_markdown(text: &str, links: &DescriptionLinks) -> String {
     markdown
 }
 
+/// `text` cut into plain parts and description links, in order; empty
+/// when it has no links.
+#[must_use]
+pub fn message_parts(text: &str, links: &DescriptionLinks) -> Vec<MessagePart> {
+    let spans = links.find_links(text);
+    if spans.is_empty() {
+        return Vec::new();
+    }
+    let mut parts = Vec::with_capacity(spans.len() * 2 + 1);
+    let mut shown = 0;
+    for span in spans {
+        if span.range.start > shown {
+            parts.push(MessagePart {
+                text: text[shown..span.range.start].to_owned(),
+                url: None,
+            });
+        }
+        parts.push(MessagePart {
+            text: text[span.range.clone()].to_owned(),
+            url: Some(span.url),
+        });
+        shown = span.range.end;
+    }
+    if shown < text.len() {
+        parts.push(MessagePart {
+            text: text[shown..].to_owned(),
+            url: None,
+        });
+    }
+    parts
+}
+
 /// The lines of a commit message body as inline Markdown (see
 /// [`linked_markdown`]); blank lines stay empty strings.
 #[must_use]
@@ -185,6 +217,30 @@ mod tests {
             ]
         );
         assert!(linked_lines("", &jira()).is_empty());
+    }
+
+    #[test]
+    fn subjects_are_cut_into_plain_parts_and_links() {
+        let part = |text: &str, url: Option<&str>| MessagePart {
+            text: text.to_owned(),
+            url: url.map(str::to_owned),
+        };
+        assert_eq!(
+            message_parts("Fix ABC-1 and XY-2 now", &jira()),
+            [
+                part("Fix ", None),
+                part("ABC-1", Some("https://j.example.com/browse/ABC-1")),
+                part(" and ", None),
+                part("XY-2", Some("https://j.example.com/browse/XY-2")),
+                part(" now", None),
+            ]
+        );
+        assert_eq!(
+            message_parts("ABC-1", &jira()),
+            [part("ABC-1", Some("https://j.example.com/browse/ABC-1"))]
+        );
+        assert!(message_parts("no links", &jira()).is_empty());
+        assert!(message_parts("ABC-1", &DescriptionLinks::default()).is_empty());
     }
 
     #[test]

@@ -1688,11 +1688,15 @@ them once the file is committed.
   group, the first group's text goes there instead of the whole match. For
   example the expression `\b[A-Z][A-Z0-9]+-\d+\b` with the link
   `https://jira.example.com/browse/{value}` links `ABC-123`.
-- **Where links show** — in the commit details of the inspector: the
-  subject and the rest of the message (also for stashes and commits
-  compared with the working directory). Clicking a link opens it in the
-  default browser; a browser that cannot be started shows a notification.
-  The history list itself stays plain text.
+- **Where links show** — in the history list's Description column (the
+  subject; links are accent colored and underlined, and brighten under the
+  pointer) and in the commit details of the inspector (the subject and the
+  rest of the message, also for stashes and commits compared with the
+  working directory). Clicking a link opens it in the default browser; a
+  browser that cannot be started shows a notification. In the history, a
+  click on a link only opens it; clicks anywhere else on the row select,
+  mark, or drag the row as before. A subject with links is laid out left
+  to right.
 - **Editing** — **Add link** opens an editor with the three fields and a
   **Try it** field: paste a commit message to see each match and the link
   it makes. The editor checks the rule as you type and explains what is

@@ -1,6 +1,6 @@
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
-import { CommitRowData } from "../models.slint";
+import { CommitRowData, MessagePartData } from "../models.slint";
 import { CommitGraphCell } from "../components/commit_graph_cell.slint";
 import { RefBadge } from "../components/ref_badge.slint";
 import { UpstreamStatusBadge } from "../components/upstream_status.slint";
@@ -103,6 +103,38 @@ component HistoryFilterButton inherits Rectangle {
 }
 
 // One commit (or the uncommitted changes) in the history table.
+
+// A piece of a commit subject in the history: plain text, or a description
+// link (accent colored and underlined) that opens in the browser when
+// clicked. Plain pieces ignore the pointer, so clicks on them select the
+// row.
+component MessagePiece inherits Text {
+    in property <MessagePartData> part;
+
+    private property <bool> link: root.part.url != "";
+
+    min-width: 0px;
+    text: root.part.text;
+    font-size: Theme.font-size-control;
+    color: root.link ? (link-touch.has-hover ? Theme.acc : Theme.acc-text) : Theme.fg;
+    vertical-alignment: center;
+    overflow: elide;
+    // The row's label reads the whole subject; screen reader users reach
+    // the links in the commit details.
+    accessible-role: none;
+
+    if root.link: Rectangle {
+        y: (parent.height + root.font-size) / 2;
+        height: 1px;
+        background: root.color;
+    }
+    link-touch := TouchArea {
+        enabled: root.link;
+        mouse-cursor: root.link ? MouseCursor.pointer : MouseCursor.default;
+        clicked => { HistoryBridge.description-link-clicked(root.part.url); }
+    }
+}
+
 component CommitRowView inherits Rectangle {
     in property <CommitRowData> commit;
     in property <bool> show-branch;
@@ -187,181 +219,6 @@ component CommitRowView inherits Rectangle {
         background: Theme.acc;
     }
 
-    DirectionalRow {
-        padding-start: Theme.spacing-medium;
-        padding-end: Theme.spacing-medium;
-
-        // Branch / Tag column: the branch or tag the commit belongs to, on
-        // the top row of each run of rows it owns. A line in its lane color
-        // joins the label to the commit's node while the graph is shown.
-        if root.show-branch: Rectangle {
-            width: root.branch-width;
-            // Labels wider than a narrowed column are cut off.
-            clip: true;
-
-            if root.commit.has-branch-label: Rectangle {
-                accessible-role: text;
-                accessible-label: @tr("Branch or tag: {}", root.commit.branch-label-names);
-
-                labels := DirectionalRow {
-                    x: Locale.rtl ? parent.width - self.width : 0px;
-                    width: min(self.preferred-width, parent.width);
-                    spacing: 4px;
-
-                    RefBadge {
-                        cross-axis-self-alignment: center;
-                        badge: root.commit.branch-label;
-                    }
-                    // More references on the same commit: "+N".
-                    if root.commit.branch-label-extra > 0: Rectangle {
-                        cross-axis-self-alignment: center;
-                        min-height: 19px;
-                        max-height: 19px;
-                        min-width: extra-count.preferred-width + 10px;
-                        max-width: extra-count.preferred-width + 10px;
-                        border-radius: 4px;
-                        border-width: 1px;
-                        border-color: Theme.line2;
-
-                        extra-count := Text {
-                            text: "+" + root.commit.branch-label-extra;
-                            font-size: Theme.font-size-caption;
-                            font-weight: 500;
-                            color: Theme.fg3;
-                            horizontal-alignment: center;
-                            vertical-alignment: center;
-                            accessible-role: none;
-                        }
-                    }
-                }
-
-                // From the labels to the cell's end edge; the graph cell
-                // continues it to the node.
-                if root.show-graph && labels.width + 4px < parent.width: Rectangle {
-                    x: Locale.rtl ? 0px : labels.width + 4px;
-                    y: (parent.height - self.height) / 2;
-                    width: parent.width - labels.width - 4px;
-                    height: Theme.history-branch-line-width;
-                    background: Theme.lanes[Math.mod(root.commit.branch-label.lane, Theme.lanes.length)];
-                }
-            }
-        }
-
-        if root.show-graph: CommitGraphCell {
-            width: root.graph-width;
-            // Lanes past a narrowed column are cut off.
-            clip: true;
-            // Mirrored in right-to-left languages, so lanes start at the
-            // reading start edge.
-            transform-scale-x: Locale.rtl ? -100% : 100%;
-            strokes: root.commit.strokes;
-            node-x: root.commit.node-x;
-            node-lane: root.commit.node-lane;
-            node-style: root.commit.node-style;
-            selected: root.commit.selected;
-            lead-in: root.has-branch-label;
-            lead-in-lane: root.commit.branch-label.lane;
-            driver-view: root.driver-view;
-            has-author: !root.commit.working-tree;
-            initials: root.commit.initials;
-            avatar-index: root.commit.avatar;
-            photo: root.commit.photo;
-            has-photo: root.commit.has-photo;
-            mirrored: Locale.rtl;
-        }
-
-        // Clipped so reference badges wider than a narrowed Description
-        // column are cut off instead of spilling over the Author column.
-        Rectangle {
-            horizontal-stretch: 1;
-            min-width: 0px;
-            clip: true;
-
-            DirectionalRow {
-                padding-end: 8px;
-                spacing: 6px;
-
-                // A local branch here is ahead of / behind its upstream
-                // (fades in as it appears; its counts update in place).
-                if root.commit.has-upstream-status: UpstreamStatusBadge {
-                    cross-axis-self-alignment: center;
-                    ahead: root.commit.upstream-ahead;
-                    behind: root.commit.upstream-behind;
-                }
-                // Not pushed yet (the row tint alone is too subtle).
-                if root.commit.unpushed: Image {
-                    cross-axis-self-alignment: center;
-                    source: @image-url("../resources/icons/arrow_upward.svg");
-                    width: 12px;
-                    height: 12px;
-                    colorize: Theme.amber;
-                    accessible-role: none;
-                }
-                for badge in root.commit.refs: RefBadge {
-                    cross-axis-self-alignment: center;
-                    badge: badge;
-                }
-                Text {
-                    horizontal-alignment: Locale.text-start;
-                    horizontal-stretch: 1;
-                    min-width: 0px;
-                    text: root.message;
-                    font-size: Theme.font-size-control;
-                    font-italic: root.commit.working-tree;
-                    color: root.commit.working-tree ? Theme.fg3 : Theme.fg;
-                    vertical-alignment: center;
-                    overflow: elide;
-                    accessible-role: none;
-                }
-            }
-        }
-
-        if root.show-author: DirectionalRow {
-            width: root.author-width;
-            spacing: 8px;
-
-            Avatar {
-                cross-axis-self-alignment: center;
-                initials: root.commit.initials;
-                color-index: root.commit.avatar;
-                photo: root.commit.photo;
-                has-photo: root.commit.has-photo;
-            }
-            Text {
-                horizontal-alignment: Locale.text-start;
-                horizontal-stretch: 1;
-                text: root.commit.author;
-                font-size: Theme.font-size-control;
-                color: Theme.fg2;
-                vertical-alignment: center;
-                overflow: elide;
-                accessible-role: none;
-            }
-        }
-
-        if root.show-date: Text {
-            horizontal-alignment: Locale.text-start;
-            width: root.date-width;
-            text: root.commit.date;
-            font-size: Theme.font-size-control;
-            color: Theme.fg3;
-            vertical-alignment: center;
-            overflow: elide;
-            accessible-role: none;
-        }
-
-        if root.show-sha: Text {
-            horizontal-alignment: Locale.text-start;
-            width: root.sha-width;
-            text: root.commit.working-tree ? "—" : root.commit.sha;
-            font-family: Theme.font-family-mono;
-            font-size: Theme.font-size-small;
-            color: Theme.fg3;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-    }
-
     touch := TouchArea {
         pointer-event(event) => {
             if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
@@ -402,6 +259,197 @@ component CommitRowView inherits Rectangle {
                 root.mark-requested(false);
             } else {
                 root.clicked();
+            }
+        }
+    
+
+        // The row's content is inside its touch area: description links
+        // take their clicks first, everything else passes them to the row.
+        DirectionalRow {
+            width: parent.width;
+            height: parent.height;
+            padding-start: Theme.spacing-medium;
+            padding-end: Theme.spacing-medium;
+
+            // Branch / Tag column: the branch or tag the commit belongs to, on
+            // the top row of each run of rows it owns. A line in its lane color
+            // joins the label to the commit's node while the graph is shown.
+            if root.show-branch: Rectangle {
+                width: root.branch-width;
+                // Labels wider than a narrowed column are cut off.
+                clip: true;
+
+                if root.commit.has-branch-label: Rectangle {
+                    accessible-role: text;
+                    accessible-label: @tr("Branch or tag: {}", root.commit.branch-label-names);
+
+                    labels := DirectionalRow {
+                        x: Locale.rtl ? parent.width - self.width : 0px;
+                        width: min(self.preferred-width, parent.width);
+                        spacing: 4px;
+
+                        RefBadge {
+                            cross-axis-self-alignment: center;
+                            badge: root.commit.branch-label;
+                        }
+                        // More references on the same commit: "+N".
+                        if root.commit.branch-label-extra > 0: Rectangle {
+                            cross-axis-self-alignment: center;
+                            min-height: 19px;
+                            max-height: 19px;
+                            min-width: extra-count.preferred-width + 10px;
+                            max-width: extra-count.preferred-width + 10px;
+                            border-radius: 4px;
+                            border-width: 1px;
+                            border-color: Theme.line2;
+
+                            extra-count := Text {
+                                text: "+" + root.commit.branch-label-extra;
+                                font-size: Theme.font-size-caption;
+                                font-weight: 500;
+                                color: Theme.fg3;
+                                horizontal-alignment: center;
+                                vertical-alignment: center;
+                                accessible-role: none;
+                            }
+                        }
+                    }
+
+                    // From the labels to the cell's end edge; the graph cell
+                    // continues it to the node.
+                    if root.show-graph && labels.width + 4px < parent.width: Rectangle {
+                        x: Locale.rtl ? 0px : labels.width + 4px;
+                        y: (parent.height - self.height) / 2;
+                        width: parent.width - labels.width - 4px;
+                        height: Theme.history-branch-line-width;
+                        background: Theme.lanes[Math.mod(root.commit.branch-label.lane, Theme.lanes.length)];
+                    }
+                }
+            }
+
+            if root.show-graph: CommitGraphCell {
+                width: root.graph-width;
+                // Lanes past a narrowed column are cut off.
+                clip: true;
+                // Mirrored in right-to-left languages, so lanes start at the
+                // reading start edge.
+                transform-scale-x: Locale.rtl ? -100% : 100%;
+                strokes: root.commit.strokes;
+                node-x: root.commit.node-x;
+                node-lane: root.commit.node-lane;
+                node-style: root.commit.node-style;
+                selected: root.commit.selected;
+                lead-in: root.has-branch-label;
+                lead-in-lane: root.commit.branch-label.lane;
+                driver-view: root.driver-view;
+                has-author: !root.commit.working-tree;
+                initials: root.commit.initials;
+                avatar-index: root.commit.avatar;
+                photo: root.commit.photo;
+                has-photo: root.commit.has-photo;
+                mirrored: Locale.rtl;
+            }
+
+            // Clipped so reference badges wider than a narrowed Description
+            // column are cut off instead of spilling over the Author column.
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                clip: true;
+
+                DirectionalRow {
+                    padding-end: 8px;
+                    spacing: 6px;
+
+                    // A local branch here is ahead of / behind its upstream
+                    // (fades in as it appears; its counts update in place).
+                    if root.commit.has-upstream-status: UpstreamStatusBadge {
+                        cross-axis-self-alignment: center;
+                        ahead: root.commit.upstream-ahead;
+                        behind: root.commit.upstream-behind;
+                    }
+                    // Not pushed yet (the row tint alone is too subtle).
+                    if root.commit.unpushed: Image {
+                        cross-axis-self-alignment: center;
+                        source: @image-url("../resources/icons/arrow_upward.svg");
+                        width: 12px;
+                        height: 12px;
+                        colorize: Theme.amber;
+                        accessible-role: none;
+                    }
+                    for badge in root.commit.refs: RefBadge {
+                        cross-axis-self-alignment: center;
+                        badge: badge;
+                    }
+                    if root.commit.message-parts.length == 0: Text {
+                        horizontal-alignment: Locale.text-start;
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        text: root.message;
+                        font-size: Theme.font-size-control;
+                        font-italic: root.commit.working-tree;
+                        color: root.commit.working-tree ? Theme.fg3 : Theme.fg;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    // A subject with description links, piece by piece. Kept
+                    // left to right like the text it was cut from.
+                    if root.commit.message-parts.length > 0: HorizontalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        alignment: start;
+
+                        for part in root.commit.message-parts: MessagePiece {
+                            part: part;
+                        }
+                    }
+                }
+            }
+
+            if root.show-author: DirectionalRow {
+                width: root.author-width;
+                spacing: 8px;
+
+                Avatar {
+                    cross-axis-self-alignment: center;
+                    initials: root.commit.initials;
+                    color-index: root.commit.avatar;
+                    photo: root.commit.photo;
+                    has-photo: root.commit.has-photo;
+                }
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    horizontal-stretch: 1;
+                    text: root.commit.author;
+                    font-size: Theme.font-size-control;
+                    color: Theme.fg2;
+                    vertical-alignment: center;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+            }
+
+            if root.show-date: Text {
+                horizontal-alignment: Locale.text-start;
+                width: root.date-width;
+                text: root.commit.date;
+                font-size: Theme.font-size-control;
+                color: Theme.fg3;
+                vertical-alignment: center;
+                overflow: elide;
+                accessible-role: none;
+            }
+
+            if root.show-sha: Text {
+                horizontal-alignment: Locale.text-start;
+                width: root.sha-width;
+                text: root.commit.working-tree ? "—" : root.commit.sha;
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-small;
+                color: Theme.fg3;
+                vertical-alignment: center;
+                accessible-role: none;
             }
         }
     }

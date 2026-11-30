@@ -3064,6 +3064,84 @@ mod tests {
         assert!(find(&window, "Uncommitted changes · 3 files").is_some());
     }
 
+    #[test]
+    fn history_links_open_and_plain_text_still_selects_the_row() {
+        use crate::ui::{HistoryBridge, MessagePartData};
+        let window = shown_window(FRAMELESS);
+        let commits = window.get_commits();
+        let index = (0..commits.row_count())
+            .find(|&index| {
+                commits
+                    .row_data(index)
+                    .is_some_and(|row| row.sha == "c41a8f0")
+            })
+            .expect("fixture row");
+        let mut row = commits.row_data(index).expect("row");
+        let part = |text: &str, url: &str| MessagePartData {
+            text: text.into(),
+            url: url.into(),
+        };
+        row.message_parts = slint::ModelRc::new(slint::VecModel::from(vec![
+            part("Bump ", ""),
+            part("LIB-2", "https://j.example.com/LIB-2"),
+            part(" to 1.8.1", ""),
+        ]));
+        let mut rows: Vec<_> = (0..commits.row_count())
+            .filter_map(|index| commits.row_data(index))
+            .collect();
+        rows[index] = row;
+        window.set_commits(slint::ModelRc::new(slint::VecModel::from(rows)));
+        // Lay the window out again so the row builds its new pieces.
+        resize(&window, 1241.0);
+        settle(&window);
+
+        let opened = Rc::new(RefCell::new(Vec::<String>::new()));
+        let record = Rc::clone(&opened);
+        window
+            .global::<HistoryBridge>()
+            .on_description_link_clicked(move |url| record.borrow_mut().push(url.into()));
+        let selected = Rc::new(RefCell::new(Vec::<i32>::new()));
+        let record = Rc::clone(&selected);
+        window.on_commit_selected(move |index| record.borrow_mut().push(index));
+
+        // Click across the row: link clicks open the link and do not
+        // select; every other click selects the row.
+        let (x, y, width, height) = bounds(&window, "Commit c41a8f0: Bump libgit2 to 1.8.1");
+        let row = i32::try_from(index).expect("index");
+        let (mut link_clicks, mut row_clicks) = (0, 0);
+        let mut step = 0.0;
+        while step < width {
+            let (opened_before, selected_before) = (opened.borrow().len(), selected.borrow().len());
+            click_at(
+                &window,
+                slint::LogicalPosition::new(x + step, y + height / 2.0),
+            );
+            let opened_now = opened.borrow().len() > opened_before;
+            let selected_now = selected.borrow().len() > selected_before;
+            assert!(
+                !(opened_now && selected_now),
+                "one click did both at {step}"
+            );
+            if opened_now {
+                link_clicks += 1;
+                assert_eq!(
+                    opened.borrow().last().map(String::as_str),
+                    Some("https://j.example.com/LIB-2")
+                );
+            }
+            if selected_now {
+                row_clicks += 1;
+                assert_eq!(selected.borrow().last(), Some(&row));
+            }
+            step += 3.0;
+        }
+        assert!(link_clicks > 0, "the link opens");
+        assert!(
+            row_clicks > link_clicks,
+            "plain text and the rest select the row"
+        );
+    }
+
     /// Label of the fixture's last history row (row 18).
     const LAST_ROW: &str = "Commit c0ffee1: Persist window layout between sessions";
     const LAST_ROW_INDEX: usize = 18;

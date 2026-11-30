@@ -55,6 +55,14 @@ link must not be able to open anything but a web page.
   `[text](<url>)`, and indentation becomes no-break spaces. Clicks go
   through `HistoryBridge.description-link-clicked` to the existing
   `OpenLink` use case, which opens only web links, off the UI thread.
+- **History rows.** `StyledText` accepts every click, even off its links,
+  so it cannot share a row with row selection. History subjects are cut
+  into `MessagePart`s (plain text or link) when the history or the rules
+  change, not on every render. The row draws them as separate `Text`
+  pieces; link pieces carry their own `TouchArea`. The row's content sits
+  inside the row's `TouchArea`, which lets children handle a click first:
+  a link piece takes it, plain pieces ignore it and the row selects, marks,
+  or drags as before.
 - **Layers.** Domain: `DescriptionLink`, `DescriptionLinks`, `LinkSpan`.
   Application: query `LoadDescriptionLinks`, command
   `ChangeDescriptionLinks` (add, update, remove, move). GUI: the Description
@@ -70,12 +78,15 @@ link must not be able to open anything but a web page.
   one value covers ticket ids and issue numbers and is easier to explain.
 - **Backtracking regex engine** (`fancy-regex`). Supports look-around but
   can take exponential time on hostile patterns from a shared file.
-- **Links in history rows too.** A click there selects the row; links would
-  compete with selection and need hover targets in a virtualized list.
+- **`StyledText` in history rows.** Simpler, but it swallows clicks on
+  plain text, so rows could no longer be selected by clicking the subject.
 
 ## Consequences
 
 - Each commit selection runs one more git process for the body.
+- Linked history subjects are laid out left to right as pieces; a
+  right-to-left subject with links may show its pieces in the wrong order,
+  and elision is per piece.
 - Link presentation is recomputed on each render; patterns are compiled
   only when rules load, and messages are short.
 - Patterns use Rust `regex` syntax, which differs from PCRE (no

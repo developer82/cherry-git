@@ -97,6 +97,15 @@ pub enum CommitRowKind {
     },
 }
 
+/// A piece of a commit subject: plain text, or a description link.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MessagePart {
+    /// The text as written.
+    pub text: String,
+    /// Where the text links; `None` for plain text.
+    pub url: Option<String>,
+}
+
 /// One row of the history table.
 #[derive(Debug, Clone, PartialEq)]
 pub struct CommitRow {
@@ -106,6 +115,9 @@ pub struct CommitRow {
     pub sha: String,
     /// Commit subject; empty for the working tree.
     pub message: String,
+    /// The subject cut into plain text and description links; empty when
+    /// it has no links (the plain `message` is shown).
+    pub message_parts: Vec<MessagePart>,
     /// Reference badges.
     pub refs: Vec<RefBadge>,
     /// Owning branch or tag for the Branch / Tag column; `None` when the

@@ -316,6 +316,7 @@ pub fn present_history(
                     }),
                 sha: entry.short_id.to_owned(),
                 message: entry.message.to_owned(),
+                message_parts: Vec::new(),
                 refs: entry
                     .refs
                     .iter()

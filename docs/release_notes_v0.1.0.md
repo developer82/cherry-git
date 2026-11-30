@@ -390,5 +390,5 @@
 - **Description links**: repository settings can hold rules (name, regular
   expression, and a link with a `{value}` placeholder) that turn text in
   commit messages, such as Jira ticket ids, into links that open in the
-  browser. The rules are shared through the committed `.gitconfig`, and the
+  browser, in the history list and the commit details. The rules are shared through the committed `.gitconfig`, and the
   commit details now show the whole commit message, not only its subject.

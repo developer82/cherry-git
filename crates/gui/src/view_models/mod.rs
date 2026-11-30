@@ -47,7 +47,7 @@ pub use dashboard::{
 pub use description_links::{DescriptionLinkRow, LinkDraftView, LinkPreview};
 pub use history::{
     BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
-    HistoryViewModel, LaneEdge, RefBadge, RefKind,
+    HistoryViewModel, LaneEdge, MessagePart, RefBadge, RefKind,
 };
 pub use operations::{
     AddRemoteViewModel, BranchBase, BranchNameProblem, CommitAction, CommitDialogKind,

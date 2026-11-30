@@ -139,6 +139,14 @@ export struct GraphStrokeData {
     lane: int,
 }
 
+// A piece of a commit subject in the history: plain text, or a
+// description link when `url` is set.
+export struct MessagePartData {
+    text: string,
+    // Empty for plain text.
+    url: string,
+}
+
 export struct CommitRowData {
     // Uncommitted changes row instead of a commit.
     working-tree: bool,
@@ -147,6 +155,9 @@ export struct CommitRowData {
     // Abbreviated id; empty for the working tree.
     sha: string,
     message: string,
+    // `message` cut into plain text and description links; empty when it
+    // has none (the plain message is shown).
+    message-parts: [MessagePartData],
     refs: [RefBadgeData],
     // Branch / Tag column: shown only when `has-branch-label` (the top row of
     // a run of rows owned by the same branch or tag).

@@ -10,9 +10,10 @@ use crate::state::repository::RepositoryViews;
 use crate::ui::{
     CommitDetailData, CommitRowData, DiffLineData, DiffLineKind as SlintDiffLineKind,
     FileChangeData, FileStatus as SlintFileStatus, GraphNodeStyle as SlintGraphNodeStyle,
-    GraphStrokeData, HistoryBridge, HistoryFilterKind, MainWindow, RecentRepositoryData,
-    RefBadgeData, RefKind as SlintRefKind, RepositoryError as SlintRepositoryError, SidebarData,
-    SidebarItemData, SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
+    GraphStrokeData, HistoryBridge, HistoryFilterKind, MainWindow, MessagePartData,
+    RecentRepositoryData, RefBadgeData, RefKind as SlintRefKind,
+    RepositoryError as SlintRepositoryError, SidebarData, SidebarItemData,
+    SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
     SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
     SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData, WorkspaceKind as SlintWorkspaceKind,
     WorktreeBridge,
@@ -327,6 +328,10 @@ fn commit_row(row: &CommitRow, photos: PhotoLookup<'_>) -> CommitRowData {
         changed_files,
         sha: row.sha.as_str().into(),
         message: row.message.as_str().into(),
+        message_parts: model(&row.message_parts, |part| MessagePartData {
+            text: part.text.as_str().into(),
+            url: part.url.as_deref().unwrap_or_default().into(),
+        }),
         refs: model(&row.refs, ref_badge),
         has_branch_label: row.branch_label.is_some(),
         branch_label: row
@@ -691,6 +696,16 @@ mod tests {
             kind,
             sha: "abc1234".to_owned(),
             message: "Fix it".to_owned(),
+            message_parts: vec![
+                crate::view_models::MessagePart {
+                    text: "Fix ".to_owned(),
+                    url: None,
+                },
+                crate::view_models::MessagePart {
+                    text: "AB-1".to_owned(),
+                    url: Some("https://j.example.com/AB-1".to_owned()),
+                },
+            ],
             refs: vec![
                 RefBadge {
                     name: "main".to_owned(),
@@ -768,6 +783,11 @@ mod tests {
         let row = &rows[1];
         assert_eq!(row.sha, "abc1234");
         assert_eq!(row.message, "Fix it");
+        assert_eq!(row.message_parts.row_count(), 2);
+        let link = row.message_parts.row_data(1).expect("link");
+        assert_eq!(link.text, "AB-1");
+        assert_eq!(link.url, "https://j.example.com/AB-1");
+        assert_eq!(row.message_parts.row_data(0).expect("plain").url, "");
         assert_eq!(row.author, "Ann Lee");
         assert_eq!(row.initials, "AL");
         assert_eq!(row.avatar, 2);
