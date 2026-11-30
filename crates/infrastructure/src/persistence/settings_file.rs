@@ -49,8 +49,8 @@ use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
 use cherry_git_domain::{
-    AiAgent, AssistTrigger, AutoFetchInterval, BranchLayout, FontFamilyName, FontPreference, Language, RepoAccess,
-    StartupView, TerminalAssistSettings, ThemePreference, UserSettings,
+    AiAgent, AssistTrigger, AutoFetchInterval, BranchLayout, FontFamilyName, FontPreference,
+    Language, RepoAccess, StartupView, TerminalAssistSettings, ThemePreference, UserSettings,
 };
 use serde::{Deserialize, Serialize};
 

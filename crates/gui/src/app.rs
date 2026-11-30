@@ -30,6 +30,7 @@ use slint::ComponentHandle;
 use thiserror::Error;
 
 use crate::agent_detection::AgentDetection;
+use crate::auto_fetch_controller::{AutoFetchController, FetchClock, system_fetch_clock};
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
     agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
@@ -355,12 +356,20 @@ pub fn run(
         repository: Rc::clone(&controller),
         conflicts: Rc::clone(&conflicts),
         confirmations: Rc::clone(&confirmations),
-        toasts,
+        toasts: Rc::clone(&toasts),
         worker: Rc::clone(&operation_worker),
         spawn: Rc::clone(&spawn),
         toolbar,
         save_picker: services.save_picker,
     });
+    let auto_fetch = wire_auto_fetch(
+        &ui_settings,
+        &settings,
+        &controller,
+        &operations,
+        toasts,
+        system_fetch_clock(),
+    );
     wire_branch_switch(&window, &branch_switch, &operations);
     wire_operations(&window, &operations, &confirmations);
     wire_commit_actions(&window, &operations, &controller);
@@ -488,6 +497,8 @@ pub fn run(
             refresh_greeting();
             // Files may have changed in other programs.
             activated_changes.refresh_if_shown();
+            // Remotes may have changed while the window was in the background.
+            auto_fetch.window_focused();
         },
         move |activity| train.on_activity(activity),
     );
@@ -1961,6 +1972,41 @@ fn wire_activation(
             on_activity(activity);
         }),
     );
+}
+
+/// Starts automatic fetching: it follows the open repository and the
+/// user's settings.
+fn wire_auto_fetch(
+    state: &Rc<UiSettings>,
+    settings: &UserSettings,
+    repository: &Rc<RepositoryController>,
+    operations: &Rc<OperationController>,
+    toasts: Rc<ToastController>,
+    clock: FetchClock,
+) -> Rc<AutoFetchController> {
+    let auto_fetch = AutoFetchController::new(
+        Rc::clone(operations),
+        Rc::clone(repository),
+        toasts,
+        clock,
+        settings.auto_fetch,
+        settings.auto_fetch_interval,
+    );
+    // Renders follow loads, so the snapshot (and its remote) is known; a
+    // reload of the same repository is ignored by the controller.
+    let opened = Rc::downgrade(&auto_fetch);
+    repository.add_render_listener(Box::new(move || {
+        if let Some(auto_fetch) = opened.upgrade() {
+            auto_fetch.repository_opened();
+        }
+    }));
+    let changed = Rc::downgrade(&auto_fetch);
+    state.changed.borrow_mut().push(Box::new(move |settings| {
+        if let Some(auto_fetch) = changed.upgrade() {
+            auto_fetch.apply_settings(settings.auto_fetch, settings.auto_fetch_interval);
+        }
+    }));
+    auto_fetch
 }
 
 /// Starts the idle train: it follows the shown history's graph and the
@@ -3822,10 +3868,20 @@ mod tests {
     fn sidebar_lists_repository_objects() {
         let window = shown_window(FRAMELESS);
         assert!(find(&window, "Repository: orbit-api").is_some());
-        let main = find(&window, "main, ↑1").expect("checked-out branch");
+        let main = find(
+            &window,
+            "main, 1 commits ahead of and 0 behind the upstream branch",
+        )
+        .expect("checked-out branch");
         assert_eq!(main.accessible_item_selected(), Some(true));
         assert!(find(&window, "Branches (4)").is_some());
-        assert!(find(&window, "feature/agent-panel, ↑3 ↓1").is_some());
+        assert!(
+            find(
+                &window,
+                "feature/agent-panel, 3 commits ahead of and 1 behind the upstream branch"
+            )
+            .is_some()
+        );
         // Pull requests need a hosting service and are not listed.
         assert!(find(&window, "Pull requests (0)").is_none());
         // Collapsed sections list no items.
@@ -3857,7 +3913,13 @@ mod tests {
 
         click_at(&window, center_of(&window, "Branches (4)"));
         advance(&window, 1000);
-        assert!(find(&window, "feature/agent-panel, ↑3 ↓1").is_none());
+        assert!(
+            find(
+                &window,
+                "feature/agent-panel, 3 commits ahead of and 1 behind the upstream branch"
+            )
+            .is_none()
+        );
     }
 
     #[test]
@@ -4677,11 +4739,14 @@ mod tests {
 
         // Opening a folder slides its rows open, moving the rows below.
         let main_y = |window: &MainWindow| {
-            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, "main, ↑1")
-                .next()
-                .expect("main row")
-                .absolute_position()
-                .y
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+                window,
+                "main, 1 commits ahead of and 0 behind the upstream branch",
+            )
+            .next()
+            .expect("main row")
+            .absolute_position()
+            .y
         };
         let closed = main_y(&window);
         click_at(&window, center_of(&window, "Folder fix, 1 branches"));

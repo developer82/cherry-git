@@ -66,11 +66,8 @@ pub trait RemoteSync: Send + Sync {
     ///
     /// [`GitError::AuthenticationFailed`] if credentials would be needed,
     /// or another [`GitError`] if git fails or is cancelled.
-    fn fetch_all_unattended(
-        &self,
-        root: &Path,
-        cancel: &CancellationToken,
-    ) -> Result<(), GitError>;
+    fn fetch_all_unattended(&self, root: &Path, cancel: &CancellationToken)
+    -> Result<(), GitError>;
 
     /// The user's pull configuration.
     ///

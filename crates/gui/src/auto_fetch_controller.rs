@@ -14,7 +14,7 @@
 use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::{Rc, Weak};
-use std::time::Duration;
+use std::time::{Duration, Instant};
 
 use cherry_git_application::{ApplicationError, CancellationToken, GitError};
 use cherry_git_domain::AutoFetchInterval;
@@ -27,6 +27,12 @@ use crate::view_models::{ToastActionKind, ToastIcon, ToastMessage, ToastViewMode
 
 /// Time since an arbitrary start; injected so tests control it.
 pub(crate) type FetchClock = Rc<dyn Fn() -> Duration>;
+
+/// The real clock: time since it was made.
+pub(crate) fn system_fetch_clock() -> FetchClock {
+    let start = Instant::now();
+    Rc::new(move || start.elapsed())
+}
 
 /// UI-thread owner of automatic fetching; see the module documentation.
 pub(crate) struct AutoFetchController {
@@ -68,13 +74,11 @@ impl AutoFetchController {
             this: this.clone(),
         });
         let weak = Rc::downgrade(&controller);
-        controller
-            .operations
-            .set_fetch_listener(Rc::new(move || {
-                if let Some(this) = weak.upgrade() {
-                    this.schedule.borrow_mut().fetched_by_user();
-                }
-            }));
+        controller.operations.set_fetch_listener(Rc::new(move || {
+            if let Some(this) = weak.upgrade() {
+                this.schedule.borrow_mut().fetched_by_user();
+            }
+        }));
         controller.restart_timer();
         controller
     }
@@ -216,5 +220,185 @@ fn outcome_of(result: Option<Result<(), ApplicationError>>) -> FetchOutcome {
         }
         Some(Err(_)) => FetchOutcome::Failed,
         None => FetchOutcome::Cancelled,
+    }
+}
+
+#[cfg(test)]
+mod tests {
+    use cherry_git_application::GitError;
+
+    use super::*;
+    use crate::operation_controller::tests::{Harness, harness, harness_with, pick, toasts};
+    use crate::presenters::fixtures::fixture_snapshot;
+    use crate::state::auto_fetch::FOCUS_FETCH_GAP;
+    use crate::view_models::ToastActionKind;
+
+    /// A clock the test moves by hand.
+    fn manual_clock() -> (FetchClock, Rc<Cell<Duration>>) {
+        let now = Rc::new(Cell::new(Duration::ZERO));
+        let read = Rc::clone(&now);
+        (Rc::new(move || read.get()), now)
+    }
+
+    fn controller(
+        harness: &Harness,
+        enabled: bool,
+    ) -> (Rc<AutoFetchController>, Rc<Cell<Duration>>) {
+        let (clock, now) = manual_clock();
+        let controller = AutoFetchController::new(
+            Rc::clone(&harness.operations),
+            Rc::clone(&harness.repository),
+            Rc::clone(&harness.toasts),
+            clock,
+            enabled,
+            AutoFetchInterval::OneMinute,
+        );
+        (controller, now)
+    }
+
+    fn offline() -> GitError {
+        GitError::CommandFailed {
+            command: "fetch".into(),
+            message: "offline".into(),
+        }
+    }
+
+    fn unattended_fetches(harness: &Harness) -> usize {
+        harness
+            .fake
+            .calls()
+            .iter()
+            .filter(|call| *call == "fetch unattended")
+            .count()
+    }
+
+    #[test]
+    fn opening_a_repository_fetches_quietly_and_starts_the_timer() {
+        let harness = harness();
+        let (auto_fetch, _) = controller(&harness, true);
+        assert!(!auto_fetch.timer_running(), "no repository yet");
+
+        auto_fetch.repository_opened();
+
+        assert_eq!(harness.fake.calls(), vec!["fetch unattended"]);
+        assert!(auto_fetch.timer_running());
+        assert!(toasts(&harness).is_empty(), "a quiet fetch shows no toast");
+    }
+
+    #[test]
+    fn reloading_the_same_repository_does_not_fetch_again() {
+        let harness = harness();
+        let (auto_fetch, _) = controller(&harness, true);
+        auto_fetch.repository_opened();
+        auto_fetch.repository_opened();
+        assert_eq!(unattended_fetches(&harness), 1);
+    }
+
+    #[test]
+    fn turned_off_it_neither_fetches_nor_runs_a_timer() {
+        let harness = harness();
+        let (auto_fetch, _) = controller(&harness, false);
+        auto_fetch.repository_opened();
+        auto_fetch.window_focused();
+        assert_eq!(unattended_fetches(&harness), 0);
+        assert!(!auto_fetch.timer_running());
+
+        auto_fetch.apply_settings(true, AutoFetchInterval::FiveMinutes);
+        assert!(auto_fetch.timer_running(), "turning it on starts the timer");
+        auto_fetch.apply_settings(false, AutoFetchInterval::FiveMinutes);
+        assert!(
+            !auto_fetch.timer_running(),
+            "turning it off stops the timer"
+        );
+    }
+
+    #[test]
+    fn focus_fetches_only_after_the_focus_gap() {
+        let harness = harness();
+        let (auto_fetch, now) = controller(&harness, true);
+        auto_fetch.repository_opened();
+
+        now.set(FOCUS_FETCH_GAP - Duration::from_secs(1));
+        auto_fetch.window_focused();
+        assert_eq!(unattended_fetches(&harness), 1, "too soon after the last");
+
+        now.set(FOCUS_FETCH_GAP);
+        auto_fetch.window_focused();
+        assert_eq!(unattended_fetches(&harness), 2);
+    }
+
+    #[test]
+    fn a_repository_without_a_remote_is_not_fetched() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.remote_url = None;
+        let harness = harness_with(Some(snapshot));
+        let (auto_fetch, _) = controller(&harness, true);
+        auto_fetch.repository_opened();
+        assert_eq!(unattended_fetches(&harness), 0);
+    }
+
+    #[test]
+    fn only_the_first_failure_shows_a_toast_whose_retry_fetches_normally() {
+        let harness = harness();
+        let (auto_fetch, now) = controller(&harness, true);
+        harness.fake.fail("fetch", GitError::Cancelled);
+        harness.fake.fail("fetch", offline());
+        auto_fetch.repository_opened();
+        assert!(toasts(&harness).is_empty(), "a cancelled fetch is quiet");
+
+        now.set(FOCUS_FETCH_GAP);
+        auto_fetch.window_focused();
+        let shown = toasts(&harness);
+        assert_eq!(shown.len(), 1);
+        assert_eq!(shown[0].0, ToastMessage::AutoFetchFailed);
+        assert_eq!(
+            shown[0].2,
+            vec![ToastActionKind::Retry, ToastActionKind::Dismiss]
+        );
+
+        harness.fake.fail("fetch", offline());
+        now.set(FOCUS_FETCH_GAP * 2);
+        auto_fetch.window_focused();
+        assert_eq!(toasts(&harness).len(), 1, "later failures stay quiet");
+
+        pick(&harness, ToastActionKind::Retry);
+        assert_eq!(
+            harness.fake.calls().last().map(String::as_str),
+            Some("fetch")
+        );
+    }
+
+    #[test]
+    fn a_user_fetch_makes_the_next_failure_worth_a_toast_again() {
+        let harness = harness();
+        let (auto_fetch, now) = controller(&harness, true);
+        harness.fake.fail("fetch", offline());
+        auto_fetch.repository_opened();
+        assert_eq!(toasts(&harness).len(), 1);
+
+        harness.operations.action(ToolbarAction::Fetch);
+        let before = toasts(&harness).len();
+        harness.fake.fail("fetch", offline());
+        now.set(FOCUS_FETCH_GAP);
+        auto_fetch.window_focused();
+        assert_eq!(toasts(&harness).len(), before + 1);
+        assert_eq!(
+            toasts(&harness).last().map(|toast| toast.0),
+            Some(ToastMessage::AutoFetchFailed)
+        );
+    }
+
+    #[test]
+    fn outcome_of_maps_worker_results() {
+        assert_eq!(outcome_of(Some(Ok(()))), FetchOutcome::Succeeded);
+        assert_eq!(outcome_of(None), FetchOutcome::Cancelled);
+        assert_eq!(
+            outcome_of(Some(Err(ApplicationError::from(GitError::Cancelled)))),
+            FetchOutcome::Cancelled
+        );
+        assert_eq!(
+            outcome_of(Some(Err(ApplicationError::from(offline())))),
+            FetchOutcome::Failed
+        );
     }
 }

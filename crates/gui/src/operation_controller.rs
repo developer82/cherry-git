@@ -28,8 +28,8 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    AddRemote, ApplicationError, ApplyStash, ArchiveCommit, BackgroundFetch, CancellationToken, CherryPick,
-    CreateBranch, CreatePatch, CreateTag, CreateWorktree, DropStash, Fetch, GitError,
+    AddRemote, ApplicationError, ApplyStash, ArchiveCommit, BackgroundFetch, CancellationToken,
+    CherryPick, CreateBranch, CreatePatch, CreateTag, CreateWorktree, DropStash, Fetch, GitError,
     IntegrationResult, ManageBookmarks, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome,
     PushTag, Rebase, RemoveWorktree, ResetBranch, RevertCommit, SaveFilePicker, StashChanges,
 };

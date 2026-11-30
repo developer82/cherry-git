@@ -215,9 +215,27 @@ mod tests {
     #[test]
     fn diverging_when_either_count_is_not_zero() {
         assert!(!AheadBehind::default().is_diverging());
-        assert!(AheadBehind { ahead: 1, behind: 0 }.is_diverging());
-        assert!(AheadBehind { ahead: 0, behind: 3 }.is_diverging());
-        assert!(AheadBehind { ahead: 2, behind: 3 }.is_diverging());
+        assert!(
+            AheadBehind {
+                ahead: 1,
+                behind: 0
+            }
+            .is_diverging()
+        );
+        assert!(
+            AheadBehind {
+                ahead: 0,
+                behind: 3
+            }
+            .is_diverging()
+        );
+        assert!(
+            AheadBehind {
+                ahead: 2,
+                behind: 3
+            }
+            .is_diverging()
+        );
     }
 
     #[test]

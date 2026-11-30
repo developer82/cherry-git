@@ -7,8 +7,8 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use cherry_git_application::{
-    BackgroundFetch, CancellationToken, ConflictResolution, Fetch, GitError, GitRepository, IntegrationResult, Pull,
-    PullOutcome, Push, PushOutcome, RemoteSync, RepositoryOperations,
+    BackgroundFetch, CancellationToken, ConflictResolution, Fetch, GitError, GitRepository,
+    IntegrationResult, Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryOperations,
 };
 use cherry_git_domain::{
     ArchiveFormat, BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice,
@@ -184,9 +184,7 @@ fn background_fetch_updates_remote_branches_and_upstream_counts() {
 fn background_fetch_from_a_missing_remote_fails() {
     let remote = remote();
     fs::remove_dir_all(&remote.bare).unwrap();
-    let error = cli()
-        .fetch_all_unattended(&remote.a, &token())
-        .unwrap_err();
+    let error = cli().fetch_all_unattended(&remote.a, &token()).unwrap_err();
     assert!(matches!(error, GitError::CommandFailed { .. }), "{error:?}");
 }
 

@@ -4,8 +4,9 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use cherry_git_domain::{
-    AheadBehind, ChangeTarget, DomainError, GraphCommit, GraphEdge, InProgressOperation, RepositorySnapshot, UpstreamState,
-    branch_owners, commit_web_url, layout_commit_graph, normalize_email, reachable_from,
+    AheadBehind, ChangeTarget, DomainError, GraphCommit, GraphEdge, InProgressOperation,
+    RepositorySnapshot, UpstreamState, branch_owners, commit_web_url, layout_commit_graph,
+    normalize_email, reachable_from,
 };
 
 use super::toolbar::{branch_label, commits_to_push};

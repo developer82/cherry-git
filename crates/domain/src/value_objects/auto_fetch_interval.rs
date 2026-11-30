@@ -45,7 +45,9 @@ impl AutoFetchInterval {
     /// The interval of `minutes` minutes, if it is one of [`Self::ALL`].
     #[must_use]
     pub fn from_minutes(minutes: u32) -> Option<Self> {
-        Self::ALL.into_iter().find(|interval| interval.minutes() == minutes)
+        Self::ALL
+            .into_iter()
+            .find(|interval| interval.minutes() == minutes)
     }
 }
 

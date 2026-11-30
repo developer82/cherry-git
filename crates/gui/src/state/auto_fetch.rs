@@ -153,7 +153,11 @@ mod tests {
     #[test]
     fn the_first_fetch_is_due_whatever_starts_it() {
         let schedule = schedule();
-        for trigger in [FetchTrigger::Timer, FetchTrigger::Focus, FetchTrigger::Opened] {
+        for trigger in [
+            FetchTrigger::Timer,
+            FetchTrigger::Focus,
+            FetchTrigger::Opened,
+        ] {
             assert!(schedule.is_due(trigger, Duration::ZERO), "{trigger:?}");
         }
     }
@@ -163,7 +167,11 @@ mod tests {
         let mut schedule = schedule();
         schedule.set_enabled(false);
         assert!(!schedule.enabled());
-        for trigger in [FetchTrigger::Timer, FetchTrigger::Focus, FetchTrigger::Opened] {
+        for trigger in [
+            FetchTrigger::Timer,
+            FetchTrigger::Focus,
+            FetchTrigger::Opened,
+        ] {
             assert!(!schedule.is_due(trigger, 10 * MINUTE));
         }
         schedule.set_enabled(true);
@@ -226,7 +234,10 @@ mod tests {
         schedule.begin(MINUTE);
         assert!(!schedule.finish(FetchOutcome::Cancelled));
         schedule.begin(2 * MINUTE);
-        assert!(!schedule.finish(FetchOutcome::Failed), "still the same streak");
+        assert!(
+            !schedule.finish(FetchOutcome::Failed),
+            "still the same streak"
+        );
     }
 
     #[test]

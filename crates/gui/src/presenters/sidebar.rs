@@ -674,7 +674,13 @@ mod tests {
         let branches = &sidebar.sections[0].items;
         let counts: Vec<_> = branches
             .iter()
-            .map(|item| (item.meta.as_str(), item.upstream.ahead, item.upstream.behind))
+            .map(|item| {
+                (
+                    item.meta.as_str(),
+                    item.upstream.ahead,
+                    item.upstream.behind,
+                )
+            })
             .collect();
         assert_eq!(counts, [("", 3, 1), ("", 0, 0), ("", 1, 0), ("", 0, 0)]);
         assert_eq!(sidebar.sections[3].items[1].meta, "");

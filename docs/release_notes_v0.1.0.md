@@ -380,6 +380,10 @@
   worktree with the commit checked out, detached), and **Compare against
   working directory** (the working directory's differences from the commit,
   shown in the inspector).
+- **Automatic fetch**: the open repository's remotes are fetched quietly
+  when it opens, every minute (configurable), and when the window gains
+  focus, so ahead / behind counts stay current. A failure shows one toast
+  with Retry.
 - Right-click a worktree in the sidebar for **Delete worktree…** (asks
   first; worktrees with uncommitted changes or untracked files are never
   deleted).

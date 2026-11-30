@@ -5,10 +5,10 @@ use std::rc::Rc;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    AbortOperation, AddRemote, ApplyStash, AskSideAgent, AskTerminalAssist, BranchCheckout,
-    BuildDashboard, ChatHistory, ChatStore, ClearCache, Clipboard, ConflictResolution,
-    CreateBranch, CurrentDayPeriod, DetectInstalledAgents, DropStash, Fetch, FinishConflicts, BackgroundFetch,
-    GitActivityFeed, GitRepository, ListFonts, LoadCacheUsage, LoadChangeDetails,
+    AbortOperation, AddRemote, ApplyStash, AskSideAgent, AskTerminalAssist, BackgroundFetch,
+    BranchCheckout, BuildDashboard, ChatHistory, ChatStore, ClearCache, Clipboard,
+    ConflictResolution, CreateBranch, CurrentDayPeriod, DetectInstalledAgents, DropStash, Fetch,
+    FinishConflicts, GitActivityFeed, GitRepository, ListFonts, LoadCacheUsage, LoadChangeDetails,
     LoadCodeOwnership, LoadConflictFile, LoadConflicts, LoadFileDiff, LoadInsightData,
     LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
     LoadUserDisplayName, LoadWindowState, Merge, OpenRepository, OpenTerminal, PopStash,

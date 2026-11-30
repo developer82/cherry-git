@@ -67,12 +67,7 @@ impl GitCli {
 
 impl RemoteSync for GitCli {
     fn fetch_all(&self, root: &Path, cancel: &CancellationToken) -> Result<(), GitError> {
-        let output = self.run_operation(
-            root,
-            &FETCH_ALL_ARGS,
-            true,
-            Some(cancel),
-        )?;
+        let output = self.run_operation(root, &FETCH_ALL_ARGS, true, Some(cancel))?;
         if output.success() {
             Ok(())
         } else {

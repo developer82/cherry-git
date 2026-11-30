@@ -119,6 +119,17 @@ spinning sync icon. Every operation reports its result in a
 - **Fetch** — fetches every remote (`git fetch --all --prune --tags`):
   remote branches deleted on the server disappear, and new tags arrive.
   Needs a remote. A toast shows progress with **Cancel**, which stops git.
+- **Automatic fetch** — Cherry Git also fetches the open repository's
+  remotes on its own, so ahead / behind counts stay current: when a
+  repository opens, every interval (1, 5, 15, or 30 minutes; 1 minute by
+  default), and when the window gains focus (at most once every 30
+  seconds). It runs quietly in the background: no progress toast, no
+  credential prompt, and it is skipped while another operation runs or when
+  the repository has no remote. If it fails (offline, sign-in needed), one
+  "Automatic fetch failed" toast offers **Retry** (an ordinary fetch, which
+  may ask for credentials) and **Dismiss**; later failures stay quiet until a
+  fetch succeeds again. Controlled by the `auto_fetch` and
+  `auto_fetch_interval` [saved settings](#saved-settings).
 - **Pull** — brings the upstream's new commits into the checked-out branch.
   Needs a branch with an upstream. Your `pull.rebase` / `pull.ff` git
   settings decide how; when you set neither, Cherry Git only fast-forwards,
@@ -1990,6 +2001,9 @@ Preferences are remembered between sessions. Currently saved:
 - **Branch layout** — `branch_layout = "flat"` (the default) or
   `"folders"`; unknown values load as `flat`.
 - **Readme entry** — `show_readme = true` (the default) or `false`.
+- **Automatic fetch** — `auto_fetch = true` (the default) or `false`, and
+  `auto_fetch_interval` = `"1m"` (the default), `"5m"`, `"15m"`, or `"30m"`;
+  unknown values load as `"1m"`.
 - **Status bar sizes** — `status_repository_size` and
   `status_directory_size`, each `true` (the default) or `false`.
 - **AI agent** — `none` (the default), `claude`, `codex`, `gemini`,
