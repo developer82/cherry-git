@@ -20,6 +20,7 @@
 use std::collections::HashSet;
 use std::fmt;
 
+use crate::services::gitconfig_text::{quote, replace_sections, strip_prefix_ignore_case};
 use crate::value_objects::glob::Glob;
 
 /// Section listing every folder, so empty folders exist.
@@ -640,58 +641,12 @@ impl TagFolderTree {
     /// the tree's sections go at the end.
     #[must_use]
     pub fn write_into(&self, gitconfig: &str) -> String {
-        let mut kept: Vec<&str> = Vec::new();
-        let mut dropping = false;
-        for line in gitconfig.lines() {
-            if let Some(section) = section_name(line) {
-                dropping = section == TAG_FOLDERS_SECTION || section == TAG_FOLDER_SECTION;
-            }
-            if !dropping {
-                kept.push(line);
-            }
-        }
-        while kept.last().is_some_and(|line| line.trim().is_empty()) {
-            kept.pop();
-        }
-        let mut text = kept.join("\n");
-        if !text.is_empty() {
-            text.push('\n');
-        }
-        text.push_str(&self.to_config_text());
-        text
+        replace_sections(
+            gitconfig,
+            &[TAG_FOLDERS_SECTION, TAG_FOLDER_SECTION],
+            &self.to_config_text(),
+        )
     }
-}
-
-/// The lowercase section name if `line` is a section header
-/// (`[section]`, `[section "sub"]`, or the old `[section.sub]`).
-fn section_name(line: &str) -> Option<String> {
-    let rest = line.trim_start().strip_prefix('[')?;
-    let end = rest.find([']', ' ', '\t', '"', '.'])?;
-    Some(rest[..end].to_ascii_lowercase())
-}
-
-fn strip_prefix_ignore_case<'a>(text: &'a str, prefix: &str) -> Option<&'a str> {
-    let head = text.get(..prefix.len())?;
-    head.eq_ignore_ascii_case(prefix)
-        .then(|| &text[prefix.len()..])
-}
-
-/// A git config value in double quotes, escaping `"` and `\`, so `#`, `;`
-/// and surrounding spaces survive.
-fn quote(value: &str) -> String {
-    let mut quoted = String::with_capacity(value.len() + 2);
-    quoted.push('"');
-    for c in value.chars() {
-        match c {
-            '"' => quoted.push_str("\\\""),
-            '\\' => quoted.push_str("\\\\"),
-            '\n' => quoted.push_str("\\n"),
-            '\t' => quoted.push_str("\\t"),
-            _ => quoted.push(c),
-        }
-    }
-    quoted.push('"');
-    quoted
 }
 
 #[cfg(test)]

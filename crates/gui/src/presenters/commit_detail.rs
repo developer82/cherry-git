@@ -1,20 +1,34 @@
 //! Commit details presenter: the summary, changed files, and diff of the
 //! commit (or uncommitted changes) selected in the history.
 
-use cherry_git_domain::{self as domain, ChangeDetails, ChangeKind, ChangeTarget, normalize_email};
+use cherry_git_domain::{
+    self as domain, ChangeDetails, ChangeKind, ChangeTarget, DescriptionLinks, normalize_email,
+};
 
+use super::description_links::{linked_lines, linked_markdown};
 use super::history::{avatar_index, initials};
 use crate::view_models::{
     CommitDetailViewModel, DiffEditorNotes, DiffLine, DiffLineKind, FileChange, FileStatus,
 };
 
+/// `markdown` in bold (nothing for empty text).
+fn bold(markdown: &str) -> String {
+    if markdown.trim().is_empty() {
+        String::new()
+    } else {
+        format!("**{markdown}**")
+    }
+}
+
 /// Builds the details pane for `details`, with the file at `selected_file`
-/// highlighted and `diff` shown as its diff.
+/// highlighted, `diff` shown as its diff, and text in the message matching
+/// `links` made links.
 #[must_use]
 pub fn present_change_details(
     details: &ChangeDetails,
     selected_file: Option<usize>,
     diff: &[domain::DiffLine],
+    links: &DescriptionLinks,
 ) -> CommitDetailViewModel {
     let files: Vec<FileChange> = details
         .files
@@ -40,6 +54,9 @@ pub fn present_change_details(
     CommitDetailViewModel {
         working_tree: details.target == ChangeTarget::WorkingTree,
         title: details.subject.clone(),
+        title_markdown: bold(&linked_markdown(&details.subject, links)),
+        body: details.body.clone(),
+        body_lines: linked_lines(&details.body, links),
         author: details.author.clone(),
         author_email: normalize_email(&details.author_email).unwrap_or_default(),
         initials: initials(&details.author),
@@ -107,7 +124,12 @@ mod tests {
 
     #[test]
     fn detail_describes_selected_merge_commit() {
-        let detail = present_change_details(&fixture_details(), Some(0), &fixture_diff());
+        let detail = present_change_details(
+            &fixture_details(),
+            Some(0),
+            &fixture_diff(),
+            &DescriptionLinks::default(),
+        );
         assert!(!detail.working_tree);
         assert_eq!(detail.title, "Merge branch 'fix/rebase-conflict'");
         assert_eq!(detail.author, "Jonas Weber");
@@ -119,7 +141,12 @@ mod tests {
 
     #[test]
     fn totals_sum_all_files() {
-        let detail = present_change_details(&fixture_details(), Some(0), &[]);
+        let detail = present_change_details(
+            &fixture_details(),
+            Some(0),
+            &[],
+            &DescriptionLinks::default(),
+        );
         assert_eq!(detail.files.len(), 4);
         assert_eq!(detail.additions, 29);
         assert_eq!(detail.deletions, 129);
@@ -127,7 +154,12 @@ mod tests {
 
     #[test]
     fn diff_path_is_the_selected_file() {
-        let detail = present_change_details(&fixture_details(), Some(0), &fixture_diff());
+        let detail = present_change_details(
+            &fixture_details(),
+            Some(0),
+            &fixture_diff(),
+            &DescriptionLinks::default(),
+        );
         assert!(detail.files[0].selected);
         assert!(detail.files.iter().skip(1).all(|file| !file.selected));
         assert_eq!(detail.files[0].status, FileStatus::Deleted);
@@ -144,10 +176,16 @@ mod tests {
 
     #[test]
     fn no_diff_path_without_selected_file() {
-        let detail = present_change_details(&fixture_details(), None, &[]);
+        let detail =
+            present_change_details(&fixture_details(), None, &[], &DescriptionLinks::default());
         assert_eq!(detail.diff_path, "");
         assert!(detail.files.iter().all(|file| !file.selected));
-        let detail = present_change_details(&fixture_details(), Some(99), &[]);
+        let detail = present_change_details(
+            &fixture_details(),
+            Some(99),
+            &[],
+            &DescriptionLinks::default(),
+        );
         assert_eq!(detail.diff_path, "");
     }
 
@@ -157,7 +195,7 @@ mod tests {
         details.target = ChangeTarget::WorkingTree;
         details.files[1].kind = ChangeKind::Renamed;
         details.files[2].kind = ChangeKind::Added;
-        let detail = present_change_details(&details, None, &[]);
+        let detail = present_change_details(&details, None, &[], &DescriptionLinks::default());
         assert!(detail.working_tree);
         assert_eq!(detail.files[1].status, FileStatus::Modified);
         assert_eq!(detail.files[2].status, FileStatus::Added);
@@ -168,10 +206,38 @@ mod tests {
         let mut details = fixture_details();
         details.target = ChangeTarget::Stash("5ta5h".into());
         details.parent_count = 3;
-        let detail = present_change_details(&details, None, &[]);
+        let detail = present_change_details(&details, None, &[], &DescriptionLinks::default());
         assert!(detail.stash);
         assert!(!detail.is_merge);
         assert!(!detail.working_tree);
-        assert!(!present_change_details(&fixture_details(), None, &[]).stash);
+        assert!(
+            !present_change_details(&fixture_details(), None, &[], &DescriptionLinks::default())
+                .stash
+        );
+    }
+
+    #[test]
+    fn the_message_shows_description_links() {
+        let links = DescriptionLinks::from_config_entries([
+            ("cherrygit-link.JIRA.pattern", r"[A-Z]+-\d+"),
+            ("cherrygit-link.JIRA.url", "https://j.example.com/{value}"),
+        ]);
+        let details = ChangeDetails {
+            subject: "Fix AB-1".to_owned(),
+            body: "Also CD-2\n\nDone.".to_owned(),
+            ..fixture_details()
+        };
+        let detail = present_change_details(&details, None, &[], &links);
+        assert_eq!(detail.title, "Fix AB-1");
+        assert_eq!(
+            detail.title_markdown,
+            "**Fix [AB\\-1](<https://j.example.com/AB-1>)**"
+        );
+        assert_eq!(bold("  "), "");
+        assert_eq!(detail.body, "Also CD-2\n\nDone.");
+        assert_eq!(
+            detail.body_lines,
+            ["Also [CD\\-2](<https://j.example.com/CD-2>)", "", "Done\\."]
+        );
     }
 }

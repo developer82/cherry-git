@@ -224,6 +224,7 @@ mod tests {
                 target,
                 short_id: "abc1234".into(),
                 subject: "Fix it".into(),
+                body: String::new(),
                 author: "Ann".into(),
                 author_email: "ann@example.com".into(),
                 date: "2026-01-02".into(),

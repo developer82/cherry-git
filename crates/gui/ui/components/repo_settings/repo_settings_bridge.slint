@@ -76,6 +76,33 @@ export struct UnreviewedKeyData {
     runs-commands: bool,
 }
 
+// Why a description link rule cannot be used (mirrors
+// `DescriptionLinkProblem` in Rust).
+export enum DescriptionLinkProblemData {
+    none, empty-name, invalid-name, name-too-long, duplicate-name, empty-pattern,
+    pattern-too-complex, invalid-pattern, not-web-link, missing-placeholder,
+}
+
+// One description link rule: text in commit messages matching `pattern`
+// links to `url` (with `{value}` replaced by the match).
+export struct DescriptionLinkRowData {
+    name: string,
+    // Regular expression (code; not translated).
+    pattern: string,
+    // Link template (code; not translated).
+    url: string,
+    // Why the rule makes no links (for example after a hand edit).
+    problem: DescriptionLinkProblemData,
+}
+
+// What the description link editor's sample text links to.
+export struct LinkPreviewData {
+    // Matched text.
+    text: string,
+    // Where it links.
+    url: string,
+}
+
 // Banner offered under the toolbar about the shared settings.
 export enum RepoBannerKind {
     none,
@@ -147,6 +174,28 @@ export global RepoSettingsBridge {
     callback choice-selected(index: int, choice: int);
     // A free-text row got `text` (empty clears the value).
     callback text-entered(index: int, text: string);
+
+    // ── Description links page ──
+    in property <[DescriptionLinkRowData]> links;
+    // The rule being edited: -1 a new rule, -2 none (the editor is closed).
+    in-out property <int> link-editor: -2;
+    in-out property <string> link-name;
+    in-out property <string> link-pattern;
+    in-out property <string> link-url;
+    // Text to try the rule on.
+    in-out property <string> link-sample;
+    // Why the edited rule cannot be saved.
+    in property <DescriptionLinkProblemData> link-problem;
+    // Links the edited rule makes in the sample text.
+    in property <[LinkPreviewData]> link-preview;
+    // An editor field changed: check the rule and update the preview.
+    callback link-edited();
+    // Save the edited rule (adds it when `link-editor` is -1).
+    callback link-saved();
+    // Remove rule `index`.
+    callback link-removed(index: int);
+    // Move rule `from` to position `to`.
+    callback link-moved(from: int, to: int);
 
     // ── Banner ──
     in property <RepoBannerKind> banner;

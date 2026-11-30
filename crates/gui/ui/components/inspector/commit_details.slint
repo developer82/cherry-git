@@ -9,6 +9,7 @@ import { IconButton } from "../icon_button.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
 import { StashAction, StashBridge } from "../stash_bridge.slint";
+import { HistoryBridge } from "../history_bridge.slint";
 
 // Changed file: status letter, directory and name, added/deleted counts.
 component FileRow inherits Rectangle {
@@ -104,6 +105,8 @@ export component CommitDetails inherits Rectangle {
     // User clicked the changed file at `index`.
     callback file-selected(index: int);
 
+    private property <string> working-tree-title: @tr("Uncommitted changes");
+
     // Short inspectors (stacked layout, small windows) cut off the bottom.
     clip: true;
     accessible-role: groupbox;
@@ -123,15 +126,21 @@ export component CommitDetails inherits Rectangle {
             DirectionalRow {
                 spacing: 8px;
 
-                Text {
+                // The subject (bold through its markup) with description
+                // links, or the working tree's title.
+                StyledText {
                     horizontal-alignment: Locale.text-start;
                     horizontal-stretch: 1;
                     min-width: 0px;
-                    text: root.detail.working-tree ? @tr("Uncommitted changes") : root.detail.title;
-                    font-size: Theme.font-size-detail-title;
-                    font-weight: 600;
-                    color: Theme.fg;
-                    wrap: word-wrap;
+                    text: root.detail.working-tree ? @markdown("**\{root.working-tree-title}**")
+                        : root.detail.title-text;
+                    default-font-size: Theme.font-size-detail-title;
+                    default-color: Theme.fg;
+                    link-color: Theme.acc-text;
+                    selectable: true;
+                    accessible-role: text;
+                    accessible-label: root.detail.working-tree ? root.working-tree-title : root.detail.title;
+                    link-clicked(link) => { HistoryBridge.description-link-clicked(link); }
                 }
                 if root.closable: IconButton {
                     cross-axis-self-alignment: start;
@@ -190,6 +199,34 @@ export component CommitDetails inherits Rectangle {
                     font-size: Theme.font-size-small;
                     color: Theme.fg2;
                     overflow: elide;
+                }
+            }
+            // The rest of the message, line by line, with description
+            // links. Scrolls when long, so the files and diff keep room.
+            if root.detail.body-lines.length > 0: body-scroll := ScrollView {
+                vertical-stretch: 0;
+                preferred-height: min(body-rows.preferred-height, Theme.commit-body-max-height);
+                max-height: self.preferred-height;
+                content-height: body-rows.preferred-height;
+                accessible-role: text;
+                accessible-label: root.detail.body;
+
+                body-rows := VerticalLayout {
+                    width: body-scroll.visible-width;
+                    spacing: 2px;
+
+                    for line in root.detail.body-lines: StyledText {
+                        // Blank lines keep their height.
+                        min-height: Theme.font-size-small * 1.2;
+                        horizontal-alignment: Locale.text-start;
+                        text: line;
+                        default-font-size: Theme.font-size-small;
+                        default-color: Theme.fg2;
+                        link-color: Theme.acc-text;
+                        selectable: true;
+                        accessible-role: none;
+                        link-clicked(link) => { HistoryBridge.description-link-clicked(link); }
+                    }
                 }
             }
             // A stash: what can be done with it (Delete asks first).

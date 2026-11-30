@@ -441,6 +441,7 @@ pub fn fixture_details() -> ChangeDetails {
         target: ChangeTarget::Commit(entry.id.to_owned()),
         short_id: entry.short_id.to_owned(),
         subject: entry.message.to_owned(),
+        body: String::new(),
         author: entry.author.to_owned(),
         author_email: fixture_email(entry.author),
         date: entry.date.to_owned(),

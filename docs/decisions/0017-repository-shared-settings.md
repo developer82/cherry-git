@@ -66,6 +66,8 @@ configuration. Unknown keys in it are ignored by other tools.
   tags this clone lacks are kept (another clone may have them); "Clean Up
   Missing Tags" removes them. Deleting a folder moves its contents up.
   Cherry Git rewrites only these sections; the rest of the file is kept.
+  Description links (`[cherrygit-link "<name>"]`) are stored the same way;
+  see ADR 0027.
 - **Diff view.** The working tree's `.editorconfig` files (nearest wins,
   `root = true` stops the search) give each diffed file its rules: tabs
   expand to `tab_width`, added lines with trailing whitespace are marked,

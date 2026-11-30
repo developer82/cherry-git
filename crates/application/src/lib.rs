@@ -31,6 +31,7 @@ pub use commands::commit_operations::{
     worktree_folder_name,
 };
 pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
+pub use commands::description_links::{ChangeDescriptionLinks, DescriptionLinkChange};
 pub use commands::draft_commit_message::{
     DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
 };
@@ -99,6 +100,7 @@ pub use ports::working_copy::{CommitOptions, WorkingCopy};
 pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
+pub use queries::description_links::{DescriptionLinksSnapshot, LoadDescriptionLinks};
 pub use queries::greeting::{CurrentDayPeriod, LoadUserDisplayName};
 pub use queries::insights::{
     BuildDashboard, INSIGHT_COMMIT_LIMIT, LoadCodeOwnership, LoadInsightData, OWNERSHIP_FILE_LIMIT,

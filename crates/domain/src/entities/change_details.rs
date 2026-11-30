@@ -55,6 +55,9 @@ pub struct ChangeDetails {
     pub short_id: String,
     /// Commit subject; empty for the working tree.
     pub subject: String,
+    /// Commit message after the subject (without the blank line between
+    /// them); empty for the working tree and one-line messages.
+    pub body: String,
     /// Author name; empty for the working tree.
     pub author: String,
     /// Author email address; empty for the working tree.
@@ -162,6 +165,7 @@ mod tests {
             target: ChangeTarget::Commit("abc".into()),
             short_id: "abc".into(),
             subject: String::new(),
+            body: String::new(),
             author: String::new(),
             author_email: String::new(),
             date: String::new(),

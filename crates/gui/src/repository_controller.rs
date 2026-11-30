@@ -524,6 +524,17 @@ impl RepositoryController {
         self.render();
     }
 
+    /// Replaces the description links and shows them in the commit details.
+    pub(crate) fn set_description_links(&self, links: cherry_git_domain::DescriptionLinks) {
+        self.state.borrow_mut().set_description_links(links);
+        self.render();
+    }
+
+    /// The open repository's description links.
+    pub(crate) fn description_links(&self) -> cherry_git_domain::DescriptionLinks {
+        self.state.borrow().description_links().clone()
+    }
+
     /// The open repository's tag folders.
     pub(crate) fn tag_folders(&self) -> cherry_git_domain::TagFolderTree {
         self.state.borrow().tag_folders().clone()

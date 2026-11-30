@@ -14,9 +14,10 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    ApplicationError, ChangeTagFolders, EnableSharedSettings, LoadRepositorySettings,
-    LoadTagFolders, RepositorySettingsSnapshot, SetEditorProperty, SetSharedGitSetting,
-    SetSharedSettingsApplied, TagFolderChange, TagFoldersSnapshot,
+    ApplicationError, ChangeDescriptionLinks, ChangeTagFolders, EnableSharedSettings,
+    LoadDescriptionLinks, LoadRepositorySettings, LoadTagFolders, RepositorySettingsSnapshot,
+    SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied, TagFolderChange,
+    TagFoldersSnapshot,
 };
 use cherry_git_domain::{FolderPath, repository_display_name};
 
@@ -55,6 +56,10 @@ pub struct RepoSettingsServices {
     pub set_editor_property: SetEditorProperty,
     /// Changes the tag folders.
     pub change_tag_folders: ChangeTagFolders,
+    /// Reads the description links.
+    pub load_description_links: LoadDescriptionLinks,
+    /// Changes the description links.
+    pub change_description_links: ChangeDescriptionLinks,
 }
 
 /// What the open tag folder dialog will do on confirm.
@@ -135,25 +140,32 @@ impl RepoSettingsController {
                 state.snapshot = None;
                 state.view = RepositorySettingsView::default();
             }
+            self.clear_description_links();
             self.show_dialog();
             self.show_banner();
             return;
         };
         let folders = self.services.load_tag_folders.clone();
         let settings = self.services.load_settings.clone();
-        let result = self
-            .worker
-            .run(move || (folders.execute(&root), settings.execute(&root)));
+        let links = self.services.load_description_links.clone();
+        let result = self.worker.run(move || {
+            (
+                folders.execute(&root),
+                settings.execute(&root),
+                links.execute(&root),
+            )
+        });
         let this = Rc::clone(self);
         let expected = self.state.borrow().root.clone();
         (self.spawn)(Box::pin(async move {
-            let Some((folders, settings)) = result.await else {
+            let Some((folders, settings, links)) = result.await else {
                 return;
             };
             if this.state.borrow().root != expected {
                 return;
             }
             this.show_folders(folders);
+            this.show_description_links(links);
             this.show_settings(settings);
         }));
     }
@@ -681,6 +693,8 @@ impl RepoSettingsController {
     }
 }
 
+mod description_links;
+
 /// "Parent / Child".
 fn display(path: &FolderPath) -> String {
     path.segments().join(" / ")
@@ -702,7 +716,10 @@ mod tests {
     use super::*;
     use crate::presenters::fixtures::fixture_snapshot;
     use crate::repository_controller::tests::{FakePicker, controller, immediate_spawner};
-    use crate::ui::{FolderDialogMode, FolderNameProblemData, RepoBannerKind, RepoSettingsBridge};
+    use crate::ui::{
+        DescriptionLinkProblemData, FolderDialogMode, FolderNameProblemData, RepoBannerKind,
+        RepoSettingsBridge,
+    };
 
     /// Working tree files, shared by the fake config (which reads the
     /// tag-folder and git keys back from the `.gitconfig` text).
@@ -897,7 +914,12 @@ mod tests {
             set_applied: SetSharedSettingsApplied::new(ports.clone()),
             set_git_setting: SetSharedGitSetting::new(ports.clone()),
             set_editor_property: SetEditorProperty::new(ports.clone()),
-            change_tag_folders: ChangeTagFolders::new(ports),
+            change_tag_folders: ChangeTagFolders::new(ports.clone()),
+            load_description_links: LoadDescriptionLinks::new(
+                Arc::clone(&config) as _,
+                Arc::clone(&store) as _,
+            ),
+            change_description_links: ChangeDescriptionLinks::new(ports),
         };
         let settings = RepoSettingsController::new(RepoSettingsParts {
             window: window.as_weak(),
@@ -1272,5 +1294,133 @@ mod tests {
             (text_width - list_width).abs() < 0.5,
             "text width {text_width}"
         );
+    }
+
+    /// Fills the description link editor (`editor`: -1 new, else the row).
+    fn edit_link(window: &MainWindow, editor: i32, fields: [&str; 4]) {
+        let bridge = bridge(window);
+        bridge.set_link_editor(editor);
+        bridge.set_link_name(fields[0].into());
+        bridge.set_link_pattern(fields[1].into());
+        bridge.set_link_url(fields[2].into());
+        bridge.set_link_sample(fields[3].into());
+    }
+
+    fn link_names(window: &MainWindow) -> Vec<String> {
+        let links = bridge(window).get_links();
+        (0..links.row_count())
+            .filter_map(|index| links.row_data(index))
+            .map(|row| row.name.to_string())
+            .collect()
+    }
+
+    const LINK_URL: &str = "https://j.example.com/{value}";
+
+    #[test]
+    fn saved_links_load_with_the_repository() {
+        let s = setup(&[(
+            ".gitconfig",
+            "[cherrygit-link \"JIRA\"]\n\tpattern = \"[A-Z]+-[0-9]+\"\n\turl = \"https://j.example.com/{value}\"\n[cherrygit-link \"Bad\"]\n\tpattern = \"(\"\n\turl = \"https://j.example.com/{value}\"\n",
+        )]);
+        assert_eq!(link_names(&s.window), ["JIRA", "Bad"]);
+        let bad = bridge(&s.window).get_links().row_data(1).unwrap();
+        assert_eq!(bad.problem, DescriptionLinkProblemData::InvalidPattern);
+        assert_eq!(s.repository.description_links().links().len(), 2);
+        assert_eq!(
+            s.repository.description_links().find_links("see AB-1")[0].url,
+            "https://j.example.com/AB-1"
+        );
+    }
+
+    #[test]
+    fn the_editor_checks_the_rule_and_previews_links() {
+        let s = setup(&[(".editorconfig", "root = true\n")]);
+        let bridge = bridge(&s.window);
+        edit_link(&s.window, -1, ["", "", "", ""]);
+        s.settings.link_edited();
+        assert_eq!(
+            bridge.get_link_problem(),
+            DescriptionLinkProblemData::EmptyName
+        );
+        edit_link(
+            &s.window,
+            -1,
+            ["JIRA", "[A-Z]+-[0-9]+", "https://j.example.com/", ""],
+        );
+        s.settings.link_edited();
+        assert_eq!(
+            bridge.get_link_problem(),
+            DescriptionLinkProblemData::MissingPlaceholder
+        );
+        edit_link(
+            &s.window,
+            -1,
+            ["JIRA", "[A-Z]+-[0-9]+", LINK_URL, "Fix AB-1, CD-22"],
+        );
+        s.settings.link_edited();
+        assert_eq!(bridge.get_link_problem(), DescriptionLinkProblemData::None);
+        let preview = bridge.get_link_preview();
+        assert_eq!(preview.row_count(), 2);
+        let first = preview.row_data(0).unwrap();
+        assert_eq!(first.text, "AB-1");
+        assert_eq!(first.url, "https://j.example.com/AB-1");
+    }
+
+    #[test]
+    fn links_are_added_edited_moved_and_removed() {
+        let s = setup(&[(".editorconfig", "root = true\n")]);
+        let bridge = bridge(&s.window);
+        edit_link(&s.window, -1, ["JIRA", "[A-Z]+-[0-9]+", LINK_URL, ""]);
+        s.settings.link_saved();
+        assert_eq!(bridge.get_link_editor(), -2);
+        assert_eq!(link_names(&s.window), ["JIRA"]);
+        let text = s.files.text(".gitconfig").unwrap();
+        assert!(text.contains("[cherrygit-link \"JIRA\"]"), "{text}");
+        assert_eq!(s.repository.description_links().links().len(), 1);
+
+        edit_link(&s.window, -1, ["Issue", "#([0-9]+)", LINK_URL, ""]);
+        s.settings.link_saved();
+        assert_eq!(link_names(&s.window), ["JIRA", "Issue"]);
+
+        edit_link(&s.window, 0, ["Jira", "[A-Z]+-[0-9]+", LINK_URL, ""]);
+        s.settings.link_saved();
+        assert_eq!(link_names(&s.window), ["Jira", "Issue"]);
+
+        s.settings.link_moved(1, 0);
+        assert_eq!(link_names(&s.window), ["Issue", "Jira"]);
+        s.settings.link_removed(0);
+        assert_eq!(link_names(&s.window), ["Jira"]);
+        assert!(!s.files.text(".gitconfig").unwrap().contains("Issue"));
+        assert!(!bridge.get_busy());
+    }
+
+    #[test]
+    fn rejected_links_keep_the_editor_open_with_the_problem() {
+        let s = setup(&[(".editorconfig", "root = true\n")]);
+        let bridge = bridge(&s.window);
+        edit_link(&s.window, -1, ["JIRA", "[A-Z]+", LINK_URL, ""]);
+        s.settings.link_saved();
+        edit_link(&s.window, -1, ["jira", "[0-9]+", LINK_URL, ""]);
+        s.settings.link_saved();
+        assert_eq!(bridge.get_link_editor(), -1);
+        assert_eq!(
+            bridge.get_link_problem(),
+            DescriptionLinkProblemData::DuplicateName
+        );
+        assert_eq!(link_names(&s.window), ["JIRA"]);
+        // A closed editor saves nothing.
+        bridge.set_link_editor(-2);
+        s.settings.link_saved();
+        assert_eq!(link_names(&s.window), ["JIRA"]);
+    }
+
+    #[test]
+    fn links_need_repository_settings() {
+        let s = setup(&[]);
+        edit_link(&s.window, -1, ["JIRA", "[A-Z]+", LINK_URL, ""]);
+        s.settings.link_saved();
+        assert!(s.files.text(".gitconfig").is_none());
+        assert_eq!(bridge(&s.window).get_link_editor(), -1);
+        assert!(link_names(&s.window).is_empty());
     }
 }

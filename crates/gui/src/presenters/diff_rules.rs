@@ -83,7 +83,12 @@ mod tests {
     }
 
     fn view(diff: &[DomainDiffLine], rules: &EditorRules) -> CommitDetailViewModel {
-        let mut view = present_change_details(&fixture_details(), Some(0), diff);
+        let mut view = present_change_details(
+            &fixture_details(),
+            Some(0),
+            diff,
+            &cherry_git_domain::DescriptionLinks::default(),
+        );
         apply_editor_rules(&mut view, diff, rules);
         view
     }

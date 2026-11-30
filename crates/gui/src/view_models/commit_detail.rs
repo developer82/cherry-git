@@ -79,6 +79,13 @@ pub struct CommitDetailViewModel {
     pub working_tree: bool,
     /// Commit subject.
     pub title: String,
+    /// Commit subject as inline Markdown, with description links.
+    pub title_markdown: String,
+    /// Commit message after the subject, as written (screen readers).
+    pub body: String,
+    /// Lines of the body as inline Markdown, with description links; blank
+    /// lines are empty.
+    pub body_lines: Vec<String>,
     /// Author name.
     pub author: String,
     /// Author email address, normalized for photo lookups; empty when

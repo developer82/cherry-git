@@ -1,0 +1,363 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { IconButton } from "../icon_button.slint";
+import { PillButton, PillVariant } from "../pill_button.slint";
+import { SettingsSection } from "../settings/settings_section.slint";
+import {
+    RepoSettingsBridge, DescriptionLinkProblemData, DescriptionLinkRowData,
+} from "repo_settings_bridge.slint";
+
+// Translated explanation of a description link problem.
+global LinkProblemTexts {
+    public pure function text(problem: DescriptionLinkProblemData) -> string {
+        return problem == DescriptionLinkProblemData.empty-name ? @tr("Enter a name.")
+            : problem == DescriptionLinkProblemData.invalid-name ? @tr("Names can't contain quotes, backslashes, or start or end with a space.")
+            : problem == DescriptionLinkProblemData.name-too-long ? @tr("The name is too long.")
+            : problem == DescriptionLinkProblemData.duplicate-name ? @tr("Another link already has this name.")
+            : problem == DescriptionLinkProblemData.empty-pattern ? @tr("Enter a regular expression.")
+            : problem == DescriptionLinkProblemData.pattern-too-complex ? @tr("The regular expression is too long or complex.")
+            : problem == DescriptionLinkProblemData.invalid-pattern ? @tr("The regular expression isn't valid.")
+            : problem == DescriptionLinkProblemData.not-web-link ? @tr("The link must start with http:// or https:// and can't contain spaces.")
+            : problem == DescriptionLinkProblemData.missing-placeholder ? @tr("Put {{value}} in the link where the matched text goes.")
+            : "";
+    }
+}
+
+// Code (patterns, links): monospace, left to right even when mirrored.
+component CodeText inherits HorizontalLayout {
+    in property <string> text;
+    in property <color> color: Theme.fg2;
+
+    min-width: 0px;
+    horizontal-stretch: 1;
+
+    Text {
+        text: root.text;
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-caption;
+        color: root.color;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+// One saved rule: name, pattern, link, and buttons to move, edit, or
+// remove it.
+component LinkRow inherits Rectangle {
+    in property <DescriptionLinkRowData> link;
+    in property <int> index;
+    in property <int> count;
+    in property <bool> enabled;
+
+    border-radius: Theme.radius-medium;
+    background: touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; }
+    accessible-role: list-item;
+    accessible-label: root.link.problem == DescriptionLinkProblemData.none
+        ? @tr("{0}: {1} links to {2}", root.link.name, root.link.pattern, root.link.url)
+        : @tr("{0}: {1} links to {2}, makes no links: {3}", root.link.name, root.link.pattern,
+            root.link.url, LinkProblemTexts.text(root.link.problem));
+
+    touch := TouchArea { }
+
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 4px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: Theme.spacing-small;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 2px;
+
+            Text {
+                text: root.link.name;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-control;
+                font-weight: 500;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+            CodeText {
+                text: root.link.pattern;
+            }
+            CodeText {
+                text: root.link.url;
+                color: Theme.fg3;
+            }
+            if root.link.problem != DescriptionLinkProblemData.none: DirectionalRow {
+                spacing: 4px;
+
+                Image {
+                    cross-axis-self-alignment: center;
+                    min-width: 12px;
+                    max-width: 12px;
+                    min-height: 12px;
+                    max-height: 12px;
+                    source: @image-url("../../resources/icons/warning.svg");
+                    colorize: Theme.red;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Makes no links: {0}", LinkProblemTexts.text(root.link.problem));
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.red;
+                    wrap: word-wrap;
+                    accessible-role: none;
+                }
+            }
+        }
+        IconButton {
+            cross-axis-self-alignment: center;
+            icon: @image-url("../../resources/icons/arrow_upward.svg");
+            label: @tr("Move {0} up", root.link.name);
+            icon-size: 15px;
+            enabled: root.enabled && root.index > 0;
+            clicked => { RepoSettingsBridge.link-moved(root.index, root.index - 1); }
+        }
+        IconButton {
+            cross-axis-self-alignment: center;
+            icon: @image-url("../../resources/icons/arrow_downward.svg");
+            label: @tr("Move {0} down", root.link.name);
+            icon-size: 15px;
+            enabled: root.enabled && root.index < root.count - 1;
+            clicked => { RepoSettingsBridge.link-moved(root.index, root.index + 1); }
+        }
+        IconButton {
+            cross-axis-self-alignment: center;
+            icon: @image-url("../../resources/icons/edit_square.svg");
+            label: @tr("Edit {0}", root.link.name);
+            icon-size: 15px;
+            enabled: root.enabled;
+            clicked => {
+                RepoSettingsBridge.link-name = root.link.name;
+                RepoSettingsBridge.link-pattern = root.link.pattern;
+                RepoSettingsBridge.link-url = root.link.url;
+                RepoSettingsBridge.link-editor = root.index;
+                RepoSettingsBridge.link-edited();
+            }
+        }
+        IconButton {
+            cross-axis-self-alignment: center;
+            icon: @image-url("../../resources/icons/close.svg");
+            label: @tr("Remove {0}", root.link.name);
+            icon-size: 15px;
+            enabled: root.enabled;
+            clicked => { RepoSettingsBridge.link-removed(root.index); }
+        }
+    }
+}
+
+// A labeled editor field.
+component LinkField inherits VerticalLayout {
+    in property <string> label;
+    in property <string> caption;
+    in property <string> placeholder;
+    in-out property <string> text;
+    // Code fields (patterns, links) stay left to right.
+    in property <bool> code;
+
+    callback edited();
+
+    spacing: 4px;
+
+    Text {
+        text: root.label;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        font-weight: 500;
+        color: Theme.fg2;
+        accessible-role: none;
+    }
+    LineEdit {
+        text <=> root.text;
+        placeholder-text: root.placeholder;
+        font-size: Theme.font-size-control;
+        horizontal-alignment: root.code ? TextHorizontalAlignment.left : Locale.text-start;
+        accessible-label: root.label;
+        edited => { root.edited(); }
+    }
+    if root.caption != "": Text {
+        text: root.caption;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+}
+
+// Editor for a new or changed rule, with a sample text to try it on. Fades
+// in when it opens.
+component LinkEditor inherits Rectangle {
+    in property <bool> enabled;
+
+    private property <bool> shown;
+    init => { root.shown = true; }
+
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.disclosure-duration; easing: ease-in-out; }
+    border-radius: Theme.radius-medium;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.inset;
+    accessible-role: groupbox;
+    accessible-label: RepoSettingsBridge.link-editor == -1 ? @tr("New description link") : @tr("Edit description link");
+
+    VerticalLayout {
+        padding: Theme.spacing-medium;
+        spacing: Theme.spacing-medium;
+
+        LinkField {
+            label: @tr("Name");
+            placeholder: @tr("Jira ticket");
+            text <=> RepoSettingsBridge.link-name;
+            edited => { RepoSettingsBridge.link-edited(); }
+        }
+        LinkField {
+            label: @tr("Regular expression");
+            placeholder: "\\b[A-Z][A-Z0-9]+-\\d+\\b";
+            code: true;
+            text <=> RepoSettingsBridge.link-pattern;
+            edited => { RepoSettingsBridge.link-edited(); }
+        }
+        LinkField {
+            label: @tr("Link");
+            caption: @tr("Put {{value}} where the matched text goes. When the expression has a capture group, its text is used instead of the whole match.");
+            placeholder: "https://jira.example.com/browse/{value}";
+            code: true;
+            text <=> RepoSettingsBridge.link-url;
+            edited => { RepoSettingsBridge.link-edited(); }
+        }
+        LinkField {
+            label: @tr("Try it");
+            placeholder: @tr("Paste a commit message");
+            text <=> RepoSettingsBridge.link-sample;
+            edited => { RepoSettingsBridge.link-edited(); }
+        }
+        if RepoSettingsBridge.link-sample != "" && RepoSettingsBridge.link-problem == DescriptionLinkProblemData.none
+            && RepoSettingsBridge.link-preview.length == 0: Text {
+            text: @tr("No matches in this text.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+        }
+        if RepoSettingsBridge.link-problem == DescriptionLinkProblemData.none: VerticalLayout {
+            spacing: 2px;
+
+            for match in RepoSettingsBridge.link-preview: HorizontalLayout {
+                // Matched text and link are code: left to right.
+                spacing: 6px;
+                accessible-role: text;
+                accessible-label: @tr("{0} links to {1}", match.text, match.url);
+
+                Text {
+                    text: match.text + "  →";
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg;
+                    accessible-role: none;
+                }
+                CodeText {
+                    text: match.url;
+                    color: Theme.acc-text;
+                }
+            }
+        }
+        if RepoSettingsBridge.link-problem != DescriptionLinkProblemData.none: Text {
+            text: LinkProblemTexts.text(RepoSettingsBridge.link-problem);
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.red;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+            alignment: end;
+
+            PillButton {
+                label: @tr("Cancel");
+                clicked => { RepoSettingsBridge.link-editor = -2; }
+            }
+            PillButton {
+                label: RepoSettingsBridge.link-editor == -1 ? @tr("Add") : @tr("Save");
+                variant: PillVariant.solid;
+                enabled: root.enabled && RepoSettingsBridge.link-problem == DescriptionLinkProblemData.none;
+                clicked => { RepoSettingsBridge.link-saved(); }
+            }
+        }
+    }
+}
+
+// Description links page: rules that turn text in commit messages (such
+// as ticket ids) into links that open in the browser.
+export component DescriptionLinksPage inherits VerticalLayout {
+    private property <bool> can-change: RepoSettingsBridge.enabled && !RepoSettingsBridge.busy;
+
+    spacing: Theme.spacing-medium + 4px;
+
+    SettingsSection {
+        title: @tr("DESCRIPTION LINKS");
+
+        Text {
+            text: @tr("Turn text in commit messages into links, such as ticket ids into links to the tickets. Cherry Git saves the links in .gitconfig and stages it; commit it to share them with everyone.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg2;
+            wrap: word-wrap;
+        }
+        if !RepoSettingsBridge.enabled: Text {
+            text: @tr("Turn on repository settings on the Overview page to change these.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            wrap: word-wrap;
+        }
+        if RepoSettingsBridge.enabled && RepoSettingsBridge.links.length == 0 && RepoSettingsBridge.link-editor == -2: Text {
+            text: @tr("No description links yet.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+        }
+        VerticalLayout {
+            spacing: 2px;
+            accessible-role: list;
+            accessible-label: @tr("Description links");
+
+            for link[index] in RepoSettingsBridge.links: LinkRow {
+                link: link;
+                index: index;
+                count: RepoSettingsBridge.links.length;
+                enabled: root.can-change && RepoSettingsBridge.link-editor == -2;
+            }
+        }
+        if RepoSettingsBridge.link-editor != -2: LinkEditor {
+            enabled: root.can-change;
+        }
+        if RepoSettingsBridge.enabled && RepoSettingsBridge.link-editor == -2: DirectionalRow {
+            alignment: start;
+
+            PillButton {
+                label: @tr("Add link");
+                icon: @image-url("../../resources/icons/add.svg");
+                has-icon: true;
+                enabled: root.can-change;
+                clicked => {
+                    RepoSettingsBridge.link-name = "";
+                    RepoSettingsBridge.link-pattern = "";
+                    RepoSettingsBridge.link-url = "";
+                    RepoSettingsBridge.link-editor = -1;
+                    RepoSettingsBridge.link-edited();
+                }
+            }
+        }
+    }
+}

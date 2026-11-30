@@ -2,19 +2,19 @@
 //! view models to the `RepoSettingsBridge` global.
 
 use cherry_git_application::ConfigScope;
-use cherry_git_domain::{EditorProperty, SharedGitSetting};
+use cherry_git_domain::{DescriptionLinkProblem, EditorProperty, SharedGitSetting};
 use slint::{ComponentHandle, SharedString};
 
 use super::main_area::model;
 use crate::presenters::setting_key_text;
 use crate::ui::{
-    ConfigScopeData, DropdownItem, FolderDialogMode, FolderNameProblemData, MainWindow,
-    RepoBannerKind, RepoSettingId, RepoSettingRowData, RepoSettingsBridge, RepoSettingsTexts,
-    UnreviewedKeyData,
+    ConfigScopeData, DescriptionLinkProblemData, DescriptionLinkRowData, DropdownItem,
+    FolderDialogMode, FolderNameProblemData, LinkPreviewData, MainWindow, RepoBannerKind,
+    RepoSettingId, RepoSettingRowData, RepoSettingsBridge, RepoSettingsTexts, UnreviewedKeyData,
 };
 use crate::view_models::{
-    FolderDialogKind, FolderNameProblemView, RepoBanner, RepoSettingKey, RepoSettingRow,
-    RepositorySettingsView,
+    DescriptionLinkRow, FolderDialogKind, FolderNameProblemView, LinkDraftView, RepoBanner,
+    RepoSettingKey, RepoSettingRow, RepositorySettingsView,
 };
 
 /// Loading state of the repository settings dialog.
@@ -53,6 +53,53 @@ pub(crate) fn apply_repository_settings(
             texts.invoke_recommended(value.into())
         })
     }));
+}
+
+/// Shows the saved description links.
+pub(crate) fn apply_description_links(window: &MainWindow, rows: &[DescriptionLinkRow]) {
+    window
+        .global::<RepoSettingsBridge>()
+        .set_links(model(rows, |row| DescriptionLinkRowData {
+            name: row.name.as_str().into(),
+            pattern: row.pattern.as_str().into(),
+            url: row.url.as_str().into(),
+            problem: link_problem_data(row.problem),
+        }));
+}
+
+/// Shows whether the edited description link can be saved and what it
+/// links in the sample text.
+pub(crate) fn apply_link_draft(window: &MainWindow, draft: &LinkDraftView) {
+    let bridge = window.global::<RepoSettingsBridge>();
+    bridge.set_link_problem(link_problem_data(draft.problem));
+    bridge.set_link_preview(model(&draft.preview, |preview| LinkPreviewData {
+        text: preview.text.as_str().into(),
+        url: preview.url.as_str().into(),
+    }));
+}
+
+/// Closes the description link editor.
+pub(crate) fn close_link_editor(window: &MainWindow) {
+    window.global::<RepoSettingsBridge>().set_link_editor(-2);
+}
+
+fn link_problem_data(problem: Option<DescriptionLinkProblem>) -> DescriptionLinkProblemData {
+    match problem {
+        None => DescriptionLinkProblemData::None,
+        Some(DescriptionLinkProblem::EmptyName) => DescriptionLinkProblemData::EmptyName,
+        Some(DescriptionLinkProblem::InvalidName) => DescriptionLinkProblemData::InvalidName,
+        Some(DescriptionLinkProblem::NameTooLong) => DescriptionLinkProblemData::NameTooLong,
+        Some(DescriptionLinkProblem::DuplicateName) => DescriptionLinkProblemData::DuplicateName,
+        Some(DescriptionLinkProblem::EmptyPattern) => DescriptionLinkProblemData::EmptyPattern,
+        Some(DescriptionLinkProblem::PatternTooComplex) => {
+            DescriptionLinkProblemData::PatternTooComplex
+        }
+        Some(DescriptionLinkProblem::InvalidPattern) => DescriptionLinkProblemData::InvalidPattern,
+        Some(DescriptionLinkProblem::NotWebLink) => DescriptionLinkProblemData::NotWebLink,
+        Some(DescriptionLinkProblem::MissingPlaceholder) => {
+            DescriptionLinkProblemData::MissingPlaceholder
+        }
+    }
 }
 
 /// Opens or closes the repository settings dialog.

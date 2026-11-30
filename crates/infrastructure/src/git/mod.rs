@@ -445,6 +445,13 @@ impl GitCli {
             })
     }
 
+    /// The message of commit `id` after its subject, without surrounding
+    /// blank lines (empty for one-line messages).
+    fn commit_body(&self, root: &Path, id: &str) -> Result<String, GitError> {
+        let body = self.text(root, &["show", "-s", "--format=%b", id, "--"])?;
+        Ok(body.trim_matches(['\n', '\r']).to_owned())
+    }
+
     fn first_parent(&self, root: &Path, id: &str) -> Result<Option<String>, GitError> {
         Ok(self.parents(root, id)?.into_iter().next())
     }
@@ -615,6 +622,7 @@ impl GitRepository for GitCli {
                 target: target.clone(),
                 short_id: String::new(),
                 subject: String::new(),
+                body: String::new(),
                 author: String::new(),
                 author_email: String::new(),
                 date: String::new(),
@@ -627,6 +635,7 @@ impl GitRepository for GitCli {
                     target: target.clone(),
                     short_id: commit.short_id,
                     subject: commit.subject,
+                    body: self.commit_body(root, id)?,
                     author: commit.author,
                     author_email: commit.author_email,
                     date: commit.date,
@@ -645,6 +654,7 @@ impl GitRepository for GitCli {
                     target: target.clone(),
                     short_id: commit.short_id,
                     subject: commit.subject,
+                    body: self.commit_body(root, id)?,
                     author: commit.author,
                     author_email: commit.author_email,
                     date: commit.date,

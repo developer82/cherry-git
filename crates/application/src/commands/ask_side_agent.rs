@@ -388,6 +388,7 @@ mod tests {
                 target: target.clone(),
                 short_id: "abc".into(),
                 subject: "Add API".into(),
+                body: String::new(),
                 author: "Ann".into(),
                 author_email: "ann@example.com".into(),
                 date: "2026-01-01".into(),

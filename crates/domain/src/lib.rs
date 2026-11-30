@@ -18,6 +18,11 @@ pub use entities::conflict::{
     ConflictDocument, ConflictHunk, ConflictKind, ConflictParseError, ConflictSegment,
     ConflictedFile, HunkChoice,
 };
+pub use entities::description_links::{
+    DESCRIPTION_LINK_SECTION, DescriptionLink, DescriptionLinkError, DescriptionLinkProblem,
+    DescriptionLinks, LINK_VALUE_PLACEHOLDER, LinkSpan, MAX_LINK_NAME_CHARS,
+    MAX_LINK_PATTERN_CHARS, MAX_LINK_URL_CHARS, MAX_LINKS_PER_TEXT,
+};
 pub use entities::insights::{
     BlameRecord, BlobRecord, BranchRecord, CommitRecord, FileStat, Identity, InsightData,
     LatestTag, ObjectStats, SignatureState, TagRecord, TrackedFile,

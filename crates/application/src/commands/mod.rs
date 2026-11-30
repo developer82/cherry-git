@@ -8,6 +8,7 @@ pub mod branch_operations;
 pub mod clear_cache;
 pub mod commit_operations;
 pub mod conflicts;
+pub mod description_links;
 pub mod draft_commit_message;
 pub mod open_link;
 pub mod open_repository;

@@ -1286,7 +1286,10 @@ agent card (Floating layout) stays open. The history selection is kept;
 selecting a row or a branch or tag opens the inspector again.
 
 - **Commit details** — for the row selected in the history: the commit
-  message, author (with their [photo](#author-photos)), date, and SHA (marked "merge" for merge commits), or
+  subject (in bold) and the rest of the message line by line under the
+  author row (it scrolls when longer than about 120 px), with
+  [description links](#description-links) made clickable; author (with
+  their [photo](#author-photos)), date, and SHA (marked "merge" for merge commits), or
   "Uncommitted changes" for the working tree; Explain, Review, Cherry-pick,
   Revert, and more buttons (not functional yet); the list of changed files,
   each with a status letter (A added, M modified or renamed, D deleted),
@@ -1623,7 +1626,8 @@ Settings committed with the repository, so every clone shares them. Open
 them with ⌘⇧, (Ctrl+Shift+, on Windows and Linux), from the repository
 card's context menu, or from **Settings → Repository → Open repository
 settings**. The dialog has a page list (Overview, Pull & push, Merge &
-rebase, Diff & blame, Commit & other, Editor, Icon) and closes with Escape,
+rebase, Diff & blame, Commit & other, Editor, Description links, Icon) and
+closes with Escape,
 the close button, or a click outside it.
 
 - **Turning them on** — repository settings are on when `.gitconfig` or
@@ -1670,6 +1674,47 @@ the close button, or a click outside it.
   many there are).
 - **Saving** — every change is written at once (comments and other content
   are kept) and the file is staged. Failures show a notification.
+
+### Description links
+
+Rules on the **Description links** page of the repository settings that turn
+text in commit messages into links, for example Jira ticket ids into links
+to the tickets. They are saved in the shared `.gitconfig`, so they need
+repository settings turned on, and everyone who clones the repository gets
+them once the file is committed.
+
+- **A rule** has a **Name**, a **Regular expression**, and a **Link** with
+  `{value}` where the matched text goes. When the expression has a capture
+  group, the first group's text goes there instead of the whole match. For
+  example the expression `\b[A-Z][A-Z0-9]+-\d+\b` with the link
+  `https://jira.example.com/browse/{value}` links `ABC-123`.
+- **Where links show** — in the commit details of the inspector: the
+  subject and the rest of the message (also for stashes and commits
+  compared with the working directory). Clicking a link opens it in the
+  default browser; a browser that cannot be started shows a notification.
+  The history list itself stays plain text.
+- **Editing** — **Add link** opens an editor with the three fields and a
+  **Try it** field: paste a commit message to see each match and the link
+  it makes. The editor checks the rule as you type and explains what is
+  wrong: an empty or duplicate name (names are compared ignoring case;
+  quotes, backslashes, and surrounding spaces are not allowed), an empty,
+  invalid, or too long or complex expression (at most 1,000 characters),
+  or a link that is not an `http://` or `https://` address, has spaces, or
+  lacks `{value}`. **Add** / **Save** is available only for a valid rule.
+  Each saved rule has buttons to move it up or down, edit it, or remove it.
+  The editor fades in (180 ms).
+- **Order and overlaps** — when matches of several rules overlap, the one
+  that starts first wins, then the longer one, then the rule higher in the
+  list. At most 500 links are made in one text.
+- **Safety** — only `http` and `https` links are made. The matched text is
+  percent-encoded before it goes into the link, so it cannot add path
+  segments, queries, or fragments. Expressions use linear-time matching
+  (no backtracking), so a rule from a shared file cannot freeze the app.
+  Rules that are not valid (for example after editing `.gitconfig` by
+  hand) are listed with the reason and make no links.
+- **Saving** — every change rewrites only the `[cherrygit-link "<name>"]`
+  sections of `.gitconfig` (other content is kept) and stages the file.
+  Failures show a notification.
 
 ### Repository icon
 

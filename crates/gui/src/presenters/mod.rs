@@ -8,6 +8,7 @@ pub mod chat_sessions;
 pub mod commit_detail;
 pub mod conflicts;
 pub mod dashboard;
+pub(crate) mod description_links;
 pub mod diff_rules;
 #[cfg(test)]
 pub mod fixtures;
@@ -39,6 +40,9 @@ pub use changes::{ChangesInput, present_changes};
 pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;
 pub use conflicts::{conflict_file_kind, hunk_choice, hunk_choice_view};
+pub use description_links::{
+    LinkDraft, linked_lines, linked_markdown, present_description_link_rows, present_link_draft,
+};
 pub use diff_rules::{apply_editor_rules, expand_tabs};
 pub use font::{
     FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,

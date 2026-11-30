@@ -25,10 +25,11 @@ use cherry_git_application::{
     ManageBookmarks, PushTag, RemoveWorktree, ResetBranch, RevertCommit,
 };
 use cherry_git_application::{
-    ChangeTagFolders, EnableSharedSettings, IconImages, LoadEditorRules, LoadRepositoryIcon,
-    LoadRepositorySettings, LoadTagFolders, PrepareIconSource, RemoveRepositoryIcon,
-    RepositoryConfig, RepositoryFiles, SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting,
-    SetSharedSettingsApplied, SharedSettingsPorts,
+    ChangeDescriptionLinks, ChangeTagFolders, EnableSharedSettings, IconImages,
+    LoadDescriptionLinks, LoadEditorRules, LoadRepositoryIcon, LoadRepositorySettings,
+    LoadTagFolders, PrepareIconSource, RemoveRepositoryIcon, RepositoryConfig, RepositoryFiles,
+    SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting, SetSharedSettingsApplied,
+    SharedSettingsPorts,
 };
 use cherry_git_application::{FindReadme, LoadReadme, OpenLink, UrlOpener};
 use cherry_git_domain::{
@@ -257,12 +258,14 @@ pub fn repo_settings_services(
     let ports = SharedSettingsPorts::new(Arc::clone(&config), Arc::clone(&files));
     RepoSettingsServices {
         load_settings: LoadRepositorySettings::new(Arc::clone(&config), Arc::clone(&files)),
-        load_tag_folders: LoadTagFolders::new(config, files),
+        load_tag_folders: LoadTagFolders::new(Arc::clone(&config), Arc::clone(&files)),
+        load_description_links: LoadDescriptionLinks::new(config, files),
         enable: EnableSharedSettings::new(ports.clone()),
         set_applied: SetSharedSettingsApplied::new(ports.clone()),
         set_git_setting: SetSharedGitSetting::new(ports.clone()),
         set_editor_property: SetEditorProperty::new(ports.clone()),
-        change_tag_folders: ChangeTagFolders::new(ports),
+        change_tag_folders: ChangeTagFolders::new(ports.clone()),
+        change_description_links: ChangeDescriptionLinks::new(ports),
     }
 }
 

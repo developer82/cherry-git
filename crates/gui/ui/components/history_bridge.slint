@@ -82,4 +82,8 @@ export global HistoryBridge {
     // "Remove bookmark" chosen for row `index` of the sidebar's Bookmarks
     // section.
     callback remove-bookmark(index: int);
+
+    // A description link in the commit details was clicked: open `link`
+    // in the browser (only web addresses are opened).
+    callback description-link-clicked(link: string);
 }

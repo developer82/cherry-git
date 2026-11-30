@@ -251,6 +251,30 @@ fn merge_details_compare_with_first_parent() {
 }
 
 #[test]
+fn commit_details_include_the_message_body() {
+    let fixture = fixture();
+    let git = GitCli::new();
+    write(&fixture.root, "body.txt", "x\n");
+    let id = commit_all(
+        &fixture.root,
+        "Fix ABC-1\n\nFirst line\n  indented line\n\nSee ABC-2\n",
+    );
+    let details = git
+        .change_details(&fixture.root, &ChangeTarget::Commit(id.clone()))
+        .unwrap();
+    assert_eq!(details.subject, "Fix ABC-1");
+    assert_eq!(details.body, "First line\n  indented line\n\nSee ABC-2");
+    let compared = git
+        .change_details(&fixture.root, &ChangeTarget::Comparison(id))
+        .unwrap();
+    assert_eq!(compared.body, details.body);
+    let one_line = git
+        .change_details(&fixture.root, &ChangeTarget::Commit(fixture.first.clone()))
+        .unwrap();
+    assert_eq!(one_line.body, "");
+}
+
+#[test]
 fn root_commit_details_list_all_files() {
     let fixture = fixture();
     let target = ChangeTarget::Commit(fixture.first.clone());

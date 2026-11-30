@@ -5,6 +5,7 @@ use std::rc::Rc;
 
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
+use super::readme::styled;
 use crate::state::repository::RepositoryViews;
 use crate::ui::{
     CommitDetailData, CommitRowData, DiffLineData, DiffLineKind as SlintDiffLineKind,
@@ -388,6 +389,9 @@ pub(crate) fn commit_detail_data(
     CommitDetailData {
         working_tree: view_model.working_tree,
         title: view_model.title.as_str().into(),
+        title_text: styled(&view_model.title_markdown, &view_model.title),
+        body: view_model.body.as_str().into(),
+        body_lines: model(&view_model.body_lines, |line| styled(line, line)),
         author: view_model.author.as_str().into(),
         initials: view_model.initials.as_str().into(),
         avatar: slint_int(view_model.avatar),
@@ -828,6 +832,12 @@ mod tests {
         let detail = CommitDetailViewModel {
             working_tree: false,
             title: "Title".to_owned(),
+            title_markdown: "**Title**".to_owned(),
+            body: "Body AB-1".to_owned(),
+            body_lines: vec![
+                "Body [AB\\-1](<https://j.example.com/AB-1>)".to_owned(),
+                String::new(),
+            ],
             author: "Ann Lee".to_owned(),
             author_email: "ann@x.io".to_owned(),
             initials: "AL".to_owned(),
@@ -911,6 +921,8 @@ mod tests {
         assert!(data.diff.row_data(2).expect("line").trailing_whitespace);
         assert!(!data.has_photo);
         assert_eq!(data.title, "Title");
+        assert_eq!(data.body, "Body AB-1");
+        assert_eq!(data.body_lines.row_count(), 2);
         assert_eq!(data.author, "Ann Lee");
         assert_eq!(data.initials, "AL");
         assert_eq!(data.avatar, 1);

@@ -6,6 +6,7 @@ pub mod changes;
 pub mod commit_detail;
 pub mod conflicts;
 pub mod dashboard;
+pub mod description_links;
 pub mod history;
 pub mod operations;
 pub mod readme;
@@ -43,6 +44,7 @@ pub use dashboard::{
     CHART_VIEWBOX, ChartBucket, ChartPoint, DashboardLoad, DashboardSummary, DashboardViewModel,
     Gauge, HeatCell, InsightRow, Kpi, MonthMark, OwnershipState, Segment, Trend, WorkingCopyFacts,
 };
+pub use description_links::{DescriptionLinkRow, LinkDraftView, LinkPreview};
 pub use history::{
     BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
     HistoryViewModel, LaneEdge, RefBadge, RefKind,

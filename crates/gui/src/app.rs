@@ -612,6 +612,22 @@ fn wire_repo_settings(
     });
     let cancelled = Rc::clone(settings);
     bridge.on_folder_dialog_cancelled(move || cancelled.folder_dialog_cancelled());
+    let edited = Rc::clone(settings);
+    bridge.on_link_edited(move || edited.link_edited());
+    let saved = Rc::clone(settings);
+    bridge.on_link_saved(move || saved.link_saved());
+    let removed = Rc::clone(settings);
+    bridge.on_link_removed(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            removed.link_removed(index);
+        }
+    });
+    let moved = Rc::clone(settings);
+    bridge.on_link_moved(move |from, to| {
+        if let (Ok(from), Ok(to)) = (usize::try_from(from), usize::try_from(to)) {
+            moved.link_moved(from, to);
+        }
+    });
 }
 
 /// Connects the repository menu, history, and changed-file callbacks.

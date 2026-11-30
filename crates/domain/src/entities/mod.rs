@@ -3,6 +3,7 @@
 pub mod bookmarks;
 pub mod change_details;
 pub mod conflict;
+pub mod description_links;
 pub mod insights;
 pub mod recent_repositories;
 pub mod repository;

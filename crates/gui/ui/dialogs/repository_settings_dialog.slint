@@ -14,6 +14,7 @@ import {
     RepoSettingsBridge, RepoSettingId, RepoSettingRowData, ConfigScopeData,
 } from "../components/repo_settings/repo_settings_bridge.slint";
 import { RepoIconBridge } from "../components/repo_settings/repo_icon_bridge.slint";
+import { DescriptionLinksPage } from "../components/repo_settings/description_links_page.slint";
 
 // Translated names of the repository settings.
 global RepoSettingNames {
@@ -158,6 +159,9 @@ component RepoSettingRow inherits DirectionalRow {
         }
     }
 }
+
+// Pages: 0 overview, 1–5 setting rows (see `RepoSettingRowData.page`),
+// 6 description links, 7 icon.
 
 // Overview page: whether settings are on and applied, and keys to review.
 component OverviewPage inherits VerticalLayout {
@@ -342,10 +346,12 @@ export component RepositorySettingsDialog inherits Rectangle {
         property <string> diff-name: @tr("Diff & blame");
         property <string> other-name: @tr("Commit & other");
         property <string> editor-name: @tr("Editor");
+        property <string> links-name: @tr("Description links");
         property <string> icon-name: @tr("Icon");
         property <[string]> page-titles: [
             @tr("STATUS"), @tr("PULL, PUSH & FETCH"), @tr("MERGE & REBASE"), @tr("DIFF & BLAME"),
-            @tr("COMMIT & OTHER"), @tr("EDITORCONFIG ([*] SECTION)"), @tr("REPOSITORY ICON"),
+            @tr("COMMIT & OTHER"), @tr("EDITORCONFIG ([*] SECTION)"), @tr("DESCRIPTION LINKS"),
+            @tr("REPOSITORY ICON"),
         ];
 
         Rectangle {
@@ -440,6 +446,7 @@ export component RepositorySettingsDialog inherits Rectangle {
                                         { label: panel.diff-name, hits: 0 },
                                         { label: panel.other-name, hits: 0 },
                                         { label: panel.editor-name, hits: 0 },
+                                        { label: panel.links-name, hits: 0 },
                                         { label: panel.icon-name, hits: 0 },
                                     ];
                                     selected: RepoSettingsBridge.page;
@@ -480,7 +487,8 @@ export component RepositorySettingsDialog inherits Rectangle {
                                         wrap: word-wrap;
                                     }
                                     if !RepoSettingsBridge.loading && RepoSettingsBridge.page == 0: OverviewPage { }
-                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page == 6: IconPage { }
+                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page == 6: DescriptionLinksPage { }
+                                    if !RepoSettingsBridge.loading && RepoSettingsBridge.page == 7: IconPage { }
                                     if !RepoSettingsBridge.loading && RepoSettingsBridge.page > 0 && RepoSettingsBridge.page < 6: SettingsSection {
                                         title: panel.page-titles[RepoSettingsBridge.page];
 

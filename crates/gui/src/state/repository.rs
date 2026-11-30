@@ -13,8 +13,8 @@ use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
 use std::collections::BTreeSet;
 
 use cherry_git_domain::{
-    Bookmark, Bookmarks, BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DiffLine,
-    EditorRules, FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree,
+    Bookmark, Bookmarks, BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DescriptionLinks,
+    DiffLine, EditorRules, FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree,
     WorkingTreeStatus,
 };
 
@@ -116,6 +116,8 @@ pub(crate) struct RepositoryState {
     mark_anchor: Option<usize>,
     /// The open repository's tag folders (empty until loaded).
     tag_folders: TagFolderTree,
+    /// The open repository's description links (empty until loaded).
+    description_links: DescriptionLinks,
     /// The open repository's commit bookmarks (empty until loaded).
     bookmarks: Bookmarks,
     /// Tag folders showing their contents (presentation state; folders
@@ -206,6 +208,7 @@ impl RepositoryState {
                     // its whole history is listed.
                     self.history_filter = HistoryFilter::All;
                     self.tag_folders = TagFolderTree::default();
+                    self.description_links = DescriptionLinks::default();
                     self.bookmarks = Bookmarks::default();
                     self.expanded_folders.clear();
                     self.expanded_remote_folders.clear();
@@ -659,6 +662,18 @@ impl RepositoryState {
         &self.tag_folders
     }
 
+    /// Replaces the description links (loaded or changed in the
+    /// background).
+    pub fn set_description_links(&mut self, links: DescriptionLinks) {
+        self.description_links = links;
+    }
+
+    /// The description links.
+    #[must_use]
+    pub fn description_links(&self) -> &DescriptionLinks {
+        &self.description_links
+    }
+
     /// Replaces the commit bookmarks (loaded or changed in the background).
     pub fn set_bookmarks(&mut self, bookmarks: Bookmarks) {
         self.bookmarks = bookmarks;
@@ -868,7 +883,12 @@ impl RepositoryState {
                 .details
                 .as_ref()
                 .map(|details| {
-                    let mut view = present_change_details(details, self.selected_file, &self.diff);
+                    let mut view = present_change_details(
+                        details,
+                        self.selected_file,
+                        &self.diff,
+                        &self.description_links,
+                    );
                     if let Some((path, rules)) = &self.diff_rules
                         && *path == view.diff_path
                     {

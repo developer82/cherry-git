@@ -113,6 +113,7 @@ impl GitRepository for FakeGit {
             target: target.clone(),
             short_id: String::new(),
             subject: "subject".into(),
+            body: String::new(),
             author: String::new(),
             author_email: String::new(),
             date: String::new(),

@@ -1,7 +1,8 @@
 //! Application-level errors.
 
 use cherry_git_domain::{
-    BookmarkNameProblem, DomainError, EditorValueError, SharedValueError, TagFolderError,
+    BookmarkNameProblem, DescriptionLinkError, DomainError, EditorValueError, SharedValueError,
+    TagFolderError,
 };
 use thiserror::Error;
 
@@ -88,6 +89,10 @@ pub enum ApplicationError {
     /// A tag folder change was rejected.
     #[error(transparent)]
     TagFolder(#[from] TagFolderError),
+
+    /// A description link change was rejected.
+    #[error(transparent)]
+    DescriptionLink(#[from] DescriptionLinkError),
 
     /// A picked image or saved icon could not be used.
     #[error(transparent)]

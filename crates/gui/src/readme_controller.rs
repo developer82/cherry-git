@@ -179,7 +179,8 @@ impl ReadmeController {
         self.load();
     }
 
-    /// Opens `link` (a link in the README or the About dialog) in the
+    /// Opens `link` (a link in the README, the About dialog, or a commit
+    /// message's description links) in the
     /// browser; links other than web addresses do nothing.
     pub(crate) fn link_clicked(self: &Rc<Self>, link: &str) {
         let open = self.services.open_link.clone();
@@ -311,6 +312,11 @@ pub(crate) fn wire_readme(
     bridge.on_link_clicked(move |link| controller.link_clicked(&link));
     let controller = Rc::clone(readme);
     window.on_about_link_clicked(move |link| controller.link_clicked(&link));
+    // Description links in the commit details open the same way.
+    let controller = Rc::clone(readme);
+    window
+        .global::<crate::ui::HistoryBridge>()
+        .on_description_link_clicked(move |link| controller.link_clicked(&link));
     let controller = Rc::clone(readme);
     bridge.on_refresh(move || controller.refresh());
 }

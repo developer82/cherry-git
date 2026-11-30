@@ -52,8 +52,9 @@ pub(crate) use repository_icon::{
     apply_icon_editor_source, apply_icon_editor_view, apply_repo_icon, close_icon_editor,
 };
 pub(crate) use repository_settings::{
-    DialogStatus, FolderDialogView, apply_folder_dialog, apply_folder_name_problem,
-    apply_repo_banner, apply_repository_settings, apply_repository_settings_open,
+    DialogStatus, FolderDialogView, apply_description_links, apply_folder_dialog,
+    apply_folder_name_problem, apply_link_draft, apply_repo_banner, apply_repository_settings,
+    apply_repository_settings_open, close_link_editor,
 };
 pub(crate) use settings::{
     agent_choice_from_slint, apply_font_family, apply_font_list, apply_mono_font_family,

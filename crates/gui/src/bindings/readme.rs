@@ -65,9 +65,9 @@ fn row_data(row: &ReadmeTableRowView) -> ReadmeTableRowData {
 
 /// The styled text of `markdown`; `plain` when Slint does not understand
 /// the Markdown.
-fn styled(markdown: &str, plain: &str) -> StyledText {
+pub(crate) fn styled(markdown: &str, plain: &str) -> StyledText {
     StyledText::from_markdown(markdown).unwrap_or_else(|error| {
-        tracing::debug!(%error, "README text shown without formatting");
+        tracing::debug!(%error, "text shown without formatting");
         StyledText::from_plain_text(plain)
     })
 }

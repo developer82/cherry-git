@@ -220,6 +220,13 @@ export struct CommitDetailData {
     // Uncommitted changes instead of a commit (no title, author, or id).
     working-tree: bool,
     title: string,
+    // The title with the repository's description links.
+    title-text: styled-text,
+    // Message after the title, as written (screen readers); empty for
+    // one-line messages.
+    body: string,
+    // Lines of the body with description links; blank lines are empty.
+    body-lines: [styled-text],
     author: string,
     initials: string,
     avatar: int,
