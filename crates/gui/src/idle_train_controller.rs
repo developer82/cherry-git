@@ -13,7 +13,9 @@ use cherry_git_application::WindowActivity;
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use crate::presenters::history::ROW_HEIGHT;
-use crate::presenters::idle_train::{PUFF_SLOTS, TRAIN_CARS, TrainFrame, TrainTrip, plan_route};
+use crate::presenters::idle_train::{
+    PUFF_SLOTS, RouteDice, TRAIN_CARS, TrainFrame, TrainTrip, plan_route,
+};
 use crate::state::idle_train::IdleTrainSchedule;
 use crate::ui::{ActiveView, ChangesBridge, MainWindow, SteamPuffData, TrainBridge, TrainCarData};
 use crate::view_models::GraphCell;
@@ -48,6 +50,8 @@ pub(crate) struct IdleTrainController {
     /// The shown history's graph, newest row first.
     graph: RefCell<Rc<Vec<GraphCell>>>,
     trip: RefCell<Option<Trip>>,
+    /// Picks the way at each split of the graph, so every trip differs.
+    dice: RefCell<RouteDice>,
     cars: Rc<VecModel<TrainCarData>>,
     puffs: Rc<VecModel<SteamPuffData>>,
     check_timer: slint::Timer,
@@ -71,6 +75,7 @@ impl IdleTrainController {
             schedule: RefCell::new(IdleTrainSchedule::new(enabled, now)),
             graph: RefCell::new(Rc::new(Vec::new())),
             trip: RefCell::new(None),
+            dice: RefCell::new(RouteDice::from_entropy()),
             cars,
             puffs,
             check_timer: slint::Timer::default(),
@@ -165,7 +170,11 @@ impl IdleTrainController {
         let bridge = window.global::<TrainBridge>();
         let bottom = bridge.get_list_top() + bridge.get_list_height();
         let graph = Rc::clone(&self.graph.borrow());
-        let Some(route) = plan_route(&graph, start_row(bottom)) else {
+        let route = {
+            let mut dice = self.dice.borrow_mut();
+            plan_route(&graph, start_row(bottom), &mut |count| dice.roll(count))
+        };
+        let Some(route) = route else {
             return;
         };
         let trip = TrainTrip::new(route);

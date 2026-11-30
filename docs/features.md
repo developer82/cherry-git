@@ -624,9 +624,12 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   interaction — focusing the window, moving the pointer over it, clicking,
   scrolling, or typing — or since the last train, a small steam train (an
   engine and three wagons in branch-line colors, puffing steam) drives in
-  from below the visible rows. It follows the graph's lines, curving through
-  lane changes and preferring the most winding route, up to the newest row;
-  the list scrolls up along with it, and at the top the train drives off and
+  from below the visible rows, on a lane picked at random. It follows the
+  graph's lines, curving through lane changes, up to the newest row; wherever
+  its line splits on the way up (at a commit, or between two commits), it
+  goes straight on or turns into the other branch with equal odds, so each
+  trip takes a different route. It never turns into a branch that ends
+  before the newest row. The list scrolls up along with it, and at the top the train drives off and
   disappears. Using the app during a trip doesn't stop it (it only restarts
   the two minutes). A trip ends early if the history's graph changes (for
   example after a refresh), the Graph column or the history is hidden, or

@@ -372,7 +372,8 @@
 - **Idle train** (on by default; Settings → Display → History): when
   Cherry Git sits in view but unused for two minutes, a little steam train
   drives up the commit graph along its branch lines, scrolling the history
-  to the top, and drives off the screen. Press ⌘⇧T (Ctrl+Shift+T on
+  to the top, and drives off the screen. At every split it picks its way at
+  random, so each trip takes a different route. Press ⌘⇧T (Ctrl+Shift+T on
   Windows and Linux) to send one right away.
 - More commit row context menu actions: **Copy link to this commit**
   (the commit's page on GitHub, GitLab, Bitbucket, Azure DevOps, or another

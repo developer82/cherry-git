@@ -111,106 +111,121 @@ impl TrainRoute {
     }
 }
 
-/// Best way found to reach a lane at a row's node height.
-#[derive(Debug, Clone, Copy)]
-struct Step {
-    /// Half-rows on the way that change lanes (curves).
-    curves: u32,
-    /// Lane at the node height of the row above.
-    from: usize,
-    /// Lane at the boundary between the two rows.
-    boundary: usize,
-}
-
 /// Plans the trip up the graph of `rows` (newest first): from row
 /// `start_row` (typically the first row below the visible part of the list)
 /// along the lane lines to the node of row 0, and then on past the top of
-/// the list. Prefers the route with the most lane changes, so the train
-/// winds along the graph rather than going straight; ties take lower lanes.
+/// the list.
+///
+/// The way is left to chance: the train starts on one of the lanes that
+/// leads up to row 0, and wherever its line splits on the way up (at a
+/// commit with several children, or where lines part between two nodes) it
+/// takes one of the branches with equal odds, through `choose`. `choose(n)`
+/// returns an index below `n`; it is only asked when there is a real
+/// choice (`n` ≥ 2). Branches that end before row 0 (another branch's tip)
+/// are never taken.
 ///
 /// When no line leads up from `start_row` (the history ends above it, e.g.
 /// at a root commit), the trip starts at the lowest row a line reaches.
 /// Returns `None` when there are no rows.
 #[must_use]
-pub fn plan_route(rows: &[GraphCell], start_row: usize) -> Option<TrainRoute> {
+pub fn plan_route(
+    rows: &[GraphCell],
+    start_row: usize,
+    choose: &mut dyn FnMut(usize) -> usize,
+) -> Option<TrainRoute> {
     let first = rows.first()?;
     let last_row = start_row.min(rows.len() - 1);
 
-    // `steps[r][lane]`: best way to reach `lane` at row r's node height,
-    // walking down from row 0's node.
-    let mut steps: Vec<Vec<Option<Step>>> = vec![lane_slots(first, first.node_lane)];
-    steps[0][first.node_lane] = Some(Step {
-        curves: 0,
-        from: first.node_lane,
-        boundary: first.node_lane,
-    });
+    // `reachable[r][lane]`: a line leads from `lane` at row r's node height
+    // up to row 0's node.
+    let mut first_lanes = lane_slots(first, first.node_lane);
+    first_lanes[first.node_lane] = true;
+    let mut reachable: Vec<Vec<bool>> = vec![first_lanes];
     for row in 0..last_row {
         let below = &rows[row + 1];
         let mut next = lane_slots(below, 0);
-        for (lane, step) in steps[row].iter().enumerate() {
-            let Some(step) = step else { continue };
+        for (lane, _) in reachable[row].iter().enumerate().filter(|(_, r)| **r) {
             for out in rows[row]
                 .bottom_edges
                 .iter()
                 .filter(|e| e.from_lane == lane)
             {
-                let boundary = out.to_lane;
-                for into in below.top_edges.iter().filter(|e| e.from_lane == boundary) {
-                    let curves = step.curves
-                        + u32::from(out.from_lane != out.to_lane)
-                        + u32::from(into.from_lane != into.to_lane);
-                    let slot = &mut next[into.to_lane];
-                    if slot.is_none_or(|best| curves > best.curves) {
-                        *slot = Some(Step {
-                            curves,
-                            from: lane,
-                            boundary,
-                        });
-                    }
+                for into in below
+                    .top_edges
+                    .iter()
+                    .filter(|e| e.from_lane == out.to_lane)
+                {
+                    next[into.to_lane] = true;
                 }
             }
         }
-        if next.iter().all(Option::is_none) {
+        if !next.contains(&true) {
             break;
         }
-        steps.push(next);
+        reachable.push(next);
     }
 
-    // The lowest row reached, at its winding-most lane.
-    let bottom = steps.len() - 1;
-    let mut lane = steps[bottom]
+    // The lowest row reached, at one of its lanes.
+    let bottom = reachable.len() - 1;
+    let starts: Vec<usize> = reachable[bottom]
         .iter()
         .enumerate()
-        .filter_map(|(lane, step)| step.map(|step| (lane, step.curves)))
-        .fold(
-            None,
-            |best: Option<(usize, u32)>, (lane, curves)| match best {
-                Some((_, most)) if most >= curves => best,
-                _ => Some((lane, curves)),
-            },
-        )
-        .map(|(lane, _)| lane)?;
+        .filter_map(|(lane, &r)| r.then_some(lane))
+        .collect();
+    let mut lane = pick(&starts, choose)?;
 
     let mid = ROW_HEIGHT / 2.0;
     let node_y = |row: usize| row as f32 * ROW_HEIGHT + mid;
+    let leads_up = |row: usize, lane: usize| reachable[row].get(lane).copied().unwrap_or(false);
     // Bottom to top.
     let mut points = vec![(lane_x(lane), node_y(bottom) + train_length())];
     points.push((lane_x(lane), node_y(bottom)));
     for row in (1..=bottom).rev() {
-        let step = steps[row].get(lane).copied().flatten()?;
-        let top = row as f32 * ROW_HEIGHT;
+        let above = &rows[row - 1];
+        // Lanes at the boundary above `row`'s node (upper half of `row`)
+        // that continue to a lane leading on up.
+        let from_boundary = |boundary: usize| -> Vec<usize> {
+            let mut lanes: Vec<usize> = above
+                .bottom_edges
+                .iter()
+                .filter(|e| e.to_lane == boundary && leads_up(row - 1, e.from_lane))
+                .map(|e| e.from_lane)
+                .collect();
+            lanes.sort_unstable();
+            lanes.dedup();
+            lanes
+        };
+        let mut boundaries: Vec<usize> = rows[row]
+            .top_edges
+            .iter()
+            .filter(|e| e.to_lane == lane && !from_boundary(e.from_lane).is_empty())
+            .map(|e| e.from_lane)
+            .collect();
+        boundaries.sort_unstable();
+        boundaries.dedup();
+        let boundary = pick(&boundaries, choose)?;
+        let from = pick(&from_boundary(boundary), choose)?;
         // Upper half of `row`, then lower half of the row above.
-        push_half(&mut points, lane_x(step.boundary), top);
-        push_half(&mut points, lane_x(step.from), node_y(row - 1));
-        lane = step.from;
+        push_half(&mut points, lane_x(boundary), row as f32 * ROW_HEIGHT);
+        push_half(&mut points, lane_x(from), node_y(row - 1));
+        lane = from;
     }
     // On past the top edge until the last car is out of sight.
     points.push((lane_x(lane), -(CAR_LENGTH + mid)));
     Some(TrainRoute::from_points(points))
 }
 
-/// Empty slots for every lane `cell` uses, and `at_least` + 1.
-fn lane_slots(cell: &GraphCell, at_least: usize) -> Vec<Option<Step>> {
+/// One of `options`, by `choose` when there is more than one.
+fn pick(options: &[usize], choose: &mut dyn FnMut(usize) -> usize) -> Option<usize> {
+    match options {
+        [] => None,
+        [only] => Some(*only),
+        _ => options.get(choose(options.len())).copied(),
+    }
+}
+
+/// `false` for every lane `cell` uses, and for `at_least`.
+fn lane_slots(cell: &GraphCell, at_least: usize) -> Vec<bool> {
     let lanes = cell
         .top_edges
         .iter()
@@ -219,7 +234,48 @@ fn lane_slots(cell: &GraphCell, at_least: usize) -> Vec<Option<Step>> {
         .chain([cell.node_lane, at_least])
         .max()
         .unwrap_or_default();
-    vec![None; lanes + 1]
+    vec![false; lanes + 1]
+}
+
+/// Fair coin tosses (and dice) for the train's route: a small
+/// pseudo-random generator (xorshift64*). Decorative, not for security.
+#[derive(Debug, Clone)]
+pub struct RouteDice {
+    state: u64,
+}
+
+impl RouteDice {
+    /// Dice that always roll the same sequence for the same `seed`.
+    #[must_use]
+    pub fn seeded(seed: u64) -> Self {
+        // Zero would stay zero forever.
+        Self { state: seed.max(1) }
+    }
+
+    /// Dice seeded differently each time (from the standard library's
+    /// per-process random hash keys).
+    #[must_use]
+    pub fn from_entropy() -> Self {
+        use std::hash::{BuildHasher, RandomState};
+        use std::time::SystemTime;
+        let now = SystemTime::now()
+            .duration_since(SystemTime::UNIX_EPOCH)
+            .unwrap_or_default();
+        Self::seeded(RandomState::new().hash_one(now))
+    }
+
+    /// A number below `count` (0 when `count` is 0), each equally likely.
+    pub fn roll(&mut self, count: usize) -> usize {
+        if count == 0 {
+            return 0;
+        }
+        self.state ^= self.state >> 12;
+        self.state ^= self.state << 25;
+        self.state ^= self.state >> 27;
+        let value = self.state.wrapping_mul(0x2545_F491_4F6C_DD1D) >> 32;
+        // `count` fits in u64, and the remainder is below it.
+        usize::try_from(value % count as u64).unwrap_or_default()
+    }
 }
 
 /// Continues `points` with one half-row ending at `(x, y)`: straight when
@@ -353,6 +409,11 @@ mod tests {
     use super::*;
     use crate::view_models::{GraphNodeStyle, LaneEdge};
 
+    /// Always continues on the first branch (the lowest lane).
+    fn straight(_: usize) -> usize {
+        0
+    }
+
     fn edge(from_lane: usize, to_lane: usize) -> LaneEdge {
         LaneEdge { from_lane, to_lane }
     }
@@ -399,12 +460,12 @@ mod tests {
 
     #[test]
     fn no_rows_no_route() {
-        assert_eq!(plan_route(&[], 3), None);
+        assert_eq!(plan_route(&[], 3, &mut straight), None);
     }
 
     #[test]
     fn straight_history_gives_a_vertical_route_from_below_the_start() {
-        let route = plan_route(&line(5), 3).expect("route");
+        let route = plan_route(&line(5), 3, &mut straight).expect("route");
         let start = route.pose_at(0.0);
         assert_eq!(start.x, lane_x(0));
         assert_eq!(
@@ -426,14 +487,14 @@ mod tests {
 
     #[test]
     fn start_row_beyond_the_history_starts_at_the_last_row() {
-        let near = plan_route(&line(3), 2).expect("route");
-        let far = plan_route(&line(3), 40).expect("route");
+        let near = plan_route(&line(3), 2, &mut straight).expect("route");
+        let far = plan_route(&line(3), 40, &mut straight).expect("route");
         assert_eq!(near, far);
     }
 
     #[test]
     fn start_at_row_zero_drives_off_the_top() {
-        let route = plan_route(&line(3), 0).expect("route");
+        let route = plan_route(&line(3), 0, &mut straight).expect("route");
         assert_eq!(route.pose_at(0.0).y, ROW_HEIGHT / 2.0 + train_length());
         assert!(route.pose_at(route.length()).y < 0.0);
     }
@@ -446,7 +507,7 @@ mod tests {
             cell(0, &[(0, 0)], &[]),
             cell(0, &[], &[(0, 0)]),
         ];
-        let route = plan_route(&rows, 2).expect("route");
+        let route = plan_route(&rows, 2, &mut straight).expect("route");
         assert_eq!(
             route.pose_at(train_length()).y,
             ROW_HEIGHT + ROW_HEIGHT / 2.0,
@@ -454,13 +515,19 @@ mod tests {
         );
     }
 
+    /// Whether `route` drives along lane 1 anywhere.
+    fn uses_side_lane(route: &TrainRoute) -> bool {
+        route
+            .points
+            .iter()
+            .skip(1)
+            .any(|&(x, _)| (x - lane_x(1)).abs() < 0.01)
+    }
+
     #[test]
-    fn winding_route_through_the_side_branch_is_preferred() {
-        let route = plan_route(&merge(), 4).expect("route");
-        let side = (1..route.points.len())
-            .map(|i| route.points[i])
-            .any(|(x, _)| (x - lane_x(1)).abs() < 0.01);
-        assert!(side, "drives along lane 1");
+    fn taking_the_branch_at_a_split_drives_along_the_side_lane() {
+        let route = plan_route(&merge(), 4, &mut |_| 1).expect("route");
+        assert!(uses_side_lane(&route), "drives along lane 1");
         let headings: Vec<f32> = (0..=route.length() as usize)
             .map(|d| route.pose_at(d as f32).heading)
             .collect();
@@ -471,8 +538,115 @@ mod tests {
     }
 
     #[test]
+    fn going_straight_at_a_split_stays_on_the_lane() {
+        let route = plan_route(&merge(), 4, &mut straight).expect("route");
+        assert!(!uses_side_lane(&route));
+        assert!(route.points.iter().all(|&(x, _)| x == lane_x(0)));
+    }
+
+    #[test]
+    fn each_split_is_an_even_choice_between_its_branches() {
+        let mut asked = Vec::new();
+        let _ = plan_route(&merge(), 4, &mut |count| {
+            asked.push(count);
+            0
+        });
+        // Row 3's fork: straight on lane 0 or into lane 1. Staying on lane
+        // 0, there is no other split on the way up.
+        assert_eq!(asked, vec![2]);
+        assert_eq!(
+            plan_route(&line(10), 9, &mut |_| panic!("no split to choose at")),
+            plan_route(&line(10), 9, &mut straight)
+        );
+    }
+
+    #[test]
+    fn splits_between_nodes_are_choices_too() {
+        // Lane 1 passes row 1's node and joins lane 0 in row 1's lower
+        // half: going up from row 2, the line splits between the nodes.
+        //
+        // ```text
+        // 0  M      lane 0, merge of lanes 0 and 1
+        // 1  o |    lane 1 passes row 1's node
+        //    |/     and joins lane 0 here
+        // 2  o
+        // ```
+        let rows = vec![
+            cell(0, &[], &[(0, 0), (0, 1)]),
+            cell(0, &[(0, 0), (1, 1)], &[(0, 0), (1, 0)]),
+            cell(0, &[(0, 0)], &[(0, 0)]),
+        ];
+        let mut asked = Vec::new();
+        let route = plan_route(&rows, 2, &mut |count| {
+            asked.push(count);
+            1
+        })
+        .expect("route");
+        assert_eq!(asked, vec![2], "one even split, inside row 1");
+        assert!(uses_side_lane(&route));
+        let route = plan_route(&rows, 2, &mut straight).expect("route");
+        assert!(!uses_side_lane(&route));
+    }
+
+    #[test]
+    fn never_takes_a_branch_that_ends_before_the_top() {
+        // Row 1 is a branch tip on lane 1 (no line goes up from it); it
+        // forks off row 2 next to the main line.
+        //
+        // ```text
+        // 0  o      lane 0
+        // 1  | o    tip on lane 1
+        // 2  o/     fork: lanes 0 and 1 come in
+        // ```
+        let rows = vec![
+            cell(0, &[], &[(0, 0)]),
+            cell(1, &[(0, 0)], &[(0, 0), (1, 1)]),
+            cell(0, &[(0, 0), (1, 0)], &[(0, 0)]),
+        ];
+        for pick in 0..2 {
+            let route = plan_route(&rows, 2, &mut |count| pick % count).expect("route");
+            assert!(!uses_side_lane(&route), "dead end avoided");
+            assert_eq!(route.pose_at(route.length()).x, lane_x(0));
+        }
+    }
+
+    #[test]
+    fn random_trips_take_both_ways_about_half_the_time() {
+        let mut dice = RouteDice::seeded(7);
+        let trips = 400;
+        let side = (0..trips)
+            .filter(|_| {
+                let route = plan_route(&merge(), 4, &mut |n| dice.roll(n)).expect("route");
+                uses_side_lane(&route)
+            })
+            .count();
+        assert!(
+            (150..=250).contains(&side),
+            "took the side lane {side} times"
+        );
+    }
+
+    #[test]
+    fn dice_roll_below_the_count_and_repeat_for_a_seed() {
+        let mut dice = RouteDice::seeded(42);
+        let rolls: Vec<usize> = (0..1000).map(|_| dice.roll(3)).collect();
+        assert!(rolls.iter().all(|&roll| roll < 3));
+        for face in 0..3 {
+            let count = rolls.iter().filter(|&&roll| roll == face).count();
+            assert!((250..=420).contains(&count), "face {face}: {count}");
+        }
+        let mut again = RouteDice::seeded(42);
+        assert!(rolls.iter().all(|&roll| again.roll(3) == roll));
+        assert_eq!(dice.roll(0), 0);
+        let mut zero = RouteDice::seeded(0);
+        assert!((0..10).any(|_| zero.roll(2) == 1), "zero seed still rolls");
+        let mut entropy = RouteDice::from_entropy();
+        assert!(entropy.roll(5) < 5);
+    }
+
+    #[test]
     fn route_follows_the_lane_lines_exactly() {
-        let route = plan_route(&merge(), 4).expect("route");
+        let route = plan_route(&merge(), 4, &mut |_| 1).expect("route");
         // On the side commit's node.
         assert!(
             route
@@ -491,7 +665,7 @@ mod tests {
 
     #[test]
     fn pose_between_points_interpolates_and_clamps() {
-        let route = plan_route(&line(2), 1).expect("route");
+        let route = plan_route(&line(2), 1, &mut straight).expect("route");
         let start = route.pose_at(-10.0);
         assert_eq!(start, route.pose_at(0.0));
         let halfway = route.pose_at(10.0);
@@ -515,7 +689,7 @@ mod tests {
 
     #[test]
     fn cars_follow_the_engine_one_spacing_apart() {
-        let trip = TrainTrip::new(plan_route(&line(10), 9).expect("route"));
+        let trip = TrainTrip::new(plan_route(&line(10), 9, &mut straight).expect("route"));
         let frame = trip.frame(Duration::from_secs(1));
         for pair in frame.cars.windows(2) {
             assert!((pair[1].y - pair[0].y - CAR_SPACING).abs() < 0.01);
@@ -526,7 +700,7 @@ mod tests {
 
     #[test]
     fn train_starts_on_the_route_and_moves_up_at_its_speed() {
-        let trip = TrainTrip::new(plan_route(&line(10), 9).expect("route"));
+        let trip = TrainTrip::new(plan_route(&line(10), 9, &mut straight).expect("route"));
         assert_eq!(trip.speed(), TRAIN_SPEED);
         let start = trip.frame(Duration::ZERO);
         let later = trip.frame(Duration::from_secs(2));
@@ -538,7 +712,7 @@ mod tests {
 
     #[test]
     fn trip_finishes_once_the_last_car_is_past_the_top() {
-        let trip = TrainTrip::new(plan_route(&line(4), 3).expect("route"));
+        let trip = TrainTrip::new(plan_route(&line(4), 3, &mut straight).expect("route"));
         let seconds = (trip.route().length() + train_length()) / trip.speed();
         let done = trip.frame(Duration::from_secs_f32(seconds));
         assert!(done.finished);
@@ -548,7 +722,7 @@ mod tests {
 
     #[test]
     fn long_routes_are_driven_faster_to_keep_the_trip_short() {
-        let trip = TrainTrip::new(plan_route(&line(2000), 1999).expect("route"));
+        let trip = TrainTrip::new(plan_route(&line(2000), 1999, &mut straight).expect("route"));
         assert!(trip.speed() > TRAIN_SPEED);
         let seconds = MAX_TRIP.as_secs_f32();
         assert!(trip.frame(Duration::from_secs_f32(seconds + 0.1)).finished);
@@ -556,7 +730,7 @@ mod tests {
 
     #[test]
     fn steam_puffs_appear_age_and_fade() {
-        let trip = TrainTrip::new(plan_route(&line(20), 19).expect("route"));
+        let trip = TrainTrip::new(plan_route(&line(20), 19, &mut straight).expect("route"));
         let first = trip.frame(Duration::ZERO);
         let alive: Vec<Puff> = first.puffs.iter().flatten().copied().collect();
         assert_eq!(alive.len(), 1, "one fresh puff at the start");
@@ -586,7 +760,7 @@ mod tests {
 
     #[test]
     fn puffs_stop_once_the_engine_has_left() {
-        let trip = TrainTrip::new(plan_route(&line(3), 2).expect("route"));
+        let trip = TrainTrip::new(plan_route(&line(3), 2, &mut straight).expect("route"));
         let seconds = (trip.route().length() + train_length()) / trip.speed() + 2.0;
         assert!(
             trip.frame(Duration::from_secs_f32(seconds))
