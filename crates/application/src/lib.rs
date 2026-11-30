@@ -26,8 +26,9 @@ pub use commands::bookmarks::ManageBookmarks;
 pub use commands::branch_operations::{CreateBranch, Merge, Rebase};
 pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::commit_operations::{
-    ArchiveCommit, CherryPick, CreatePatch, CreateTag, PushTag, PushTagOutcome, ResetBranch,
-    RevertCommit, archive_file_name, patch_file_name,
+    ArchiveCommit, CherryPick, CreatePatch, CreateTag, CreateWorktree, PushTag, PushTagOutcome,
+    RemoveWorktree, ResetBranch, RevertCommit, archive_file_name, patch_file_name,
+    worktree_folder_name,
 };
 pub use commands::conflicts::{AbortOperation, FinishConflicts, Resolution, ResolveConflict};
 pub use commands::draft_commit_message::{

@@ -1,3 +1,4 @@
+import { WorktreeBridge } from "../worktree_bridge.slint";
 import { Theme } from "../../themes/theme.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import {
@@ -104,6 +105,8 @@ export component SidebarItemRow inherits Rectangle {
     in property <bool> stash-row;
     // A row of the Bookmarks section: Remove bookmark in its context menu.
     in property <bool> bookmark-row;
+    // A row of the Worktrees section (offers Delete in its context menu).
+    in property <bool> worktree-row;
 
     // The row was clicked (or activated by assistive technology).
     callback clicked();
@@ -309,6 +312,18 @@ export component SidebarItemRow inherits Rectangle {
         }
     }
 
+    // Right-click (or the platform's context-menu gesture) on a worktree.
+    // The open repository's own worktree cannot be deleted.
+    if root.worktree-row: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Delete worktree…");
+                enabled: root.index != WorktreeBridge.open-index;
+                activated => { WorktreeBridge.delete(root.index); }
+            }
+        }
+    }
+
     // Right-click (or the platform's context-menu gesture) on a tag or
     // folder. Moving by menu is the keyboard alternative to dragging.
     if root.tag-row: ContextMenuArea {
@@ -494,6 +509,7 @@ export component SidebarSectionView inherits VerticalLayout {
                     branch-row: root.section.kind == SidebarSectionKind.branches;
                     stash-row: root.section.kind == SidebarSectionKind.stashes;
                     bookmark-row: root.section.kind == SidebarSectionKind.bookmarks;
+                    worktree-row: root.section.kind == SidebarSectionKind.worktrees;
                     index: index;
                     folder-targets: root.folder-targets;
                     current-branch: root.current-branch;

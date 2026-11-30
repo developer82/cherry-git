@@ -319,6 +319,50 @@ fn working_tree_details_include_staged_and_untracked_files() {
 }
 
 #[test]
+fn comparison_details_compare_the_working_tree_with_a_commit() {
+    let fixture = fixture();
+    let git = GitCli::new();
+    let target = ChangeTarget::Comparison(fixture.first.clone());
+    let details = git.change_details(&fixture.root, &target).unwrap();
+    assert_eq!(details.target, target);
+    assert_eq!(details.subject, "Add a");
+    assert_eq!(details.author, "Ann Lee");
+    let mut files: Vec<_> = details
+        .files
+        .iter()
+        .map(|f| (f.path.as_str(), f.kind, f.additions, f.deletions))
+        .collect();
+    files.sort_unstable_by_key(|file| file.0);
+    assert_eq!(
+        files,
+        [
+            ("a.txt", ChangeKind::Modified, 1, 0),
+            ("b.txt", ChangeKind::Added, 1, 0),
+            ("c.txt", ChangeKind::Added, 3, 0),
+            ("d.txt", ChangeKind::Added, 1, 0),
+        ]
+    );
+    let changed = git.file_diff(&fixture.root, &target, "a.txt").unwrap();
+    assert!(
+        changed
+            .iter()
+            .any(|line| line.kind == DiffLineKind::Added && line.text == "two")
+    );
+    let untracked = git.file_diff(&fixture.root, &target, "c.txt").unwrap();
+    assert_eq!(untracked.len(), 4);
+    // Against the checked-out commit, only uncommitted changes remain.
+    let head = ChangeTarget::Comparison(fixture.merge.clone());
+    let files: Vec<_> = git
+        .change_details(&fixture.root, &head)
+        .unwrap()
+        .files
+        .into_iter()
+        .map(|f| f.path)
+        .collect();
+    assert_eq!(files, ["d.txt", "c.txt"]);
+}
+
+#[test]
 fn stash_details_compare_with_its_base_and_include_untracked_files() {
     let fixture = fixture();
     let root = &fixture.root;

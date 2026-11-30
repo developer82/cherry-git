@@ -233,7 +233,9 @@ impl AskSideAgent {
         }
         let message = match target {
             ChangeTarget::Commit(id) => self.git.commit_message(root, id).unwrap_or_default(),
-            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) => String::new(),
+            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) | ChangeTarget::Comparison(_) => {
+                String::new()
+            }
         };
         let diffs = details
             .files

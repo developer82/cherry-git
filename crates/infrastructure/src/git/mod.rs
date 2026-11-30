@@ -339,6 +339,16 @@ impl GitCli {
     /// followed by untracked files.
     fn working_tree_files(&self, root: &Path) -> Result<Vec<FileChange>, GitError> {
         let base = self.working_tree_base(root)?;
+        self.working_tree_files_against(root, &base)
+    }
+
+    /// Changes of the working tree against `base` (git diff arguments),
+    /// followed by untracked files.
+    fn working_tree_files_against(
+        &self,
+        root: &Path,
+        base: &[&str],
+    ) -> Result<Vec<FileChange>, GitError> {
         let diff = |format: &str| -> Result<String, GitError> {
             let mut args = vec!["diff", "-M", "-z", format];
             args.extend(base.iter().copied());
@@ -386,6 +396,19 @@ impl GitCli {
             .filter(|path| !path.is_empty())
             .map(str::to_owned)
             .collect())
+    }
+
+    /// Summary of commit `id` (`git show -s`).
+    fn show_commit(&self, root: &Path, id: &str) -> Result<cherry_git_domain::Commit, GitError> {
+        let output = self.text(root, &["show", "-s", "-z", LOG_DATE, LOG_FORMAT, id, "--"])?;
+        parse::parse_log(&output)
+            .map_err(unexpected("show"))?
+            .into_iter()
+            .next()
+            .ok_or_else(|| GitError::UnexpectedOutput {
+                command: "show".to_owned(),
+                detail: "no commit".to_owned(),
+            })
     }
 
     fn first_parent(&self, root: &Path, id: &str) -> Result<Option<String>, GitError> {
@@ -564,17 +587,21 @@ impl GitRepository for GitCli {
                 parent_count: 0,
                 files: self.working_tree_files(root)?,
             }),
+            ChangeTarget::Comparison(id) => {
+                let commit = self.show_commit(root, id)?;
+                Ok(ChangeDetails {
+                    target: target.clone(),
+                    short_id: commit.short_id,
+                    subject: commit.subject,
+                    author: commit.author,
+                    author_email: commit.author_email,
+                    date: commit.date,
+                    parent_count: commit.parents.len(),
+                    files: self.working_tree_files_against(root, &[id.as_str()])?,
+                })
+            }
             ChangeTarget::Commit(id) | ChangeTarget::Stash(id) => {
-                let output =
-                    self.text(root, &["show", "-s", "-z", LOG_DATE, LOG_FORMAT, id, "--"])?;
-                let commit = parse::parse_log(&output)
-                    .map_err(unexpected("show"))?
-                    .into_iter()
-                    .next()
-                    .ok_or_else(|| GitError::UnexpectedOutput {
-                        command: "show".to_owned(),
-                        detail: "no commit".to_owned(),
-                    })?;
+                let commit = self.show_commit(root, id)?;
                 let mut files =
                     self.commit_files(root, id, commit.parents.first().map(String::as_str))?;
                 if let (ChangeTarget::Stash(_), Some(untracked)) = (target, commit.parents.get(2)) {
@@ -614,13 +641,16 @@ impl GitRepository for GitCli {
             pathspec.push(old_path);
         }
         let output = match target {
-            ChangeTarget::WorkingTree => {
+            ChangeTarget::WorkingTree | ChangeTarget::Comparison(_) => {
                 if !self.untracked_files(root, Some(path))?.is_empty() {
                     let content = std::fs::read(root.join(path)).map_err(GitError::Io)?;
                     return Ok(parse::added_file_diff(&content));
                 }
                 let mut args = vec!["diff", "-M", "--no-ext-diff"];
-                args.extend(self.working_tree_base(root)?);
+                match target {
+                    ChangeTarget::Comparison(id) => args.push(id),
+                    _ => args.extend(self.working_tree_base(root)?),
+                }
                 args.extend(pathspec);
                 self.text(root, &args)?
             }
@@ -677,6 +707,9 @@ impl GitCli {
                 let mut args = vec!["diff", "-M", "-z", "--name-status"];
                 args.extend(self.working_tree_base(root)?);
                 self.text(root, &args)?
+            }
+            ChangeTarget::Comparison(id) => {
+                self.text(root, &["diff", "-M", "-z", "--name-status", id])?
             }
             ChangeTarget::Commit(id) | ChangeTarget::Stash(id) => {
                 match self.first_parent(root, id)? {

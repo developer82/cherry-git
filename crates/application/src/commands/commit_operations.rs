@@ -271,6 +271,79 @@ impl CreatePatch {
     }
 }
 
+/// Adds a linked worktree with a commit checked out.
+///
+/// Blocks on git and the file system; run it off the UI thread.
+#[derive(Clone)]
+pub struct CreateWorktree {
+    operations: Arc<dyn RepositoryOperations>,
+}
+
+impl CreateWorktree {
+    /// Creates the command with injected repository operations.
+    #[must_use]
+    pub fn new(operations: Arc<dyn RepositoryOperations>) -> Self {
+        Self { operations }
+    }
+
+    /// Adds a worktree at `destination` with `commit` checked out
+    /// (detached HEAD).
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::Repository`] if git fails.
+    pub fn execute(
+        &self,
+        root: &Path,
+        commit: &str,
+        destination: &Path,
+    ) -> Result<(), ApplicationError> {
+        self.operations.add_worktree(root, commit, destination)?;
+        tracing::info!("created worktree");
+        Ok(())
+    }
+}
+
+/// Deletes a linked worktree.
+///
+/// Blocks on git and the file system; run it off the UI thread.
+#[derive(Clone)]
+pub struct RemoveWorktree {
+    operations: Arc<dyn RepositoryOperations>,
+}
+
+impl RemoveWorktree {
+    /// Creates the command with injected repository operations.
+    #[must_use]
+    pub fn new(operations: Arc<dyn RepositoryOperations>) -> Self {
+        Self { operations }
+    }
+
+    /// Deletes the worktree at `path` of the repository at `root`.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::Repository`] if git refuses (the worktree has
+    /// uncommitted changes or is locked) or fails.
+    pub fn execute(&self, root: &Path, path: &Path) -> Result<(), ApplicationError> {
+        self.operations.remove_worktree(root, path)?;
+        tracing::info!("removed worktree");
+        Ok(())
+    }
+}
+
+/// A folder name for a worktree of the commit `short_id` of the repository
+/// called `repository`: `<repository>-<short_id>`.
+#[must_use]
+pub fn worktree_folder_name(repository: &str, short_id: &str) -> String {
+    let repository = repository.trim();
+    if repository.is_empty() {
+        short_id.to_owned()
+    } else {
+        format!("{repository}-{short_id}")
+    }
+}
+
 /// A file name for a patch of the commit `short_id` with `subject`, like
 /// `git format-patch` would choose: `<short_id>-<slug>.patch`.
 #[must_use]
@@ -455,6 +528,22 @@ mod tests {
                         .is_err()
                 }),
             ),
+            (
+                "worktree",
+                Box::new(|fake: Arc<FakeOperations>| {
+                    CreateWorktree::new(fake)
+                        .execute(root(), "abc", Path::new("/out/wt"))
+                        .is_err()
+                }),
+            ),
+            (
+                "remove-worktree",
+                Box::new(|fake: Arc<FakeOperations>| {
+                    RemoveWorktree::new(fake)
+                        .execute(root(), Path::new("/out/wt"))
+                        .is_err()
+                }),
+            ),
         ] {
             let fake = Arc::new(FakeOperations::failing(operation, GitError::GitNotFound));
             assert!(run(fake), "{operation} should fail");
@@ -501,6 +590,25 @@ mod tests {
         let long = patch_file_name("1a2b3c4", &"word ".repeat(40));
         assert!(long.len() <= "1a2b3c4-".len() + 52 + ".patch".len());
         assert!(long.ends_with(".patch") && !long.contains("-.patch"));
+    }
+
+    #[test]
+    fn worktrees_check_out_the_commit_at_the_destination() {
+        let fake = Arc::new(FakeOperations::default());
+        CreateWorktree::new(fake.clone())
+            .execute(root(), "abc", Path::new("/out/repo-abc"))
+            .unwrap();
+        assert_eq!(fake.calls(), vec!["worktree abc /out/repo-abc"]);
+        RemoveWorktree::new(fake.clone())
+            .execute(root(), Path::new("/out/repo-abc"))
+            .unwrap();
+        assert_eq!(fake.calls()[1], "remove-worktree /out/repo-abc");
+    }
+
+    #[test]
+    fn worktree_names_use_the_repository_and_commit() {
+        assert_eq!(worktree_folder_name("cherry", "1a2b3c4"), "cherry-1a2b3c4");
+        assert_eq!(worktree_folder_name(" ", "1a2b3c4"), "1a2b3c4");
     }
 
     #[test]

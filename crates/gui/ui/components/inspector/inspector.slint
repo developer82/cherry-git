@@ -134,7 +134,7 @@ export component Inspector inherits Rectangle {
                 InspectorTab {
                     horizontal-stretch: 0;
                     cross-axis-self-alignment: end;
-                    label: root.detail.stash ? @tr("Stash") : @tr("Commit");
+                    label: root.detail.stash ? @tr("Stash") : root.detail.comparison ? @tr("Compare") : @tr("Commit");
                     icon: root.detail.stash ? @image-url("../../resources/icons/inventory_2.svg")
                         : @image-url("../../resources/icons/commit.svg");
                     active: !root.agent-open;
@@ -192,6 +192,8 @@ export component Inspector inherits Rectangle {
 
         if root.show-agent && root.tabs: AgentPanel {
             vertical-stretch: 1;
+            // The tab strip has its own close button.
+            closable: false;
             close => { root.toggle-agent(); }
         }
 

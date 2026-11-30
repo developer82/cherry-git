@@ -36,6 +36,12 @@ export enum CommitAction {
     archive,
     // Copy the commit's full id.
     copy-full-sha,
+    // Copy the web address of the commit on the remote's site.
+    copy-link,
+    // Add a linked worktree with the commit checked out (asks where).
+    create-worktree,
+    // Show the working directory compared with the commit.
+    compare-with-working-tree,
 }
 
 // History filter state and intent, shared between Rust and the history
@@ -58,6 +64,9 @@ export global HistoryBridge {
     // The unfinished operation is a cherry-pick (enables its Continue and
     // Abort items).
     in property <bool> cherry-pick-in-progress;
+    // The main remote is hosted on a site with commit pages (enables the
+    // rows' "Copy link to this commit" item).
+    in property <bool> has-commit-links;
 
     // User clicked the button of `filter`: turn it on, or off when it is on.
     callback filter-toggled(filter: HistoryFilterKind);

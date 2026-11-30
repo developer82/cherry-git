@@ -29,9 +29,9 @@ use std::rc::Rc;
 
 use cherry_git_application::{
     AddRemote, ApplicationError, ApplyStash, ArchiveCommit, CancellationToken, CherryPick,
-    CreateBranch, CreatePatch, CreateTag, DropStash, Fetch, GitError, IntegrationResult,
-    ManageBookmarks, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome, PushTag, Rebase,
-    ResetBranch, RevertCommit, SaveFilePicker, StashChanges,
+    CreateBranch, CreatePatch, CreateTag, CreateWorktree, DropStash, Fetch, GitError,
+    IntegrationResult, ManageBookmarks, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome,
+    PushTag, Rebase, RemoveWorktree, ResetBranch, RevertCommit, SaveFilePicker, StashChanges,
 };
 use cherry_git_domain::{BranchName, MergeMode, PullStrategy, RemoteName, RemoteUrl};
 
@@ -93,6 +93,10 @@ pub struct OperationServices {
     pub archive: ArchiveCommit,
     /// Saves a commit as a patch.
     pub create_patch: CreatePatch,
+    /// Adds a worktree with a commit checked out.
+    pub create_worktree: CreateWorktree,
+    /// Deletes a linked worktree.
+    pub remove_worktree: RemoveWorktree,
     /// Reads and changes commit bookmarks.
     pub bookmarks: ManageBookmarks,
 }
@@ -941,6 +945,51 @@ impl OperationController {
         }
     }
 
+    /// The user chose "Delete worktree…" for row `index` of the sidebar's
+    /// Worktrees section: asks first, then deletes it. Nothing happens while
+    /// another operation runs, for a missing row, or for the worktree that
+    /// is the open repository.
+    pub(crate) fn remove_worktree(self: &Rc<Self>, index: usize) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        let Some((root, path)) = self.parts.repository.with_snapshot(|snapshot| {
+            let snapshot = snapshot?;
+            let worktree = snapshot.worktrees.get(index)?;
+            (worktree.path != snapshot.root).then(|| (snapshot.root.clone(), worktree.path.clone()))
+        }) else {
+            return;
+        };
+        let this = Rc::clone(self);
+        self.parts.confirmations.ask(
+            ConfirmKind::RemoveWorktree {
+                path: path.display().to_string(),
+            },
+            Box::new(move || this.delete_worktree(root, path)),
+        );
+    }
+
+    /// Deletes the worktree at `path` (after the user confirmed).
+    fn delete_worktree(self: &Rc<Self>, root: PathBuf, path: PathBuf) {
+        let command = self.parts.services.remove_worktree.clone();
+        let job_root = root.clone();
+        let label = path.display().to_string();
+        self.run(
+            ToolbarAction::CommitAction,
+            root,
+            None,
+            Box::new(move |_| command.execute(&job_root, &path)),
+            Box::new(move |result| match result {
+                Ok(()) => Next::Report(Report::new(
+                    ToastMessage::WorktreeRemoved,
+                    label,
+                    ToastIcon::Success,
+                )),
+                Err(error) => failure(&error, ToastMessage::WorktreeRemoveFailed, label, None),
+            }),
+        );
+    }
+
     /// Applies stash `id` (dropping it when `pop` is set).
     fn apply_stash(self: &Rc<Self>, root: PathBuf, id: String, message: String, pop: bool) {
         let command = self.parts.services.apply_stash.clone();
@@ -1461,6 +1510,20 @@ pub(crate) mod tests {
         fn create_patch(&self, _: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
             self.record("patch", format!("patch {commit} {}", destination.display()))
         }
+
+        fn add_worktree(&self, _: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
+            self.record(
+                "worktree",
+                format!("worktree {commit} {}", destination.display()),
+            )
+        }
+
+        fn remove_worktree(&self, _: &Path, path: &Path) -> Result<(), GitError> {
+            self.record(
+                "remove-worktree",
+                format!("remove-worktree {}", path.display()),
+            )
+        }
     }
 
     impl ConflictResolution for FixtureOperations {
@@ -1518,6 +1581,8 @@ pub(crate) mod tests {
             cherry_pick: CherryPick::new(Arc::clone(fake) as _),
             archive: ArchiveCommit::new(Arc::clone(fake) as _),
             create_patch: CreatePatch::new(Arc::clone(fake) as _),
+            create_worktree: CreateWorktree::new(Arc::clone(fake) as _),
+            remove_worktree: RemoveWorktree::new(Arc::clone(fake) as _),
             bookmarks: ManageBookmarks::new(Arc::clone(fake) as _),
         }
     }
@@ -2266,6 +2331,44 @@ pub(crate) mod tests {
             .stash_command(StashCommand::Drop, Some(0));
         harness.confirmations.accept();
         assert_eq!(last_toast(&harness).0, ToastMessage::StashDropFailed);
+    }
+
+    #[test]
+    fn worktrees_are_deleted_after_confirming() {
+        let harness = harness();
+        let path = fixture_snapshot().worktrees[0].path.clone();
+        harness.operations.remove_worktree(9);
+        harness.operations.remove_worktree(0);
+        assert!(harness.fake.calls().is_empty(), "asks first");
+        assert!(harness.window.get_confirm_open());
+        assert_eq!(
+            harness.window.get_confirm().kind,
+            crate::ui::ConfirmKind::RemoveWorktree
+        );
+        harness.confirmations.accept();
+        assert_eq!(
+            harness.fake.calls(),
+            [format!("remove-worktree {}", path.display())]
+        );
+        let (message, arg, _) = last_toast(&harness);
+        assert_eq!(
+            (message, arg),
+            (ToastMessage::WorktreeRemoved, path.display().to_string())
+        );
+        harness.fake.fail("remove-worktree", GitError::GitNotFound);
+        harness.operations.remove_worktree(0);
+        harness.confirmations.accept();
+        assert_eq!(last_toast(&harness).0, ToastMessage::WorktreeRemoveFailed);
+    }
+
+    #[test]
+    fn the_open_worktree_is_not_deleted() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.root = snapshot.worktrees[0].path.clone();
+        let harness = harness_with(Some(snapshot));
+        harness.operations.remove_worktree(0);
+        assert!(!harness.window.get_confirm_open());
+        assert!(harness.fake.calls().is_empty());
     }
 
     #[test]

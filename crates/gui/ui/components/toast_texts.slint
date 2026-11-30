@@ -44,6 +44,8 @@ export global ToastTexts {
             : message == ToastMessage.cherry-pick-failed ? @tr("Couldn't cherry-pick")
             : message == ToastMessage.patch-failed ? @tr("Couldn't create patch")
             : message == ToastMessage.archive-failed ? @tr("Couldn't create archive")
+            : message == ToastMessage.worktree-failed ? @tr("Couldn't create worktree")
+            : message == ToastMessage.worktree-remove-failed ? @tr("Couldn't delete worktree")
             : "";
     }
 
@@ -132,6 +134,10 @@ export global ToastTexts {
             : message == ToastMessage.patch-failed ? @tr("Git couldn't save the patch {}.", arg)
             : message == ToastMessage.archive-saved ? @tr("Saved archive {}", arg)
             : message == ToastMessage.archive-failed ? @tr("Git couldn't save the archive {}.", arg)
+            : message == ToastMessage.worktree-created ? @tr("Created worktree {}", arg)
+            : message == ToastMessage.worktree-removed ? @tr("Deleted worktree {}", arg)
+            : message == ToastMessage.worktree-remove-failed ? @tr("Git couldn't delete the worktree {}. Commit, stash, or remove its changes and untracked files first, or unlock it, then try again.", arg)
+            : message == ToastMessage.worktree-failed ? @tr("Git couldn't create the worktree {}. Choose a new or empty folder, then try again.", arg)
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 

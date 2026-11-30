@@ -435,6 +435,31 @@ impl RepositoryOperations for GitCli {
         )?;
         write_atomically(destination, &output.stdout).map_err(GitError::Io)
     }
+
+    fn add_worktree(&self, root: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
+        check_name("worktree", commit)?;
+        // Passed as an OS string: paths are not always UTF-8 (Windows).
+        let args: [OsString; 6] = [
+            "worktree".into(),
+            "add".into(),
+            "--detach".into(),
+            "--".into(),
+            destination.as_os_str().to_owned(),
+            commit.into(),
+        ];
+        self.runner.run(root, &args).map(|_| ())
+    }
+
+    fn remove_worktree(&self, root: &Path, path: &Path) -> Result<(), GitError> {
+        // Passed as an OS string: paths are not always UTF-8 (Windows).
+        let args: [OsString; 4] = [
+            "worktree".into(),
+            "remove".into(),
+            "--".into(),
+            path.as_os_str().to_owned(),
+        ];
+        self.runner.run(root, &args).map(|_| ())
+    }
 }
 
 #[cfg(test)]

@@ -1,0 +1,11 @@
+// Worktree intents from the sidebar's Worktrees menu, handled in Rust, so
+// they need not be threaded through the components in between.
+export global WorktreeBridge {
+    // Row of the sidebar's Worktrees section that is the open repository
+    // (it cannot be deleted from itself), or -1.
+    in property <int> open-index: -1;
+
+    // "Delete worktree…" chosen for row `index` of the Worktrees section
+    // (asks first).
+    callback delete(index: int);
+}

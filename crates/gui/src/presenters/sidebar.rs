@@ -174,6 +174,12 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
             .and_then(|snapshot| snapshot.head.branch_name())
             .unwrap_or_default()
             .to_owned(),
+        open_worktree: input.snapshot.and_then(|snapshot| {
+            snapshot
+                .worktrees
+                .iter()
+                .position(|worktree| worktree.path == snapshot.root)
+        }),
     }
 }
 
@@ -798,6 +804,18 @@ mod tests {
                 [(SidebarItemKind::Head, FIXTURE_BRANCH.to_owned())]
             );
         }
+    }
+
+    #[test]
+    fn the_open_worktree_is_named_so_it_cannot_be_deleted() {
+        let recent = RecentRepositories::default();
+        let mut snapshot = fixture_snapshot();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert_eq!(sidebar.open_worktree, None, "the main worktree is open");
+        snapshot.root = snapshot.worktrees[0].path.clone();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert_eq!(sidebar.open_worktree, Some(0));
+        assert_eq!(present_sidebar(&input(None, &recent)).open_worktree, None);
     }
 
     #[test]

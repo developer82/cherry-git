@@ -48,6 +48,7 @@ pub fn present_change_details(
         sha: details.short_id.clone(),
         is_merge: details.is_merge(),
         stash: matches!(details.target, ChangeTarget::Stash(_)),
+        comparison: matches!(details.target, ChangeTarget::Comparison(_)),
         additions: details.additions(),
         deletions: details.deletions(),
         files,

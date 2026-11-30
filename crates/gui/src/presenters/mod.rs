@@ -44,7 +44,7 @@ pub use font::{
     FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,
     monospace_font_family,
 };
-pub use history::{default_selection, present_repository_history, select_row};
+pub use history::{commit_link, default_selection, present_repository_history, select_row};
 pub use operations::{
     action_states, bookmark_name_problem, branch_name_problem, checked_out_branch, commit_label,
     operation_kind, present_add_remote, present_banner, present_commit_dialog,

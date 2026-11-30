@@ -875,3 +875,52 @@ fn patches_apply_with_git_am() {
     assert_eq!(read(&root, "a.txt"), "one\nFEATURE\nthree\n");
     assert!(git_cli.create_patch(&root, "missing", &patch).is_err());
 }
+
+#[test]
+fn worktrees_check_out_the_commit_detached() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let out = TempDir::new().unwrap();
+    let destination = out.path().join("repo-feature");
+    let feature = git(&root, &["rev-parse", "feature"]);
+    let branches = git(&root, &["branch", "--list"]);
+    git_cli.add_worktree(&root, &feature, &destination).unwrap();
+    assert_eq!(git(&destination, &["rev-parse", "HEAD"]), feature);
+    assert!(git(&destination, &["status", "--porcelain"]).is_empty());
+    // Detached: no branch was created or moved.
+    assert_eq!(git(&root, &["branch", "--list"]), branches);
+    assert!(git(&root, &["worktree", "list"]).contains("(detached HEAD)"));
+    // An existing, non-empty folder is refused.
+    assert!(git_cli.add_worktree(&root, &feature, &destination).is_err());
+    assert!(
+        git_cli
+            .add_worktree(&root, "-x", &out.path().join("x"))
+            .is_err()
+    );
+}
+
+#[test]
+fn worktrees_without_changes_are_removed_and_changed_ones_refused() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let out = TempDir::new().unwrap();
+    let clean = out.path().join("clean");
+    let changed = out.path().join("changed");
+    let missing = out.path().join("missing");
+    for path in [&clean, &changed, &missing] {
+        git_cli.add_worktree(&root, "HEAD", path).unwrap();
+    }
+    fs::write(changed.join("new.txt"), "x").unwrap();
+    fs::remove_dir_all(&missing).unwrap();
+
+    git_cli.remove_worktree(&root, &clean).unwrap();
+    assert!(!clean.exists());
+    // A folder deleted by hand is still forgotten.
+    git_cli.remove_worktree(&root, &missing).unwrap();
+    // Untracked work is never deleted.
+    assert!(git_cli.remove_worktree(&root, &changed).is_err());
+    assert!(changed.join("new.txt").exists());
+    let listed = git(&root, &["worktree", "list", "--porcelain"]);
+    assert!(listed.contains("changed"));
+    assert!(!listed.contains("clean") && !listed.contains("missing"));
+}

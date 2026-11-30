@@ -12,6 +12,9 @@ pub enum ChangeTarget {
     /// the untracked files it saved; holds the full id of the stash commit
     /// (stable while other stashes are added or dropped, unlike its index).
     Stash(String),
+    /// The working tree (including untracked files) compared with a
+    /// commit; holds the full commit id.
+    Comparison(String),
 }
 
 /// How a file changed.

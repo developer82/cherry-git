@@ -198,6 +198,11 @@ pub enum ConfirmKind {
         /// Stash message.
         message: String,
     },
+    /// Delete the linked worktree `path` (its folder).
+    RemoveWorktree {
+        /// Worktree location, as shown.
+        path: String,
+    },
 }
 
 /// An action chosen in a commit row's context menu.
@@ -229,6 +234,12 @@ pub enum CommitAction {
     Archive,
     /// Copy the commit's full id.
     CopyFullSha,
+    /// Copy the web address of the commit on the remote's site.
+    CopyLink,
+    /// Add a linked worktree with the commit checked out.
+    CreateWorktree,
+    /// Show the working directory compared with the commit.
+    CompareWithWorkingTree,
 }
 
 /// What the commit dialog asks for.

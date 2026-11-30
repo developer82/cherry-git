@@ -209,4 +209,22 @@ pub trait RepositoryOperations: Send + Sync {
     ///
     /// A [`GitError`] if git fails or the file cannot be written.
     fn create_patch(&self, root: &Path, commit: &str, destination: &Path) -> Result<(), GitError>;
+
+    /// Adds a linked worktree at `destination` with `commit` checked out
+    /// (detached, so no branch is created or moved).
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses (e.g. `destination` exists and is not
+    /// empty) or fails.
+    fn add_worktree(&self, root: &Path, commit: &str, destination: &Path) -> Result<(), GitError>;
+
+    /// Deletes the linked worktree at `path` (its folder and git's record
+    /// of it). Git refuses when the worktree has modified or untracked
+    /// files, or is locked, so no uncommitted work is lost.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses or fails.
+    fn remove_worktree(&self, root: &Path, path: &Path) -> Result<(), GitError>;
 }

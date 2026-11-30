@@ -421,6 +421,16 @@ Every border between panes in the body can be dragged to resize them:
   the choice is kept while the app runs, including when another
   repository is opened, but is not saved between launches. Pull requests
   need a hosting service and are not listed yet.
+- **Worktrees** — right-click a linked worktree (or use the platform's
+  context-menu gesture) for **Delete worktree…**. It asks to confirm
+  ("Delete worktree <path>?"), then runs `git worktree remove`, which
+  deletes the worktree's folder and git's record of it; its commits and
+  branches stay in the repository. Git refuses, and a toast says so, when
+  the worktree has uncommitted changes or untracked files or is locked, so
+  no uncommitted work is lost (nothing is forced). A worktree whose folder
+  was already deleted is simply forgotten. The item is disabled for the
+  worktree that is the open repository. A toast reports the result, and the
+  sidebar refreshes.
 - **No remotes** — in a repository with no configured remote, the Remotes
   section (count 0) says that no remotes are set up and offers an
   **Add remote…** link (keyboard focusable) that opens the **Add remote**
@@ -639,8 +649,9 @@ A table of commits, newest first, with columns **Graph**, **Description**,
   2. **Merge…**, **Rebase…**, **Cherry Pick**, **Continue cherry pick**,
      **Abort cherry pick**
   3. **Reset <branch> to this commit**, **Reverse commit…**
-  4. **Create Patch…**, **Archive…**
-  5. **Copy**, **Copy full SHA-1**
+  4. **Create Patch…**, **Archive…**, **Create worktree from this
+     commit…**, **Compare against working directory**
+  5. **Copy**, **Copy full SHA-1**, **Copy link to this commit**
   6. **AI: Add to context…**, **AI: Summarize commit…** (see
      [Agent chat](#agent-chat))
   - **Checkout** — checks out the commit directly (detached `HEAD`, like
@@ -700,8 +711,33 @@ A table of commits, newest first, with columns **Graph**, **Description**,
     SHA>.zip`) and writes the commit's files (`git archive`): a file name
     ending in `.tar.gz` or `.tgz` gives a gzipped tarball, anything else a
     zip.
+  - **Create worktree from this commit…** — asks where to put the new
+    worktree (the native save dialog, opening in the folder that holds the
+    repository and proposing `<repository>-<short SHA>`) and adds a linked
+    worktree there with the commit checked out (`git worktree add --detach`;
+    no branch is created or moved). The folder must be new or empty. A
+    toast reports the result, and the worktree appears in the sidebar's
+    Worktrees section.
+  - **Compare against working directory** — shows, in the inspector, how
+    the working directory differs from the commit (`git diff <commit>`,
+    plus untracked files as added files): the commit's subject and author,
+    "<short SHA> · compared with working directory", the changed files, and
+    their diffs. The inspector's tab reads **Compare**, the history
+    selection is cleared (the comparison is not a history row), and the
+    commit actions (Explain, Review, …) are not offered. The comparison is
+    read again when files change on disk; selecting a history row or a
+    stash replaces it.
   - **Copy** copies the abbreviated SHA, as shown in the Commit column;
-    **Copy full SHA-1** copies the full commit id.
+    **Copy full SHA-1** copies the full commit id. **Copy link to this
+    commit** copies the address of the commit's page on the site hosting
+    the repository's main remote (`origin`, or the first remote): GitHub
+    and GitHub Enterprise (`…/commit/<id>`), GitLab (`…/-/commit/<id>`),
+    Bitbucket (`…/commits/<id>`), Azure DevOps
+    (`…/_git/<repository>/commit/<id>`), and other hosts using GitHub's
+    layout (such as Gitea). HTTPS, SSH, and scp-like (`git@host:path`)
+    remote addresses are understood; credentials in the address are never
+    copied. The item is disabled when the main remote is a local path or
+    there is no remote.
   - On the uncommitted changes row only **AI: Add to context…** is
     available (it has no commit id). Merge, Rebase, Cherry Pick, Reset, and
     Reverse are disabled while a merge, rebase, cherry-pick, revert, or
@@ -1259,8 +1295,10 @@ selecting a row or a branch or tag opens the inspector again.
   unstaged changes are shown together, and untracked files the stash saved
   (`git stash -u`) are listed as added files.
 - **Agent** — a chat with your [AI agent](#settings) about the open
-  repository; see [Agent chat](#agent-chat). The close button turns the
-  Agent toggle off.
+  repository; see [Agent chat](#agent-chat). In the Stacked and Floating
+  layouts, the agent's close button turns the Agent toggle off; the Tabs
+  layout has no separate agent close button, since the tab strip's Close
+  inspector button already closes it.
 - **Explain** and **Review** (commit details) open the agent chat with the
   selected commit (or the uncommitted changes) in context and ask it to
   explain or review it.

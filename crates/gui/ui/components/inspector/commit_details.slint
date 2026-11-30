@@ -107,7 +107,9 @@ export component CommitDetails inherits Rectangle {
     // Short inspectors (stacked layout, small windows) cut off the bottom.
     clip: true;
     accessible-role: groupbox;
-    accessible-label: root.detail.stash ? @tr("Stash details") : @tr("Commit details");
+    accessible-label: root.detail.stash ? @tr("Stash details")
+        : root.detail.comparison ? @tr("Working directory compared with commit")
+        : @tr("Commit details");
 
     VerticalLayout {
         // Summary.
@@ -182,7 +184,8 @@ export component CommitDetails inherits Rectangle {
                 MonoText {
                     horizontal-stretch: 1;
                     horizontal-alignment: Locale.text-start;
-                    text: root.detail.merge ? root.detail.sha + " · " + @tr("merge")
+                    text: root.detail.comparison ? @tr("{} · compared with working directory", root.detail.sha)
+                        : root.detail.merge ? root.detail.sha + " · " + @tr("merge")
                         : root.detail.stash ? root.detail.sha + " · " + @tr("stash") : root.detail.sha;
                     font-size: Theme.font-size-small;
                     color: Theme.fg2;
@@ -210,7 +213,9 @@ export component CommitDetails inherits Rectangle {
                     clicked => { StashBridge.action(StashAction.drop, -1); }
                 }
             }
-            if !root.detail.stash: DirectionalRow {
+            // A comparison is not a history row, so the commit actions
+            // (about the selected row) do not apply.
+            if !root.detail.stash && !root.detail.comparison: DirectionalRow {
                 spacing: 6px;
                 alignment: start;
 

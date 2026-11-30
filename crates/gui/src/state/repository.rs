@@ -20,7 +20,7 @@ use cherry_git_domain::{
 
 use crate::presenters::{
     BranchRow, BranchTreeInput, ExpandedSections, PickedRef, RemoteTreeInput, SidebarInput, TagRow,
-    apply_editor_rules, branch_folders, default_selection, present_branch_tree,
+    apply_editor_rules, branch_folders, commit_link, default_selection, present_branch_tree,
     present_change_details, present_remote_tree, present_repository_history, present_sidebar,
     present_status_bar, present_tag_tree, select_row, starts_expanded,
 };
@@ -290,7 +290,9 @@ impl RepositoryState {
     pub fn selected_commit(&self) -> Option<&str> {
         match self.targets.get(self.selected_row?)? {
             ChangeTarget::Commit(id) => Some(id),
-            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) => None,
+            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) | ChangeTarget::Comparison(_) => {
+                None
+            }
         }
     }
 
@@ -311,7 +313,9 @@ impl RepositoryState {
     pub fn commit_ids(&self, index: usize) -> Option<(&str, &str)> {
         match self.targets.get(index)? {
             ChangeTarget::Commit(id) => Some((id, self.short_commit_id(index)?)),
-            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) => None,
+            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) | ChangeTarget::Comparison(_) => {
+                None
+            }
         }
     }
 
@@ -381,8 +385,10 @@ impl RepositoryState {
                 short_id: view.sha.clone(),
                 subject: view.message.clone(),
             },
-            // History rows are never stashes.
-            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) => ContextItem::WorkingTree,
+            // History rows are never stashes or comparisons.
+            ChangeTarget::WorkingTree | ChangeTarget::Stash(_) | ChangeTarget::Comparison(_) => {
+                ContextItem::WorkingTree
+            }
         })
     }
 
@@ -469,6 +475,27 @@ impl RepositoryState {
         self.picked = Some(PickedRef::Stash(id.clone()));
         self.details_open = true;
         self.select_target(None, Some(ChangeTarget::Stash(id)))
+    }
+
+    /// Shows the working directory compared with the commit in history row
+    /// `index` in the inspector: the history selection is cleared, since
+    /// the comparison is not a history row. Returns the request for its
+    /// details, or `None` for the working-tree row or a missing row.
+    pub fn select_comparison(&mut self, index: usize) -> Option<DetailsRequest> {
+        let (id, _) = self.commit_ids(index)?;
+        let id = id.to_owned();
+        self.picked = None;
+        self.details_open = true;
+        self.select_target(None, Some(ChangeTarget::Comparison(id)))
+    }
+
+    /// The web page of the commit in history row `index` on the site of the
+    /// main remote, or `None` for the working-tree row, a missing row, or a
+    /// remote without commit pages.
+    #[must_use]
+    pub fn commit_link(&self, index: usize) -> Option<String> {
+        let (id, _) = self.commit_ids(index)?;
+        commit_link(self.snapshot.as_ref()?, id)
     }
 
     /// The stash shown in the inspector, if one is: its commit id and its
@@ -780,16 +807,22 @@ impl RepositoryState {
         let selected = self
             .selected_row
             .and_then(|row| self.targets.get(row))
-            .is_some_and(|target| *target == ChangeTarget::WorkingTree);
-        if !selected {
+            .filter(|target| **target == ChangeTarget::WorkingTree);
+        // A comparison with the working directory changes with it too.
+        let compared = self
+            .details
+            .as_ref()
+            .map(|details| &details.target)
+            .filter(|target| matches!(target, ChangeTarget::Comparison(_)));
+        let Some(target) = selected.or(compared).cloned() else {
             return Some(None);
-        }
+        };
         // The shown details stay until the new ones arrive.
         self.details_generation += 1;
         Some(Some(DetailsRequest {
             generation: self.details_generation,
             root,
-            target: ChangeTarget::WorkingTree,
+            target,
         }))
     }
 
@@ -1185,6 +1218,44 @@ mod tests {
                 .update_working_tree(status)
                 .is_none()
         );
+    }
+
+    #[test]
+    fn comparing_a_commit_shows_it_against_the_working_tree() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        state.select_row(2);
+        assert_eq!(state.select_comparison(0), None, "working-tree row");
+        assert_eq!(state.select_comparison(500), None);
+        let (id, _) = state.commit_ids(2).expect("commit row");
+        let id = id.to_owned();
+        let request = state.select_comparison(2).expect("details request");
+        assert_eq!(request.target, ChangeTarget::Comparison(id.clone()));
+        assert_eq!(state.selected_row(), None, "not a history row");
+        let mut details = fixture_details();
+        details.target = request.target.clone();
+        state.finish_details(request.generation, Ok((details, vec![])));
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        assert!(views.details_open);
+        assert!(views.commit_detail.comparison && !views.commit_detail.stash);
+        // Files changing on disk read the comparison again.
+        let status = state.snapshot().expect("open").working_tree;
+        let refreshed = state
+            .update_working_tree(status)
+            .expect("applied")
+            .expect("details request");
+        assert_eq!(refreshed.target, ChangeTarget::Comparison(id));
+    }
+
+    #[test]
+    fn commit_links_use_the_main_remote() {
+        let mut state = RepositoryState::default();
+        assert_eq!(state.commit_link(2), None, "nothing open");
+        open_fixture(&mut state);
+        let (id, _) = state.commit_ids(2).expect("commit row");
+        let expected = format!("https://github.com/orbit/orbit-api/commit/{id}");
+        assert_eq!(state.commit_link(2), Some(expected));
+        assert_eq!(state.commit_link(0), None, "working-tree row");
     }
 
     /// The fixture with commits 5d02e7a and 9f2b6d3 (rows 2 and 3 of the

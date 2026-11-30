@@ -14,6 +14,7 @@ use crate::ui::{
     SidebarItemData, SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
     SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
     SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData, WorkspaceKind as SlintWorkspaceKind,
+    WorktreeBridge,
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRow, CommitRowKind, DiffLine, DiffLineKind, FileChange,
@@ -33,6 +34,9 @@ pub(crate) fn apply_repository_views(
     views: &RepositoryViews,
     photos: PhotoLookup<'_>,
 ) {
+    window
+        .global::<WorktreeBridge>()
+        .set_open_index(views.sidebar.open_worktree.map_or(-1, slint_int));
     let mut sidebar = sidebar_data(&views.sidebar);
     // Keep the shown section and item views (update their rows in place) so
     // an expand/collapse or a selection change animates instead of the views
@@ -47,6 +51,7 @@ pub(crate) fn apply_repository_views(
     history.set_current_branch(views.history.current_branch.as_str().into());
     history.set_operation_in_progress(views.history.operation_in_progress);
     history.set_cherry_pick_in_progress(views.history.cherry_pick_in_progress);
+    history.set_has_commit_links(views.history.has_commit_links);
     window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
     window.set_details_open(views.details_open);
 }
@@ -387,6 +392,7 @@ pub(crate) fn commit_detail_data(
         sha: view_model.sha.as_str().into(),
         merge: view_model.is_merge,
         stash: view_model.stash,
+        comparison: view_model.comparison,
         files: model(&view_model.files, file_change),
         additions: slint_int(view_model.additions),
         deletions: slint_int(view_model.deletions),
@@ -448,6 +454,7 @@ mod tests {
         let view_model = SidebarViewModel {
             has_repository: true,
             loading: false,
+            open_worktree: None,
             recent: vec![RecentRepositoryItem {
                 name: "repo".to_owned(),
                 path: "/code/repo".to_owned(),
@@ -819,6 +826,7 @@ mod tests {
             sha: "abc1234".to_owned(),
             is_merge: true,
             stash: true,
+            comparison: true,
             files: vec![
                 FileChange {
                     status: FileStatus::Added,
@@ -900,6 +908,7 @@ mod tests {
         assert_eq!(data.sha, "abc1234");
         assert!(data.merge);
         assert!(data.stash);
+        assert!(data.comparison);
         assert_eq!(data.additions, 6);
         assert_eq!(data.deletions, 10);
         assert_eq!(data.diff_path, "src/a.rs");

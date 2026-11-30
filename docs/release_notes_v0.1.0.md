@@ -374,3 +374,12 @@
   drives up the commit graph along its branch lines, scrolling the history
   to the top, and drives off the screen. Press ⌘⇧T (Ctrl+Shift+T on
   Windows and Linux) to send one right away.
+- More commit row context menu actions: **Copy link to this commit**
+  (the commit's page on GitHub, GitLab, Bitbucket, Azure DevOps, or another
+  host of the main remote), **Create worktree from this commit…** (a linked
+  worktree with the commit checked out, detached), and **Compare against
+  working directory** (the working directory's differences from the commit,
+  shown in the inspector).
+- Right-click a worktree in the sidebar for **Delete worktree…** (asks
+  first; worktrees with uncommitted changes or untracked files are never
+  deleted).

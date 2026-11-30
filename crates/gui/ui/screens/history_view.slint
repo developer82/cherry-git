@@ -400,7 +400,7 @@ component CommitRowView inherits Rectangle {
 
     // Right-click (or the platform's context-menu gesture) on a commit.
     // The working-tree row has no id, so only "AI: Add to context…" works
-    // on it. Actions that would start a merge, rebase, cherry-pick, reset,
+    // on it. "Copy link to this commit" needs a remote with web pages. Actions that would start a merge, rebase, cherry-pick, reset,
     // or revert are off while another operation is unfinished; Continue and
     // Abort cherry pick only work while one is.
     ContextMenuArea {
@@ -473,6 +473,16 @@ component CommitRowView inherits Rectangle {
                 enabled: !root.commit.working-tree;
                 activated => { root.action-requested(CommitAction.archive); }
             }
+            MenuItem {
+                title: @tr("Create worktree from this commit…");
+                enabled: !root.commit.working-tree;
+                activated => { root.action-requested(CommitAction.create-worktree); }
+            }
+            MenuItem {
+                title: @tr("Compare against working directory");
+                enabled: !root.commit.working-tree;
+                activated => { root.action-requested(CommitAction.compare-with-working-tree); }
+            }
             MenuSeparator {}
             MenuItem {
                 title: @tr("Copy");
@@ -483,6 +493,13 @@ component CommitRowView inherits Rectangle {
                 title: @tr("Copy full SHA-1");
                 enabled: !root.commit.working-tree;
                 activated => { root.action-requested(CommitAction.copy-full-sha); }
+            }
+            // Off when the main remote has no web pages for commits (a
+            // local path, or no remote).
+            MenuItem {
+                title: @tr("Copy link to this commit");
+                enabled: !root.commit.working-tree && HistoryBridge.has-commit-links;
+                activated => { root.action-requested(CommitAction.copy-link); }
             }
             MenuSeparator {}
             MenuItem {

@@ -214,4 +214,7 @@ pub struct SidebarViewModel {
     /// The checked-out branch (Merge in a branch's context menu); empty
     /// without a repository or with a detached `HEAD`.
     pub current_branch: String,
+    /// Row of the Worktrees section that is the open repository (it cannot
+    /// be deleted from itself), if one is.
+    pub open_worktree: Option<usize>,
 }

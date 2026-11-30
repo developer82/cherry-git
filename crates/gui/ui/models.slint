@@ -222,6 +222,8 @@ export struct CommitDetailData {
     merge: bool,
     // A stash entry: Apply, Pop, and Delete replace the commit actions.
     stash: bool,
+    // The working directory compared with the commit: no actions apply.
+    comparison: bool,
     files: [FileChangeData],
     additions: int,
     deletions: int,
@@ -580,6 +582,7 @@ export enum ToastMessage {
     bookmark-added, bookmark-removed, bookmark-failed, bookmark-not-in-history,
     branch-reset, reset-failed, reverted, revert-staged, revert-failed,
     cherry-picked, cherry-pick-failed, patch-saved, patch-failed, archive-saved, archive-failed,
+    worktree-created, worktree-failed, worktree-removed, worktree-remove-failed,
 }
 
 export enum ToastIcon { none, info, success, warning, error }
@@ -666,7 +669,7 @@ export struct IntegrateDialogData {
 }
 
 // What a confirmation dialog asks.
-export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash }
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash, remove-worktree }
 
 export struct ConfirmData {
     kind: ConfirmKind,

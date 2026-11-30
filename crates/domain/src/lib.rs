@@ -67,6 +67,7 @@ pub use services::avatar::{
 pub use services::commit_graph::{
     GraphCommit, GraphEdge, GraphRow, branch_owners, layout_commit_graph, reachable_from,
 };
+pub use services::commit_link::commit_web_url;
 pub use services::commit_message_draft::{
     DraftContext, DraftFile, DraftSource, MAX_DRAFT_DIFF_CHARS, MAX_DRAFT_DIFF_FILES,
     MAX_STYLE_SUBJECTS, build_draft_prompt, parse_draft,

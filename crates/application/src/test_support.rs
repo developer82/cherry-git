@@ -537,6 +537,20 @@ impl RepositoryOperations for FakeOperations {
     fn create_patch(&self, _: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
         self.record("patch", format!("patch {commit} {}", destination.display()))
     }
+
+    fn add_worktree(&self, _: &Path, commit: &str, destination: &Path) -> Result<(), GitError> {
+        self.record(
+            "worktree",
+            format!("worktree {commit} {}", destination.display()),
+        )
+    }
+
+    fn remove_worktree(&self, _: &Path, path: &Path) -> Result<(), GitError> {
+        self.record(
+            "remove-worktree",
+            format!("remove-worktree {}", path.display()),
+        )
+    }
 }
 
 impl ConflictResolution for FakeOperations {

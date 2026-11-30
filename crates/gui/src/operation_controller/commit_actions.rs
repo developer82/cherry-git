@@ -17,7 +17,7 @@ use std::rc::Rc;
 
 use cherry_git_application::{
     ApplicationError, IntegrationResult, PushTagOutcome, SaveFilter, archive_file_name,
-    patch_file_name,
+    patch_file_name, worktree_folder_name,
 };
 use cherry_git_domain::{ArchiveFormat, Bookmarks, ResetMode, TagName, repository_display_name};
 use slint::ComponentHandle;
@@ -86,6 +86,14 @@ impl OperationController {
                 self.parts.repository.copy_full_commit_id(index);
                 return;
             }
+            CommitAction::CopyLink => {
+                self.parts.repository.copy_commit_link(index);
+                return;
+            }
+            CommitAction::CompareWithWorkingTree => {
+                self.parts.repository.compare_with_working_tree(index);
+                return;
+            }
             CommitAction::ContinueCherryPick => {
                 self.parts.conflicts.continue_operation();
                 return;
@@ -128,7 +136,10 @@ impl OperationController {
             CommitAction::CherryPick => self.cherry_pick(target),
             CommitAction::Patch => self.save_patch(target),
             CommitAction::Archive => self.save_archive(target),
+            CommitAction::CreateWorktree => self.create_worktree(target),
             CommitAction::CopyFullSha
+            | CommitAction::CopyLink
+            | CommitAction::CompareWithWorkingTree
             | CommitAction::ContinueCherryPick
             | CommitAction::AbortCherryPick => {}
         }
@@ -472,6 +483,42 @@ impl OperationController {
                 }),
             );
         });
+    }
+
+    /// Asks where to add a worktree (beside the repository, named after it
+    /// and the commit), then adds it with the commit checked out.
+    fn create_worktree(self: &Rc<Self>, target: Target) {
+        let repository = repository_display_name(&target.root);
+        let folder_name = worktree_folder_name(&repository, &target.short_id);
+        let directory = target.root.parent().unwrap_or(&target.root).to_owned();
+        let picked = self
+            .parts
+            .save_picker
+            .pick_save(Some(&directory), &folder_name, &[]);
+        let this = Rc::clone(self);
+        let Target { root, id, .. } = target;
+        (self.parts.spawn)(Box::pin(async move {
+            let Some(path) = picked.await else {
+                return;
+            };
+            let command = this.parts.services.create_worktree.clone();
+            let job_root = root.clone();
+            let label = display_name(&path);
+            this.run(
+                ToolbarAction::CommitAction,
+                root,
+                None,
+                Box::new(move |_| command.execute(&job_root, &id, &path)),
+                Box::new(move |result| match result {
+                    Ok(()) => Next::Report(Report::new(
+                        ToastMessage::WorktreeCreated,
+                        label,
+                        ToastIcon::Success,
+                    )),
+                    Err(error) => failure(&error, ToastMessage::WorktreeFailed, label, None),
+                }),
+            );
+        }));
     }
 
     // ── bookmarks ──
@@ -908,6 +955,60 @@ mod tests {
         harness.fake.fail("archive", GitError::GitNotFound);
         harness.operations.commit_action(CommitAction::Archive, ROW);
         assert_eq!(last_toast(&harness).0, ToastMessage::ArchiveFailed);
+    }
+
+    #[test]
+    fn worktrees_are_added_where_the_user_chooses() {
+        let harness = harness();
+        let (id, short) = commit(&harness);
+        // Cancelling the save dialog does nothing.
+        harness
+            .operations
+            .commit_action(CommitAction::CreateWorktree, ROW);
+        assert!(harness.fake.calls().is_empty());
+        let (name, filters) = harness.save_picker.requests.borrow()[0].clone();
+        assert!(name.ends_with(&format!("-{short}")), "{name}");
+        assert_eq!(filters, 0);
+
+        *harness.save_picker.answer.borrow_mut() = Some("/out/repo-wt".into());
+        harness
+            .operations
+            .commit_action(CommitAction::CreateWorktree, ROW);
+        assert_eq!(
+            toast(&harness),
+            (ToastMessage::WorktreeCreated, "repo-wt".to_owned())
+        );
+        assert_eq!(
+            harness.fake.calls(),
+            [format!("worktree {id} /out/repo-wt")]
+        );
+        harness.fake.fail("worktree", GitError::GitNotFound);
+        harness
+            .operations
+            .commit_action(CommitAction::CreateWorktree, ROW);
+        assert_eq!(last_toast(&harness).0, ToastMessage::WorktreeFailed);
+        // The working-tree row has no commit to check out.
+        harness
+            .operations
+            .commit_action(CommitAction::CreateWorktree, 0);
+        assert_eq!(harness.save_picker.requests.borrow().len(), 3);
+    }
+
+    #[test]
+    fn comparing_shows_the_commit_against_the_working_tree() {
+        let harness = harness();
+        harness
+            .operations
+            .commit_action(CommitAction::CompareWithWorkingTree, ROW);
+        assert!(
+            harness.fake.calls().is_empty(),
+            "nothing runs on the repository"
+        );
+        assert!(harness.window.get_details_open());
+        assert!(
+            !slint::Model::iter(&harness.window.get_commits()).any(|row| row.selected),
+            "the comparison is not a history row"
+        );
     }
 
     #[test]

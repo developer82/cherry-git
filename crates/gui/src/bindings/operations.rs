@@ -185,6 +185,9 @@ pub(crate) fn commit_action_from_slint(action: SlintCommitAction) -> CommitActio
         SlintCommitAction::Patch => CommitAction::Patch,
         SlintCommitAction::Archive => CommitAction::Archive,
         SlintCommitAction::CopyFullSha => CommitAction::CopyFullSha,
+        SlintCommitAction::CopyLink => CommitAction::CopyLink,
+        SlintCommitAction::CreateWorktree => CommitAction::CreateWorktree,
+        SlintCommitAction::CompareWithWorkingTree => CommitAction::CompareWithWorkingTree,
     }
 }
 
@@ -290,6 +293,11 @@ pub(crate) fn confirm_data(kind: &ConfirmKind) -> ConfirmData {
         ConfirmKind::DropStash { message } => ConfirmData {
             kind: SlintConfirmKind::DropStash,
             arg: message.as_str().into(),
+            operation: OperationKindData::None,
+        },
+        ConfirmKind::RemoveWorktree { path } => ConfirmData {
+            kind: SlintConfirmKind::RemoveWorktree,
+            arg: path.as_str().into(),
             operation: OperationKindData::None,
         },
     }

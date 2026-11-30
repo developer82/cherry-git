@@ -82,7 +82,7 @@ use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
     AgentBridge, ChangesBridge, ChatTexts, DashboardBridge, HistoryBridge, MainWindow,
     RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
-    TrainBridge,
+    TrainBridge, WorktreeBridge,
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
@@ -799,6 +799,12 @@ fn wire_operations(
                 usize::try_from(index).ok(),
             );
         });
+    let controller = Rc::clone(operations);
+    window.global::<WorktreeBridge>().on_delete(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.remove_worktree(index);
+        }
+    });
     let controller = Rc::clone(operations);
     window.on_add_remote_requested(move || controller.action(ToolbarAction::AddRemote));
     let controller = Rc::clone(operations);
@@ -2612,6 +2618,10 @@ mod tests {
         window.invoke_toggle_agent_requested();
         settle(&window);
         assert_close_at_end(&window);
+        assert!(
+            find(&window, "Close agent").is_none(),
+            "the agent header does not repeat the tab strip's close button"
+        );
         click_at(&window, center_of(&window, "Close inspector"));
         settle(&window);
         assert!(!window.get_details_open());
@@ -3801,6 +3811,9 @@ mod tests {
     #[test]
     fn agent_close_button_toggles_agent() {
         let window = shown_window(FRAMELESS);
+        // The tabs layout closes the agent from its tab strip instead.
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        settle(&window);
         click_at(&window, center_of(&window, "Close agent"));
         assert!(!window.get_agent_open());
     }
@@ -7348,6 +7361,20 @@ mod tests {
         assert!(find(&window, "Couldn't check your changes").is_some());
         advance(&window, 20_000);
         assert_eq!(window.get_toasts().row_count(), 1, "stays until closed");
+        // Regression: the button is a small square at the end edge, not
+        // stretched over the text.
+        let close = find(&window, "Close notification").expect("close button");
+        let card =
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&window, "Toast")
+                .next()
+                .expect("toast");
+        assert_eq!(close.size().width, 28.0);
+        assert_eq!(close.size().height, 26.0);
+        let card_end = card.absolute_position().x + card.size().width;
+        assert_eq!(
+            close.absolute_position().x + close.size().width,
+            card_end - 6.0
+        );
         activate(&window, "Close notification");
         // The exit timer starts on the next timer update.
         advance(&window, 16);

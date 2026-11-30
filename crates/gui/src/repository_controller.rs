@@ -324,15 +324,42 @@ impl RepositoryController {
         let Some((id, _)) = self.commit_ids(index) else {
             return;
         };
+        self.copy_text(id, "commit id");
+    }
+
+    /// Copies the web address of the commit in history row `index` (on the
+    /// site of the main remote) to the clipboard, in the background, like
+    /// [`Self::copy_commit_id`]. Nothing is copied for the working-tree row
+    /// or when the remote has no commit pages.
+    pub(crate) fn copy_commit_link(&self, index: usize) {
+        let Some(link) = self.state.borrow().commit_link(index) else {
+            return;
+        };
+        self.copy_text(link, "commit link");
+    }
+
+    /// Writes `text` to the clipboard on the worker; failures are logged
+    /// as failing to copy `what`.
+    fn copy_text(&self, text: String, what: &'static str) {
         let clipboard = Arc::clone(&self.services.clipboard);
-        let written = self.worker.run(move || clipboard.write_text(&id));
+        let written = self.worker.run(move || clipboard.write_text(&text));
         (self.spawn)(Box::pin(async move {
             match written.await {
                 Some(Ok(())) => {}
-                Some(Err(error)) => tracing::warn!(%error, "could not copy the commit id"),
-                None => tracing::warn!("copying the commit id did not finish"),
+                Some(Err(error)) => tracing::warn!(%error, what, "could not copy"),
+                None => tracing::warn!(what, "copying did not finish"),
             }
         }));
+    }
+
+    /// Shows the working directory compared with the commit in history row
+    /// `index` in the inspector (nothing for the working-tree row).
+    pub(crate) fn compare_with_working_tree(self: &Rc<Self>, index: usize) {
+        let request = self.state.borrow_mut().select_comparison(index);
+        self.render();
+        if let Some(request) = request {
+            self.load_details(request);
+        }
     }
 
     /// Sets what picking a row of the sidebar's Bookmarks section does.
@@ -1498,6 +1525,25 @@ pub(crate) mod tests {
         controller.copy_full_commit_id(0);
         controller.copy_full_commit_id(500);
         assert_eq!(*clipboard.written.lock().unwrap(), [full]);
+    }
+
+    #[test]
+    fn copying_a_link_writes_the_commit_page_of_the_main_remote() {
+        let window = window();
+        let clipboard = Arc::new(RecordingClipboard::default());
+        let controller = controller_with_clipboard(&window, Arc::clone(&clipboard));
+        let (full, _) = controller.commit_ids(2).unwrap();
+        controller.copy_commit_link(2);
+        controller.copy_commit_link(0);
+        controller.copy_commit_link(500);
+        assert_eq!(
+            *clipboard.written.lock().unwrap(),
+            [format!("https://github.com/orbit/orbit-api/commit/{full}")]
+        );
+        assert!(
+            slint::ComponentHandle::global::<crate::ui::HistoryBridge>(&window)
+                .get_has_commit_links()
+        );
     }
 
     #[test]

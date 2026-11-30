@@ -5,7 +5,7 @@ use std::fmt::Write as _;
 
 use cherry_git_domain::{
     ChangeTarget, DomainError, GraphCommit, GraphEdge, InProgressOperation, RepositorySnapshot,
-    branch_owners, layout_commit_graph, normalize_email, reachable_from,
+    branch_owners, commit_web_url, layout_commit_graph, normalize_email, reachable_from,
 };
 
 use super::toolbar::{branch_label, commits_to_push};
@@ -171,7 +171,15 @@ pub fn present_repository_history(
     history.current_branch = branch_label(&snapshot.head);
     history.operation_in_progress = snapshot.operation.is_some();
     history.cherry_pick_in_progress = snapshot.operation == Some(InProgressOperation::CherryPick);
+    history.has_commit_links = commit_link(snapshot, "0").is_some();
     Ok((history, targets))
+}
+
+/// The web page of commit `id` on the site of `snapshot`'s main remote, if
+/// it has one.
+#[must_use]
+pub fn commit_link(snapshot: &RepositorySnapshot, id: &str) -> Option<String> {
+    commit_web_url(snapshot.remote_url.as_deref()?, id)
 }
 
 /// Row selected when a repository opens: the uncommitted changes if any,
@@ -730,6 +738,23 @@ mod tests {
             default_selection(&snapshot, HistoryFilter::CurrentBranch),
             Some(0)
         );
+    }
+
+    #[test]
+    fn history_offers_commit_links_only_for_web_hosted_remotes() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.remote_url = Some("git@github.com:orbit/orbit-api.git".to_owned());
+        let (history, _) = present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        assert!(history.has_commit_links);
+        assert_eq!(
+            commit_link(&snapshot, "5d02e7a").as_deref(),
+            Some("https://github.com/orbit/orbit-api/commit/5d02e7a")
+        );
+        snapshot.remote_url = Some("/srv/git/orbit.git".to_owned());
+        let (history, _) = present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        assert!(!history.has_commit_links);
+        snapshot.remote_url = None;
+        assert_eq!(commit_link(&snapshot, "5d02e7a"), None);
     }
 
     #[test]

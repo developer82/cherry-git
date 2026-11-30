@@ -77,6 +77,10 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::PatchFailed => SlintToastMessage::PatchFailed,
             ToastMessage::ArchiveSaved => SlintToastMessage::ArchiveSaved,
             ToastMessage::ArchiveFailed => SlintToastMessage::ArchiveFailed,
+            ToastMessage::WorktreeCreated => SlintToastMessage::WorktreeCreated,
+            ToastMessage::WorktreeFailed => SlintToastMessage::WorktreeFailed,
+            ToastMessage::WorktreeRemoved => SlintToastMessage::WorktreeRemoved,
+            ToastMessage::WorktreeRemoveFailed => SlintToastMessage::WorktreeRemoveFailed,
             ToastMessage::StashPopped => SlintToastMessage::StashPopped,
             ToastMessage::PopFailed => SlintToastMessage::PopFailed,
             ToastMessage::StashApplied => SlintToastMessage::StashApplied,
@@ -310,6 +314,22 @@ mod tests {
             (
                 ToastMessage::ArchiveFailed,
                 SlintToastMessage::ArchiveFailed,
+            ),
+            (
+                ToastMessage::WorktreeCreated,
+                SlintToastMessage::WorktreeCreated,
+            ),
+            (
+                ToastMessage::WorktreeFailed,
+                SlintToastMessage::WorktreeFailed,
+            ),
+            (
+                ToastMessage::WorktreeRemoved,
+                SlintToastMessage::WorktreeRemoved,
+            ),
+            (
+                ToastMessage::WorktreeRemoveFailed,
+                SlintToastMessage::WorktreeRemoveFailed,
             ),
             (ToastMessage::StashPopped, SlintToastMessage::StashPopped),
             (ToastMessage::PopFailed, SlintToastMessage::PopFailed),

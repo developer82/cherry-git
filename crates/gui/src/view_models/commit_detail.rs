@@ -97,6 +97,9 @@ pub struct CommitDetailViewModel {
     /// Whether these are a stash entry's changes (offering Apply, Pop, and
     /// Delete instead of the commit actions).
     pub stash: bool,
+    /// Whether these are the working directory's differences from the
+    /// commit (no commit actions apply).
+    pub comparison: bool,
     /// Changed files.
     pub files: Vec<FileChange>,
     /// Sum of added lines over all files.

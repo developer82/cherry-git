@@ -24,6 +24,7 @@ export component ConfirmDialog inherits ModalFrame {
         : root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard this hunk of {}?", root.data.arg)
         : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend a pushed commit?")
         : root.data.kind == ConfirmKind.drop-stash ? @tr("Delete stash \"{}\"?", root.data.arg)
+        : root.data.kind == ConfirmKind.remove-worktree ? @tr("Delete worktree {}?", root.data.arg)
         : @tr("Abort the {}?", OperationTexts.name(root.data.operation));
 
     DialogTitle {
@@ -47,6 +48,8 @@ export component ConfirmDialog inherits ModalFrame {
             ? @tr("The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards.")
             : root.data.kind == ConfirmKind.drop-stash
             ? @tr("Its changes are deleted without being applied. This can't be undone.")
+            : root.data.kind == ConfirmKind.remove-worktree
+            ? @tr("Its folder is deleted. Commits and branches stay in the repository. Git refuses if the worktree has uncommitted changes or untracked files.")
             : @tr("The repository goes back to where it was before. Conflicts you resolved are lost.");
     }
 
@@ -67,7 +70,7 @@ export component ConfirmDialog inherits ModalFrame {
                 : root.data.kind == ConfirmKind.discard-file || root.data.kind == ConfirmKind.discard-all
                     || root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard")
                 : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend")
-                : root.data.kind == ConfirmKind.drop-stash ? @tr("Delete")
+                : root.data.kind == ConfirmKind.drop-stash || root.data.kind == ConfirmKind.remove-worktree ? @tr("Delete")
                 : @tr("Abort");
             variant: PillVariant.solid;
             clicked => { root.accepted(); }

@@ -120,6 +120,14 @@ impl ContextRenderer {
             ChangeTarget::WorkingTree => {
                 let _ = writeln!(text, "<uncommitted-changes>");
             }
+            ChangeTarget::Comparison(id) => {
+                let _ = writeln!(text, "<working-directory-comparison commit=\"{id}\">");
+                let _ = writeln!(
+                    text,
+                    "Working directory (with untracked files) compared with commit {}: {}",
+                    details.short_id, details.subject
+                );
+            }
             ChangeTarget::Stash(id) => {
                 let _ = writeln!(text, "<stash id=\"{id}\">");
                 let _ = writeln!(text, "Date: {}", details.date);
@@ -151,6 +159,7 @@ impl ContextRenderer {
             ChangeTarget::Commit(_) => "</commit>",
             ChangeTarget::WorkingTree => "</uncommitted-changes>",
             ChangeTarget::Stash(_) => "</stash>",
+            ChangeTarget::Comparison(_) => "</working-directory-comparison>",
         };
         let _ = writeln!(text, "{close}");
         text
@@ -300,6 +309,17 @@ mod tests {
             .render_change(&material(ChangeTarget::Stash("5ta5h".into()), 0));
         assert!(stash.starts_with("<stash id=\"5ta5h\">\nDate: 2026-01-02\nMessage: Fix it\n"));
         assert!(stash.ends_with("</stash>\n"));
+    }
+
+    #[test]
+    fn comparison_names_the_commit_compared_with() {
+        let comparison = ContextRenderer::default()
+            .render_change(&material(ChangeTarget::Comparison("abc1234ff".into()), 0));
+        assert!(comparison.starts_with(
+            "<working-directory-comparison commit=\"abc1234ff\">\n\
+             Working directory (with untracked files) compared with commit abc1234: Fix it\n"
+        ));
+        assert!(comparison.ends_with("</working-directory-comparison>\n"));
     }
 
     #[test]

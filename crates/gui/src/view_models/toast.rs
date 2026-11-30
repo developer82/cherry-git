@@ -176,6 +176,14 @@ pub enum ToastMessage {
     ArchiveSaved,
     /// git could not save the archive `arg`.
     ArchiveFailed,
+    /// Added the worktree in folder `arg`.
+    WorktreeCreated,
+    /// git could not add the worktree `arg`.
+    WorktreeFailed,
+    /// Deleted the worktree in folder `arg`.
+    WorktreeRemoved,
+    /// git could not delete the worktree `arg` (changes, or locked).
+    WorktreeRemoveFailed,
 }
 
 /// Icon shown at the reading start of a toast.

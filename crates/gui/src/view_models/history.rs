@@ -166,4 +166,7 @@ pub struct HistoryViewModel {
     /// Whether the unfinished operation is a cherry-pick (enables Continue
     /// and Abort cherry-pick in the commit rows' menu).
     pub cherry_pick_in_progress: bool,
+    /// Whether the main remote's site has commit pages to link to (enables
+    /// "Copy link to this commit" in the commit rows' menu).
+    pub has_commit_links: bool,
 }

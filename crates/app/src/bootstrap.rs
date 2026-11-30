@@ -21,8 +21,8 @@ use cherry_git_application::{
     TerminalAssistant, WorkingCopy,
 };
 use cherry_git_application::{
-    ArchiveCommit, BookmarkStore, CherryPick, CreatePatch, CreateTag, ManageBookmarks, PushTag,
-    ResetBranch, RevertCommit,
+    ArchiveCommit, BookmarkStore, CherryPick, CreatePatch, CreateTag, CreateWorktree,
+    ManageBookmarks, PushTag, RemoveWorktree, ResetBranch, RevertCommit,
 };
 use cherry_git_application::{
     ChangeTagFolders, EnableSharedSettings, IconImages, LoadEditorRules, LoadRepositoryIcon,
@@ -321,6 +321,8 @@ pub fn operation_services(
         cherry_pick: CherryPick::new(Arc::clone(&operations)),
         archive: ArchiveCommit::new(Arc::clone(&operations)),
         create_patch: CreatePatch::new(Arc::clone(&operations)),
+        create_worktree: CreateWorktree::new(Arc::clone(&operations)),
+        remove_worktree: RemoveWorktree::new(Arc::clone(&operations)),
         bookmarks: ManageBookmarks::new(bookmarks),
         create_branch: CreateBranch::new(Arc::clone(&operations)),
         add_remote: AddRemote::new(Arc::clone(&operations)),
