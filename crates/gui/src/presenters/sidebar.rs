@@ -153,7 +153,11 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
 
     SidebarViewModel {
         has_repository: input.snapshot.is_some(),
-        loading: input.opening.is_some(),
+        // Reading the shown repository again (a refresh after a fetch or a
+        // file change) is not opening: the card keeps its path.
+        loading: input
+            .opening
+            .is_some_and(|opening| Some(opening) != current_root),
         repo_initials: repo_initials(&repo_name),
         repo_name,
         repo_path: shown_path
@@ -906,6 +910,31 @@ mod tests {
         assert!(!sidebar.has_repository);
         assert_eq!(sidebar.repo_name, "next-repo");
         assert_eq!(sidebar.repo_initials, "NR");
+    }
+
+    #[test]
+    fn reloading_the_open_repository_does_not_show_loading() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&SidebarInput {
+            opening: Some(&snapshot.root),
+            ..input(Some(&snapshot), &recent)
+        });
+        assert!(!sidebar.loading);
+        assert_eq!(sidebar.repo_path, snapshot.root.display().to_string());
+    }
+
+    #[test]
+    fn opening_another_repository_shows_loading() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let target = PathBuf::from("/code/next-repo");
+        let sidebar = present_sidebar(&SidebarInput {
+            opening: Some(&target),
+            ..input(Some(&snapshot), &recent)
+        });
+        assert!(sidebar.loading);
+        assert_eq!(sidebar.repo_name, "next-repo");
     }
 
     #[test]
