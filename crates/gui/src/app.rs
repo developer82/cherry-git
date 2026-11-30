@@ -3984,6 +3984,80 @@ mod tests {
         assert!(find(&window, "v2.4.0, 2026-11-14").is_none());
     }
 
+    /// Widths of the ahead and behind pills of the sidebar row labelled
+    /// `label`, as drawn.
+    fn upstream_pill_widths(window: &MainWindow, label: &str) -> Vec<f32> {
+        find(window, label)
+            .unwrap_or_else(|| panic!("no row labelled {label:?}"))
+            .query_descendants()
+            .match_type_name("UpstreamPill")
+            .find_all()
+            .iter()
+            .map(|pill| pill.size().width)
+            .collect()
+    }
+
+    #[test]
+    fn sidebar_branches_show_ahead_and_behind_pills_only_when_out_of_sync() {
+        let window = shown_window(FRAMELESS);
+        let diverged = upstream_pill_widths(
+            &window,
+            "feature/agent-panel, 3 commits ahead of and 1 behind the upstream branch",
+        );
+        assert_eq!(diverged.len(), 2);
+        assert!(diverged.iter().all(|width| *width > 0.0), "{diverged:?}");
+
+        let ahead_only = upstream_pill_widths(
+            &window,
+            "main, 1 commits ahead of and 0 behind the upstream branch",
+        );
+        assert!(ahead_only[0] > 0.0, "ahead pill shown: {ahead_only:?}");
+        assert!(ahead_only[1].abs() < f32::EPSILON, "no behind pill");
+
+        // No upstream, or a gone one: nothing to show.
+        for label in ["release/2.4", "fix/rebase-conflict"] {
+            let widths = upstream_pill_widths(&window, label);
+            assert!(
+                widths.iter().all(|width| width.abs() < f32::EPSILON),
+                "{label}: {widths:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn sidebar_upstream_pill_grows_in_when_a_branch_falls_behind() {
+        let window = shown_window(FRAMELESS);
+        let sections = window.get_sidebar().sections;
+        let (items, index, mut item) = slint::Model::iter(&sections)
+            .find_map(|section| {
+                slint::Model::iter(&section.items)
+                    .position(|item| item.label == "main")
+                    .and_then(|index| {
+                        slint::Model::row_data(&section.items, index)
+                            .map(|item| (section.items.clone(), index, item))
+                    })
+            })
+            .expect("main branch row");
+        // Level with the upstream on that side: no behind pill. Reading it
+        // evaluates the bindings so the change below animates.
+        let level = "main, 1 commits ahead of and 0 behind the upstream branch";
+        assert!(upstream_pill_widths(&window, level)[1].abs() < f32::EPSILON);
+        item.behind = 2;
+        slint::Model::set_row_data(&items, index, item);
+
+        let label = "main, 1 commits ahead of and 2 behind the upstream branch";
+        advance(&window, 0);
+        assert!(upstream_pill_widths(&window, label)[1].abs() < f32::EPSILON);
+        advance(&window, 100);
+        let midway = upstream_pill_widths(&window, label)[1];
+        advance(&window, 1000);
+        let full = upstream_pill_widths(&window, label)[1];
+        assert!(
+            midway > 0.0 && midway < full,
+            "midway {midway}, full {full}"
+        );
+    }
+
     #[test]
     fn clicking_a_section_header_expands_and_collapses_it() {
         let window = shown_window(FRAMELESS);

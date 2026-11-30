@@ -109,8 +109,8 @@ pub struct SidebarItem {
     /// How long ago the object was made (stashes), shown at the right in
     /// place of `meta`; [`SyncAge::Never`] for none.
     pub age: SyncAge,
-    /// Commits a local branch is ahead of and behind its upstream: arrows
-    /// after the label and "2 Ahead · 3 Behind" at the right. Zero for
+    /// Commits a local branch is ahead of and behind its upstream: `↑ 2`
+    /// and `↓ 3` pills at the end of the row, each only when non-zero. Zero for
     /// every other item and for branches level with (or without) an
     /// upstream.
     pub upstream: cherry_git_domain::AheadBehind,

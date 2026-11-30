@@ -53,7 +53,7 @@ export struct SidebarItemData {
     age-unit: SyncAgeUnit,
     age-amount: int,
     // Commits a local branch is ahead of / behind its upstream (0 for other
-    // items): arrows after the label and "2 Ahead · 3 Behind" at the end.
+    // items): ↑ 2 / ↓ 3 pills at the end of the row; none when both are 0.
     ahead: int,
     behind: int,
 }

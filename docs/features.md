@@ -422,7 +422,11 @@ Every border between panes in the body can be dragged to resize them:
   except Remotes in a repository with no remotes (see below).
   Expanded sections list their items with an icon for the kind of object
   (check mark for the checked-out branch, branch, cloud, tag, …) and short
-  details: `↑ahead ↓behind` for branches with an upstream, the date for tags,
+  details: rounded ahead / behind pills for local branches out of sync with
+  their upstream (a green `↑ 2` pill for commits to push, an amber `↓ 3`
+  pill for commits to pull; each only when its count is above zero, so a
+  branch level with its upstream, or without one, shows nothing; the
+  pills grow and fade in or out as the counts change), the date for tags,
   how long ago a stash was made ("5 min ago", "3 hours ago", "2 days
   ago"), the recorded commit for submodules, and the branch for
   worktrees. Click a section header (or use its accessibility default

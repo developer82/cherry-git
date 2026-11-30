@@ -6,7 +6,7 @@ import {
     SidebarSectionData, SidebarSectionKind, SyncAgeUnit,
 } from "../../models.slint";
 import { Locale } from "../../themes/locale.slint";
-import { UpstreamArrows, UpstreamTexts } from "../upstream_status.slint";
+import { UpstreamPill, UpstreamTexts } from "../upstream_status.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
 import { StashAction, StashBridge } from "../stash_bridge.slint";
 import { HistoryBridge } from "../history_bridge.slint";
@@ -209,8 +209,8 @@ export component SidebarItemRow inherits Rectangle {
             colorize: root.tint;
             accessible-role: none;
         }
-        // Grows only up to its own width so the ahead / behind arrows sit
-        // right after the name; shrinks (elided) when the row is narrow.
+        // Grows only up to its own width; shrinks (elided) when the row is
+        // narrow, before the ahead / behind pills do.
         Text {
             horizontal-alignment: Locale.text-start;
             horizontal-stretch: 1;
@@ -223,24 +223,35 @@ export component SidebarItemRow inherits Rectangle {
             overflow: elide;
             accessible-role: none;
         }
-        // Zero width (and faded out) when level with the upstream.
-        UpstreamArrows {
-            cross-axis-self-alignment: center;
-            ahead: root.item.ahead;
-            behind: root.item.behind;
-            size: 12px;
-        }
         // Pushes the end text to the end of the row.
         Rectangle {
             horizontal-stretch: 1;
             min-width: 0px;
         }
+        // Ahead (↑ 2) and behind (↓ 3) pills of a local branch; each is zero
+        // width (and faded out) when its count is 0, so a branch level with
+        // (or without) its upstream shows nothing.
+        DirectionalRow {
+            cross-axis-self-alignment: center;
+            spacing: root.item.ahead > 0 && root.item.behind > 0 ? 3px : 0px;
+
+            UpstreamPill {
+                cross-axis-self-alignment: center;
+                ahead: true;
+                count: root.item.ahead;
+            }
+            UpstreamPill {
+                cross-axis-self-alignment: center;
+                ahead: false;
+                count: root.item.behind;
+            }
+        }
         // Folder counts are centered in the count column, like the other
-        // sidebar counts, so they line up.
-        Text {
+        // sidebar counts, so they line up. Branches with pills leave it out.
+        if !root.has-upstream-status: Text {
             min-width: Theme.sidebar-count-width;
             horizontal-alignment: center;
-            text: root.has-upstream-status ? UpstreamTexts.summary(root.item.ahead, root.item.behind) : root.meta-text;
+            text: root.meta-text;
             font-size: root.folder ? Theme.font-size-caption : 10.5px;
             color: Theme.fg3;
             vertical-alignment: center;

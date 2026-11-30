@@ -117,3 +117,66 @@ export component UpstreamStatusBadge inherits Rectangle {
         }
     }
 }
+
+// Rounded pill with an arrow and a commit count: ↑ 2 (ahead, green) or ↓ 3
+// (behind, amber). The arrow tells ahead from behind besides the color.
+// Collapses to zero width and fades out when `count` is 0, so it animates
+// in place as the counts change.
+export component UpstreamPill inherits Rectangle {
+    // Commits ahead of (or, with `ahead` false, behind) the upstream.
+    in property <int> count;
+    // Ahead pill (↑, green) or behind pill (↓, amber).
+    in property <bool> ahead;
+
+    private property <color> tone: root.ahead ? Theme.green : Theme.amber;
+    private property <length> pill-height: 16px;
+    private property <length> icon-size: 10px;
+    private property <length> padding-start: 4px;
+    private property <length> padding-end: 6px;
+    private property <length> gap: 1px;
+    // Sized from the count text, not a layout: a flexbox's height depends
+    // on its width, which would make the width depend on itself.
+    private property <length> full-width: root.padding-start + root.icon-size + root.gap
+        + count-text.preferred-width + root.padding-end;
+
+    min-height: root.pill-height;
+    max-height: root.pill-height;
+    min-width: root.count > 0 ? root.full-width : 0px;
+    max-width: root.count > 0 ? root.full-width : 0px;
+    border-radius: root.pill-height / 2;
+    border-width: root.count > 0 ? 1px : 0px;
+    border-color: root.tone.with-alpha(0.45);
+    background: root.tone.with-alpha(0.12);
+    opacity: root.count > 0 ? 1 : 0;
+    clip: true;
+    animate opacity, min-width, max-width {
+        duration: Theme.upstream-status-fade-duration;
+        easing: ease-in-out;
+    }
+    accessible-role: none;
+
+    // Arrow at the start, count after it (mirrored right to left).
+    Image {
+        x: Locale.rtl ? root.width - root.padding-start - root.icon-size : root.padding-start;
+        y: (root.height - self.height) / 2;
+        width: root.icon-size;
+        height: root.icon-size;
+        source: root.ahead ? @image-url("../resources/icons/arrow_upward.svg")
+            : @image-url("../resources/icons/arrow_downward.svg");
+        colorize: root.tone;
+        accessible-role: none;
+    }
+    count-text := Text {
+        x: Locale.rtl ? root.width - root.padding-start - root.icon-size - root.gap - self.width
+            : root.padding-start + root.icon-size + root.gap;
+        width: self.preferred-width;
+        height: root.height;
+        // Keeps the last count while the pill collapses to 0.
+        text: root.count > 0 ? root.count : "";
+        font-size: Theme.font-size-caption;
+        font-weight: 500;
+        color: Theme.fg2;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}
