@@ -1,0 +1,153 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame, DialogTitle, FieldLabel } from "../components/modal_frame.slint";
+import { CloneBridge, CloneProblem } from "../components/clone_bridge.slint";
+
+// Asks which repository to clone (its URL) and where: a folder to clone
+// into and the new folder's name, which Rust fills in from the URL. Rust
+// checks the fields as they are typed and reports the problem, if any.
+export component CloneDialog inherits ModalFrame {
+    private property <bool> valid: CloneBridge.problem == CloneProblem.none;
+    private property <string> url-problem-text:
+        CloneBridge.problem == CloneProblem.invalid-url ? @tr("URLs can't start with - or contain control characters")
+        : "";
+    private property <string> name-problem-text:
+        CloneBridge.problem == CloneProblem.invalid-name ? @tr("Names can't contain / \\ : * ? \" < > |, be . or .., start or end with a space, or end with a dot")
+        : "";
+
+    open: CloneBridge.open;
+    label: @tr("Clone repository");
+    card-width: Theme.operation-dialog-width;
+    opened => { url-input.focus(); }
+    cancel => { CloneBridge.cancelled(); }
+    confirm => { root.submit(); }
+
+    function submit() {
+        if root.valid {
+            CloneBridge.confirmed();
+        }
+    }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/download.svg");
+        text: @tr("Clone repository");
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Repository URL"); }
+
+        url-input := LineEdit {
+            text <=> CloneBridge.url;
+            placeholder-text: "https://example.com/user/repository.git";
+            accessible-label: @tr("Repository URL");
+            edited(text) => { CloneBridge.url-edited(text); }
+            accepted => { root.submit(); }
+        }
+
+        if root.url-problem-text != "": Text {
+            text: root.url-problem-text;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.red;
+            wrap: word-wrap;
+        }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Clone into"); }
+
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+
+            Rectangle {
+                horizontal-stretch: 1;
+                min-height: 28px;
+                background: Theme.inset;
+                border-radius: Theme.radius-medium;
+                border-width: 1px;
+                border-color: Theme.line;
+                accessible-role: AccessibleRole.text;
+                accessible-label: @tr("Clone into");
+                accessible-value: CloneBridge.location;
+
+                // Paths read left to right in every language.
+                HorizontalLayout {
+                    padding-left: Theme.spacing-small;
+                    padding-right: Theme.spacing-small;
+
+                    Text {
+                        text: CloneBridge.location != "" ? CloneBridge.location : @tr("No folder chosen");
+                        horizontal-alignment: CloneBridge.location != "" ? left : Locale.text-start;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        font-size: Theme.font-size-control;
+                        color: CloneBridge.location != "" ? Theme.fg : Theme.fg3;
+                        accessible-role: none;
+                    }
+                }
+            }
+
+            PillButton {
+                cross-axis-self-alignment: center;
+                label: @tr("Choose…");
+                clicked => { CloneBridge.choose-location(); }
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Folder name"); }
+
+        LineEdit {
+            text <=> CloneBridge.name;
+            placeholder-text: "repository";
+            accessible-label: @tr("Folder name");
+            edited(text) => { CloneBridge.name-edited(text); }
+            accepted => { root.submit(); }
+        }
+
+        if root.name-problem-text != "": Text {
+            text: root.name-problem-text;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.red;
+            wrap: word-wrap;
+        }
+
+        if CloneBridge.destination != "": Text {
+            text: @tr("The repository will be cloned into {}", CloneBridge.destination);
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+            wrap: char-wrap;
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { CloneBridge.cancelled(); }
+        }
+
+        PillButton {
+            label: @tr("Clone");
+            variant: PillVariant.solid;
+            enabled: root.valid;
+            clicked => { root.submit(); }
+        }
+    }
+}

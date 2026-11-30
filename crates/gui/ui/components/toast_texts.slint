@@ -47,6 +47,7 @@ export global ToastTexts {
             : message == ToastMessage.archive-failed ? @tr("Couldn't create archive")
             : message == ToastMessage.worktree-failed ? @tr("Couldn't create worktree")
             : message == ToastMessage.worktree-remove-failed ? @tr("Couldn't delete worktree")
+            : message == ToastMessage.clone-failed ? @tr("Couldn't clone")
             : "";
     }
 
@@ -140,6 +141,9 @@ export global ToastTexts {
             : message == ToastMessage.worktree-removed ? @tr("Deleted worktree {}", arg)
             : message == ToastMessage.worktree-remove-failed ? @tr("Git couldn't delete the worktree {}. Commit, stash, or remove its changes and untracked files first, or unlock it, then try again.", arg)
             : message == ToastMessage.worktree-failed ? @tr("Git couldn't create the worktree {}. Choose a new or empty folder, then try again.", arg)
+            : message == ToastMessage.cloning ? @tr("Cloning into {}…", arg)
+            : message == ToastMessage.cloned ? @tr("Cloned into {}", arg)
+            : message == ToastMessage.clone-failed ? (arg == "" ? @tr("Git couldn't clone the repository. Check the URL and your connection, then try again.") : @tr("Git couldn't clone the repository: {}", arg))
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 

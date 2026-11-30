@@ -44,6 +44,7 @@ use crate::bindings::{
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
+use crate::clone_controller::{CloneController, CloneParts};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
 use crate::credential_prompt::GuiCredentialPrompt;
 use crate::dashboard_controller::{DashboardController, DashboardServices};
@@ -81,7 +82,7 @@ use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
-    AgentBridge, ChangesBridge, ChatTexts, DashboardBridge, HistoryBridge, MainWindow,
+    AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge, HistoryBridge, MainWindow,
     RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
     TrainBridge, WorktreeBridge,
 };
@@ -127,6 +128,8 @@ pub struct GuiServices {
     pub repositories: RepositoryServices,
     /// Shows the OS folder chooser (used on the UI thread).
     pub folder_picker: Rc<dyn FolderPicker>,
+    /// Clones repositories (run on its own worker thread).
+    pub clone_repository: cherry_git_application::CloneRepository,
     /// Welcome screen greeting queries.
     pub greeting: GreetingServices,
     /// Looks up commit authors' photos (run on worker threads).
@@ -228,6 +231,10 @@ pub fn run(
     // rest so nothing waits for it.
     let font_worker =
         Rc::new(RepositoryWorker::spawn_pool("font-scan", 1).map_err(GuiError::Worker)?);
+    // Clones may take minutes; they run apart from the open repository's
+    // work, one at a time.
+    let clone_worker =
+        Rc::new(RepositoryWorker::spawn_pool("clone-worker", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     apply_menu_bar_placement(&window, menu_bar);
@@ -268,7 +275,7 @@ pub fn run(
         window: window.as_weak(),
         services: services.repositories,
         worker: Rc::clone(&worker),
-        folder_picker: services.folder_picker,
+        folder_picker: Rc::clone(&services.folder_picker),
         spawn: Rc::clone(&spawn),
         clock: Rc::new(SystemTime::now),
         state: RepositoryState::new(recent),
@@ -279,6 +286,16 @@ pub fn run(
     wire_repository(&window, &controller);
     let toasts = ToastController::new(&window);
     wire_toasts(&window, &toasts);
+    let clones = CloneController::new(CloneParts {
+        window: window.as_weak(),
+        clone: services.clone_repository,
+        folder_picker: services.folder_picker,
+        worker: Rc::clone(&clone_worker),
+        spawn: Rc::clone(&spawn),
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+    });
+    wire_clone(&window, &clones);
     let repo_settings = RepoSettingsController::new(RepoSettingsParts {
         window: window.as_weak(),
         services: services.repo_settings,
@@ -628,6 +645,23 @@ fn wire_repo_settings(
             moved.link_moved(from, to);
         }
     });
+}
+
+/// Connects the clone dialog.
+fn wire_clone(window: &MainWindow, clones: &Rc<CloneController>) {
+    let bridge = window.global::<CloneBridge>();
+    let open = Rc::clone(clones);
+    bridge.on_open_requested(move || open.open());
+    let url = Rc::clone(clones);
+    bridge.on_url_edited(move |text| url.url_edited(&text));
+    let name = Rc::clone(clones);
+    bridge.on_name_edited(move |text| name.name_edited(&text));
+    let choose = Rc::clone(clones);
+    bridge.on_choose_location(move || choose.choose_location());
+    let confirmed = Rc::clone(clones);
+    bridge.on_confirmed(move || confirmed.confirmed());
+    let cancelled = Rc::clone(clones);
+    bridge.on_cancelled(move || cancelled.cancelled());
 }
 
 /// Connects the repository menu, history, and changed-file callbacks.
@@ -4118,6 +4152,20 @@ mod tests {
 
     /// A shown window with no repository open (Welcome screen), whose
     /// folder picker answers with `picked`.
+    /// Cloner refusing every clone.
+    struct NoCloner;
+
+    impl cherry_git_application::RepositoryCloner for NoCloner {
+        fn clone_repository(
+            &self,
+            _: &cherry_git_domain::RemoteUrl,
+            _: &std::path::Path,
+            _: &cherry_git_application::CancellationToken,
+        ) -> Result<(), cherry_git_application::GitError> {
+            Err(cherry_git_application::GitError::GitNotFound)
+        }
+    }
+
     fn welcome_window(
         recent: RecentRepositories,
         picked: Option<std::path::PathBuf>,
@@ -4143,6 +4191,16 @@ mod tests {
             avatars: no_avatars(),
         });
         wire_repository(&window, &controller);
+        let clones = CloneController::new(CloneParts {
+            window: window.as_weak(),
+            clone: cherry_git_application::CloneRepository::new(Arc::new(NoCloner)),
+            folder_picker: Rc::new(FakePicker::default()),
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            repository: Rc::clone(&controller),
+            toasts: ToastController::new(&window),
+        });
+        wire_clone(&window, &clones);
         controller.start(false);
         let _refresh = wire_greeting(
             &window,
@@ -4269,7 +4327,27 @@ mod tests {
         let open = find(&window, "Open repository…").expect("open item");
         assert_eq!(open.accessible_enabled(), Some(true));
         let clone = find(&window, "Clone…").expect("clone item");
-        assert_eq!(clone.accessible_enabled(), Some(false));
+        assert_eq!(clone.accessible_enabled(), Some(true));
+    }
+
+    #[test]
+    fn clone_item_opens_the_clone_dialog() {
+        let recent = RecentRepositories::from_paths([fixture_snapshot().root]);
+        let (window, _, _) = welcome_window(recent, None);
+        click_at(&window, center_of(&window, "No repository"));
+        activate(&window, "Clone…");
+        assert!(window.global::<CloneBridge>().get_open());
+        assert!(find(&window, "Repository URL").is_some());
+        assert!(find(&window, "Folder name").is_some());
+        assert_eq!(
+            window.global::<CloneBridge>().get_location(),
+            fixture_snapshot()
+                .root
+                .parent()
+                .unwrap()
+                .display()
+                .to_string()
+        );
     }
 
     #[test]

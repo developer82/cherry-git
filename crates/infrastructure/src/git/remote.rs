@@ -1,16 +1,19 @@
-//! [`RemoteSync`] for [`GitCli`]: fetch, pull, and push.
+//! [`RemoteSync`] and [`RepositoryCloner`] for [`GitCli`]: fetch, pull,
+//! push, and clone.
 
+use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
 use cherry_git_application::{
     CancellationToken, GitError, IntegrationResult, PullConfig, PushConfig, PushDestination,
-    RemoteSync,
+    RemoteSync, RepositoryCloner,
 };
-use cherry_git_domain::{PullStrategy, TagName};
+use cherry_git_domain::{PullStrategy, RemoteUrl, TagName};
 
 use super::GitCli;
 use super::checkout::check_name;
 use super::classify::{classify_failure, push_was_rejected};
+use super::runner::RunOptions;
 
 /// Pull arguments for `strategy`.
 fn pull_args(strategy: PullStrategy, autostash: bool) -> Vec<&'static str> {
@@ -179,9 +182,70 @@ impl RemoteSync for GitCli {
     }
 }
 
+/// Clone arguments for `url` into folder `folder` (of the folder git runs
+/// in). `--` keeps git from reading either as an option.
+fn clone_args(url: &RemoteUrl, folder: &OsStr) -> Vec<OsString> {
+    vec![
+        "clone".into(),
+        "--".into(),
+        url.as_str().into(),
+        folder.to_owned(),
+    ]
+}
+
+impl RepositoryCloner for GitCli {
+    fn clone_repository(
+        &self,
+        url: &RemoteUrl,
+        destination: &Path,
+        cancel: &CancellationToken,
+    ) -> Result<(), GitError> {
+        let parent = match destination.parent() {
+            Some(parent) if !parent.as_os_str().is_empty() => parent,
+            _ => Path::new("."),
+        };
+        let folder = destination.file_name().unwrap_or(destination.as_os_str());
+        // Only a folder this clone creates is removed when it fails.
+        let existed = destination.symlink_metadata().is_ok();
+        let env = self.operation_env(true);
+        let result = self.runner.run_raw_with(
+            parent,
+            clone_args(url, folder),
+            RunOptions {
+                env: &env,
+                cancel: Some(cancel),
+                input: None,
+            },
+        );
+        let result = match result {
+            Ok(output) if output.success() => return Ok(()),
+            Ok(output) => Err(classify_failure("clone", &output.stderr)),
+            Err(error) => Err(error),
+        };
+        // Git removes its partial clone when it fails, but not when it is
+        // stopped (cancelled).
+        if !existed
+            && destination.symlink_metadata().is_ok()
+            && let Err(error) = std::fs::remove_dir_all(destination)
+        {
+            tracing::warn!(%error, "could not remove an unfinished clone");
+        }
+        result
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn clone_arguments_end_options_before_the_url() {
+        let url = RemoteUrl::parse("https://example.com/r.git").unwrap();
+        assert_eq!(
+            clone_args(&url, OsStr::new("dest")),
+            ["clone", "--", "https://example.com/r.git", "dest"].map(OsString::from)
+        );
+    }
 
     #[test]
     fn pull_arguments_follow_the_strategy() {

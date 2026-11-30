@@ -1,0 +1,31 @@
+// Why the clone dialog's fields cannot be used yet.
+export enum CloneProblem {
+    none,
+    // Fields not filled in yet: Clone is disabled, nothing is reported.
+    empty-url, no-location, empty-name,
+    invalid-url, invalid-name,
+}
+
+// The clone dialog's state and intents, handled in Rust, so they need not
+// be threaded through the components in between.
+export global CloneBridge {
+    in property <bool> open;
+    // Reset by Rust each time the dialog opens; the name follows the URL
+    // until the user edits it.
+    in-out property <string> url;
+    in-out property <string> name;
+    // Folder the repository is cloned into (shown as is), or empty.
+    in property <string> location;
+    // Full path of the new folder, or empty while the fields are unusable.
+    in property <string> destination;
+    in property <CloneProblem> problem: CloneProblem.empty-url;
+
+    // "Clone…" chosen in the repository menu.
+    callback open-requested();
+    callback url-edited(url: string);
+    callback name-edited(name: string);
+    // "Choose…": pick the folder to clone into.
+    callback choose-location();
+    callback confirmed();
+    callback cancelled();
+}

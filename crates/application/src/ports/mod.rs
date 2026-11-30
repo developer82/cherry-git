@@ -22,6 +22,7 @@ pub mod icon_images;
 pub mod local_clock;
 pub mod recent_repositories_store;
 pub mod remote_sync;
+pub mod repository_cloner;
 pub mod repository_config;
 pub mod repository_files;
 pub mod repository_insights;

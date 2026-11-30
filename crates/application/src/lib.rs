@@ -25,6 +25,7 @@ pub use commands::ask_terminal_assist::{
 pub use commands::bookmarks::ManageBookmarks;
 pub use commands::branch_operations::{CreateBranch, Merge, Rebase};
 pub use commands::clear_cache::{CacheScope, ClearCache};
+pub use commands::clone_repository::CloneRepository;
 pub use commands::commit_operations::{
     ArchiveCommit, CherryPick, CreatePatch, CreateTag, CreateWorktree, PushTag, PushTagOutcome,
     RemoveWorktree, ResetBranch, RevertCommit, archive_file_name, patch_file_name,
@@ -76,6 +77,7 @@ pub use ports::icon_images::{IconImageError, IconImages, SourceImage};
 pub use ports::local_clock::LocalClock;
 pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentRepositoriesStoreError};
 pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
+pub use ports::repository_cloner::RepositoryCloner;
 pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, ScopedEntry};
 pub use ports::repository_files::{RepositoryFileError, RepositoryFiles};
 pub use ports::repository_insights::RepositoryInsightsSource;

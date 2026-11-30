@@ -847,7 +847,7 @@ fn file_name(path: &str) -> String {
 
 /// What git (or a hook) said about a failure, shortened for a toast; empty
 /// when there is nothing useful to show.
-fn failure_detail(error: &ApplicationError) -> String {
+pub(crate) fn failure_detail(error: &ApplicationError) -> String {
     let Some(GitError::CommandFailed { message, .. }) = error.git_error() else {
         return String::new();
     };

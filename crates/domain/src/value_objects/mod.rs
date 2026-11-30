@@ -6,6 +6,7 @@ pub mod avatar_photo;
 pub mod branch_layout;
 pub mod branch_name;
 pub mod branch_target;
+pub mod clone_directory;
 pub mod code_language;
 pub mod day_period;
 pub mod editor_config;

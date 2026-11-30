@@ -8,7 +8,8 @@ use std::process::Command;
 
 use cherry_git_application::{
     BackgroundFetch, CancellationToken, ConflictResolution, Fetch, GitError, GitRepository,
-    IntegrationResult, Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryOperations,
+    IntegrationResult, Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryCloner,
+    RepositoryOperations,
 };
 use cherry_git_domain::{
     ArchiveFormat, BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice,
@@ -943,4 +944,44 @@ fn worktrees_without_changes_are_removed_and_changed_ones_refused() {
     let listed = git(&root, &["worktree", "list", "--porcelain"]);
     assert!(listed.contains("changed"));
     assert!(!listed.contains("clean") && !listed.contains("missing"));
+}
+
+// ── clone ──
+
+#[test]
+fn clone_copies_the_remote_into_a_new_folder() {
+    let remote = remote();
+    let parent = remote.a.parent().unwrap().to_owned();
+    let destination = parent.join("copy");
+    let url = RemoteUrl::parse(remote.bare.to_str().unwrap()).unwrap();
+    RepositoryCloner::clone_repository(&*cli(), &url, &destination, &token()).unwrap();
+    assert_eq!(read(&destination, "a.txt"), "one\ntwo\nthree\n");
+    assert_eq!(git(&destination, &["branch", "--show-current"]), "main");
+}
+
+#[test]
+fn clone_into_a_folder_that_is_not_empty_fails_and_keeps_it() {
+    let remote = remote();
+    let url = RemoteUrl::parse(remote.bare.to_str().unwrap()).unwrap();
+    let result = RepositoryCloner::clone_repository(&*cli(), &url, &remote.a, &token());
+    assert!(matches!(result, Err(GitError::CommandFailed { .. })));
+    assert_eq!(read(&remote.a, "a.txt"), "one\ntwo\nthree\n");
+}
+
+#[test]
+fn failed_or_cancelled_clones_leave_no_folder() {
+    let remote = remote();
+    let parent = remote.a.parent().unwrap().to_owned();
+    let missing = RemoteUrl::parse(parent.join("missing.git").to_str().unwrap()).unwrap();
+    let destination = parent.join("broken");
+    let result = RepositoryCloner::clone_repository(&*cli(), &missing, &destination, &token());
+    assert!(matches!(result, Err(GitError::CommandFailed { .. })));
+    assert!(!destination.exists());
+
+    let url = RemoteUrl::parse(remote.bare.to_str().unwrap()).unwrap();
+    let cancelled = token();
+    cancelled.cancel();
+    let result = RepositoryCloner::clone_repository(&*cli(), &url, &destination, &cancelled);
+    assert!(matches!(result, Err(GitError::Cancelled)));
+    assert!(!destination.exists());
 }

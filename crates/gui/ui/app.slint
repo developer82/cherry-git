@@ -12,6 +12,8 @@ import { FontTexts } from "components/settings/font_texts.slint";
 import { SwitchBranchDialog } from "dialogs/switch_branch_dialog.slint";
 import { CreateBranchDialog } from "dialogs/create_branch_dialog.slint";
 import { AddRemoteDialog } from "dialogs/add_remote_dialog.slint";
+import { CloneDialog } from "dialogs/clone_dialog.slint";
+import { CloneBridge, CloneProblem } from "components/clone_bridge.slint";
 import { StashDialog } from "dialogs/stash_dialog.slint";
 import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
 import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
@@ -75,7 +77,7 @@ export {
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
-    RepoIconBridge, StashAction, StashBridge, WorktreeBridge, HistoryBridge, HistoryFilterKind, CommitAction,
+    RepoIconBridge, StashAction, StashBridge, WorktreeBridge, CloneBridge, CloneProblem, HistoryBridge, HistoryFilterKind, CommitAction,
     CommitDialogBridge, CommitDialogKind, CommitNameProblem,
     TrainBridge, TrainCarData, SteamPuffData,
 }
@@ -865,6 +867,13 @@ export component MainWindow inherits Window {
 
         // Opened from the repository settings dialog, above it.
         RepositoryIconDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        CloneDialog {
             x: 0px;
             y: Theme.title-bar-height;
             width: parent.width;

@@ -21,8 +21,8 @@ use cherry_git_application::{
     TerminalAssistant, WorkingCopy,
 };
 use cherry_git_application::{
-    ArchiveCommit, BookmarkStore, CherryPick, CreatePatch, CreateTag, CreateWorktree,
-    ManageBookmarks, PushTag, RemoveWorktree, ResetBranch, RevertCommit,
+    ArchiveCommit, BookmarkStore, CherryPick, CloneRepository, CreatePatch, CreateTag,
+    CreateWorktree, ManageBookmarks, PushTag, RemoveWorktree, ResetBranch, RevertCommit,
 };
 use cherry_git_application::{
     ChangeDescriptionLinks, ChangeTagFolders, EnableSharedSettings, IconImages,
@@ -77,6 +77,8 @@ pub struct Services {
     pub load_recent_repositories: LoadRecentRepositories,
     /// Repository use cases.
     pub repositories: RepositoryServices,
+    /// Clones repositories.
+    pub clone_repository: CloneRepository,
     /// Welcome screen greeting queries.
     pub greeting: GreetingServices,
     /// Author photo lookups.
@@ -126,6 +128,7 @@ impl Services {
             save_settings: self.save_settings,
             repositories: self.repositories,
             folder_picker: Rc::new(RfdFolderPicker),
+            clone_repository: self.clone_repository,
             greeting: self.greeting,
             resolve_avatar: self.resolve_avatar,
             storage: self.storage,
@@ -174,6 +177,7 @@ pub fn build_services() -> Services {
         save_settings: SaveSettings::new(settings_store),
         load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
         repositories: repository_services(git, checkout, recent_store, Arc::clone(&clipboard)),
+        clone_repository: CloneRepository::new(Arc::new(git_cli())),
         greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
         storage: storage_services(cache),

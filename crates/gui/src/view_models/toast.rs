@@ -187,6 +187,12 @@ pub enum ToastMessage {
     WorktreeRemoved,
     /// git could not delete the worktree `arg` (changes, or locked).
     WorktreeRemoveFailed,
+    /// A clone into folder `arg` is running (offers Cancel).
+    Cloning,
+    /// Cloned the repository into folder `arg` (and opened it).
+    Cloned,
+    /// git could not clone; `arg` holds its error, or is empty.
+    CloneFailed,
 }
 
 /// Icon shown at the reading start of a toast.

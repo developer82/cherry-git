@@ -101,6 +101,7 @@ pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::branch_layout::BranchLayout;
 pub use value_objects::branch_name::{BranchName, BranchNameError};
 pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
+pub use value_objects::clone_directory::{CloneDirectoryName, CloneDirectoryNameError};
 pub use value_objects::code_language::language_for_path;
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
 pub use value_objects::editor_config::{

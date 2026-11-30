@@ -5,6 +5,7 @@ import { WorkspaceRow, SidebarSectionView } from "sidebar_rows.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepositoryMenu } from "repository_menu.slint";
+import { CloneBridge } from "../clone_bridge.slint";
 import { RepoSettingsBridge } from "../repo_settings/repo_settings_bridge.slint";
 import { RepoIconBridge } from "../repo_settings/repo_icon_bridge.slint";
 
@@ -263,6 +264,10 @@ export component Sidebar inherits Rectangle {
                         open-repository => {
                             menu.close();
                             root.open-repository();
+                        }
+                        clone-repository => {
+                            menu.close();
+                            CloneBridge.open-requested();
                         }
                     }
                 }

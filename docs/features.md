@@ -1541,7 +1541,7 @@ Click the repository card at the top of the sidebar to open the menu:
   (starting next to the open repository). Pick the repository folder or any
   folder inside it; the repository opens and is added to the top of the
   recent list. Cancelling does nothing.
-- **Clone…** — shown but disabled; cloning is not available yet.
+- **Clone…** — opens the [clone dialog](#cloning-a-repository).
 
 Opening a repository replaces what the sidebar, history, inspector, toolbar,
 status bar, and window title show. If it fails, the current view stays and
@@ -1551,6 +1551,43 @@ The recent list is saved next to the settings file, in
 `recent_repositories.toml`. A missing or damaged list starts empty (a
 warning is logged). Repositories whose path is not valid UTF-8 are not saved
 in the list.
+
+### Cloning a repository
+
+**Clone…** in the repository menu opens a dialog asking:
+
+- **Repository URL** — any address git accepts: `https://…`, `ssh://…`,
+  `git@host:user/repository.git`, or a local path. URLs starting with `-` or
+  containing control characters are refused.
+- **Clone into** — the folder the new repository goes in. It starts as the
+  folder of the last clone (while the app runs), or else the folder holding
+  the open repository (or, with none open, the most recently used one).
+  **Choose…** shows the operating system's folder chooser; cancelling it
+  keeps the folder.
+- **Folder name** — the new folder's name, filled in from the URL as you
+  type it (`repository` for `…/repository.git`) until you change it
+  yourself; clearing it lets the next URL change fill it again. Names can't
+  contain `/ \ : * ? " < > |`, be `.` or `..`, start or end with a space,
+  or end with a dot (so they work on every supported system).
+
+Below the name, the dialog shows the full path the repository will be
+cloned into. **Clone** (or Enter) is enabled once the fields are usable;
+mistakes are explained under their field, while fields that are only still
+empty just keep **Clone** disabled. **Cancel**, Escape, or a click outside
+the dialog closes it.
+
+Cloning runs in the background (the window stays usable) with a "Cloning
+into *name*…" toast offering **Cancel**. Git may ask for a user name,
+password or token, SSH key passphrase, or whether to trust a new host, like
+for a fetch. When it finishes, the new repository opens (and joins the top
+of the recent list) and a "Cloned into *name*" toast confirms it. If it
+fails, a toast says why (with git's own message where it has one, or that
+the remote refused the credentials) and offers **Retry**, which reopens the
+dialog with the same URL, folder, and name. A cancelled clone shows
+"Cancelled". A failed or cancelled clone leaves no partial folder behind;
+cloning into a folder that already exists and is not empty fails and leaves
+that folder untouched. Several clones can be started one after another; they
+run one at a time.
 
 ### Welcome screen
 

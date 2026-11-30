@@ -236,10 +236,29 @@ impl RepositoryController {
         let this = Rc::clone(self);
         (self.spawn)(Box::pin(async move {
             if let Some(path) = picked.await {
-                this.leave_welcome();
-                this.open(path);
+                this.open_chosen(path);
             }
         }));
+    }
+
+    /// Opens the repository at `path` the user just chose (or cloned),
+    /// leaving the Welcome screen if it was picked in the View menu.
+    pub(crate) fn open_chosen(self: &Rc<Self>, path: PathBuf) {
+        self.leave_welcome();
+        self.open(path);
+    }
+
+    /// Where a new clone goes by default: next to the open repository, or
+    /// else next to the most recently used one.
+    pub(crate) fn clone_parent_hint(&self) -> Option<PathBuf> {
+        let state = self.state.borrow();
+        let root = state
+            .snapshot()
+            .map(|snapshot| snapshot.root.as_path())
+            .or_else(|| state.recent().most_recent())?;
+        root.parent()
+            .filter(|parent| !parent.as_os_str().is_empty())
+            .map(std::path::Path::to_owned)
     }
 
     /// Selects history row `index` and loads its details.

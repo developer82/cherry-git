@@ -6,6 +6,7 @@ pub mod ask_terminal_assist;
 pub mod bookmarks;
 pub mod branch_operations;
 pub mod clear_cache;
+pub mod clone_repository;
 pub mod commit_operations;
 pub mod conflicts;
 pub mod description_links;

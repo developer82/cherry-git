@@ -6,7 +6,7 @@ import { Locale } from "../../themes/locale.slint";
 
 // Contents of the repository menu: recent repositories (most recently used
 // first, the open one checked, with their branch), then Open repository…
-// and Clone… (not available yet, shown disabled).
+// and Clone….
 export component RepositoryMenu inherits Rectangle {
     in property <[RecentRepositoryData]> recent;
 
@@ -14,6 +14,8 @@ export component RepositoryMenu inherits Rectangle {
     callback recent-selected(index: int);
     // User asked to open a repository from a folder.
     callback open-repository();
+    // User asked to clone a repository.
+    callback clone-repository();
 
     border-radius: 9px;
     border-width: 1px;
@@ -90,7 +92,7 @@ export component RepositoryMenu inherits Rectangle {
         MenuRow {
             icon: @image-url("../../resources/icons/download.svg");
             label: @tr("Clone…");
-            enabled: false;
+            clicked => { root.clone-repository(); }
         }
     }
 }

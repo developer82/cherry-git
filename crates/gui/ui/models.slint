@@ -610,6 +610,8 @@ export enum ToastMessage {
     branch-reset, reset-failed, reverted, revert-staged, revert-failed,
     cherry-picked, cherry-pick-failed, patch-saved, patch-failed, archive-saved, archive-failed,
     worktree-created, worktree-failed, worktree-removed, worktree-remove-failed,
+    // Clone progress (with a Cancel action) and outcome.
+    cloning, cloned, clone-failed,
 }
 
 export enum ToastIcon { none, info, success, warning, error }
