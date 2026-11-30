@@ -91,6 +91,7 @@ pub use services::window_placement::{
     DEFAULT_DISPLAY_FRACTION, MIN_VISIBLE_TITLE_AREA, initial_window_geometry,
 };
 pub use value_objects::ai_agent::AiAgent;
+pub use value_objects::auto_fetch_interval::AutoFetchInterval;
 pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::branch_layout::BranchLayout;
 pub use value_objects::branch_name::{BranchName, BranchNameError};

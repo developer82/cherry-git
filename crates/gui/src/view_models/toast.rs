@@ -25,6 +25,9 @@ pub enum ToastMessage {
     Fetched,
     /// git could not fetch.
     FetchFailed,
+    /// An automatic (background) fetch failed; shown once per failure
+    /// streak.
+    AutoFetchFailed,
     /// Branch `arg` was already up to date.
     PullUpToDate,
     /// Pulled new commits into branch `arg`.

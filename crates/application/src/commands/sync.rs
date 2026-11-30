@@ -38,6 +38,35 @@ impl Fetch {
     }
 }
 
+/// Fetches every remote without asking the user for credentials: the
+/// automatic fetch the application runs on its own.
+///
+/// Blocks on git; run it off the UI thread.
+#[derive(Clone)]
+pub struct BackgroundFetch {
+    remote: Arc<dyn RemoteSync>,
+}
+
+impl BackgroundFetch {
+    /// Creates the command with injected remote access.
+    #[must_use]
+    pub fn new(remote: Arc<dyn RemoteSync>) -> Self {
+        Self { remote }
+    }
+
+    /// Fetches into the repository at `root`.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::Repository`] if git fails, would need
+    /// credentials, or is cancelled.
+    pub fn execute(&self, root: &Path, cancel: &CancellationToken) -> Result<(), ApplicationError> {
+        self.remote.fetch_all_unattended(root, cancel)?;
+        tracing::debug!("fetched all remotes in the background");
+        Ok(())
+    }
+}
+
 /// Result of a pull.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum PullOutcome {
@@ -204,6 +233,37 @@ mod tests {
         assert_eq!(fake.calls(), vec!["fetch"]);
         let failing = Arc::new(FakeOperations::failing("fetch", GitError::Cancelled));
         let error = Fetch::new(failing).execute(root(), &token()).unwrap_err();
+        assert!(matches!(error.git_error(), Some(GitError::Cancelled)));
+    }
+
+    #[test]
+    fn background_fetch_calls_the_unattended_port() {
+        let fake = Arc::new(FakeOperations::default());
+        BackgroundFetch::new(fake.clone())
+            .execute(root(), &token())
+            .unwrap();
+        assert_eq!(fake.calls(), vec!["fetch unattended"]);
+    }
+
+    #[test]
+    fn background_fetch_reports_git_errors() {
+        let failing = Arc::new(FakeOperations::failing(
+            "fetch",
+            GitError::AuthenticationFailed {
+                message: "no credentials".into(),
+            },
+        ));
+        let error = BackgroundFetch::new(failing)
+            .execute(root(), &token())
+            .unwrap_err();
+        assert!(matches!(
+            error.git_error(),
+            Some(GitError::AuthenticationFailed { .. })
+        ));
+        let cancelled = Arc::new(FakeOperations::failing("fetch", GitError::Cancelled));
+        let error = BackgroundFetch::new(cancelled)
+            .execute(root(), &token())
+            .unwrap_err();
         assert!(matches!(error.git_error(), Some(GitError::Cancelled)));
     }
 

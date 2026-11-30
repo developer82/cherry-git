@@ -228,6 +228,7 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
         expanded: None,
         hidden: false,
         age: SyncAge::Never,
+        upstream: cherry_git_domain::AheadBehind::default(),
     }
 }
 
@@ -671,8 +672,11 @@ mod tests {
             ]
         );
         let branches = &sidebar.sections[0].items;
-        let metas: Vec<_> = branches.iter().map(|item| item.meta.as_str()).collect();
-        assert_eq!(metas, ["↑3 ↓1", "", "↑1", ""]);
+        let counts: Vec<_> = branches
+            .iter()
+            .map(|item| (item.meta.as_str(), item.upstream.ahead, item.upstream.behind))
+            .collect();
+        assert_eq!(counts, [("", 3, 1), ("", 0, 0), ("", 1, 0), ("", 0, 0)]);
         assert_eq!(sidebar.sections[3].items[1].meta, "");
         assert_eq!(sidebar.sections[4].items[0].meta, "a3c91e0");
         assert_eq!(sidebar.sections[5].items[0].meta, "hotfix");

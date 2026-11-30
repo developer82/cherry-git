@@ -5,6 +5,7 @@
 
 mod agent_detection;
 mod app;
+mod auto_fetch_controller;
 mod avatar_loader;
 mod bindings;
 mod branch_switch_controller;

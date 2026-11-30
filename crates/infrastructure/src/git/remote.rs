@@ -42,6 +42,9 @@ fn push_args(destination: &PushDestination, force: bool) -> Vec<String> {
     args
 }
 
+/// Fetches every remote, pruning deleted branches and fetching tags.
+const FETCH_ALL_ARGS: [&str; 4] = ["fetch", "--all", "--prune", "--tags"];
+
 impl GitCli {
     /// Ahead/behind counts of `HEAD` against its upstream, if it has one.
     fn upstream_divergence(&self, root: &Path) -> Option<(u32, u32)> {
@@ -66,10 +69,23 @@ impl RemoteSync for GitCli {
     fn fetch_all(&self, root: &Path, cancel: &CancellationToken) -> Result<(), GitError> {
         let output = self.run_operation(
             root,
-            &["fetch", "--all", "--prune", "--tags"],
+            &FETCH_ALL_ARGS,
             true,
             Some(cancel),
         )?;
+        if output.success() {
+            Ok(())
+        } else {
+            Err(classify_failure("fetch", &output.stderr))
+        }
+    }
+
+    fn fetch_all_unattended(
+        &self,
+        root: &Path,
+        cancel: &CancellationToken,
+    ) -> Result<(), GitError> {
+        let output = self.run_unattended(root, &FETCH_ALL_ARGS, cancel)?;
         if output.success() {
             Ok(())
         } else {

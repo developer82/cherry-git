@@ -57,6 +57,21 @@ pub trait RemoteSync: Send + Sync {
     /// A [`GitError`] if git fails, cannot authenticate, or is cancelled.
     fn fetch_all(&self, root: &Path, cancel: &CancellationToken) -> Result<(), GitError>;
 
+    /// Fetches every remote like [`Self::fetch_all`], but never asks the
+    /// user for anything: credentials that are not already stored (e.g. in
+    /// a credential helper or an ssh agent) make it fail instead. Used for
+    /// fetches the user did not start.
+    ///
+    /// # Errors
+    ///
+    /// [`GitError::AuthenticationFailed`] if credentials would be needed,
+    /// or another [`GitError`] if git fails or is cancelled.
+    fn fetch_all_unattended(
+        &self,
+        root: &Path,
+        cancel: &CancellationToken,
+    ) -> Result<(), GitError>;
+
     /// The user's pull configuration.
     ///
     /// # Errors

@@ -9,7 +9,7 @@
 
 use std::collections::{BTreeMap, BTreeSet};
 
-use cherry_git_domain::{BranchLayout, LocalBranch, RemoteBranch, UpstreamState};
+use cherry_git_domain::{AheadBehind, BranchLayout, LocalBranch, RemoteBranch, UpstreamState};
 
 use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint, SyncAge};
 
@@ -89,6 +89,7 @@ pub fn present_remote_tree(input: &RemoteTreeInput<'_>) -> BranchTree {
             expanded: None,
             hidden,
             age: SyncAge::Never,
+            upstream: AheadBehind::default(),
         },
     )
 }
@@ -192,6 +193,7 @@ impl Node {
                 expanded: Some(open),
                 hidden,
                 age: SyncAge::Never,
+                upstream: AheadBehind::default(),
             });
             tree.rows.push(BranchRow::Folder(path.clone()));
             folder.emit(expanded, leaf, tree, &path, depth + 1, hidden || !open);
@@ -220,28 +222,23 @@ fn branch_item(
         kind,
         tint: SidebarTint::Lane(index),
         label,
-        meta: upstream_meta(branch.upstream),
+        meta: String::new(),
         selected: Some(branch.name.as_str()) == input.selected,
         depth,
         expanded: None,
         hidden,
         age: SyncAge::Never,
+        upstream: upstream_counts(branch.upstream),
     }
 }
 
-/// `↑ahead ↓behind` for a tracking branch (zero counts left out).
-fn upstream_meta(upstream: UpstreamState) -> String {
-    let UpstreamState::Tracking(counts) = upstream else {
-        return String::new();
-    };
-    let mut parts = Vec::new();
-    if counts.ahead > 0 {
-        parts.push(format!("↑{}", counts.ahead));
+/// Ahead/behind counts of a tracking branch; zero without an upstream or
+/// when it is gone.
+fn upstream_counts(upstream: UpstreamState) -> AheadBehind {
+    match upstream {
+        UpstreamState::Tracking(counts) => counts,
+        UpstreamState::None | UpstreamState::Gone => AheadBehind::default(),
     }
-    if counts.behind > 0 {
-        parts.push(format!("↓{}", counts.behind));
-    }
-    parts.join(" ")
 }
 
 #[cfg(test)]
@@ -378,7 +375,6 @@ mod tests {
 
     #[test]
     fn upstream_counts_show_on_leaves() {
-        use cherry_git_domain::AheadBehind;
         let mut branches = branches();
         branches[0].upstream = UpstreamState::Tracking(AheadBehind {
             ahead: 2,
@@ -387,7 +383,27 @@ mod tests {
         let expanded = set(&["feature"]);
         let tree = present_branch_tree(&input(&branches, BranchLayout::Folders, &expanded));
         assert_eq!(tree.items[3].label, "help");
-        assert_eq!(tree.items[3].meta, "↑2 ↓1");
+        let counts = AheadBehind {
+            ahead: 2,
+            behind: 1,
+        };
+        assert_eq!(tree.items[3].upstream, counts);
+        assert_eq!(tree.items[3].meta, "");
+        // Folders carry no counts.
+        assert_eq!(tree.items[0].upstream, AheadBehind::default());
+    }
+
+    #[test]
+    fn branches_without_a_live_upstream_show_no_counts() {
+        let mut branches = branches();
+        branches[0].upstream = UpstreamState::Gone;
+        let expanded = set(&["feature"]);
+        let tree = present_branch_tree(&input(&branches, BranchLayout::Flat, &expanded));
+        assert!(
+            tree.items
+                .iter()
+                .all(|item| item.upstream == AheadBehind::default() && item.meta.is_empty())
+        );
     }
 
     #[test]

@@ -102,6 +102,40 @@ impl GitCli {
         env
     }
 
+    /// Environment for network commands nobody is waiting on: like
+    /// [`Self::operation_env`], but git never prompts on a terminal and the
+    /// askpass helper refuses at once, so missing credentials fail the
+    /// command instead of asking the user.
+    fn unattended_env(&self) -> Vec<(&'static str, OsString)> {
+        let mut env = self.operation_env(false);
+        env.push(("GIT_TERMINAL_PROMPT", OsString::from("0")));
+        if let Some(askpass) = &self.askpass {
+            env.extend(askpass.denying_variables());
+        }
+        env
+    }
+
+    /// Runs a network command that must not ask the user anything (see
+    /// [`Self::unattended_env`]) and returns its output whatever the exit
+    /// code.
+    fn run_unattended(
+        &self,
+        root: &Path,
+        args: &[&str],
+        cancel: &CancellationToken,
+    ) -> Result<GitOutput, GitError> {
+        let env = self.unattended_env();
+        self.runner.run_raw_with(
+            root,
+            args,
+            RunOptions {
+                env: &env,
+                cancel: Some(cancel),
+                input: None,
+            },
+        )
+    }
+
     /// Runs a repository-changing command (see [`Self::operation_env`]) and
     /// returns its output whatever the exit code.
     fn run_operation(
@@ -790,6 +824,44 @@ mod tests {
             classify_root_failure(path, output(128, "fatal: detected dubious ownership")),
             GitError::CommandFailed { .. }
         ));
+    }
+
+    fn env_value(env: &[(&'static str, OsString)], name: &str) -> Option<OsString> {
+        env.iter()
+            .rev()
+            .find(|(key, _)| *key == name)
+            .map(|(_, value)| value.clone())
+    }
+
+    #[test]
+    fn unattended_commands_never_prompt() {
+        let askpass = AskpassEnvironment {
+            program: PathBuf::from("/app/cherry-git"),
+            endpoint: "127.0.0.1:5000".into(),
+            token: "secret".into(),
+        };
+        let env = GitCli::new().with_askpass(askpass).unattended_env();
+        assert_eq!(env_value(&env, "GIT_TERMINAL_PROMPT"), Some("0".into()));
+        assert_eq!(env_value(&env, "GIT_EDITOR"), Some("true".into()));
+        assert_eq!(
+            env_value(&env, "GIT_ASKPASS"),
+            Some("/app/cherry-git".into())
+        );
+        assert_eq!(
+            env_value(&env, crate::askpass::ENDPOINT_VARIABLE),
+            Some(OsString::new())
+        );
+        assert!(
+            !env.iter()
+                .any(|(_, value)| value.to_string_lossy().contains("secret"))
+        );
+    }
+
+    #[test]
+    fn unattended_commands_without_askpass_still_disable_the_terminal_prompt() {
+        let env = GitCli::new().unattended_env();
+        assert_eq!(env_value(&env, "GIT_TERMINAL_PROMPT"), Some("0".into()));
+        assert_eq!(env_value(&env, "GIT_ASKPASS"), None);
     }
 
     #[test]

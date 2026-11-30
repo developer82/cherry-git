@@ -1,0 +1,119 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
+
+// Translated ahead / behind texts of a local branch against its upstream,
+// shared by the history box and the sidebar.
+export global UpstreamTexts {
+    // "2 Ahead", "3 Behind", or "2 Ahead · 3 Behind"; empty when both are 0.
+    public pure function summary(ahead: int, behind: int) -> string {
+        if ahead > 0 && behind > 0 {
+            return @tr("{0} · {1}", UpstreamTexts.ahead-text(ahead), UpstreamTexts.behind-text(behind));
+        }
+        return ahead > 0 ? UpstreamTexts.ahead-text(ahead)
+            : behind > 0 ? UpstreamTexts.behind-text(behind) : "";
+    }
+
+    // "2 Ahead".
+    public pure function ahead-text(ahead: int) -> string {
+        return @tr("{n} Ahead" | "{n} Ahead" % ahead);
+    }
+
+    // "3 Behind".
+    public pure function behind-text(behind: int) -> string {
+        return @tr("{n} Behind" | "{n} Behind" % behind);
+    }
+
+    // Spoken form for assistive technology.
+    public pure function spoken(ahead: int, behind: int) -> string {
+        return @tr("{0} commits ahead of and {1} behind the upstream branch", ahead, behind);
+    }
+}
+
+// ↑ (ahead, green) and / or ↓ (behind, amber) icons; shows nothing when
+// both counts are 0. Fades as the counts change.
+export component UpstreamArrows inherits DirectionalRow {
+    in property <int> ahead;
+    in property <int> behind;
+    in property <length> size: 12px;
+
+    spacing: 0px;
+    accessible-role: none;
+
+    Image {
+        cross-axis-self-alignment: center;
+        min-width: root.ahead > 0 ? root.size : 0px;
+        max-width: root.ahead > 0 ? root.size : 0px;
+        height: root.size;
+        opacity: root.ahead > 0 ? 1 : 0;
+        animate opacity { duration: Theme.upstream-status-fade-duration; easing: ease-in-out; }
+        source: @image-url("../resources/icons/arrow_upward.svg");
+        colorize: Theme.green;
+        accessible-role: none;
+    }
+    Image {
+        cross-axis-self-alignment: center;
+        min-width: root.behind > 0 ? root.size : 0px;
+        max-width: root.behind > 0 ? root.size : 0px;
+        height: root.size;
+        opacity: root.behind > 0 ? 1 : 0;
+        animate opacity { duration: Theme.upstream-status-fade-duration; easing: ease-in-out; }
+        source: @image-url("../resources/icons/arrow_downward.svg");
+        colorize: Theme.amber;
+        accessible-role: none;
+    }
+}
+
+// Box at the start of a history row's description: "2 Ahead · 3 Behind"
+// of the local branch pointing at the commit. The arrows tell ahead from
+// behind besides the color.
+export component UpstreamStatusBadge inherits Rectangle {
+    in property <int> ahead;
+    in property <int> behind;
+
+    private property <color> tone: root.behind > 0 ? Theme.amber : Theme.green;
+
+    // Fixed height as constraints (also honored by flexbox rows); matches
+    // the reference badges.
+    min-height: 19px;
+    max-height: 19px;
+    min-width: content.preferred-width;
+    max-width: content.preferred-width;
+    border-radius: 4px;
+    border-width: 1px;
+    border-color: root.tone.with-alpha(0.45);
+    background: root.tone.with-alpha(0.12);
+    // Fades in when it appears (shown with `if`, so it starts here).
+    opacity: 0;
+    init => {
+        self.opacity = 1;
+    }
+    animate opacity, background, border-color {
+        duration: Theme.upstream-status-fade-duration;
+        easing: ease-in-out;
+    }
+    accessible-role: text;
+    accessible-label: UpstreamTexts.spoken(root.ahead, root.behind);
+
+    content := DirectionalRow {
+        padding-start: 5px;
+        padding-end: 6px;
+        spacing: 3px;
+
+        UpstreamArrows {
+            cross-axis-self-alignment: center;
+            ahead: root.ahead;
+            behind: root.behind;
+            size: 12px;
+        }
+        Text {
+            horizontal-alignment: Locale.text-start;
+            text: UpstreamTexts.summary(root.ahead, root.behind);
+            font-size: Theme.font-size-caption;
+            font-weight: 500;
+            color: Theme.fg2;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}

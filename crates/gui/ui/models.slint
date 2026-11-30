@@ -52,6 +52,10 @@ export struct SidebarItemData {
     // `none` for no age.
     age-unit: SyncAgeUnit,
     age-amount: int,
+    // Commits a local branch is ahead of / behind its upstream (0 for other
+    // items): arrows after the label and "2 Ahead · 3 Behind" at the end.
+    ahead: int,
+    behind: int,
 }
 
 export struct SidebarSectionData {
@@ -166,6 +170,11 @@ export struct CommitRowData {
     marked: bool,
     // A commit Push would send.
     unpushed: bool,
+    // A local branch here is ahead of / behind its upstream: a box at the
+    // start of the description.
+    has-upstream-status: bool,
+    upstream-ahead: int,
+    upstream-behind: int,
     strokes: [GraphStrokeData],
     // Node center, in pixels from the graph cell's left edge.
     node-x: float,
@@ -561,7 +570,7 @@ export enum ToastMessage {
     branch-switched, branch-switched-after-stash, branch-switch-failed, branch-check-failed,
     // Progress of a network operation (with a Cancel action).
     fetching, pulling, pushing,
-    fetched, fetch-failed,
+    fetched, fetch-failed, auto-fetch-failed,
     pull-up-to-date, pulled, pull-diverged, pull-failed,
     pushed, push-rejected, push-failed, no-push-remote,
     authentication-failed, cancelled,

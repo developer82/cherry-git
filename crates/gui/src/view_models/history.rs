@@ -130,6 +130,10 @@ pub struct CommitRow {
     pub marked: bool,
     /// A commit on the checked-out branch that Push would send.
     pub unpushed: bool,
+    /// Ahead/behind counts of the local branch pointing at the commit,
+    /// shown as a box at the start of the description; `None` when no
+    /// local branch there differs from its upstream.
+    pub upstream_status: Option<cherry_git_domain::AheadBehind>,
 }
 
 /// Which commits the history table lists (presentation state).

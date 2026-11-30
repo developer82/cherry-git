@@ -37,6 +37,15 @@ pub struct AheadBehind {
     pub behind: u32,
 }
 
+impl AheadBehind {
+    /// Whether the branch and its upstream differ (either count is not
+    /// zero).
+    #[must_use]
+    pub fn is_diverging(&self) -> bool {
+        self.ahead > 0 || self.behind > 0
+    }
+}
+
 /// Relationship of a local branch to its upstream.
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum UpstreamState {
@@ -202,6 +211,14 @@ pub struct RepositorySnapshot {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn diverging_when_either_count_is_not_zero() {
+        assert!(!AheadBehind::default().is_diverging());
+        assert!(AheadBehind { ahead: 1, behind: 0 }.is_diverging());
+        assert!(AheadBehind { ahead: 0, behind: 3 }.is_diverging());
+        assert!(AheadBehind { ahead: 2, behind: 3 }.is_diverging());
+    }
 
     #[test]
     fn branch_name_is_absent_only_when_detached() {

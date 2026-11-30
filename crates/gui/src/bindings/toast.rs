@@ -22,6 +22,7 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::Pushing => SlintToastMessage::Pushing,
             ToastMessage::Fetched => SlintToastMessage::Fetched,
             ToastMessage::FetchFailed => SlintToastMessage::FetchFailed,
+            ToastMessage::AutoFetchFailed => SlintToastMessage::AutoFetchFailed,
             ToastMessage::PullUpToDate => SlintToastMessage::PullUpToDate,
             ToastMessage::Pulled => SlintToastMessage::Pulled,
             ToastMessage::PullDiverged => SlintToastMessage::PullDiverged,
@@ -197,6 +198,10 @@ mod tests {
             (ToastMessage::Pushing, SlintToastMessage::Pushing),
             (ToastMessage::Fetched, SlintToastMessage::Fetched),
             (ToastMessage::FetchFailed, SlintToastMessage::FetchFailed),
+            (
+                ToastMessage::AutoFetchFailed,
+                SlintToastMessage::AutoFetchFailed,
+            ),
             (ToastMessage::PullUpToDate, SlintToastMessage::PullUpToDate),
             (ToastMessage::Pulled, SlintToastMessage::Pulled),
             (ToastMessage::PullDiverged, SlintToastMessage::PullDiverged),

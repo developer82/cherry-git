@@ -45,6 +45,7 @@ const fn commit(
         parents,
         refs,
         unpushed: false,
+        upstream: None,
     }
 }
 
@@ -61,6 +62,7 @@ pub const FIXTURE_HISTORY: [HistoryEntry<'static>; 19] = [
         parents: &["5d02e7a"],
         refs: &[],
         unpushed: false,
+        upstream: None,
     },
     commit(
         "a1f3c92",

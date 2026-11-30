@@ -7,7 +7,7 @@ use std::sync::Arc;
 use cherry_git_application::{
     AbortOperation, AddRemote, ApplyStash, AskSideAgent, AskTerminalAssist, BranchCheckout,
     BuildDashboard, ChatHistory, ChatStore, ClearCache, Clipboard, ConflictResolution,
-    CreateBranch, CurrentDayPeriod, DetectInstalledAgents, DropStash, Fetch, FinishConflicts,
+    CreateBranch, CurrentDayPeriod, DetectInstalledAgents, DropStash, Fetch, FinishConflicts, BackgroundFetch,
     GitActivityFeed, GitRepository, ListFonts, LoadCacheUsage, LoadChangeDetails,
     LoadCodeOwnership, LoadConflictFile, LoadConflicts, LoadFileDiff, LoadInsightData,
     LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
@@ -312,6 +312,7 @@ pub fn operation_services(
 ) -> OperationServices {
     OperationServices {
         fetch: Fetch::new(Arc::clone(&remote)),
+        background_fetch: BackgroundFetch::new(Arc::clone(&remote)),
         pull: Pull::new(Arc::clone(&remote)),
         push: Push::new(Arc::clone(&remote)),
         push_tag: PushTag::new(remote),

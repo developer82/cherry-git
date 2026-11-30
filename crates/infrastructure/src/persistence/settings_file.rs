@@ -17,6 +17,8 @@
 //! branch_layout = "flat"  # sidebar branches: "flat" | "folders"
 //! show_readme = true      # sidebar offers the Readme screen
 //! idle_train = true       # a train drives up the commit graph when idle
+//! auto_fetch = true       # fetch the open repository's remotes on its own
+//! auto_fetch_interval = "1m"  # "1m" | "5m" | "15m" | "30m"
 //!
 //! [terminal_assist]
 //! enabled = true          # recognize the trigger at the shell prompt
@@ -37,7 +39,8 @@
 //! or invalid names load as the platform default; the default is not
 //! written). `branch_layout` (default and unknown values: `"flat"`) was
 //! added the same way, and so were `show_readme` and `idle_train` (both
-//! default `true`).
+//! default `true`), and `auto_fetch` (default `true`) and
+//! `auto_fetch_interval` (default and unknown values: `"1m"`).
 
 use std::fs;
 use std::io;
@@ -46,7 +49,7 @@ use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
 use cherry_git_domain::{
-    AiAgent, AssistTrigger, BranchLayout, FontFamilyName, FontPreference, Language, RepoAccess,
+    AiAgent, AssistTrigger, AutoFetchInterval, BranchLayout, FontFamilyName, FontPreference, Language, RepoAccess,
     StartupView, TerminalAssistSettings, ThemePreference, UserSettings,
 };
 use serde::{Deserialize, Serialize};
@@ -86,6 +89,10 @@ struct SettingsFile {
     show_readme: bool,
     #[serde(default = "default_shown")]
     idle_train: bool,
+    #[serde(default = "default_shown")]
+    auto_fetch: bool,
+    #[serde(default)]
+    auto_fetch_interval: AutoFetchIntervalEntry,
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
@@ -252,6 +259,43 @@ impl From<BranchLayoutEntry> for BranchLayout {
     }
 }
 
+/// On-disk automatic fetch interval.
+#[derive(Debug, Default, Serialize, Deserialize)]
+enum AutoFetchIntervalEntry {
+    #[serde(rename = "5m")]
+    FiveMinutes,
+    #[serde(rename = "15m")]
+    FifteenMinutes,
+    #[serde(rename = "30m")]
+    ThirtyMinutes,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(rename = "1m", other)]
+    OneMinute,
+}
+
+impl From<AutoFetchInterval> for AutoFetchIntervalEntry {
+    fn from(interval: AutoFetchInterval) -> Self {
+        match interval {
+            AutoFetchInterval::OneMinute => Self::OneMinute,
+            AutoFetchInterval::FiveMinutes => Self::FiveMinutes,
+            AutoFetchInterval::FifteenMinutes => Self::FifteenMinutes,
+            AutoFetchInterval::ThirtyMinutes => Self::ThirtyMinutes,
+        }
+    }
+}
+
+impl From<AutoFetchIntervalEntry> for AutoFetchInterval {
+    fn from(entry: AutoFetchIntervalEntry) -> Self {
+        match entry {
+            AutoFetchIntervalEntry::OneMinute => Self::OneMinute,
+            AutoFetchIntervalEntry::FiveMinutes => Self::FiveMinutes,
+            AutoFetchIntervalEntry::FifteenMinutes => Self::FifteenMinutes,
+            AutoFetchIntervalEntry::ThirtyMinutes => Self::ThirtyMinutes,
+        }
+    }
+}
+
 /// On-disk AI agent value.
 #[derive(Debug, Default, Serialize, Deserialize)]
 #[serde(rename_all = "lowercase")]
@@ -381,6 +425,8 @@ impl From<&UserSettings> for SettingsFile {
             branch_layout: settings.branch_layout.into(),
             show_readme: settings.show_readme,
             idle_train: settings.idle_train,
+            auto_fetch: settings.auto_fetch,
+            auto_fetch_interval: settings.auto_fetch_interval.into(),
             terminal_assist: (&settings.terminal_assist).into(),
         }
     }
@@ -408,6 +454,8 @@ impl From<SettingsFile> for UserSettings {
             branch_layout: file.branch_layout.into(),
             show_readme: file.show_readme,
             idle_train: file.idle_train,
+            auto_fetch: file.auto_fetch,
+            auto_fetch_interval: file.auto_fetch_interval.into(),
         }
     }
 }
@@ -623,6 +671,32 @@ mod tests {
         );
         assert_eq!(store.load().unwrap(), Some(off));
         assert!(load_text("version = 1\n").unwrap().unwrap().idle_train);
+    }
+
+    #[test]
+    fn auto_fetch_choices_round_trip_and_default_to_every_minute() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let off = UserSettings::default()
+            .with_auto_fetch(false)
+            .with_auto_fetch_interval(AutoFetchInterval::FifteenMinutes);
+        store.save(&off).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("auto_fetch = false"), "{text}");
+        assert!(text.contains("auto_fetch_interval = \"15m\""), "{text}");
+        assert_eq!(store.load().unwrap(), Some(off));
+        for interval in AutoFetchInterval::ALL {
+            let settings = UserSettings::default().with_auto_fetch_interval(interval);
+            store.save(&settings).unwrap();
+            assert_eq!(store.load().unwrap(), Some(settings));
+        }
+        let older = load_text("version = 1\n").unwrap().unwrap();
+        assert!(older.auto_fetch);
+        assert_eq!(older.auto_fetch_interval, AutoFetchInterval::OneMinute);
+        let unknown = load_text("version = 1\nauto_fetch_interval = \"2h\"\n")
+            .unwrap()
+            .unwrap();
+        assert_eq!(unknown.auto_fetch_interval, AutoFetchInterval::OneMinute);
     }
 
     #[test]

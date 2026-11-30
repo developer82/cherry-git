@@ -28,7 +28,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    AddRemote, ApplicationError, ApplyStash, ArchiveCommit, CancellationToken, CherryPick,
+    AddRemote, ApplicationError, ApplyStash, ArchiveCommit, BackgroundFetch, CancellationToken, CherryPick,
     CreateBranch, CreatePatch, CreateTag, CreateWorktree, DropStash, Fetch, GitError,
     IntegrationResult, ManageBookmarks, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome,
     PushTag, Rebase, RemoveWorktree, ResetBranch, RevertCommit, SaveFilePicker, StashChanges,
@@ -59,6 +59,9 @@ use crate::view_models::{
 pub struct OperationServices {
     /// Fetches all remotes.
     pub fetch: Fetch,
+    /// Fetches all remotes without asking for credentials (automatic
+    /// fetches).
+    pub background_fetch: BackgroundFetch,
     /// Pulls the checked-out branch.
     pub pull: Pull,
     /// Pushes the checked-out branch.
@@ -263,7 +266,13 @@ pub(crate) struct OperationController {
     /// Asks the AI agent about a failed operation's error (set once the
     /// agent chat exists).
     ask_agent: RefCell<Option<AskAgent>>,
+    /// Told each time a fetch the user started succeeds.
+    fetched: RefCell<Option<Rc<dyn Fn()>>>,
 }
+
+/// What a background fetch reports when it ends (`None` when the worker
+/// stopped before running it).
+pub(crate) type BackgroundFetchDone = Box<dyn FnOnce(Option<Result<(), ApplicationError>>)>;
 
 /// Asks the AI agent about an error text.
 pub(crate) type AskAgent = Rc<dyn Fn(String)>;
@@ -286,7 +295,46 @@ impl OperationController {
             parts,
             dialog: RefCell::default(),
             ask_agent: RefCell::default(),
+            fetched: RefCell::default(),
         })
+    }
+
+    /// Calls `listener` each time a fetch the user started succeeds.
+    pub(crate) fn set_fetch_listener(&self, listener: Rc<dyn Fn()>) {
+        *self.fetched.borrow_mut() = Some(listener);
+    }
+
+    /// Fetches every remote of the repository at `root` without asking the
+    /// user anything and without progress or result toasts, then reloads
+    /// the repository if it is still the one shown. Runs on the operation
+    /// worker, so it never overlaps another operation; returns `false`
+    /// without starting while one is running. `done` gets the result.
+    pub(crate) fn background_fetch(
+        self: &Rc<Self>,
+        root: PathBuf,
+        cancel: CancellationToken,
+        done: BackgroundFetchDone,
+    ) -> bool {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return false;
+        }
+        let command = self.parts.services.background_fetch.clone();
+        let job_root = root.clone();
+        let result = self
+            .parts
+            .worker
+            .run(move || command.execute(&job_root, &cancel));
+        let repository = Rc::clone(&self.parts.repository);
+        (self.parts.spawn)(Box::pin(async move {
+            let outcome = result.await;
+            if matches!(outcome, Some(Ok(())))
+                && repository.repository_root().as_deref() == Some(root.as_path())
+            {
+                repository.reload();
+            }
+            done(outcome);
+        }));
+        true
     }
 
     /// Failure toasts offer "Ask agent", which calls `ask` with the error.
@@ -680,13 +728,19 @@ impl OperationController {
         let command = self.parts.services.fetch.clone();
         let job_root = root.clone();
         let retry = self.retry(root.clone(), |this, root| this.fetch(root));
+        let fetched = self.fetched.borrow().clone();
         self.run(
             ToolbarAction::Fetch,
             root,
             Some((ToastMessage::Fetching, String::new())),
             Box::new(move |cancel| command.execute(&job_root, cancel)),
             Box::new(move |result| match result {
-                Ok(()) => Next::Report(Report::new(ToastMessage::Fetched, "", ToastIcon::Success)),
+                Ok(()) => {
+                    if let Some(listener) = fetched {
+                        listener();
+                    }
+                    Next::Report(Report::new(ToastMessage::Fetched, "", ToastIcon::Success))
+                }
                 Err(error) => failure(
                     &error,
                     ToastMessage::FetchFailed,
@@ -1333,6 +1387,18 @@ pub(crate) mod tests {
             Ok(())
         }
 
+        fn fetch_all_unattended(
+            &self,
+            _: &Path,
+            cancel: &CancellationToken,
+        ) -> Result<(), GitError> {
+            self.record("fetch", "fetch unattended".into())?;
+            if cancel.is_cancelled() {
+                return Err(GitError::Cancelled);
+            }
+            Ok(())
+        }
+
         fn pull_config(&self, _: &Path) -> Result<PullConfig, GitError> {
             Ok(PullConfig::default())
         }
@@ -1564,6 +1630,7 @@ pub(crate) mod tests {
     pub(crate) fn operation_services(fake: &Arc<FixtureOperations>) -> OperationServices {
         OperationServices {
             fetch: Fetch::new(Arc::clone(fake) as _),
+            background_fetch: BackgroundFetch::new(Arc::clone(fake) as _),
             pull: Pull::new(Arc::clone(fake) as _),
             push: Push::new(Arc::clone(fake) as _),
             create_branch: CreateBranch::new(Arc::clone(fake) as _),

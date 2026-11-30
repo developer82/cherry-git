@@ -73,6 +73,22 @@ impl AskpassEnvironment {
             (TOKEN_VARIABLE, OsString::from(&self.token)),
         ]
     }
+
+    /// The variables for a command that must not ask the user anything:
+    /// the helper is still git's and ssh's askpass program (so neither
+    /// falls back to another prompt), but with an empty server address, so
+    /// it fails at once and git reports a failed authentication. The
+    /// address stays set: it is what marks the process as the helper.
+    #[must_use]
+    pub fn denying_variables(&self) -> Vec<(&'static str, OsString)> {
+        vec![
+            ("GIT_ASKPASS", self.program.clone().into_os_string()),
+            ("SSH_ASKPASS", self.program.clone().into_os_string()),
+            ("SSH_ASKPASS_REQUIRE", OsString::from("force")),
+            (ENDPOINT_VARIABLE, OsString::new()),
+            (TOKEN_VARIABLE, OsString::new()),
+        ]
+    }
 }
 
 /// What a git or ssh prompt asks for. Unknown prompts are treated as
@@ -139,5 +155,27 @@ mod tests {
         assert_eq!(get("SSH_ASKPASS_REQUIRE"), Some("force".into()));
         assert_eq!(get(TOKEN_VARIABLE), Some("secret".into()));
         assert!(!format!("{environment:?}").contains("secret"));
+    }
+
+    #[test]
+    fn denying_environment_keeps_the_helper_but_no_server() {
+        let environment = AskpassEnvironment {
+            program: PathBuf::from("/app/cherry-git"),
+            endpoint: "127.0.0.1:5000".into(),
+            token: "secret".into(),
+        };
+        let variables = environment.denying_variables();
+        let get = |name: &str| {
+            variables
+                .iter()
+                .find(|(key, _)| *key == name)
+                .map(|(_, value)| value.clone())
+        };
+        assert_eq!(get("GIT_ASKPASS"), Some("/app/cherry-git".into()));
+        assert_eq!(get("SSH_ASKPASS"), Some("/app/cherry-git".into()));
+        assert_eq!(get("SSH_ASKPASS_REQUIRE"), Some("force".into()));
+        // Still set (it marks the helper process), but empty.
+        assert_eq!(get(ENDPOINT_VARIABLE), Some(OsString::new()));
+        assert_eq!(get(TOKEN_VARIABLE), Some(OsString::new()));
     }
 }

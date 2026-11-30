@@ -1,6 +1,7 @@
 //! The [`UserSettings`] entity.
 
 use crate::value_objects::ai_agent::AiAgent;
+use crate::value_objects::auto_fetch_interval::AutoFetchInterval;
 use crate::value_objects::branch_layout::BranchLayout;
 use crate::value_objects::font_preference::FontPreference;
 use crate::value_objects::language::Language;
@@ -45,6 +46,11 @@ pub struct UserSettings {
     /// Whether a little steam train drives up the commit graph when the
     /// app sits idle in view.
     pub idle_train: bool,
+    /// Whether the open repository fetches from its remotes on its own:
+    /// every [`Self::auto_fetch_interval`] and when the window is focused.
+    pub auto_fetch: bool,
+    /// Time between automatic fetches.
+    pub auto_fetch_interval: AutoFetchInterval,
 }
 
 impl Default for UserSettings {
@@ -63,6 +69,8 @@ impl Default for UserSettings {
             branch_layout: BranchLayout::default(),
             show_readme: true,
             idle_train: true,
+            auto_fetch: true,
+            auto_fetch_interval: AutoFetchInterval::default(),
         }
     }
 }
@@ -165,6 +173,21 @@ impl UserSettings {
         self.idle_train = enabled;
         self
     }
+
+    /// Returns a copy of these settings with automatic fetching on or off.
+    #[must_use]
+    pub fn with_auto_fetch(mut self, enabled: bool) -> Self {
+        self.auto_fetch = enabled;
+        self
+    }
+
+    /// Returns a copy of these settings with `interval` between automatic
+    /// fetches.
+    #[must_use]
+    pub fn with_auto_fetch_interval(mut self, interval: AutoFetchInterval) -> Self {
+        self.auto_fetch_interval = interval;
+        self
+    }
 }
 
 #[cfg(test)]
@@ -184,6 +207,27 @@ mod tests {
     #[test]
     fn default_settings_start_on_the_welcome_screen() {
         assert_eq!(UserSettings::default().startup, StartupView::WelcomeScreen);
+    }
+
+    #[test]
+    fn default_settings_fetch_automatically_every_minute() {
+        let settings = UserSettings::default();
+        assert!(settings.auto_fetch);
+        assert_eq!(settings.auto_fetch_interval, AutoFetchInterval::OneMinute);
+    }
+
+    #[test]
+    fn auto_fetch_builders_replace_only_their_choice() {
+        let settings = UserSettings::default()
+            .with_idle_train(false)
+            .with_auto_fetch(false)
+            .with_auto_fetch_interval(AutoFetchInterval::FifteenMinutes);
+        assert!(!settings.auto_fetch);
+        assert_eq!(
+            settings.auto_fetch_interval,
+            AutoFetchInterval::FifteenMinutes
+        );
+        assert!(!settings.idle_train);
     }
 
     #[test]

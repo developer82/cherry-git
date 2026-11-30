@@ -245,6 +245,8 @@ fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
         hidden: item.hidden,
         age_unit,
         age_amount,
+        ahead: slint_int(item.upstream.ahead),
+        behind: slint_int(item.upstream.behind),
     }
 }
 
@@ -349,6 +351,9 @@ fn commit_row(row: &CommitRow, photos: PhotoLookup<'_>) -> CommitRowData {
         selected: row.selected,
         marked: row.marked,
         unpushed: row.unpushed,
+        has_upstream_status: row.upstream_status.is_some(),
+        upstream_ahead: slint_int(row.upstream_status.map_or(0, |counts| counts.ahead)),
+        upstream_behind: slint_int(row.upstream_status.map_or(0, |counts| counts.behind)),
         strokes: model(&row.graph.strokes, |stroke| GraphStrokeData {
             commands: stroke.commands.as_str().into(),
             lane: slint_int(stroke.lane),
@@ -491,6 +496,7 @@ mod tests {
                         expanded: None,
                         hidden: false,
                         age: SyncAge::Never,
+                        upstream: cherry_git_domain::AheadBehind::default(),
                     },
                     SidebarItem {
                         kind: SidebarItemKind::Tag,
@@ -502,6 +508,7 @@ mod tests {
                         expanded: None,
                         hidden: false,
                         age: SyncAge::Never,
+                        upstream: cherry_git_domain::AheadBehind::default(),
                     },
                 ],
                 no_remotes: false,
@@ -599,6 +606,7 @@ mod tests {
             expanded: None,
             hidden: false,
             age,
+            upstream: cherry_git_domain::AheadBehind::default(),
         };
         let data = sidebar_item(&item(SyncAge::Days(3)));
         assert_eq!(
@@ -626,6 +634,7 @@ mod tests {
             expanded: None,
             hidden: false,
             age: SyncAge::Never,
+            upstream: cherry_git_domain::AheadBehind::default(),
         };
         let kinds = [
             (K::Head, SlintSidebarItemKind::Head),
@@ -728,6 +737,7 @@ mod tests {
             selected: true,
             marked: true,
             unpushed: true,
+            upstream_status: None,
         }
     }
 
@@ -989,6 +999,7 @@ mod tests {
             expanded: None,
             hidden,
             age: SyncAge::Never,
+            upstream: cherry_git_domain::AheadBehind::default(),
         };
         let data = sidebar_section(&SidebarSection {
             kind: SidebarSectionKind::Branches,

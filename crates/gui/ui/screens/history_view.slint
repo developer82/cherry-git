@@ -3,6 +3,7 @@ import { Theme } from "../themes/theme.slint";
 import { CommitRowData } from "../models.slint";
 import { CommitGraphCell } from "../components/commit_graph_cell.slint";
 import { RefBadge } from "../components/ref_badge.slint";
+import { UpstreamStatusBadge } from "../components/upstream_status.slint";
 import { Avatar } from "../components/avatar.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { Locale } from "../themes/locale.slint";
@@ -280,6 +281,13 @@ component CommitRowView inherits Rectangle {
                 padding-end: 8px;
                 spacing: 6px;
 
+                // A local branch here is ahead of / behind its upstream
+                // (fades in as it appears; its counts update in place).
+                if root.commit.has-upstream-status: UpstreamStatusBadge {
+                    cross-axis-self-alignment: center;
+                    ahead: root.commit.upstream-ahead;
+                    behind: root.commit.upstream-behind;
+                }
                 // Not pushed yet (the row tint alone is too subtle).
                 if root.commit.unpushed: Image {
                     cross-axis-self-alignment: center;

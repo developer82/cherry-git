@@ -4,7 +4,7 @@ use std::collections::{HashMap, HashSet};
 use std::fmt::Write as _;
 
 use cherry_git_domain::{
-    ChangeTarget, DomainError, GraphCommit, GraphEdge, InProgressOperation, RepositorySnapshot,
+    AheadBehind, ChangeTarget, DomainError, GraphCommit, GraphEdge, InProgressOperation, RepositorySnapshot, UpstreamState,
     branch_owners, commit_web_url, layout_commit_graph, normalize_email, reachable_from,
 };
 
@@ -50,13 +50,19 @@ pub struct HistoryEntry<'a> {
     pub refs: &'a [(RefKind, &'a str)],
     /// Whether Push would send the commit.
     pub unpushed: bool,
+    /// Ahead/behind counts of the local branch pointing at the commit
+    /// against its upstream, when they are not both zero.
+    pub upstream: Option<AheadBehind>,
 }
 
 /// History rows of `snapshot` and what each row describes: an
 /// "Uncommitted changes" row first when the working tree has changes, then
 /// the commits. Branch and tag badges are placed on the commits they point
 /// at (checked-out branch first, then local branches, remotes, and tags).
-/// Commits Push would send are marked unpushed. [`HistoryFilter::Unpushed`]
+/// Commits Push would send are marked unpushed. A commit a local branch
+/// points at carries that branch's ahead/behind counts when it differs
+/// from its upstream (the checked-out branch first, then the others in
+/// order). [`HistoryFilter::Unpushed`]
 /// lists only those; [`HistoryFilter::CurrentBranch`] lists the uncommitted
 /// changes and the commits reachable from `HEAD`. A filtered graph is laid
 /// out over the listed commits alone.
@@ -119,6 +125,7 @@ pub fn present_repository_history(
     for (tip, kind, name) in badges {
         refs.entry(tip).or_default().push((kind, name));
     }
+    let upstreams = upstream_by_tip(snapshot);
 
     let parents: Vec<Vec<&str>> = snapshot
         .commits
@@ -142,6 +149,7 @@ pub fn present_repository_history(
             parents: &head_parent,
             refs: &[],
             unpushed: false,
+            upstream: None,
         });
         targets.push(ChangeTarget::WorkingTree);
     }
@@ -161,6 +169,7 @@ pub fn present_repository_history(
             parents,
             refs: refs.get(commit.id.as_str()).unwrap_or(&empty_refs),
             unpushed: is_unpushed,
+            upstream: upstreams.get(commit.id.as_str()).copied(),
         });
         targets.push(ChangeTarget::Commit(commit.id.clone()));
     }
@@ -173,6 +182,33 @@ pub fn present_repository_history(
     history.cherry_pick_in_progress = snapshot.operation == Some(InProgressOperation::CherryPick);
     history.has_commit_links = commit_link(snapshot, "0").is_some();
     Ok((history, targets))
+}
+
+/// Ahead/behind counts by the commit local branches point at: only
+/// branches whose upstream exists and differs from them, the checked-out
+/// branch winning over others on the same commit, then the first listed.
+fn upstream_by_tip(snapshot: &RepositorySnapshot) -> HashMap<&str, AheadBehind> {
+    let head = snapshot.head.branch_name();
+    let is_head = |name: &str| Some(name) == head;
+    let mut upstreams = HashMap::new();
+    let ordered = snapshot
+        .local_branches
+        .iter()
+        .filter(|branch| is_head(&branch.name))
+        .chain(
+            snapshot
+                .local_branches
+                .iter()
+                .filter(|branch| !is_head(&branch.name)),
+        );
+    for branch in ordered {
+        if let UpstreamState::Tracking(counts) = branch.upstream
+            && counts.is_diverging()
+        {
+            upstreams.entry(branch.tip.as_str()).or_insert(counts);
+        }
+    }
+    upstreams
 }
 
 /// The web page of commit `id` on the site of `snapshot`'s main remote, if
@@ -309,6 +345,7 @@ pub fn present_history(
                 selected: selected == Some(index),
                 marked: false,
                 unpushed: entry.unpushed,
+                upstream_status: entry.upstream,
             }
         })
         .collect();
@@ -588,6 +625,88 @@ mod tests {
         }
     }
 
+    fn upstream_of(history: &HistoryViewModel, sha: &str) -> Option<AheadBehind> {
+        history
+            .rows
+            .iter()
+            .find(|row| row.sha == sha)
+            .and_then(|row| row.upstream_status)
+    }
+
+    #[test]
+    fn diverging_local_branches_mark_their_tip_rows() {
+        let snapshot = fixture_snapshot();
+        let (history, _) = present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        let tip = |name: &str| {
+            snapshot
+                .local_branches
+                .iter()
+                .find(|branch| branch.name == name)
+                .map(|branch| branch.tip.clone())
+                .unwrap()
+        };
+        let short = |id: &str| {
+            snapshot
+                .commits
+                .iter()
+                .find(|commit| commit.id == id)
+                .map(|commit| commit.short_id.clone())
+                .unwrap()
+        };
+        assert_eq!(
+            upstream_of(&history, &short(&tip("feature/agent-panel"))),
+            Some(AheadBehind {
+                ahead: 3,
+                behind: 1
+            })
+        );
+        // Gone upstream and no upstream: no box.
+        assert_eq!(
+            upstream_of(&history, &short(&tip("fix/rebase-conflict"))),
+            None
+        );
+        assert_eq!(upstream_of(&history, &short(&tip("release/2.4"))), None);
+        // The working-tree row never has one.
+        assert_eq!(history.rows[0].upstream_status, None);
+    }
+
+    #[test]
+    fn level_branches_get_no_box_and_the_checked_out_branch_wins_a_shared_tip() {
+        let mut snapshot = fixture_snapshot();
+        let head_tip = snapshot.head_commit.clone().unwrap();
+        for branch in &mut snapshot.local_branches {
+            if branch.name == "feature/agent-panel" {
+                branch.tip.clone_from(&head_tip);
+                branch.upstream = UpstreamState::Tracking(AheadBehind {
+                    ahead: 0,
+                    behind: 9,
+                });
+            }
+        }
+        let (history, _) = present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        let head_short = snapshot
+            .commits
+            .iter()
+            .find(|commit| commit.id == head_tip)
+            .map(|commit| commit.short_id.clone())
+            .unwrap();
+        // The checked-out branch (1 ahead) wins over the other one.
+        assert_eq!(
+            upstream_of(&history, &head_short),
+            Some(AheadBehind {
+                ahead: 1,
+                behind: 0
+            })
+        );
+        for branch in &mut snapshot.local_branches {
+            if branch.upstream != UpstreamState::Gone {
+                branch.upstream = UpstreamState::Tracking(AheadBehind::default());
+            }
+        }
+        let (level, _) = present_repository_history(&snapshot, None, HistoryFilter::All).unwrap();
+        assert!(level.rows.iter().all(|row| row.upstream_status.is_none()));
+    }
+
     #[test]
     fn local_branches_follow_head_and_remotes_and_tags_get_badges() {
         let (history, _) =
@@ -812,6 +931,7 @@ mod tests {
             parents,
             refs,
             unpushed: false,
+            upstream: None,
         }
     }
 

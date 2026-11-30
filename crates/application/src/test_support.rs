@@ -368,6 +368,10 @@ impl RemoteSync for FakeOperations {
         self.record("fetch", "fetch".into())
     }
 
+    fn fetch_all_unattended(&self, _: &Path, _: &CancellationToken) -> Result<(), GitError> {
+        self.record("fetch", "fetch unattended".into())
+    }
+
     fn pull_config(&self, _: &Path) -> Result<PullConfig, GitError> {
         self.check("config")?;
         Ok(self.pull_config.clone())

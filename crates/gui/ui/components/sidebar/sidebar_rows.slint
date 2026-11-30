@@ -6,6 +6,7 @@ import {
     SidebarSectionData, SidebarSectionKind, SyncAgeUnit,
 } from "../../models.slint";
 import { Locale } from "../../themes/locale.slint";
+import { UpstreamArrows, UpstreamTexts } from "../upstream_status.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
 import { StashAction, StashBridge } from "../stash_bridge.slint";
 import { HistoryBridge } from "../history_bridge.slint";
@@ -129,6 +130,8 @@ export component SidebarItemRow inherits Rectangle {
         : root.item.age-unit == SyncAgeUnit.days
         ? @tr("{n} day ago" | "{n} days ago" % root.item.age-amount)
         : root.item.meta;
+    // A local branch ahead of or behind its upstream.
+    private property <bool> has-upstream-status: root.item.ahead + root.item.behind > 0;
     // Dragged Tags row over this folder (not the dragged row itself).
     private property <bool> drop-over: root.tag-row && root.folder && RepoSettingsBridge.dragging
         && RepoSettingsBridge.drag-from != root.index
@@ -159,6 +162,7 @@ export component SidebarItemRow inherits Rectangle {
     // Branch folders (local or remote) count branches; tag folders tags.
     accessible-label: root.folder && !root.tag-row ? @tr("Folder {0}, {1} branches", root.item.label, root.item.meta)
         : root.folder ? @tr("Folder {0}, {1} tags", root.item.label, root.item.meta)
+        : root.has-upstream-status ? root.item.label + ", " + UpstreamTexts.spoken(root.item.ahead, root.item.behind)
         : root.meta-text == "" ? root.item.label : root.item.label + ", " + root.meta-text;
     accessible-item-selectable: !root.folder;
     accessible-item-selected: root.item.selected;
@@ -203,10 +207,13 @@ export component SidebarItemRow inherits Rectangle {
             colorize: root.tint;
             accessible-role: none;
         }
+        // Grows only up to its own width so the ahead / behind arrows sit
+        // right after the name; shrinks (elided) when the row is narrow.
         Text {
             horizontal-alignment: Locale.text-start;
             horizontal-stretch: 1;
             min-width: 0px;
+            max-width: self.preferred-width;
             text: root.item.label;
             font-size: Theme.font-size-control;
             color: root.item.selected ? Theme.fg : Theme.fg2;
@@ -214,9 +221,21 @@ export component SidebarItemRow inherits Rectangle {
             overflow: elide;
             accessible-role: none;
         }
+        // Zero width (and faded out) when level with the upstream.
+        UpstreamArrows {
+            cross-axis-self-alignment: center;
+            ahead: root.item.ahead;
+            behind: root.item.behind;
+            size: 12px;
+        }
+        // Pushes the end text to the end of the row.
+        Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+        }
         Text {
             horizontal-alignment: Locale.text-start;
-            text: root.meta-text;
+            text: root.has-upstream-status ? UpstreamTexts.summary(root.item.ahead, root.item.behind) : root.meta-text;
             font-size: 10.5px;
             color: Theme.fg3;
             vertical-alignment: center;

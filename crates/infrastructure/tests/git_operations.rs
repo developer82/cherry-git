@@ -7,7 +7,7 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use cherry_git_application::{
-    CancellationToken, ConflictResolution, Fetch, GitError, GitRepository, IntegrationResult, Pull,
+    BackgroundFetch, CancellationToken, ConflictResolution, Fetch, GitError, GitRepository, IntegrationResult, Pull,
     PullOutcome, Push, PushOutcome, RemoteSync, RepositoryOperations,
 };
 use cherry_git_domain::{
@@ -165,6 +165,28 @@ fn fetch_from_a_missing_remote_fails() {
     let remote = remote();
     fs::remove_dir_all(&remote.bare).unwrap();
     let error = cli().fetch_all(&remote.a, &token()).unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }), "{error:?}");
+}
+
+#[test]
+fn background_fetch_updates_remote_branches_and_upstream_counts() {
+    let remote = remote();
+    commit(&remote.b, "b.txt", "b\n", "from b");
+    git(&remote.b, &["push", "-q"]);
+    BackgroundFetch::new(cli())
+        .execute(&remote.a, &token())
+        .unwrap();
+    let status = git(&remote.a, &["status", "--porcelain=v2", "--branch"]);
+    assert!(status.contains("# branch.ab +0 -1"), "{status}");
+}
+
+#[test]
+fn background_fetch_from_a_missing_remote_fails() {
+    let remote = remote();
+    fs::remove_dir_all(&remote.bare).unwrap();
+    let error = cli()
+        .fetch_all_unattended(&remote.a, &token())
+        .unwrap_err();
     assert!(matches!(error, GitError::CommandFailed { .. }), "{error:?}");
 }
 
