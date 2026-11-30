@@ -141,5 +141,22 @@ Review the file first: Git configuration can make Git run programs.
 
 ## Packaging
 
-Not yet set up. Follow-up: release workflow, macOS bundle/signing/notarization,
-Windows installer/signing, Linux package formats.
+### macOS
+
+```bash
+scripts/package-macos.sh
+```
+
+Builds a release binary, wraps it in `Cherry Git.app` (icon from
+`assets/icons/app-icon-1024.png`), signs it, and writes
+`target/dist/Cherry Git-<version>-<arch>.dmg` for the host architecture.
+
+- Signing uses the first "Developer ID Application" identity in the keychain,
+  or ad-hoc signing when there is none. Override with `CODESIGN_IDENTITY`.
+- Set `NOTARY_PROFILE` to a `xcrun notarytool store-credentials` profile to
+  notarize and staple the DMG. Without notarization, other Macs block the
+  first launch: right-click the app and choose Open, or run
+  `xattr -dr com.apple.quarantine "/Applications/Cherry Git.app"`.
+
+Not yet set up: release workflow, universal (arm64 + x86_64) builds, Windows
+installer/signing, Linux package formats.
