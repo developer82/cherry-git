@@ -69,8 +69,10 @@ export component WorkspaceRow inherits Rectangle {
             vertical-alignment: center;
             accessible-role: none;
         }
+        // Centered in a fixed column so counts line up across rows.
         Text {
-            horizontal-alignment: Locale.text-start;
+            min-width: Theme.sidebar-count-width;
+            horizontal-alignment: center;
             text: root.item.count;
             font-size: Theme.font-size-caption;
             color: Theme.fg3;
@@ -233,10 +235,13 @@ export component SidebarItemRow inherits Rectangle {
             horizontal-stretch: 1;
             min-width: 0px;
         }
+        // Folder counts are centered in the count column, like the other
+        // sidebar counts, so they line up.
         Text {
-            horizontal-alignment: Locale.text-start;
+            min-width: Theme.sidebar-count-width;
+            horizontal-alignment: center;
             text: root.has-upstream-status ? UpstreamTexts.summary(root.item.ahead, root.item.behind) : root.meta-text;
-            font-size: 10.5px;
+            font-size: root.folder ? Theme.font-size-caption : 10.5px;
             color: Theme.fg3;
             vertical-alignment: center;
             accessible-role: none;
@@ -441,7 +446,8 @@ export component SidebarSectionView inherits VerticalLayout {
 
         DirectionalRow {
             padding-start: 6px;
-            padding-end: 6px;
+            // Same end padding as the rows, so counts line up.
+            padding-end: 8px;
             spacing: 4px;
 
             Image {
@@ -470,8 +476,10 @@ export component SidebarSectionView inherits VerticalLayout {
                 vertical-alignment: center;
                 accessible-role: none;
             }
+            // Centered in the count column so it lines up with row counts.
             Text {
-                horizontal-alignment: Locale.text-start;
+                min-width: Theme.sidebar-count-width;
+                horizontal-alignment: center;
                 text: root.section.count;
                 font-size: Theme.font-size-caption;
                 color: header-touch.has-hover ? Theme.fg : Theme.fg3;
