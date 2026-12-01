@@ -397,7 +397,8 @@
   its upstream shows a green `↑ n` pill (commits to push) and / or an amber
   `↓ n` pill (commits to pull) at the end of its row; branches level with
   their upstream show nothing.
-- **Clone a repository**: **Clone…** in the sidebar's repository menu asks
+- **Clone a repository**: **Clone…** in the sidebar's repository menu (or
+  **File → Clone repository…** in the macOS menu bar) asks
   for the repository URL, the folder to clone into, and the new folder's
   name (filled in from the URL), then clones in the background with a
   cancellable progress toast, asking for credentials when needed, and opens

@@ -85,7 +85,9 @@ notification says so. The small close (×) button in its top left corner
 The other menus hold the actions the window already offers:
 
 - **File** — Open repository…, which opens the folder chooser like the
-  Welcome screen's button.
+  Welcome screen's button, and Clone repository…, which opens the
+  [clone dialog](#cloning-a-repository) like **Clone…** in the repository
+  menu.
 - **View** — Welcome screen (shows the [Welcome screen](#welcome-screen) in
   the main view, also while a repository is open), Dark theme (checked while the dark theme is on; choosing it
   switches themes like the title bar toggle), Terminal, and Agent (checked

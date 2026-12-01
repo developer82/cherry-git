@@ -427,6 +427,10 @@ export component MainWindow inherits Window {
                 activated => { root.open-repository-requested(); }
             }
             MenuItem {
+                title: @tr("Clone repository…");
+                activated => { CloneBridge.open-requested(); }
+            }
+            MenuItem {
                 title: @tr("About Cherry Git");
                 role: about;
                 activated => { root.about-open = true; }

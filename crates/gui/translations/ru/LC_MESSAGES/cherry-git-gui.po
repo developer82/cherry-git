@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-11-30 18:20+0000\n"
+"POT-Creation-Date: 2026-11-30 18:48+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -28,85 +28,90 @@ msgstr "Открыть репозиторий…"
 
 #: ui/app.slint:430
 msgctxt "MainWindow"
+msgid "Clone repository…"
+msgstr "Клонировать репозиторий…"
+
+#: ui/app.slint:434
+msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr "О программе Cherry Git"
 
-#: ui/app.slint:435
+#: ui/app.slint:439
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "Настройки…"
 
-#: ui/app.slint:442
+#: ui/app.slint:446
 msgctxt "MainWindow"
 msgid "View"
 msgstr "Вид"
 
-#: ui/app.slint:444
+#: ui/app.slint:448
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "Экран приветствия"
 
-#: ui/app.slint:449
+#: ui/app.slint:453
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "Тёмная тема"
 
-#: ui/app.slint:455
+#: ui/app.slint:459
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "Терминал"
 
-#: ui/app.slint:462
+#: ui/app.slint:466
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/app.slint:469
+#: ui/app.slint:473
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "Репозиторий"
 
-#: ui/app.slint:471
+#: ui/app.slint:475
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "Fetch"
 
-#: ui/app.slint:476
+#: ui/app.slint:480
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/app.slint:481
+#: ui/app.slint:485
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "Push"
 
-#: ui/app.slint:487
+#: ui/app.slint:491
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "Stash…"
 
-#: ui/app.slint:492
+#: ui/app.slint:496
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "Pop stash"
 
-#: ui/app.slint:499
+#: ui/app.slint:503
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "Ветка"
 
-#: ui/app.slint:501
+#: ui/app.slint:505
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "Новая ветка…"
 
-#: ui/app.slint:506
+#: ui/app.slint:510
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "Слить…"
 
-#: ui/app.slint:511
+#: ui/app.slint:515
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
