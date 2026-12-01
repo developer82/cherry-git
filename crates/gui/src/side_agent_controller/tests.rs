@@ -934,3 +934,43 @@ fn a_ribbon_circles_the_message_box_while_the_agent_works() {
     advance(1000);
     assert!(ribbon().is_none(), "gone once the agent is done");
 }
+
+/// Regression: in a widened panel the Auto-run switch grew with the
+/// header, sharing the spare room with the subtitle.
+#[test]
+fn the_auto_run_switch_keeps_its_width_in_a_wide_panel() {
+    use i_slint_backend_testing::ElementHandle;
+
+    let fixture = fixture();
+    fixture.ready();
+    let window = &fixture.harness.window;
+    window.set_agent_open(true);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(2400.0, 900.0));
+    let settle = || {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+        slint::platform::update_timers_and_animations();
+    };
+    settle();
+    let switch_width = || {
+        ElementHandle::find_by_accessible_label(window, "Run commands automatically")
+            .next()
+            .expect("the Auto-run switch")
+            .size()
+            .width
+    };
+    let before = switch_width();
+    // Widen the panel to its maximum as the user would with the splitter.
+    let splitter = ElementHandle::find_by_accessible_label(window, "Resize inspector")
+        .next()
+        .expect("the inspector splitter");
+    for _ in 0..100 {
+        splitter.invoke_accessible_increment_action();
+    }
+    settle();
+    let after = switch_width();
+    assert!((before - after).abs() < 0.5, "{before} vs {after}");
+    assert!(after < 120.0, "fits its content: {after}");
+}

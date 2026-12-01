@@ -85,6 +85,8 @@ component WorkingLine inherits Rectangle {
 component AutoRunToggle inherits Rectangle {
     private property <bool> on: AgentBridge.auto-run;
 
+    // Keep its content width; the subtitle beside it takes the spare room.
+    horizontal-stretch: 0;
     min-height: 24px;
     max-height: 24px;
     border-radius: 12px;
