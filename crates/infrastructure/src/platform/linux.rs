@@ -72,6 +72,13 @@ pub(super) fn open_url_command(url: &str) -> std::process::Command {
     command
 }
 
+/// `xdg-open FOLDER` (see [`super::open_folder_command`]).
+pub(super) fn open_folder_command(folder: &std::path::Path) -> std::process::Command {
+    let mut command = std::process::Command::new("xdg-open");
+    command.arg(folder);
+    command
+}
+
 /// A path printed by a command: raw bytes on Unix.
 pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     use std::os::unix::ffi::OsStringExt;

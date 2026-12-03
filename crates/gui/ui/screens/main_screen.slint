@@ -159,6 +159,9 @@ export component MainScreen inherits Rectangle {
     // "Delete…" chosen in the context menu of row `index` of the sidebar's
     // Remotes section.
     callback remote-branch-delete-requested(index: int);
+    // "Reveal in Finder/Explorer" chosen in the context menu of sidebar
+    // local branch `index` (the checked-out branch).
+    callback branch-reveal-requested(index: int);
     // The sidebar's "add remote" link was clicked.
     callback add-remote-requested();
     callback open-repository();
@@ -240,6 +243,7 @@ export component MainScreen inherits Rectangle {
         branch-merge-requested(index) => { root.branch-merge-requested(index); }
         branch-delete-requested(index) => { root.branch-delete-requested(index); }
         remote-branch-delete-requested(index) => { root.remote-branch-delete-requested(index); }
+        branch-reveal-requested(index) => { root.branch-reveal-requested(index); }
         add-remote-requested => { root.add-remote-requested(); }
         open-repository => { root.open-repository(); }
     }

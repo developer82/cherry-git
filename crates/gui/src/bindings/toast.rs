@@ -110,6 +110,7 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::RepoIconFailed => SlintToastMessage::RepoIconFailed,
             ToastMessage::RepoIconUnreadable => SlintToastMessage::RepoIconUnreadable,
             ToastMessage::LinkOpenFailed => SlintToastMessage::LinkOpenFailed,
+            ToastMessage::FolderOpenFailed => SlintToastMessage::FolderOpenFailed,
         },
         arg: toast.arg.as_str().into(),
         icon: match toast.icon {
@@ -428,6 +429,10 @@ mod tests {
             (
                 ToastMessage::LinkOpenFailed,
                 SlintToastMessage::LinkOpenFailed,
+            ),
+            (
+                ToastMessage::FolderOpenFailed,
+                SlintToastMessage::FolderOpenFailed,
             ),
         ];
         for (message, expected) in messages {

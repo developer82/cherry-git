@@ -16,6 +16,7 @@ mod commit_graph_cell_tests;
 mod conflict_controller;
 mod credential_prompt;
 mod dashboard_controller;
+mod folder_reveal_controller;
 mod font_controller;
 mod greeting;
 mod idle_train_controller;

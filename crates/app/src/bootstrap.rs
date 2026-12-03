@@ -32,7 +32,7 @@ use cherry_git_application::{
     SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting, SetSharedSettingsApplied,
     SharedSettingsPorts,
 };
-use cherry_git_application::{FindReadme, LoadReadme, OpenLink, UrlOpener};
+use cherry_git_application::{FindReadme, LoadReadme, OpenFolder, OpenLink, UrlOpener};
 use cherry_git_domain::{
     Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
 };
@@ -55,9 +55,9 @@ use cherry_git_infrastructure::{
     InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
     InMemoryWindowStateStore, JsonChatStore, NotifyRepositoryWatcher, PtyTerminalLauncher,
     RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker, ShellCommandRunner, SystemClipboard,
-    SystemFontCatalog, SystemLocalClock, SystemUrlOpener, SystemUserIdentity, SystemWallClock,
-    TomlBookmarkStore, TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore,
-    UreqHttpClient, avatar_providers,
+    SystemFolderOpener, SystemFontCatalog, SystemLocalClock, SystemUrlOpener, SystemUserIdentity,
+    SystemWallClock, TomlBookmarkStore, TomlRecentRepositoriesStore, TomlSettingsStore,
+    TomlWindowStateStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_shared::constants::APP_ID;
 use tracing_subscriber::EnvFilter;
@@ -112,6 +112,8 @@ pub struct Services {
     pub dashboard: DashboardServices,
     /// The Readme screen.
     pub readme: ReadmeServices,
+    /// Shows the repository folder in the system file manager.
+    pub open_folder: OpenFolder,
     /// The in-app credential prompt (answered in the window).
     pub credential_prompt: Arc<GuiCredentialPrompt>,
     /// Serves credential prompts to git's askpass helper; must stay alive
@@ -149,6 +151,7 @@ impl Services {
             save_picker: Rc::new(RfdSaveFilePicker),
             dashboard: self.dashboard,
             readme: self.readme,
+            open_folder: self.open_folder,
         }
     }
 }
@@ -224,6 +227,7 @@ pub fn build_services() -> Services {
             Arc::new(FsRepositoryFiles::new()),
             Arc::new(SystemUrlOpener::new()),
         ),
+        open_folder: OpenFolder::new(Arc::new(SystemFolderOpener::new())),
         credential_prompt,
         askpass,
     }

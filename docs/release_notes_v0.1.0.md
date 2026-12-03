@@ -414,3 +414,6 @@
 - **Commit message history**: in the commit box, Up and Down browse the
   repository's previous commit messages, like a shell's history; going back
   down past the newest restores the message you were typing.
+- **Reveal the repository folder**: right-click the checked-out branch in
+  the sidebar for **Reveal in Finder** (macOS) or **Reveal in Explorer**
+  (Windows and Linux) to open the repository's folder in the file manager.

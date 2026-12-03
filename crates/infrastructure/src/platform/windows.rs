@@ -40,6 +40,31 @@ pub(super) fn open_url_command(url: &str) -> std::process::Command {
     command
 }
 
+/// `explorer FOLDER` (see [`super::open_folder_command`]). git prints paths
+/// with `/`, which Explorer does not accept, so separators become `\`.
+pub(super) fn open_folder_command(folder: &std::path::Path) -> std::process::Command {
+    let mut command = std::process::Command::new("explorer");
+    command.arg(backslash_separators(folder.as_os_str()));
+    command
+}
+
+/// `path` with every `/` replaced by `\` (other characters, including
+/// unpaired UTF-16 surrogates, are kept).
+fn backslash_separators(path: &std::ffi::OsStr) -> std::ffi::OsString {
+    use std::os::windows::ffi::{OsStrExt, OsStringExt};
+    let wide: Vec<u16> = path
+        .encode_wide()
+        .map(|unit| {
+            if unit == u16::from(b'/') {
+                u16::from(b'\\')
+            } else {
+                unit
+            }
+        })
+        .collect();
+    std::ffi::OsString::from_wide(&wide)
+}
+
 /// A path printed by a command: git for Windows prints UTF-8.
 pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     String::from_utf8(bytes).ok().map(Into::into)
@@ -159,6 +184,14 @@ pub(super) fn login_shell_path() -> Option<std::ffi::OsString> {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn explorer_gets_the_folder_with_backslashes() {
+        let command = open_folder_command(std::path::Path::new("C:/Users/dev/orbit"));
+        assert_eq!(command.get_program(), "explorer");
+        let args: Vec<_> = command.get_args().collect();
+        assert_eq!(args, [std::ffi::OsStr::new(r"C:\Users\dev\orbit")]);
+    }
 
     #[test]
     fn windows_lets_the_os_round_corners() {

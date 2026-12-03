@@ -155,6 +155,16 @@ pub fn open_url_command(url: &str) -> std::process::Command {
     command
 }
 
+/// The command that shows `folder` in the system file manager: `open` (Finder)
+/// on macOS, `explorer` on Windows, and `xdg-open` (the desktop's default
+/// file manager) on Linux. The folder is one argument; no shell is involved.
+#[must_use]
+pub fn open_folder_command(folder: &Path) -> std::process::Command {
+    let mut command = os::open_folder_command(folder);
+    configure_background_command(&mut command);
+    command
+}
+
 /// Converts a path printed by a command (without the trailing newline) to a
 /// [`std::path::PathBuf`]; `None` if the bytes are not a valid path on this
 /// OS.

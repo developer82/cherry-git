@@ -38,6 +38,7 @@ pub use commands::description_links::{ChangeDescriptionLinks, DescriptionLinkCha
 pub use commands::draft_commit_message::{
     DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
 };
+pub use commands::open_folder::OpenFolder;
 pub use commands::open_link::OpenLink;
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
 pub use commands::open_terminal::OpenTerminal;
@@ -71,6 +72,7 @@ pub use ports::conflict_resolution::ConflictResolution;
 pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
 pub use ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
 pub use ports::file_picker::{ImageFilePicker, PickFileFuture};
+pub use ports::folder_opener::{FolderOpenError, FolderOpener};
 pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
 pub use ports::font_catalog::{FontCatalog, FontCatalogError};
 pub use ports::git_activity::{GitActivityObserver, GitCommandRecord};

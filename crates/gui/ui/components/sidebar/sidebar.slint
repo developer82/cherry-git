@@ -214,6 +214,9 @@ export component Sidebar inherits Rectangle {
     // "Delete…" was chosen in the context menu of row `index` of the
     // Remotes section.
     callback remote-branch-delete-requested(index: int);
+    // "Reveal in Finder/Explorer" was chosen in the context menu of local
+    // branch `index` (the checked-out branch).
+    callback branch-reveal-requested(index: int);
     // The "add remote" link of the Remotes section was clicked.
     callback add-remote-requested();
     // User chose Open repository… in the repository menu.
@@ -319,6 +322,7 @@ export component Sidebar inherits Rectangle {
                             root.branch-delete-requested(index);
                         }
                     }
+                    item-reveal-requested(index) => { root.branch-reveal-requested(index); }
                     add-remote-requested => { root.add-remote-requested(); }
                 }
             }

@@ -14,6 +14,7 @@ pub mod conflict_resolution;
 pub mod credential_prompt;
 pub mod disk_usage;
 pub mod file_picker;
+pub mod folder_opener;
 pub mod folder_picker;
 pub mod font_catalog;
 pub mod git_activity;

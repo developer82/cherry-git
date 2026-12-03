@@ -364,6 +364,10 @@ export component MainWindow inherits Window {
     // "Delete…" chosen in the context menu of row `index` of the sidebar's
     // Remotes section: Rust asks first.
     callback remote-branch-delete-requested(index: int);
+    // "Reveal in Finder/Explorer" chosen in the context menu of sidebar
+    // local branch `index` (the checked-out branch): Rust opens the
+    // repository folder in the file manager.
+    callback branch-reveal-requested(index: int);
     // The sidebar's "add remote" link was clicked: Rust opens the dialog.
     callback add-remote-requested();
     callback commit-selected(index: int);
@@ -670,6 +674,7 @@ export component MainWindow inherits Window {
             branch-merge-requested(index) => { root.branch-merge-requested(index); }
             branch-delete-requested(index) => { root.branch-delete-requested(index); }
             remote-branch-delete-requested(index) => { root.remote-branch-delete-requested(index); }
+            branch-reveal-requested(index) => { root.branch-reveal-requested(index); }
             add-remote-requested => { root.add-remote-requested(); }
             commit-selected(index) => {
                 // The arrow keys and ⌘C then act on the history.

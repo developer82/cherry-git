@@ -533,6 +533,14 @@ Every border between panes in the body can be dragged to resize them:
   branch"), and does nothing while another operation runs or a merge or
   rebase is unfinished.
 
+  On the checked-out branch only, the menu also offers **Reveal in Finder**
+  (macOS) or **Reveal in Explorer** (Windows and Linux), which opens the
+  repository's working directory (its top-level folder) in the system file
+  manager: Finder via `open` on macOS, File Explorer via `explorer` on
+  Windows, and the desktop's default file manager via `xdg-open` on Linux.
+  The folder opens in a new file-manager window without leaving Cherry Git;
+  if the file manager cannot be started, a notification says so.
+
   **Delete _branch_…** (after a separator) deletes the clicked local
   branch. It asks first ("Delete branch _name_?"). When the branch tracks a
   branch on a remote that still exists, the dialog also shows an unchecked

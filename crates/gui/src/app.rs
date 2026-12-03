@@ -48,6 +48,7 @@ use crate::clone_controller::{CloneController, CloneParts};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
 use crate::credential_prompt::GuiCredentialPrompt;
 use crate::dashboard_controller::{DashboardController, DashboardServices};
+use crate::folder_reveal_controller::{FolderRevealController, FolderRevealParts};
 use crate::font_controller::FontController;
 use crate::greeting::{GreetingServices, wire_greeting};
 use crate::idle_train_controller::{IdleTrainController, TrainClock, system_train_clock};
@@ -169,6 +170,9 @@ pub struct GuiServices {
     pub dashboard: DashboardServices,
     /// The Readme screen (run on the repository worker).
     pub readme: ReadmeServices,
+    /// Shows the repository folder in the file manager (run on the
+    /// repository worker).
+    pub open_folder: cherry_git_application::OpenFolder,
     /// Shows the OS image chooser for the repository icon (UI thread).
     pub image_picker: Rc<dyn ImageFilePicker>,
     /// Shows the OS save dialog for patches and archives (UI thread).
@@ -363,6 +367,18 @@ pub fn run(
         enabled: settings.show_readme,
     });
     wire_readme(&window, &readme, &controller);
+    let folder_reveal = FolderRevealController::new(FolderRevealParts {
+        open_folder: services.open_folder,
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+    });
+    window.on_branch_reveal_requested(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            folder_reveal.reveal_branch(index);
+        }
+    });
     wire_show_readme(&window, &ui_settings, &readme);
     wire_changes(&window, &changes, &dashboard, &readme, &controller);
     wire_dashboard(&window, &dashboard, &controller);
@@ -7596,6 +7612,67 @@ mod tests {
         assert_eq!(
             operations.calls(),
             ["delete-branch fix/rebase-conflict false"]
+        );
+    }
+
+    #[test]
+    fn only_the_checked_out_branch_menu_offers_revealing_the_folder() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let label = if cfg!(target_os = "macos") {
+            "Reveal in Finder"
+        } else {
+            "Reveal in Explorer"
+        };
+        let (window, _, _) = branch_window_with_operations(Default::default());
+        // The checked-out branch's label also says how far it is ahead or
+        // behind, so rows are matched on the label's start.
+        let right_click = |name: &str| {
+            let row = i_slint_backend_testing::ElementHandle::find_by_element_type_name(
+                &window,
+                "SidebarItemRow",
+            )
+            .find(|row| {
+                row.accessible_label()
+                    .is_some_and(|label| label == name || label.starts_with(&format!("{name},")))
+            })
+            .unwrap_or_else(|| panic!("no sidebar row {name:?}"));
+            let position = row.absolute_position();
+            let size = row.size();
+            let position = slint::LogicalPosition::new(
+                position.x + size.width / 2.0,
+                position.y + size.height / 2.0,
+            );
+            let slint_window = window.window();
+            slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+            slint_window.dispatch_event(WindowEvent::PointerPressed {
+                position,
+                button: PointerEventButton::Right,
+            });
+            slint_window.dispatch_event(WindowEvent::PointerReleased {
+                position,
+                button: PointerEventButton::Right,
+            });
+        };
+        right_click("fix/rebase-conflict");
+        assert!(find(&window, "Delete fix/rebase-conflict…").is_some());
+        assert!(
+            find(&window, label).is_none(),
+            "other branches do not offer it"
+        );
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyPressed {
+                text: slint::platform::Key::Escape.into(),
+            });
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::KeyReleased {
+                text: slint::platform::Key::Escape.into(),
+            });
+        right_click(crate::presenters::fixtures::FIXTURE_BRANCH);
+        assert!(
+            find(&window, label).is_some(),
+            "the checked-out branch offers it"
         );
     }
 

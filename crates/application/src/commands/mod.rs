@@ -11,6 +11,7 @@ pub mod commit_operations;
 pub mod conflicts;
 pub mod description_links;
 pub mod draft_commit_message;
+pub mod open_folder;
 pub mod open_link;
 pub mod open_repository;
 pub mod open_terminal;

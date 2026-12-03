@@ -25,24 +25,30 @@ impl SystemUrlOpener {
 
 impl UrlOpener for SystemUrlOpener {
     fn open(&self, url: &str) -> Result<(), UrlOpenError> {
-        let mut child = platform::open_url_command(url)
-            .stdin(std::process::Stdio::null())
-            .stdout(std::process::Stdio::null())
-            .stderr(std::process::Stdio::null())
-            .spawn()
-            .map_err(UrlOpenError)?;
-        let waiter = thread::Builder::new()
-            .name("url-opener".to_owned())
-            .spawn(move || {
-                if let Err(error) = child.wait() {
-                    tracing::warn!(%error, "URL handler did not finish");
-                }
-            });
-        if let Err(error) = waiter {
-            tracing::warn!(%error, "could not wait for the URL handler");
-        }
-        Ok(())
+        spawn_handler(platform::open_url_command(url)).map_err(UrlOpenError)
     }
+}
+
+/// Starts `command` (a URL or file handler) without input or output and
+/// returns; a short-lived `url-opener` thread waits for it to exit so it
+/// leaves no zombie process.
+pub(crate) fn spawn_handler(mut command: std::process::Command) -> std::io::Result<()> {
+    let mut child = command
+        .stdin(std::process::Stdio::null())
+        .stdout(std::process::Stdio::null())
+        .stderr(std::process::Stdio::null())
+        .spawn()?;
+    let waiter = thread::Builder::new()
+        .name("url-opener".to_owned())
+        .spawn(move || {
+            if let Err(error) = child.wait() {
+                tracing::warn!(%error, "URL handler did not finish");
+            }
+        });
+    if let Err(error) = waiter {
+        tracing::warn!(%error, "could not wait for the URL handler");
+    }
+    Ok(())
 }
 
 #[cfg(test)]

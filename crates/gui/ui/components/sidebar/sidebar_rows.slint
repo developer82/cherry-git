@@ -124,6 +124,9 @@ export component SidebarItemRow inherits Rectangle {
     // "Delete branch…" was chosen in the row's context menu (branch rows
     // only).
     callback delete-requested();
+    // "Reveal in Finder/Explorer" was chosen in the row's context menu (the
+    // checked-out branch only).
+    callback reveal-requested();
 
     private property <color> tint: root.item.tint == SidebarTint.lane
         ? Theme.lanes[Math.mod(root.item.lane, Theme.lanes.length)]
@@ -307,7 +310,8 @@ export component SidebarItemRow inherits Rectangle {
     // Right-click (or the platform's context-menu gesture) on a local
     // branch (not a branch folder). The checked-out branch cannot be
     // checked out again, merged into itself, or deleted; with a detached
-    // HEAD there is nothing to merge into.
+    // HEAD there is nothing to merge into. Only the checked-out branch
+    // offers revealing the repository folder in the file manager.
     if root.branch-row && !root.folder: ContextMenuArea {
         Menu {
             MenuItem {
@@ -321,6 +325,12 @@ export component SidebarItemRow inherits Rectangle {
                     : @tr("Merge {0} into {1}", root.item.label, root.current-branch);
                 enabled: root.item.kind != SidebarItemKind.head && root.current-branch != "";
                 activated => { root.merge-requested(); }
+            }
+            if root.item.kind == SidebarItemKind.head: MenuItem {
+                title: Platform.os == OperatingSystemType.macos
+                    ? @tr("Reveal in Finder")
+                    : @tr("Reveal in Explorer");
+                activated => { root.reveal-requested(); }
             }
             MenuSeparator {}
             MenuItem {
@@ -441,6 +451,9 @@ export component SidebarSectionView inherits VerticalLayout {
     // "Delete…" was chosen in the context menu of item `index` (Branches
     // or Remotes).
     callback item-delete-requested(index: int);
+    // "Reveal in Finder/Explorer" was chosen in the context menu of item
+    // `index` (the checked-out branch in Branches).
+    callback item-reveal-requested(index: int);
     // The "add remote" link was clicked (Remotes without remotes).
     callback add-remote-requested();
 
@@ -582,6 +595,7 @@ export component SidebarSectionView inherits VerticalLayout {
                     checkout-requested => { root.item-checkout-requested(index); }
                     merge-requested => { root.item-merge-requested(index); }
                     delete-requested => { root.item-delete-requested(index); }
+                    reveal-requested => { root.item-reveal-requested(index); }
                 }
             }
         }
