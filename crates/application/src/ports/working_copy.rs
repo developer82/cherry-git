@@ -96,4 +96,12 @@ pub trait WorkingCopy: Send + Sync {
     ///
     /// Returns a [`GitError`] if git fails.
     fn head_message(&self, root: &Path) -> Result<Option<String>, GitError>;
+
+    /// Full messages of the last `limit` commits on `HEAD` that are not
+    /// merges, newest first; empty before the first commit.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`GitError`] if git fails.
+    fn recent_messages(&self, root: &Path, limit: usize) -> Result<Vec<String>, GitError>;
 }

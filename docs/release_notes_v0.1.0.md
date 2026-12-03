@@ -411,3 +411,6 @@
 - **Delete a remote branch**: right-click a branch under Remotes in the
   sidebar for **Delete _branch_…**; after confirming, it is deleted on the
   remote (with a cancellable progress notification and Retry on failure).
+- **Commit message history**: in the commit box, Up and Down browse the
+  repository's previous commit messages, like a shell's history; going back
+  down past the newest restores the message you were typing.

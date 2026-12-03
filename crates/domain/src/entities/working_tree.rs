@@ -193,6 +193,10 @@ pub enum CommitMessageError {
 /// Summary lines longer than this are flagged (a hint, not an error).
 pub const COMMIT_SUMMARY_SOFT_LIMIT: usize = 72;
 
+/// Most past commit messages offered when browsing the message history in
+/// the commit box.
+pub const COMMIT_HISTORY_LIMIT: usize = 100;
+
 /// A commit message: not blank, with surrounding whitespace removed.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CommitMessage(String);

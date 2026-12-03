@@ -2,6 +2,7 @@
 
 pub(crate) mod auto_fetch;
 pub(crate) mod changes;
+pub(crate) mod commit_history;
 pub(crate) mod conflicts;
 pub(crate) mod idle_train;
 pub(crate) mod repository;

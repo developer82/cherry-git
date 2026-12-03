@@ -41,6 +41,11 @@ export global ChangesBridge {
     // A hunk button in the diff was clicked.
     callback hunk-action(hunk: int, action: HunkActionKind);
     callback message-edited(text: string);
+    // Up (`older`) or Down in the message box, with the caret at byte
+    // offset `cursor` of `text`: Rust shows an earlier commit message (or,
+    // past the newest, what the user had typed) in `message` and returns
+    // true; false leaves the key to move the caret.
+    callback history-step(older: bool, text: string, cursor: int) -> bool;
     // The Commit button or its menu: commit, amend the last commit, or
     // commit and then push or sync the branch.
     callback commit(kind: CommitKind);

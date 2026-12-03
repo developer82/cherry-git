@@ -294,6 +294,24 @@ component CommitBox inherits Rectangle {
                         root.commit();
                         return accept;
                     }
+                    // Up and Down on the first or last line browse earlier
+                    // commit messages, like a shell's history. Up leaves
+                    // the caret at the start (so Up continues), Down at
+                    // the end.
+                    if (event.text == Key.UpArrow || event.text == Key.DownArrow)
+                        && !event.modifiers.control && !event.modifiers.meta
+                        && !event.modifiers.alt && !event.modifiers.shift
+                        && !root.drafting && !root.busy {
+                        if ChangesBridge.history-step(event.text == Key.UpArrow, self.text, self.cursor-position-byte-offset) {
+                            if event.text == Key.UpArrow {
+                                self.set-selection-offsets(0, 0);
+                            } else {
+                                self.select-all();
+                                self.clear-selection();
+                            }
+                            return accept;
+                        }
+                    }
                     reject
                 }
             }

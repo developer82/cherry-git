@@ -12,6 +12,7 @@ use cherry_git_domain::{
 
 use crate::presenters::ChangesInput;
 use crate::presenters::present_changes;
+use crate::state::commit_history::{CommitHistory, on_first_line, on_last_line};
 use crate::view_models::{ChangeList, ChangesLoad, ChangesViewModel, CommitBlock, DraftBlock};
 
 /// Lists in the order they are shown (and keyboard navigation follows).
@@ -59,6 +60,8 @@ pub(crate) struct ChangesState {
     load_generation: u64,
     diff_generation: u64,
     message: String,
+    /// Earlier commit messages, browsed with Up and Down.
+    history: CommitHistory,
     head: HeadInfo,
     busy: bool,
     /// An AI agent is chosen in the settings.
@@ -291,9 +294,43 @@ impl ChangesState {
         &self.message
     }
 
-    /// The user edited the message.
+    /// The user edited the message (or it was replaced): browsing the
+    /// message history ends.
     pub fn set_message(&mut self, text: &str) {
         text.clone_into(&mut self.message);
+        self.history.end_navigation();
+    }
+
+    /// The repository's recent commit messages, newest first.
+    pub fn set_history(&mut self, messages: Vec<String>) {
+        self.history.set_entries(messages);
+    }
+
+    /// Up (`older`) or Down in the message box, with the caret at byte
+    /// offset `cursor` of `text`: shows the next older or newer commit
+    /// message (or, past the newest, what the user had typed) when the
+    /// caret is on the first line (Up) or last line (Down). Returns whether
+    /// the message changed; otherwise the key moves the caret as usual.
+    pub fn history_step(&mut self, older: bool, text: &str, cursor: usize) -> bool {
+        if self.busy || self.is_drafting() {
+            return false;
+        }
+        let message = if older {
+            if !on_first_line(text, cursor) {
+                return false;
+            }
+            self.history.older(text).map(str::to_owned)
+        } else {
+            if !on_last_line(text, cursor) {
+                return false;
+            }
+            self.history.newer()
+        };
+        let Some(message) = message else {
+            return false;
+        };
+        self.message = message;
+        true
     }
 
     pub fn set_busy(&mut self, busy: bool) {
@@ -356,6 +393,7 @@ impl ChangesState {
     /// A commit succeeded: the message is cleared.
     pub fn committed(&mut self) {
         self.message.clear();
+        self.history.end_navigation();
     }
 
     /// Why a commit cannot be made now, if it cannot.
@@ -666,6 +704,45 @@ mod tests {
         state.committed();
         assert_eq!(state.message(), "");
         assert_eq!(state.view().summary_length, 0);
+    }
+
+    #[test]
+    fn up_and_down_browse_earlier_messages_from_the_edges_of_the_text() {
+        let mut state = with_head(true);
+        state.set_history(vec!["Second\n\nBody".into(), "First".into()]);
+        state.set_message("typed");
+        assert!(state.history_step(true, "typed", 5));
+        assert_eq!(state.message(), "Second\n\nBody");
+        // Caret on the last line: Up moves the caret, not the history.
+        assert!(!state.history_step(true, "Second\n\nBody", 12));
+        assert!(state.history_step(true, "Second\n\nBody", 0));
+        assert_eq!(state.message(), "First");
+        assert!(!state.history_step(true, "First", 0), "oldest reached");
+        assert!(state.history_step(false, "First", 5));
+        // Caret on the first line: Down moves the caret.
+        assert!(!state.history_step(false, "Second\n\nBody", 0));
+        assert!(state.history_step(false, "Second\n\nBody", 12));
+        assert_eq!(state.message(), "typed");
+        assert!(!state.history_step(false, "typed", 5), "back at the draft");
+    }
+
+    #[test]
+    fn editing_committing_or_drafting_stops_browsing() {
+        let mut state = with_head(true);
+        state.set_history(vec!["Old".into()]);
+        assert!(state.history_step(true, "", 0));
+        state.set_message("Old edited");
+        assert!(!state.history_step(false, "Old edited", 10));
+
+        assert!(state.history_step(true, "Old edited", 0));
+        state.committed();
+        assert!(!state.history_step(false, "", 0));
+
+        state.begin_draft();
+        assert!(!state.history_step(true, "", 0));
+        state.cancel_draft();
+        state.set_busy(true);
+        assert!(!state.history_step(true, "", 0));
     }
 
     #[test]

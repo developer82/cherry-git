@@ -186,6 +186,7 @@ fn files_in_a_repository_without_commits_can_be_staged_and_unstaged() {
             .is_untracked()
     );
     assert_eq!(cli.head_message(&root).unwrap(), None);
+    assert!(cli.recent_messages(&root, 10).unwrap().is_empty());
 }
 
 #[test]
@@ -381,4 +382,33 @@ fn conflicted_files_are_reported_as_conflicts() {
     let changes = cli().changes(&root).unwrap();
     assert!(changes.entry("b.txt").unwrap().conflicted);
     assert!(changes.has_conflicts());
+}
+
+#[test]
+fn recent_messages_are_newest_first_without_merges() {
+    let (_dir, root) = repo();
+    git(&root, &["checkout", "-q", "-b", "side"]);
+    write(&root, "b.txt", "side\n");
+    git(
+        &root,
+        &["commit", "-q", "-am", "Side change\n\nWith a body"],
+    );
+    git(&root, &["checkout", "-q", "main"]);
+    write(&root, "a.txt", "main\n");
+    git(&root, &["commit", "-q", "-am", "Main change"]);
+    git(
+        &root,
+        &["merge", "-q", "--no-ff", "-m", "Merge side", "side"],
+    );
+    let cli = cli();
+    assert_eq!(
+        cli.recent_messages(&root, 10).unwrap(),
+        vec![
+            "Main change".to_owned(),
+            "Side change\n\nWith a body".to_owned(),
+            "first".to_owned(),
+        ]
+    );
+    assert_eq!(cli.recent_messages(&root, 1).unwrap(), vec!["Main change"]);
+    assert!(cli.recent_messages(&root, 0).unwrap().is_empty());
 }

@@ -1022,6 +1022,10 @@ fn wire_changes(
     let controller = Rc::clone(changes);
     bridge.on_message_edited(move |text| controller.message_edited(&text));
     let controller = Rc::clone(changes);
+    bridge.on_history_step(move |older, text, cursor| {
+        usize::try_from(cursor).is_ok_and(|cursor| controller.history_step(older, &text, cursor))
+    });
+    let controller = Rc::clone(changes);
     bridge.on_commit(move |kind| controller.commit(commit_kind_from_slint(kind)));
     let controller = Rc::clone(changes);
     bridge.on_resolve_conflicts(move || controller.resolve_conflicts());

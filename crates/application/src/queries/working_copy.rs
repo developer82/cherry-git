@@ -1,5 +1,5 @@
 //! Queries reading uncommitted changes file by file, their diffs, and the
-//! message of the commit an amend would replace.
+//! message of the commit an amend would replace, and recent commit messages.
 
 use std::path::Path;
 use std::sync::Arc;
@@ -56,6 +56,20 @@ impl LoadWorkingCopy {
     pub fn head_message(&self, root: &Path) -> Result<Option<String>, ApplicationError> {
         Ok(self.working_copy.head_message(root)?)
     }
+
+    /// Full messages of the last `limit` non-merge commits on `HEAD`,
+    /// newest first (empty before the first commit).
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::Repository`] if git fails.
+    pub fn recent_messages(
+        &self,
+        root: &Path,
+        limit: usize,
+    ) -> Result<Vec<String>, ApplicationError> {
+        Ok(self.working_copy.recent_messages(root, limit)?)
+    }
 }
 
 #[cfg(test)]
@@ -82,6 +96,21 @@ mod tests {
             query.head_message(root).expect("read").as_deref(),
             Some("Last")
         );
+    }
+
+    #[test]
+    fn reads_recent_messages_up_to_the_limit() {
+        let fake = Arc::new(FakeWorkingCopy::default());
+        fake.set_recent_messages(&["Newest", "Middle\n\nBody", "Oldest"]);
+        let query = LoadWorkingCopy::new(Arc::clone(&fake) as Arc<dyn WorkingCopy>);
+        let root = Path::new("/repo");
+        assert_eq!(
+            query.recent_messages(root, 2).expect("read"),
+            vec!["Newest".to_owned(), "Middle\n\nBody".to_owned()]
+        );
+        fake.fail_next(GitError::GitNotFound);
+        let error = query.recent_messages(root, 2).expect_err("failed");
+        assert!(matches!(error.git_error(), Some(GitError::GitNotFound)));
     }
 
     #[test]

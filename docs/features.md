@@ -1051,6 +1051,16 @@ to restore 300px). Mirrored in right-to-left languages.
   a summary length hint in its bottom corner at the reading end (characters
   in the first line out of 72, red when longer), and the Commit button right
   below it. Cmd+Return (macOS) or Ctrl+Return in the message commits.
+  - **Message history** — with the caret on the message's first line, Up
+    replaces the message with the repository's previous commit messages,
+    one older message per press (newest first; full messages, from the last
+    100 non-merge commits on the checked-out branch, each listed once).
+    With the caret on the last line, Down steps back to newer messages;
+    past the newest, the text you had typed comes back. On other lines the
+    arrows move the caret as usual. Editing a recalled message makes it
+    your own text (browsing starts over from the newest). The history is
+    read again when the checked-out commit changes, and the keys do
+    nothing while the AI agent writes a message or a commit runs.
   - The Commit button is split: its main part commits, and the arrow at its
     end opens a menu with **Commit**, **Commit (Amend)**, and, after a
     separator, **Commit & Push** and **Commit & Sync**. The menu fades in,

@@ -197,4 +197,24 @@ impl WorkingCopy for GitCli {
             None => Ok(None),
         }
     }
+
+    fn recent_messages(&self, root: &Path, limit: usize) -> Result<Vec<String>, GitError> {
+        if limit == 0 || self.head_id(root).is_none() {
+            return Ok(Vec::new());
+        }
+        let count = format!("-n{limit}");
+        let output = self.text(
+            root,
+            &[
+                "log",
+                "--no-merges",
+                "-z",
+                "--format=%B",
+                &count,
+                "HEAD",
+                "--",
+            ],
+        )?;
+        Ok(parse::parse_messages(&output))
+    }
 }

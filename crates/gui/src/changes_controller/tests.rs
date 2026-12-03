@@ -42,6 +42,10 @@ struct FixtureWorkingCopy {
     /// Failure for the next change or commit.
     fail: Mutex<Option<GitError>>,
     head_message: Mutex<Option<String>>,
+    /// Commit messages on `HEAD`, newest first.
+    messages: Mutex<Vec<String>>,
+    /// Times the messages were read.
+    message_reads: Mutex<usize>,
 }
 
 fn hunk_id() -> HunkId {
@@ -169,6 +173,12 @@ impl WorkingCopy for FixtureWorkingCopy {
 
     fn head_message(&self, _root: &Path) -> Result<Option<String>, GitError> {
         Ok(self.head_message.lock().unwrap().clone())
+    }
+
+    fn recent_messages(&self, _root: &Path, limit: usize) -> Result<Vec<String>, GitError> {
+        *self.message_reads.lock().unwrap() += 1;
+        let messages = self.messages.lock().unwrap();
+        Ok(messages.iter().take(limit).cloned().collect())
     }
 }
 
@@ -1179,4 +1189,113 @@ fn a_disabled_ai_button_ignores_clicks_and_explains_why_in_a_tooltip() {
         });
     advance(&setup, 1000);
     assert!(tooltip().is_none(), "hidden once the pointer leaves");
+}
+
+/// A setup on the Changes screen whose `HEAD` history holds `messages`
+/// (newest first), read after `HEAD` moved.
+fn with_history(messages: &[&str]) -> Setup {
+    let setup = shown(vec![staged("a")]);
+    *setup.fixture.messages.lock().unwrap() = messages
+        .iter()
+        .map(|message| (*message).to_owned())
+        .collect();
+    let mut snapshot = fixture_snapshot();
+    snapshot.head_commit = Some("moved".into());
+    *setup.harness.git.snapshot.lock().unwrap() = Some(snapshot);
+    setup.harness.repository.reload();
+    // As the app wires it.
+    let weak = Rc::downgrade(&setup.changes);
+    bridge(&setup).on_history_step(move |older, text, cursor| {
+        let Some(changes) = weak.upgrade() else {
+            return false;
+        };
+        usize::try_from(cursor).is_ok_and(|cursor| changes.history_step(older, &text, cursor))
+    });
+    setup
+}
+
+#[test]
+fn the_message_history_is_read_when_the_repository_or_head_changes() {
+    let setup = with_history(&["Second", "First"]);
+    assert_eq!(*setup.fixture.message_reads.lock().unwrap(), 2);
+    // Read again without `HEAD` moving: the history is kept.
+    setup.harness.repository.reload();
+    assert_eq!(*setup.fixture.message_reads.lock().unwrap(), 2);
+}
+
+#[test]
+fn up_and_down_browse_the_history_and_bring_back_the_typed_message() {
+    let setup = with_history(&["Second\n\nBody", "First"]);
+    let bridge = bridge(&setup);
+    bridge.set_message("typed".into());
+    setup.changes.message_edited("typed");
+    assert!(bridge.invoke_history_step(true, "typed".into(), 5));
+    assert_eq!(bridge.get_message(), "Second\n\nBody");
+    assert_eq!(bridge.get_data().summary_length, 6);
+    assert!(bridge.invoke_history_step(true, "Second\n\nBody".into(), 0));
+    assert_eq!(bridge.get_message(), "First");
+    assert!(!bridge.invoke_history_step(true, "First".into(), 0));
+    assert!(bridge.invoke_history_step(false, "First".into(), 5));
+    assert!(bridge.invoke_history_step(false, "Second\n\nBody".into(), 12));
+    assert_eq!(bridge.get_message(), "typed");
+    assert!(!bridge.invoke_history_step(false, "typed".into(), 5));
+    // A negative caret offset is ignored.
+    assert!(!bridge.invoke_history_step(true, "typed".into(), -1));
+}
+
+#[test]
+fn committing_forgets_the_browsing_and_reads_the_new_history() {
+    let setup = with_history(&["Old"]);
+    let bridge = bridge(&setup);
+    assert!(bridge.invoke_history_step(true, "".into(), 0));
+    setup.changes.commit(CommitKind::Commit);
+    assert_eq!(setup.fixture.calls(), [Call::Commit("Old".into(), false)]);
+    assert_eq!(bridge.get_message(), "");
+    assert!(!bridge.invoke_history_step(false, "".into(), 0));
+}
+
+#[test]
+fn arrow_keys_in_the_message_box_browse_the_history() {
+    use slint::platform::{Key, PointerEventButton, WindowEvent};
+    let setup = with_history(&["Second", "First"]);
+    bridge(&setup).set_active_view(ActiveView::Changes);
+    setup.harness.window.show().unwrap();
+    let window = setup.harness.window.window();
+    window.set_size(slint::LogicalSize::new(1240.0, 760.0));
+    advance(&setup, 1000);
+    let input = element(&setup, "Commit message");
+    let position = input.absolute_position();
+    let size = input.size();
+    let center = slint::LogicalPosition::new(
+        position.x + size.width / 2.0,
+        position.y + size.height / 2.0,
+    );
+    window.dispatch_event(WindowEvent::PointerPressed {
+        position: center,
+        button: PointerEventButton::Left,
+    });
+    window.dispatch_event(WindowEvent::PointerReleased {
+        position: center,
+        button: PointerEventButton::Left,
+    });
+    let key = |key: Key| {
+        window.dispatch_event(WindowEvent::KeyPressed { text: key.into() });
+        window.dispatch_event(WindowEvent::KeyReleased { text: key.into() });
+    };
+    for text in ["h", "i"] {
+        window.dispatch_event(WindowEvent::KeyPressed { text: text.into() });
+        window.dispatch_event(WindowEvent::KeyReleased { text: text.into() });
+    }
+    assert_eq!(bridge(&setup).get_message(), "hi");
+    key(Key::UpArrow);
+    assert_eq!(bridge(&setup).get_message(), "Second");
+    key(Key::UpArrow);
+    assert_eq!(bridge(&setup).get_message(), "First");
+    key(Key::DownArrow);
+    key(Key::DownArrow);
+    assert_eq!(bridge(&setup).get_message(), "hi");
+    // Typing after going back down edits the user's own text at the end.
+    window.dispatch_event(WindowEvent::KeyPressed { text: "!".into() });
+    window.dispatch_event(WindowEvent::KeyReleased { text: "!".into() });
+    assert_eq!(bridge(&setup).get_message(), "hi!");
 }

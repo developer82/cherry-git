@@ -688,6 +688,7 @@ pub(crate) enum WorkingCopyCall {
 pub(crate) struct FakeWorkingCopy {
     changes: cherry_git_domain::WorkingTreeChanges,
     head_message: Mutex<Option<String>>,
+    recent_messages: Mutex<Vec<String>>,
     calls: Mutex<Vec<WorkingCopyCall>>,
     fail: Mutex<Option<GitError>>,
 }
@@ -702,6 +703,13 @@ impl FakeWorkingCopy {
 
     pub fn set_head_message(&self, message: Option<&str>) {
         *self.head_message.lock().expect("lock") = message.map(str::to_owned);
+    }
+
+    pub fn set_recent_messages(&self, messages: &[&str]) {
+        *self.recent_messages.lock().expect("lock") = messages
+            .iter()
+            .map(|message| (*message).to_owned())
+            .collect();
     }
 
     pub fn fail_next(&self, error: GitError) {
@@ -778,5 +786,11 @@ impl crate::ports::working_copy::WorkingCopy for FakeWorkingCopy {
     fn head_message(&self, _root: &Path) -> Result<Option<String>, GitError> {
         self.check()?;
         Ok(self.head_message.lock().expect("lock").clone())
+    }
+
+    fn recent_messages(&self, _root: &Path, limit: usize) -> Result<Vec<String>, GitError> {
+        self.check()?;
+        let messages = self.recent_messages.lock().expect("lock");
+        Ok(messages.iter().take(limit).cloned().collect())
     }
 }

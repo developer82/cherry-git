@@ -20,7 +20,7 @@ use cherry_git_application::{
     DraftRequest, FileAction, GitError, LoadWorkingCopy,
 };
 use cherry_git_domain::{
-    AiAgent, COMMIT_SUMMARY_SOFT_LIMIT, Head, HunkAction, MAX_STYLE_SUBJECTS,
+    AiAgent, COMMIT_HISTORY_LIMIT, COMMIT_SUMMARY_SOFT_LIMIT, Head, HunkAction, MAX_STYLE_SUBJECTS,
     TerminalAssistSettings,
 };
 
@@ -90,6 +90,8 @@ pub(crate) struct ChangesController {
     agent: RefCell<Option<(AiAgent, TerminalAssistSettings)>>,
     /// Cancels the AI commit message being written.
     draft_cancel: RefCell<Option<CancellationToken>>,
+    /// Repository and `HEAD` commit the message history was read for.
+    history_for: RefCell<Option<(PathBuf, Option<String>)>>,
 }
 
 /// What a change does with whole files.
@@ -111,6 +113,7 @@ impl ChangesController {
             pending_follow_up: RefCell::default(),
             agent: RefCell::default(),
             draft_cancel: RefCell::default(),
+            history_for: RefCell::default(),
         })
     }
 
@@ -145,13 +148,17 @@ impl ChangesController {
     /// A repository was opened or read again: follows it, and reads the
     /// changes when the screen is shown (otherwise when it is next shown).
     pub(crate) fn repository_changed(self: &Rc<Self>) {
-        let (root, head) = self
-            .parts
-            .repository
-            .with_snapshot(|snapshot| match snapshot {
-                Some(snapshot) => (Some(snapshot.root.clone()), head_info(snapshot)),
-                None => (None, HeadInfo::default()),
-            });
+        let (root, head, head_commit) =
+            self.parts
+                .repository
+                .with_snapshot(|snapshot| match snapshot {
+                    Some(snapshot) => (
+                        Some(snapshot.root.clone()),
+                        head_info(snapshot),
+                        snapshot.head_commit.clone(),
+                    ),
+                    None => (None, HeadInfo::default(), None),
+                });
         let changed_repository = *self.root.borrow() != root;
         if changed_repository {
             self.cancel_draft_request();
@@ -162,12 +169,61 @@ impl ChangesController {
             }
         }
         self.state.borrow_mut().set_head(head);
+        self.load_history(head_commit);
         if self.is_shown() && self.root.borrow().is_some() {
             self.refresh();
         } else {
             self.render();
         }
         self.run_pending_follow_up();
+    }
+
+    /// Reads the repository's recent commit messages (browsed with Up and
+    /// Down in the message box) when the repository or its `HEAD` commit
+    /// changed since they were last read.
+    fn load_history(self: &Rc<Self>, head_commit: Option<String>) {
+        let Some(root) = self.root() else {
+            self.history_for.borrow_mut().take();
+            return;
+        };
+        let key = Some((root.clone(), head_commit));
+        if *self.history_for.borrow() == key {
+            return;
+        }
+        *self.history_for.borrow_mut() = key;
+        let load = self.parts.services.load.clone();
+        let reading = root.clone();
+        let result = self
+            .parts
+            .worker
+            .run(move || load.recent_messages(&reading, COMMIT_HISTORY_LIMIT));
+        let this = Rc::clone(self);
+        (self.parts.spawn)(Box::pin(async move {
+            match result.await {
+                // Dropped when another repository was opened meanwhile.
+                Some(Ok(messages)) if this.root.borrow().as_ref() == Some(&root) => {
+                    this.state.borrow_mut().set_history(messages);
+                }
+                Some(Ok(_)) => {}
+                Some(Err(error)) => tracing::warn!(
+                    error = &error as &dyn std::error::Error,
+                    "could not read the commit message history"
+                ),
+                None => tracing::warn!("reading the commit message history did not finish"),
+            }
+        }));
+    }
+
+    /// Up (`older`) or Down in the message box with the caret at byte
+    /// offset `cursor` of `text`: shows an earlier commit message, or the
+    /// user's own text again. Returns whether the message changed (the key
+    /// is then used up).
+    pub(crate) fn history_step(&self, older: bool, text: &str, cursor: usize) -> bool {
+        if !self.state.borrow_mut().history_step(older, text, cursor) {
+            return false;
+        }
+        self.show_message();
+        true
     }
 
     /// Pushes or syncs after a commit, now that the repository was read

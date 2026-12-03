@@ -40,8 +40,9 @@ pub use entities::tag_folders::{
 };
 pub use entities::user_settings::UserSettings;
 pub use entities::working_tree::{
-    COMMIT_SUMMARY_SOFT_LIMIT, ChangeSide, CommitMessage, CommitMessageError, EntryState,
-    HunkAction, HunkId, WorkingDiff, WorkingTreeChanges, WorkingTreeEntry, summary_length,
+    COMMIT_HISTORY_LIMIT, COMMIT_SUMMARY_SOFT_LIMIT, ChangeSide, CommitMessage, CommitMessageError,
+    EntryState, HunkAction, HunkId, WorkingDiff, WorkingTreeChanges, WorkingTreeEntry,
+    summary_length,
 };
 pub use errors::DomainError;
 pub use services::agent_chat::answer::{

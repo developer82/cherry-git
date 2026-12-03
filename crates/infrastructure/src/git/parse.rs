@@ -653,9 +653,33 @@ pub(crate) fn parse_config_value(output: &str) -> Option<String> {
     (!value.is_empty()).then(|| value.to_owned())
 }
 
+/// Commit messages printed by `git log -z --format=%B`: each without its
+/// trailing whitespace, blank ones dropped.
+pub(crate) fn parse_messages(output: &str) -> Vec<String> {
+    nul_records(output)
+        .map(str::trim_end)
+        .filter(|message| !message.trim().is_empty())
+        .map(str::to_owned)
+        .collect()
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn messages_keep_their_bodies_and_lose_trailing_whitespace() {
+        let output = "Newest\n\0Second\n\nWith a body\n  more\n\0\n\0Last\n";
+        assert_eq!(
+            parse_messages(output),
+            vec![
+                "Newest".to_owned(),
+                "Second\n\nWith a body\n  more".to_owned(),
+                "Last".to_owned(),
+            ]
+        );
+        assert!(parse_messages("").is_empty());
+    }
 
     #[test]
     fn config_values_lose_their_line_break() {
