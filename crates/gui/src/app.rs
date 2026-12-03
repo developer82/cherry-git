@@ -4090,6 +4090,46 @@ mod tests {
         }
     }
 
+    /// Asserts the ahead pill of the `main` row hugs the row's end edge
+    /// (right, or left when mirrored), inside the row's 8px end padding.
+    fn assert_upstream_pill_at_row_end(window: &MainWindow, rtl: bool) {
+        let row = find(
+            window,
+            "main, 1 commits ahead of and 0 behind the upstream branch",
+        )
+        .expect("main branch row");
+        let row_x = row.absolute_position().x;
+        let row_width = row.size().width;
+        let pills = row
+            .query_descendants()
+            .match_type_name("UpstreamPill")
+            .find_all();
+        let pill = &pills[0];
+        let pill_x = pill.absolute_position().x;
+        let pill_width = pill.size().width;
+        assert!(pill_width > 0.0, "ahead pill shown");
+        let gap = if rtl {
+            pill_x - row_x
+        } else {
+            row_x + row_width - (pill_x + pill_width)
+        };
+        assert!((gap - 8.0).abs() <= 0.5, "pill {gap}px from the row end");
+    }
+
+    #[test]
+    fn sidebar_upstream_pill_sits_at_the_row_end() {
+        let window = shown_window(FRAMELESS);
+        assert_upstream_pill_at_row_end(&window, false);
+    }
+
+    #[test]
+    fn sidebar_upstream_pill_sits_at_the_row_end_when_mirrored() {
+        let window = shown_window(FRAMELESS);
+        window.global::<Locale>().set_rtl(true);
+        settle(&window);
+        assert_upstream_pill_at_row_end(&window, true);
+    }
+
     #[test]
     fn sidebar_upstream_pill_grows_in_when_a_branch_falls_behind() {
         let window = shown_window(FRAMELESS);

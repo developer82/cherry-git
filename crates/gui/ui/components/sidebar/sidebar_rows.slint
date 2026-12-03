@@ -239,8 +239,10 @@ export component SidebarItemRow inherits Rectangle {
         }
         // Ahead (↑ 2) and behind (↓ 3) pills of a local branch; each is zero
         // width (and faded out) when its count is 0, so a branch level with
-        // (or without) its upstream shows nothing.
+        // (or without) its upstream shows nothing. It does not grow, so the
+        // spacer above pushes the pills to the end of the row.
         DirectionalRow {
+            horizontal-stretch: 0;
             cross-axis-self-alignment: center;
             spacing: root.item.ahead > 0 && root.item.behind > 0 ? 3px : 0px;
 
