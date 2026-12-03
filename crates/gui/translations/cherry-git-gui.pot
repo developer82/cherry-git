@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-03 11:24+0000\n"
+"POT-Creation-Date: 2026-12-03 13:31+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,107 +12,107 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:416
+#: ui/app.slint:420
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr ""
 
-#: ui/app.slint:435
+#: ui/app.slint:439
 msgctxt "MainWindow"
 msgid "File"
 msgstr ""
 
-#: ui/app.slint:437
+#: ui/app.slint:441
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr ""
 
-#: ui/app.slint:441
+#: ui/app.slint:445
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr ""
 
-#: ui/app.slint:445
+#: ui/app.slint:449
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr ""
 
-#: ui/app.slint:450
+#: ui/app.slint:454
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr ""
 
-#: ui/app.slint:457
+#: ui/app.slint:461
 msgctxt "MainWindow"
 msgid "View"
 msgstr ""
 
-#: ui/app.slint:459
+#: ui/app.slint:463
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr ""
 
-#: ui/app.slint:464
+#: ui/app.slint:468
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr ""
 
-#: ui/app.slint:470
+#: ui/app.slint:474
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr ""
 
-#: ui/app.slint:477
+#: ui/app.slint:481
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr ""
 
-#: ui/app.slint:484
+#: ui/app.slint:488
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr ""
 
-#: ui/app.slint:486
+#: ui/app.slint:490
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr ""
 
-#: ui/app.slint:491
+#: ui/app.slint:495
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr ""
 
-#: ui/app.slint:496
+#: ui/app.slint:500
 msgctxt "MainWindow"
 msgid "Push"
 msgstr ""
 
-#: ui/app.slint:502
+#: ui/app.slint:506
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr ""
 
-#: ui/app.slint:507
+#: ui/app.slint:511
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr ""
 
-#: ui/app.slint:514
+#: ui/app.slint:518
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr ""
 
-#: ui/app.slint:516
+#: ui/app.slint:520
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr ""
 
-#: ui/app.slint:521
+#: ui/app.slint:525
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr ""
 
-#: ui/app.slint:526
+#: ui/app.slint:530
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr ""
@@ -1683,147 +1683,147 @@ msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:318
+#: ui/components/sidebar/sidebar_rows.slint:320
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:324
+#: ui/components/sidebar/sidebar_rows.slint:326
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:325
+#: ui/components/sidebar/sidebar_rows.slint:327
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:331
+#: ui/components/sidebar/sidebar_rows.slint:333
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:332
+#: ui/components/sidebar/sidebar_rows.slint:334
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:337
+#: ui/components/sidebar/sidebar_rows.slint:339
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:359
+#: ui/components/sidebar/sidebar_rows.slint:361
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:363
+#: ui/components/sidebar/sidebar_rows.slint:365
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:367
+#: ui/components/sidebar/sidebar_rows.slint:369
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:377
+#: ui/components/sidebar/sidebar_rows.slint:379
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:388
+#: ui/components/sidebar/sidebar_rows.slint:390
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:400
+#: ui/components/sidebar/sidebar_rows.slint:402
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:404
+#: ui/components/sidebar/sidebar_rows.slint:406
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:408
+#: ui/components/sidebar/sidebar_rows.slint:410
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:412
+#: ui/components/sidebar/sidebar_rows.slint:414
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:415
+#: ui/components/sidebar/sidebar_rows.slint:417
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:424
+#: ui/components/sidebar/sidebar_rows.slint:426
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:428
+#: ui/components/sidebar/sidebar_rows.slint:430
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:460
+#: ui/components/sidebar/sidebar_rows.slint:462
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:461
+#: ui/components/sidebar/sidebar_rows.slint:463
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:462
+#: ui/components/sidebar/sidebar_rows.slint:464
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:463
+#: ui/components/sidebar/sidebar_rows.slint:465
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:466
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:465
+#: ui/components/sidebar/sidebar_rows.slint:467
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:466
+#: ui/components/sidebar/sidebar_rows.slint:468
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:467
+#: ui/components/sidebar/sidebar_rows.slint:469
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:548
+#: ui/components/sidebar/sidebar_rows.slint:550
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:630
+#: ui/components/sidebar/sidebar_rows.slint:632
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr ""
 
-#: ui/components/sidebar/sidebar_rows.slint:639
+#: ui/components/sidebar/sidebar_rows.slint:641
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr ""
@@ -4323,519 +4323,534 @@ msgctxt "RepositorySettingsDialog"
 msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:263
+#: ui/dialogs/settings_dialog.slint:268
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:268
+#: ui/dialogs/settings_dialog.slint:273
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:273
+#: ui/dialogs/settings_dialog.slint:278
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:274
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:302
+#: ui/dialogs/settings_dialog.slint:307
 msgctxt "SettingsDialog"
 msgid "General"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:303
+#: ui/dialogs/settings_dialog.slint:308
 msgctxt "SettingsDialog"
 msgid "AI"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:304
+#: ui/dialogs/settings_dialog.slint:309
 msgctxt "SettingsDialog"
 msgid "Display"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:305
+#: ui/dialogs/settings_dialog.slint:310
 msgctxt "SettingsDialog"
 msgid "Storage"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:306
+#: ui/dialogs/settings_dialog.slint:311
 msgctxt "SettingsDialog"
 msgid "Repository"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:307
+#: ui/dialogs/settings_dialog.slint:312
 msgctxt "SettingsDialog"
 msgid "REPOSITORY SETTINGS"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:308
+#: ui/dialogs/settings_dialog.slint:313
 msgctxt "SettingsDialog"
 msgid "Shared repository settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:309
+#: ui/dialogs/settings_dialog.slint:314
 msgctxt "SettingsDialog"
 msgid "Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:310
+#: ui/dialogs/settings_dialog.slint:315
 msgctxt "SettingsDialog"
 msgid "gitconfig editorconfig pull rebase merge diff tag folders"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:311
+#: ui/dialogs/settings_dialog.slint:316
 msgctxt "SettingsDialog"
 msgid "APPEARANCE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:312
+#: ui/dialogs/settings_dialog.slint:317
 msgctxt "SettingsDialog"
 msgid "LANGUAGE"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:313
+#: ui/dialogs/settings_dialog.slint:318
 msgctxt "SettingsDialog"
 msgid "FONT"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:314
+#: ui/dialogs/settings_dialog.slint:319
 msgctxt "SettingsDialog"
 msgid "STARTUP"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:315
+#: ui/dialogs/settings_dialog.slint:320
+msgctxt "SettingsDialog"
+msgid "COMMITS"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:321
 msgctxt "SettingsDialog"
 msgid "AI AGENT"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:316
+#: ui/dialogs/settings_dialog.slint:322
 msgctxt "SettingsDialog"
 msgid "TERMINAL AI"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:317
+#: ui/dialogs/settings_dialog.slint:323
 msgctxt "SettingsDialog"
 msgid "AUTHOR PHOTOS"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:318
+#: ui/dialogs/settings_dialog.slint:324
 msgctxt "SettingsDialog"
 msgid "STATUS BAR"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:319
+#: ui/dialogs/settings_dialog.slint:325
 msgctxt "SettingsDialog"
 msgid "SIDEBAR"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:320
+#: ui/dialogs/settings_dialog.slint:326
 msgctxt "SettingsDialog"
 msgid "HISTORY"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:321
+#: ui/dialogs/settings_dialog.slint:327
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr ""
 
 #. Each setting's title and caption, shown in its row and searched.
-#: ui/dialogs/settings_dialog.slint:324
+#: ui/dialogs/settings_dialog.slint:330
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:325
+#: ui/dialogs/settings_dialog.slint:331
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:326
+#: ui/dialogs/settings_dialog.slint:332
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:327
+#: ui/dialogs/settings_dialog.slint:333
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:328
+#: ui/dialogs/settings_dialog.slint:334
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:329
+#: ui/dialogs/settings_dialog.slint:335
 msgctxt "SettingsDialog"
 msgid "Inspector layout"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:330
+#: ui/dialogs/settings_dialog.slint:336
 msgctxt "SettingsDialog"
 msgid "How commit details and the agent share the inspector."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:331
+#: ui/dialogs/settings_dialog.slint:337
 msgctxt "SettingsDialog"
 msgid "Tabs"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:332
+#: ui/dialogs/settings_dialog.slint:338
 msgctxt "SettingsDialog"
 msgid "Stacked"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:333
+#: ui/dialogs/settings_dialog.slint:339
 msgctxt "SettingsDialog"
 msgid "Floating"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:334
+#: ui/dialogs/settings_dialog.slint:340
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:335
+#: ui/dialogs/settings_dialog.slint:341
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:339
+#: ui/dialogs/settings_dialog.slint:345
 msgctxt "SettingsDialog"
 msgid "Interface font"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:340
+#: ui/dialogs/settings_dialog.slint:346
 msgctxt "SettingsDialog"
 msgid "Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font."
 msgstr ""
 
 #. Extra words that find the font setting.
-#: ui/dialogs/settings_dialog.slint:342
+#: ui/dialogs/settings_dialog.slint:348
 msgctxt "SettingsDialog"
 msgid "Typeface"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:343
+#: ui/dialogs/settings_dialog.slint:349
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:344
+#: ui/dialogs/settings_dialog.slint:350
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:345
+#: ui/dialogs/settings_dialog.slint:351
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:346
+#: ui/dialogs/settings_dialog.slint:352
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:347
+#: ui/dialogs/settings_dialog.slint:353
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:348
+#: ui/dialogs/settings_dialog.slint:354
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:351
+#: ui/dialogs/settings_dialog.slint:357
 msgctxt "SettingsDialog"
 msgid "Ask the agent from the terminal"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:352
+#: ui/dialogs/settings_dialog.slint:358
 msgctxt "SettingsDialog"
 msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:353
+#: ui/dialogs/settings_dialog.slint:359
 msgctxt "SettingsDialog"
 msgid "Trigger character"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:354
+#: ui/dialogs/settings_dialog.slint:360
 msgctxt "SettingsDialog"
 msgid "Typed first at the prompt, it turns the line into a request for the agent."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:355
+#: ui/dialogs/settings_dialog.slint:361
 msgctxt "SettingsDialog"
 msgid "Repository file access"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:356
+#: ui/dialogs/settings_dialog.slint:362
 msgctxt "SettingsDialog"
 msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:357
+#: ui/dialogs/settings_dialog.slint:363
 msgctxt "SettingsDialog"
 msgid "Ask"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:358
+#: ui/dialogs/settings_dialog.slint:364
 msgctxt "SettingsDialog"
 msgid "Always"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:359
+#: ui/dialogs/settings_dialog.slint:365
 msgctxt "SettingsDialog"
 msgid "Never"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:360
+#: ui/dialogs/settings_dialog.slint:366
 msgctxt "SettingsDialog"
 msgid "Hide secrets"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:361
+#: ui/dialogs/settings_dialog.slint:367
 msgctxt "SettingsDialog"
 msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:362
+#: ui/dialogs/settings_dialog.slint:368
 msgctxt "SettingsDialog"
 msgid "Branch layout"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:363
+#: ui/dialogs/settings_dialog.slint:369
 msgctxt "SettingsDialog"
 msgid "How local and remote branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:370
 msgctxt "SettingsDialog"
 msgid "Flat"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:371
 msgctxt "SettingsDialog"
 msgid "Folders"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:372
 msgctxt "SettingsDialog"
 msgid "Show Readme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:367
+#: ui/dialogs/settings_dialog.slint:373
 msgctxt "SettingsDialog"
 msgid "Shows the repository's README file under Dashboard in the sidebar, when it has one."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:368
-msgctxt "SettingsDialog"
-msgid "Idle train"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:369
-msgctxt "SettingsDialog"
-msgid "When Cherry Git sits unused but in view for two minutes, a little steam train drives up the commit graph."
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:370
-msgctxt "SettingsDialog"
-msgid "Show author photos"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:371
-msgctxt "SettingsDialog"
-msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:372
-msgctxt "SettingsDialog"
-msgid "Show repository size"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:373
-msgctxt "SettingsDialog"
-msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
-msgstr ""
-
 #: ui/dialogs/settings_dialog.slint:374
 msgctxt "SettingsDialog"
-msgid "Show directory size"
+msgid "Auto stage"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:375
 msgctxt "SettingsDialog"
-msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
+msgid "When nothing is staged, Commit stages all changes first. When some files are staged, only those are committed."
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:376
 msgctxt "SettingsDialog"
-msgid "All cached data"
+msgid "Idle train"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:377
 msgctxt "SettingsDialog"
+msgid "When Cherry Git sits unused but in view for two minutes, a little steam train drives up the commit graph."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:378
+msgctxt "SettingsDialog"
+msgid "Show author photos"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:379
+msgctxt "SettingsDialog"
+msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:380
+msgctxt "SettingsDialog"
+msgid "Show repository size"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:381
+msgctxt "SettingsDialog"
+msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:382
+msgctxt "SettingsDialog"
+msgid "Show directory size"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:383
+msgctxt "SettingsDialog"
+msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:384
+msgctxt "SettingsDialog"
+msgid "All cached data"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:385
+msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:502
+#: ui/dialogs/settings_dialog.slint:511
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:517
+#: ui/dialogs/settings_dialog.slint:526
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:527
+#: ui/dialogs/settings_dialog.slint:536
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:552
+#: ui/dialogs/settings_dialog.slint:561
 msgctxt "SettingsDialog"
 msgid "Search settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:553
+#: ui/dialogs/settings_dialog.slint:562
 msgctxt "SettingsDialog"
 msgid "Ctrl+F"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:559
+#: ui/dialogs/settings_dialog.slint:568
 msgctxt "SettingsDialog"
 msgid "Settings categories"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:609
+#: ui/dialogs/settings_dialog.slint:618
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:610
+#: ui/dialogs/settings_dialog.slint:619
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:611
+#: ui/dialogs/settings_dialog.slint:620
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:626
+#: ui/dialogs/settings_dialog.slint:635
 msgctxt "SettingsDialog"
 msgid "Inspector with Commit / Agent tabs"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:627
+#: ui/dialogs/settings_dialog.slint:636
 msgctxt "SettingsDialog"
 msgid "Commit details above, agent below"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:628
+#: ui/dialogs/settings_dialog.slint:637
 msgctxt "SettingsDialog"
 msgid "Agent floats over the history"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:662
+#: ui/dialogs/settings_dialog.slint:671
 msgctxt "SettingsDialog"
 msgid "Reading the installed fonts…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:663
+#: ui/dialogs/settings_dialog.slint:672
 msgctxt "SettingsDialog"
 msgid "The installed fonts could not be read. Only the default font is available."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:687
+#: ui/dialogs/settings_dialog.slint:696
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:688
+#: ui/dialogs/settings_dialog.slint:697
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:707
+#: ui/dialogs/settings_dialog.slint:733
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:708
+#: ui/dialogs/settings_dialog.slint:734
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:713
+#: ui/dialogs/settings_dialog.slint:739
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:716
+#: ui/dialogs/settings_dialog.slint:742
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:775
+#: ui/dialogs/settings_dialog.slint:801
 msgctxt "SettingsDialog"
 msgid "Ask the first time the agent needs to read files"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:776
+#: ui/dialogs/settings_dialog.slint:802
 msgctxt "SettingsDialog"
 msgid "Let the agent read files without asking"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:777
+#: ui/dialogs/settings_dialog.slint:803
 msgctxt "SettingsDialog"
 msgid "Never let the agent read files"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:815
+#: ui/dialogs/settings_dialog.slint:841
 msgctxt "SettingsDialog"
 msgid "List each branch by its full name"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:816
+#: ui/dialogs/settings_dialog.slint:842
 msgctxt "SettingsDialog"
 msgid "Group branches into folders at each \"/\""
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:922
+#: ui/dialogs/settings_dialog.slint:948
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:940
+#: ui/dialogs/settings_dialog.slint:966
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:958
+#: ui/dialogs/settings_dialog.slint:984
 msgctxt "SettingsDialog"
 msgid "{0}: shared settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:960
+#: ui/dialogs/settings_dialog.slint:986
 msgctxt "SettingsDialog"
 msgid "Open a repository to change its settings."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:969
+#: ui/dialogs/settings_dialog.slint:995
 msgctxt "SettingsDialog"
 msgid "Open repository settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:990
+#: ui/dialogs/settings_dialog.slint:1016
 msgctxt "SettingsDialog"
 msgid "No settings match “{0}”"
 msgstr ""

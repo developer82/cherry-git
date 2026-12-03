@@ -17,6 +17,11 @@ fn rejected(problem: ChangesProblem) -> ApplicationError {
     ApplicationError::ChangesRejected(problem)
 }
 
+/// The paths of every file listed on `side`.
+fn side_paths(changes: &WorkingTreeChanges, side: ChangeSide) -> Vec<String> {
+    changes.side(side).map(|entry| entry.path.clone()).collect()
+}
+
 /// Refuses an empty `paths`, and any path with unresolved conflicts.
 fn check_paths(changes: &WorkingTreeChanges, paths: &[String]) -> Result<(), ApplicationError> {
     if paths.is_empty() {
@@ -93,7 +98,7 @@ impl ChangeFiles {
             FileAction::Unstage => ChangeSide::Staged,
         };
         let changes = self.working_copy.changes(root)?;
-        let paths: Vec<String> = changes.side(side).map(|entry| entry.path.clone()).collect();
+        let paths = side_paths(&changes, side);
         if paths.is_empty() {
             return Ok(());
         }
@@ -184,6 +189,33 @@ impl CommitChanges {
         message: &str,
         amend: bool,
     ) -> Result<Committed, ApplicationError> {
+        self.commit(root, message, amend, false)
+    }
+
+    /// Commits with `message` like a new commit from [`Self::execute`], but
+    /// when nothing is staged first stages every unstaged change (untracked
+    /// files included). When something is staged, only that is committed.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::ChangesRejected`] if the message is blank, files
+    /// have conflicts, or there are no changes at all;
+    /// [`ApplicationError::Repository`] if git or a hook fails.
+    pub fn execute_auto_staging(
+        &self,
+        root: &Path,
+        message: &str,
+    ) -> Result<Committed, ApplicationError> {
+        self.commit(root, message, false, true)
+    }
+
+    fn commit(
+        &self,
+        root: &Path,
+        message: &str,
+        amend: bool,
+        auto_stage: bool,
+    ) -> Result<Committed, ApplicationError> {
         let message =
             CommitMessage::new(message).map_err(|_| rejected(ChangesProblem::EmptyMessage))?;
         let changes = self.working_copy.changes(root)?;
@@ -195,7 +227,12 @@ impl CommitChanges {
                 return Err(rejected(ChangesProblem::NoCommitToAmend));
             }
         } else if changes.count(ChangeSide::Staged) == 0 {
-            return Err(rejected(ChangesProblem::NothingStaged));
+            let unstaged = side_paths(&changes, ChangeSide::Unstaged);
+            if !auto_stage || unstaged.is_empty() {
+                return Err(rejected(ChangesProblem::NothingStaged));
+            }
+            self.working_copy.stage(root, &unstaged)?;
+            tracing::info!(files = unstaged.len(), "auto-staged all changes");
         }
         let short_id = self
             .working_copy
@@ -408,5 +445,60 @@ mod tests {
         let committed = command.execute(root(), "New", true).expect("amended");
         assert!(committed.amended);
         assert_eq!(fake.calls(), [WorkingCopyCall::Commit("New".into(), true)]);
+    }
+
+    #[test]
+    fn auto_staging_stages_every_change_when_nothing_is_staged() {
+        let fake = Arc::new(FakeWorkingCopy::with_changes(vec![
+            WorkingTreeEntry::tracked("a", EntryState::Unchanged, EntryState::Modified),
+            WorkingTreeEntry::untracked("b"),
+        ]));
+        let committed = CommitChanges::new(fake.clone())
+            .execute_auto_staging(root(), "All")
+            .expect("committed");
+        assert!(!committed.amended);
+        assert_eq!(
+            fake.calls(),
+            [
+                WorkingCopyCall::Stage(paths(&["a", "b"])),
+                WorkingCopyCall::Commit("All".into(), false),
+            ]
+        );
+    }
+
+    #[test]
+    fn auto_staging_commits_only_the_staged_files_when_some_are_staged() {
+        let fake = staged_only();
+        CommitChanges::new(fake.clone())
+            .execute_auto_staging(root(), "Only a")
+            .expect("committed");
+        assert_eq!(
+            fake.calls(),
+            [WorkingCopyCall::Commit("Only a".into(), false)]
+        );
+    }
+
+    #[test]
+    fn auto_staging_still_needs_changes_a_message_and_no_conflicts() {
+        let empty = Arc::new(FakeWorkingCopy::default());
+        let command = CommitChanges::new(empty.clone());
+        assert_eq!(
+            problem(command.execute_auto_staging(root(), "x")),
+            ChangesProblem::NothingStaged
+        );
+        assert!(empty.calls().is_empty());
+        let unstaged = Arc::new(FakeWorkingCopy::with_changes(vec![
+            WorkingTreeEntry::untracked("b"),
+        ]));
+        let command = CommitChanges::new(unstaged.clone());
+        assert_eq!(
+            problem(command.execute_auto_staging(root(), " ")),
+            ChangesProblem::EmptyMessage
+        );
+        assert!(unstaged.calls().is_empty());
+        assert_eq!(
+            problem(CommitChanges::new(fake()).execute_auto_staging(root(), "x")),
+            ChangesProblem::Conflicts
+        );
     }
 }

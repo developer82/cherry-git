@@ -237,6 +237,9 @@ export component MainWindow inherits Window {
     in-out property <bool> show-readme: true;
     // Settings dialog: whether the idle train drives up the commit graph.
     in-out property <bool> idle-train: true;
+    // Settings dialog: whether committing with nothing staged stages
+    // every change first.
+    in-out property <bool> auto-stage: false;
     // Settings dialog Status bar section.
     in-out property <bool> show-repository-size: true;
     in-out property <bool> show-directory-size: true;
@@ -335,6 +338,7 @@ export component MainWindow inherits Window {
     callback author-photos-toggled(enabled: bool);
     callback show-readme-toggled(shown: bool);
     callback idle-train-toggled(enabled: bool);
+    callback auto-stage-toggled(enabled: bool);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
     callback show-repository-size-toggled(shown: bool);
@@ -747,6 +751,8 @@ export component MainWindow inherits Window {
             show-readme-toggled(shown) => { root.show-readme-toggled(shown); }
             idle-train <=> root.idle-train;
             idle-train-toggled(enabled) => { root.idle-train-toggled(enabled); }
+            auto-stage <=> root.auto-stage;
+            auto-stage-toggled(enabled) => { root.auto-stage-toggled(enabled); }
             status-repository-size <=> root.show-repository-size;
             status-repository-size-toggled(shown) => { root.show-repository-size-toggled(shown); }
             status-directory-size <=> root.show-directory-size;

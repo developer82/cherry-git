@@ -1077,6 +1077,13 @@ to restore 300px). Mirrored in right-to-left languages.
   - Committing is disabled while the message is empty, nothing is staged,
     or files have conflicts; for the last two the reason shows under the
     button.
+  - **Auto stage** (Settings → General → Commits, off by default): when
+    nothing is staged, Commit (and Commit & Push / Commit & Sync) is
+    enabled as long as there are unstaged changes, and committing first
+    stages every unstaged change, untracked files included. When any file
+    is staged, only the staged files are committed and nothing else is
+    staged. The choice is checked again when the commit runs, so files
+    staged in the meantime are respected. Amending never stages files.
   - Commits run the repository's hooks. A failing hook (or any git error)
     keeps the message and shows what git and the hook printed in a toast.
   - After a commit the message is cleared, a toast shows the new commit's
@@ -1887,7 +1894,7 @@ under its description.
 
 | Category | Settings |
 | -------- | -------- |
-| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup |
+| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
 | **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
@@ -2142,6 +2149,7 @@ Preferences are remembered between sessions. Currently saved:
 - **Branch layout** — `branch_layout = "flat"` (the default) or
   `"folders"`; unknown values load as `flat`.
 - **Readme entry** — `show_readme = true` (the default) or `false`.
+- **Auto stage** — `auto_stage = false` (the default) or `true`.
 - **Automatic fetch** — `auto_fetch = true` (the default) or `false`, and
   `auto_fetch_interval` = `"1m"` (the default), `"5m"`, `"15m"`, or `"30m"`;
   unknown values load as `"1m"`.

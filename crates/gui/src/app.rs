@@ -380,6 +380,7 @@ pub fn run(
         }
     });
     wire_show_readme(&window, &ui_settings, &readme);
+    wire_auto_stage(&window, &ui_settings);
     wire_changes(&window, &changes, &dashboard, &readme, &controller);
     wire_dashboard(&window, &dashboard, &controller);
     let agent_toolbar = Rc::clone(&toolbar);
@@ -447,6 +448,7 @@ pub fn run(
     side_agent.set_agent(settings.ai_agent, settings.terminal_assist);
     side_agent.set_auto_run(settings.agent_auto_run);
     changes.set_agent(settings.ai_agent, settings.terminal_assist);
+    changes.set_auto_stage(settings.auto_stage);
     let changes_settings = Rc::downgrade(&changes);
     ui_settings
         .changed
@@ -454,6 +456,7 @@ pub fn run(
         .push(Box::new(move |settings| {
             if let Some(changes) = changes_settings.upgrade() {
                 changes.set_agent(settings.ai_agent, settings.terminal_assist);
+                changes.set_auto_stage(settings.auto_stage);
             }
         }));
     let side_agent_settings = Rc::downgrade(&side_agent);
@@ -1235,6 +1238,14 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Shows the Auto stage choice in the settings dialog and saves it in
+    /// the background; listeners pass it on to the commit box.
+    fn set_auto_stage(&self, window: &MainWindow, enabled: bool) {
+        self.update_dialog(window, |dialog| dialog.auto_stage = enabled);
+        self.update(|settings| settings.with_auto_stage(enabled));
+        self.saved();
+    }
+
     /// Shows the idle train choice in the settings dialog and saves it in
     /// the background.
     fn set_idle_train(&self, window: &MainWindow, enabled: bool) {
@@ -1465,6 +1476,17 @@ fn wire_branch_layout(
         let layout = branch_layout_from_slint(choice);
         state.set_branch_layout(&window, layout);
         controller.set_branch_layout(layout);
+    });
+}
+
+/// Connects the Auto stage switch: saves the choice, which the settings
+/// listeners pass on to the commit box.
+fn wire_auto_stage(window: &MainWindow, state: &Rc<UiSettings>) {
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    window.on_auto_stage_toggled(move |enabled| {
+        let Some(window) = weak.upgrade() else { return };
+        state.set_auto_stage(&window, enabled);
     });
 }
 
@@ -5218,6 +5240,32 @@ mod tests {
         let saved = last_saved(&writer, &store).unwrap();
         assert!(saved.status_repository_size);
         assert!(!saved.status_directory_size);
+    }
+
+    #[test]
+    fn auto_stage_switch_saves_the_choice_and_tells_the_listeners() {
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let heard = Rc::new(Cell::new(None));
+        let listener = Rc::clone(&heard);
+        ui_settings
+            .changed
+            .borrow_mut()
+            .push(Box::new(move |settings| {
+                listener.set(Some(settings.auto_stage))
+            }));
+        wire_auto_stage(&window, &ui_settings);
+        assert!(!window.get_auto_stage());
+
+        window.set_auto_stage(true);
+        window.invoke_auto_stage_toggled(true);
+        assert!(ui_settings.settings.borrow().auto_stage);
+        assert!(window.get_auto_stage());
+        assert_eq!(heard.get(), Some(true));
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.auto_stage),
+            Some(true)
+        );
     }
 
     #[test]

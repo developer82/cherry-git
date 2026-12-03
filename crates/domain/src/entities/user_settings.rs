@@ -51,6 +51,9 @@ pub struct UserSettings {
     pub auto_fetch: bool,
     /// Time between automatic fetches.
     pub auto_fetch_interval: AutoFetchInterval,
+    /// Whether committing with nothing staged first stages every change.
+    /// When something is staged, only that is committed.
+    pub auto_stage: bool,
 }
 
 impl Default for UserSettings {
@@ -71,6 +74,7 @@ impl Default for UserSettings {
             idle_train: true,
             auto_fetch: true,
             auto_fetch_interval: AutoFetchInterval::default(),
+            auto_stage: false,
         }
     }
 }
@@ -174,6 +178,13 @@ impl UserSettings {
         self
     }
 
+    /// Returns a copy of these settings with auto staging on or off.
+    #[must_use]
+    pub fn with_auto_stage(mut self, enabled: bool) -> Self {
+        self.auto_stage = enabled;
+        self
+    }
+
     /// Returns a copy of these settings with automatic fetching on or off.
     #[must_use]
     pub fn with_auto_fetch(mut self, enabled: bool) -> Self {
@@ -273,6 +284,14 @@ mod tests {
         assert!(!settings.show_readme);
         assert!(!settings.author_photos);
         assert!(settings.with_show_readme(true).show_readme);
+    }
+
+    #[test]
+    fn auto_stage_is_off_by_default_and_can_be_turned_on() {
+        assert!(!UserSettings::default().auto_stage);
+        let settings = UserSettings::default().with_auto_stage(true);
+        assert!(settings.auto_stage);
+        assert!(!settings.with_auto_stage(false).auto_stage);
     }
 
     #[test]

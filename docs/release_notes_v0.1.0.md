@@ -417,3 +417,6 @@
 - **Reveal the repository folder**: right-click the checked-out branch in
   the sidebar for **Reveal in Finder** (macOS) or **Reveal in Explorer**
   (Windows and Linux) to open the repository's folder in the file manager.
+- **Auto stage**: a new setting (Settings → General → Commits, off by
+  default). When nothing is staged, Commit stages all changes first; when
+  some files are staged, only those are committed.

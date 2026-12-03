@@ -66,6 +66,9 @@ pub(crate) struct ChangesState {
     busy: bool,
     /// An AI agent is chosen in the settings.
     agent_ready: bool,
+    /// Committing with nothing staged stages every change first (a
+    /// setting).
+    auto_stage: bool,
     /// The request of the AI commit message being written, if one is.
     draft: Option<u64>,
     draft_generation: u64,
@@ -88,9 +91,10 @@ impl ChangesState {
             self.diff_generation,
             self.draft_generation,
         );
-        let agent_ready = self.agent_ready;
+        let (agent_ready, auto_stage) = (self.agent_ready, self.auto_stage);
         *self = Self::default();
         self.agent_ready = agent_ready;
+        self.auto_stage = auto_stage;
         // Results of the old repository's requests must be dropped.
         (
             self.load_generation,
@@ -346,6 +350,16 @@ impl ChangesState {
         self.agent_ready = ready;
     }
 
+    /// Whether committing with nothing staged stages every change first.
+    pub fn set_auto_stage(&mut self, enabled: bool) {
+        self.auto_stage = enabled;
+    }
+
+    /// Whether committing with nothing staged stages every change first.
+    pub fn auto_stage(&self) -> bool {
+        self.auto_stage
+    }
+
     /// Starts writing an AI commit message; returns its request number.
     pub fn begin_draft(&mut self) -> u64 {
         self.draft_generation += 1;
@@ -404,7 +418,9 @@ impl ChangesState {
             CommitBlock::EmptyMessage
         } else if self.changes.has_conflicts() {
             CommitBlock::Conflicts
-        } else if self.changes.count(ChangeSide::Staged) == 0 {
+        } else if self.changes.count(ChangeSide::Staged) == 0
+            && !(self.auto_stage && self.changes.count(ChangeSide::Unstaged) > 0)
+        {
             CommitBlock::NothingStaged
         } else {
             CommitBlock::None
@@ -662,6 +678,38 @@ mod tests {
             Some(changes(vec![WorkingTreeEntry::conflict("c")])),
         );
         assert_eq!(state.commit_block(), CommitBlock::Conflicts);
+    }
+
+    #[test]
+    fn auto_stage_allows_committing_unstaged_changes_only() {
+        let mut state = with_head(true);
+        state.set_message("Fix");
+        let generation = state.begin_load();
+        state.finish_load(generation, Some(changes(vec![modified("b")])));
+        assert_eq!(state.commit_block(), CommitBlock::NothingStaged);
+        state.set_auto_stage(true);
+        assert!(state.auto_stage());
+        assert_eq!(state.commit_block(), CommitBlock::None);
+        let generation = state.begin_load();
+        state.finish_load(generation, Some(changes(Vec::new())));
+        assert_eq!(state.commit_block(), CommitBlock::NothingStaged);
+        let generation = state.begin_load();
+        state.finish_load(
+            generation,
+            Some(changes(vec![
+                modified("b"),
+                WorkingTreeEntry::conflict("c"),
+            ])),
+        );
+        assert_eq!(state.commit_block(), CommitBlock::Conflicts);
+    }
+
+    #[test]
+    fn reset_keeps_the_auto_stage_setting() {
+        let mut state = ChangesState::default();
+        state.set_auto_stage(true);
+        state.reset();
+        assert!(state.auto_stage());
     }
 
     #[test]

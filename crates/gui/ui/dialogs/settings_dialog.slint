@@ -136,6 +136,9 @@ export component SettingsDialog inherits Rectangle {
     // Whether the idle train drives up the commit graph.
     in-out property <bool> idle-train;
 
+    // Whether committing with nothing staged stages every change first.
+    in-out property <bool> auto-stage;
+
     // Status bar section: whether the repository and directory sizes are
     // shown (and measured).
     in-out property <bool> status-repository-size;
@@ -189,6 +192,8 @@ export component SettingsDialog inherits Rectangle {
     callback show-readme-toggled(shown: bool);
     // Emitted when the user turns the idle train on or off.
     callback idle-train-toggled(enabled: bool);
+    // Emitted when the user turns Auto stage on or off.
+    callback auto-stage-toggled(enabled: bool);
     // Emitted when the user shows or hides a status bar size.
     callback status-repository-size-toggled(shown: bool);
     callback status-directory-size-toggled(shown: bool);
@@ -312,6 +317,7 @@ export component SettingsDialog inherits Rectangle {
         property <string> language-title: @tr("LANGUAGE");
         property <string> font-title: @tr("FONT");
         property <string> startup-title: @tr("STARTUP");
+        property <string> commits-title: @tr("COMMITS");
         property <string> agent-title: @tr("AI AGENT");
         property <string> terminal-title: @tr("TERMINAL AI");
         property <string> photos-title: @tr("AUTHOR PHOTOS");
@@ -365,6 +371,8 @@ export component SettingsDialog inherits Rectangle {
         property <string> folders-label: @tr("Folders");
         property <string> readme-name: @tr("Show Readme");
         property <string> readme-caption: @tr("Shows the repository's README file under Dashboard in the sidebar, when it has one.");
+        property <string> auto-stage-name: @tr("Auto stage");
+        property <string> auto-stage-caption: @tr("When nothing is staged, Commit stages all changes first. When some files are staged, only those are committed.");
         property <string> idle-train-name: @tr("Idle train");
         property <string> idle-train-caption: @tr("When Cherry Git sits unused but in view for two minutes, a little steam train drives up the commit graph.");
         property <string> photos-name: @tr("Show author photos");
@@ -393,6 +401,7 @@ export component SettingsDialog inherits Rectangle {
         property <bool> hit-font: panel.hit(panel.general-name, panel.font-title, panel.font-name, panel.font-caption, panel.font-keywords);
         property <bool> hit-startup: panel.hit(panel.general-name, panel.startup-title, panel.startup-name, panel.startup-caption,
             panel.welcome-label + "\n" + panel.latest-label);
+        property <bool> hit-auto-stage: panel.hit(panel.general-name, panel.commits-title, panel.auto-stage-name, panel.auto-stage-caption, "");
         property <bool> hit-agent: panel.hit(panel.ai-name, panel.agent-title, panel.agent-name, panel.agent-caption, panel.agent-products);
         property <bool> hit-assist: panel.hit(panel.ai-name, panel.terminal-title, panel.assist-name, panel.assist-caption, "");
         property <bool> hit-trigger: panel.hit(panel.ai-name, panel.terminal-title, panel.trigger-name, panel.trigger-caption, "");
@@ -415,7 +424,7 @@ export component SettingsDialog inherits Rectangle {
 
         // Matching settings per category.
         property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-layout ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-font ? 1 : 0)
-            + (panel.hit-startup ? 1 : 0);
+            + (panel.hit-startup ? 1 : 0) + (panel.hit-auto-stage ? 1 : 0);
         property <int> ai-hits: (panel.hit-agent ? 1 : 0) + (panel.hit-assist ? 1 : 0) + (panel.hit-trigger ? 1 : 0)
             + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
         property <int> display-hits: (panel.hit-branch-layout ? 1 : 0) + (panel.hit-readme ? 1 : 0) + (panel.hit-photos ? 1 : 0) + (panel.hit-idle-train ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
@@ -689,6 +698,23 @@ export component SettingsDialog inherits Rectangle {
                                                 ];
                                                 selected-index: root.startup-choice == StartupChoice.welcome-screen ? 0 : 1;
                                                 selected(index) => { root.startup-selected(root.startup-choices[index]); }
+                                            }
+                                        }
+                                    }
+
+                                    if panel.shows(0, panel.hit-auto-stage): SettingsSection {
+                                        title: panel.commits-title;
+
+                                        SettingRow {
+                                            title: panel.auto-stage-name;
+                                            caption: panel.auto-stage-caption;
+
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.auto-stage-name;
+                                                    checked <=> root.auto-stage;
+                                                    toggled => { root.auto-stage-toggled(self.checked); }
+                                                }
                                             }
                                         }
                                     }

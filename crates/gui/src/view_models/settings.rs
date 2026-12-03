@@ -170,6 +170,8 @@ pub struct SettingsViewModel {
     pub show_readme: bool,
     /// Whether the idle train drives up the commit graph.
     pub idle_train: bool,
+    /// Whether committing with nothing staged stages every change first.
+    pub auto_stage: bool,
     /// Whether the status bar shows the repository (git directory) size.
     pub show_repository_size: bool,
     /// Whether the status bar shows the working directory size.

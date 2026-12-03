@@ -561,6 +561,51 @@ fn committing_clears_the_message_and_reports_the_commit() {
 }
 
 #[test]
+fn auto_stage_commits_every_change_when_nothing_is_staged() {
+    let setup = shown(vec![modified("a"), modified("b")]);
+    let bridge = bridge(&setup);
+    setup.changes.message_edited("All");
+    assert_eq!(
+        bridge.get_data().commit_block,
+        SlintCommitBlock::NothingStaged
+    );
+    setup.changes.set_auto_stage(true);
+    assert_eq!(bridge.get_data().commit_block, SlintCommitBlock::None);
+    setup.changes.commit(CommitKind::Commit);
+    assert_eq!(
+        setup.fixture.calls(),
+        [
+            Call::Stage(vec!["a".into(), "b".into()]),
+            Call::Commit("All".into(), false),
+        ]
+    );
+    assert_eq!(names(&bridge.get_unstaged()), Vec::<String>::new());
+    let (message, _, _) = toasts(&setup.harness).pop().expect("toast");
+    assert_eq!(message, ToastMessage::Committed);
+}
+
+#[test]
+fn auto_stage_leaves_unstaged_changes_when_something_is_staged() {
+    let setup = shown(vec![staged("a"), modified("b")]);
+    setup.changes.set_auto_stage(true);
+    setup.changes.message_edited("Only a");
+    setup.changes.commit(CommitKind::Commit);
+    assert_eq!(
+        setup.fixture.calls(),
+        [Call::Commit("Only a".into(), false)]
+    );
+    assert_eq!(names(&bridge(&setup).get_unstaged()), ["b"]);
+}
+
+#[test]
+fn without_auto_stage_unstaged_changes_cannot_be_committed() {
+    let setup = shown(vec![modified("a")]);
+    setup.changes.message_edited("Nothing");
+    setup.changes.commit(CommitKind::Commit);
+    assert!(setup.fixture.calls().is_empty());
+}
+
+#[test]
 fn a_failing_hook_keeps_the_message() {
     let setup = shown(vec![staged("a")]);
     setup.changes.message_edited("Add a");

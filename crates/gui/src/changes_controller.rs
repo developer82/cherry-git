@@ -117,6 +117,13 @@ impl ChangesController {
         })
     }
 
+    /// The Auto stage setting changed: when on, committing with nothing
+    /// staged stages every change first.
+    pub(crate) fn set_auto_stage(&self, enabled: bool) {
+        self.state.borrow_mut().set_auto_stage(enabled);
+        self.render();
+    }
+
     /// The AI agent chosen in the settings changed (`None`: none chosen).
     pub(crate) fn set_agent(&self, agent: Option<AiAgent>, settings: TerminalAssistSettings) {
         *self.agent.borrow_mut() = agent.map(|agent| (agent, settings));
@@ -534,19 +541,25 @@ impl ChangesController {
             self.amend();
             return;
         }
-        let message = {
+        let (message, auto_stage) = {
             let state = self.state.borrow();
             let blocked = state.commit_block() != CommitBlock::None
                 || (kind != CommitKind::Commit && !state.can_push());
             if blocked {
                 return;
             }
-            state.message().to_owned()
+            (state.message().to_owned(), state.auto_stage())
         };
         let command = self.parts.services.commit.clone();
         let follow_up = (kind != CommitKind::Commit).then_some(kind);
         self.run_commit(
-            move |root| command.execute(root, &message, false),
+            move |root| {
+                if auto_stage {
+                    command.execute_auto_staging(root, &message)
+                } else {
+                    command.execute(root, &message, false)
+                }
+            },
             follow_up,
         );
     }
