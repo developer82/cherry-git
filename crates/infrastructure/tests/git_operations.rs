@@ -7,9 +7,9 @@ use std::path::{Path, PathBuf};
 use std::process::Command;
 
 use cherry_git_application::{
-    BackgroundFetch, CancellationToken, ConflictResolution, Fetch, GitError, GitRepository,
-    IntegrationResult, Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryCloner,
-    RepositoryOperations,
+    BackgroundFetch, BranchDeletion, CancellationToken, ConflictResolution, DeleteBranch,
+    DeleteRemoteBranch, Fetch, GitError, GitRepository, IntegrationResult, PrepareBranchDeletion,
+    Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryCloner, RepositoryOperations,
 };
 use cherry_git_domain::{
     ArchiveFormat, BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice,
@@ -311,6 +311,86 @@ fn first_push_sets_the_upstream() {
         git(&remote.bare, &["rev-parse", "refs/heads/feature"]),
         head(&remote.a)
     );
+}
+
+// ── deleting branches ──
+
+#[test]
+fn merged_branches_are_deleted_and_unmerged_ones_need_force() {
+    let (_dir, root) = diverged();
+    git(&root, &["branch", "merged"]);
+    let delete = DeleteBranch::new(cli());
+    let merged = BranchName::parse("merged").unwrap();
+    assert_eq!(
+        delete.execute(&root, &merged, false).unwrap(),
+        BranchDeletion::Deleted
+    );
+    let feature = BranchName::parse("feature").unwrap();
+    assert_eq!(
+        delete.execute(&root, &feature, false).unwrap(),
+        BranchDeletion::NotFullyMerged
+    );
+    assert!(git(&root, &["branch"]).contains("feature"));
+    assert_eq!(
+        delete.execute(&root, &feature, true).unwrap(),
+        BranchDeletion::Deleted
+    );
+    assert_eq!(git(&root, &["branch", "--format=%(refname:short)"]), "main");
+}
+
+#[test]
+fn the_checked_out_branch_is_not_deleted() {
+    let (_dir, root) = diverged();
+    let main = BranchName::parse("main").unwrap();
+    let error = cli().delete_branch(&root, &main, true).unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }), "{error:?}");
+    let missing = BranchName::parse("missing").unwrap();
+    assert!(cli().delete_branch(&root, &missing, false).is_err());
+}
+
+#[test]
+fn a_tracked_remote_branch_is_found_and_deleted() {
+    let remote = remote();
+    git(&remote.a, &["switch", "-q", "-c", "feature"]);
+    commit(&remote.a, "f.txt", "f\n", "feature");
+    git(&remote.a, &["push", "-q", "-u", "origin", "feature"]);
+    git(&remote.a, &["switch", "-q", "main"]);
+    let upstream = PrepareBranchDeletion::new(cli())
+        .execute(&remote.a, "feature")
+        .unwrap()
+        .expect("feature tracks origin/feature");
+    assert_eq!(upstream.display_name(), "origin/feature");
+    assert_eq!(
+        PrepareBranchDeletion::new(cli())
+            .execute(&remote.a, "untracked")
+            .unwrap(),
+        None
+    );
+    let feature = BranchName::parse("feature").unwrap();
+    assert_eq!(
+        DeleteBranch::new(cli())
+            .execute(&remote.a, &feature, false)
+            .unwrap(),
+        BranchDeletion::Deleted
+    );
+    DeleteRemoteBranch::new(cli())
+        .execute(&remote.a, &upstream, &token())
+        .unwrap();
+    assert!(!git(&remote.bare, &["branch"]).contains("feature"));
+    // Git reports deleting a branch that is already gone as done, so a
+    // retry after a lost connection succeeds.
+    DeleteRemoteBranch::new(cli())
+        .execute(&remote.a, &upstream, &token())
+        .unwrap();
+}
+
+#[test]
+fn remote_branch_names_starting_with_a_dash_are_rejected() {
+    let remote = remote();
+    let error = cli()
+        .delete_remote_branch(&remote.a, "origin", "-x", &token())
+        .unwrap_err();
+    assert!(matches!(error, GitError::CommandFailed { .. }), "{error:?}");
 }
 
 #[test]

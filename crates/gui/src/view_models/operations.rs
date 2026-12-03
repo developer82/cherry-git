@@ -203,6 +203,24 @@ pub enum ConfirmKind {
         /// Worktree location, as shown.
         path: String,
     },
+    /// Delete local branch `branch`; when it tracks `remote` (e.g.
+    /// `origin/x`), a checkbox offers deleting that too.
+    DeleteBranch {
+        /// Local branch name.
+        branch: String,
+        /// The tracked remote branch, as shown.
+        remote: Option<String>,
+    },
+    /// Delete branch `branch` (e.g. `origin/x`) on its remote.
+    DeleteRemoteBranch {
+        /// Remote-tracking name, as shown.
+        branch: String,
+    },
+    /// Delete local branch `branch` although it has unmerged commits.
+    ForceDeleteBranch {
+        /// Local branch name.
+        branch: String,
+    },
 }
 
 /// An action chosen in a commit row's context menu.

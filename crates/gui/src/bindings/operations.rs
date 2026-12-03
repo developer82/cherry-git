@@ -259,46 +259,71 @@ pub(crate) fn confirm_data(kind: &ConfirmKind) -> ConfirmData {
             kind: SlintConfirmKind::ForcePush,
             arg: branch.as_str().into(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
         },
         ConfirmKind::PullWithChanges { changed_files } => ConfirmData {
             kind: SlintConfirmKind::PullWithChanges,
             arg: changed_files.to_string().into(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
         },
         ConfirmKind::AbortOperation(operation) => ConfirmData {
             kind: SlintConfirmKind::AbortOperation,
             arg: SharedString::new(),
             operation: operation_data(Some(*operation)).0,
+            ..ConfirmData::default()
         },
         ConfirmKind::DiscardFile { name } => ConfirmData {
             kind: SlintConfirmKind::DiscardFile,
             arg: name.as_str().into(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
         },
         ConfirmKind::DiscardAll { count } => ConfirmData {
             kind: SlintConfirmKind::DiscardAll,
             arg: count.to_string().into(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
         },
         ConfirmKind::DiscardHunk { name } => ConfirmData {
             kind: SlintConfirmKind::DiscardHunk,
             arg: name.as_str().into(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
         },
         ConfirmKind::AmendPushed => ConfirmData {
             kind: SlintConfirmKind::AmendPushed,
             arg: SharedString::new(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
         },
         ConfirmKind::DropStash { message } => ConfirmData {
             kind: SlintConfirmKind::DropStash,
             arg: message.as_str().into(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
+        },
+        ConfirmKind::DeleteBranch { branch, remote } => ConfirmData {
+            kind: SlintConfirmKind::DeleteBranch,
+            arg: branch.as_str().into(),
+            option: remote.as_deref().unwrap_or_default().into(),
+            ..ConfirmData::default()
+        },
+        ConfirmKind::DeleteRemoteBranch { branch } => ConfirmData {
+            kind: SlintConfirmKind::DeleteRemoteBranch,
+            arg: branch.as_str().into(),
+            ..ConfirmData::default()
+        },
+        ConfirmKind::ForceDeleteBranch { branch } => ConfirmData {
+            kind: SlintConfirmKind::ForceDeleteBranch,
+            arg: branch.as_str().into(),
+            ..ConfirmData::default()
         },
         ConfirmKind::RemoveWorktree { path } => ConfirmData {
             kind: SlintConfirmKind::RemoveWorktree,
             arg: path.as_str().into(),
             operation: OperationKindData::None,
+            ..ConfirmData::default()
         },
     }
 }
@@ -471,6 +496,38 @@ mod tests {
         assert_eq!(pull.arg, "4");
         let abort = confirm_data(&ConfirmKind::AbortOperation(OperationKind::Merge));
         assert_eq!(abort.operation, OperationKindData::Merge);
+        assert_eq!(abort.option, "");
+    }
+
+    #[test]
+    fn branch_deletion_offers_the_remote_branch_only_when_tracked() {
+        let tracked = confirm_data(&ConfirmKind::DeleteBranch {
+            branch: "topic".into(),
+            remote: Some("origin/topic".into()),
+        });
+        assert_eq!(tracked.kind, SlintConfirmKind::DeleteBranch);
+        assert_eq!(
+            (tracked.arg.as_str(), tracked.option.as_str()),
+            ("topic", "origin/topic")
+        );
+        let local = confirm_data(&ConfirmKind::DeleteBranch {
+            branch: "topic".into(),
+            remote: None,
+        });
+        assert_eq!(local.option, "");
+        let force = confirm_data(&ConfirmKind::ForceDeleteBranch {
+            branch: "topic".into(),
+        });
+        assert_eq!(force.kind, SlintConfirmKind::ForceDeleteBranch);
+        assert_eq!((force.arg.as_str(), force.option.as_str()), ("topic", ""));
+        let remote = confirm_data(&ConfirmKind::DeleteRemoteBranch {
+            branch: "origin/topic".into(),
+        });
+        assert_eq!(remote.kind, SlintConfirmKind::DeleteRemoteBranch);
+        assert_eq!(
+            (remote.arg.as_str(), remote.option.as_str()),
+            ("origin/topic", "")
+        );
     }
 
     #[test]

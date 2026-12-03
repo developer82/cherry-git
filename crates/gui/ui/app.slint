@@ -299,7 +299,8 @@ export component MainWindow inherits Window {
     callback add-remote-confirmed(name: string, url: string);
     callback stash-confirmed(message: string, include-untracked: bool);
     callback integrate-confirmed(branch-index: int, mode: MergeModeChoice, autostash: bool);
-    callback confirm-accepted();
+    // `option`: whether the dialog's checkbox was checked.
+    callback confirm-accepted(option: bool);
     callback operation-dialog-cancelled();
     callback credential-submitted(answer: string);
     callback credential-cancelled();
@@ -357,6 +358,12 @@ export component MainWindow inherits Window {
     // Merge (into the checked-out branch) chosen in the context menu of
     // sidebar local branch `index`.
     callback branch-merge-requested(index: int);
+    // "Delete branch…" chosen in the context menu of sidebar local branch
+    // `index`: Rust asks first.
+    callback branch-delete-requested(index: int);
+    // "Delete…" chosen in the context menu of row `index` of the sidebar's
+    // Remotes section: Rust asks first.
+    callback remote-branch-delete-requested(index: int);
     // The sidebar's "add remote" link was clicked: Rust opens the dialog.
     callback add-remote-requested();
     callback commit-selected(index: int);
@@ -661,6 +668,8 @@ export component MainWindow inherits Window {
             sidebar-item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
             branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
             branch-merge-requested(index) => { root.branch-merge-requested(index); }
+            branch-delete-requested(index) => { root.branch-delete-requested(index); }
+            remote-branch-delete-requested(index) => { root.remote-branch-delete-requested(index); }
             add-remote-requested => { root.add-remote-requested(); }
             commit-selected(index) => {
                 // The arrow keys and ⌘C then act on the history.
@@ -837,7 +846,7 @@ export component MainWindow inherits Window {
             width: parent.width;
             height: parent.height - Theme.title-bar-height;
             data: root.confirm;
-            accepted => { root.confirm-accepted(); }
+            accepted(option) => { root.confirm-accepted(option); }
             cancel => { root.operation-dialog-cancelled(); }
         }
 

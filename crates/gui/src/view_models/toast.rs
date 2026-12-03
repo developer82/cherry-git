@@ -187,6 +187,17 @@ pub enum ToastMessage {
     WorktreeRemoved,
     /// git could not delete the worktree `arg` (changes, or locked).
     WorktreeRemoveFailed,
+    /// Deleted the local branch `arg`.
+    BranchDeleted,
+    /// git could not delete the local branch `arg`.
+    BranchDeleteFailed,
+    /// The remote branch `arg` (e.g. `origin/x`) is being deleted (offers
+    /// Cancel).
+    DeletingRemoteBranch,
+    /// Deleted the remote branch `arg`.
+    RemoteBranchDeleted,
+    /// git could not delete the remote branch `arg` (offers Retry).
+    RemoteBranchDeleteFailed,
     /// A clone into folder `arg` is running (offers Cancel).
     Cloning,
     /// Cloned the repository into folder `arg` (and opened it).

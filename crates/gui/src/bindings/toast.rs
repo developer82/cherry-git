@@ -82,6 +82,11 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::WorktreeFailed => SlintToastMessage::WorktreeFailed,
             ToastMessage::WorktreeRemoved => SlintToastMessage::WorktreeRemoved,
             ToastMessage::WorktreeRemoveFailed => SlintToastMessage::WorktreeRemoveFailed,
+            ToastMessage::BranchDeleted => SlintToastMessage::BranchDeleted,
+            ToastMessage::BranchDeleteFailed => SlintToastMessage::BranchDeleteFailed,
+            ToastMessage::DeletingRemoteBranch => SlintToastMessage::DeletingRemoteBranch,
+            ToastMessage::RemoteBranchDeleted => SlintToastMessage::RemoteBranchDeleted,
+            ToastMessage::RemoteBranchDeleteFailed => SlintToastMessage::RemoteBranchDeleteFailed,
             ToastMessage::Cloning => SlintToastMessage::Cloning,
             ToastMessage::Cloned => SlintToastMessage::Cloned,
             ToastMessage::CloneFailed => SlintToastMessage::CloneFailed,
@@ -338,6 +343,26 @@ mod tests {
             (
                 ToastMessage::WorktreeRemoveFailed,
                 SlintToastMessage::WorktreeRemoveFailed,
+            ),
+            (
+                ToastMessage::BranchDeleted,
+                SlintToastMessage::BranchDeleted,
+            ),
+            (
+                ToastMessage::BranchDeleteFailed,
+                SlintToastMessage::BranchDeleteFailed,
+            ),
+            (
+                ToastMessage::DeletingRemoteBranch,
+                SlintToastMessage::DeletingRemoteBranch,
+            ),
+            (
+                ToastMessage::RemoteBranchDeleted,
+                SlintToastMessage::RemoteBranchDeleted,
+            ),
+            (
+                ToastMessage::RemoteBranchDeleteFailed,
+                SlintToastMessage::RemoteBranchDeleteFailed,
             ),
             (ToastMessage::Cloning, SlintToastMessage::Cloning),
             (ToastMessage::Cloned, SlintToastMessage::Cloned),

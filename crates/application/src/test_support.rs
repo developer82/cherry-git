@@ -20,7 +20,9 @@ use crate::ports::recent_repositories_store::{
     RecentRepositoriesStore, RecentRepositoriesStoreError,
 };
 use crate::ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
-use crate::ports::repository_operations::{IntegrationResult, RepositoryOperations};
+use crate::ports::repository_operations::{
+    BranchDeletion, IntegrationResult, RepositoryOperations,
+};
 
 /// A minimal snapshot of the repository at `root` on branch `main`.
 pub(crate) fn snapshot(root: &Path) -> RepositorySnapshot {
@@ -315,6 +317,8 @@ pub(crate) struct FakeOperations {
     /// Result of pull, merge, rebase, pop, and continue (default
     /// `Completed`).
     pub integration: Mutex<Option<Result<IntegrationResult, GitError>>>,
+    /// Whether `delete_branch` without `force` reports an unmerged branch.
+    pub unmerged: bool,
     /// Returned by `conflicted_files`.
     pub conflicted: Vec<ConflictedFile>,
     /// Returned by `read_conflict`.
@@ -390,6 +394,7 @@ impl RemoteSync for FakeOperations {
     }
 
     fn push_config(&self, _: &Path, _: &str) -> Result<PushConfig, GitError> {
+        self.check("push-config")?;
         Ok(self.push_config.clone())
     }
 
@@ -420,6 +425,16 @@ impl RemoteSync for FakeOperations {
     ) -> Result<(), GitError> {
         self.record("push-tag", format!("push-tag {remote} {tag}"))
     }
+
+    fn delete_remote_branch(
+        &self,
+        _: &Path,
+        remote: &str,
+        branch: &str,
+        _: &CancellationToken,
+    ) -> Result<(), GitError> {
+        self.record("delete-remote", format!("delete-remote {remote} {branch}"))
+    }
 }
 
 impl RepositoryOperations for FakeOperations {
@@ -431,6 +446,20 @@ impl RepositoryOperations for FakeOperations {
         switch: bool,
     ) -> Result<(), GitError> {
         self.record("branch", format!("branch {name} {base} {switch}"))
+    }
+
+    fn delete_branch(
+        &self,
+        _: &Path,
+        name: &BranchName,
+        force: bool,
+    ) -> Result<BranchDeletion, GitError> {
+        self.record("delete-branch", format!("delete-branch {name} {force}"))?;
+        Ok(if self.unmerged && !force {
+            BranchDeletion::NotFullyMerged
+        } else {
+            BranchDeletion::Deleted
+        })
     }
 
     fn add_remote(&self, _: &Path, name: &RemoteName, url: &RemoteUrl) -> Result<(), GitError> {

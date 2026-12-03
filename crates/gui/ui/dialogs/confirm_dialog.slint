@@ -1,3 +1,4 @@
+import { CheckBox } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
@@ -7,15 +8,23 @@ import { OperationTexts } from "../components/operation_banner.slint";
 
 // Asks the user to confirm a risky or surprising step: force pushing,
 // pulling with uncommitted changes (stashed around the pull), amending a
-// pushed commit, discarding changes, or aborting an unfinished operation.
+// pushed commit, discarding changes, deleting a branch, or aborting an
+// unfinished operation. When `data.option` is set, a checkbox offers an
+// extra step (deleting the remote branch too); unchecked each time the
+// dialog opens.
 export component ConfirmDialog inherits ModalFrame {
     in property <ConfirmData> data;
+    // Whether the checkbox is checked.
+    in-out property <bool> option-checked;
 
-    callback accepted();
+    // Confirmed; `option` is whether the checkbox was checked (false when
+    // there is none).
+    callback accepted(option: bool);
 
     label: root.title;
     card-width: Theme.operation-dialog-width;
-    confirm => { root.accepted(); }
+    opened => { root.option-checked = false; }
+    confirm => { root.accepted(root.data.option != "" && root.option-checked); }
 
     private property <string> title: root.data.kind == ConfirmKind.force-push ? @tr("Force push {}?", root.data.arg)
         : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Pull with uncommitted changes?")
@@ -25,6 +34,9 @@ export component ConfirmDialog inherits ModalFrame {
         : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend a pushed commit?")
         : root.data.kind == ConfirmKind.drop-stash ? @tr("Delete stash \"{}\"?", root.data.arg)
         : root.data.kind == ConfirmKind.remove-worktree ? @tr("Delete worktree {}?", root.data.arg)
+        : root.data.kind == ConfirmKind.delete-branch ? @tr("Delete branch {}?", root.data.arg)
+        : root.data.kind == ConfirmKind.force-delete-branch ? @tr("Branch {} isn't fully merged", root.data.arg)
+        : root.data.kind == ConfirmKind.delete-remote-branch ? @tr("Delete {} on the remote?", root.data.arg)
         : @tr("Abort the {}?", OperationTexts.name(root.data.operation));
 
     DialogTitle {
@@ -50,7 +62,18 @@ export component ConfirmDialog inherits ModalFrame {
             ? @tr("Its changes are deleted without being applied. This can't be undone.")
             : root.data.kind == ConfirmKind.remove-worktree
             ? @tr("Its folder is deleted. Commits and branches stay in the repository. Git refuses if the worktree has uncommitted changes or untracked files.")
+            : root.data.kind == ConfirmKind.delete-branch
+            ? @tr("The branch is removed from this repository. If it has commits that are not merged, you are asked again before they are lost.")
+            : root.data.kind == ConfirmKind.delete-remote-branch
+            ? @tr("The branch is deleted on the remote for everyone who uses it. Local branches, including ones that track it, are kept.")
+            : root.data.kind == ConfirmKind.force-delete-branch
+            ? @tr("It has commits that are not on its upstream branch or the checked-out branch. Deleting it anyway loses them; git's reflog keeps them for a while.")
             : @tr("The repository goes back to where it was before. Conflicts you resolved are lost.");
+    }
+
+    if root.data.option != "": CheckBox {
+        text: @tr("Also delete {} on the remote", root.data.option);
+        checked <=> root.option-checked;
     }
 
     DirectionalRow {
@@ -70,10 +93,13 @@ export component ConfirmDialog inherits ModalFrame {
                 : root.data.kind == ConfirmKind.discard-file || root.data.kind == ConfirmKind.discard-all
                     || root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard")
                 : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend")
-                : root.data.kind == ConfirmKind.drop-stash || root.data.kind == ConfirmKind.remove-worktree ? @tr("Delete")
+                : root.data.kind == ConfirmKind.drop-stash || root.data.kind == ConfirmKind.remove-worktree
+                    || root.data.kind == ConfirmKind.delete-branch
+                    || root.data.kind == ConfirmKind.delete-remote-branch ? @tr("Delete")
+                : root.data.kind == ConfirmKind.force-delete-branch ? @tr("Delete anyway")
                 : @tr("Abort");
             variant: PillVariant.solid;
-            clicked => { root.accepted(); }
+            clicked => { root.accepted(root.data.option != "" && root.option-checked); }
         }
     }
 }

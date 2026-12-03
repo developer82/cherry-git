@@ -5,7 +5,7 @@
 use std::ffi::OsString;
 use std::path::Path;
 
-use cherry_git_application::{GitError, IntegrationResult, RepositoryOperations};
+use cherry_git_application::{BranchDeletion, GitError, IntegrationResult, RepositoryOperations};
 use cherry_git_domain::{
     ArchiveFormat, BranchName, InProgressOperation, MergeMode, RemoteName, RemoteUrl, ResetMode,
     TagName,
@@ -17,6 +17,18 @@ use super::runner::GitOutput;
 use super::{GitCli, parse};
 use crate::persistence::write_atomically;
 use crate::platform;
+
+/// Branch deletion arguments: `-d` keeps unmerged branches, `-D` does not.
+/// `--` keeps the name from being read as an option.
+fn delete_branch_args(name: &str, force: bool) -> [&str; 4] {
+    ["branch", if force { "-D" } else { "-d" }, "--", name]
+}
+
+/// Whether `git branch -d` refused because the branch has unmerged commits
+/// (English output; see [`super::GitCli::operation_env`]).
+fn is_not_fully_merged(stderr: &str) -> bool {
+    stderr.to_lowercase().contains("not fully merged")
+}
 
 /// Merge arguments.
 fn merge_args(branch: &str, mode: MergeMode, autostash: bool) -> Vec<&str> {
@@ -178,6 +190,24 @@ impl RepositoryOperations for GitCli {
             ["branch", "--no-track", name.as_str(), base]
         };
         self.run_local(root, &args).map(|_| ())
+    }
+
+    fn delete_branch(
+        &self,
+        root: &Path,
+        name: &BranchName,
+        force: bool,
+    ) -> Result<BranchDeletion, GitError> {
+        check_name("branch", name.as_str())?;
+        let output =
+            self.run_operation(root, &delete_branch_args(name.as_str(), force), false, None)?;
+        if output.success() {
+            return Ok(BranchDeletion::Deleted);
+        }
+        if !force && is_not_fully_merged(&output.stderr) {
+            return Ok(BranchDeletion::NotFullyMerged);
+        }
+        Err(classify_failure("branch", &output.stderr))
     }
 
     fn add_remote(&self, root: &Path, name: &RemoteName, url: &RemoteUrl) -> Result<(), GitError> {
@@ -465,6 +495,31 @@ impl RepositoryOperations for GitCli {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn delete_branch_arguments_force_only_when_asked() {
+        assert_eq!(
+            delete_branch_args("topic", false),
+            ["branch", "-d", "--", "topic"]
+        );
+        assert_eq!(
+            delete_branch_args("topic", true),
+            ["branch", "-D", "--", "topic"]
+        );
+    }
+
+    #[test]
+    fn unmerged_branch_refusals_are_recognised() {
+        assert!(is_not_fully_merged(
+            "error: the branch 'topic' is not fully merged.\nhint: If you are sure you want to delete it, run 'git branch -D topic'"
+        ));
+        assert!(is_not_fully_merged(
+            "error: The branch 'topic' is not fully merged."
+        ));
+        assert!(!is_not_fully_merged(
+            "error: cannot delete branch 'main' used by worktree at '/repo'"
+        ));
+    }
 
     #[test]
     fn merge_arguments_follow_the_mode() {

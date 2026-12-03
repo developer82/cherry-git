@@ -499,6 +499,17 @@ Every border between panes in the body can be dragged to resize them:
   when another repository opens) and stay as you left them while the same
   repository is reloaded. Remote branches inside folders are selected
   exactly like in the flat list.
+- **Remote branch context menu** — right-click a remote-tracking branch
+  under Remotes (not a remote or folder row) for **Delete _branch_…**. It
+  asks first ("Delete origin/_branch_ on the remote?"), noting that the
+  branch disappears for everyone using the remote while local branches,
+  including ones that track it, are kept. Confirming runs
+  `git push <remote> --delete` in the background with a cancellable
+  progress notification, asking for credentials when needed; a failure
+  (for example a protected or default branch the server refuses) offers
+  Retry. The name is split into remote and branch using the configured
+  remotes, the longest matching remote name winning, so remotes whose names
+  contain `/` work. Nothing happens while another operation runs.
 - **Branch context menu** — right-click a local branch under Branches (or
   use the platform's context-menu gesture) and choose **Checkout** to switch
   to it. This takes the same path as [switching branches](#branch-menu):
@@ -521,6 +532,23 @@ Every border between panes in the body can be dragged to resize them:
   with a detached `HEAD` (it then reads "Merge _branch_ into the current
   branch"), and does nothing while another operation runs or a merge or
   rebase is unfinished.
+
+  **Delete _branch_…** (after a separator) deletes the clicked local
+  branch. It asks first ("Delete branch _name_?"). When the branch tracks a
+  branch on a remote that still exists, the dialog also shows an unchecked
+  **Also delete _remote_/_branch_ on the remote** checkbox. Confirming runs
+  `git branch -d`, which deletes only a branch whose commits are merged
+  (into its upstream or the checked-out branch). If git refuses because
+  the branch has unmerged commits, a second dialog ("Branch _name_ isn't
+  fully merged") warns that they are lost and offers **Delete anyway**
+  (`git branch -D`); cancelling keeps the branch. After the local branch is
+  gone, a checked remote branch is deleted with `git push <remote> --delete`
+  in the background, with a cancellable progress notification, asking for
+  credentials when needed; a failure offers Retry (deleting a remote branch
+  that is already gone counts as done). Each step's outcome is shown as a
+  notification and the repository is reloaded. The item is disabled for the
+  checked-out branch, does nothing while another operation runs, and git
+  refuses a branch checked out in another worktree (shown as a failure).
 - **Tags** — click a tag (or use its accessibility default action) to
   select it: the tag is highlighted in place of the checked-out branch, and
   the commit it points at is selected in the history, scrolled into view,

@@ -101,6 +101,9 @@ export component SidebarItemRow inherits Rectangle {
     // A row of the Branches section (local branches): a branch offers
     // Checkout and Merge in its context menu; a folder has no menu.
     in property <bool> branch-row;
+    // A row of the Remotes section: Delete in its context menu (branches,
+    // not folders).
+    in property <bool> remote-row;
     // The checked-out branch (Merge menu label); empty when detached.
     in property <string> current-branch;
     // A row of the Stashes section: Apply, Pop, and Delete in its context
@@ -118,6 +121,9 @@ export component SidebarItemRow inherits Rectangle {
     // Merge into the checked-out branch was chosen in the row's context
     // menu (branch rows only).
     callback merge-requested();
+    // "Delete branch…" was chosen in the row's context menu (branch rows
+    // only).
+    callback delete-requested();
 
     private property <color> tint: root.item.tint == SidebarTint.lane
         ? Theme.lanes[Math.mod(root.item.lane, Theme.lanes.length)]
@@ -300,8 +306,8 @@ export component SidebarItemRow inherits Rectangle {
 
     // Right-click (or the platform's context-menu gesture) on a local
     // branch (not a branch folder). The checked-out branch cannot be
-    // checked out again, nor merged into itself; with a detached HEAD there
-    // is nothing to merge into.
+    // checked out again, merged into itself, or deleted; with a detached
+    // HEAD there is nothing to merge into.
     if root.branch-row && !root.folder: ContextMenuArea {
         Menu {
             MenuItem {
@@ -315,6 +321,23 @@ export component SidebarItemRow inherits Rectangle {
                     : @tr("Merge {0} into {1}", root.item.label, root.current-branch);
                 enabled: root.item.kind != SidebarItemKind.head && root.current-branch != "";
                 activated => { root.merge-requested(); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: @tr("Delete {}…", root.item.label);
+                enabled: root.item.kind != SidebarItemKind.head;
+                activated => { root.delete-requested(); }
+            }
+        }
+    }
+
+    // Right-click (or the platform's context-menu gesture) on a
+    // remote-tracking branch (not a remote or folder row).
+    if root.remote-row && !root.folder: ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Delete {}…", root.item.label);
+                activated => { root.delete-requested(); }
             }
         }
     }
@@ -415,6 +438,9 @@ export component SidebarSectionView inherits VerticalLayout {
     callback item-checkout-requested(index: int);
     // Merge was chosen in the context menu of item `index` (Branches).
     callback item-merge-requested(index: int);
+    // "Delete…" was chosen in the context menu of item `index` (Branches
+    // or Remotes).
+    callback item-delete-requested(index: int);
     // The "add remote" link was clicked (Remotes without remotes).
     callback add-remote-requested();
 
@@ -545,6 +571,7 @@ export component SidebarSectionView inherits VerticalLayout {
                     item: item;
                     tag-row: root.tags;
                     branch-row: root.section.kind == SidebarSectionKind.branches;
+                    remote-row: root.section.kind == SidebarSectionKind.remotes;
                     stash-row: root.section.kind == SidebarSectionKind.stashes;
                     bookmark-row: root.section.kind == SidebarSectionKind.bookmarks;
                     worktree-row: root.section.kind == SidebarSectionKind.worktrees;
@@ -554,6 +581,7 @@ export component SidebarSectionView inherits VerticalLayout {
                     clicked => { root.item-clicked(index); }
                     checkout-requested => { root.item-checkout-requested(index); }
                     merge-requested => { root.item-merge-requested(index); }
+                    delete-requested => { root.item-delete-requested(index); }
                 }
             }
         }

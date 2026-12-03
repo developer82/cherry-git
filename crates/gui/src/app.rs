@@ -852,6 +852,18 @@ fn wire_operations(
         }
     });
     let controller = Rc::clone(operations);
+    window.on_branch_delete_requested(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.delete_branch(index);
+        }
+    });
+    let controller = Rc::clone(operations);
+    window.on_remote_branch_delete_requested(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.delete_remote_row(index);
+        }
+    });
+    let controller = Rc::clone(operations);
     window
         .global::<StashBridge>()
         .on_action(move |action, index| {
@@ -875,7 +887,7 @@ fn wire_operations(
     let controller = Rc::clone(operations);
     window.on_operation_dialog_cancelled(move || controller.dialog_cancelled());
     let confirm = Rc::clone(confirmations);
-    window.on_confirm_accepted(move || confirm.accept());
+    window.on_confirm_accepted(move |option| confirm.accept(option));
 }
 
 /// Connects the commit rows' context menu, the commit dialog, and the
@@ -7550,6 +7562,67 @@ mod tests {
             operations.calls(),
             ["merge fix/rebase-conflict FastForwardIfPossible false"]
         );
+    }
+
+    #[test]
+    fn delete_in_a_sidebar_branch_menu_asks_then_deletes_the_branch() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (window, _, operations) = branch_window_with_operations(Default::default());
+        let position = center_of(&window, "fix/rebase-conflict");
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+        assert!(
+            find(&window, "Delete fix/rebase-conflict…").is_some(),
+            "the menu names the branch"
+        );
+        window.invoke_branch_delete_requested(-1);
+        assert!(!window.get_confirm_open(), "negative indexes are ignored");
+        window.invoke_branch_delete_requested(1);
+        assert!(window.get_confirm_open());
+        assert!(operations.calls().is_empty(), "asks first");
+        window.invoke_confirm_accepted(false);
+        assert_eq!(
+            operations.calls(),
+            ["delete-branch fix/rebase-conflict false"]
+        );
+    }
+
+    #[test]
+    fn delete_in_a_remote_branch_menu_asks_then_deletes_it_on_the_remote() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (window, _, operations) = branch_window_with_operations(Default::default());
+        // Remotes starts collapsed while the repository has remotes.
+        window.invoke_sidebar_section_toggled(crate::ui::SidebarSectionKind::Remotes);
+        advance(&window, 1000);
+        let position = center_of(&window, "origin/develop");
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+        assert!(
+            find(&window, "Delete origin/develop…").is_some(),
+            "the menu names the remote branch"
+        );
+        window.invoke_remote_branch_delete_requested(-1);
+        assert!(!window.get_confirm_open(), "negative indexes are ignored");
+        window.invoke_remote_branch_delete_requested(0);
+        assert!(window.get_confirm_open());
+        window.invoke_confirm_accepted(false);
+        assert_eq!(operations.calls(), ["delete-remote origin develop"]);
     }
 
     #[test]

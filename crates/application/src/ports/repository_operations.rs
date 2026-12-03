@@ -20,7 +20,17 @@ pub enum IntegrationResult {
     Conflicts,
 }
 
-/// Creates branches, tags, and remotes, merges, rebases, resets, reverts,
+/// How deleting a local branch ended.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum BranchDeletion {
+    /// The branch was deleted.
+    Deleted,
+    /// Git kept the branch: it has commits that are neither on its upstream
+    /// nor on `HEAD`. Deleting it anyway needs `force`.
+    NotFullyMerged,
+}
+
+/// Creates and deletes branches, creates tags and remotes, merges, rebases, resets, reverts,
 /// cherry-picks, stashes, exports commits, and continues or aborts unfinished
 /// operations.
 ///
@@ -39,6 +49,22 @@ pub trait RepositoryOperations: Send + Sync {
         base: &str,
         switch: bool,
     ) -> Result<(), GitError>;
+
+    /// Deletes local branch `name`. Without `force`, git keeps a branch
+    /// whose commits are not merged ([`BranchDeletion::NotFullyMerged`]);
+    /// with `force` it deletes it anyway. The checked-out branch is never
+    /// deleted.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses for another reason (e.g. the branch is
+    /// checked out) or fails.
+    fn delete_branch(
+        &self,
+        root: &Path,
+        name: &BranchName,
+        force: bool,
+    ) -> Result<BranchDeletion, GitError>;
 
     /// Adds remote `name` pointing at `url` (does not fetch).
     ///

@@ -28,12 +28,16 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    AddRemote, ApplicationError, ApplyStash, ArchiveCommit, BackgroundFetch, CancellationToken,
-    CherryPick, CreateBranch, CreatePatch, CreateTag, CreateWorktree, DropStash, Fetch, GitError,
-    IntegrationResult, ManageBookmarks, Merge, PopStash, Pull, PullOutcome, Push, PushOutcome,
-    PushTag, Rebase, RemoveWorktree, ResetBranch, RevertCommit, SaveFilePicker, StashChanges,
+    AddRemote, ApplicationError, ApplyStash, ArchiveCommit, BackgroundFetch, BranchDeletion,
+    CancellationToken, CherryPick, CreateBranch, CreatePatch, CreateTag, CreateWorktree,
+    DeleteBranch, DeleteRemoteBranch, DropStash, Fetch, GitError, IntegrationResult,
+    ManageBookmarks, Merge, PopStash, PrepareBranchDeletion, Pull, PullOutcome, Push, PushOutcome,
+    PushTag, Rebase, RemoteBranchRef, RemoveWorktree, ResetBranch, RevertCommit, SaveFilePicker,
+    StashChanges,
 };
-use cherry_git_domain::{BranchName, MergeMode, PullStrategy, RemoteName, RemoteUrl};
+use cherry_git_domain::{
+    BranchName, MergeMode, PullStrategy, RemoteName, RemoteUrl, UpstreamState,
+};
 
 use crate::bindings::{
     apply_add_remote, apply_branch_name_problem, apply_commit_dialog, apply_confirm,
@@ -70,6 +74,12 @@ pub struct OperationServices {
     pub create_branch: CreateBranch,
     /// Adds a remote.
     pub add_remote: AddRemote,
+    /// Finds the remote branch a local branch tracks (before deleting it).
+    pub prepare_branch_deletion: PrepareBranchDeletion,
+    /// Deletes a local branch.
+    pub delete_branch: DeleteBranch,
+    /// Deletes a branch on a remote.
+    pub delete_remote_branch: DeleteRemoteBranch,
     /// Merges a branch.
     pub merge: Merge,
     /// Rebases the checked-out branch.
@@ -115,11 +125,15 @@ pub(crate) enum StashCommand {
     Drop,
 }
 
+/// What runs when the user confirms, told whether the dialog's checkbox was
+/// checked.
+type ConfirmAction = Box<dyn FnOnce(bool)>;
+
 /// The confirmation dialog and what runs when the user confirms. Shared by
 /// the operation and conflict controllers (UI thread only).
 pub(crate) struct Confirmations {
     window: slint::Weak<MainWindow>,
-    pending: RefCell<Option<Box<dyn FnOnce()>>>,
+    pending: RefCell<Option<ConfirmAction>>,
 }
 
 impl Confirmations {
@@ -132,18 +146,24 @@ impl Confirmations {
 
     /// Asks `kind`; `action` runs if the user confirms.
     pub(crate) fn ask(&self, kind: ConfirmKind, action: Box<dyn FnOnce()>) {
+        self.ask_with_option(kind, Box::new(move |_| action()));
+    }
+
+    /// Asks `kind`; `action` runs if the user confirms, told whether the
+    /// dialog's checkbox (see [`ConfirmKind::DeleteBranch`]) was checked.
+    pub(crate) fn ask_with_option(&self, kind: ConfirmKind, action: ConfirmAction) {
         *self.pending.borrow_mut() = Some(action);
         if let Some(window) = self.window.upgrade() {
             apply_confirm(&window, Some(&kind));
         }
     }
 
-    /// The user confirmed.
-    pub(crate) fn accept(&self) {
+    /// The user confirmed; `option` is whether the checkbox was checked.
+    pub(crate) fn accept(&self, option: bool) {
         let action = self.pending.borrow_mut().take();
         self.close();
         if let Some(action) = action {
-            action();
+            action(option);
         }
     }
 
@@ -253,6 +273,9 @@ enum Next {
     Report(Report),
     /// Show a toast and open the conflict resolver.
     Conflicts,
+    /// No toast: run this once the operation is no longer running (e.g.
+    /// ask the user how to go on).
+    Then(Box<dyn FnOnce()>),
 }
 
 /// An operation's work, run on the worker.
@@ -441,6 +464,188 @@ impl OperationController {
         if let Some((root, branch)) = target {
             self.merge(root, branch.clone(), branch, MergeMode::default(), false);
         }
+    }
+
+    /// The user chose "Delete branch…" in the context menu of the local
+    /// branch on row `row` of the sidebar's Branches section: looks up the
+    /// remote branch it tracks (offered for deletion too), then asks.
+    /// Nothing happens for a folder row, the checked-out branch, or while
+    /// another operation runs.
+    pub(crate) fn delete_branch(self: &Rc<Self>, row: usize) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        let Some(index) = self.parts.repository.branch_at_row(row) else {
+            return;
+        };
+        let Some((root, branch, tracked)) = self.parts.repository.with_snapshot(|snapshot| {
+            let snapshot = snapshot?;
+            let branch = snapshot.local_branches.get(index)?;
+            (snapshot.head.branch_name() != Some(branch.name.as_str())).then(|| {
+                (
+                    snapshot.root.clone(),
+                    branch.name.clone(),
+                    matches!(branch.upstream, UpstreamState::Tracking(_)),
+                )
+            })
+        }) else {
+            return;
+        };
+        let Ok(name) = BranchName::parse(&branch) else {
+            return;
+        };
+        if !tracked {
+            self.ask_delete_branch(root, name, None);
+            return;
+        }
+        let prepare = self.parts.services.prepare_branch_deletion.clone();
+        let (job_root, job_branch) = (root.clone(), branch);
+        let result = self
+            .parts
+            .worker
+            .run(move || prepare.execute(&job_root, &job_branch));
+        let this = Rc::clone(self);
+        (self.parts.spawn)(Box::pin(async move {
+            let remote = match result.await {
+                Some(Ok(remote)) => remote,
+                Some(Err(error)) => {
+                    // Still offer deleting the local branch.
+                    tracing::warn!(
+                        error = &error as &dyn std::error::Error,
+                        "could not read the upstream of a branch to delete"
+                    );
+                    None
+                }
+                None => return,
+            };
+            this.ask_delete_branch(root, name, remote);
+        }));
+    }
+
+    /// The user chose "Delete…" in the context menu of row `row` of the
+    /// sidebar's Remotes section: asks, then deletes that branch on its
+    /// remote. Nothing happens for a remote or folder row, a name that
+    /// matches no configured remote, or while another operation runs.
+    pub(crate) fn delete_remote_row(self: &Rc<Self>, row: usize) {
+        if self.parts.toolbar.borrow().running.is_some() {
+            return;
+        }
+        let Some(crate::presenters::BranchRow::Branch(index)) =
+            self.parts.repository.remote_row(row)
+        else {
+            return;
+        };
+        let Some((root, target)) = self.parts.repository.with_snapshot(|snapshot| {
+            let snapshot = snapshot?;
+            let branch = snapshot.remote_branches.get(index)?;
+            let target = RemoteBranchRef::from_tracking_name(&branch.name, &snapshot.remotes)?;
+            Some((snapshot.root.clone(), target))
+        }) else {
+            return;
+        };
+        let this = Rc::clone(self);
+        self.parts.confirmations.ask(
+            ConfirmKind::DeleteRemoteBranch {
+                branch: target.display_name(),
+            },
+            Box::new(move || this.delete_remote_branch(root, target)),
+        );
+    }
+
+    /// Asks whether to delete `name` (and, with a checkbox, `remote`).
+    fn ask_delete_branch(
+        self: &Rc<Self>,
+        root: PathBuf,
+        name: BranchName,
+        remote: Option<RemoteBranchRef>,
+    ) {
+        let this = Rc::clone(self);
+        self.parts.confirmations.ask_with_option(
+            ConfirmKind::DeleteBranch {
+                branch: name.as_str().to_owned(),
+                remote: remote.as_ref().map(RemoteBranchRef::display_name),
+            },
+            Box::new(move |delete_remote| {
+                let remote = remote.filter(|_| delete_remote);
+                this.delete_local_branch(root, name, remote, false);
+            }),
+        );
+    }
+
+    /// Deletes local branch `name` (after the user confirmed), then
+    /// `remote` if given. Without `force`, an unmerged branch is kept and
+    /// the user asked again.
+    fn delete_local_branch(
+        self: &Rc<Self>,
+        root: PathBuf,
+        name: BranchName,
+        remote: Option<RemoteBranchRef>,
+        force: bool,
+    ) {
+        let command = self.parts.services.delete_branch.clone();
+        let (job_root, job_name) = (root.clone(), name.clone());
+        let weak = Rc::downgrade(self);
+        let label = name.as_str().to_owned();
+        self.run(
+            ToolbarAction::CommitAction,
+            root.clone(),
+            None,
+            Box::new(move |_| command.execute(&job_root, &job_name, force)),
+            Box::new(move |result| match result {
+                Ok(BranchDeletion::Deleted) => {
+                    let then = remote.map(|remote| -> Box<dyn FnOnce()> {
+                        let weak = weak.clone();
+                        Box::new(move || {
+                            if let Some(this) = weak.upgrade() {
+                                this.delete_remote_branch(root, remote);
+                            }
+                        })
+                    });
+                    Next::Report(
+                        Report::new(ToastMessage::BranchDeleted, label, ToastIcon::Success)
+                            .then(then),
+                    )
+                }
+                Ok(BranchDeletion::NotFullyMerged) => Next::Then(Box::new(move || {
+                    let Some(this) = weak.upgrade() else { return };
+                    let confirmed = Rc::clone(&this);
+                    this.parts.confirmations.ask(
+                        ConfirmKind::ForceDeleteBranch { branch: label },
+                        Box::new(move || confirmed.delete_local_branch(root, name, remote, true)),
+                    );
+                })),
+                Err(error) => failure(&error, ToastMessage::BranchDeleteFailed, label, None),
+            }),
+        );
+    }
+
+    /// Deletes `remote` on its remote (offers Retry when that fails).
+    fn delete_remote_branch(self: &Rc<Self>, root: PathBuf, remote: RemoteBranchRef) {
+        let command = self.parts.services.delete_remote_branch.clone();
+        let (job_root, job_remote) = (root.clone(), remote.clone());
+        let label = remote.display_name();
+        let retry = self.retry(root.clone(), move |this, root| {
+            this.delete_remote_branch(root, remote.clone());
+        });
+        self.run(
+            ToolbarAction::CommitAction,
+            root,
+            Some((ToastMessage::DeletingRemoteBranch, label.clone())),
+            Box::new(move |cancel| command.execute(&job_root, &job_remote, cancel)),
+            Box::new(move |result| match result {
+                Ok(()) => Next::Report(Report::new(
+                    ToastMessage::RemoteBranchDeleted,
+                    label,
+                    ToastIcon::Success,
+                )),
+                Err(error) => failure(
+                    &error,
+                    ToastMessage::RemoteBranchDeleteFailed,
+                    label,
+                    Some(retry),
+                ),
+            }),
+        );
     }
 
     /// A commit was made by Commit & Push (`CommitKind::Push`) or Commit &
@@ -1178,6 +1383,7 @@ impl OperationController {
                     );
                     this.parts.conflicts.open();
                 }
+                Next::Then(next) => then = Some(next),
             }
             this.parts.repository.open(root);
             if let Some(then) = then {
@@ -1269,6 +1475,10 @@ pub(crate) mod tests {
         pub bookmarks: Mutex<std::collections::HashMap<std::path::PathBuf, Bookmarks>>,
         /// `load` / `save` of bookmarks fail.
         pub bookmarks_fail: std::sync::atomic::AtomicBool,
+        /// Branches track `origin/<same name>` (`push_config`).
+        pub tracking: std::sync::atomic::AtomicBool,
+        /// `delete_branch` without force finds unmerged commits.
+        pub unmerged: std::sync::atomic::AtomicBool,
     }
 
     /// Answers the save dialog with `answer` (`None`: cancelled) and
@@ -1414,9 +1624,19 @@ pub(crate) mod tests {
             self.integration()
         }
 
-        fn push_config(&self, _: &Path, _: &str) -> Result<PushConfig, GitError> {
+        fn push_config(&self, _: &Path, branch: &str) -> Result<PushConfig, GitError> {
+            {
+                // A query: can fail (see `fail`), but is not recorded.
+                let mut failures = self.failures.lock().unwrap();
+                if let Some(index) = failures.iter().position(|(name, _)| *name == "push-config") {
+                    return Err(failures.remove(index).1);
+                }
+            }
+            let tracking = self.tracking.load(std::sync::atomic::Ordering::SeqCst);
             Ok(PushConfig {
                 remotes: self.remotes.clone(),
+                branch_remote: tracking.then(|| "origin".to_owned()),
+                branch_merge: tracking.then(|| format!("refs/heads/{branch}")),
                 ..PushConfig::default()
             })
         }
@@ -1440,6 +1660,16 @@ pub(crate) mod tests {
         ) -> Result<(), GitError> {
             self.record("push-tag", format!("push-tag {remote} {tag}"))
         }
+
+        fn delete_remote_branch(
+            &self,
+            _: &Path,
+            remote: &str,
+            branch: &str,
+            _: &CancellationToken,
+        ) -> Result<(), GitError> {
+            self.record("delete-remote", format!("delete-remote {remote} {branch}"))
+        }
     }
 
     impl RepositoryOperations for FixtureOperations {
@@ -1451,6 +1681,21 @@ pub(crate) mod tests {
             switch: bool,
         ) -> Result<(), GitError> {
             self.record("branch", format!("branch {name} {base} {switch}"))
+        }
+
+        fn delete_branch(
+            &self,
+            _: &Path,
+            name: &BranchName,
+            force: bool,
+        ) -> Result<BranchDeletion, GitError> {
+            self.record("delete-branch", format!("delete-branch {name} {force}"))?;
+            let unmerged = self.unmerged.load(std::sync::atomic::Ordering::SeqCst);
+            Ok(if unmerged && !force {
+                BranchDeletion::NotFullyMerged
+            } else {
+                BranchDeletion::Deleted
+            })
         }
 
         fn add_remote(&self, _: &Path, name: &RemoteName, url: &RemoteUrl) -> Result<(), GitError> {
@@ -1635,6 +1880,9 @@ pub(crate) mod tests {
             push: Push::new(Arc::clone(fake) as _),
             create_branch: CreateBranch::new(Arc::clone(fake) as _),
             add_remote: AddRemote::new(Arc::clone(fake) as _),
+            prepare_branch_deletion: PrepareBranchDeletion::new(Arc::clone(fake) as _),
+            delete_branch: DeleteBranch::new(Arc::clone(fake) as _),
+            delete_remote_branch: DeleteRemoteBranch::new(Arc::clone(fake) as _),
             merge: Merge::new(Arc::clone(fake) as _),
             rebase: Rebase::new(Arc::clone(fake) as _),
             stash: StashChanges::new(Arc::clone(fake) as _),
@@ -1878,7 +2126,7 @@ pub(crate) mod tests {
         harness.operations.action(ToolbarAction::Pull);
         assert!(harness.window.get_confirm_open());
         assert!(harness.fake.calls().is_empty());
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert!(!harness.window.get_confirm_open());
         assert_eq!(harness.fake.calls(), vec!["pull FastForwardOnly true"]);
         harness.operations.action(ToolbarAction::Pull);
@@ -1957,7 +2205,7 @@ pub(crate) mod tests {
         );
         pick(&harness, ToastActionKind::ForcePush);
         assert!(harness.window.get_confirm_open());
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert_eq!(harness.fake.calls().last().unwrap(), "push main true");
         harness.fake.fail(
             "push",
@@ -2373,7 +2621,7 @@ pub(crate) mod tests {
         harness
             .operations
             .stash_command(StashCommand::Drop, Some(0));
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert_eq!(harness.fake.calls(), vec![format!("drop {}", stash_id(0))]);
         let (message, arg, _) = last_toast(&harness);
         assert_eq!(message, ToastMessage::StashDropped);
@@ -2396,7 +2644,7 @@ pub(crate) mod tests {
         harness
             .operations
             .stash_command(StashCommand::Drop, Some(0));
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert_eq!(last_toast(&harness).0, ToastMessage::StashDropFailed);
     }
 
@@ -2412,7 +2660,7 @@ pub(crate) mod tests {
             harness.window.get_confirm().kind,
             crate::ui::ConfirmKind::RemoveWorktree
         );
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert_eq!(
             harness.fake.calls(),
             [format!("remove-worktree {}", path.display())]
@@ -2424,8 +2672,246 @@ pub(crate) mod tests {
         );
         harness.fake.fail("remove-worktree", GitError::GitNotFound);
         harness.operations.remove_worktree(0);
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert_eq!(last_toast(&harness).0, ToastMessage::WorktreeRemoveFailed);
+    }
+
+    /// Sidebar rows of the fixture's branches.
+    const TRACKED_ROW: usize = 0; // feature/agent-panel, tracks origin
+    const GONE_ROW: usize = 1; // fix/rebase-conflict, upstream gone
+    const HEAD_ROW: usize = 2; // main, checked out
+
+    fn set(flag: &std::sync::atomic::AtomicBool) {
+        flag.store(true, std::sync::atomic::Ordering::SeqCst);
+    }
+
+    #[test]
+    fn branches_are_deleted_after_confirming() {
+        let harness = harness();
+        harness.operations.delete_branch(GONE_ROW);
+        assert!(harness.fake.calls().is_empty(), "asks first");
+        assert!(harness.window.get_confirm_open());
+        let confirm = harness.window.get_confirm();
+        assert_eq!(confirm.kind, crate::ui::ConfirmKind::DeleteBranch);
+        assert_eq!(confirm.arg, "fix/rebase-conflict");
+        assert_eq!(confirm.option, "", "a gone upstream is not offered");
+        harness.confirmations.accept(true);
+        assert_eq!(
+            harness.fake.calls(),
+            ["delete-branch fix/rebase-conflict false"]
+        );
+        assert_eq!(
+            last_toast(&harness),
+            (
+                ToastMessage::BranchDeleted,
+                "fix/rebase-conflict".to_owned(),
+                vec![]
+            )
+        );
+    }
+
+    #[test]
+    fn cancelling_keeps_the_branch() {
+        let harness = harness();
+        harness.operations.delete_branch(GONE_ROW);
+        harness.confirmations.cancel();
+        assert!(!harness.window.get_confirm_open());
+        assert!(harness.fake.calls().is_empty());
+    }
+
+    #[test]
+    fn unmerged_branches_need_a_second_confirmation() {
+        let harness = harness();
+        set(&harness.fake.unmerged);
+        harness.operations.delete_branch(GONE_ROW);
+        harness.confirmations.accept(false);
+        assert!(harness.window.get_confirm_open(), "asks again");
+        assert_eq!(
+            harness.window.get_confirm().kind,
+            crate::ui::ConfirmKind::ForceDeleteBranch
+        );
+        assert!(
+            toasts(&harness).is_empty(),
+            "no toast while the user decides"
+        );
+        harness.confirmations.accept(false);
+        assert_eq!(
+            harness.fake.calls(),
+            [
+                "delete-branch fix/rebase-conflict false",
+                "delete-branch fix/rebase-conflict true"
+            ]
+        );
+        assert_eq!(last_toast(&harness).0, ToastMessage::BranchDeleted);
+    }
+
+    #[test]
+    fn the_tracked_remote_branch_is_deleted_when_checked() {
+        let harness = harness();
+        set(&harness.fake.tracking);
+        harness.operations.delete_branch(TRACKED_ROW);
+        assert_eq!(
+            harness.window.get_confirm().option,
+            "origin/feature/agent-panel"
+        );
+        harness.confirmations.accept(true);
+        assert_eq!(
+            harness.fake.calls(),
+            [
+                "delete-branch feature/agent-panel false",
+                "delete-remote origin feature/agent-panel"
+            ]
+        );
+        let messages: Vec<_> = toasts(&harness).into_iter().map(|toast| toast.0).collect();
+        assert_eq!(
+            messages,
+            [
+                ToastMessage::BranchDeleted,
+                ToastMessage::RemoteBranchDeleted
+            ]
+        );
+    }
+
+    #[test]
+    fn the_remote_branch_is_kept_when_unchecked() {
+        let harness = harness();
+        set(&harness.fake.tracking);
+        harness.operations.delete_branch(TRACKED_ROW);
+        harness.confirmations.accept(false);
+        assert_eq!(
+            harness.fake.calls(),
+            ["delete-branch feature/agent-panel false"]
+        );
+    }
+
+    #[test]
+    fn the_remote_choice_survives_the_force_confirmation() {
+        let harness = harness();
+        set(&harness.fake.tracking);
+        set(&harness.fake.unmerged);
+        harness.operations.delete_branch(TRACKED_ROW);
+        harness.confirmations.accept(true);
+        harness.confirmations.accept(false);
+        assert_eq!(
+            harness.fake.calls(),
+            [
+                "delete-branch feature/agent-panel false",
+                "delete-branch feature/agent-panel true",
+                "delete-remote origin feature/agent-panel"
+            ]
+        );
+    }
+
+    #[test]
+    fn a_failed_remote_deletion_offers_retry() {
+        let harness = harness();
+        set(&harness.fake.tracking);
+        harness.fake.fail("delete-remote", GitError::GitNotFound);
+        harness.operations.delete_branch(TRACKED_ROW);
+        harness.confirmations.accept(true);
+        let (message, arg, actions) = last_toast(&harness);
+        assert_eq!(message, ToastMessage::RemoteBranchDeleteFailed);
+        assert_eq!(arg, "origin/feature/agent-panel");
+        assert!(actions.contains(&ToastActionKind::Retry));
+        pick(&harness, ToastActionKind::Retry);
+        assert_eq!(
+            harness.fake.calls().last().map(String::as_str),
+            Some("delete-remote origin feature/agent-panel")
+        );
+        assert_eq!(last_toast(&harness).0, ToastMessage::RemoteBranchDeleted);
+    }
+
+    #[test]
+    fn a_failed_local_deletion_is_reported_and_keeps_the_remote() {
+        let harness = harness();
+        set(&harness.fake.tracking);
+        harness.fake.fail("delete-branch", GitError::GitNotFound);
+        harness.operations.delete_branch(TRACKED_ROW);
+        harness.confirmations.accept(true);
+        assert_eq!(
+            harness.fake.calls(),
+            ["delete-branch feature/agent-panel false"]
+        );
+        assert_eq!(last_toast(&harness).0, ToastMessage::BranchDeleteFailed);
+    }
+
+    #[test]
+    fn an_unreadable_upstream_still_offers_the_local_deletion() {
+        let harness = harness();
+        set(&harness.fake.tracking);
+        harness.fake.fail("push-config", GitError::GitNotFound);
+        harness.operations.delete_branch(TRACKED_ROW);
+        assert!(harness.window.get_confirm_open());
+        assert_eq!(harness.window.get_confirm().option, "");
+    }
+
+    #[test]
+    fn the_checked_out_branch_folders_and_busy_states_are_not_deleted() {
+        let harness = harness();
+        harness.operations.delete_branch(HEAD_ROW);
+        harness.operations.delete_branch(10_000);
+        harness.toolbar.borrow_mut().running = Some(ToolbarAction::Fetch);
+        harness.operations.delete_branch(GONE_ROW);
+        assert!(!harness.window.get_confirm_open());
+        harness.toolbar.borrow_mut().running = None;
+        harness
+            .repository
+            .set_branch_layout(cherry_git_domain::BranchLayout::Folders);
+        // Rows: 0 feature, 1 agent-panel, 2 fix, …
+        harness.operations.delete_branch(0);
+        assert!(!harness.window.get_confirm_open(), "a folder does nothing");
+        assert!(harness.fake.calls().is_empty());
+    }
+
+    #[test]
+    fn remote_branches_are_deleted_from_the_remotes_section_after_confirming() {
+        let harness = harness();
+        // Flat Remotes rows: 0 origin/develop, 1 origin/feature/agent-panel.
+        harness.operations.delete_remote_row(1);
+        assert!(harness.fake.calls().is_empty(), "asks first");
+        let confirm = harness.window.get_confirm();
+        assert_eq!(confirm.kind, crate::ui::ConfirmKind::DeleteRemoteBranch);
+        assert_eq!(confirm.arg, "origin/feature/agent-panel");
+        assert_eq!(confirm.option, "");
+        harness.confirmations.accept(false);
+        assert_eq!(
+            harness.fake.calls(),
+            ["delete-remote origin feature/agent-panel"]
+        );
+        assert_eq!(last_toast(&harness).0, ToastMessage::RemoteBranchDeleted);
+    }
+
+    #[test]
+    fn cancelling_keeps_the_remote_branch() {
+        let harness = harness();
+        harness.operations.delete_remote_row(0);
+        harness.confirmations.cancel();
+        assert!(harness.fake.calls().is_empty());
+    }
+
+    #[test]
+    fn remote_folders_unknown_remotes_and_busy_states_delete_nothing() {
+        let harness = harness();
+        harness.operations.delete_remote_row(10_000);
+        harness.toolbar.borrow_mut().running = Some(ToolbarAction::Fetch);
+        harness.operations.delete_remote_row(0);
+        harness.toolbar.borrow_mut().running = None;
+        assert!(!harness.window.get_confirm_open());
+        harness
+            .repository
+            .set_branch_layout(cherry_git_domain::BranchLayout::Folders);
+        // Row 0 is the `origin` folder.
+        harness.operations.delete_remote_row(0);
+        assert!(!harness.window.get_confirm_open(), "a folder does nothing");
+    }
+
+    #[test]
+    fn remote_branches_of_unknown_remotes_are_not_deleted() {
+        let mut unknown = fixture_snapshot();
+        unknown.remotes.clear();
+        let harness = harness_with(Some(unknown));
+        harness.operations.delete_remote_row(0);
+        assert!(!harness.window.get_confirm_open(), "no matching remote");
     }
 
     #[test]

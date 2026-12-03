@@ -403,3 +403,11 @@
   name (filled in from the URL), then clones in the background with a
   cancellable progress toast, asking for credentials when needed, and opens
   the cloned repository. Failures offer Retry with the same values.
+- **Delete a local branch**: right-click a branch in the sidebar for
+  **Delete _branch_…**. It asks first, deletes merged branches at once, and
+  asks again before deleting a branch with unmerged commits. When the
+  branch tracks a remote branch, a checkbox also deletes that one on the
+  remote (with Retry if it fails).
+- **Delete a remote branch**: right-click a branch under Remotes in the
+  sidebar for **Delete _branch_…**; after confirming, it is deleted on the
+  remote (with a cancellable progress notification and Retry on failure).

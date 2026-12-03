@@ -659,7 +659,7 @@ mod tests {
         assert!(!harness.fake.calls().contains(&"abort Merge".to_owned()));
         harness.conflicts.abort_requested();
         finish_in_snapshot(&harness);
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert!(harness.fake.calls().contains(&"abort Merge".to_owned()));
         assert_eq!(messages(&harness).last(), Some(&ToastMessage::Aborted));
         assert!(!harness.conflicts.is_open());
@@ -670,7 +670,7 @@ mod tests {
         let harness = conflicted(InProgressOperation::Merge, &[]);
         harness.fake.fail("abort", GitError::GitNotFound);
         harness.conflicts.abort_requested();
-        harness.confirmations.accept();
+        harness.confirmations.accept(false);
         assert_eq!(messages(&harness).last(), Some(&ToastMessage::AbortFailed));
     }
 

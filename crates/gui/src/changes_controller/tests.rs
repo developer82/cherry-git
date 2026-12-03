@@ -449,13 +449,13 @@ fn discarding_asks_first() {
     setup.harness.confirmations.cancel();
     assert!(setup.fixture.calls().is_empty());
     setup.changes.discard_row(0);
-    setup.harness.confirmations.accept();
+    setup.harness.confirmations.accept(false);
     assert_eq!(setup.fixture.calls(), [Call::Discard(vec!["dir/a".into()])]);
     assert_eq!(names(&bridge(&setup).get_unstaged()), ["b"]);
 
     setup.changes.discard_all();
     assert_eq!(window.get_confirm().arg, "1");
-    setup.harness.confirmations.accept();
+    setup.harness.confirmations.accept(false);
     assert_eq!(setup.fixture.calls()[1], Call::Discard(vec!["b".into()]));
     setup.changes.discard_all();
     assert!(!window.get_confirm_open(), "nothing left to discard");
@@ -490,7 +490,7 @@ fn hunks_are_staged_and_discarded_after_asking() {
     assert_eq!(setup.fixture.calls().len(), 1, "no such hunk");
     setup.changes.hunk_action(0, HunkAction::Discard);
     assert!(setup.harness.window.get_confirm_open());
-    setup.harness.confirmations.accept();
+    setup.harness.confirmations.accept(false);
     assert_eq!(
         setup.fixture.calls()[1],
         Call::Hunk("a".into(), HunkAction::Discard)
@@ -612,7 +612,7 @@ fn amending_a_pushed_commit_asks_first() {
     setup.harness.confirmations.cancel();
     assert!(setup.fixture.calls().is_empty());
     setup.changes.commit(CommitKind::Amend);
-    setup.harness.confirmations.accept();
+    setup.harness.confirmations.accept(false);
     assert_eq!(
         setup.fixture.calls(),
         [Call::Commit("Last commit".into(), true)]
@@ -647,7 +647,7 @@ fn commit_and_sync_pulls_then_pushes() {
     setup.changes.commit(CommitKind::Sync);
     // The fixture repository still has changed files: asks to stash.
     assert!(setup.harness.window.get_confirm_open());
-    setup.harness.confirmations.accept();
+    setup.harness.confirmations.accept(false);
     assert_eq!(
         setup.harness.fake.calls(),
         vec!["pull FastForwardOnly true", "push main false"]
@@ -660,7 +660,7 @@ fn sync_stops_when_the_pull_does_not_finish() {
     setup.harness.fake.queue(Err(GitError::Diverged));
     setup.changes.message_edited("Add a");
     setup.changes.commit(CommitKind::Sync);
-    setup.harness.confirmations.accept();
+    setup.harness.confirmations.accept(false);
     assert_eq!(
         setup.harness.fake.calls(),
         vec!["pull FastForwardOnly true"]

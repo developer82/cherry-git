@@ -45,6 +45,17 @@ fn push_args(destination: &PushDestination, force: bool) -> Vec<String> {
     args
 }
 
+/// Arguments deleting `branch` on `remote`.
+fn delete_remote_branch_args(remote: &str, branch: &str) -> Vec<String> {
+    vec![
+        "push".to_owned(),
+        "--porcelain".to_owned(),
+        remote.to_owned(),
+        "--delete".to_owned(),
+        format!("refs/heads/{branch}"),
+    ]
+}
+
 /// Fetches every remote, pruning deleted branches and fetching tags.
 const FETCH_ALL_ARGS: [&str; 4] = ["fetch", "--all", "--prune", "--tags"];
 
@@ -180,6 +191,29 @@ impl RemoteSync for GitCli {
         }
         Err(classify_failure("push", &output.stderr))
     }
+
+    fn delete_remote_branch(
+        &self,
+        root: &Path,
+        remote: &str,
+        branch: &str,
+        cancel: &CancellationToken,
+    ) -> Result<(), GitError> {
+        check_name("push", remote)?;
+        check_name("push", branch)?;
+        let args = delete_remote_branch_args(remote, branch);
+        let args: Vec<&str> = args.iter().map(String::as_str).collect();
+        let output = self.run_operation(root, &args, true, Some(cancel))?;
+        if output.success() {
+            return Ok(());
+        }
+        if push_was_rejected(&output.text()) {
+            return Err(GitError::Rejected {
+                message: output.stderr,
+            });
+        }
+        Err(classify_failure("push", &output.stderr))
+    }
 }
 
 /// Clone arguments for `url` into folder `folder` (of the folder git runs
@@ -259,6 +293,20 @@ mod tests {
             ["pull", "--no-rebase"]
         );
         assert_eq!(pull_args(PullStrategy::Rebase, false), ["pull", "--rebase"]);
+    }
+
+    #[test]
+    fn delete_remote_branch_arguments_name_the_full_ref() {
+        assert_eq!(
+            delete_remote_branch_args("origin", "feature/x"),
+            [
+                "push",
+                "--porcelain",
+                "origin",
+                "--delete",
+                "refs/heads/feature/x"
+            ]
+        );
     }
 
     #[test]

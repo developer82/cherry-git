@@ -127,4 +127,19 @@ pub trait RemoteSync: Send + Sync {
         tag: &TagName,
         cancel: &CancellationToken,
     ) -> Result<(), GitError>;
+
+    /// Deletes branch `branch` (without `refs/heads/`) on `remote`.
+    ///
+    /// # Errors
+    ///
+    /// [`GitError::Rejected`] if the remote refuses (e.g. a protected
+    /// branch), [`GitError::Cancelled`] if cancelled, or another
+    /// [`GitError`] if git fails.
+    fn delete_remote_branch(
+        &self,
+        root: &Path,
+        remote: &str,
+        branch: &str,
+        cancel: &CancellationToken,
+    ) -> Result<(), GitError>;
 }

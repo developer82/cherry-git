@@ -22,7 +22,8 @@ use cherry_git_application::{
 };
 use cherry_git_application::{
     ArchiveCommit, BookmarkStore, CherryPick, CloneRepository, CreatePatch, CreateTag,
-    CreateWorktree, ManageBookmarks, PushTag, RemoveWorktree, ResetBranch, RevertCommit,
+    CreateWorktree, DeleteBranch, DeleteRemoteBranch, ManageBookmarks, PrepareBranchDeletion,
+    PushTag, RemoveWorktree, ResetBranch, RevertCommit,
 };
 use cherry_git_application::{
     ChangeDescriptionLinks, ChangeTagFolders, EnableSharedSettings, IconImages,
@@ -322,6 +323,8 @@ pub fn operation_services(
         background_fetch: BackgroundFetch::new(Arc::clone(&remote)),
         pull: Pull::new(Arc::clone(&remote)),
         push: Push::new(Arc::clone(&remote)),
+        prepare_branch_deletion: PrepareBranchDeletion::new(Arc::clone(&remote)),
+        delete_remote_branch: DeleteRemoteBranch::new(Arc::clone(&remote)),
         push_tag: PushTag::new(remote),
         create_tag: CreateTag::new(Arc::clone(&operations)),
         reset: ResetBranch::new(Arc::clone(&operations)),
@@ -334,6 +337,7 @@ pub fn operation_services(
         bookmarks: ManageBookmarks::new(bookmarks),
         create_branch: CreateBranch::new(Arc::clone(&operations)),
         add_remote: AddRemote::new(Arc::clone(&operations)),
+        delete_branch: DeleteBranch::new(Arc::clone(&operations)),
         merge: Merge::new(Arc::clone(&operations)),
         rebase: Rebase::new(Arc::clone(&operations)),
         stash: StashChanges::new(Arc::clone(&operations)),

@@ -23,7 +23,9 @@ pub use commands::ask_terminal_assist::{
     ASSIST_TIMEOUT, AskTerminalAssist, AssistOutcome, AssistRequest, MAX_OUTPUT_LINES,
 };
 pub use commands::bookmarks::ManageBookmarks;
-pub use commands::branch_operations::{CreateBranch, Merge, Rebase};
+pub use commands::branch_operations::{
+    CreateBranch, DeleteBranch, DeleteRemoteBranch, Merge, Rebase, RemoteBranchRef,
+};
 pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::clone_repository::CloneRepository;
 pub use commands::commit_operations::{
@@ -81,7 +83,7 @@ pub use ports::repository_cloner::RepositoryCloner;
 pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, ScopedEntry};
 pub use ports::repository_files::{RepositoryFileError, RepositoryFiles};
 pub use ports::repository_insights::RepositoryInsightsSource;
-pub use ports::repository_operations::{IntegrationResult, RepositoryOperations};
+pub use ports::repository_operations::{BranchDeletion, IntegrationResult, RepositoryOperations};
 pub use ports::repository_watcher::{
     RepositoryWatcher, WatchError, WatchEvent, WatchGuard, WatchSink,
 };
@@ -110,6 +112,7 @@ pub use queries::insights::{
 pub use queries::installed_agents::DetectInstalledAgents;
 pub use queries::list_fonts::{FontCatalogSnapshot, ListFonts};
 pub use queries::load_settings::LoadSettings;
+pub use queries::prepare_branch_deletion::PrepareBranchDeletion;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
 pub use queries::readme::{FindReadme, LoadReadme};
 pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};

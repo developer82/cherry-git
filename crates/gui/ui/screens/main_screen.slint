@@ -153,6 +153,12 @@ export component MainScreen inherits Rectangle {
     callback branch-checkout-requested(index: int);
     // Merge chosen in the context menu of sidebar local branch `index`.
     callback branch-merge-requested(index: int);
+    // "Delete branch…" chosen in the context menu of sidebar local branch
+    // `index`.
+    callback branch-delete-requested(index: int);
+    // "Delete…" chosen in the context menu of row `index` of the sidebar's
+    // Remotes section.
+    callback remote-branch-delete-requested(index: int);
     // The sidebar's "add remote" link was clicked.
     callback add-remote-requested();
     callback open-repository();
@@ -232,6 +238,8 @@ export component MainScreen inherits Rectangle {
         item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }
         branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
         branch-merge-requested(index) => { root.branch-merge-requested(index); }
+        branch-delete-requested(index) => { root.branch-delete-requested(index); }
+        remote-branch-delete-requested(index) => { root.remote-branch-delete-requested(index); }
         add-remote-requested => { root.add-remote-requested(); }
         open-repository => { root.open-repository(); }
     }

@@ -610,6 +610,10 @@ export enum ToastMessage {
     branch-reset, reset-failed, reverted, revert-staged, revert-failed,
     cherry-picked, cherry-pick-failed, patch-saved, patch-failed, archive-saved, archive-failed,
     worktree-created, worktree-failed, worktree-removed, worktree-remove-failed,
+    // Deleting a local branch, and its remote branch (with a Cancel action
+    // while running).
+    branch-deleted, branch-delete-failed, deleting-remote-branch, remote-branch-deleted,
+    remote-branch-delete-failed,
     // Clone progress (with a Cancel action) and outcome.
     cloning, cloned, clone-failed,
 }
@@ -698,15 +702,18 @@ export struct IntegrateDialogData {
 }
 
 // What a confirmation dialog asks.
-export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash, remove-worktree }
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash, remove-worktree, delete-branch, force-delete-branch, delete-remote-branch }
 
 export struct ConfirmData {
     kind: ConfirmKind,
-    // Branch (force push), changed-file count (pull, discard all), file
+    // Branch (force push, delete branch), changed-file count (pull, discard all), file
     // name (discard), or stash message (drop stash), as text.
     arg: string,
     // The operation to abort.
     operation: OperationKindData,
+    // Argument of the dialog's checkbox (the remote branch that deleting a
+    // branch can also delete); empty: no checkbox.
+    option: string,
 }
 
 // What the credential dialog asks for.
