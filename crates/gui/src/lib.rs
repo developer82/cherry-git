@@ -38,12 +38,13 @@ mod storage_controller;
 mod terminal_assist;
 mod terminal_controller;
 mod toast_controller;
+mod update_controller;
 pub mod view_models;
 mod watch_controller;
 
 pub use app::{
     ActivationListener, ActivationSource, GuiError, GuiServices, PlacementListener,
-    PlacementSource, run,
+    PlacementSource, RunOutcome, run,
 };
 pub use changes_controller::ChangesServices;
 pub use conflict_controller::ConflictServices;
@@ -58,6 +59,7 @@ pub use repository_controller::RepositoryServices;
 pub use side_agent_controller::SideAgentServices;
 pub use storage_controller::StorageServices;
 pub use terminal_controller::TerminalServices;
+pub use update_controller::UpdateServices;
 pub use view_models::{MenuBarPlacement, WindowFrame};
 
 // Generated Slint code. Kept private; exposed only through `bindings`.

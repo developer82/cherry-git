@@ -1,0 +1,25 @@
+import { Theme } from "../themes/theme.slint";
+
+// A small busy indicator: the sync arrows turning once per
+// `Theme.spinner-period`. Decorative: put the status in text next to it.
+export component Spinner inherits Rectangle {
+    // Whether it turns.
+    in property <bool> spinning: true;
+
+    min-width: 14px;
+    max-width: 14px;
+    min-height: 14px;
+    max-height: 14px;
+    accessible-role: none;
+
+    Image {
+        source: @image-url("../resources/icons/sync.svg");
+        width: 14px;
+        height: 14px;
+        colorize: Theme.fg3;
+        transform-rotation: root.spinning
+            ? Math.mod(animation-tick() / 1ms, Theme.spinner-period / 1ms) / (Theme.spinner-period / 1ms) * -360deg
+            : 0deg;
+        accessible-role: none;
+    }
+}

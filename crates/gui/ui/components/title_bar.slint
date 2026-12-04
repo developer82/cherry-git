@@ -4,9 +4,13 @@ import { TrafficLights } from "traffic_lights.slint";
 import { MenuLabel } from "menu_label.slint";
 import { IconButton } from "icon_button.slint";
 import { Locale } from "../themes/locale.slint";
+import { HelpMenu } from "help_menu.slint";
+import { UpdateStatus } from "update_status.slint";
+import { UpdateIndicator } from "../models.slint";
 
 // Custom window chrome for the frameless main window: window controls, menu
-// labels (unless the OS menu bar shows the menus), the window title, the theme toggle, and the
+// labels (unless the OS menu bar shows the menus; only Help has a menu so
+// far), the window title, the update status, the theme toggle, and the
 // settings (gear) button.
 // Dragging empty space moves the window; double-clicking it toggles maximize.
 //
@@ -27,6 +31,12 @@ export component TitleBar inherits Rectangle {
     // Whether the menu labels are shown. Off when the OS shows the menus in
     // its own menu bar (macOS).
     in property <bool> show-menus: true;
+    // Application update state shown before the theme toggle.
+    in property <UpdateIndicator> update-indicator: UpdateIndicator.hidden;
+    // Update download progress from 0 to 100.
+    in property <int> update-percent;
+    // The version an available update installs.
+    in property <string> update-version;
 
     callback close();
     callback minimize();
@@ -34,6 +44,12 @@ export component TitleBar inherits Rectangle {
     callback toggle-theme();
     // Emitted when the user clicks the settings (gear) button.
     callback open-settings();
+    // Help menu: About Cherry Git and Check for updates.
+    callback about();
+    callback check-for-updates();
+    // The Update button (download) and the Update Now button (install).
+    callback download-update();
+    callback install-update();
 
     height: Theme.title-bar-height;
     background: Theme.bg0;
@@ -80,7 +96,10 @@ export component TitleBar inherits Rectangle {
                         MenuLabel { text: @tr("View"); }
                         MenuLabel { text: @tr("Repository"); }
                         MenuLabel { text: @tr("Branch"); }
-                        MenuLabel { text: @tr("Help"); }
+                        HelpMenu {
+                            about => { root.about(); }
+                            check-for-updates => { root.check-for-updates(); }
+                        }
                     }
                 }
 
@@ -120,6 +139,18 @@ export component TitleBar inherits Rectangle {
                 DirectionalRow {
                     spacing: 6px;
                     alignment: end;
+
+                    VerticalLayout {
+                        alignment: center;
+
+                        UpdateStatus {
+                            indicator: root.update-indicator;
+                            percent: root.update-percent;
+                            version: root.update-version;
+                            download-requested => { root.download-update(); }
+                            install-requested => { root.install-update(); }
+                        }
+                    }
 
                     VerticalLayout {
                         alignment: center;

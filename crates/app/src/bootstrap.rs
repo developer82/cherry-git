@@ -32,15 +32,19 @@ use cherry_git_application::{
     SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting, SetSharedSettingsApplied,
     SharedSettingsPorts,
 };
+use cherry_git_application::{
+    CheckForUpdates, DownloadUpdate, InstallUpdate, LoadPendingUpdate, PendingUpdateStore,
+    UpdateDownloader, UpdateInstaller,
+};
 use cherry_git_application::{FindReadme, LoadReadme, OpenFolder, OpenLink, UrlOpener};
 use cherry_git_domain::{
-    Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
+    AppVersion, Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
 };
 use cherry_git_gui::{
     ActivationSource, ChangesServices, ConflictServices, DashboardServices, GreetingServices,
     GuiCredentialPrompt, GuiServices, MenuBarPlacement, OperationServices, PlacementListener,
     PlacementSource, ReadmeServices, RepoIconServices, RepoSettingsServices, RepositoryServices,
-    SideAgentServices, StorageServices, TerminalServices, WindowFrame,
+    SideAgentServices, StorageServices, TerminalServices, UpdateServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     bookmarks_file_path, cache_dir_path, chats_dir_path, recent_repositories_file_path,
@@ -59,7 +63,10 @@ use cherry_git_infrastructure::{
     SystemWallClock, TomlBookmarkStore, TomlRecentRepositoriesStore, TomlSettingsStore,
     TomlWindowStateStore, UreqHttpClient, avatar_providers,
 };
-use cherry_git_shared::constants::APP_ID;
+use cherry_git_infrastructure::{
+    GitHubReleaseFeed, HttpUpdateDownloader, SystemUpdateInstaller, TomlPendingUpdateStore,
+};
+use cherry_git_shared::constants::{APP_ID, RELEASES_REPOSITORY};
 use tracing_subscriber::EnvFilter;
 
 /// Environment variable controlling the log filter (e.g. `debug`, `cherry_git=trace`).
@@ -116,6 +123,8 @@ pub struct Services {
     pub open_folder: OpenFolder,
     /// The in-app credential prompt (answered in the window).
     pub credential_prompt: Arc<GuiCredentialPrompt>,
+    /// Checks for, downloads, and installs application updates.
+    pub updates: UpdateServices,
     /// Serves credential prompts to git's askpass helper; must stay alive
     /// while the window is open. `None` if it could not start (git then
     /// relies on credential helpers and ssh-agent only).
@@ -152,6 +161,7 @@ impl Services {
             dashboard: self.dashboard,
             readme: self.readme,
             open_folder: self.open_folder,
+            updates: self.updates,
         }
     }
 }
@@ -175,6 +185,7 @@ pub fn build_services() -> Services {
     let checkout: Arc<dyn BranchCheckout> = Arc::new(git_cli());
     let cache = app_cache_directory(cache_dir_path());
     let shell_integration = cache.root().join(SHELL_INTEGRATION_DIR);
+    let updates = update_services(&cache.root().join(UPDATES_DIR), update_repository());
     let clipboard: Arc<dyn Clipboard> = Arc::new(SystemClipboard::new());
     Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
@@ -228,6 +239,7 @@ pub fn build_services() -> Services {
             Arc::new(SystemUrlOpener::new()),
         ),
         open_folder: OpenFolder::new(Arc::new(SystemFolderOpener::new())),
+        updates,
         credential_prompt,
         askpass,
     }
@@ -394,6 +406,89 @@ pub fn app_cache_directory(path: Option<PathBuf>) -> AppCacheDirectory {
     });
     tracing::debug!(path = %path.display(), "cache directory");
     AppCacheDirectory::new(path)
+}
+
+/// Folder inside the cache directory holding downloaded updates and the
+/// record of the one waiting to be installed. Clearing the cache deletes
+/// both together; the update is then found and downloaded again.
+pub const UPDATES_DIR: &str = "updates";
+
+/// File name of the pending-update record inside [`UPDATES_DIR`].
+pub const PENDING_UPDATE_FILE_NAME: &str = "pending_update.toml";
+
+/// Environment variable naming another GitHub repository (`owner/name`) to
+/// take updates from, for testing updates against a test repository. Read
+/// by every build: macOS development builds are not in an app bundle, so
+/// update tests need a packaged (release) build. Anyone able to set the
+/// app's environment can already run their own program instead.
+pub const UPDATE_REPOSITORY_ENV_VAR: &str = "CHERRY_GIT_UPDATE_REPOSITORY";
+
+/// The GitHub repository whose releases update the application.
+#[must_use]
+pub fn update_repository() -> String {
+    choose_update_repository(std::env::var(UPDATE_REPOSITORY_ENV_VAR).ok())
+}
+
+/// `override_repository` when it looks like `owner/name`, otherwise the
+/// project's own repository.
+fn choose_update_repository(override_repository: Option<String>) -> String {
+    override_repository
+        .filter(|repository| {
+            repository.split('/').count() == 2
+                && repository.split('/').all(|part| {
+                    !part.is_empty()
+                        && part
+                            .chars()
+                            .all(|c| c.is_ascii_alphanumeric() || "-_.".contains(c))
+                })
+        })
+        .unwrap_or_else(|| RELEASES_REPOSITORY.to_owned())
+}
+
+/// The running version. A version the package manifest cannot express as
+/// a semantic version disables updates (nothing is newer).
+#[must_use]
+pub fn current_version() -> AppVersion {
+    parse_current_version(env!("CARGO_PKG_VERSION"))
+}
+
+fn parse_current_version(text: &str) -> AppVersion {
+    AppVersion::parse(text).unwrap_or_else(|error| {
+        tracing::error!(%error, "package version is not a semantic version; updates disabled");
+        AppVersion::new(u64::MAX, u64::MAX, u64::MAX)
+    })
+}
+
+/// The update use cases: releases from GitHub `repository`, downloads
+/// kept in `directory`, installed over this copy of the application.
+/// Leftovers of an earlier update are removed.
+#[must_use]
+pub fn update_services(directory: &std::path::Path, repository: String) -> UpdateServices {
+    let http = Arc::new(UreqHttpClient::new());
+    let installer = SystemUpdateInstaller::for_this_process();
+    installer.remove_leftovers();
+    let installer: Arc<dyn UpdateInstaller> = Arc::new(installer);
+    let downloader: Arc<dyn UpdateDownloader> =
+        Arc::new(HttpUpdateDownloader::new(Arc::clone(&http) as _, directory));
+    let store: Arc<dyn PendingUpdateStore> = Arc::new(TomlPendingUpdateStore::new(
+        directory.join(PENDING_UPDATE_FILE_NAME),
+    ));
+    let current = current_version();
+    UpdateServices {
+        check: CheckForUpdates::new(
+            Arc::new(GitHubReleaseFeed::new(http, &repository)),
+            Arc::clone(&installer),
+            current.clone(),
+        ),
+        download: DownloadUpdate::new(Arc::clone(&downloader), Arc::clone(&store)),
+        load_pending: LoadPendingUpdate::new(
+            Arc::clone(&downloader),
+            Arc::clone(&store),
+            current.clone(),
+        ),
+        install: InstallUpdate::new(downloader, installer, store),
+        current_version: current.to_string(),
+    }
 }
 
 /// Author photo lookups over HTTPS, cached in `cache`.
@@ -728,6 +823,40 @@ mod tests {
     use cherry_git_domain::ThemePreference;
 
     use super::*;
+
+    #[test]
+    fn the_package_version_is_a_semantic_version() {
+        assert_eq!(current_version().to_string(), env!("CARGO_PKG_VERSION"));
+        assert_eq!(
+            parse_current_version("not a version"),
+            AppVersion::new(u64::MAX, u64::MAX, u64::MAX)
+        );
+    }
+
+    #[test]
+    fn only_well_formed_repositories_override_the_update_source() {
+        assert_eq!(choose_update_repository(None), RELEASES_REPOSITORY);
+        assert_eq!(
+            choose_update_repository(Some("me/test-app.v2".into())),
+            "me/test-app.v2"
+        );
+        for bad in ["", "me", "me/app/x", "me/../x", "me/a?b", "/app"] {
+            assert_eq!(
+                choose_update_repository(Some(bad.into())),
+                RELEASES_REPOSITORY,
+                "{bad:?}"
+            );
+        }
+    }
+
+    #[test]
+    fn update_services_report_the_running_version() {
+        let dir = tempfile::TempDir::new().unwrap();
+        let services = update_services(dir.path(), RELEASES_REPOSITORY.to_owned());
+        assert_eq!(services.current_version, env!("CARGO_PKG_VERSION"));
+        // Nothing was downloaded in this folder.
+        assert_eq!(services.load_pending.execute(), None);
+    }
 
     #[test]
     fn askpass_server_starts_with_this_executable_as_helper() {

@@ -54,6 +54,8 @@ pub struct UserSettings {
     /// Whether committing with nothing staged first stages every change.
     /// When something is staged, only that is committed.
     pub auto_stage: bool,
+    /// Whether update checks also offer prerelease (beta) versions.
+    pub beta_updates: bool,
 }
 
 impl Default for UserSettings {
@@ -75,6 +77,7 @@ impl Default for UserSettings {
             auto_fetch: true,
             auto_fetch_interval: AutoFetchInterval::default(),
             auto_stage: false,
+            beta_updates: false,
         }
     }
 }
@@ -185,6 +188,13 @@ impl UserSettings {
         self
     }
 
+    /// Returns a copy of these settings with beta updates on or off.
+    #[must_use]
+    pub fn with_beta_updates(mut self, enabled: bool) -> Self {
+        self.beta_updates = enabled;
+        self
+    }
+
     /// Returns a copy of these settings with automatic fetching on or off.
     #[must_use]
     pub fn with_auto_fetch(mut self, enabled: bool) -> Self {
@@ -284,6 +294,14 @@ mod tests {
         assert!(!settings.show_readme);
         assert!(!settings.author_photos);
         assert!(settings.with_show_readme(true).show_readme);
+    }
+
+    #[test]
+    fn beta_updates_are_off_by_default_and_can_be_turned_on() {
+        assert!(!UserSettings::default().beta_updates);
+        let settings = UserSettings::default().with_beta_updates(true);
+        assert!(settings.beta_updates);
+        assert!(!settings.with_beta_updates(false).beta_updates);
     }
 
     #[test]

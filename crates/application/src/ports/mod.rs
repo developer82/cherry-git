@@ -33,6 +33,7 @@ pub mod save_file_picker;
 pub mod settings_store;
 pub mod terminal;
 pub mod terminal_assistant;
+pub mod updates;
 pub mod url_opener;
 pub mod user_identity;
 pub mod wall_clock;

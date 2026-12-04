@@ -25,6 +25,8 @@ fn main() -> ExitCode {
     let recent = bootstrap::initial_recent_repositories(&services.load_recent_repositories);
     // Also a tiny synchronous read: the window must open in place.
     let window_state = bootstrap::window_state();
+    // Starts the new version after an update was installed.
+    let install_update = services.updates.install.clone();
     let backend = match bootstrap::install_window_backend(bootstrap::window_events(&window_state)) {
         Ok(backend) => backend,
         Err(error) => return lifecycle::exit_code(Err(error)),
@@ -39,5 +41,5 @@ fn main() -> ExitCode {
         bootstrap::window_placement_source(backend.displays, window_state),
     );
     drop(askpass_server);
-    lifecycle::exit_code(result)
+    lifecycle::exit_code(lifecycle::finish_run(result, || install_update.relaunch()))
 }

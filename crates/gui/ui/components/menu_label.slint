@@ -2,16 +2,35 @@ import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "directional_row.slint";
 import { Locale } from "../themes/locale.slint";
 
-// Hover-styled menu label. Menus are not wired yet; the label has no action.
+// Hover-styled menu label in the title bar. Plain labels have no action;
+// an `interactive` label is a button that opens its menu (see `HelpMenu`).
 export component MenuLabel inherits Rectangle {
     // Menu title.
     in property <string> text;
+    // Whether the label opens a menu (focusable, clickable).
+    in property <bool> interactive;
+    // Whether its menu is open (keeps the label highlighted).
+    in property <bool> open;
+
+    // The interactive label was clicked or activated with the keyboard.
+    callback clicked();
+
+    private property <bool> lit: touch.has-hover || focus.has-focus || root.open;
 
     border-radius: Theme.radius-small;
-    background: touch.has-hover ? Theme.hover : transparent;
+    background: root.lit ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
 
+    // Interactive labels (such as `HelpMenu`) set `accessible-role: button`.
     accessible-role: AccessibleRole.text;
     accessible-label: root.text;
+    accessible-expandable: root.interactive;
+    accessible-expanded: root.open;
+    accessible-action-default => {
+        if root.interactive {
+            root.clicked();
+        }
+    }
 
     DirectionalRow {
         padding-start: 8px;
@@ -23,10 +42,31 @@ export component MenuLabel inherits Rectangle {
             horizontal-alignment: Locale.text-start;
             text: root.text;
             font-size: Theme.font-size-small;
-            color: touch.has-hover ? Theme.fg : Theme.fg3;
+            color: root.lit ? Theme.fg : Theme.fg3;
             vertical-alignment: center;
+            accessible-role: none;
         }
     }
 
-    touch := TouchArea { }
+    touch := TouchArea {
+        mouse-cursor: root.interactive ? pointer : default;
+        clicked => {
+            if root.interactive {
+                root.clicked();
+            }
+        }
+    }
+
+    focus := FocusScope {
+        enabled: root.interactive;
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return || event.text == Key.DownArrow {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
 }

@@ -420,3 +420,15 @@
 - **Auto stage**: a new setting (Settings → General → Commits, off by
   default). When nothing is staged, Commit stages all changes first; when
   some files are staged, only those are committed.
+- **Updates**: Cherry Git checks its GitHub releases for a newer version
+  shortly after it opens and once a day, quietly. **Check for updates…**
+  (Help menu: in the macOS menu bar, or in the title bar on Windows and
+  Linux) checks now, with "Checking for updates…" and a spinner in the
+  title bar. When an update exists, an **Update** button in the title bar
+  downloads it ("Downloading update… NN%"), verified against the release's
+  SHA-256 checksums; **Update Now** then installs it and restarts the app.
+  A downloaded update is offered again after a restart. A new setting,
+  **Include beta versions** (Settings → General → Updates, off by default),
+  also offers prerelease versions.
+- **Help menu** on Windows and Linux: the title bar's Help label now opens
+  a menu with **About Cherry Git** and **Check for updates…**.

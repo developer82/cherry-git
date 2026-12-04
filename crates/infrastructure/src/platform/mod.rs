@@ -1,8 +1,9 @@
 //! OS-specific window integration for the Slint (winit) backend.
 //!
-//! Each OS module provides `FRAME_SUPPORT`, `NATIVE_MENU_BAR`, and a
+//! Each OS module provides `FRAME_SUPPORT`, `NATIVE_MENU_BAR`, a
 //! `window_attributes` hook that adjusts the native window before it is
-//! created.
+//! created, and the self-update pieces (`UPDATE_INSTALL_KIND`,
+//! `update_os`, and the archive unpack and relaunch commands).
 
 #[cfg(target_os = "macos")]
 mod macos;
@@ -126,6 +127,31 @@ fn window_activity(event: &slint::winit_030::winit::event::WindowEvent) -> Optio
         | WindowEvent::KeyboardInput { .. } => Some(WindowActivity::Input),
         _ => None,
     }
+}
+
+/// What an update of this application replaces (see
+/// [`crate::updates::SystemUpdateInstaller`]).
+pub(crate) const UPDATE_INSTALL_KIND: crate::updates::InstallKind = os::UPDATE_INSTALL_KIND;
+
+/// The operating system release archives are published for, or `None`
+/// when there are none for this one.
+pub(crate) fn update_os() -> Option<cherry_git_domain::UpdateOs> {
+    os::update_os()
+}
+
+/// The command that unpacks a release archive into the existing folder
+/// `destination`: `ditto` on macOS, `tar` elsewhere. Paths are separate
+/// arguments; no shell is involved.
+pub(crate) fn extract_archive_command(archive: &Path, destination: &Path) -> std::process::Command {
+    let mut command = os::extract_archive_command(archive, destination);
+    configure_background_command(&mut command);
+    command
+}
+
+/// The command that starts the application installed at `location` (the
+/// bundle on macOS, the executable elsewhere).
+pub(crate) fn relaunch_command(location: &Path) -> std::process::Command {
+    os::relaunch_command(location)
 }
 
 /// The platform's default monospace font families for code-like text, most

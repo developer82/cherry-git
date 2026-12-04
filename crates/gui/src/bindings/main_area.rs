@@ -45,7 +45,13 @@ pub(crate) fn apply_repository_views(
     // being rebuilt.
     sidebar.sections = update_sections_in_place(window.get_sidebar().sections, sidebar.sections);
     window.set_sidebar(sidebar);
-    window.set_commits(commit_rows(&views.history, photos));
+    // Keep the shown history rows (update them in place) so a refresh does
+    // not rebuild them: a rebuilt row replays its appear animations (the
+    // upstream status badge fading in), which reads as a flicker.
+    window.set_commits(update_commits_in_place(
+        window.get_commits(),
+        commit_rows(&views.history, photos),
+    ));
     let history = window.global::<HistoryBridge>();
     history.set_filter(history_filter_kind(views.history.filter));
     history.set_unpushed_count(slint_int(views.history.unpushed_count));
@@ -90,6 +96,52 @@ pub(super) fn update_in_place<T: Clone + 'static>(
         rows.set_row_data(index, row);
     }
     current
+}
+
+/// `current` updated to the rows of `next` when `current` is a
+/// [`VecModel`]: rows at the same position are replaced only when they
+/// changed, and rows are added or removed at the end, so existing row views
+/// are kept. Otherwise `next`.
+pub(super) fn sync_in_place<T: Clone + PartialEq + 'static>(
+    current: ModelRc<T>,
+    next: ModelRc<T>,
+) -> ModelRc<T> {
+    let Some(rows) = current.as_any().downcast_ref::<VecModel<T>>() else {
+        return next;
+    };
+    for (index, row) in next.iter().enumerate() {
+        match rows.row_data(index) {
+            Some(shown) if shown == row => {}
+            Some(_) => rows.set_row_data(index, row),
+            None => rows.push(row),
+        }
+    }
+    while rows.row_count() > next.row_count() {
+        rows.remove(rows.row_count() - 1);
+    }
+    current
+}
+
+/// [`sync_in_place`] for history rows, also keeping the nested models
+/// (references, message pieces, graph strokes) of each row that stays at
+/// the same position.
+fn update_commits_in_place(
+    current: ModelRc<CommitRowData>,
+    next: ModelRc<CommitRowData>,
+) -> ModelRc<CommitRowData> {
+    let next: Vec<_> = next
+        .iter()
+        .enumerate()
+        .map(|(index, mut row)| {
+            if let Some(shown) = current.row_data(index) {
+                row.refs = sync_in_place(shown.refs, row.refs);
+                row.message_parts = sync_in_place(shown.message_parts, row.message_parts);
+                row.strokes = sync_in_place(shown.strokes, row.strokes);
+            }
+            row
+        })
+        .collect();
+    sync_in_place(current, ModelRc::from(Rc::new(VecModel::from(next))))
 }
 
 /// [`update_in_place`] for sidebar sections, also keeping the item rows of
@@ -1045,6 +1097,50 @@ mod tests {
         });
         assert_eq!(data.count, 2);
         assert_eq!(data.shown, 2);
+    }
+
+    #[test]
+    fn sync_in_place_keeps_the_model_and_resizes_it_at_the_end() {
+        let rows = |values: &[i32]| ModelRc::from(Rc::new(VecModel::from(values.to_vec())));
+        let current = rows(&[1, 2]);
+        let kept = sync_in_place(current.clone(), rows(&[1, 3, 4]));
+        assert_eq!(kept, current);
+        assert_eq!(kept.iter().collect::<Vec<_>>(), [1, 3, 4]);
+
+        let kept = sync_in_place(current.clone(), rows(&[5]));
+        assert_eq!(kept, current);
+        assert_eq!(kept.iter().collect::<Vec<_>>(), [5]);
+
+        let next = rows(&[6]);
+        assert_eq!(sync_in_place(ModelRc::default(), next.clone()), next);
+    }
+
+    #[test]
+    fn update_commits_in_place_keeps_row_and_nested_models() {
+        let history = |message: &str| HistoryViewModel {
+            rows: vec![CommitRow {
+                message: message.into(),
+                ..commit_row_view_model(CommitRowKind::Commit, GraphNodeStyle::Filled)
+            }],
+            ..HistoryViewModel::default()
+        };
+        let shown = commit_rows(&history("Fix it"), &|_| None);
+        let shown_row = shown.row_data(0).expect("row");
+
+        let kept =
+            update_commits_in_place(shown.clone(), commit_rows(&history("Fix it"), &|_| None));
+        assert_eq!(kept, shown);
+        let row = kept.row_data(0).expect("row");
+        assert_eq!(row.refs, shown_row.refs);
+        assert_eq!(row.message_parts, shown_row.message_parts);
+        assert_eq!(row.strokes, shown_row.strokes);
+
+        let kept =
+            update_commits_in_place(shown.clone(), commit_rows(&history("Other"), &|_| None));
+        assert_eq!(kept, shown);
+        let row = kept.row_data(0).expect("row");
+        assert_eq!(row.message, "Other");
+        assert_eq!(row.refs, shown_row.refs);
     }
 
     #[test]

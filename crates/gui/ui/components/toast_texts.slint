@@ -51,6 +51,10 @@ export global ToastTexts {
             : message == ToastMessage.branch-delete-failed ? @tr("Couldn't delete branch")
             : message == ToastMessage.remote-branch-delete-failed ? @tr("Couldn't delete remote branch")
             : message == ToastMessage.clone-failed ? @tr("Couldn't clone")
+            : message == ToastMessage.update-check-failed ? @tr("Couldn't check for updates")
+            : message == ToastMessage.update-unsupported ? @tr("Updates aren't available")
+            : message == ToastMessage.update-download-failed ? @tr("Couldn't download the update")
+            : message == ToastMessage.update-install-failed ? @tr("Couldn't install the update")
             : "";
     }
 
@@ -153,6 +157,11 @@ export global ToastTexts {
             : message == ToastMessage.cloning ? @tr("Cloning into {}…", arg)
             : message == ToastMessage.cloned ? @tr("Cloned into {}", arg)
             : message == ToastMessage.clone-failed ? (arg == "" ? @tr("Git couldn't clone the repository. Check the URL and your connection, then try again.") : @tr("Git couldn't clone the repository: {}", arg))
+            : message == ToastMessage.app-up-to-date ? @tr("You're using the latest version of Cherry Git ({}).", arg)
+            : message == ToastMessage.update-check-failed ? @tr("Cherry Git couldn't reach the update server. Check your connection, then try again.")
+            : message == ToastMessage.update-unsupported ? @tr("This copy of Cherry Git can't update itself. Download new versions from the project's releases page.")
+            : message == ToastMessage.update-download-failed ? @tr("The update couldn't be downloaded or verified. Try again later.")
+            : message == ToastMessage.update-install-failed ? (arg == "" ? @tr("Cherry Git couldn't replace itself with the new version. Try again later.") : @tr("Cherry Git can't write to {}. Move the app to a folder you can change, or download the update from the project's releases page.", arg))
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 

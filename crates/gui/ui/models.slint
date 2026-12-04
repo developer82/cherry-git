@@ -583,6 +583,22 @@ export struct SwitchBranchPromptData {
 
 // ── Toasts ───────────────────────────────────────────────────────────────
 
+// What the title bar shows about application updates.
+export enum UpdateIndicator {
+    // Nothing (no update known, or up to date).
+    hidden,
+    // "Checking for updates…" with a spinner.
+    checking,
+    // An Update button: a newer version can be downloaded.
+    available,
+    // "Downloading update… NN%".
+    downloading,
+    // An Update Now button: the download is ready to install.
+    ready,
+    // "Installing update…" while the new version replaces this one.
+    installing,
+}
+
 // Which text a toast shows; texts are picked with @tr in `toast_texts.slint`.
 export enum ToastMessage {
     branch-switched, branch-switched-after-stash, branch-switch-failed, branch-check-failed,
@@ -616,6 +632,9 @@ export enum ToastMessage {
     remote-branch-delete-failed,
     // Clone progress (with a Cancel action) and outcome.
     cloning, cloned, clone-failed,
+    // Application updates: a check the user asked for, and failures.
+    app-up-to-date, update-check-failed, update-unsupported, update-download-failed,
+    update-install-failed,
 }
 
 export enum ToastIcon { none, info, success, warning, error }

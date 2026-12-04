@@ -206,6 +206,18 @@ pub enum ToastMessage {
     Cloned,
     /// git could not clone; `arg` holds its error, or is empty.
     CloneFailed,
+    /// A check the user asked for found no update; `arg` is the running
+    /// version.
+    AppUpToDate,
+    /// The update server could not be reached.
+    UpdateCheckFailed,
+    /// This copy of the application cannot update itself.
+    UpdateUnsupported,
+    /// The update could not be downloaded or verified.
+    UpdateDownloadFailed,
+    /// The update could not be installed; `arg` is the folder that cannot
+    /// be written, or empty.
+    UpdateInstallFailed,
 }
 
 /// Icon shown at the reading start of a toast.

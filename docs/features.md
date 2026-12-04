@@ -46,11 +46,18 @@ The 38px bar at the top of the window contains, from left to right:
   gray; hovering them fades their colors back in. Closing the window quits
   the app.
 - **Menus** (Windows and Linux) — File, Edit, View, Repository, Branch, Help.
-  Currently labels that highlight on hover; they do not open menus yet. On
-  macOS the title bar leaves them out: the menus are in the
+  **Help** opens a menu with **About Cherry Git** (the same dialog as on
+  macOS, see [macOS menu bar](#macos-menu-bar)) and **Check for updates…**
+  (see [Updates](#updates)). Click it, or focus it and press Enter, Space,
+  or ↓; in the menu, ↑/↓ move, Enter picks, and Esc closes. The other
+  labels highlight on hover but do not open menus yet. On macOS the title
+  bar leaves the menus out: they are in the
   [macOS menu bar](#macos-menu-bar) instead.
 - **Window title** — "Cherry Git — *repository name*" while a repository is
   open, otherwise just "Cherry Git".
+- **Update status** — at the end of the bar, before the theme toggle: what
+  the app is doing about a new version (see [Updates](#updates)). Empty
+  most of the time.
 - **Theme toggle** — switches between dark and light themes with a short
   (250 ms) color cross-fade (sun icon in dark mode, moon icon in light mode).
   The choice is saved and restored the next time the app opens. Until the
@@ -94,10 +101,73 @@ The other menus hold the actions the window already offers:
   while their panel is open; choosing one shows or hides it).
 - **Repository** — Fetch, Pull, Push, Stash…, and Pop stash.
 - **Branch** — New branch…, Merge…, and Rebase….
+- **Help** — Check for updates… (see [Updates](#updates)). macOS adds its
+  menu search field here. The item is in Help rather than the Cherry Git
+  menu because the UI toolkit only lets its predefined items (About,
+  Settings, Services, Hide, Quit) into the application menu.
 
 Repository and Branch items are enabled exactly when the matching
-[toolbar](#toolbar) button is. Edit and Help have no items yet, so they are
-not shown.
+[toolbar](#toolbar) button is. Edit has no items yet, so it is not shown.
+
+### Updates
+
+Cherry Git updates itself from the releases published on its GitHub
+repository (`https://github.com/developer82/cherry-git/releases`).
+
+- **Automatic checks** — 10 seconds after the app opens, then once a day
+  while it stays open. They are quiet: nothing shows unless a newer
+  version is found, and failures (offline, GitHub's rate limit) are only
+  logged.
+- **Check for updates…** — in the Help menu (macOS menu bar; title bar on
+  Windows and Linux). While it runs, the title bar shows "Checking for
+  updates…" with a spinning icon. When there is nothing new, a
+  notification says "You're using the latest version of Cherry Git
+  (*version*)". When the update server cannot be reached, a notification
+  says so.
+- **Update** — when a newer version exists, an **Update** button appears in
+  the title bar (its accessible description names the version). Clicking
+  it downloads the update; the title bar shows "Downloading update… NN%"
+  with a spinning icon.
+- **Update Now** — once the download is complete and verified, an
+  **Update Now** button replaces it. Clicking it shows "Installing
+  update…", replaces the app with the new version, closes the window, and
+  starts the new version.
+- **Later** — if you quit without clicking **Update Now**, the button is
+  there again the next time you open Cherry Git (the download is kept).
+- The title bar status fades in and out (200 ms) and fades through when it
+  changes.
+- **Beta versions** — off by default. Turn on **Include beta versions**
+  (Settings → General → Updates) to also be offered prerelease versions.
+  Turning it on checks again right away. Beta users also receive newer
+  stable versions.
+
+What is downloaded:
+
+- Only releases newer than the running version that have an archive for
+  this operating system and processor and a `SHA256SUMS` file are offered
+  (the naming convention is in `docs/decisions/0030-auto-updates.md`).
+  Draft releases are ignored.
+- The archive's SHA-256 checksum must match `SHA256SUMS`, both when it is
+  downloaded and right before it is installed. A damaged download is
+  deleted and a notification says the update couldn't be downloaded or
+  verified; click **Update** to try again.
+- Downloads are kept in the cache folder (`updates` inside
+  `~/Library/Caches/cherry-git`, `$XDG_CACHE_HOME/cherry-git`, or
+  `%LOCALAPPDATA%\cherry-git`) with a small `pending_update.toml` record.
+  **Clear all** in Settings → Storage deletes them; the update is then
+  found and downloaded again.
+
+Installing:
+
+- macOS replaces the whole `Cherry Git.app` bundle wherever it is
+  installed; Windows and Linux replace the `cherry-git` executable.
+- The app needs permission to write to the folder it is installed in.
+  When it cannot, a notification names the folder and suggests moving the
+  app or downloading the update from the releases page; the download is
+  kept so **Update Now** can be tried again.
+- Copies that cannot update themselves — development builds run with
+  `cargo run`, Linux AppImages, and systems without release builds — say
+  "Updates aren't available" when you check from the menu.
 
 ### Toolbar
 
@@ -1894,7 +1964,7 @@ under its description.
 
 | Category | Settings |
 | -------- | -------- |
-| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage |
+| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage, Updates → Include beta versions |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
 | **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
@@ -1981,6 +2051,10 @@ under its description.
 - **Startup → On startup** — **Welcome screen** (the default) or **Latest
   repository**. Saved immediately; used the next time Cherry Git starts. See
   [On startup](#on-startup).
+- **Updates → Include beta versions** — a switch, off by default. On, update
+  checks also offer prerelease versions, which get new features first but
+  may be less stable. Turning it on checks again right away. Saved
+  immediately. See [Updates](#updates).
 - **AI agent → AI agent** — a dropdown list with **None** (the default),
   **Claude**, **Codex**, **Gemini**, **Copilot**, **OpenCode**, **Qwen**,
   **Amp**, **Crush**, **Hermes**, **Kimi**, and **Cline**. The list shows
@@ -2150,6 +2224,8 @@ Preferences are remembered between sessions. Currently saved:
   `"folders"`; unknown values load as `flat`.
 - **Readme entry** — `show_readme = true` (the default) or `false`.
 - **Auto stage** — `auto_stage = false` (the default) or `true`.
+- **Beta updates** — `beta_updates = false` (the default) or `true`: also
+  offer prerelease versions (see [Updates](#updates)).
 - **Automatic fetch** — `auto_fetch = true` (the default) or `false`, and
   `auto_fetch_interval` = `"1m"` (the default), `"5m"`, `"15m"`, or `"30m"`;
   unknown values load as `"1m"`.

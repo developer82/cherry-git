@@ -53,6 +53,7 @@ pub use commands::stash::{ApplyStash, DropStash, PopStash, StashChanges};
 pub use commands::switch_branch::{SwitchBranch, SwitchOutcome};
 pub use commands::sync::{BackgroundFetch, Fetch, Pull, PullOutcome, Push, PushOutcome};
 pub use commands::tag_folders::{ChangeTagFolders, TagFolderChange};
+pub use commands::updates::{CheckForUpdates, DownloadUpdate, InstallUpdate, LoadPendingUpdate};
 pub use commands::window_state::RememberWindowState;
 pub use commands::working_copy::{ApplyHunk, ChangeFiles, CommitChanges, Committed, FileAction};
 pub use errors::{ApplicationError, ChangesProblem};
@@ -97,6 +98,10 @@ pub use ports::terminal::{
 pub use ports::terminal_assistant::{
     AgentActivity, AgentError, AgentQuestion, AgentSandbox, TerminalAssistant, ToolAccess,
 };
+pub use ports::updates::{
+    DownloadProgress, PendingUpdateStore, ReleaseFeed, UpdateDownloader, UpdateError,
+    UpdateInstaller,
+};
 pub use ports::url_opener::{UrlOpenError, UrlOpener};
 pub use ports::user_identity::UserIdentity;
 pub use ports::wall_clock::WallClock;
@@ -130,3 +135,4 @@ pub use queries::working_copy::LoadWorkingCopy;
 pub use state::git_activity::{
     DEFAULT_GIT_ACTIVITY_CAPACITY, GitActivityFeed, GitActivityListener,
 };
+pub use state::update_phase::UpdatePhase;

@@ -1,0 +1,106 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { MenuLabel } from "menu_label.slint";
+import { MenuRow } from "menu_row.slint";
+
+// The title bar's Help menu (Windows and Linux; macOS shows menus in its
+// own menu bar): About Cherry Git and Check for updates.
+export component HelpMenu inherits MenuLabel {
+    // About Cherry Git was picked.
+    callback about();
+    // Check for updates was picked.
+    callback check-for-updates();
+
+    // Row highlighted by the arrow keys (-1: none).
+    private property <int> highlighted: -1;
+    private property <int> row-count: 2;
+    private property <length> popup-padding: 4px;
+
+    function pick(index: int) {
+        popup.close();
+        if index == 0 {
+            root.about();
+        } else if index == 1 {
+            root.check-for-updates();
+        }
+    }
+
+    text: @tr("Help");
+    interactive: true;
+    accessible-role: button;
+    clicked => {
+        root.highlighted = 0;
+        popup.show();
+    }
+
+    popup := PopupWindow {
+        // Below the label, aligned with its reading-start edge.
+        x: Locale.rtl ? root.width - self.width : 0px;
+        y: root.height + 4px;
+        width: 220px;
+        height: root.row-count * Theme.menu-row-height + 2 * root.popup-padding;
+        // The default policy closes on the press, before a row's `clicked`
+        // (on release) could run.
+        close-policy: close-on-click-outside;
+        forward-focus: keys;
+
+        keys := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.DownArrow {
+                    root.highlighted = Math.mod(root.highlighted + 1, root.row-count);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.highlighted = Math.mod(root.highlighted - 1 + root.row-count, root.row-count);
+                    return accept;
+                }
+                if event.text == Key.Return || event.text == " " {
+                    root.pick(root.highlighted);
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    popup.close();
+                    return accept;
+                }
+                reject
+            }
+
+            // Recreated each time the menu opens, so it always fades in.
+            Rectangle {
+                private property <float> appear: 0;
+                animate appear { duration: Theme.menu-appear-duration; easing: ease-out; }
+                init => {
+                    self.appear = 1;
+                }
+
+                opacity: self.appear;
+                border-radius: 7px;
+                background: Theme.control-menu-background;
+                border-width: 1px;
+                border-color: Theme.line2;
+                drop-shadow-blur: 16px;
+                drop-shadow-offset-y: 8px;
+                drop-shadow-color: Theme.control-menu-shadow;
+                accessible-role: list;
+                accessible-label: root.text;
+
+                VerticalLayout {
+                    padding: root.popup-padding;
+
+                    MenuRow {
+                        has-icon-column: false;
+                        label: @tr("About Cherry Git");
+                        highlighted: root.highlighted == 0;
+                        clicked => { root.pick(0); }
+                    }
+                    MenuRow {
+                        has-icon-column: false;
+                        label: @tr("Check for updates…");
+                        highlighted: root.highlighted == 1;
+                        clicked => { root.pick(1); }
+                    }
+                }
+            }
+        }
+    }
+}

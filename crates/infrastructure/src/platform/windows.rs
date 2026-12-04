@@ -9,6 +9,36 @@ use super::WindowFrameSupport;
 /// Windows has no global menu bar; the title bar shows the menus.
 pub(super) const NATIVE_MENU_BAR: bool = false;
 
+/// Updates replace `cherry-git.exe`.
+pub(super) const UPDATE_INSTALL_KIND: crate::updates::InstallKind =
+    crate::updates::InstallKind::Executable("cherry-git.exe");
+
+/// Release archives exist for Windows.
+pub(super) fn update_os() -> Option<cherry_git_domain::UpdateOs> {
+    Some(cherry_git_domain::UpdateOs::Windows)
+}
+
+/// Unpacks a zip with the `tar.exe` (bsdtar) built into Windows 10 1803
+/// and later. Its full path is used: another `tar` on `PATH` (such as Git
+/// for Windows') may not read zip files.
+pub(super) fn extract_archive_command(
+    archive: &std::path::Path,
+    destination: &std::path::Path,
+) -> std::process::Command {
+    let system_root = std::env::var_os("SystemRoot").map_or_else(
+        || std::path::PathBuf::from(r"C:\Windows"),
+        std::path::PathBuf::from,
+    );
+    let mut command = std::process::Command::new(system_root.join("System32").join("tar.exe"));
+    command.arg("-xf").arg(archive).arg("-C").arg(destination);
+    command
+}
+
+/// Starts the installed executable.
+pub(super) fn relaunch_command(executable: &std::path::Path) -> std::process::Command {
+    std::process::Command::new(executable)
+}
+
 pub(super) const FRAME_SUPPORT: WindowFrameSupport = WindowFrameSupport::Frameless {
     app_rounds_corners: false,
 };

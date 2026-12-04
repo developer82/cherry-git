@@ -20,6 +20,7 @@
 //! auto_fetch = true       # fetch the open repository's remotes on its own
 //! auto_fetch_interval = "1m"  # "1m" | "5m" | "15m" | "30m"
 //! auto_stage = false     # committing with nothing staged stages every change
+//! beta_updates = false   # update checks also offer prerelease (beta) versions
 //!
 //! [terminal_assist]
 //! enabled = true          # recognize the trigger at the shell prompt
@@ -42,7 +43,7 @@
 //! added the same way, and so were `show_readme` and `idle_train` (both
 //! default `true`), and `auto_fetch` (default `true`) and
 //! `auto_fetch_interval` (default and unknown values: `"1m"`), and
-//! `auto_stage` (default `false`).
+//! `auto_stage` (default `false`), and `beta_updates` (default `false`).
 
 use std::fs;
 use std::io;
@@ -97,6 +98,8 @@ struct SettingsFile {
     auto_fetch_interval: AutoFetchIntervalEntry,
     #[serde(default)]
     auto_stage: bool,
+    #[serde(default)]
+    beta_updates: bool,
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
@@ -432,6 +435,7 @@ impl From<&UserSettings> for SettingsFile {
             auto_fetch: settings.auto_fetch,
             auto_fetch_interval: settings.auto_fetch_interval.into(),
             auto_stage: settings.auto_stage,
+            beta_updates: settings.beta_updates,
             terminal_assist: (&settings.terminal_assist).into(),
         }
     }
@@ -462,6 +466,7 @@ impl From<SettingsFile> for UserSettings {
             auto_fetch: file.auto_fetch,
             auto_fetch_interval: file.auto_fetch_interval.into(),
             auto_stage: file.auto_stage,
+            beta_updates: file.beta_updates,
         }
     }
 }
@@ -677,6 +682,21 @@ mod tests {
         );
         assert_eq!(store.load().unwrap(), Some(off));
         assert!(load_text("version = 1\n").unwrap().unwrap().idle_train);
+    }
+
+    #[test]
+    fn beta_updates_choice_round_trips_and_defaults_to_off() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let on = UserSettings::default().with_beta_updates(true);
+        store.save(&on).unwrap();
+        assert!(
+            fs::read_to_string(store.path())
+                .unwrap()
+                .contains("beta_updates = true")
+        );
+        assert_eq!(store.load().unwrap(), Some(on));
+        assert!(!load_text("version = 1\n").unwrap().unwrap().beta_updates);
     }
 
     #[test]

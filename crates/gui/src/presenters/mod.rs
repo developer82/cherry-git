@@ -30,6 +30,7 @@ pub mod terminal;
 pub mod terminal_assist;
 pub mod title_bar;
 pub mod toolbar;
+pub mod update;
 
 pub use branch_menu::present_branch_menu;
 pub use branch_tree::{
@@ -84,4 +85,8 @@ pub use title_bar::{
 pub use toolbar::{
     branch_label, count_badge, enabled_actions, initial_toolbar, show_repository, toggle_agent,
     toggle_terminal,
+};
+pub use update::{
+    check_failed_toast, download_failed_toast, install_failed_toast, present_update_status,
+    up_to_date_toast,
 };

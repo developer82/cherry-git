@@ -15,6 +15,34 @@ const NATIVE_TITLE_BAR_HEIGHT: f32 = 28.0;
 /// The application menus go in the macOS menu bar, not the window.
 pub(super) const NATIVE_MENU_BAR: bool = true;
 
+/// Updates replace the whole `Cherry Git.app` bundle.
+pub(super) const UPDATE_INSTALL_KIND: crate::updates::InstallKind =
+    crate::updates::InstallKind::AppBundle;
+
+/// Release archives exist for macOS.
+pub(super) fn update_os() -> Option<cherry_git_domain::UpdateOs> {
+    Some(cherry_git_domain::UpdateOs::MacOs)
+}
+
+/// Unpacks a zipped bundle with `ditto`, which keeps permissions, links,
+/// and extended attributes (code signatures).
+pub(super) fn extract_archive_command(
+    archive: &std::path::Path,
+    destination: &std::path::Path,
+) -> std::process::Command {
+    let mut command = std::process::Command::new("/usr/bin/ditto");
+    command.arg("-x").arg("-k").arg(archive).arg(destination);
+    command
+}
+
+/// Starts a new instance of the bundle (`-n`: even while this one is
+/// still quitting).
+pub(super) fn relaunch_command(bundle: &std::path::Path) -> std::process::Command {
+    let mut command = std::process::Command::new("/usr/bin/open");
+    command.arg("-n").arg(bundle);
+    command
+}
+
 pub(super) const FRAME_SUPPORT: WindowFrameSupport = WindowFrameSupport::NativeOverlay {
     title_bar_height: NATIVE_TITLE_BAR_HEIGHT,
 };

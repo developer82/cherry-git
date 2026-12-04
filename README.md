@@ -158,5 +158,38 @@ Builds a release binary, wraps it in `Cherry Git.app` (icon from
   first launch: right-click the app and choose Open, or run
   `xattr -dr com.apple.quarantine "/Applications/Cherry Git.app"`.
 
+It also writes the in-app update archive
+`target/dist/cherry-git-<version>-macos-<arch>.zip` and its checksum line
+(`….zip.sha256`).
+
+### Publishing a release (in-app updates)
+
+The app updates itself from this repository's GitHub releases
+(`docs/decisions/0030-auto-updates.md`). Nothing is offered unless a
+release follows this convention:
+
+- Tag `vX.Y.Z`, or `vX.Y.Z-beta.N` with **Set as a pre-release** checked
+  for beta versions (offered only to users who turn on **Include beta
+  versions**).
+- Attach an archive per platform, named
+  `cherry-git-<version>-<os>-<arch>.<ext>` with `<arch>` = `aarch64` or
+  `x86_64`:
+  - macOS: `cherry-git-<version>-macos-<arch>.zip` holding `Cherry Git.app`
+    (from `scripts/package-macos.sh`);
+  - Windows: `cherry-git-<version>-windows-<arch>.zip` holding
+    `cherry-git.exe`;
+  - Linux: `cherry-git-<version>-linux-<arch>.tar.gz` holding `cherry-git`
+    (`tar -czf … -C target/release cherry-git`).
+- Attach `SHA256SUMS` listing every archive:
+  `shasum -a 256 cherry-git-<version>-* > SHA256SUMS` (or concatenate the
+  `.sha256` files).
+
+To try an update without publishing to this repository, start the app with
+`CHERRY_GIT_UPDATE_REPOSITORY=<owner>/<repo>` pointing at a test repository
+whose releases follow the convention. On macOS, development builds started
+with `cargo run` are not inside an app bundle and report that updates
+aren't available; package an older version and start it with
+`CHERRY_GIT_UPDATE_REPOSITORY=… "/Applications/Cherry Git.app/Contents/MacOS/cherry-git"`.
+
 Not yet set up: release workflow, universal (arm64 + x86_64) builds, Windows
 installer/signing, Linux package formats.

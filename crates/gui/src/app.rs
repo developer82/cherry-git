@@ -87,6 +87,9 @@ use crate::ui::{
     RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
     TrainBridge, WorktreeBridge,
 };
+use crate::update_controller::{
+    CHECK_INTERVAL, FIRST_CHECK_DELAY, UpdateController, UpdateServices,
+};
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
     MenuBarPlacement, SettingsViewModel, SidebarSectionKind, ThemeMode, TitleBarViewModel,
@@ -177,6 +180,19 @@ pub struct GuiServices {
     pub image_picker: Rc<dyn ImageFilePicker>,
     /// Shows the OS save dialog for patches and archives (UI thread).
     pub save_picker: Rc<dyn cherry_git_application::SaveFilePicker>,
+    /// Checks for, downloads, and installs application updates (run on
+    /// their own worker thread).
+    pub updates: UpdateServices,
+}
+
+/// How the application should end once the window has closed.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+#[must_use]
+pub enum RunOutcome {
+    /// Quit.
+    Exit,
+    /// An update was installed: start the new version, then quit.
+    Relaunch,
 }
 
 /// Creates the main window and runs the event loop until the window is
@@ -190,7 +206,9 @@ pub struct GuiServices {
 ///
 /// # Errors
 ///
-/// Returns [`GuiError`] if the window cannot be created or the event loop fails.
+/// Returns [`GuiError`] if the window cannot be created or the event loop
+/// fails. On success, tells whether the caller must start the newly
+/// installed version.
 pub fn run(
     settings: UserSettings,
     recent: RecentRepositories,
@@ -199,7 +217,7 @@ pub fn run(
     menu_bar: MenuBarPlacement,
     activation: ActivationSource,
     placement: PlacementSource,
-) -> Result<(), GuiError> {
+) -> Result<RunOutcome, GuiError> {
     let settings_writer =
         Rc::new(SettingsWriter::spawn(services.save_settings).map_err(GuiError::Worker)?);
     let worker = Rc::new(RepositoryWorker::spawn().map_err(GuiError::Worker)?);
@@ -239,6 +257,10 @@ pub fn run(
     // work, one at a time.
     let clone_worker =
         Rc::new(RepositoryWorker::spawn_pool("clone-worker", 1).map_err(GuiError::Worker)?);
+    // Update checks and downloads wait on the network; they run apart from
+    // everything else.
+    let update_worker =
+        Rc::new(RepositoryWorker::spawn_pool("update-worker", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     apply_menu_bar_placement(&window, menu_bar);
@@ -289,6 +311,15 @@ pub fn run(
     });
     wire_repository(&window, &controller);
     let toasts = ToastController::new(&window);
+    let updates = UpdateController::new(
+        window.as_weak(),
+        services.updates,
+        Rc::clone(&toasts),
+        Rc::clone(&update_worker),
+        Rc::clone(&spawn),
+        settings.beta_updates,
+    );
+    wire_updates(&window, &ui_settings, &updates);
     wire_toasts(&window, &toasts);
     let clones = CloneController::new(CloneParts {
         window: window.as_weak(),
@@ -575,7 +606,16 @@ pub fn run(
     // Same for an AI commit message being written.
     changes.finish();
     draft_worker.detach();
-    result.map_err(GuiError::from)
+    // A download in progress is cancelled (its partial file deleted);
+    // checks hold nothing that must be saved.
+    updates.finish();
+    update_worker.detach();
+    result.map_err(GuiError::from)?;
+    Ok(if updates.relaunch_requested() {
+        RunOutcome::Relaunch
+    } else {
+        RunOutcome::Exit
+    })
 }
 
 /// Runs futures on the Slint event loop.
@@ -1246,6 +1286,14 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Shows the beta updates choice in the settings dialog and saves it in
+    /// the background; listeners pass it on to the update checks.
+    fn set_beta_updates(&self, window: &MainWindow, enabled: bool) {
+        self.update_dialog(window, |dialog| dialog.beta_updates = enabled);
+        self.update(|settings| settings.with_beta_updates(enabled));
+        self.saved();
+    }
+
     /// Shows the idle train choice in the settings dialog and saves it in
     /// the background.
     fn set_idle_train(&self, window: &MainWindow, enabled: bool) {
@@ -1488,6 +1536,32 @@ fn wire_auto_stage(window: &MainWindow, state: &Rc<UiSettings>) {
         let Some(window) = weak.upgrade() else { return };
         state.set_auto_stage(&window, enabled);
     });
+}
+
+/// Connects the application updates: the Help menu's Check for updates,
+/// the title bar's Update and Update Now buttons, and the beta setting.
+/// Starts the automatic checks.
+fn wire_updates(window: &MainWindow, state: &Rc<UiSettings>, updates: &Rc<UpdateController>) {
+    let check = Rc::clone(updates);
+    window.on_check_for_updates_requested(move || check.check(true));
+    let download = Rc::clone(updates);
+    window.on_update_download_requested(move || download.download());
+    let install = Rc::clone(updates);
+    window.on_update_install_requested(move || install.install());
+
+    let weak = window.as_weak();
+    let toggled = Rc::clone(state);
+    window.on_beta_updates_toggled(move |enabled| {
+        let Some(window) = weak.upgrade() else { return };
+        toggled.set_beta_updates(&window, enabled);
+    });
+    let changed = Rc::downgrade(updates);
+    state.changed.borrow_mut().push(Box::new(move |settings| {
+        if let Some(updates) = changed.upgrade() {
+            updates.set_include_beta(settings.beta_updates);
+        }
+    }));
+    updates.start(FIRST_CHECK_DELAY, CHECK_INTERVAL);
 }
 
 /// Connects the Readme switch: saves the choice and offers or withdraws the

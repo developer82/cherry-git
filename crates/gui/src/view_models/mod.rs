@@ -21,6 +21,7 @@ pub mod terminal_assist;
 pub mod title_bar;
 pub mod toast;
 pub mod toolbar;
+pub mod update;
 pub mod window_frame;
 
 pub use agent::{
@@ -85,4 +86,5 @@ pub use terminal_assist::{
 pub use title_bar::{LayoutMode, ThemeMode, TitleBarViewModel, WindowAction};
 pub use toast::{ToastActionKind, ToastIcon, ToastMessage, ToastViewModel};
 pub use toolbar::{ToolbarAction, ToolbarViewModel};
+pub use update::{UpdateIndicator, UpdateStatusViewModel};
 pub use window_frame::{MenuBarPlacement, WindowFrame};

@@ -11,4 +11,5 @@ pub mod insights;
 pub mod readme;
 pub mod terminal_assist;
 pub mod terminal_input;
+pub mod update_selection;
 pub mod window_placement;

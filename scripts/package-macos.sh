@@ -15,7 +15,10 @@
 #   BUNDLE_ID          CFBundleIdentifier. Default: com.cherrygit.app
 #   MIN_MACOS          LSMinimumSystemVersion. Default: 11.0
 #
-# Output: target/dist/Cherry Git-<version>-<arch>.dmg
+# Output: target/dist/Cherry Git-<version>-<arch>.dmg, plus the in-app update
+# archive target/dist/cherry-git-<version>-macos-<arch>.zip and its checksum
+# line (<zip>.sha256) for the release's SHA256SUMS file (see
+# docs/decisions/0030-auto-updates.md). <arch> is aarch64 or x86_64 there.
 set -euo pipefail
 
 APP_NAME="Cherry Git"
@@ -38,6 +41,12 @@ DIST="$ROOT/target/dist"
 STAGE="$DIST/stage"
 APP="$STAGE/$APP_NAME.app"
 DMG="$DIST/$APP_NAME-$VERSION-$ARCH.dmg"
+# Release archives name Apple silicon "aarch64" (Rust's name), not "arm64".
+UPDATE_ARCH="$ARCH"
+if [[ "$ARCH" == "arm64" ]]; then
+    UPDATE_ARCH="aarch64"
+fi
+UPDATE_ZIP="$DIST/cherry-git-$VERSION-macos-$UPDATE_ARCH.zip"
 
 if [[ -z "${CODESIGN_IDENTITY:-}" ]]; then
     CODESIGN_IDENTITY="$(security find-identity -v -p codesigning \
@@ -125,10 +134,20 @@ if [[ -n "${NOTARY_PROFILE:-}" ]]; then
     xcrun notarytool submit "$DMG" --keychain-profile "$NOTARY_PROFILE" --wait
     xcrun stapler staple "$DMG"
     spctl --assess --type open --context context:primary-signature --verbose "$DMG"
+    # The DMG's notarization covers the app inside; staple it too, so the
+    # update archive opens offline without a Gatekeeper check.
+    xcrun stapler staple "$APP"
 else
     echo "note: NOTARY_PROFILE not set; the DMG is signed but not notarized."
     echo "      Other Macs show a Gatekeeper warning on first launch."
 fi
 
+echo "==> Creating update archive"
+rm -f "$UPDATE_ZIP"
+# ditto keeps permissions, links, and the code signature.
+ditto -c -k --keepParent "$APP" "$UPDATE_ZIP"
+(cd "$DIST" && shasum -a 256 "$(basename "$UPDATE_ZIP")" > "$(basename "$UPDATE_ZIP").sha256")
+
 rm -rf "$STAGE"
 echo "==> Done: $DMG"
+echo "    Update archive: $UPDATE_ZIP (checksum line in $UPDATE_ZIP.sha256)"

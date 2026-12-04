@@ -1424,6 +1424,27 @@ pub(crate) mod tests {
     }
 
     #[test]
+    fn reloading_the_repository_keeps_the_shown_history_rows() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        controller.open(fixture_snapshot().root);
+        let shown = window.get_commits();
+        let refs = slint::Model::row_data(&shown, 1).expect("row").refs;
+        // A refresh must not rebuild the rows: rebuilt rows replay their
+        // appear animations (the upstream status badge fades in again),
+        // which flickers.
+        controller.open(fixture_snapshot().root);
+        assert_eq!(window.get_commits(), shown);
+        assert_eq!(
+            slint::Model::row_data(&window.get_commits(), 1)
+                .expect("row")
+                .refs,
+            refs
+        );
+        assert_eq!(slint::Model::row_count(&shown), 19);
+    }
+
+    #[test]
     fn start_without_recent_repositories_shows_welcome() {
         let window = window();
         let controller = controller(&window, Rc::default(), RecentRepositories::default());

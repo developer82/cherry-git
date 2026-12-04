@@ -30,6 +30,7 @@ pub use entities::insights::{
 pub use entities::recent_repositories::{
     MAX_RECENT_REPOSITORIES, RecentRepositories, repository_display_name,
 };
+pub use entities::release::{PendingUpdate, Release, ReleaseAsset, UpdateCandidate};
 pub use entities::repository::{
     AheadBehind, Commit, Head, LocalBranch, RemoteBranch, RepositorySnapshot, Stash, Submodule,
     Tag, UpstreamState, WorkingTreeStatus, Worktree,
@@ -93,10 +94,15 @@ pub use services::terminal_assist::prompt::{
 pub use services::terminal_assist::redact::{REDACTED, redact_secrets};
 pub use services::terminal_assist::risk::{CommandRisk, DestructiveReason, classify_risk};
 pub use services::terminal_input::{KeyModifiers, TerminalKey, encode_key, encode_paste};
+pub use services::update_selection::{
+    CHECKSUMS_ASSET_NAME, UpdateArch, UpdateOs, UpdateTarget, asset_name, decode_sha256,
+    encode_sha256, parse_sha256sums, select_update,
+};
 pub use services::window_placement::{
     DEFAULT_DISPLAY_FRACTION, MIN_VISIBLE_TITLE_AREA, initial_window_geometry,
 };
 pub use value_objects::ai_agent::AiAgent;
+pub use value_objects::app_version::{AppVersion, AppVersionError};
 pub use value_objects::auto_fetch_interval::AutoFetchInterval;
 pub use value_objects::avatar_photo::AvatarPhoto;
 pub use value_objects::branch_layout::BranchLayout;

@@ -68,6 +68,7 @@ import {
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
     DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
+    UpdateIndicator,
 } from "models.slint";
 
 export {
@@ -101,6 +102,7 @@ export {
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
     DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
+    UpdateIndicator,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -240,6 +242,8 @@ export component MainWindow inherits Window {
     // Settings dialog: whether committing with nothing staged stages
     // every change first.
     in-out property <bool> auto-stage: false;
+    // Settings dialog: whether update checks also offer beta versions.
+    in-out property <bool> beta-updates: false;
     // Settings dialog Status bar section.
     in-out property <bool> show-repository-size: true;
     in-out property <bool> show-directory-size: true;
@@ -329,6 +333,16 @@ export component MainWindow inherits Window {
     callback about-link-clicked(url: string);
     // The About dialog is presented (presentation state only).
     in-out property <bool> about-open;
+    // Application updates: the title bar status, download progress (0 to
+    // 100), and the version an update installs.
+    in property <UpdateIndicator> update-indicator: UpdateIndicator.hidden;
+    in property <int> update-percent;
+    in property <string> update-version;
+    // Update intents, handled in Rust: check now (Help menu), download the
+    // available update (Update), install it and restart (Update Now).
+    callback check-for-updates-requested();
+    callback update-download-requested();
+    callback update-install-requested();
     callback settings-close-requested();
     callback theme-choice-selected(choice: ThemeChoice);
     callback language-choice-selected(choice: LanguageChoice);
@@ -339,6 +353,7 @@ export component MainWindow inherits Window {
     callback show-readme-toggled(shown: bool);
     callback idle-train-toggled(enabled: bool);
     callback auto-stage-toggled(enabled: bool);
+    callback beta-updates-toggled(enabled: bool);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
     callback show-repository-size-toggled(shown: bool);
@@ -433,7 +448,8 @@ export component MainWindow inherits Window {
     // bar shows them. The OS adds the application menu (Hide, Quit), named
     // after the app bundle; About and Settings join it through their roles.
     // Items mirror the actions the window already offers. Menus without
-    // items (Edit, Help) are left out: macOS would hide them anyway.
+    // items (Edit) are left out: macOS would hide them anyway. Help holds
+    // Check for updates: the application menu takes only predefined roles.
     if root.native-menu-bar: MenuBar {
         Menu {
             title: @tr("File");
@@ -532,6 +548,14 @@ export component MainWindow inherits Window {
                 activated => { root.toolbar-action-requested(ToolbarAction.rebase); }
             }
         }
+
+        Menu {
+            title: @tr("Help");
+            MenuItem {
+                title: @tr("Check for updates…");
+                activated => { root.check-for-updates-requested(); }
+            }
+        }
     }
 
     surface := Rectangle {
@@ -619,6 +643,13 @@ export component MainWindow inherits Window {
             toggle-maximize => { root.toggle-maximize-requested(); }
             toggle-theme => { root.toggle-theme-requested(); }
             open-settings => { root.settings-requested(); }
+            update-indicator: root.update-indicator;
+            update-percent: root.update-percent;
+            update-version: root.update-version;
+            about => { root.about-open = true; }
+            check-for-updates => { root.check-for-updates-requested(); }
+            download-update => { root.update-download-requested(); }
+            install-update => { root.update-install-requested(); }
         }
 
         Toolbar {
@@ -753,6 +784,8 @@ export component MainWindow inherits Window {
             idle-train-toggled(enabled) => { root.idle-train-toggled(enabled); }
             auto-stage <=> root.auto-stage;
             auto-stage-toggled(enabled) => { root.auto-stage-toggled(enabled); }
+            beta-updates <=> root.beta-updates;
+            beta-updates-toggled(enabled) => { root.beta-updates-toggled(enabled); }
             status-repository-size <=> root.show-repository-size;
             status-repository-size-toggled(shown) => { root.show-repository-size-toggled(shown); }
             status-directory-size <=> root.show-directory-size;

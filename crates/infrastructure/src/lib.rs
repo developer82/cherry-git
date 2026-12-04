@@ -20,6 +20,7 @@ pub mod persistence;
 pub mod platform;
 pub mod shell_commands;
 pub mod terminal;
+pub mod updates;
 pub mod url_opener;
 
 pub use agents::{CliAgentDetector, CliTerminalAssistant};
@@ -38,8 +39,9 @@ pub use networking::UreqHttpClient;
 pub use persistence::{
     InMemoryBookmarkStore, InMemoryChatStore, InMemoryRecentRepositoriesStore,
     InMemorySettingsStore, InMemoryWindowStateStore, JsonChatStore, TomlBookmarkStore,
-    TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore,
+    TomlPendingUpdateStore, TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore,
 };
 pub use shell_commands::ShellCommandRunner;
 pub use terminal::PtyTerminalLauncher;
+pub use updates::{GitHubReleaseFeed, HttpUpdateDownloader, SystemUpdateInstaller};
 pub use url_opener::SystemUrlOpener;

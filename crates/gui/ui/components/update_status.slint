@@ -1,0 +1,102 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { Locale } from "../themes/locale.slint";
+import { PillButton, PillVariant } from "pill_button.slint";
+import { Spinner } from "spinner.slint";
+import { UpdateIndicator } from "../models.slint";
+
+// Status text with a spinner (checking, downloading, installing).
+component UpdateProgress inherits DirectionalRow {
+    in property <string> text;
+
+    spacing: 6px;
+    cross-axis-alignment: center;
+
+    Spinner { }
+
+    Text {
+        horizontal-alignment: Locale.text-start;
+        text: root.text;
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+        vertical-alignment: center;
+    }
+}
+
+// The update state at the end of the title bar: "Checking for updates…"
+// with a spinner, an Update button when a newer version exists,
+// "Downloading update… NN%" while it downloads, and an Update Now button
+// once it is ready to install. The status fades in and out, and fades
+// through when it changes; hidden content is removed once its fade-out
+// ends, so it does not stay in the accessibility tree.
+export component UpdateStatus inherits Rectangle {
+    // What to show; `hidden` shows nothing.
+    in property <UpdateIndicator> indicator: UpdateIndicator.hidden;
+    // Download progress from 0 to 100.
+    in property <int> percent;
+    // The version the update installs.
+    in property <string> version;
+
+    // The Update button was clicked: download the update.
+    callback download-requested();
+    // The Update Now button was clicked: install and restart.
+    callback install-requested();
+
+    // The state drawn: follows `indicator` once the current state has
+    // faded out.
+    private property <UpdateIndicator> shown: UpdateIndicator.hidden;
+    // Fading the current state out before showing the next.
+    private property <bool> fading;
+
+    init => {
+        root.shown = root.indicator;
+    }
+    changed indicator => {
+        if root.shown == UpdateIndicator.hidden {
+            // Nothing to fade out: fade the new state in.
+            root.shown = root.indicator;
+        } else {
+            root.fading = true;
+        }
+    }
+
+    opacity: root.fading || root.shown == UpdateIndicator.hidden ? 0 : 1;
+    animate opacity { duration: Theme.update-status-fade-duration; easing: ease-in-out; }
+
+    Timer {
+        interval: Theme.update-status-fade-duration;
+        running: root.fading;
+        triggered => {
+            root.fading = false;
+            root.shown = root.indicator;
+        }
+    }
+
+    DirectionalRow {
+        cross-axis-alignment: center;
+
+        if root.shown == UpdateIndicator.checking: UpdateProgress {
+            text: @tr("Checking for updates…");
+        }
+        if root.shown == UpdateIndicator.available: PillButton {
+            button-height: 24px;
+            variant: PillVariant.soft;
+            label: @tr("Update");
+            accessible-description: @tr("Download Cherry Git {}", root.version);
+            clicked => { root.download-requested(); }
+        }
+        if root.shown == UpdateIndicator.downloading: UpdateProgress {
+            text: @tr("Downloading update… {}%", root.percent);
+        }
+        if root.shown == UpdateIndicator.ready: PillButton {
+            button-height: 24px;
+            variant: PillVariant.solid;
+            label: @tr("Update Now");
+            accessible-description: @tr("Install Cherry Git {} and restart", root.version);
+            clicked => { root.install-requested(); }
+        }
+        if root.shown == UpdateIndicator.installing: UpdateProgress {
+            text: @tr("Installing update…");
+        }
+    }
+}

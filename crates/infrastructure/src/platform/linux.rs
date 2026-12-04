@@ -9,6 +9,31 @@ use super::WindowFrameSupport;
 /// The title bar shows the menus (no global menu bar is assumed).
 pub(super) const NATIVE_MENU_BAR: bool = false;
 
+/// Updates replace the `cherry-git` executable.
+pub(super) const UPDATE_INSTALL_KIND: crate::updates::InstallKind =
+    crate::updates::InstallKind::Executable("cherry-git");
+
+/// Release archives exist for Linux only (not the BSDs this module also
+/// serves).
+pub(super) fn update_os() -> Option<cherry_git_domain::UpdateOs> {
+    cfg!(target_os = "linux").then_some(cherry_git_domain::UpdateOs::Linux)
+}
+
+/// Unpacks a gzipped tarball with `tar`.
+pub(super) fn extract_archive_command(
+    archive: &std::path::Path,
+    destination: &std::path::Path,
+) -> std::process::Command {
+    let mut command = std::process::Command::new("tar");
+    command.arg("-xzf").arg(archive).arg("-C").arg(destination);
+    command
+}
+
+/// Starts the installed executable.
+pub(super) fn relaunch_command(executable: &std::path::Path) -> std::process::Command {
+    std::process::Command::new(executable)
+}
+
 pub(super) const FRAME_SUPPORT: WindowFrameSupport = WindowFrameSupport::Frameless {
     app_rounds_corners: true,
 };
