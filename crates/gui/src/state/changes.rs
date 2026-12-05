@@ -450,7 +450,11 @@ impl ChangesState {
                 .diff
                 .as_ref()
                 .map(|(selection, diff)| (selection.list, selection.path.as_str(), diff)),
-            diff_loading: self.diff_loading,
+            // Reading the shown file's diff again (the changes were read
+            // again) keeps it as it is shown, so its notes and hunk buttons
+            // do not flicker; hunk actions still wait for it (`hunk`).
+            diff_loading: self.diff_loading
+                && self.diff.as_ref().map(|(selection, _)| selection) != self.selection.as_ref(),
             branch: self.head.branch.as_deref(),
             commit_block: self.commit_block(),
             can_amend: self.can_amend(),
@@ -629,6 +633,31 @@ mod tests {
         assert!(state.hunk(0, HunkAction::Unstage).is_none(), "wrong side");
         assert!(state.hunk(1, HunkAction::Stage).is_none());
         assert_eq!(state.view().diff.expect("pane").hunk_count, 1);
+    }
+
+    #[test]
+    fn reading_the_shown_diff_again_does_not_show_it_loading() {
+        let (mut state, request) = loaded(vec![modified("a"), modified("b")]);
+        state.finish_diff(request.expect("diff").generation, Some(hunk_diff()));
+        // The changes are read again (e.g. after a fetch): the same file's
+        // diff is read again, and its pane must not flicker meanwhile.
+        let generation = state.begin_load();
+        let reread = state
+            .finish_load(
+                generation,
+                Some(changes(vec![modified("a"), modified("b")])),
+            )
+            .expect("diff read again");
+        assert!(!state.view().diff.expect("pane").loading);
+        assert!(
+            state.hunk(0, HunkAction::Stage).is_none(),
+            "hunks wait for the new diff"
+        );
+        state.finish_diff(reread.generation, Some(hunk_diff()));
+        assert!(state.hunk(0, HunkAction::Stage).is_some());
+        // Another file's diff still shows loading until it arrives.
+        state.select(ChangeList::Unstaged, 1).expect("diff");
+        assert!(state.view().diff.expect("pane").loading);
     }
 
     #[test]

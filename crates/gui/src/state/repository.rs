@@ -29,12 +29,27 @@ use crate::view_models::{
     RepositoryErrorView, SidebarSectionKind, SidebarViewModel, StatusBarViewModel, WorkspaceKind,
 };
 
-/// A request to load the details (and first file's diff) of a history row.
+/// A request to load the details (and one file's diff) of a history row.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DetailsRequest {
     pub generation: u64,
     pub root: PathBuf,
     pub target: ChangeTarget,
+    /// The file whose diff to load when it is still changed (the one shown
+    /// when the same details are read again); otherwise the first file.
+    pub file: Option<String>,
+}
+
+/// Index of the file among `paths` whose diff is shown with newly read
+/// details: `preferred` when it is listed, otherwise the first file.
+pub(crate) fn shown_file<'a>(
+    mut paths: impl ExactSizeIterator<Item = &'a str>,
+    preferred: Option<&str>,
+) -> Option<usize> {
+    let count = paths.len();
+    preferred
+        .and_then(|preferred| paths.position(|path| path == preferred))
+        .or((count > 0).then_some(0))
 }
 
 /// A request to load the diff of one changed file.
@@ -552,17 +567,36 @@ impl RepositoryState {
     ) -> Option<DetailsRequest> {
         self.details_generation += 1;
         self.selected_row = row;
-        self.details = None;
-        self.selected_file = None;
-        self.diff.clear();
+        // The same details read again (e.g. the repository was read again
+        // after a fetch) stay shown until the new ones arrive, so the
+        // inspector does not blank and flicker.
+        let same = target.is_some()
+            && self.details.as_ref().map(|details| &details.target) == target.as_ref();
+        if !same {
+            self.details = None;
+            self.selected_file = None;
+            self.diff.clear();
+        }
         select_row(&mut self.history, row);
         let root = self.snapshot.as_ref()?.root.clone();
         let target = target?;
-        Some(DetailsRequest {
+        Some(self.details_request(root, target))
+    }
+
+    /// A request for `target`'s details at the current generation, keeping
+    /// the shown file when they are the shown details.
+    fn details_request(&self, root: PathBuf, target: ChangeTarget) -> DetailsRequest {
+        let file = self
+            .details
+            .as_ref()
+            .filter(|details| details.target == target)
+            .and_then(|_| self.diff_path());
+        DetailsRequest {
             generation: self.details_generation,
             root,
             target,
-        })
+            file,
+        }
     }
 
     /// Applies loaded details (and the first file's diff) for `generation`.
@@ -577,7 +611,13 @@ impl RepositoryState {
         }
         match result {
             Ok((details, diff)) => {
-                self.selected_file = (!details.files.is_empty()).then_some(0);
+                // The loader read the diff of the shown file when it is
+                // still changed (see `DetailsRequest::file`).
+                let shown = self.diff_path();
+                self.selected_file = shown_file(
+                    details.files.iter().map(|file| file.path.as_str()),
+                    shown.as_deref(),
+                );
                 self.details = Some(details);
                 self.diff = diff;
             }
@@ -845,11 +885,7 @@ impl RepositoryState {
         };
         // The shown details stay until the new ones arrive.
         self.details_generation += 1;
-        Some(Some(DetailsRequest {
-            generation: self.details_generation,
-            root,
-            target,
-        }))
+        Some(Some(self.details_request(root, target)))
     }
 
     /// The workspace screen shown in the main content.
@@ -1137,6 +1173,60 @@ mod tests {
         let generation = state.begin_open(PathBuf::from("/elsewhere"));
         state.finish_open(generation, Ok(same));
         assert!(state.expanded_branch_folders.contains("fix"));
+    }
+
+    #[test]
+    fn shown_file_prefers_the_listed_file_then_the_first() {
+        let paths = ["a.rs", "b.rs"];
+        assert_eq!(shown_file(paths.into_iter(), Some("b.rs")), Some(1));
+        assert_eq!(shown_file(paths.into_iter(), Some("gone.rs")), Some(0));
+        assert_eq!(shown_file(paths.into_iter(), None), Some(0));
+        assert_eq!(shown_file([].into_iter(), Some("a.rs")), None);
+    }
+
+    #[test]
+    fn reading_the_repository_again_keeps_the_shown_details_and_file() {
+        let mut state = RepositoryState::default();
+        let request = open_fixture(&mut state);
+        assert_eq!(request.file, None);
+        let mut details = crate::presenters::fixtures::fixture_details();
+        details.target = request.target.clone();
+        let line = DiffLine::new(cherry_git_domain::DiffLineKind::Added, None, Some(1), "x");
+        state.finish_details(
+            request.generation,
+            Ok((details.clone(), vec![line.clone()])),
+        );
+        let second = details.files[1].path.clone();
+        let diff_request = state.select_file(1).expect("diff requested");
+        state.finish_diff(diff_request.generation, Ok(vec![line.clone()]));
+        let shown = state.views(SystemTime::UNIX_EPOCH).commit_detail;
+
+        // A fetch reads the repository again: the inspector must not blank
+        // (it flickered) while the same details are read again.
+        let reread = open_fixture(&mut state);
+        assert_eq!(reread.target, request.target);
+        assert_eq!(reread.file.as_deref(), Some(second.as_str()));
+        assert_eq!(state.views(SystemTime::UNIX_EPOCH).commit_detail, shown);
+
+        // The new details keep the shown file selected.
+        state.finish_details(reread.generation, Ok((details, vec![line])));
+        assert_eq!(state.diff_path().as_deref(), Some(second.as_str()));
+    }
+
+    #[test]
+    fn selecting_other_details_clears_the_shown_ones() {
+        let mut state = RepositoryState::default();
+        let request = open_fixture(&mut state);
+        let mut details = crate::presenters::fixtures::fixture_details();
+        details.target = request.target.clone();
+        state.finish_details(request.generation, Ok((details, Vec::new())));
+        let other = (0..state.targets.len())
+            .find(|&row| state.targets[row] != request.target)
+            .expect("another row");
+        let next = state.select_row(other).expect("details requested");
+        assert_eq!(next.file, None);
+        assert!(state.details.is_none());
+        assert_eq!(state.diff_path(), None);
     }
 
     #[test]

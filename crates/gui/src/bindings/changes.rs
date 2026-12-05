@@ -3,7 +3,7 @@
 
 use slint::{ComponentHandle, ModelRc, SharedString};
 
-use super::main_area::{diff_line, model, slint_int, update_in_place};
+use super::main_area::{diff_line, model, slint_int, sync_in_place, update_in_place};
 use crate::ui::{
     ActiveView, ChangeListKind, ChangeRowData, ChangeStatus as SlintChangeStatus, ChangesBridge,
     ChangesData, ChangesLoad as SlintChangesLoad, CommitBlock as SlintCommitBlock,
@@ -40,9 +40,12 @@ pub(crate) fn apply_changes(window: &MainWindow, view: &ChangesViewModel) {
         .as_ref()
         .map(|pane| diff_lines(&pane.lines, pane.hunk_count))
         .unwrap_or_default();
-    bridge.set_diff(ModelRc::from(std::rc::Rc::new(slint::VecModel::from(
-        lines,
-    ))));
+    // Kept and updated in place: reading the same diff again (e.g. after a
+    // fetch) must not rebuild the shown lines, which flickers.
+    bridge.set_diff(sync_in_place(
+        bridge.get_diff(),
+        ModelRc::from(std::rc::Rc::new(slint::VecModel::from(lines))),
+    ));
 }
 
 /// Shows the commit message `text` (when Rust changed it, e.g. amend).

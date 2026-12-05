@@ -60,7 +60,15 @@ pub(crate) fn apply_repository_views(
     history.set_operation_in_progress(views.history.operation_in_progress);
     history.set_cherry_pick_in_progress(views.history.cherry_pick_in_progress);
     history.set_has_commit_links(views.history.has_commit_links);
-    window.set_commit_detail(commit_detail_data(&views.commit_detail, photos));
+    // Keep the shown file, diff, and message rows (update them in place) so
+    // reading the same details again (e.g. after a fetch) does not rebuild
+    // them, which flickers.
+    let shown = window.get_commit_detail();
+    let mut detail = commit_detail_data(&views.commit_detail, photos);
+    detail.body_lines = sync_in_place(shown.body_lines, detail.body_lines);
+    detail.files = sync_in_place(shown.files, detail.files);
+    detail.diff = sync_in_place(shown.diff, detail.diff);
+    window.set_commit_detail(detail);
     window.set_details_open(views.details_open);
 }
 

@@ -679,6 +679,7 @@ impl RepositoryController {
             generation,
             root,
             target,
+            file,
         } = request;
         self.latest_details.store(generation, Ordering::SeqCst);
         let latest = Arc::clone(&self.latest_details);
@@ -689,7 +690,11 @@ impl RepositoryController {
                 return None;
             }
             Some(details.execute(&root, &target).map(|details| {
-                let lines = match details.files.first() {
+                let shown = crate::state::repository::shown_file(
+                    details.files.iter().map(|file| file.path.as_str()),
+                    file.as_deref(),
+                );
+                let lines = match shown.and_then(|index| details.files.get(index)) {
                     Some(file) => {
                         diff.execute(&root, &target, &file.path)
                             .unwrap_or_else(|error| {
@@ -1442,6 +1447,23 @@ pub(crate) mod tests {
             refs
         );
         assert_eq!(slint::Model::row_count(&shown), 19);
+    }
+
+    #[test]
+    fn reloading_the_repository_keeps_the_shown_commit_details() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        controller.open(fixture_snapshot().root);
+        let shown = window.get_commit_detail();
+        assert!(slint::Model::row_count(&shown.files) > 0, "details shown");
+        // A fetch reads the repository again: the inspector must neither
+        // blank nor rebuild its rows meanwhile (it flickered).
+        controller.open(fixture_snapshot().root);
+        let detail = window.get_commit_detail();
+        assert_eq!(detail.title, shown.title);
+        assert_eq!(detail.files, shown.files);
+        assert_eq!(detail.diff, shown.diff);
+        assert_eq!(detail.body_lines, shown.body_lines);
     }
 
     #[test]
