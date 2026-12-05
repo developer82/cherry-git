@@ -43,8 +43,6 @@ export component CommitGraphCell inherits Rectangle {
     for stroke in root.strokes: Path {
         x: 0px;
         y: 0px;
-        width: root.width;
-        height: root.height;
         // Path coordinates are pixels of the cell. `preserve` draws them as
         // is: the default fit shrinks the path by the stroke width, which
         // would end each lane 1px short of the row edges and leave gaps
@@ -53,8 +51,6 @@ export component CommitGraphCell inherits Rectangle {
         commands: stroke.commands;
         stroke: Theme.lanes[Math.mod(stroke.lane, Theme.lanes.length)];
         stroke-width: 2px;
-        stroke-line-cap: butt;
-        clip: false;
     }
 
     // Under the node, so the node stays on top.

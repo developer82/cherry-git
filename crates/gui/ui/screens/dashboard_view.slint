@@ -192,9 +192,7 @@ export component DashboardView inherits Rectangle {
             if root.d.load != DashboardLoad.failed && root.d.load != DashboardLoad.idle: FlexboxLayout {
                 // Cards flow in reading order (right to left when mirrored).
                 flex-direction: Locale.rtl ? FlexboxLayoutDirection.row-reverse : FlexboxLayoutDirection.row;
-                flex-wrap: FlexboxLayoutWrap.wrap;
                 spacing: Theme.dashboard-gap;
-                alignment: LayoutAlignment.start;
 
                 // Headline numbers.
                 StatTile {

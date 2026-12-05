@@ -89,8 +89,6 @@ export component Toast {
     // Slides in from (and out to) the window's end edge.
     card := Rectangle {
         x: (Locale.rtl ? -1 : 1) * (1 - root.appear) * Theme.toast-slide-distance;
-        width: root.width;
-        height: root.height;
         border-radius: 9px;
         border-width: 1px;
         border-color: Theme.line2;

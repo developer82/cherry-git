@@ -125,7 +125,6 @@ export component TerminalAssistCard {
     accessible-description: root.description;
 
     box := Rectangle {
-        height: root.height;
         border-radius: Theme.radius-card;
         border-width: 1px;
         border-color: root.destructive ? Theme.assist-danger-line : Theme.line2;
@@ -262,7 +261,6 @@ export component TerminalAssistCard {
                     }
                     if root.data.kind == AssistCardKind.step && root.destructive: PillButton {
                         label: root.data.confirm-destructive ? @tr("Run anyway (Enter)") : @tr("Run anyway");
-                        variant: PillVariant.outline;
                         clicked => { TerminalBridge.assist-run-anyway(); }
                     }
                     if root.data.kind == AssistCardKind.step: PillButton {

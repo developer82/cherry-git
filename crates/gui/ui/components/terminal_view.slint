@@ -99,8 +99,6 @@ export component TerminalView inherits Rectangle {
         // Rows and cursor, scrolled up to make room for the assist box.
         content := Rectangle {
         y: -root.assist-shift;
-        width: parent.width;
-        height: parent.height;
 
         for row[index] in TerminalBridge.rows: Rectangle {
             x: 0px;
@@ -127,7 +125,6 @@ export component TerminalView inherits Rectangle {
                     font-weight: run.bold ? 700 : 400;
                     font-italic: run.italic;
                     vertical-alignment: center;
-                    wrap: no-wrap;
                     accessible-role: none;
                 }
                 if run.underline: Rectangle {

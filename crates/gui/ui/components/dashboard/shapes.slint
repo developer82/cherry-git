@@ -18,8 +18,6 @@ component Arc inherits Path {
 
     viewbox-width: 100;
     viewbox-height: 100;
-    fit: contain;
-    stroke-line-cap: butt;
 
     MoveTo {
         x: 50 + root.radius * Math.sin(root.a0);
@@ -78,7 +76,6 @@ export component Gauge inherits Rectangle {
             y: 0px;
             from: -90deg;
             turn: 180deg;
-            start: 0;
             end: 1;
             stroke: Theme.hover;
             stroke-width: 9px;
@@ -89,7 +86,6 @@ export component Gauge inherits Rectangle {
             y: 0px;
             from: -90deg;
             turn: 180deg;
-            start: 0;
             end: root.sweep;
             stroke: root.tone;
             stroke-width: 9px;
@@ -170,7 +166,6 @@ export component DonutChart inherits Rectangle {
             Arc {
                 width: parent.width;
                 height: parent.height;
-                start: 0;
                 end: 1;
                 stroke: Theme.hover;
                 stroke-width: 14px;

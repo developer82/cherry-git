@@ -321,7 +321,6 @@ component CommitBox inherits Rectangle {
                 x: Locale.rtl ? 9px : parent.width - self.width - 9px;
                 y: parent.height - self.height - 5px;
                 height: Theme.commit-counter-height;
-                vertical-alignment: center;
                 text: ChangesBridge.data.summary-length + "/" + ChangesBridge.data.summary-limit;
                 font-size: Theme.font-size-caption;
                 color: root.over-limit ? Theme.red : Theme.fg3;
@@ -498,7 +497,6 @@ export component ChangesView inherits Rectangle {
                     rows := VerticalLayout {
                         width: scroll.visible-width;
                         padding: 6px;
-                        spacing: 0px;
 
                         if ChangesBridge.conflicts.length > 0: ListHeader {
                             title: @tr("Conflicts");
@@ -530,7 +528,6 @@ export component ChangesView inherits Rectangle {
                         }
                         for row[index] in ChangesBridge.unstaged: ChangeRow {
                             file: row;
-                            list: ChangeListKind.unstaged;
                             clicked => {
                                 keys.focus();
                                 ChangesBridge.row-selected(ChangeListKind.unstaged, index);

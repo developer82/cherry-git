@@ -37,7 +37,6 @@ export component UpstreamArrows inherits DirectionalRow {
     in property <int> behind;
     in property <length> size: 12px;
 
-    spacing: 0px;
     accessible-role: none;
 
     Image {
@@ -104,7 +103,6 @@ export component UpstreamStatusBadge inherits Rectangle {
             cross-axis-self-alignment: center;
             ahead: root.ahead;
             behind: root.behind;
-            size: 12px;
         }
         Text {
             horizontal-alignment: Locale.text-start;
