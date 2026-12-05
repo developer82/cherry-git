@@ -1773,8 +1773,11 @@ languages; both narrow evenly in a small window) fade in with it:
 - **Start** — links to begin working:
   - **Open local repository…** — picks a folder and opens it, like **Open
     repository…** in the repository menu.
-  - **Clone a repository…** and **Initialize a new repository** — not
-    available yet; shown dimmed and do nothing.
+  - **Clone a repository…** — opens the
+    [clone dialog](#cloning-a-repository), like **Clone…** in the repository
+    menu.
+  - **Initialize a new repository** — not available yet; shown dimmed and
+    does nothing.
 - **Recent** — the recently used repositories (up to 10, most recent first),
   each with its name, its folder below it, and its checked-out branch at the
   end. Click one to open it. Without any, the column says "No recent

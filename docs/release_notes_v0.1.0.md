@@ -86,9 +86,9 @@
   NAME!" by local time of day, using the first name from your Git `user.name`,
   otherwise from your operating-system full name or login name (no name if
   none is available).
-- Welcome screen Start and Recent columns: open a local repository (clone
-  and initialize are listed but not available yet) or reopen a recently used
-  repository with one click.
+- Welcome screen Start and Recent columns: open a local repository, clone a
+  repository (initialize is listed but not available yet), or reopen a
+  recently used repository with one click.
 - Application version shown at the bottom of the Welcome screen.
 - Clear error notes when a repository cannot be opened (Git missing, folder
   not found, not a Git repository).
@@ -399,7 +399,8 @@
   its upstream shows a green `↑ n` pill (commits to push) and / or an amber
   `↓ n` pill (commits to pull) at the end of its row; branches level with
   their upstream show nothing.
-- **Clone a repository**: **Clone…** in the sidebar's repository menu (or
+- **Clone a repository**: **Clone…** in the sidebar's repository menu,
+  **Clone a repository…** on the Welcome screen (or
   **File → Clone repository…** in the macOS menu bar) asks
   for the repository URL, the folder to clone into, and the new folder's
   name (filled in from the URL), then clones in the background with a

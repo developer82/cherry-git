@@ -3,6 +3,7 @@ import { Locale } from "../themes/locale.slint";
 import { GreetingData, GreetingPeriod, RecentRepositoryData } from "../models.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { WelcomeLink } from "../components/welcome_link.slint";
+import { CloneBridge } from "../components/clone_bridge.slint";
 
 // Overline heading of a Welcome screen column ("START").
 component ColumnHeading inherits Text {
@@ -17,8 +18,8 @@ component ColumnHeading inherits Text {
 
 // Shown in place of the history and inspector when no repository is open.
 // Greets the user for the time of day, then offers two columns: Start
-// (open, clone, or initialize a repository; clone and initialize are not
-// available yet and shown disabled) and Recent (recently used repositories).
+// (open, clone, or initialize a repository; initialize is not available yet
+// and shown disabled) and Recent (recently used repositories).
 // While a repository is being opened, says so instead.
 export component WelcomeView inherits Rectangle {
     in property <bool> loading;
@@ -128,7 +129,8 @@ export component WelcomeView inherits Rectangle {
                             WelcomeLink {
                                 icon: @image-url("../resources/icons/download.svg");
                                 label: @tr("Clone a repository…");
-                                enabled: false;
+                                // Same dialog as Clone… in the repository menu.
+                                clicked => { CloneBridge.open-requested(); }
                             }
                             WelcomeLink {
                                 icon: @image-url("../resources/icons/create_new_folder.svg");

@@ -4653,9 +4653,9 @@ mod tests {
         let (window, _, _) = welcome_window(RecentRepositories::default(), None);
         let open = find(&window, "Open local repository…").expect("open link");
         assert_eq!(open.accessible_enabled(), Some(true));
-        // Clone and initialize are not available yet.
         let clone = find(&window, "Clone a repository…").expect("clone link");
-        assert_eq!(clone.accessible_enabled(), Some(false));
+        assert_eq!(clone.accessible_enabled(), Some(true));
+        // Initialize is not available yet.
         let init = find(&window, "Initialize a new repository").expect("init link");
         assert_eq!(init.accessible_enabled(), Some(false));
     }
@@ -4714,6 +4714,15 @@ mod tests {
             &window,
             &format!("Версия {}", env!("CARGO_PKG_VERSION"))
         ));
+    }
+
+    #[test]
+    fn welcome_clone_link_opens_the_clone_dialog() {
+        let (window, _, _) = welcome_window(RecentRepositories::default(), None);
+        assert!(!window.global::<CloneBridge>().get_open());
+        click_at(&window, center_of(&window, "Clone a repository…"));
+        assert!(window.global::<CloneBridge>().get_open());
+        assert!(find(&window, "Repository URL").is_some());
     }
 
     #[test]
