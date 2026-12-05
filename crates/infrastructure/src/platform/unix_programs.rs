@@ -93,27 +93,41 @@ pub(super) fn login_shell_path() -> Option<OsString> {
 
 /// Runs `shell` as an interactive login shell (so both profile and rc files
 /// apply) and reads `PATH` from the environment it prints.
+///
+/// The shell runs in its own pseudo-terminal (a new session). An interactive
+/// shell with job control takes over its controlling terminal's foreground
+/// process group and does not hand it back when it exits; started on the
+/// terminal Cherry Git was launched from, that left no foreground process
+/// there, so Ctrl+C no longer reached the application.
 fn login_shell_path_from(shell: &Path, timeout: Duration) -> Option<OsString> {
-    let mut child = Command::new(shell)
-        .args(["-i", "-l", "-c", &format!("echo {ENV_MARKER}; env")])
-        .stdin(Stdio::null())
-        .stdout(Stdio::piped())
-        .stderr(Stdio::null())
-        .spawn()
+    let pair = portable_pty::native_pty_system()
+        .openpty(portable_pty::PtySize::default())
+        .inspect_err(|error| tracing::debug!(%error, "could not open a pseudo-terminal"))
+        .ok()?;
+    let mut command = portable_pty::CommandBuilder::new(shell);
+    command.args(["-i", "-l", "-c", &format!("echo {ENV_MARKER}; env")]);
+    let mut child = pair
+        .slave
+        .spawn_command(command)
         .inspect_err(|error| tracing::debug!(%error, "could not start the login shell"))
         .ok()?;
-    let mut stdout = child.stdout.take()?;
+    // The reader sees the end of the output only once no slave handle is
+    // open in this process.
+    drop(pair.slave);
+    let Ok(mut reader) = pair.master.try_clone_reader() else {
+        let _ = child.kill();
+        let _ = child.wait();
+        return None;
+    };
     let (sender, receiver) = mpsc::channel();
     // Reads on its own thread so a shell that never exits cannot block the
     // caller past the timeout.
-    let reader = thread::Builder::new()
+    let spawned = thread::Builder::new()
         .name("login-shell-env".to_owned())
         .spawn(move || {
-            let mut output = Vec::new();
-            let result = stdout.read_to_end(&mut output).map(|_| output);
-            let _ = sender.send(result);
+            let _ = sender.send(read_until_closed(&mut reader));
         });
-    if reader.is_err() {
+    if spawned.is_err() {
         let _ = child.kill();
         let _ = child.wait();
         return None;
@@ -124,12 +138,31 @@ fn login_shell_path_from(shell: &Path, timeout: Duration) -> Option<OsString> {
         let _ = child.kill();
     }
     let _ = child.wait();
-    parse_env_path(&output.ok()?.ok()?)
+    // Closing the master ends the reader thread if it is still running.
+    drop(pair.master);
+    parse_env_path(&output.ok()?)
+}
+
+/// Everything `reader` yields until it ends. A pseudo-terminal reports the
+/// end of output as an error on some systems (`EIO` on Linux), so an error
+/// ends the output instead of discarding it.
+fn read_until_closed(reader: &mut impl Read) -> Vec<u8> {
+    let mut output = Vec::new();
+    let mut buffer = [0_u8; 4096];
+    loop {
+        match reader.read(&mut buffer) {
+            Ok(0) | Err(_) => return output,
+            Ok(count) => output.extend_from_slice(&buffer[..count]),
+        }
+    }
 }
 
 /// `PATH` from `env` output that follows the [`ENV_MARKER`] line.
 fn parse_env_path(output: &[u8]) -> Option<OsString> {
-    let mut lines = output.split(|byte| *byte == b'\n');
+    // A pseudo-terminal ends lines with `\r\n`.
+    let mut lines = output
+        .split(|byte| *byte == b'\n')
+        .map(|line| line.strip_suffix(b"\r").unwrap_or(line));
     lines.find(|line| *line == ENV_MARKER.as_bytes())?;
     lines
         .find_map(|line| line.strip_prefix(b"PATH="))
@@ -145,6 +178,29 @@ mod tests {
     fn env_path_is_read_after_the_marker() {
         let output = b"PATH=/noise\nwelcome!\n__CHERRY_GIT_ENV__\nHOME=/h\nPATH=/a:/b\nX=1\n";
         assert_eq!(parse_env_path(output), Some("/a:/b".into()));
+    }
+
+    #[test]
+    fn env_path_is_read_from_terminal_line_endings() {
+        let output = b"motd\r\n__CHERRY_GIT_ENV__\r\nHOME=/h\r\nPATH=/a:/b\r\n";
+        assert_eq!(parse_env_path(output), Some("/a:/b".into()));
+    }
+
+    #[test]
+    fn reading_stops_at_an_error_and_keeps_the_output() {
+        struct EndsWithError(Option<&'static [u8]>);
+        impl Read for EndsWithError {
+            fn read(&mut self, buffer: &mut [u8]) -> std::io::Result<usize> {
+                match self.0.take() {
+                    Some(bytes) => {
+                        buffer[..bytes.len()].copy_from_slice(bytes);
+                        Ok(bytes.len())
+                    }
+                    None => Err(std::io::Error::other("closed")),
+                }
+            }
+        }
+        assert_eq!(read_until_closed(&mut EndsWithError(Some(b"abc"))), b"abc");
     }
 
     #[test]
