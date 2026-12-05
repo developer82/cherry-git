@@ -1247,10 +1247,18 @@ for linked worktrees) with the operating system's file notifications
 Shown under the history while the Terminal toggle is on (220px high by
 default; [resizable](#resizable-panes)). ⌘J (Ctrl+J on Windows and Linux)
 turns the Terminal toggle on or off from anywhere in the window (on macOS it
-is also shown next to **View → Terminal**). It has two tabs (Git output
-first, then Terminal, which is selected by default), a "New terminal" button
-(not functional yet), a Clear button, and a Close button (which turns the
-Terminal toggle off).
+is also shown next to **View → Terminal**). It has a Git output tab, one or
+more Terminal tabs (the first is selected by default), a "New terminal"
+button (+), a Clear button, and a Close button (which turns the Terminal
+toggle off).
+
+**New terminal** (+) — opens another Terminal tab after the existing ones,
+with its own shell session in the repository folder, and shows it. Each tab
+keeps its own screen, history, and running programs while another tab is
+shown; switching tabs switches what the keyboard types into. Tabs after the
+first are numbered ("zsh — orbit-api (2)"). The button is disabled while no
+repository is open. Opening another repository ends every terminal session
+and leaves one Terminal tab. Tabs cannot be closed individually yet.
 
 **Terminal tab** ("*shell* — *repository name*", e.g. "zsh — orbit-api") — a
 real interactive terminal running the user's shell, already in the open

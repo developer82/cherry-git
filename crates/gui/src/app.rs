@@ -2058,6 +2058,14 @@ fn wire_terminal(window: &MainWindow, terminal: &Rc<TerminalController>) {
     let controller = Rc::clone(terminal);
     bridge.on_tab_selected(move |tab| controller.select_tab(terminal_tab_from_slint(tab)));
     let controller = Rc::clone(terminal);
+    bridge.on_session_selected(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.select_session(index);
+        }
+    });
+    let controller = Rc::clone(terminal);
+    bridge.on_new_session(move || controller.new_session());
+    let controller = Rc::clone(terminal);
     bridge.on_clear(move || controller.clear());
     let controller = Rc::clone(terminal);
     bridge.on_assist_run(move || controller.assist_run());
@@ -3585,6 +3593,48 @@ mod tests {
             (0.0..=12.0).contains(&gap),
             "close {gap}px from left edge in RTL"
         );
+    }
+
+    #[test]
+    fn new_terminal_button_asks_for_a_session_and_tabs_follow_the_sessions() {
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        let asked = Rc::new(Cell::new(0));
+        let count = Rc::clone(&asked);
+        bridge.on_new_session(move || count.set(count.get() + 1));
+        let picked = Rc::new(Cell::new(-1));
+        let pick = Rc::clone(&picked);
+        bridge.on_session_selected(move |index| pick.set(index));
+        bridge.set_shell("zsh".into());
+
+        // No repository: nothing to start a session in.
+        bridge.set_repo_name("".into());
+        settle(&window);
+        click_at(&window, center_of(&window, "New terminal"));
+        assert_eq!(asked.get(), 0);
+
+        bridge.set_repo_name("orbit-api".into());
+        settle(&window);
+        click_at(&window, center_of(&window, "New terminal"));
+        assert_eq!(asked.get(), 1);
+
+        crate::bindings::apply_terminal_sessions(&window, &[1, 2], 1);
+        settle(&window);
+        let first = center_of(&window, "zsh — orbit-api").x;
+        let second = center_of(&window, "zsh — orbit-api (2)").x;
+        assert!(second > first, "tabs in order: {first} {second}");
+        assert!(
+            center_of(&window, "New terminal").x > second,
+            "the button follows the tabs"
+        );
+        click_at(&window, center_of(&window, "zsh — orbit-api"));
+        assert_eq!(picked.get(), 0);
+
+        // Rows are updated in place.
+        let model = bridge.get_sessions();
+        crate::bindings::apply_terminal_sessions(&window, &[1], 0);
+        assert_eq!(model.row_count(), 1);
+        assert_eq!(bridge.get_active_session(), 0);
     }
 
     /// Calls made to the `TerminalBridge` callbacks.

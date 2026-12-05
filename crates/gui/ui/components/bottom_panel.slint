@@ -149,13 +149,15 @@ export component BottomPanel inherits Rectangle {
                     active: TerminalBridge.active-tab == TerminalTab.git-output;
                     clicked => { TerminalBridge.tab-selected(TerminalTab.git-output); }
                 }
-                PanelTab {
+                for number[index] in TerminalBridge.sessions: PanelTab {
                     cross-axis-self-alignment: center;
-                    label: TerminalBridge.shell + " — " + TerminalBridge.repo-name;
+                    label: TerminalBridge.shell + " — " + TerminalBridge.repo-name
+                        + (number > 1 ? " (" + number + ")" : "");
                     icon: @image-url("../resources/icons/terminal.svg");
                     has-icon: true;
-                    active: TerminalBridge.active-tab == TerminalTab.shell;
-                    clicked => { TerminalBridge.tab-selected(TerminalTab.shell); }
+                    active: TerminalBridge.active-tab == TerminalTab.shell
+                        && TerminalBridge.active-session == index;
+                    clicked => { TerminalBridge.session-selected(index); }
                 }
                 IconButton {
                     cross-axis-self-alignment: center;
@@ -165,6 +167,9 @@ export component BottomPanel inherits Rectangle {
                     label: @tr("New terminal");
                     icon-size: 16px;
                     icon-color: Theme.fg3;
+                    // A session needs an open repository to start in.
+                    enabled: TerminalBridge.repo-name != "";
+                    clicked => { TerminalBridge.new-session(); }
                 }
                 Rectangle {
                     horizontal-stretch: 1;

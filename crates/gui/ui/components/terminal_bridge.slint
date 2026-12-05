@@ -10,6 +10,11 @@ export global TerminalBridge {
     in property <string> shell;
     in property <string> repo-name;
     in property <TerminalTab> active-tab: TerminalTab.shell;
+    // One entry per terminal session tab, in tab order: the number shown
+    // after the label (1: none shown, e.g. the first session).
+    in property <[int]> sessions: [1];
+    // Index in `sessions` of the session shown in the terminal.
+    in property <int> active-session;
     in property <TerminalStatus> status: TerminalStatus.idle;
     // Exit code once `status` is `exited`.
     in property <int> exit-code;
@@ -46,6 +51,10 @@ export global TerminalBridge {
     // Scroll `rows` rows back into history (negative: forward).
     callback scrolled(rows: int);
     callback tab-selected(tab: TerminalTab);
+    // The user picked the terminal session tab at `index` in `sessions`.
+    callback session-selected(index: int);
+    // The user asked for another terminal session (the "+" button).
+    callback new-session();
     // Clear the active tab (terminal screen and history, or Git output).
     callback clear();
 

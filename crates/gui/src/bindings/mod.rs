@@ -66,8 +66,8 @@ pub(crate) use status_bar::{apply_repository_size, apply_status_bar};
 pub(crate) use storage::{apply_storage, cache_kind_from_slint};
 pub(crate) use terminal::{
     apply_assist_card, apply_assist_hint, apply_assist_row, apply_git_output,
-    apply_terminal_autofocus, apply_terminal_header, apply_terminal_screen, apply_terminal_status,
-    apply_terminal_tab, terminal_tab_from_slint,
+    apply_terminal_autofocus, apply_terminal_header, apply_terminal_screen,
+    apply_terminal_sessions, apply_terminal_status, apply_terminal_tab, terminal_tab_from_slint,
 };
 pub(crate) use title_bar::{apply_title_bar, layout_from_slint, perform_window_action};
 pub(crate) use toast::{toast_action_from_slint, toast_data};

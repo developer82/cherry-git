@@ -78,6 +78,38 @@ pub(crate) fn apply_terminal_header(window: &MainWindow, shell: &str, repo_name:
     bridge.set_repo_name(repo_name.into());
 }
 
+/// Shows the terminal session tabs: the number of each (in tab order) and
+/// the index of the one shown.
+pub(crate) fn apply_terminal_sessions(window: &MainWindow, numbers: &[u32], active: usize) {
+    use slint::Model;
+
+    let bridge = window.global::<TerminalBridge>();
+    let numbers: Vec<i32> = numbers
+        .iter()
+        .map(|&number| i32::try_from(number).unwrap_or(i32::MAX))
+        .collect();
+    let current = bridge.get_sessions();
+    // Rows are updated in place so existing tabs are not rebuilt.
+    match current.as_any().downcast_ref::<slint::VecModel<i32>>() {
+        Some(rows) => {
+            while rows.row_count() > numbers.len() {
+                rows.remove(rows.row_count() - 1);
+            }
+            for (index, &number) in numbers.iter().enumerate() {
+                if index < rows.row_count() {
+                    if rows.row_data(index) != Some(number) {
+                        rows.set_row_data(index, number);
+                    }
+                } else {
+                    rows.push(number);
+                }
+            }
+        }
+        None => bridge.set_sessions(slint::ModelRc::new(slint::VecModel::from(numbers))),
+    }
+    bridge.set_active_session(i32::try_from(active).unwrap_or(i32::MAX));
+}
+
 /// Selects the panel tab.
 pub(crate) fn apply_terminal_tab(window: &MainWindow, tab: TerminalTabView) {
     window.global::<TerminalBridge>().set_active_tab(match tab {

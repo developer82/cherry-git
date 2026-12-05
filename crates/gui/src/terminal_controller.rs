@@ -35,7 +35,7 @@ use cherry_git_domain::{
 
 use crate::bindings::{
     apply_git_output, apply_terminal_autofocus, apply_terminal_header, apply_terminal_screen,
-    apply_terminal_status, apply_terminal_tab,
+    apply_terminal_sessions, apply_terminal_status, apply_terminal_tab,
 };
 use crate::presenters::{AssistAnchor, present_git_output, present_terminal_screen};
 use crate::repository_controller::LocalSpawner;
@@ -82,19 +82,100 @@ impl Modes {
     }
 }
 
+/// The bottom panel's state. The terminal sessions are `shell` (the one
+/// shown) and `parked` (the other tabs); the rest belongs to the panel and
+/// to what the window shows.
 #[derive(Default)]
 struct State {
     panel_open: bool,
     repository: Option<PathBuf>,
-    session: Option<Box<dyn TerminalSession>>,
-    status: TerminalStatusView,
-    /// Identifies the latest start request; older results are discarded.
+    /// Numbers start requests; a result whose number no session waits for
+    /// is stale and discarded.
     generation: u64,
+    /// Identifies the next session (unique for the controller's lifetime).
+    next_id: u64,
     size: TerminalSize,
+    /// The screen the window shows (that of `shell`).
     shown: TerminalScreenViewModel,
-    modes: Modes,
     tab: TerminalTabView,
     git_version: Option<u64>,
+    assist_config: assist::AssistConfig,
+    /// What the assist card and hint currently show.
+    assist_card: AssistCardView,
+    assist_hint: AssistHintView,
+    /// The session shown in the terminal.
+    shell: Shell,
+    /// The other sessions, in no particular order (tabs are in `id` order).
+    parked: Vec<Shell>,
+}
+
+impl State {
+    /// A new session tab numbered after the existing ones.
+    fn new_shell(&mut self) -> Shell {
+        self.next_id += 1;
+        let number = self
+            .parked
+            .iter()
+            .chain(std::iter::once(&self.shell))
+            .map(|shell| shell.number)
+            .max()
+            .unwrap_or(0)
+            + 1;
+        Shell {
+            id: self.next_id,
+            number,
+            ..Shell::default()
+        }
+    }
+
+    /// The sessions in tab order.
+    fn tabs(&self) -> Vec<&Shell> {
+        let mut tabs: Vec<&Shell> = self
+            .parked
+            .iter()
+            .chain(std::iter::once(&self.shell))
+            .collect();
+        tabs.sort_by_key(|shell| shell.id);
+        tabs
+    }
+
+    /// The session waiting for start request `generation`.
+    fn starting_mut(&mut self, generation: u64) -> Option<&mut Shell> {
+        let wanted = Some(generation);
+        if self.shell.starting == wanted {
+            return Some(&mut self.shell);
+        }
+        self.parked
+            .iter_mut()
+            .find(|shell| shell.starting == wanted)
+    }
+
+    /// The session with `id`.
+    fn shell_mut(&mut self, id: u64) -> Option<&mut Shell> {
+        if self.shell.id == id {
+            return Some(&mut self.shell);
+        }
+        self.parked.iter_mut().find(|shell| shell.id == id)
+    }
+
+    /// Every session, shown or not.
+    fn shells_mut(&mut self) -> impl Iterator<Item = &mut Shell> {
+        std::iter::once(&mut self.shell).chain(self.parked.iter_mut())
+    }
+}
+
+/// One terminal session tab.
+#[derive(Default)]
+struct Shell {
+    /// Unique for the controller's lifetime.
+    id: u64,
+    /// Shown after the tab label from 2 on.
+    number: u32,
+    session: Option<Box<dyn TerminalSession>>,
+    status: TerminalStatusView,
+    /// The start request this tab waits for.
+    starting: Option<u64>,
+    modes: Modes,
     /// Shell integration state from the latest snapshot.
     prompt: PromptState,
     /// `prompts_shown` when Enter last went to the shell: until a newer
@@ -102,12 +183,8 @@ struct State {
     awaiting_prompt: Option<u64>,
     /// Terminal AI assist.
     assist: AssistFlow,
-    assist_config: assist::AssistConfig,
     /// Cancels the agent request in flight.
     assist_cancel: Option<CancellationToken>,
-    /// What the assist card and hint currently show.
-    assist_card: AssistCardView,
-    assist_hint: AssistHintView,
     /// The prompt line the assist box sits under.
     assist_anchor: AssistAnchor,
     /// A command from the agent chat waiting for the shell to start.
@@ -115,6 +192,29 @@ struct State {
     /// A command from the agent chat running in the shell: `prompts_shown`
     /// when it was sent, and who to tell its exit code.
     agent_run: Option<(u64, AgentRunFinished)>,
+}
+
+impl Shell {
+    /// Ends the session and cancels its work: agent requests, and agent
+    /// commands (reported with an unknown exit code).
+    fn end(mut self) {
+        if let Some(cancel) = self.assist_cancel.take() {
+            cancel.cancel();
+        }
+        if let Some(mut session) = self.session.take() {
+            session.terminate();
+        }
+        if let Some(AgentInput {
+            finished: Some(finished),
+            ..
+        }) = self.agent_input.take()
+        {
+            finished(None);
+        }
+        if let Some((_, finished)) = self.agent_run.take() {
+            finished(None);
+        }
+    }
 }
 
 /// Told the exit code of a command the agent chat ran in the terminal
@@ -171,8 +271,13 @@ impl TerminalController {
             .services
             .git_activity
             .set_listener(controller.signal.notifier());
+        {
+            let mut state = controller.state.borrow_mut();
+            state.shell = state.new_shell();
+        }
         controller.listen();
         controller.show_header();
+        controller.show_sessions();
         controller.refresh_git_output();
         controller
     }
@@ -214,24 +319,23 @@ impl TerminalController {
     /// another repository ends; one starts in the new repository when the
     /// panel is shown.
     pub(crate) fn set_repository(self: &Rc<Self>, root: Option<&Path>) {
-        let old_session = {
+        let old_shells = {
             let mut state = self.state.borrow_mut();
             if state.repository.as_deref() == root {
                 return;
             }
             state.repository = root.map(Path::to_owned);
-            state.status = TerminalStatusView::Idle;
-            state.generation += 1;
-            state.session.take()
+            let mut old = std::mem::take(&mut state.parked);
+            old.push(std::mem::take(&mut state.shell));
+            state.shell = state.new_shell();
+            old
         };
-        if let Some(mut session) = old_session {
-            session.terminate();
+        for shell in old_shells {
+            shell.end();
         }
-        self.reset_assist();
-        self.abandon_agent_run();
-        self.show_screen(TerminalScreenViewModel::default());
-        self.show_status();
+        self.show_shell();
         self.show_header();
+        self.show_sessions();
         self.ensure_session();
     }
 
@@ -240,8 +344,8 @@ impl TerminalController {
             let state = self.state.borrow();
             state.panel_open
                 && state.repository.is_some()
-                && state.session.is_none()
-                && state.status == TerminalStatusView::Idle
+                && state.shell.session.is_none()
+                && state.shell.status == TerminalStatusView::Idle
         };
         if start {
             self.start_session();
@@ -255,13 +359,15 @@ impl TerminalController {
                 return;
             };
             state.generation += 1;
-            state.status = TerminalStatusView::Starting;
+            let generation = state.generation;
+            state.shell.starting = Some(generation);
+            state.shell.status = TerminalStatusView::Starting;
             (
                 TerminalLaunch {
                     working_directory: root,
                     size: state.size,
                 },
-                state.generation,
+                generation,
             )
         };
         self.show_status();
@@ -280,32 +386,45 @@ impl TerminalController {
         generation: u64,
         result: Option<Result<Box<dyn TerminalSession>, TerminalError>>,
     ) {
-        let stale = self.state.borrow().generation != generation;
+        let mut state = self.state.borrow_mut();
+        let size = state.size;
+        let Some(shell) = state.starting_mut(generation) else {
+            drop(state);
+            if let Some(Ok(mut session)) = result {
+                session.terminate();
+            }
+            return;
+        };
+        shell.starting = None;
+        let shown = shell.id;
         match result {
-            Some(Ok(mut session)) if stale => session.terminate(),
             Some(Ok(mut session)) => {
-                let size = self.state.borrow().size;
                 if let Err(error) = session.resize(size) {
                     tracing::warn!(%error, "could not size the terminal");
                 }
-                let mut state = self.state.borrow_mut();
-                state.session = Some(session);
-                state.status = TerminalStatusView::Running;
-                drop(state);
-                self.refresh();
-                self.send_agent_input();
+                shell.session = Some(session);
+                shell.status = TerminalStatusView::Running;
             }
-            Some(Err(_)) | None if stale => {}
             Some(Err(error)) => {
                 tracing::warn!(%error, "could not start the terminal");
-                self.state.borrow_mut().status = TerminalStatusView::Failed(error.to_string());
-                self.show_status();
+                shell.status = TerminalStatusView::Failed(error.to_string());
             }
             None => {
                 tracing::error!("terminal start did not finish");
-                self.state.borrow_mut().status = TerminalStatusView::Idle;
-                self.show_status();
+                shell.status = TerminalStatusView::Idle;
             }
+        }
+        let running = shell.status == TerminalStatusView::Running;
+        let shown = state.shell.id == shown;
+        drop(state);
+        if !shown {
+            return;
+        }
+        if running {
+            self.refresh();
+            self.send_agent_input();
+        } else {
+            self.show_status();
         }
     }
 
@@ -313,8 +432,8 @@ impl TerminalController {
     fn restart(self: &Rc<Self>) {
         let old_session = {
             let mut state = self.state.borrow_mut();
-            state.status = TerminalStatusView::Idle;
-            state.session.take()
+            state.shell.status = TerminalStatusView::Idle;
+            state.shell.session.take()
         };
         if let Some(mut session) = old_session {
             session.terminate();
@@ -327,30 +446,58 @@ impl TerminalController {
     /// The shell ended: an agent command waiting for its prompt is
     /// reported with an unknown exit code.
     fn abandon_agent_run(&self) {
-        let finished = self.state.borrow_mut().agent_run.take();
+        let finished = self.state.borrow_mut().shell.agent_run.take();
         if let Some((_, finished)) = finished {
             finished(None);
         }
     }
 
-    /// Shows the session's current screen.
+    /// Shows the session's current screen, and tells the agent chat about
+    /// its commands that finished in other tabs.
     pub(crate) fn refresh(&self) {
-        let screen = match &self.state.borrow().session {
+        self.refresh_parked();
+        let screen = match &self.state.borrow().shell.session {
             Some(session) => session.screen(),
             None => return,
         };
         let view = present_terminal_screen(&screen);
         {
             let mut state = self.state.borrow_mut();
-            state.modes = Modes::of(&screen);
-            if let (Some(code), TerminalStatusView::Running) = (screen.exit_code, &state.status) {
-                state.status = TerminalStatusView::Exited(code);
+            state.shell.modes = Modes::of(&screen);
+            if let (Some(code), TerminalStatusView::Running) =
+                (screen.exit_code, &state.shell.status)
+            {
+                state.shell.status = TerminalStatusView::Exited(code);
             }
         }
         self.show_screen(view);
         self.show_status();
         self.assist_screen_changed(&screen);
         self.agent_screen_changed(&screen);
+    }
+
+    /// Reports agent commands that finished in tabs not shown (the rest of
+    /// their state is brought up to date when they are shown).
+    fn refresh_parked(&self) {
+        let finished: Vec<(AgentRunFinished, Option<i32>)> = {
+            let mut state = self.state.borrow_mut();
+            state
+                .parked
+                .iter_mut()
+                .filter_map(|shell| {
+                    let (shown, _) = shell.agent_run.as_ref()?;
+                    let screen = shell.session.as_ref()?.screen();
+                    if screen.prompt.prompts_shown <= *shown {
+                        return None;
+                    }
+                    let (_, finished) = shell.agent_run.take()?;
+                    Some((finished, screen.prompt.last_exit_code))
+                })
+                .collect()
+        };
+        for (finished, exit_code) in finished {
+            finished(exit_code);
+        }
     }
 
     /// Shows the Git output if it changed.
@@ -378,7 +525,7 @@ impl TerminalController {
         let Some(key) = terminal_key(text) else {
             return;
         };
-        let status = self.state.borrow().status.clone();
+        let status = self.state.borrow().shell.status.clone();
         match status {
             TerminalStatusView::Running => {}
             TerminalStatusView::Exited(_) | TerminalStatusView::Failed(_) => {
@@ -407,12 +554,12 @@ impl TerminalController {
             alt: alt && !(alt_composes && matches!(key, TerminalKey::Text(_))),
             shift,
         };
-        let application_cursor = self.state.borrow().modes.application_cursor;
+        let application_cursor = self.state.borrow().shell.modes.application_cursor;
         let bytes = encode_key(&key, modifiers, application_cursor);
         self.send(&bytes);
         if key == TerminalKey::Enter {
             let mut state = self.state.borrow_mut();
-            state.awaiting_prompt = Some(state.prompt.prompts_shown);
+            state.shell.awaiting_prompt = Some(state.shell.prompt.prompts_shown);
         }
     }
 
@@ -423,7 +570,7 @@ impl TerminalController {
         }
         let mut state = self.state.borrow_mut();
         let scrolled_back = state.shown.scrolled_back;
-        let Some(session) = state.session.as_mut() else {
+        let Some(session) = state.shell.session.as_mut() else {
             return;
         };
         if scrolled_back {
@@ -442,7 +589,7 @@ impl TerminalController {
         (self.spawn)(Box::pin(async move {
             match text.await {
                 Some(Ok(Some(text))) if !text.is_empty() => {
-                    let bracketed = this.state.borrow().modes.bracketed_paste;
+                    let bracketed = this.state.borrow().shell.modes.bracketed_paste;
                     this.send(&encode_paste(&text, bracketed));
                 }
                 Some(Err(error)) => tracing::warn!(%error, "could not read the clipboard"),
@@ -461,17 +608,20 @@ impl TerminalController {
             return;
         }
         state.size = size;
-        if let Some(session) = state.session.as_mut()
-            && let Err(error) = session.resize(size)
-        {
-            tracing::warn!(%error, "could not resize the terminal");
+        // Every tab shares the terminal area.
+        for shell in state.shells_mut() {
+            if let Some(session) = shell.session.as_mut()
+                && let Err(error) = session.resize(size)
+            {
+                tracing::warn!(%error, "could not resize the terminal");
+            }
         }
     }
 
     /// The wheel moved `rows` rows (positive: back into history). Pagers
     /// and editors on the alternate screen get arrow keys instead.
     pub(crate) fn scrolled(&self, rows: i32) {
-        let modes = self.state.borrow().modes;
+        let modes = self.state.borrow().shell.modes;
         if !modes.alternate_screen {
             self.scroll_view(rows);
             return;
@@ -492,7 +642,7 @@ impl TerminalController {
     }
 
     fn scroll_view(&self, rows: i32) {
-        if let Some(session) = self.state.borrow_mut().session.as_mut() {
+        if let Some(session) = self.state.borrow_mut().shell.session.as_mut() {
             session.scroll(rows);
         }
     }
@@ -506,13 +656,55 @@ impl TerminalController {
         }
     }
 
+    /// The user picked the terminal session tab at `index` (in tab order).
+    pub(crate) fn select_session(self: &Rc<Self>, index: usize) {
+        let switched = {
+            let mut state = self.state.borrow_mut();
+            let Some(id) = state.tabs().get(index).map(|shell| shell.id) else {
+                return;
+            };
+            match state.parked.iter().position(|shell| shell.id == id) {
+                Some(position) => {
+                    let state = &mut *state;
+                    std::mem::swap(&mut state.shell, &mut state.parked[position]);
+                    true
+                }
+                None => false,
+            }
+        };
+        self.select_tab(TerminalTabView::Shell);
+        if switched {
+            self.show_sessions();
+            self.show_shell();
+            self.ensure_session();
+        }
+    }
+
+    /// Opens another terminal session tab and shows it (the "+" button).
+    /// Needs an open repository.
+    pub(crate) fn new_session(self: &Rc<Self>) {
+        {
+            let mut state = self.state.borrow_mut();
+            if state.repository.is_none() {
+                return;
+            }
+            let shell = state.new_shell();
+            let previous = std::mem::replace(&mut state.shell, shell);
+            state.parked.push(previous);
+        }
+        self.select_tab(TerminalTabView::Shell);
+        self.show_sessions();
+        self.show_shell();
+        self.ensure_session();
+    }
+
     /// Clears the active tab: the terminal screen and history, or the Git
     /// output.
     pub(crate) fn clear(&self) {
         let tab = self.state.borrow().tab;
         match tab {
             TerminalTabView::Shell => {
-                if let Some(session) = self.state.borrow_mut().session.as_mut() {
+                if let Some(session) = self.state.borrow_mut().shell.session.as_mut() {
                     session.clear();
                 }
             }
@@ -520,7 +712,6 @@ impl TerminalController {
         }
     }
 
-    /// Ends the session (at shutdown).
     /// Runs `command` from the agent chat in the shell (once it runs) and
     /// tells `finished` its exit code when the shell's next prompt appears
     /// (at once, as unknown, when the shell reports no prompts). The panel
@@ -542,7 +733,7 @@ impl TerminalController {
     }
 
     fn queue_agent_input(&self, input: AgentInput) {
-        let replaced = self.state.borrow_mut().agent_input.replace(input);
+        let replaced = self.state.borrow_mut().shell.agent_input.replace(input);
         if let Some(AgentInput {
             finished: Some(finished),
             ..
@@ -561,15 +752,15 @@ impl TerminalController {
     fn send_agent_input(&self) {
         let input = {
             let mut state = self.state.borrow_mut();
-            if state.session.is_none() || state.status != TerminalStatusView::Running {
+            if state.shell.session.is_none() || state.shell.status != TerminalStatusView::Running {
                 return;
             }
-            state.agent_input.take()
+            state.shell.agent_input.take()
         };
         let Some(input) = input else {
             return;
         };
-        let bracketed = self.state.borrow().modes.bracketed_paste;
+        let bracketed = self.state.borrow().shell.modes.bracketed_paste;
         let mut bytes = encode_paste(&input.command, bracketed);
         let Some(finished) = input.finished else {
             self.send(&bytes);
@@ -578,10 +769,10 @@ impl TerminalController {
         bytes.push(b'\r');
         self.send(&bytes);
         let mut state = self.state.borrow_mut();
-        let shown = state.prompt.prompts_shown;
-        state.awaiting_prompt = Some(shown);
-        if self.shell_kind.supports_integration() && state.prompt.prompts_shown > 0 {
-            if let Some((_, previous)) = state.agent_run.replace((shown, finished)) {
+        let shown = state.shell.prompt.prompts_shown;
+        state.shell.awaiting_prompt = Some(shown);
+        if self.shell_kind.supports_integration() && state.shell.prompt.prompts_shown > 0 {
+            if let Some((_, previous)) = state.shell.agent_run.replace((shown, finished)) {
                 drop(state);
                 previous(None);
             }
@@ -595,8 +786,10 @@ impl TerminalController {
     fn agent_screen_changed(&self, screen: &TerminalScreen) {
         let finished = {
             let mut state = self.state.borrow_mut();
-            match &state.agent_run {
-                Some((shown, _)) if screen.prompt.prompts_shown > *shown => state.agent_run.take(),
+            match &state.shell.agent_run {
+                Some((shown, _)) if screen.prompt.prompts_shown > *shown => {
+                    state.shell.agent_run.take()
+                }
                 _ => None,
             }
         };
@@ -605,13 +798,16 @@ impl TerminalController {
         }
     }
 
+    /// Ends every session (at shutdown).
     pub(crate) fn finish(&self) {
-        if let Some(cancel) = self.state.borrow_mut().assist_cancel.take() {
-            cancel.cancel();
-        }
-        let session = self.state.borrow_mut().session.take();
-        if let Some(mut session) = session {
-            session.terminate();
+        let shells = {
+            let mut state = self.state.borrow_mut();
+            let mut shells = std::mem::take(&mut state.parked);
+            shells.push(std::mem::take(&mut state.shell));
+            shells
+        };
+        for shell in shells {
+            shell.end();
         }
     }
 
@@ -623,8 +819,38 @@ impl TerminalController {
         self.state.borrow_mut().shown = view;
     }
 
+    /// Shows the session now in `shell` (after a tab switch or a reset):
+    /// its screen, status, and assist state.
+    fn show_shell(&self) {
+        let has_session = self.state.borrow().shell.session.is_some();
+        if has_session {
+            self.refresh();
+        } else {
+            self.show_screen(TerminalScreenViewModel::default());
+            self.show_status();
+        }
+        self.show_shell_assist();
+    }
+
+    /// Shows the session tabs.
+    fn show_sessions(&self) {
+        let (numbers, active) = {
+            let state = self.state.borrow();
+            let tabs = state.tabs();
+            let numbers: Vec<u32> = tabs.iter().map(|shell| shell.number).collect();
+            let active = tabs
+                .iter()
+                .position(|shell| shell.id == state.shell.id)
+                .unwrap_or(0);
+            (numbers, active)
+        };
+        if let Some(window) = self.window.upgrade() {
+            apply_terminal_sessions(&window, &numbers, active);
+        }
+    }
+
     fn show_status(&self) {
-        let status = self.state.borrow().status.clone();
+        let status = self.state.borrow().shell.status.clone();
         if let Some(window) = self.window.upgrade() {
             apply_terminal_status(&window, &status);
         }
@@ -1834,5 +2060,207 @@ mod tests {
         );
         fixture.controller.set_repository(None);
         assert_eq!(*exit.borrow(), Some(None));
+    }
+
+    impl Fixture {
+        /// Text of the first visible terminal row.
+        fn first_row(&self) -> String {
+            self.bridge()
+                .get_rows()
+                .row_data(0)
+                .and_then(|row| row.runs.row_data(0))
+                .map(|run| run.text.to_string())
+                .unwrap_or_default()
+        }
+
+        fn sessions(&self) -> Vec<i32> {
+            self.bridge().get_sessions().iter().collect()
+        }
+    }
+
+    #[test]
+    fn new_session_opens_another_tab_and_shows_it() {
+        let fixture = fixture();
+        let first = fixture.running();
+        assert_eq!(fixture.sessions(), [1]);
+        first.lock().unwrap().screen = screen_with("one");
+        fixture.changed();
+        fixture.controller.select_tab(TerminalTabView::GitOutput);
+
+        fixture.controller.new_session();
+        assert_eq!(fixture.launcher.count(), 2);
+        let launched = fixture.launcher.launched.lock().unwrap()[1].0.clone();
+        assert_eq!(launched.working_directory, fixture.repository.path());
+        assert_eq!(fixture.sessions(), [1, 2]);
+        assert_eq!(fixture.bridge().get_active_session(), 1);
+        assert_eq!(fixture.bridge().get_active_tab(), SlintTab::Shell);
+        assert!(fixture.bridge().get_autofocus());
+        assert_eq!(fixture.first_row(), "", "the new session's empty screen");
+        assert!(
+            !first.lock().unwrap().terminated,
+            "the first one keeps running"
+        );
+
+        let second = fixture.launcher.session(1);
+        fixture.key("x");
+        assert_eq!(written(&second), b"x");
+        assert!(written(&first).is_empty());
+    }
+
+    #[test]
+    fn selecting_a_session_tab_shows_its_screen_and_sends_keys_to_it() {
+        let fixture = fixture();
+        let first = fixture.running();
+        first.lock().unwrap().screen = screen_with("one");
+        fixture.controller.new_session();
+        let second = fixture.launcher.session(1);
+        second.lock().unwrap().screen = screen_with("two");
+        fixture.changed();
+        assert_eq!(fixture.first_row(), "two");
+
+        fixture.controller.select_tab(TerminalTabView::GitOutput);
+        fixture.controller.select_session(0);
+        assert_eq!(fixture.bridge().get_active_tab(), SlintTab::Shell);
+        assert_eq!(fixture.bridge().get_active_session(), 0);
+        assert_eq!(fixture.first_row(), "one");
+        fixture.key("a");
+        assert_eq!(written(&first), b"a");
+        assert!(written(&second).is_empty());
+
+        // Out of range and the shown tab change nothing.
+        fixture.controller.select_session(7);
+        fixture.controller.select_session(0);
+        assert_eq!(fixture.bridge().get_active_session(), 0);
+        assert_eq!(fixture.launcher.count(), 2);
+    }
+
+    #[test]
+    fn a_session_tab_shows_its_own_status() {
+        let fixture = fixture();
+        let first = fixture.running();
+        first.lock().unwrap().screen.exit_code = Some(1);
+        fixture.changed();
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Exited);
+        fixture.controller.new_session();
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Running);
+        fixture.controller.select_session(0);
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Exited);
+        // Enter restarts only this tab's session.
+        fixture.key("\n");
+        assert_eq!(fixture.launcher.count(), 3);
+        assert!(first.lock().unwrap().terminated);
+        assert!(!fixture.launcher.session(1).lock().unwrap().terminated);
+        assert_eq!(fixture.sessions(), [1, 2]);
+        assert_eq!(fixture.bridge().get_active_session(), 0);
+    }
+
+    #[test]
+    fn new_session_needs_an_open_repository() {
+        let fixture = fixture();
+        fixture.controller.set_panel_open(true, true);
+        fixture.controller.new_session();
+        assert_eq!(fixture.sessions(), [1]);
+        assert_eq!(fixture.launcher.count(), 0);
+    }
+
+    #[test]
+    fn a_session_opened_with_the_panel_closed_starts_when_it_opens() {
+        let fixture = fixture();
+        fixture.running();
+        fixture.controller.set_panel_open(false, false);
+        fixture.controller.new_session();
+        assert_eq!(fixture.launcher.count(), 1);
+        fixture.controller.set_panel_open(true, true);
+        assert_eq!(fixture.launcher.count(), 2);
+    }
+
+    #[test]
+    fn switching_repository_ends_every_session_and_keeps_one_tab() {
+        let fixture = fixture();
+        let first = fixture.running();
+        fixture.controller.new_session();
+        fixture.controller.new_session();
+        assert_eq!(fixture.sessions(), [1, 2, 3]);
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        assert!(first.lock().unwrap().terminated);
+        assert!(fixture.launcher.session(1).lock().unwrap().terminated);
+        assert!(fixture.launcher.session(2).lock().unwrap().terminated);
+        assert_eq!(fixture.sessions(), [1]);
+        assert_eq!(fixture.bridge().get_active_session(), 0);
+        assert_eq!(fixture.launcher.count(), 4);
+    }
+
+    #[test]
+    fn resizing_resizes_every_session() {
+        let fixture = fixture();
+        let first = fixture.running();
+        fixture.controller.new_session();
+        let second = fixture.launcher.session(1);
+        fixture.controller.resized(800.0, 200.0, 8.0, 20.0);
+        let size = TerminalSize::fit(800.0, 200.0, 8.0, 20.0).unwrap();
+        assert_eq!(first.lock().unwrap().sizes.last(), Some(&size));
+        assert_eq!(second.lock().unwrap().sizes.last(), Some(&size));
+    }
+
+    #[test]
+    fn a_start_finishing_after_its_tab_is_hidden_is_kept_for_the_tab() {
+        let fixture = fixture();
+        fixture.running();
+        let shell = fixture.controller.state.borrow_mut().new_shell();
+        let generation = {
+            let mut state = fixture.controller.state.borrow_mut();
+            state.generation += 1;
+            let mut shell = shell;
+            shell.starting = Some(state.generation);
+            state.parked.push(shell);
+            state.generation
+        };
+        let session = Arc::new(Mutex::new(SessionLog::default()));
+        fixture.controller.finish_start(
+            generation,
+            Some(Ok(Box::new(FakeSession(Arc::clone(&session))))),
+        );
+        assert!(!session.lock().unwrap().terminated);
+        let state = fixture.controller.state.borrow();
+        assert_eq!(state.parked[0].status, TerminalStatusView::Running);
+        assert!(state.parked[0].session.is_some());
+        drop(state);
+        // A result nobody waits for is ended.
+        let stale = Arc::new(Mutex::new(SessionLog::default()));
+        fixture.controller.finish_start(
+            generation,
+            Some(Ok(Box::new(FakeSession(Arc::clone(&stale))))),
+        );
+        assert!(stale.lock().unwrap().terminated);
+    }
+
+    #[test]
+    fn agent_command_finishing_in_a_hidden_tab_is_reported() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.show(&session, prompt_screen("", 1));
+        let exit: Rc<RefCell<Option<Option<i32>>>> = Rc::default();
+        let reported = Rc::clone(&exit);
+        fixture.controller.run_for_agent(
+            "make",
+            Box::new(move |code| *reported.borrow_mut() = Some(code)),
+        );
+        fixture.controller.new_session();
+        let mut done = prompt_screen("", 2);
+        done.prompt.last_exit_code = Some(0);
+        session.lock().unwrap().screen = done;
+        fixture.changed();
+        assert_eq!(*exit.borrow(), Some(Some(0)));
+    }
+
+    #[test]
+    fn finish_ends_every_session() {
+        let fixture = fixture();
+        let first = fixture.running();
+        fixture.controller.new_session();
+        fixture.controller.finish();
+        assert!(first.lock().unwrap().terminated);
+        assert!(fixture.launcher.session(1).lock().unwrap().terminated);
     }
 }

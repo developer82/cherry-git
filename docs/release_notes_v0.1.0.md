@@ -109,6 +109,8 @@
 - Git output tab: see every git command Cherry Git runs for you, with error
   output for failed commands.
 - Clear button for the terminal and the Git output.
+- Open several terminals side by side as tabs with the **+** button in the
+  bottom panel; each keeps running while you look at another.
 - Right-click a commit in the history for a context menu; **Copy** puts the
   commit's abbreviated SHA (as shown in the table) on the clipboard.
 - **Checkout** in a commit's context menu checks out that commit (detached

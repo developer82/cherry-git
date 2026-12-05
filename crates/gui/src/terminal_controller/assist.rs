@@ -89,15 +89,20 @@ impl TerminalController {
     /// Handles `key` for assist. Returns whether it should still go to the
     /// shell. `modified`: Control or Alt is held.
     pub(super) fn assist_key(self: &Rc<Self>, key: &TerminalKey, modified: bool) -> bool {
-        if self.state.borrow().assist.is_active() {
+        if self.state.borrow().shell.assist.is_active() {
             let assist_key = match key {
                 TerminalKey::Enter if !modified => AssistKey::Enter,
                 TerminalKey::Tab if !modified => AssistKey::Tab,
                 TerminalKey::Escape => AssistKey::Escape,
                 _ => AssistKey::Other,
             };
-            let prompt = self.state.borrow().prompt;
-            let effects = self.state.borrow_mut().assist.key(assist_key, &prompt);
+            let prompt = self.state.borrow().shell.prompt;
+            let effects = self
+                .state
+                .borrow_mut()
+                .shell
+                .assist
+                .key(assist_key, &prompt);
             let pass = effects.contains(&AssistEffect::PassKey);
             self.perform(effects);
             self.show_assist();
@@ -114,13 +119,16 @@ impl TerminalController {
         if !self.assist_available() {
             return false;
         }
-        let screen = match &self.state.borrow().session {
+        let screen = match &self.state.borrow().shell.session {
             Some(session) => session.screen(),
             None => return false,
         };
         let (trigger, awaiting) = {
             let state = self.state.borrow();
-            (state.assist_config.settings.trigger, state.awaiting_prompt)
+            (
+                state.assist_config.settings.trigger,
+                state.shell.awaiting_prompt,
+            )
         };
         // A command may still be running and reading this line.
         if awaiting.is_some_and(|prompts| screen.prompt.prompts_shown <= prompts) {
@@ -136,7 +144,7 @@ impl TerminalController {
         if request.is_empty() {
             return true;
         }
-        let effects = self.state.borrow_mut().assist.start(&request);
+        let effects = self.state.borrow_mut().shell.assist.start(&request);
         self.perform(effects);
         self.show_assist();
         self.show_hint(AssistHintView::default());
@@ -146,7 +154,7 @@ impl TerminalController {
     /// Erases the typed line the way any line editor understands: End,
     /// then one Backspace per character (no key bindings are needed).
     fn erase_input(&self, typed: &str) {
-        let application_cursor = self.state.borrow().modes.application_cursor;
+        let application_cursor = self.state.borrow().shell.modes.application_cursor;
         let plain = KeyModifiers::default();
         let mut bytes = encode_key(&TerminalKey::End, plain, application_cursor);
         for _ in typed.chars() {
@@ -169,20 +177,20 @@ impl TerminalController {
                     generation,
                 } => self.ask(request, access_granted, generation),
                 AssistEffect::Cancel => {
-                    if let Some(cancel) = self.state.borrow_mut().assist_cancel.take() {
+                    if let Some(cancel) = self.state.borrow_mut().shell.assist_cancel.take() {
                         cancel.cancel();
                     }
                 }
                 AssistEffect::Run(command) => {
-                    let bracketed = self.state.borrow().modes.bracketed_paste;
+                    let bracketed = self.state.borrow().shell.modes.bracketed_paste;
                     let mut bytes = encode_paste(&command, bracketed);
                     bytes.push(b'\r');
                     self.send(&bytes);
                     let mut state = self.state.borrow_mut();
-                    state.awaiting_prompt = Some(state.prompt.prompts_shown);
+                    state.shell.awaiting_prompt = Some(state.shell.prompt.prompts_shown);
                 }
                 AssistEffect::Insert(command) => {
-                    let bracketed = self.state.borrow().modes.bracketed_paste;
+                    let bracketed = self.state.borrow().shell.modes.bracketed_paste;
                     self.send(&encode_paste(&command, bracketed));
                 }
                 AssistEffect::Copy(text) => self.copy(text),
@@ -197,6 +205,7 @@ impl TerminalController {
         let screen = self
             .state
             .borrow()
+            .shell
             .session
             .as_ref()
             .map(|session| session.screen())
@@ -206,8 +215,9 @@ impl TerminalController {
             .borrow()
             .as_ref()
             .and_then(|describe| describe());
-        let (agent, assist_request, cancel) = {
+        let (shell_id, agent, assist_request, cancel) = {
             let mut state = self.state.borrow_mut();
+            let shell_id = state.shell.id;
             let agent = state.assist_config.agent;
             let assist_request = agent.map(|agent| AssistRequest {
                 agent,
@@ -224,19 +234,20 @@ impl TerminalController {
                     .join("\n"),
                 settings: state.assist_config.settings,
                 access_granted,
-                previous: state.assist.previous().cloned(),
+                previous: state.shell.assist.previous().cloned(),
             });
-            if let Some(previous) = state.assist_cancel.take() {
+            if let Some(previous) = state.shell.assist_cancel.take() {
                 previous.cancel();
             }
             let cancel = CancellationToken::new();
-            state.assist_cancel = Some(cancel.clone());
-            (agent, assist_request, cancel)
+            state.shell.assist_cancel = Some(cancel.clone());
+            (shell_id, agent, assist_request, cancel)
         };
         let Some(assist_request) = assist_request else {
             tracing::warn!(?agent, "terminal assist without an agent");
             self.state
                 .borrow_mut()
+                .shell
                 .assist
                 .finished(generation, Err(AgentError::NotInstalled));
             self.show_assist();
@@ -255,7 +266,15 @@ impl TerminalController {
             if let Err(error) = &result {
                 tracing::info!(%error, "terminal assist request ended without an answer");
             }
-            let shown = this.state.borrow_mut().assist.finished(generation, result);
+            // The tab may have been switched or closed meanwhile.
+            let shown = {
+                let mut state = this.state.borrow_mut();
+                let active = state.shell.id == shell_id;
+                state
+                    .shell_mut(shell_id)
+                    .is_some_and(|shell| shell.assist.finished(generation, result))
+                    && active
+            };
             if shown {
                 this.show_assist();
                 this.refresh_hint();
@@ -276,39 +295,39 @@ impl TerminalController {
 
     /// The card's Run button.
     pub(crate) fn assist_run(self: &Rc<Self>) {
-        let prompt = self.state.borrow().prompt;
-        let effects = self.state.borrow_mut().assist.run(&prompt);
+        let prompt = self.state.borrow().shell.prompt;
+        let effects = self.state.borrow_mut().shell.assist.run(&prompt);
         self.after_action(effects);
     }
 
     /// The card's Run anyway button (destructive steps).
     pub(crate) fn assist_run_anyway(self: &Rc<Self>) {
-        let prompt = self.state.borrow().prompt;
-        let effects = self.state.borrow_mut().assist.run_anyway(&prompt);
+        let prompt = self.state.borrow().shell.prompt;
+        let effects = self.state.borrow_mut().shell.assist.run_anyway(&prompt);
         self.after_action(effects);
     }
 
     /// The card's Insert button.
     pub(crate) fn assist_insert(self: &Rc<Self>) {
-        let effects = self.state.borrow_mut().assist.insert();
+        let effects = self.state.borrow_mut().shell.assist.insert();
         self.after_action(effects);
     }
 
     /// The card's Copy button.
     pub(crate) fn assist_copy(self: &Rc<Self>) {
-        let effects = self.state.borrow().assist.copy();
+        let effects = self.state.borrow().shell.assist.copy();
         self.after_action(effects);
     }
 
     /// The card's Dismiss / Cancel / Deny button.
     pub(crate) fn assist_dismiss(self: &Rc<Self>) {
-        let effects = self.state.borrow_mut().assist.dismiss();
+        let effects = self.state.borrow_mut().shell.assist.dismiss();
         self.after_action(effects);
     }
 
     /// The card's Allow buttons.
     pub(crate) fn assist_allow(self: &Rc<Self>, for_session: bool) {
-        let effects = self.state.borrow_mut().assist.allow(for_session);
+        let effects = self.state.borrow_mut().shell.assist.allow(for_session);
         self.after_action(effects);
     }
 
@@ -323,32 +342,54 @@ impl TerminalController {
     pub(super) fn assist_screen_changed(&self, screen: &TerminalScreen) {
         let changed = {
             let mut state = self.state.borrow_mut();
-            state.prompt = screen.prompt;
+            state.shell.prompt = screen.prompt;
             if state
+                .shell
                 .awaiting_prompt
                 .is_some_and(|prompts| screen.prompt.prompts_shown > prompts)
             {
-                state.awaiting_prompt = None;
+                state.shell.awaiting_prompt = None;
             }
-            let prompt = state.prompt;
-            state.assist.prompt_changed(&prompt)
+            let prompt = state.shell.prompt;
+            state.shell.assist.prompt_changed(&prompt)
         };
         if changed {
             self.show_assist();
         }
-        let anchor = assist_anchor(screen, self.state.borrow().assist_anchor);
+        let anchor = assist_anchor(screen, self.state.borrow().shell.assist_anchor);
         self.show_anchor(anchor);
         self.show_hint(self.hint_for(screen));
     }
 
     /// Places the assist box under the prompt line of `anchor`.
     fn show_anchor(&self, anchor: AssistAnchor) {
-        let previous = std::mem::replace(&mut self.state.borrow_mut().assist_anchor, anchor);
+        let previous = std::mem::replace(&mut self.state.borrow_mut().shell.assist_anchor, anchor);
         if previous.view_row == anchor.view_row {
             return;
         }
         if let Some(window) = self.window.upgrade() {
             apply_assist_row(&window, anchor.view_row);
+        }
+    }
+
+    /// Shows the assist card, box position, and hint of the session now
+    /// shown (another tab was picked).
+    pub(super) fn show_shell_assist(&self) {
+        self.show_assist();
+        let anchor = self.state.borrow().shell.assist_anchor;
+        if let Some(window) = self.window.upgrade() {
+            apply_assist_row(&window, anchor.view_row);
+        }
+        let screen = self
+            .state
+            .borrow()
+            .shell
+            .session
+            .as_ref()
+            .map(|session| session.screen());
+        match screen {
+            Some(screen) => self.show_hint(self.hint_for(&screen)),
+            None => self.show_hint(AssistHintView::default()),
         }
     }
 
@@ -358,12 +399,12 @@ impl TerminalController {
         {
             let mut state = self.state.borrow_mut();
             // The only effect of a reset is cancelling.
-            let _ = state.assist.reset();
-            if let Some(cancel) = state.assist_cancel.take() {
+            let _ = state.shell.assist.reset();
+            if let Some(cancel) = state.shell.assist_cancel.take() {
                 cancel.cancel();
             }
-            state.awaiting_prompt = None;
-            state.prompt = cherry_git_domain::PromptState::default();
+            state.shell.awaiting_prompt = None;
+            state.shell.prompt = cherry_git_domain::PromptState::default();
         }
         self.show_assist();
         self.show_anchor(AssistAnchor::default());
@@ -371,7 +412,7 @@ impl TerminalController {
     }
 
     fn refresh_hint(&self) {
-        let screen = match &self.state.borrow().session {
+        let screen = match &self.state.borrow().shell.session {
             Some(session) => session.screen(),
             None => return,
         };
@@ -394,8 +435,8 @@ impl TerminalController {
             Some(cursor)
                 if available
                     && at_empty_prompt
-                    && !state.assist.is_active()
-                    && state.awaiting_prompt.is_none() =>
+                    && !state.shell.assist.is_active()
+                    && state.shell.awaiting_prompt.is_none() =>
             {
                 AssistHintView {
                     visible: true,
@@ -424,7 +465,7 @@ impl TerminalController {
     fn show_assist(&self) {
         let card = {
             let state = self.state.borrow();
-            present_assist_card(state.assist.phase(), state.assist_config.agent)
+            present_assist_card(state.shell.assist.phase(), state.assist_config.agent)
         };
         if self.state.borrow().assist_card == card {
             return;
