@@ -29,8 +29,9 @@ tracing.workspace = true
 ureq.workspace = true
 vt100.workspace = true
 whoami.workspace = true
-# Window-backend integration (winit window attributes per OS).
-slint = { workspace = true, features = ["unstable-winit-030"] }
+# Window-backend integration (winit window attributes per OS). Features
+# (including `unstable-winit-030`) are set on the workspace dependency.
+slint.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

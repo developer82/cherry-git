@@ -27,7 +27,18 @@ cherry-git-shared = { path = "crates/shared" }
 # External crates
 # `~` (patch-only updates): the `unstable-winit-030` API used by
 # infrastructure may change in Slint minor releases.
-slint = "~1.19"
+#
+# Features are set here, not per crate, so every build of the workspace
+# compiles Slint with the same features. Per-crate features made
+# `cargo test -p cherry-git-gui` and `cargo test --workspace` build Slint
+# differently, which rebuilt Slint and the generated UI each time you
+# switched between them.
+# - `renderer-skia` (used by app): Skia draws text with the OS rasterizer
+#   (CoreText, DirectWrite, FreeType); FemtoVG (default features) is the
+#   fallback.
+# - `unstable-winit-030` (used by infrastructure): winit window attributes
+#   per OS.
+slint = { version = "~1.19", features = ["renderer-skia", "unstable-winit-030"] }
 slint-build = "~1.19"
 # Headless Slint backend for GUI tests; must match the `slint` version exactly.
 i-slint-backend-testing = "=1.19.0"
@@ -91,6 +102,13 @@ unsafe_code = "forbid"
 
 [workspace.lints.clippy]
 all = { level = "warn", priority = -1 }
+
+# Line tables keep file:line in backtraces and panics but skip full
+# variable debug info, which makes compiling and linking the large
+# Slint-generated UI code noticeably faster. For a debugger session with
+# full variable info, run with `CARGO_PROFILE_DEV_DEBUG=true`.
+[profile.dev]
+debug = "line-tables-only"
 
 [profile.release]
 lto = "thin"

@@ -44,6 +44,21 @@ cargo run -p cherry-git
 
 Log level: `CHERRY_GIT_LOG=debug cargo run -p cherry-git` (default `info`, logs to stderr).
 
+### UI hot reload
+
+For layout and styling work, run the app with Slint's live preview:
+
+```bash
+scripts/live-preview.sh
+```
+
+Saving a `.slint` file reloads the running window, with no rebuild. The UI
+is interpreted instead of compiled, so this build is for development only.
+It uses its own target directory (`target/live-preview`) and does not
+invalidate normal builds. It is a macOS/Linux shell script; on Windows, set
+`SLINT_LIVE_PREVIEW=1` and `CARGO_TARGET_DIR=target/live-preview`, then run
+`cargo run -p cherry-git --features slint/live-preview`.
+
 User settings live in `settings.toml` in the per-user config directory
 (macOS `~/Library/Application Support/cherry-git/`, Linux
 `~/.config/cherry-git/`, Windows `%APPDATA%\cherry-git\`). Delete the file to
@@ -57,15 +72,36 @@ Storage or by deleting the folder. See
 
 ## Checks
 
+`scripts/check.sh` runs the checks in two tiers (macOS and Linux; on
+Windows, run the commands below directly):
+
+```bash
+scripts/check.sh quick              # format + all workspace tests
+scripts/check.sh quick sidebar_     # format + only tests whose names match
+scripts/check.sh full               # the full gate CI enforces
+```
+
+The full gate is:
+
 ```bash
 cargo fmt --all -- --check
 cargo clippy --workspace --all-targets --all-features -- -D warnings
-cargo test --workspace --all-features
 cargo llvm-cov --workspace --all-features --all-targets --fail-under-lines 80
 ```
 
+The coverage step runs every unit and integration test, so a separate
+`cargo test --workspace --all-features` is not needed when it runs.
+
+Build times: the Slint UI compiles into one large generated Rust file, and
+each build variant (`cargo build`, `cargo test --workspace`,
+`cargo test -p <crate>`, Clippy, coverage) recompiles it separately after any
+`.slint` change. Use `cargo test --workspace --all-features` with a test name
+filter (`-- <filter>`) rather than `cargo test -p <crate>` so test runs share
+one build.
+
 Without rustup (e.g. Homebrew Rust), point `cargo-llvm-cov` at an LLVM whose
-major version matches `rustc -vV`:
+major version matches `rustc -vV` (`scripts/check.sh full` does this
+automatically when Homebrew's `llvm` is installed):
 
 ```bash
 LLVM_COV=$(brew --prefix llvm)/bin/llvm-cov \

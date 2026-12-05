@@ -19,9 +19,8 @@ cherry-git-domain.workspace = true
 cherry-git-infrastructure.workspace = true
 cherry-git-gui.workspace = true
 cherry-git-shared.workspace = true
-# Skia draws text with the OS rasterizer (CoreText, DirectWrite, FreeType);
-# FemtoVG (still enabled through the default features) is the fallback.
-slint = { workspace = true, features = ["renderer-skia"] }
+# Features (including `renderer-skia`) are set on the workspace dependency.
+slint.workspace = true
 tracing.workspace = true
 tracing-subscriber.workspace = true
 

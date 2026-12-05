@@ -878,24 +878,48 @@ While implementing:
 -   Do not fabricate successful test results or claim a command was run
     when it was not.
 
-Before completing:
+Before completing, scale the checks to the change. Every build variant
+(`cargo build`, `cargo test --workspace`, `cargo test -p <crate>`,
+Clippy, coverage) recompiles the large Slint-generated UI on its own
+(roughly 30–40 s each after any `.slint` change), so do not run more
+variants than the change needs.
 
-1.  Run `cargo fmt --all -- --check`.
-2.  Run Clippy with warnings denied.
-3.  Run relevant crate tests and then workspace tests.
-4.  Run the coverage command and verify the 80% threshold.
-5.  Run platform-specific checks available in the environment.
-6.  Review the diff for accidental generated files, secrets, unrelated
+-   **Always use one test command form:** `cargo test --workspace
+    --all-features`, narrowed with a name filter after `--` when only
+    some tests matter (for example `cargo test --workspace
+    --all-features -- sidebar_`). Do not switch to `cargo test -p
+    <crate>`: it builds a separate variant and recompiles the UI again.
+-   **Quick checks** (`scripts/check.sh quick [FILTER...]`: format plus
+    the matching tests) are enough for small, local changes: layout,
+    position, spacing, styling, or copy tweaks in `.slint` files, and
+    small fixes confined to one module. Do not run Clippy or coverage
+    for these unless asked.
+-   For visual iteration on `.slint` files, `scripts/live-preview.sh`
+    runs the app with hot reload (no rebuild per edit). Still add or
+    update the matching tests before completing.
+-   **The full gate** (`scripts/check.sh full`: format, Clippy with
+    warnings denied, and all tests under coverage with the 80% line
+    threshold) is required for new features, changes to Rust logic
+    across modules, dependency or build changes, and before a commit or
+    pull request when the user asks for one. Do not also run a separate
+    `cargo test` in that case: the coverage step runs every test.
+
+Then:
+
+1.  Run platform-specific checks available in the environment.
+2.  Review the diff for accidental generated files, secrets, unrelated
     changes, and architectural violations.
-7.  Update documentation when behavior or development procedures
-    changed.
+3.  Update documentation when behavior or development procedures
+    changed. Small visual tweaks need no `docs/features.md` or release
+    notes entry unless they change what a feature does.
 
 In the final change summary, report:
 
 -   What changed and why.
 -   Which crates and platform-specific areas were affected.
 -   Tests and checks actually run, including their results.
--   Measured workspace line coverage and whether it meets 80%.
+-   Measured workspace line coverage and whether it meets 80% (when the
+    full gate ran; otherwise say that only quick checks ran).
 -   Any checks that could not be run and why.
 -   Any known limitations or follow-up work.
 
