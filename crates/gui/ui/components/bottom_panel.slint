@@ -9,6 +9,8 @@ import { Locale } from "../themes/locale.slint";
 
 // Tab in the bottom panel's tab strip.
 component PanelTab inherits Rectangle {
+    // Tabs keep their content width; the spacer takes the free space.
+    horizontal-stretch: 0;
     in property <string> label;
     in property <image> icon;
     in property <bool> has-icon;
@@ -140,7 +142,6 @@ export component BottomPanel inherits Rectangle {
                 padding-start: 8px;
                 padding-end: 8px;
                 spacing: 2px;
-                alignment: start;
 
                 PanelTab {
                     cross-axis-self-alignment: center;

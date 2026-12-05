@@ -3552,6 +3552,36 @@ mod tests {
         assert!(!window.get_terminal_open());
     }
 
+    #[test]
+    fn terminal_close_button_sits_at_the_row_end() {
+        let window = shown_window(FRAMELESS);
+        let (panel_x, _, panel_width, _) = bounds(&window, "Terminal panel");
+        let (close_x, _, close_width, _) = bounds(&window, "Close terminal");
+        let clear = center_of(&window, "Clear terminal").x;
+        let git_output = center_of(&window, "Git output").x;
+        assert!(
+            close_x > clear && clear > git_output,
+            "order: {git_output} {clear} {close_x}"
+        );
+        let gap = panel_x + panel_width - (close_x + close_width);
+        assert!((0.0..=12.0).contains(&gap), "close {gap}px from right edge");
+
+        window.global::<Locale>().set_rtl(true);
+        settle(&window);
+        let (panel_x, _, _, _) = bounds(&window, "Terminal panel");
+        let (close_x, _, _, _) = bounds(&window, "Close terminal");
+        let git_output = center_of(&window, "Git output").x;
+        assert!(
+            close_x < git_output,
+            "close {close_x} not left of tabs in RTL"
+        );
+        let gap = close_x - panel_x;
+        assert!(
+            (0.0..=12.0).contains(&gap),
+            "close {gap}px from left edge in RTL"
+        );
+    }
+
     /// Calls made to the `TerminalBridge` callbacks.
     #[derive(Default)]
     struct BridgeCalls {
