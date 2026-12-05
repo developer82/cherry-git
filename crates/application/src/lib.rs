@@ -38,6 +38,7 @@ pub use commands::description_links::{ChangeDescriptionLinks, DescriptionLinkCha
 pub use commands::draft_commit_message::{
     DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
 };
+pub use commands::initialize_repository::InitializeRepository;
 pub use commands::open_folder::OpenFolder;
 pub use commands::open_link::OpenLink;
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
@@ -85,6 +86,7 @@ pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync
 pub use ports::repository_cloner::RepositoryCloner;
 pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, ScopedEntry};
 pub use ports::repository_files::{RepositoryFileError, RepositoryFiles};
+pub use ports::repository_initializer::RepositoryInitializer;
 pub use ports::repository_insights::RepositoryInsightsSource;
 pub use ports::repository_operations::{BranchDeletion, IntegrationResult, RepositoryOperations};
 pub use ports::repository_watcher::{

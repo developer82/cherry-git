@@ -18,8 +18,8 @@ component ColumnHeading inherits Text {
 
 // Shown in place of the history and inspector when no repository is open.
 // Greets the user for the time of day, then offers two columns: Start
-// (open, clone, or initialize a repository; initialize is not available yet
-// and shown disabled) and Recent (recently used repositories).
+// (open, clone, or initialize a repository) and Recent (recently used
+// repositories).
 // While a repository is being opened, says so instead.
 export component WelcomeView inherits Rectangle {
     in property <bool> loading;
@@ -33,6 +33,8 @@ export component WelcomeView inherits Rectangle {
 
     // User asked to open a repository from a folder.
     callback open-repository();
+    // User asked to create a new repository in a folder.
+    callback initialize-repository();
     // User picked the recent repository at `index`.
     callback recent-selected(index: int);
 
@@ -135,7 +137,8 @@ export component WelcomeView inherits Rectangle {
                             WelcomeLink {
                                 icon: @image-url("../resources/icons/create_new_folder.svg");
                                 label: @tr("Initialize a new repository");
-                                enabled: false;
+                                // Same as Initialize a new repository… in the File menu.
+                                clicked => { root.initialize-repository(); }
                             }
                         }
                     }

@@ -368,6 +368,8 @@ export component MainWindow inherits Window {
 
     // Repository intents, handled in Rust.
     callback open-repository-requested();
+    // Choose a folder and create a new repository in it.
+    callback initialize-repository-requested();
     callback recent-repository-selected(index: int);
     callback sidebar-section-toggled(kind: SidebarSectionKind);
     // Item `index` of sidebar section `kind` was clicked.
@@ -460,6 +462,10 @@ export component MainWindow inherits Window {
             MenuItem {
                 title: @tr("Clone repository…");
                 activated => { CloneBridge.open-requested(); }
+            }
+            MenuItem {
+                title: @tr("Initialize a new repository…");
+                activated => { root.initialize-repository-requested(); }
             }
             MenuItem {
                 title: @tr("About Cherry Git");
@@ -702,6 +708,7 @@ export component MainWindow inherits Window {
             toggle-agent => { root.toggle-agent-requested(); }
             close-inspector => { root.inspector-close-requested(); }
             open-repository => { root.open-repository-requested(); }
+            initialize-repository => { root.initialize-repository-requested(); }
             recent-repository-selected(index) => { root.recent-repository-selected(index); }
             sidebar-section-toggled(kind) => { root.sidebar-section-toggled(kind); }
             sidebar-item-selected(kind, index) => { root.sidebar-item-selected(kind, index); }

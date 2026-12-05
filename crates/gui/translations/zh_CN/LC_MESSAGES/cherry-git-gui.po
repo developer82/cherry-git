@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-03 18:00+0000\n"
+"POT-Creation-Date: 2026-12-05 16:46+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,120 +11,125 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:435
+#: ui/app.slint:437
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:455
+#: ui/app.slint:457
 msgctxt "MainWindow"
 msgid "File"
 msgstr "文件"
 
-#: ui/app.slint:457
+#: ui/app.slint:459
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "打开仓库…"
 
-#: ui/app.slint:461
+#: ui/app.slint:463
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr "克隆仓库…"
 
-#: ui/app.slint:465
+#: ui/app.slint:467
+msgctxt "MainWindow"
+msgid "Initialize a new repository…"
+msgstr "初始化新仓库…"
+
+#: ui/app.slint:471
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr "关于 Cherry Git"
 
-#: ui/app.slint:470
+#: ui/app.slint:476
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "设置…"
 
-#: ui/app.slint:477
+#: ui/app.slint:483
 msgctxt "MainWindow"
 msgid "View"
 msgstr "视图"
 
-#: ui/app.slint:479
+#: ui/app.slint:485
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "欢迎屏幕"
 
-#: ui/app.slint:484
+#: ui/app.slint:490
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "深色主题"
 
-#: ui/app.slint:490
+#: ui/app.slint:496
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "终端"
 
-#: ui/app.slint:497
+#: ui/app.slint:503
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/app.slint:504
+#: ui/app.slint:510
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/app.slint:506
+#: ui/app.slint:512
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "获取"
 
-#: ui/app.slint:511
+#: ui/app.slint:517
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/app.slint:516
+#: ui/app.slint:522
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "推送"
 
-#: ui/app.slint:522
+#: ui/app.slint:528
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "贮藏…"
 
-#: ui/app.slint:527
+#: ui/app.slint:533
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/app.slint:534
-msgctxt "MainWindow"
-msgid "Help"
-msgstr "帮助"
-
-#: ui/app.slint:536
-msgctxt "MainWindow"
-msgid "Check for updates…"
-msgstr "检查更新…"
-
-#: ui/app.slint:542
+#: ui/app.slint:540
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/app.slint:544
+#: ui/app.slint:542
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "新建分支…"
 
-#: ui/app.slint:549
+#: ui/app.slint:547
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "合并…"
 
-#: ui/app.slint:554
+#: ui/app.slint:552
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "变基…"
+
+#: ui/app.slint:559
+msgctxt "MainWindow"
+msgid "Help"
+msgstr "帮助"
+
+#: ui/app.slint:561
+msgctxt "MainWindow"
+msgid "Check for updates…"
+msgstr "检查更新…"
 
 #: ui/components/agent/chat_history_menu.slint:13
 msgctxt "ChatAgeTexts"
@@ -473,42 +478,42 @@ msgid "{n} Commit"
 msgid_plural "{n} Commits"
 msgstr[0] "{n} 个提交"
 
-#: ui/components/bottom_panel.slint:62
+#: ui/components/bottom_panel.slint:64
 msgctxt "GitOutputView"
 msgid "Git output"
 msgstr "Git 输出"
 
-#: ui/components/bottom_panel.slint:65
+#: ui/components/bottom_panel.slint:67
 msgctxt "GitOutputView"
 msgid "No git commands yet."
 msgstr "尚无 git 命令。"
 
-#: ui/components/bottom_panel.slint:126
+#: ui/components/bottom_panel.slint:128
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "终端面板"
 
-#: ui/components/bottom_panel.slint:155
+#: ui/components/bottom_panel.slint:148
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "Git 输出"
 
-#: ui/components/bottom_panel.slint:164
+#: ui/components/bottom_panel.slint:167
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "新建终端"
 
-#: ui/components/bottom_panel.slint:177
+#: ui/components/bottom_panel.slint:183
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "清空终端"
 
-#: ui/components/bottom_panel.slint:177
+#: ui/components/bottom_panel.slint:183
 msgctxt "BottomPanel"
 msgid "Clear Git output"
 msgstr "清除 Git 输出"
 
-#: ui/components/bottom_panel.slint:187
+#: ui/components/bottom_panel.slint:193
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "关闭终端"
@@ -743,27 +748,27 @@ msgid "{n} commit"
 msgid_plural "{n} commits"
 msgstr[0] "{n} 次提交"
 
-#: ui/components/dashboard/lists.slint:113
+#: ui/components/dashboard/lists.slint:112
 msgctxt "BarList"
 msgid "None"
 msgstr "无"
 
-#: ui/components/dashboard/lists.slint:159
+#: ui/components/dashboard/lists.slint:158
 msgctxt "RefList"
 msgid "None"
 msgstr "无"
 
-#: ui/components/dashboard/lists.slint:174
+#: ui/components/dashboard/lists.slint:173
 msgctxt "RefList"
 msgid "{0} ahead, {1} behind"
 msgstr "领先 {0}，落后 {1}"
 
-#: ui/components/dashboard/shapes.slint:62
+#: ui/components/dashboard/shapes.slint:60
 msgctxt "Gauge"
 msgid "Not available"
 msgstr "不可用"
 
-#: ui/components/dashboard/shapes.slint:141
+#: ui/components/dashboard/shapes.slint:137
 msgctxt "DonutChart"
 msgid "Other"
 msgstr "其他"
@@ -828,17 +833,17 @@ msgctxt "DiffView"
 msgid ", trailing whitespace"
 msgstr "，行尾有空白"
 
-#: ui/components/diff/diff_view.slint:178
+#: ui/components/diff/diff_view.slint:177
 msgctxt "DiffView"
 msgid "Discard"
 msgstr "丢弃"
 
-#: ui/components/diff/diff_view.slint:184
+#: ui/components/diff/diff_view.slint:183
 msgctxt "DiffView"
 msgid "Stage hunk"
 msgstr "暂存区块"
 
-#: ui/components/diff/diff_view.slint:189
+#: ui/components/diff/diff_view.slint:188
 msgctxt "DiffView"
 msgid "Unstage hunk"
 msgstr "取消暂存区块"
@@ -1164,38 +1169,38 @@ msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "更多操作"
 
-#: ui/components/inspector/commit_details.slint:308
+#: ui/components/inspector/commit_details.slint:307
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/components/inspector/commit_details.slint:319
+#: ui/components/inspector/commit_details.slint:318
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} 个文件已更改"
 
-#: ui/components/inspector/commit_details.slint:382
+#: ui/components/inspector/commit_details.slint:381
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "统一视图"
 
-#: ui/components/inspector/commit_details.slint:404
+#: ui/components/inspector/commit_details.slint:403
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "EditorConfig 提示"
 
-#: ui/components/inspector/commit_details.slint:419
+#: ui/components/inspector/commit_details.slint:418
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "换行符与 .editorconfig 不一致。"
 
-#: ui/components/inspector/commit_details.slint:420
+#: ui/components/inspector/commit_details.slint:419
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "文件未以换行符结尾。"
 
-#: ui/components/inspector/commit_details.slint:421
+#: ui/components/inspector/commit_details.slint:420
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "字节顺序标记与字符集不匹配。"
@@ -1688,147 +1693,147 @@ msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "文件夹 {0}，{1} 个标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:320
+#: ui/components/sidebar/sidebar_rows.slint:319
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "检出"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:325
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "将 {0} 合并到当前分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:327
+#: ui/components/sidebar/sidebar_rows.slint:326
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "将 {0} 合并到 {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:333
+#: ui/components/sidebar/sidebar_rows.slint:332
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "在 Finder 中显示"
 
-#: ui/components/sidebar/sidebar_rows.slint:334
+#: ui/components/sidebar/sidebar_rows.slint:333
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "在资源管理器中显示"
 
-#: ui/components/sidebar/sidebar_rows.slint:339
+#: ui/components/sidebar/sidebar_rows.slint:338
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "删除 {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:361
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "应用贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:365
+#: ui/components/sidebar/sidebar_rows.slint:364
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:369
+#: ui/components/sidebar/sidebar_rows.slint:368
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "删除贮藏…"
 
-#: ui/components/sidebar/sidebar_rows.slint:379
+#: ui/components/sidebar/sidebar_rows.slint:378
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "移除书签"
 
-#: ui/components/sidebar/sidebar_rows.slint:390
+#: ui/components/sidebar/sidebar_rows.slint:389
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "删除工作树…"
 
-#: ui/components/sidebar/sidebar_rows.slint:402
+#: ui/components/sidebar/sidebar_rows.slint:401
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "新建子文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:406
+#: ui/components/sidebar/sidebar_rows.slint:405
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "重命名文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:410
+#: ui/components/sidebar/sidebar_rows.slint:409
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "设置模式…"
 
-#: ui/components/sidebar/sidebar_rows.slint:414
+#: ui/components/sidebar/sidebar_rows.slint:413
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "移动到"
 
-#: ui/components/sidebar/sidebar_rows.slint:417
+#: ui/components/sidebar/sidebar_rows.slint:416
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "顶层"
 
-#: ui/components/sidebar/sidebar_rows.slint:426
+#: ui/components/sidebar/sidebar_rows.slint:425
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "清理缺失的标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:430
+#: ui/components/sidebar/sidebar_rows.slint:429
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "删除文件夹"
 
-#: ui/components/sidebar/sidebar_rows.slint:462
+#: ui/components/sidebar/sidebar_rows.slint:461
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:463
+#: ui/components/sidebar/sidebar_rows.slint:462
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:463
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:465
+#: ui/components/sidebar/sidebar_rows.slint:464
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:466
+#: ui/components/sidebar/sidebar_rows.slint:465
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:467
+#: ui/components/sidebar/sidebar_rows.slint:466
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:468
+#: ui/components/sidebar/sidebar_rows.slint:467
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "书签"
 
-#: ui/components/sidebar/sidebar_rows.slint:469
+#: ui/components/sidebar/sidebar_rows.slint:468
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
 
-#: ui/components/sidebar/sidebar_rows.slint:550
+#: ui/components/sidebar/sidebar_rows.slint:549
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "新建文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:632
+#: ui/components/sidebar/sidebar_rows.slint:631
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "此仓库尚未设置远程仓库。"
 
-#: ui/components/sidebar/sidebar_rows.slint:641
+#: ui/components/sidebar/sidebar_rows.slint:640
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "添加远程仓库…"
@@ -2024,62 +2029,62 @@ msgctxt "TerminalAssistCard"
 msgid "Press Enter again to run it."
 msgstr "再次按 Enter 以运行。"
 
-#: ui/components/terminal_assist_card.slint:206
+#: ui/components/terminal_assist_card.slint:205
 msgctxt "TerminalAssistCard"
 msgid "Command: {0}"
 msgstr "命令：{0}"
 
-#: ui/components/terminal_assist_card.slint:234
+#: ui/components/terminal_assist_card.slint:233
 msgctxt "TerminalAssistCard"
 msgid "Request: {0}"
 msgstr "请求：{0}"
 
-#: ui/components/terminal_assist_card.slint:250
+#: ui/components/terminal_assist_card.slint:249
 msgctxt "TerminalAssistCard"
 msgid "Allow once (Enter)"
 msgstr "允许一次（Enter）"
 
-#: ui/components/terminal_assist_card.slint:255
+#: ui/components/terminal_assist_card.slint:254
 msgctxt "TerminalAssistCard"
 msgid "Auto-allow this session"
 msgstr "本次会话自动允许"
 
-#: ui/components/terminal_assist_card.slint:259
+#: ui/components/terminal_assist_card.slint:258
 msgctxt "TerminalAssistCard"
 msgid "Run (Enter)"
 msgstr "运行（Enter）"
 
-#: ui/components/terminal_assist_card.slint:264
+#: ui/components/terminal_assist_card.slint:263
 msgctxt "TerminalAssistCard"
 msgid "Run anyway (Enter)"
 msgstr "仍然运行（Enter）"
 
-#: ui/components/terminal_assist_card.slint:264
+#: ui/components/terminal_assist_card.slint:263
 msgctxt "TerminalAssistCard"
 msgid "Run anyway"
 msgstr "仍然运行"
 
-#: ui/components/terminal_assist_card.slint:269
+#: ui/components/terminal_assist_card.slint:267
 msgctxt "TerminalAssistCard"
 msgid "Insert (Tab)"
 msgstr "插入（Tab）"
 
-#: ui/components/terminal_assist_card.slint:273
+#: ui/components/terminal_assist_card.slint:271
 msgctxt "TerminalAssistCard"
 msgid "Copy"
 msgstr "复制"
 
-#: ui/components/terminal_assist_card.slint:277
+#: ui/components/terminal_assist_card.slint:275
 msgctxt "TerminalAssistCard"
 msgid "Cancel (Esc)"
 msgstr "取消（Esc）"
 
-#: ui/components/terminal_assist_card.slint:278
+#: ui/components/terminal_assist_card.slint:276
 msgctxt "TerminalAssistCard"
 msgid "Deny (Esc)"
 msgstr "拒绝（Esc）"
 
-#: ui/components/terminal_assist_card.slint:279
+#: ui/components/terminal_assist_card.slint:277
 msgctxt "TerminalAssistCard"
 msgid "Dismiss (Esc)"
 msgstr "关闭（Esc）"
@@ -2104,7 +2109,7 @@ msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "终端屏幕"
 
-#: ui/components/terminal_view.slint:174
+#: ui/components/terminal_view.slint:171
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "输入 {0} 以启用你的 AI 智能体"
@@ -2149,7 +2154,7 @@ msgctxt "TitleBar"
 msgid "Settings"
 msgstr "设置"
 
-#: ui/components/toast.slint:168
+#: ui/components/toast.slint:166
 msgctxt "Toast"
 msgid "Close notification"
 msgstr "关闭通知"
@@ -3054,17 +3059,17 @@ msgctxt "Toolbar"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/components/traffic_lights.slint:138
+#: ui/components/traffic_lights.slint:131
 msgctxt "TrafficLights"
 msgid "Close window"
 msgstr "关闭窗口"
 
-#: ui/components/traffic_lights.slint:148
+#: ui/components/traffic_lights.slint:141
 msgctxt "TrafficLights"
 msgid "Minimize window"
 msgstr "最小化窗口"
 
-#: ui/components/traffic_lights.slint:158
+#: ui/components/traffic_lights.slint:151
 msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "最大化窗口"
@@ -3843,37 +3848,37 @@ msgctxt "RepositoryIconDialog"
 msgid "Arrow keys move the image; plus and minus zoom."
 msgstr "方向键移动图片；加号和减号缩放。"
 
-#: ui/dialogs/repository_icon_dialog.slint:178
+#: ui/dialogs/repository_icon_dialog.slint:176
 msgctxt "RepositoryIconDialog"
 msgid "Zoom out"
 msgstr "缩小"
 
-#: ui/dialogs/repository_icon_dialog.slint:189
+#: ui/dialogs/repository_icon_dialog.slint:187
 msgctxt "RepositoryIconDialog"
 msgid "Zoom"
 msgstr "缩放"
 
-#: ui/dialogs/repository_icon_dialog.slint:195
+#: ui/dialogs/repository_icon_dialog.slint:193
 msgctxt "RepositoryIconDialog"
 msgid "Zoom in"
 msgstr "放大"
 
-#: ui/dialogs/repository_icon_dialog.slint:205
+#: ui/dialogs/repository_icon_dialog.slint:203
 msgctxt "RepositoryIconDialog"
 msgid "Reset"
 msgstr "重置"
 
-#: ui/dialogs/repository_icon_dialog.slint:213
+#: ui/dialogs/repository_icon_dialog.slint:211
 msgctxt "RepositoryIconDialog"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/repository_icon_dialog.slint:217
+#: ui/dialogs/repository_icon_dialog.slint:215
 msgctxt "RepositoryIconDialog"
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: ui/dialogs/repository_icon_dialog.slint:217
+#: ui/dialogs/repository_icon_dialog.slint:215
 msgctxt "RepositoryIconDialog"
 msgid "Save icon"
 msgstr "保存图标"
@@ -5221,7 +5226,7 @@ msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "请先解决冲突"
 
-#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:361
+#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:360
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "提交"
@@ -5241,343 +5246,343 @@ msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "提交信息"
 
-#: ui/screens/changes_view.slint:329
+#: ui/screens/changes_view.slint:328
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "摘要有 {} 个字符，超过 {}"
 
-#: ui/screens/changes_view.slint:330
+#: ui/screens/changes_view.slint:329
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "摘要有 {} 个字符"
 
-#: ui/screens/changes_view.slint:353
+#: ui/screens/changes_view.slint:352
 msgctxt "CommitBox"
 msgid "Stop writing the commit message"
 msgstr "停止撰写提交信息"
 
-#: ui/screens/changes_view.slint:353
+#: ui/screens/changes_view.slint:352
 msgctxt "CommitBox"
 msgid "Write commit message with AI"
 msgstr "使用 AI 撰写提交信息"
 
-#: ui/screens/changes_view.slint:361
+#: ui/screens/changes_view.slint:360
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "处理中…"
 
-#: ui/screens/changes_view.slint:410
+#: ui/screens/changes_view.slint:409
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "更改"
 
-#: ui/screens/changes_view.slint:425
+#: ui/screens/changes_view.slint:424
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/screens/changes_view.slint:453
+#: ui/screens/changes_view.slint:452
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "正在读取更改…"
 
-#: ui/screens/changes_view.slint:462
+#: ui/screens/changes_view.slint:461
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "无法读取更改。"
 
-#: ui/screens/changes_view.slint:481
+#: ui/screens/changes_view.slint:480
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "没有更改"
 
-#: ui/screens/changes_view.slint:487
+#: ui/screens/changes_view.slint:486
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "编辑过的文件会显示在这里。"
 
-#: ui/screens/changes_view.slint:504
+#: ui/screens/changes_view.slint:502
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "冲突"
 
-#: ui/screens/changes_view.slint:507 ui/screens/changes_view.slint:667
+#: ui/screens/changes_view.slint:505 ui/screens/changes_view.slint:664
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "解决…"
 
-#: ui/screens/changes_view.slint:521
+#: ui/screens/changes_view.slint:519
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "未暂存"
 
-#: ui/screens/changes_view.slint:525
+#: ui/screens/changes_view.slint:523
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "全部暂存"
 
-#: ui/screens/changes_view.slint:527
+#: ui/screens/changes_view.slint:525
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "全部丢弃…"
 
-#: ui/screens/changes_view.slint:554
+#: ui/screens/changes_view.slint:551
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "已暂存"
 
-#: ui/screens/changes_view.slint:558
+#: ui/screens/changes_view.slint:555
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "全部取消暂存"
 
-#: ui/screens/changes_view.slint:598
+#: ui/screens/changes_view.slint:595
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "选择一个文件以查看其更改"
 
-#: ui/screens/changes_view.slint:635
+#: ui/screens/changes_view.slint:632
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "已暂存的更改"
 
-#: ui/screens/changes_view.slint:636
+#: ui/screens/changes_view.slint:633
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "有冲突"
 
-#: ui/screens/changes_view.slint:637
+#: ui/screens/changes_view.slint:634
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "未暂存的更改"
 
-#: ui/screens/changes_view.slint:661
+#: ui/screens/changes_view.slint:658
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "此文件有未解决的冲突。请在冲突解决器中解决。"
 
-#: ui/screens/changes_view.slint:683
+#: ui/screens/changes_view.slint:680
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "没有可显示的文本更改（二进制文件或文件模式更改）。"
 
-#: ui/screens/changes_view.slint:684
+#: ui/screens/changes_view.slint:681
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "此文件将整体暂存。"
 
-#: ui/screens/changes_view.slint:705
+#: ui/screens/changes_view.slint:702
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "调整文件列表大小"
 
-#: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
+#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
 msgctxt "HunkCard"
 msgid "Conflict {}"
 msgstr "冲突 {}"
 
-#: ui/screens/conflict_resolver.slint:105
+#: ui/screens/conflict_resolver.slint:104
 msgctxt "HunkCard"
 msgid "Keeping current"
 msgstr "保留当前"
 
-#: ui/screens/conflict_resolver.slint:106
+#: ui/screens/conflict_resolver.slint:105
 msgctxt "HunkCard"
 msgid "Keeping incoming"
 msgstr "保留传入"
 
-#: ui/screens/conflict_resolver.slint:107
+#: ui/screens/conflict_resolver.slint:106
 msgctxt "HunkCard"
 msgid "Keeping both, current first"
 msgstr "两者都保留，当前在前"
 
-#: ui/screens/conflict_resolver.slint:108
+#: ui/screens/conflict_resolver.slint:107
 msgctxt "HunkCard"
 msgid "Keeping both, incoming first"
 msgstr "两者都保留，传入在前"
 
-#: ui/screens/conflict_resolver.slint:109
+#: ui/screens/conflict_resolver.slint:108
 msgctxt "HunkCard"
 msgid "Not resolved"
 msgstr "未解决"
 
-#: ui/screens/conflict_resolver.slint:122
+#: ui/screens/conflict_resolver.slint:121
 msgctxt "HunkCard"
 msgid "Current: {}"
 msgstr "当前：{}"
 
-#: ui/screens/conflict_resolver.slint:130
+#: ui/screens/conflict_resolver.slint:129
 msgctxt "HunkCard"
 msgid "Incoming: {}"
 msgstr "传入：{}"
 
-#: ui/screens/conflict_resolver.slint:141
+#: ui/screens/conflict_resolver.slint:140
 msgctxt "HunkCard"
 msgid "Current"
 msgstr "当前"
 
-#: ui/screens/conflict_resolver.slint:147
+#: ui/screens/conflict_resolver.slint:146
 msgctxt "HunkCard"
 msgid "Incoming"
 msgstr "传入"
 
-#: ui/screens/conflict_resolver.slint:153
+#: ui/screens/conflict_resolver.slint:152
 msgctxt "HunkCard"
 msgid "Both, current first"
 msgstr "两者，当前在前"
 
-#: ui/screens/conflict_resolver.slint:159
+#: ui/screens/conflict_resolver.slint:158
 msgctxt "HunkCard"
 msgid "Both, incoming first"
 msgstr "两者，传入在前"
 
-#: ui/screens/conflict_resolver.slint:181
+#: ui/screens/conflict_resolver.slint:180
 msgctxt "FileRow"
 msgid "Resolved"
 msgstr "已解决"
 
-#: ui/screens/conflict_resolver.slint:181
+#: ui/screens/conflict_resolver.slint:180
 msgctxt "FileRow"
 msgid "Conflicted"
 msgstr "有冲突"
 
-#: ui/screens/conflict_resolver.slint:219
+#: ui/screens/conflict_resolver.slint:218
 msgctxt "FileRow"
 msgid "Deleted in current, changed in incoming"
 msgstr "当前中已删除，传入中已更改"
 
-#: ui/screens/conflict_resolver.slint:220
+#: ui/screens/conflict_resolver.slint:219
 msgctxt "FileRow"
 msgid "Changed in current, deleted in incoming"
 msgstr "当前中已更改，传入中已删除"
 
-#: ui/screens/conflict_resolver.slint:221
+#: ui/screens/conflict_resolver.slint:220
 msgctxt "FileRow"
 msgid "Binary or large file"
 msgstr "二进制或大文件"
 
-#: ui/screens/conflict_resolver.slint:222
+#: ui/screens/conflict_resolver.slint:221
 msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr "两边都有更改"
 
-#: ui/screens/conflict_resolver.slint:266
+#: ui/screens/conflict_resolver.slint:265
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr "解决冲突"
 
-#: ui/screens/conflict_resolver.slint:291
+#: ui/screens/conflict_resolver.slint:290
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr "已解决 {}/{} 个文件"
 
-#: ui/screens/conflict_resolver.slint:299
+#: ui/screens/conflict_resolver.slint:298
 msgctxt "ConflictResolver"
 msgid "Ask agent"
 msgstr "询问智能体"
 
-#: ui/screens/conflict_resolver.slint:306
+#: ui/screens/conflict_resolver.slint:305
 msgctxt "ConflictResolver"
 msgid "Help me resolve the conflicts"
 msgstr "帮我解决冲突"
 
-#: ui/screens/conflict_resolver.slint:311
+#: ui/screens/conflict_resolver.slint:310
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr "返回历史记录"
 
-#: ui/screens/conflict_resolver.slint:316
+#: ui/screens/conflict_resolver.slint:315
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr "中止"
 
-#: ui/screens/conflict_resolver.slint:322
+#: ui/screens/conflict_resolver.slint:321
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr "继续"
 
-#: ui/screens/conflict_resolver.slint:380
+#: ui/screens/conflict_resolver.slint:379
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr "所有文件均已解决。继续以完成操作。"
 
-#: ui/screens/conflict_resolver.slint:381
+#: ui/screens/conflict_resolver.slint:380
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr "选择一个文件以解决其冲突。"
 
-#: ui/screens/conflict_resolver.slint:388
+#: ui/screens/conflict_resolver.slint:387
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: ui/screens/conflict_resolver.slint:397
+#: ui/screens/conflict_resolver.slint:396
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
 msgstr[0] "{n} 个冲突"
 
-#: ui/screens/conflict_resolver.slint:405
+#: ui/screens/conflict_resolver.slint:404
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr "全部当前"
 
-#: ui/screens/conflict_resolver.slint:411
+#: ui/screens/conflict_resolver.slint:410
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr "全部传入"
 
-#: ui/screens/conflict_resolver.slint:442
+#: ui/screens/conflict_resolver.slint:441
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr "结果（手动编辑）"
 
-#: ui/screens/conflict_resolver.slint:442
+#: ui/screens/conflict_resolver.slint:441
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr "结果"
 
-#: ui/screens/conflict_resolver.slint:446
+#: ui/screens/conflict_resolver.slint:445
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr "重置为所选内容"
 
-#: ui/screens/conflict_resolver.slint:464
+#: ui/screens/conflict_resolver.slint:463
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr "结果中仍包含冲突标记。"
 
-#: ui/screens/conflict_resolver.slint:474
+#: ui/screens/conflict_resolver.slint:473
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr "当前方删除了此文件，传入方更改了它。请保留传入版本或删除该文件。"
 
-#: ui/screens/conflict_resolver.slint:475
+#: ui/screens/conflict_resolver.slint:474
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr "传入方删除了此文件，当前方更改了它。请保留当前版本或删除该文件。"
 
-#: ui/screens/conflict_resolver.slint:476
+#: ui/screens/conflict_resolver.slint:475
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr "此文件无法以文本显示。请选择要保留的版本。"
 
-#: ui/screens/conflict_resolver.slint:487
+#: ui/screens/conflict_resolver.slint:486
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr "保留当前文件"
 
-#: ui/screens/conflict_resolver.slint:492
+#: ui/screens/conflict_resolver.slint:491
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr "保留传入文件"
 
-#: ui/screens/conflict_resolver.slint:497
+#: ui/screens/conflict_resolver.slint:496
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr "删除文件"
 
-#: ui/screens/conflict_resolver.slint:502
+#: ui/screens/conflict_resolver.slint:501
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "标记为已解决"
@@ -5672,582 +5677,582 @@ msgctxt "DashboardView"
 msgid "Try again"
 msgstr "重试"
 
-#: ui/screens/dashboard_view.slint:202 ui/screens/dashboard_view.slint:285
+#: ui/screens/dashboard_view.slint:200 ui/screens/dashboard_view.slint:283
 msgctxt "DashboardView"
 msgid "Commits"
 msgstr "提交"
 
-#: ui/screens/dashboard_view.slint:208
+#: ui/screens/dashboard_view.slint:206
 msgctxt "DashboardView"
 msgid "Lines changed"
 msgstr "更改的行"
 
-#: ui/screens/dashboard_view.slint:214
+#: ui/screens/dashboard_view.slint:212
 msgctxt "DashboardView"
 msgid "Active contributors"
 msgstr "活跃贡献者"
 
-#: ui/screens/dashboard_view.slint:219
+#: ui/screens/dashboard_view.slint:217
 msgctxt "DashboardView"
 msgid "Days with commits"
 msgstr "有提交的天数"
 
-#: ui/screens/dashboard_view.slint:226
+#: ui/screens/dashboard_view.slint:224
 msgctxt "DashboardView"
 msgid "Activity"
 msgstr "活动"
 
-#: ui/screens/dashboard_view.slint:231
+#: ui/screens/dashboard_view.slint:229
 msgctxt "DashboardView"
 msgid "Commits over time"
 msgstr "提交趋势"
 
-#: ui/screens/dashboard_view.slint:232
+#: ui/screens/dashboard_view.slint:230
 msgctxt "DashboardView"
 msgid "+{0} / −{1} lines"
 msgstr "+{0} / −{1} 行"
 
-#: ui/screens/dashboard_view.slint:253
+#: ui/screens/dashboard_view.slint:251
 msgctxt "DashboardView"
 msgid "Contribution calendar"
 msgstr "贡献日历"
 
-#: ui/screens/dashboard_view.slint:254
+#: ui/screens/dashboard_view.slint:252
 msgctxt "DashboardView"
 msgid "{0} commits in the last year"
 msgstr "过去一年 {0} 次提交"
 
-#: ui/screens/dashboard_view.slint:267
+#: ui/screens/dashboard_view.slint:265
 msgctxt "DashboardView"
 msgid "Longest streak"
 msgstr "最长连续天数"
 
-#: ui/screens/dashboard_view.slint:272
+#: ui/screens/dashboard_view.slint:270
 msgctxt "DashboardView"
 msgid "Current streak"
 msgstr "当前连续天数"
 
-#: ui/screens/dashboard_view.slint:280
+#: ui/screens/dashboard_view.slint:278
 msgctxt "DashboardView"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/screens/dashboard_view.slint:281
+#: ui/screens/dashboard_view.slint:279
 msgctxt "DashboardView"
 msgid "{0} old"
 msgstr "已有 {0}"
 
-#: ui/screens/dashboard_view.slint:289
+#: ui/screens/dashboard_view.slint:287
 msgctxt "DashboardView"
 msgid "First commit"
 msgstr "首次提交"
 
-#: ui/screens/dashboard_view.slint:293
+#: ui/screens/dashboard_view.slint:291
 msgctxt "DashboardView"
 msgid "Last commit"
 msgstr "最近提交"
 
-#: ui/screens/dashboard_view.slint:297 ui/screens/dashboard_view.slint:366
+#: ui/screens/dashboard_view.slint:295 ui/screens/dashboard_view.slint:364
 msgctxt "DashboardView"
 msgid "Contributors"
 msgstr "贡献者"
 
-#: ui/screens/dashboard_view.slint:301
+#: ui/screens/dashboard_view.slint:299
 msgctxt "DashboardView"
 msgid "Branches (local / remote)"
 msgstr "分支（本地 / 远程）"
 
-#: ui/screens/dashboard_view.slint:305
+#: ui/screens/dashboard_view.slint:303
 msgctxt "DashboardView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/screens/dashboard_view.slint:309
+#: ui/screens/dashboard_view.slint:307
 msgctxt "DashboardView"
 msgid "Files"
 msgstr "文件"
 
-#: ui/screens/dashboard_view.slint:313
+#: ui/screens/dashboard_view.slint:311
 msgctxt "DashboardView"
 msgid "Git database"
 msgstr "Git 数据库"
 
-#: ui/screens/dashboard_view.slint:317
+#: ui/screens/dashboard_view.slint:315
 msgctxt "DashboardView"
 msgid "Working copy"
 msgstr "工作副本"
 
-#: ui/screens/dashboard_view.slint:318
+#: ui/screens/dashboard_view.slint:316
 msgctxt "DashboardView"
 msgid "{0} conflicted"
 msgstr "{0} 个冲突"
 
-#: ui/screens/dashboard_view.slint:319
+#: ui/screens/dashboard_view.slint:317
 msgctxt "DashboardView"
 msgid "Clean"
 msgstr "无更改"
 
-#: ui/screens/dashboard_view.slint:320
+#: ui/screens/dashboard_view.slint:318
 msgctxt "DashboardView"
 msgid "{0} changed, {1} staged, {2} untracked"
 msgstr "{0} 个已更改，{1} 个已暂存，{2} 个未跟踪"
 
-#: ui/screens/dashboard_view.slint:324
+#: ui/screens/dashboard_view.slint:322
 msgctxt "DashboardView"
 msgid "Upstream"
 msgstr "上游"
 
-#: ui/screens/dashboard_view.slint:325
+#: ui/screens/dashboard_view.slint:323
 msgctxt "DashboardView"
 msgid "None"
 msgstr "无"
 
-#: ui/screens/dashboard_view.slint:326
+#: ui/screens/dashboard_view.slint:324
 msgctxt "DashboardView"
 msgid "Up to date"
 msgstr "已同步"
 
-#: ui/screens/dashboard_view.slint:327
+#: ui/screens/dashboard_view.slint:325
 msgctxt "DashboardView"
 msgid "↑{0} ↓{1}"
 msgstr "↑{0} ↓{1}"
 
-#: ui/screens/dashboard_view.slint:330
+#: ui/screens/dashboard_view.slint:328
 msgctxt "DashboardView"
 msgid "Stashes"
 msgstr "储藏"
 
-#: ui/screens/dashboard_view.slint:337
+#: ui/screens/dashboard_view.slint:335
 msgctxt "DashboardView"
 msgid "When commits happen"
 msgstr "提交时间分布"
 
-#: ui/screens/dashboard_view.slint:338
+#: ui/screens/dashboard_view.slint:336
 msgctxt "DashboardView"
 msgid "In each author's local time"
 msgstr "按各作者的本地时间"
 
-#: ui/screens/dashboard_view.slint:348
+#: ui/screens/dashboard_view.slint:346
 msgctxt "DashboardView"
 msgid "AI-assisted commits"
 msgstr "AI 辅助的提交"
 
-#: ui/screens/dashboard_view.slint:349
+#: ui/screens/dashboard_view.slint:347
 msgctxt "DashboardView"
 msgid "By author or co-author"
 msgstr "按作者或共同作者"
 
-#: ui/screens/dashboard_view.slint:354
+#: ui/screens/dashboard_view.slint:352
 msgctxt "DashboardView"
 msgid "of commits in this range"
 msgstr "占此时间范围内的提交"
 
-#: ui/screens/dashboard_view.slint:359
+#: ui/screens/dashboard_view.slint:357
 msgctxt "DashboardView"
 msgid "No AI agents found in commits"
 msgstr "提交中未发现 AI 代理"
 
-#: ui/screens/dashboard_view.slint:371
+#: ui/screens/dashboard_view.slint:369
 msgctxt "DashboardView"
 msgid "Top contributors"
 msgstr "主要贡献者"
 
-#: ui/screens/dashboard_view.slint:372
+#: ui/screens/dashboard_view.slint:370
 msgctxt "DashboardView"
 msgid "{0} new in this range"
 msgstr "此时间范围内新增 {0} 位"
 
-#: ui/screens/dashboard_view.slint:380
+#: ui/screens/dashboard_view.slint:378
 msgctxt "DashboardView"
 msgid "Commits applied by someone else (rebased, cherry-picked)"
 msgstr "由他人应用的提交（变基、拣选）"
 
-#: ui/screens/dashboard_view.slint:386
+#: ui/screens/dashboard_view.slint:384
 msgctxt "DashboardView"
 msgid "Working hours"
 msgstr "工作时间"
 
-#: ui/screens/dashboard_view.slint:387
+#: ui/screens/dashboard_view.slint:385
 msgctxt "DashboardView"
 msgid "Busiest at {0}"
 msgstr "最繁忙时段 {0}"
 
-#: ui/screens/dashboard_view.slint:391
+#: ui/screens/dashboard_view.slint:389
 msgctxt "DashboardView"
 msgid "Whose commits"
 msgstr "谁的提交"
 
-#: ui/screens/dashboard_view.slint:404
+#: ui/screens/dashboard_view.slint:402
 msgctxt "DashboardView"
 msgid "Weekends and time zones"
 msgstr "周末与时区"
 
-#: ui/screens/dashboard_view.slint:409
+#: ui/screens/dashboard_view.slint:407
 msgctxt "DashboardView"
 msgid "of commits on weekends"
 msgstr "的提交在周末"
 
-#: ui/screens/dashboard_view.slint:420
+#: ui/screens/dashboard_view.slint:418
 msgctxt "DashboardView"
 msgid "Code and files"
 msgstr "代码与文件"
 
-#: ui/screens/dashboard_view.slint:424
+#: ui/screens/dashboard_view.slint:422
 msgctxt "DashboardView"
 msgid "Languages"
 msgstr "语言"
 
-#: ui/screens/dashboard_view.slint:425
+#: ui/screens/dashboard_view.slint:423
 msgctxt "DashboardView"
 msgid "By size of the current files"
 msgstr "按当前文件大小"
 
-#: ui/screens/dashboard_view.slint:432
+#: ui/screens/dashboard_view.slint:430
 msgctxt "DashboardView"
 msgid "files"
 msgstr "个文件"
 
-#: ui/screens/dashboard_view.slint:437
+#: ui/screens/dashboard_view.slint:435
 msgctxt "DashboardView"
 msgid "Hotspots"
 msgstr "热点"
 
-#: ui/screens/dashboard_view.slint:438
+#: ui/screens/dashboard_view.slint:436
 msgctxt "DashboardView"
 msgid "Most often changed"
 msgstr "最常更改"
 
-#: ui/screens/dashboard_view.slint:444 ui/screens/dashboard_view.slint:456
+#: ui/screens/dashboard_view.slint:442 ui/screens/dashboard_view.slint:454
 msgctxt "DashboardView"
 msgid "No files changed in this range"
 msgstr "此时间范围内没有文件更改"
 
-#: ui/screens/dashboard_view.slint:449
+#: ui/screens/dashboard_view.slint:447
 msgctxt "DashboardView"
 msgid "Churn"
 msgstr "改动量"
 
-#: ui/screens/dashboard_view.slint:450
+#: ui/screens/dashboard_view.slint:448
 msgctxt "DashboardView"
 msgid "Most changed lines"
 msgstr "更改行数最多"
 
-#: ui/screens/dashboard_view.slint:461
+#: ui/screens/dashboard_view.slint:459
 msgctxt "DashboardView"
 msgid "Changed together"
 msgstr "同时更改"
 
-#: ui/screens/dashboard_view.slint:462
+#: ui/screens/dashboard_view.slint:460
 msgctxt "DashboardView"
 msgid "Files that usually change in the same commit"
 msgstr "通常在同一次提交中更改的文件"
 
-#: ui/screens/dashboard_view.slint:468
+#: ui/screens/dashboard_view.slint:466
 msgctxt "DashboardView"
 msgid "No files often change together"
 msgstr "没有经常同时更改的文件"
 
-#: ui/screens/dashboard_view.slint:473
+#: ui/screens/dashboard_view.slint:471
 msgctxt "DashboardView"
 msgid "Largest files"
 msgstr "最大的文件"
 
-#: ui/screens/dashboard_view.slint:483
+#: ui/screens/dashboard_view.slint:481
 msgctxt "DashboardView"
 msgid "Largest in history"
 msgstr "历史中最大的"
 
-#: ui/screens/dashboard_view.slint:484
+#: ui/screens/dashboard_view.slint:482
 msgctxt "DashboardView"
 msgid "Including deleted files"
 msgstr "包括已删除的文件"
 
-#: ui/screens/dashboard_view.slint:495
+#: ui/screens/dashboard_view.slint:493
 msgctxt "DashboardView"
 msgid "Storage health"
 msgstr "存储健康状况"
 
-#: ui/screens/dashboard_view.slint:502
+#: ui/screens/dashboard_view.slint:500
 msgctxt "DashboardView"
 msgid "Files unchanged for a year"
 msgstr "一年未更改的文件"
 
-#: ui/screens/dashboard_view.slint:507
+#: ui/screens/dashboard_view.slint:505
 msgctxt "DashboardView"
 msgid "Files in Git LFS"
 msgstr "Git LFS 中的文件"
 
-#: ui/screens/dashboard_view.slint:513
+#: ui/screens/dashboard_view.slint:511
 msgctxt "DashboardView"
 msgid "Large binary files outside Git LFS"
 msgstr "不在 Git LFS 中的大型二进制文件"
 
-#: ui/screens/dashboard_view.slint:526
+#: ui/screens/dashboard_view.slint:524
 msgctxt "DashboardView"
 msgid "Branches and releases"
 msgstr "分支与发布"
 
-#: ui/screens/dashboard_view.slint:530
+#: ui/screens/dashboard_view.slint:528
 msgctxt "DashboardView"
 msgid "Active branches"
 msgstr "活跃分支"
 
-#: ui/screens/dashboard_view.slint:531
+#: ui/screens/dashboard_view.slint:529
 msgctxt "DashboardView"
 msgid "Compared with {0}"
 msgstr "与 {0} 比较"
 
-#: ui/screens/dashboard_view.slint:541
+#: ui/screens/dashboard_view.slint:539
 msgctxt "DashboardView"
 msgid "Branch cleanup"
 msgstr "分支清理"
 
-#: ui/screens/dashboard_view.slint:542
+#: ui/screens/dashboard_view.slint:540
 msgctxt "DashboardView"
 msgid "{0} stale, {1} merged"
 msgstr "{0} 个陈旧，{1} 个已合并"
 
-#: ui/screens/dashboard_view.slint:548
+#: ui/screens/dashboard_view.slint:546
 msgctxt "DashboardView"
 msgid "Branch list"
 msgstr "分支列表"
 
-#: ui/screens/dashboard_view.slint:550
+#: ui/screens/dashboard_view.slint:548
 msgctxt "DashboardView"
 msgid "Stale"
 msgstr "陈旧"
 
-#: ui/screens/dashboard_view.slint:550
+#: ui/screens/dashboard_view.slint:548
 msgctxt "DashboardView"
 msgid "No commits for 90 days"
 msgstr "90 天内没有提交"
 
-#: ui/screens/dashboard_view.slint:551
+#: ui/screens/dashboard_view.slint:549
 msgctxt "DashboardView"
 msgid "Merged"
 msgstr "已合并"
 
-#: ui/screens/dashboard_view.slint:551
+#: ui/screens/dashboard_view.slint:549
 msgctxt "DashboardView"
 msgid "Fully merged into the default branch"
 msgstr "已完全合并到默认分支"
 
-#: ui/screens/dashboard_view.slint:552
+#: ui/screens/dashboard_view.slint:550
 msgctxt "DashboardView"
 msgid "Gone"
 msgstr "已失效"
 
-#: ui/screens/dashboard_view.slint:552
+#: ui/screens/dashboard_view.slint:550
 msgctxt "DashboardView"
 msgid "The upstream branch was deleted"
 msgstr "上游分支已被删除"
 
-#: ui/screens/dashboard_view.slint:553
+#: ui/screens/dashboard_view.slint:551
 msgctxt "DashboardView"
 msgid "Local only"
 msgstr "仅本地"
 
-#: ui/screens/dashboard_view.slint:553
+#: ui/screens/dashboard_view.slint:551
 msgctxt "DashboardView"
 msgid "Never pushed"
 msgstr "从未推送"
 
-#: ui/screens/dashboard_view.slint:563
+#: ui/screens/dashboard_view.slint:561
 msgctxt "DashboardView"
 msgid "No branches"
 msgstr "没有分支"
 
-#: ui/screens/dashboard_view.slint:569
+#: ui/screens/dashboard_view.slint:567
 msgctxt "DashboardView"
 msgid "Releases"
 msgstr "发布"
 
-#: ui/screens/dashboard_view.slint:570
+#: ui/screens/dashboard_view.slint:568
 msgctxt "DashboardView"
 msgid "A tag every {0} on average"
 msgstr "平均每 {0} 一个标签"
 
-#: ui/screens/dashboard_view.slint:574
+#: ui/screens/dashboard_view.slint:572
 msgctxt "DashboardView"
 msgid "Latest tag"
 msgstr "最新标签"
 
-#: ui/screens/dashboard_view.slint:578
+#: ui/screens/dashboard_view.slint:576
 msgctxt "DashboardView"
 msgid "Unreleased commits"
 msgstr "未发布的提交"
 
-#: ui/screens/dashboard_view.slint:583
+#: ui/screens/dashboard_view.slint:581
 msgctxt "DashboardView"
 msgid "Tags in this range"
 msgstr "此时间范围内的标签"
 
-#: ui/screens/dashboard_view.slint:589
+#: ui/screens/dashboard_view.slint:587
 msgctxt "DashboardView"
 msgid "No tags"
 msgstr "没有标签"
 
-#: ui/screens/dashboard_view.slint:597
+#: ui/screens/dashboard_view.slint:595
 msgctxt "DashboardView"
 msgid "Commit quality"
 msgstr "提交质量"
 
-#: ui/screens/dashboard_view.slint:602
+#: ui/screens/dashboard_view.slint:600
 msgctxt "DashboardView"
 msgid "Commit hygiene"
 msgstr "提交规范"
 
-#: ui/screens/dashboard_view.slint:610
+#: ui/screens/dashboard_view.slint:608
 msgctxt "DashboardView"
 msgid "Conventional Commits"
 msgstr "约定式提交"
 
-#: ui/screens/dashboard_view.slint:615
+#: ui/screens/dashboard_view.slint:613
 msgctxt "DashboardView"
 msgid "Fixes among fixes and features"
 msgstr "修复在修复与功能中的占比"
 
-#: ui/screens/dashboard_view.slint:621
+#: ui/screens/dashboard_view.slint:619
 msgctxt "DashboardView"
 msgid "Merge commits"
 msgstr "合并提交"
 
-#: ui/screens/dashboard_view.slint:627
+#: ui/screens/dashboard_view.slint:625
 msgctxt "DashboardView"
 msgid "Signed commits"
 msgstr "已签名的提交"
 
-#: ui/screens/dashboard_view.slint:628
+#: ui/screens/dashboard_view.slint:626
 msgctxt "DashboardView"
 msgid "Newest commits"
 msgstr "最新的提交"
 
-#: ui/screens/dashboard_view.slint:635
+#: ui/screens/dashboard_view.slint:633
 msgctxt "DashboardView"
 msgid "Commit types"
 msgstr "提交类型"
 
-#: ui/screens/dashboard_view.slint:638
+#: ui/screens/dashboard_view.slint:636
 msgctxt "DashboardView"
 msgid "No Conventional Commits in this range"
 msgstr "此时间范围内没有约定式提交"
 
-#: ui/screens/dashboard_view.slint:643
+#: ui/screens/dashboard_view.slint:641
 msgctxt "DashboardView"
 msgid "conventional"
 msgstr "符合约定"
 
-#: ui/screens/dashboard_view.slint:648
+#: ui/screens/dashboard_view.slint:646
 msgctxt "DashboardView"
 msgid "Commit size"
 msgstr "提交大小"
 
-#: ui/screens/dashboard_view.slint:649
+#: ui/screens/dashboard_view.slint:647
 msgctxt "DashboardView"
 msgid "Median {0} lines"
 msgstr "中位数 {0} 行"
 
-#: ui/screens/dashboard_view.slint:660
+#: ui/screens/dashboard_view.slint:658
 msgctxt "DashboardView"
 msgid "Subjects over 72 characters"
 msgstr "超过 72 个字符的标题"
 
-#: ui/screens/dashboard_view.slint:664
+#: ui/screens/dashboard_view.slint:662
 msgctxt "DashboardView"
 msgid "Reverts"
 msgstr "撤销提交"
 
-#: ui/screens/dashboard_view.slint:668
+#: ui/screens/dashboard_view.slint:666
 msgctxt "DashboardView"
 msgid "Work-in-progress and fixup commits"
 msgstr "进行中和 fixup 提交"
 
-#: ui/screens/dashboard_view.slint:675
+#: ui/screens/dashboard_view.slint:673
 msgctxt "DashboardView"
 msgid "Largest commits"
 msgstr "最大的提交"
 
-#: ui/screens/dashboard_view.slint:676
+#: ui/screens/dashboard_view.slint:674
 msgctxt "DashboardView"
 msgid "Over 1,000 changed lines"
 msgstr "超过 1,000 行更改"
 
-#: ui/screens/dashboard_view.slint:681
+#: ui/screens/dashboard_view.slint:679
 msgctxt "DashboardView"
 msgid "No very large commits"
 msgstr "没有特别大的提交"
 
-#: ui/screens/dashboard_view.slint:688
+#: ui/screens/dashboard_view.slint:686
 msgctxt "DashboardView"
 msgid "Code ownership"
 msgstr "代码归属"
 
-#: ui/screens/dashboard_view.slint:693
+#: ui/screens/dashboard_view.slint:691
 msgctxt "DashboardView"
 msgid "Who owns the code"
 msgstr "代码归属于谁"
 
-#: ui/screens/dashboard_view.slint:695
+#: ui/screens/dashboard_view.slint:693
 msgctxt "DashboardView"
 msgid "{0} lines in {1} files"
 msgstr "{1} 个文件中的 {0} 行"
 
-#: ui/screens/dashboard_view.slint:705
+#: ui/screens/dashboard_view.slint:703
 msgctxt "DashboardView"
 msgid "Code ownership could not be measured."
 msgstr "无法统计代码归属。"
 
-#: ui/screens/dashboard_view.slint:706
+#: ui/screens/dashboard_view.slint:704
 msgctxt "DashboardView"
 msgid "Find who last changed each line of the current files (git blame). This can take a while in large repositories."
 msgstr "找出当前文件每一行的最后修改者（git blame）。在大型仓库中可能需要一些时间。"
 
-#: ui/screens/dashboard_view.slint:713
+#: ui/screens/dashboard_view.slint:711
 msgctxt "DashboardView"
 msgid "Analyze ownership"
 msgstr "分析归属"
 
-#: ui/screens/dashboard_view.slint:730
+#: ui/screens/dashboard_view.slint:728
 msgctxt "DashboardView"
 msgid "Analyzing ownership"
 msgstr "正在分析归属"
 
-#: ui/screens/dashboard_view.slint:731 ui/screens/dashboard_view.slint:743
+#: ui/screens/dashboard_view.slint:729 ui/screens/dashboard_view.slint:741
 msgctxt "DashboardView"
 msgid "{0} of {1} files"
 msgstr "{0} / {1} 个文件"
 
-#: ui/screens/dashboard_view.slint:749
+#: ui/screens/dashboard_view.slint:747
 msgctxt "DashboardView"
 msgid "Stop"
 msgstr "停止"
 
-#: ui/screens/dashboard_view.slint:762
+#: ui/screens/dashboard_view.slint:760
 msgctxt "DashboardView"
 msgid "Bus factor: {0}"
 msgstr "巴士因子：{0}"
 
-#: ui/screens/dashboard_view.slint:773
+#: ui/screens/dashboard_view.slint:771
 msgctxt "DashboardView"
 msgid "Bus factor"
 msgstr "巴士因子"
 
-#: ui/screens/dashboard_view.slint:780
+#: ui/screens/dashboard_view.slint:778
 msgctxt "DashboardView"
 msgid "People owning over half the lines"
 msgstr "拥有过半代码行的人数"
 
-#: ui/screens/dashboard_view.slint:792
+#: ui/screens/dashboard_view.slint:790
 msgctxt "DashboardView"
 msgid "Owners"
 msgstr "归属者"
 
-#: ui/screens/dashboard_view.slint:805
+#: ui/screens/dashboard_view.slint:803
 msgctxt "DashboardView"
 msgid "Main owner by folder"
 msgstr "各文件夹的主要归属者"
 
-#: ui/screens/dashboard_view.slint:820
+#: ui/screens/dashboard_view.slint:818
 msgctxt "DashboardView"
 msgid "Open a repository to see its dashboard."
 msgstr "打开仓库以查看其仪表板。"
@@ -6516,12 +6521,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:308
+#: ui/screens/main_screen.slint:311
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:324
+#: ui/screens/main_screen.slint:327
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"
@@ -6556,92 +6561,92 @@ msgctxt "ReadmeView"
 msgid "This README is very long; only its beginning is shown."
 msgstr "此 README 非常长；仅显示开头部分。"
 
-#: ui/screens/welcome_view.slint:40
+#: ui/screens/welcome_view.slint:43
 msgctxt "WelcomeView"
 msgid "Good Morning, {}!"
 msgstr "早上好，{}！"
 
-#: ui/screens/welcome_view.slint:40
+#: ui/screens/welcome_view.slint:43
 msgctxt "WelcomeView"
 msgid "Good Morning!"
 msgstr "早上好！"
 
-#: ui/screens/welcome_view.slint:42
+#: ui/screens/welcome_view.slint:45
 msgctxt "WelcomeView"
 msgid "Good Afternoon, {}!"
 msgstr "下午好，{}！"
 
-#: ui/screens/welcome_view.slint:42
+#: ui/screens/welcome_view.slint:45
 msgctxt "WelcomeView"
 msgid "Good Afternoon!"
 msgstr "下午好！"
 
-#: ui/screens/welcome_view.slint:44
+#: ui/screens/welcome_view.slint:47
 msgctxt "WelcomeView"
 msgid "Good Evening, {}!"
 msgstr "晚上好，{}！"
 
-#: ui/screens/welcome_view.slint:44
+#: ui/screens/welcome_view.slint:47
 msgctxt "WelcomeView"
 msgid "Good Evening!"
 msgstr "晚上好！"
 
-#: ui/screens/welcome_view.slint:45
+#: ui/screens/welcome_view.slint:48
 msgctxt "WelcomeView"
 msgid "Good Night, {}!"
 msgstr "晚安，{}！"
 
-#: ui/screens/welcome_view.slint:45
+#: ui/screens/welcome_view.slint:48
 msgctxt "WelcomeView"
 msgid "Good Night!"
 msgstr "晚安！"
 
-#: ui/screens/welcome_view.slint:55
+#: ui/screens/welcome_view.slint:58
 msgctxt "WelcomeView"
 msgid "Welcome"
 msgstr "欢迎"
 
-#: ui/screens/welcome_view.slint:67
+#: ui/screens/welcome_view.slint:70
 msgctxt "WelcomeView"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/screens/welcome_view.slint:88
+#: ui/screens/welcome_view.slint:91
 msgctxt "WelcomeView"
 msgid "Opening repository…"
 msgstr "正在打开仓库…"
 
-#: ui/screens/welcome_view.slint:113 ui/screens/welcome_view.slint:120
+#: ui/screens/welcome_view.slint:116 ui/screens/welcome_view.slint:123
 msgctxt "WelcomeView"
 msgid "Start"
 msgstr "开始"
 
-#: ui/screens/welcome_view.slint:125
+#: ui/screens/welcome_view.slint:128
 msgctxt "WelcomeView"
 msgid "Open local repository…"
 msgstr "打开本地仓库…"
 
-#: ui/screens/welcome_view.slint:130
+#: ui/screens/welcome_view.slint:133
 msgctxt "WelcomeView"
 msgid "Clone a repository…"
 msgstr "克隆仓库…"
 
-#: ui/screens/welcome_view.slint:135
+#: ui/screens/welcome_view.slint:139
 msgctxt "WelcomeView"
 msgid "Initialize a new repository"
 msgstr "初始化新仓库"
 
-#: ui/screens/welcome_view.slint:145 ui/screens/welcome_view.slint:152
+#: ui/screens/welcome_view.slint:150 ui/screens/welcome_view.slint:157
 msgctxt "WelcomeView"
 msgid "Recent"
 msgstr "最近"
 
-#: ui/screens/welcome_view.slint:158
+#: ui/screens/welcome_view.slint:163
 msgctxt "WelcomeView"
 msgid "No recent repositories"
 msgstr "没有最近的仓库"
 
-#: ui/screens/welcome_view.slint:181
+#: ui/screens/welcome_view.slint:186
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "版本 {}"

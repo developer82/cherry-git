@@ -26,6 +26,7 @@ pub mod remote_sync;
 pub mod repository_cloner;
 pub mod repository_config;
 pub mod repository_files;
+pub mod repository_initializer;
 pub mod repository_insights;
 pub mod repository_operations;
 pub mod repository_watcher;

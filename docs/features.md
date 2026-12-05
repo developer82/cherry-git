@@ -94,7 +94,9 @@ The other menus hold the actions the window already offers:
 - **File** — Open repository…, which opens the folder chooser like the
   Welcome screen's button, and Clone repository…, which opens the
   [clone dialog](#cloning-a-repository) like **Clone…** in the repository
-  menu.
+  menu, and Initialize a new repository…, which
+  [creates a new repository](#initializing-a-new-repository) like the
+  Welcome screen's link.
 - **View** — Welcome screen (shows the [Welcome screen](#welcome-screen) in
   the main view, also while a repository is open), Dark theme (checked while the dark theme is on; choosing it
   switches themes like the title bar toggle), Terminal, and Agent (checked
@@ -1723,6 +1725,23 @@ cloning into a folder that already exists and is not empty fails and leaves
 that folder untouched. Several clones can be started one after another; they
 run one at a time.
 
+### Initializing a new repository
+
+**Initialize a new repository** on the Welcome screen (or **File →
+Initialize a new repository…** in the macOS menu bar) shows the operating
+system's folder chooser, starting next to the open repository (or, with none
+open, the most recently used one). Choose an existing folder (the chooser can
+also create one) and Cherry Git turns it into an empty Git repository
+(`git init`, with Git's default branch name), then opens it and adds it to the
+top of the recent list; the history shows only the uncommitted changes until
+the first commit. Files already in the folder are kept and show as untracked
+changes. Choosing a folder that is already a repository leaves its history
+untouched and simply opens it. Cancelling the chooser does nothing.
+
+If the repository cannot be created (for example, the folder is not
+writable, or Git is missing), the Welcome screen shows an error note, as
+when a repository cannot be opened.
+
 ### Welcome screen
 
 When no repository is open (always on the very first start), the Cherry Git
@@ -1776,8 +1795,8 @@ languages; both narrow evenly in a small window) fade in with it:
   - **Clone a repository…** — opens the
     [clone dialog](#cloning-a-repository), like **Clone…** in the repository
     menu.
-  - **Initialize a new repository** — not available yet; shown dimmed and
-    does nothing.
+  - **Initialize a new repository** — picks a folder and
+    [creates a new repository](#initializing-a-new-repository) in it.
 - **Recent** — the recently used repositories (up to 10, most recent first),
   each with its name, its folder below it, and its checked-out branch at the
   end. Click one to open it. Without any, the column says "No recent

@@ -5,7 +5,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use cherry_git_application::{BranchCheckout, GitError, GitRepository};
+use cherry_git_application::{BranchCheckout, GitError, GitRepository, RepositoryInitializer};
 use cherry_git_domain::{ChangeKind, ChangeTarget, DiffLineKind, Head, UpstreamState};
 use cherry_git_infrastructure::GitCli;
 use tempfile::TempDir;
@@ -795,4 +795,42 @@ fn unpushed_commit_ids_are_capped_and_empty_without_a_remote() {
     git(&fixture.root, &["switch", "-q", "--detach", &fixture.first]);
     let snapshot = GitCli::new().snapshot(&fixture.root, 100).unwrap();
     assert!(snapshot.unpushed_commit_ids.is_empty());
+}
+
+#[test]
+fn initialize_repository_creates_an_empty_repository_that_opens() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    write(&root, "notes.txt", "keep me\n");
+    let git_cli = GitCli::new();
+    git_cli.initialize_repository(&root).unwrap();
+    assert_eq!(git_cli.resolve_root(&root).unwrap(), root);
+    let snapshot = git_cli.snapshot(&root, 10).unwrap();
+    assert!(matches!(snapshot.head, Head::Unborn(_)));
+    assert!(snapshot.commits.is_empty());
+    assert_eq!(read_file(&root, "notes.txt"), "keep me\n");
+}
+
+#[test]
+fn initialize_repository_keeps_an_existing_history() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    write(&root, "a.txt", "a\n");
+    let head = commit_all(&root, "first");
+    GitCli::new().initialize_repository(&root).unwrap();
+    assert_eq!(git(&root, &["rev-parse", "HEAD"]), head);
+}
+
+#[test]
+fn initialize_repository_in_a_missing_folder_fails() {
+    let dir = TempDir::new().unwrap();
+    let missing = dir.path().join("missing");
+    let result = GitCli::new().initialize_repository(&missing);
+    assert!(matches!(result, Err(GitError::MissingDirectory(path)) if path == missing));
+    assert!(!missing.exists());
+}
+
+fn read_file(dir: &Path, name: &str) -> String {
+    fs::read_to_string(dir.join(name)).unwrap()
 }

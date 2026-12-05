@@ -727,6 +727,8 @@ fn wire_clone(window: &MainWindow, clones: &Rc<CloneController>) {
 fn wire_repository(window: &MainWindow, controller: &Rc<RepositoryController>) {
     let open = Rc::clone(controller);
     window.on_open_repository_requested(move || open.choose_folder());
+    let initialize = Rc::clone(controller);
+    window.on_initialize_repository_requested(move || initialize.choose_folder_to_initialize());
 
     let recent = Rc::clone(controller);
     window.on_recent_repository_selected(move |index| {
@@ -4655,9 +4657,8 @@ mod tests {
         assert_eq!(open.accessible_enabled(), Some(true));
         let clone = find(&window, "Clone a repository…").expect("clone link");
         assert_eq!(clone.accessible_enabled(), Some(true));
-        // Initialize is not available yet.
         let init = find(&window, "Initialize a new repository").expect("init link");
-        assert_eq!(init.accessible_enabled(), Some(false));
+        assert_eq!(init.accessible_enabled(), Some(true));
     }
 
     #[test]
@@ -4732,6 +4733,25 @@ mod tests {
         click_at(&window, center_of(&window, "Open local repository…"));
         assert!(window.get_repository_open());
         assert!(find(&window, "Welcome").is_none());
+    }
+
+    #[test]
+    fn welcome_initialize_link_creates_and_opens_the_chosen_folder() {
+        let (window, _, _) =
+            welcome_window(RecentRepositories::default(), Some(fixture_snapshot().root));
+        click_at(&window, center_of(&window, "Initialize a new repository"));
+        assert!(window.get_repository_open());
+        assert!(find(&window, "Welcome").is_none());
+    }
+
+    #[test]
+    fn initialize_repository_request_opens_the_new_repository() {
+        let (window, _, _) =
+            welcome_window(RecentRepositories::default(), Some(fixture_snapshot().root));
+        // What File > Initialize a new repository… sends.
+        window.invoke_initialize_repository_requested();
+        assert!(window.get_repository_open());
+        assert_eq!(window.get_branch_name(), "main");
     }
 
     #[test]

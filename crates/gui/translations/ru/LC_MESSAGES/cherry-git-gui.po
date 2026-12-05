@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-03 18:00+0000\n"
+"POT-Creation-Date: 2026-12-05 16:46+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -11,120 +11,125 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=3; plural=(n%10==1 && n%100!=11 ? 0 : n%10>=2 && n%10<=4 && (n%100<10 || n%100>=20) ? 1 : 2);\n"
 
-#: ui/app.slint:435
+#: ui/app.slint:437
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:455
+#: ui/app.slint:457
 msgctxt "MainWindow"
 msgid "File"
 msgstr "Файл"
 
-#: ui/app.slint:457
+#: ui/app.slint:459
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "Открыть репозиторий…"
 
-#: ui/app.slint:461
+#: ui/app.slint:463
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr "Клонировать репозиторий…"
 
-#: ui/app.slint:465
+#: ui/app.slint:467
+msgctxt "MainWindow"
+msgid "Initialize a new repository…"
+msgstr "Создать новый репозиторий…"
+
+#: ui/app.slint:471
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr "О программе Cherry Git"
 
-#: ui/app.slint:470
+#: ui/app.slint:476
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "Настройки…"
 
-#: ui/app.slint:477
+#: ui/app.slint:483
 msgctxt "MainWindow"
 msgid "View"
 msgstr "Вид"
 
-#: ui/app.slint:479
+#: ui/app.slint:485
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "Экран приветствия"
 
-#: ui/app.slint:484
+#: ui/app.slint:490
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr "Тёмная тема"
 
-#: ui/app.slint:490
+#: ui/app.slint:496
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "Терминал"
 
-#: ui/app.slint:497
+#: ui/app.slint:503
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/app.slint:504
+#: ui/app.slint:510
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "Репозиторий"
 
-#: ui/app.slint:506
+#: ui/app.slint:512
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "Fetch"
 
-#: ui/app.slint:511
+#: ui/app.slint:517
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "Pull"
 
-#: ui/app.slint:516
+#: ui/app.slint:522
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "Push"
 
-#: ui/app.slint:522
+#: ui/app.slint:528
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "Stash…"
 
-#: ui/app.slint:527
+#: ui/app.slint:533
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "Pop stash"
 
-#: ui/app.slint:534
-msgctxt "MainWindow"
-msgid "Help"
-msgstr "Справка"
-
-#: ui/app.slint:536
-msgctxt "MainWindow"
-msgid "Check for updates…"
-msgstr "Проверить обновления…"
-
-#: ui/app.slint:542
+#: ui/app.slint:540
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "Ветка"
 
-#: ui/app.slint:544
+#: ui/app.slint:542
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "Новая ветка…"
 
-#: ui/app.slint:549
+#: ui/app.slint:547
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "Слить…"
 
-#: ui/app.slint:554
+#: ui/app.slint:552
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
+
+#: ui/app.slint:559
+msgctxt "MainWindow"
+msgid "Help"
+msgstr "Справка"
+
+#: ui/app.slint:561
+msgctxt "MainWindow"
+msgid "Check for updates…"
+msgstr "Проверить обновления…"
 
 #: ui/components/agent/chat_history_menu.slint:13
 msgctxt "ChatAgeTexts"
@@ -487,42 +492,42 @@ msgstr[0] "{n} коммит"
 msgstr[1] "{n} коммита"
 msgstr[2] "{n} коммитов"
 
-#: ui/components/bottom_panel.slint:62
+#: ui/components/bottom_panel.slint:64
 msgctxt "GitOutputView"
 msgid "Git output"
 msgstr "Вывод Git"
 
-#: ui/components/bottom_panel.slint:65
+#: ui/components/bottom_panel.slint:67
 msgctxt "GitOutputView"
 msgid "No git commands yet."
 msgstr "Команд git пока нет."
 
-#: ui/components/bottom_panel.slint:126
+#: ui/components/bottom_panel.slint:128
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "Панель терминала"
 
-#: ui/components/bottom_panel.slint:155
+#: ui/components/bottom_panel.slint:148
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "Вывод Git"
 
-#: ui/components/bottom_panel.slint:164
+#: ui/components/bottom_panel.slint:167
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "Новый терминал"
 
-#: ui/components/bottom_panel.slint:177
+#: ui/components/bottom_panel.slint:183
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "Очистить терминал"
 
-#: ui/components/bottom_panel.slint:177
+#: ui/components/bottom_panel.slint:183
 msgctxt "BottomPanel"
 msgid "Clear Git output"
 msgstr "Очистить вывод Git"
 
-#: ui/components/bottom_panel.slint:187
+#: ui/components/bottom_panel.slint:193
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "Закрыть терминал"
@@ -763,27 +768,27 @@ msgstr[0] "{n} коммит"
 msgstr[1] "{n} коммита"
 msgstr[2] "{n} коммитов"
 
-#: ui/components/dashboard/lists.slint:113
+#: ui/components/dashboard/lists.slint:112
 msgctxt "BarList"
 msgid "None"
 msgstr "Нет"
 
-#: ui/components/dashboard/lists.slint:159
+#: ui/components/dashboard/lists.slint:158
 msgctxt "RefList"
 msgid "None"
 msgstr "Нет"
 
-#: ui/components/dashboard/lists.slint:174
+#: ui/components/dashboard/lists.slint:173
 msgctxt "RefList"
 msgid "{0} ahead, {1} behind"
 msgstr "впереди на {0}, позади на {1}"
 
-#: ui/components/dashboard/shapes.slint:62
+#: ui/components/dashboard/shapes.slint:60
 msgctxt "Gauge"
 msgid "Not available"
 msgstr "Недоступно"
 
-#: ui/components/dashboard/shapes.slint:141
+#: ui/components/dashboard/shapes.slint:137
 msgctxt "DonutChart"
 msgid "Other"
 msgstr "Другое"
@@ -848,17 +853,17 @@ msgctxt "DiffView"
 msgid ", trailing whitespace"
 msgstr ", пробелы в конце строки"
 
-#: ui/components/diff/diff_view.slint:178
+#: ui/components/diff/diff_view.slint:177
 msgctxt "DiffView"
 msgid "Discard"
 msgstr "Отменить"
 
-#: ui/components/diff/diff_view.slint:184
+#: ui/components/diff/diff_view.slint:183
 msgctxt "DiffView"
 msgid "Stage hunk"
 msgstr "Индексировать фрагмент"
 
-#: ui/components/diff/diff_view.slint:189
+#: ui/components/diff/diff_view.slint:188
 msgctxt "DiffView"
 msgid "Unstage hunk"
 msgstr "Убрать фрагмент из индекса"
@@ -1186,12 +1191,12 @@ msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "Другие действия"
 
-#: ui/components/inspector/commit_details.slint:308
+#: ui/components/inspector/commit_details.slint:307
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "Изменённые файлы"
 
-#: ui/components/inspector/commit_details.slint:319
+#: ui/components/inspector/commit_details.slint:318
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
@@ -1199,27 +1204,27 @@ msgstr[0] "{n} файл изменён"
 msgstr[1] "{n} файла изменено"
 msgstr[2] "{n} файлов изменено"
 
-#: ui/components/inspector/commit_details.slint:382
+#: ui/components/inspector/commit_details.slint:381
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "Единый вид"
 
-#: ui/components/inspector/commit_details.slint:404
+#: ui/components/inspector/commit_details.slint:403
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "Замечания EditorConfig"
 
-#: ui/components/inspector/commit_details.slint:419
+#: ui/components/inspector/commit_details.slint:418
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "Концы строк не совпадают с .editorconfig. "
 
-#: ui/components/inspector/commit_details.slint:420
+#: ui/components/inspector/commit_details.slint:419
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "Файл не заканчивается переводом строки. "
 
-#: ui/components/inspector/commit_details.slint:421
+#: ui/components/inspector/commit_details.slint:420
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "Метка порядка байтов не соответствует кодировке."
@@ -1726,147 +1731,147 @@ msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "Папка {0}, тегов: {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:320
+#: ui/components/sidebar/sidebar_rows.slint:319
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "Переключиться на ветку"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:325
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "Слить {0} в текущую ветку"
 
-#: ui/components/sidebar/sidebar_rows.slint:327
+#: ui/components/sidebar/sidebar_rows.slint:326
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "Слить {0} в {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:333
+#: ui/components/sidebar/sidebar_rows.slint:332
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "Показать в Finder"
 
-#: ui/components/sidebar/sidebar_rows.slint:334
+#: ui/components/sidebar/sidebar_rows.slint:333
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "Показать в проводнике"
 
-#: ui/components/sidebar/sidebar_rows.slint:339
+#: ui/components/sidebar/sidebar_rows.slint:338
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "Удалить {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:361
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "Применить отложенные изменения"
 
-#: ui/components/sidebar/sidebar_rows.slint:365
+#: ui/components/sidebar/sidebar_rows.slint:364
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "Применить и удалить отложенные изменения"
 
-#: ui/components/sidebar/sidebar_rows.slint:369
+#: ui/components/sidebar/sidebar_rows.slint:368
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "Удалить отложенные изменения…"
 
-#: ui/components/sidebar/sidebar_rows.slint:379
+#: ui/components/sidebar/sidebar_rows.slint:378
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "Удалить закладку"
 
-#: ui/components/sidebar/sidebar_rows.slint:390
+#: ui/components/sidebar/sidebar_rows.slint:389
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "Удалить рабочее дерево…"
 
-#: ui/components/sidebar/sidebar_rows.slint:402
+#: ui/components/sidebar/sidebar_rows.slint:401
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "Новая вложенная папка…"
 
-#: ui/components/sidebar/sidebar_rows.slint:406
+#: ui/components/sidebar/sidebar_rows.slint:405
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "Переименовать папку…"
 
-#: ui/components/sidebar/sidebar_rows.slint:410
+#: ui/components/sidebar/sidebar_rows.slint:409
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "Задать шаблон…"
 
-#: ui/components/sidebar/sidebar_rows.slint:414
+#: ui/components/sidebar/sidebar_rows.slint:413
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "Переместить в"
 
-#: ui/components/sidebar/sidebar_rows.slint:417
+#: ui/components/sidebar/sidebar_rows.slint:416
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "Верхний уровень"
 
-#: ui/components/sidebar/sidebar_rows.slint:426
+#: ui/components/sidebar/sidebar_rows.slint:425
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "Убрать отсутствующие теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:430
+#: ui/components/sidebar/sidebar_rows.slint:429
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "Удалить папку"
 
-#: ui/components/sidebar/sidebar_rows.slint:462
+#: ui/components/sidebar/sidebar_rows.slint:461
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ветки"
 
-#: ui/components/sidebar/sidebar_rows.slint:463
+#: ui/components/sidebar/sidebar_rows.slint:462
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Удалённые"
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:463
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:465
+#: ui/components/sidebar/sidebar_rows.slint:464
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:466
+#: ui/components/sidebar/sidebar_rows.slint:465
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Отложенное"
 
-#: ui/components/sidebar/sidebar_rows.slint:467
+#: ui/components/sidebar/sidebar_rows.slint:466
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Подмодули"
 
-#: ui/components/sidebar/sidebar_rows.slint:468
+#: ui/components/sidebar/sidebar_rows.slint:467
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "Закладки"
 
-#: ui/components/sidebar/sidebar_rows.slint:469
+#: ui/components/sidebar/sidebar_rows.slint:468
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Рабочие деревья"
 
-#: ui/components/sidebar/sidebar_rows.slint:550
+#: ui/components/sidebar/sidebar_rows.slint:549
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "Создать папку…"
 
-#: ui/components/sidebar/sidebar_rows.slint:632
+#: ui/components/sidebar/sidebar_rows.slint:631
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "Для этого репозитория не настроены удалённые репозитории."
 
-#: ui/components/sidebar/sidebar_rows.slint:641
+#: ui/components/sidebar/sidebar_rows.slint:640
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "Добавить удалённый репозиторий…"
@@ -2064,62 +2069,62 @@ msgctxt "TerminalAssistCard"
 msgid "Press Enter again to run it."
 msgstr "Нажмите Enter ещё раз, чтобы выполнить."
 
-#: ui/components/terminal_assist_card.slint:206
+#: ui/components/terminal_assist_card.slint:205
 msgctxt "TerminalAssistCard"
 msgid "Command: {0}"
 msgstr "Команда: {0}"
 
-#: ui/components/terminal_assist_card.slint:234
+#: ui/components/terminal_assist_card.slint:233
 msgctxt "TerminalAssistCard"
 msgid "Request: {0}"
 msgstr "Запрос: {0}"
 
-#: ui/components/terminal_assist_card.slint:250
+#: ui/components/terminal_assist_card.slint:249
 msgctxt "TerminalAssistCard"
 msgid "Allow once (Enter)"
 msgstr "Разрешить один раз (Enter)"
 
-#: ui/components/terminal_assist_card.slint:255
+#: ui/components/terminal_assist_card.slint:254
 msgctxt "TerminalAssistCard"
 msgid "Auto-allow this session"
 msgstr "Разрешать в этом сеансе"
 
-#: ui/components/terminal_assist_card.slint:259
+#: ui/components/terminal_assist_card.slint:258
 msgctxt "TerminalAssistCard"
 msgid "Run (Enter)"
 msgstr "Выполнить (Enter)"
 
-#: ui/components/terminal_assist_card.slint:264
+#: ui/components/terminal_assist_card.slint:263
 msgctxt "TerminalAssistCard"
 msgid "Run anyway (Enter)"
 msgstr "Всё равно выполнить (Enter)"
 
-#: ui/components/terminal_assist_card.slint:264
+#: ui/components/terminal_assist_card.slint:263
 msgctxt "TerminalAssistCard"
 msgid "Run anyway"
 msgstr "Всё равно выполнить"
 
-#: ui/components/terminal_assist_card.slint:269
+#: ui/components/terminal_assist_card.slint:267
 msgctxt "TerminalAssistCard"
 msgid "Insert (Tab)"
 msgstr "Вставить (Tab)"
 
-#: ui/components/terminal_assist_card.slint:273
+#: ui/components/terminal_assist_card.slint:271
 msgctxt "TerminalAssistCard"
 msgid "Copy"
 msgstr "Копировать"
 
-#: ui/components/terminal_assist_card.slint:277
+#: ui/components/terminal_assist_card.slint:275
 msgctxt "TerminalAssistCard"
 msgid "Cancel (Esc)"
 msgstr "Отмена (Esc)"
 
-#: ui/components/terminal_assist_card.slint:278
+#: ui/components/terminal_assist_card.slint:276
 msgctxt "TerminalAssistCard"
 msgid "Deny (Esc)"
 msgstr "Запретить (Esc)"
 
-#: ui/components/terminal_assist_card.slint:279
+#: ui/components/terminal_assist_card.slint:277
 msgctxt "TerminalAssistCard"
 msgid "Dismiss (Esc)"
 msgstr "Закрыть (Esc)"
@@ -2144,7 +2149,7 @@ msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "Экран терминала"
 
-#: ui/components/terminal_view.slint:174
+#: ui/components/terminal_view.slint:171
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "Введите {0}, чтобы вызвать ИИ-агента"
@@ -2189,7 +2194,7 @@ msgctxt "TitleBar"
 msgid "Settings"
 msgstr "Настройки"
 
-#: ui/components/toast.slint:168
+#: ui/components/toast.slint:166
 msgctxt "Toast"
 msgid "Close notification"
 msgstr "Закрыть уведомление"
@@ -3094,17 +3099,17 @@ msgctxt "Toolbar"
 msgid "Agent"
 msgstr "Агент"
 
-#: ui/components/traffic_lights.slint:138
+#: ui/components/traffic_lights.slint:131
 msgctxt "TrafficLights"
 msgid "Close window"
 msgstr "Закрыть окно"
 
-#: ui/components/traffic_lights.slint:148
+#: ui/components/traffic_lights.slint:141
 msgctxt "TrafficLights"
 msgid "Minimize window"
 msgstr "Свернуть окно"
 
-#: ui/components/traffic_lights.slint:158
+#: ui/components/traffic_lights.slint:151
 msgctxt "TrafficLights"
 msgid "Maximize window"
 msgstr "Развернуть окно"
@@ -3891,37 +3896,37 @@ msgctxt "RepositoryIconDialog"
 msgid "Arrow keys move the image; plus and minus zoom."
 msgstr "Стрелки сдвигают изображение; плюс и минус меняют масштаб."
 
-#: ui/dialogs/repository_icon_dialog.slint:178
+#: ui/dialogs/repository_icon_dialog.slint:176
 msgctxt "RepositoryIconDialog"
 msgid "Zoom out"
 msgstr "Уменьшить"
 
-#: ui/dialogs/repository_icon_dialog.slint:189
+#: ui/dialogs/repository_icon_dialog.slint:187
 msgctxt "RepositoryIconDialog"
 msgid "Zoom"
 msgstr "Масштаб"
 
-#: ui/dialogs/repository_icon_dialog.slint:195
+#: ui/dialogs/repository_icon_dialog.slint:193
 msgctxt "RepositoryIconDialog"
 msgid "Zoom in"
 msgstr "Увеличить"
 
-#: ui/dialogs/repository_icon_dialog.slint:205
+#: ui/dialogs/repository_icon_dialog.slint:203
 msgctxt "RepositoryIconDialog"
 msgid "Reset"
 msgstr "Сбросить"
 
-#: ui/dialogs/repository_icon_dialog.slint:213
+#: ui/dialogs/repository_icon_dialog.slint:211
 msgctxt "RepositoryIconDialog"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/dialogs/repository_icon_dialog.slint:217
+#: ui/dialogs/repository_icon_dialog.slint:215
 msgctxt "RepositoryIconDialog"
 msgid "Saving…"
 msgstr "Сохранение…"
 
-#: ui/dialogs/repository_icon_dialog.slint:217
+#: ui/dialogs/repository_icon_dialog.slint:215
 msgctxt "RepositoryIconDialog"
 msgid "Save icon"
 msgstr "Сохранить значок"
@@ -5277,7 +5282,7 @@ msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "Сначала разрешите конфликты"
 
-#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:361
+#: ui/screens/changes_view.slint:237 ui/screens/changes_view.slint:360
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "Коммит"
@@ -5297,277 +5302,277 @@ msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "Сообщение коммита"
 
-#: ui/screens/changes_view.slint:329
+#: ui/screens/changes_view.slint:328
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "Сводка: {} символов, больше чем {}"
 
-#: ui/screens/changes_view.slint:330
+#: ui/screens/changes_view.slint:329
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "Сводка: {} символов"
 
-#: ui/screens/changes_view.slint:353
+#: ui/screens/changes_view.slint:352
 msgctxt "CommitBox"
 msgid "Stop writing the commit message"
 msgstr "Остановить написание сообщения коммита"
 
-#: ui/screens/changes_view.slint:353
+#: ui/screens/changes_view.slint:352
 msgctxt "CommitBox"
 msgid "Write commit message with AI"
 msgstr "Написать сообщение коммита с помощью ИИ"
 
-#: ui/screens/changes_view.slint:361
+#: ui/screens/changes_view.slint:360
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "Выполняется…"
 
-#: ui/screens/changes_view.slint:410
+#: ui/screens/changes_view.slint:409
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "Изменения"
 
-#: ui/screens/changes_view.slint:425
+#: ui/screens/changes_view.slint:424
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "Изменённые файлы"
 
-#: ui/screens/changes_view.slint:453
+#: ui/screens/changes_view.slint:452
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "Чтение изменений…"
 
-#: ui/screens/changes_view.slint:462
+#: ui/screens/changes_view.slint:461
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "Не удалось прочитать изменения."
 
-#: ui/screens/changes_view.slint:481
+#: ui/screens/changes_view.slint:480
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "Нет изменений"
 
-#: ui/screens/changes_view.slint:487
+#: ui/screens/changes_view.slint:486
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "Здесь появятся изменённые файлы."
 
-#: ui/screens/changes_view.slint:504
+#: ui/screens/changes_view.slint:502
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "Конфликты"
 
-#: ui/screens/changes_view.slint:507 ui/screens/changes_view.slint:667
+#: ui/screens/changes_view.slint:505 ui/screens/changes_view.slint:664
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "Разрешить…"
 
-#: ui/screens/changes_view.slint:521
+#: ui/screens/changes_view.slint:519
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "Не в индексе"
 
-#: ui/screens/changes_view.slint:525
+#: ui/screens/changes_view.slint:523
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "Индексировать все"
 
-#: ui/screens/changes_view.slint:527
+#: ui/screens/changes_view.slint:525
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "Отменить все…"
 
-#: ui/screens/changes_view.slint:554
+#: ui/screens/changes_view.slint:551
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "В индексе"
 
-#: ui/screens/changes_view.slint:558
+#: ui/screens/changes_view.slint:555
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "Убрать все из индекса"
 
-#: ui/screens/changes_view.slint:598
+#: ui/screens/changes_view.slint:595
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "Выберите файл, чтобы увидеть его изменения"
 
-#: ui/screens/changes_view.slint:635
+#: ui/screens/changes_view.slint:632
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "Изменения в индексе"
 
-#: ui/screens/changes_view.slint:636
+#: ui/screens/changes_view.slint:633
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "Конфликт"
 
-#: ui/screens/changes_view.slint:637
+#: ui/screens/changes_view.slint:634
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "Изменения не в индексе"
 
-#: ui/screens/changes_view.slint:661
+#: ui/screens/changes_view.slint:658
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "В этом файле есть неразрешённые конфликты. Разрешите их в средстве разрешения конфликтов."
 
-#: ui/screens/changes_view.slint:683
+#: ui/screens/changes_view.slint:680
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "Нет текстовых изменений (двоичный файл или смена режима)."
 
-#: ui/screens/changes_view.slint:684
+#: ui/screens/changes_view.slint:681
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "Этот файл индексируется целиком."
 
-#: ui/screens/changes_view.slint:705
+#: ui/screens/changes_view.slint:702
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "Изменить размер списка файлов"
 
-#: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
+#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
 msgctxt "HunkCard"
 msgid "Conflict {}"
 msgstr "Конфликт {}"
 
-#: ui/screens/conflict_resolver.slint:105
+#: ui/screens/conflict_resolver.slint:104
 msgctxt "HunkCard"
 msgid "Keeping current"
 msgstr "Оставлена текущая версия"
 
-#: ui/screens/conflict_resolver.slint:106
+#: ui/screens/conflict_resolver.slint:105
 msgctxt "HunkCard"
 msgid "Keeping incoming"
 msgstr "Оставлена входящая версия"
 
-#: ui/screens/conflict_resolver.slint:107
+#: ui/screens/conflict_resolver.slint:106
 msgctxt "HunkCard"
 msgid "Keeping both, current first"
 msgstr "Оставлены обе, сначала текущая"
 
-#: ui/screens/conflict_resolver.slint:108
+#: ui/screens/conflict_resolver.slint:107
 msgctxt "HunkCard"
 msgid "Keeping both, incoming first"
 msgstr "Оставлены обе, сначала входящая"
 
-#: ui/screens/conflict_resolver.slint:109
+#: ui/screens/conflict_resolver.slint:108
 msgctxt "HunkCard"
 msgid "Not resolved"
 msgstr "Не разрешён"
 
-#: ui/screens/conflict_resolver.slint:122
+#: ui/screens/conflict_resolver.slint:121
 msgctxt "HunkCard"
 msgid "Current: {}"
 msgstr "Текущая: {}"
 
-#: ui/screens/conflict_resolver.slint:130
+#: ui/screens/conflict_resolver.slint:129
 msgctxt "HunkCard"
 msgid "Incoming: {}"
 msgstr "Входящая: {}"
 
-#: ui/screens/conflict_resolver.slint:141
+#: ui/screens/conflict_resolver.slint:140
 msgctxt "HunkCard"
 msgid "Current"
 msgstr "Текущая"
 
-#: ui/screens/conflict_resolver.slint:147
+#: ui/screens/conflict_resolver.slint:146
 msgctxt "HunkCard"
 msgid "Incoming"
 msgstr "Входящая"
 
-#: ui/screens/conflict_resolver.slint:153
+#: ui/screens/conflict_resolver.slint:152
 msgctxt "HunkCard"
 msgid "Both, current first"
 msgstr "Обе, сначала текущая"
 
-#: ui/screens/conflict_resolver.slint:159
+#: ui/screens/conflict_resolver.slint:158
 msgctxt "HunkCard"
 msgid "Both, incoming first"
 msgstr "Обе, сначала входящая"
 
-#: ui/screens/conflict_resolver.slint:181
+#: ui/screens/conflict_resolver.slint:180
 msgctxt "FileRow"
 msgid "Resolved"
 msgstr "Разрешён"
 
-#: ui/screens/conflict_resolver.slint:181
+#: ui/screens/conflict_resolver.slint:180
 msgctxt "FileRow"
 msgid "Conflicted"
 msgstr "Конфликт"
 
-#: ui/screens/conflict_resolver.slint:219
+#: ui/screens/conflict_resolver.slint:218
 msgctxt "FileRow"
 msgid "Deleted in current, changed in incoming"
 msgstr "Удалён в текущей, изменён во входящей"
 
-#: ui/screens/conflict_resolver.slint:220
+#: ui/screens/conflict_resolver.slint:219
 msgctxt "FileRow"
 msgid "Changed in current, deleted in incoming"
 msgstr "Изменён в текущей, удалён во входящей"
 
-#: ui/screens/conflict_resolver.slint:221
+#: ui/screens/conflict_resolver.slint:220
 msgctxt "FileRow"
 msgid "Binary or large file"
 msgstr "Двоичный или большой файл"
 
-#: ui/screens/conflict_resolver.slint:222
+#: ui/screens/conflict_resolver.slint:221
 msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr "Изменён с обеих сторон"
 
-#: ui/screens/conflict_resolver.slint:266
+#: ui/screens/conflict_resolver.slint:265
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr "Разрешить конфликты"
 
-#: ui/screens/conflict_resolver.slint:291
+#: ui/screens/conflict_resolver.slint:290
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr "Разрешено файлов: {} из {}"
 
-#: ui/screens/conflict_resolver.slint:299
+#: ui/screens/conflict_resolver.slint:298
 msgctxt "ConflictResolver"
 msgid "Ask agent"
 msgstr "Спросить агента"
 
-#: ui/screens/conflict_resolver.slint:306
+#: ui/screens/conflict_resolver.slint:305
 msgctxt "ConflictResolver"
 msgid "Help me resolve the conflicts"
 msgstr "Помоги разрешить конфликты"
 
-#: ui/screens/conflict_resolver.slint:311
+#: ui/screens/conflict_resolver.slint:310
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr "Назад к истории"
 
-#: ui/screens/conflict_resolver.slint:316
+#: ui/screens/conflict_resolver.slint:315
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr "Прервать"
 
-#: ui/screens/conflict_resolver.slint:322
+#: ui/screens/conflict_resolver.slint:321
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr "Продолжить"
 
-#: ui/screens/conflict_resolver.slint:380
+#: ui/screens/conflict_resolver.slint:379
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr "Все файлы разрешены. Продолжите, чтобы завершить."
 
-#: ui/screens/conflict_resolver.slint:381
+#: ui/screens/conflict_resolver.slint:380
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr "Выберите файл, чтобы разрешить его конфликты."
 
-#: ui/screens/conflict_resolver.slint:388
+#: ui/screens/conflict_resolver.slint:387
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr "Загрузка…"
 
-#: ui/screens/conflict_resolver.slint:397
+#: ui/screens/conflict_resolver.slint:396
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
@@ -5575,67 +5580,67 @@ msgstr[0] "{n} конфликт"
 msgstr[1] "{n} конфликта"
 msgstr[2] "{n} конфликтов"
 
-#: ui/screens/conflict_resolver.slint:405
+#: ui/screens/conflict_resolver.slint:404
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr "Все текущие"
 
-#: ui/screens/conflict_resolver.slint:411
+#: ui/screens/conflict_resolver.slint:410
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr "Все входящие"
 
-#: ui/screens/conflict_resolver.slint:442
+#: ui/screens/conflict_resolver.slint:441
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr "Результат (изменён вручную)"
 
-#: ui/screens/conflict_resolver.slint:442
+#: ui/screens/conflict_resolver.slint:441
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr "Результат"
 
-#: ui/screens/conflict_resolver.slint:446
+#: ui/screens/conflict_resolver.slint:445
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr "Вернуть выбранные варианты"
 
-#: ui/screens/conflict_resolver.slint:464
+#: ui/screens/conflict_resolver.slint:463
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr "Результат всё ещё содержит маркеры конфликтов."
 
-#: ui/screens/conflict_resolver.slint:474
+#: ui/screens/conflict_resolver.slint:473
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr "Текущая сторона удалила этот файл, входящая — изменила. Оставьте входящую версию или удалите файл."
 
-#: ui/screens/conflict_resolver.slint:475
+#: ui/screens/conflict_resolver.slint:474
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr "Входящая сторона удалила этот файл, текущая — изменила. Оставьте текущую версию или удалите файл."
 
-#: ui/screens/conflict_resolver.slint:476
+#: ui/screens/conflict_resolver.slint:475
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr "Этот файл нельзя показать как текст. Выберите, какую версию оставить."
 
-#: ui/screens/conflict_resolver.slint:487
+#: ui/screens/conflict_resolver.slint:486
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr "Оставить текущий файл"
 
-#: ui/screens/conflict_resolver.slint:492
+#: ui/screens/conflict_resolver.slint:491
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr "Оставить входящий файл"
 
-#: ui/screens/conflict_resolver.slint:497
+#: ui/screens/conflict_resolver.slint:496
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr "Удалить файл"
 
-#: ui/screens/conflict_resolver.slint:502
+#: ui/screens/conflict_resolver.slint:501
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "Отметить как разрешённый"
@@ -5730,582 +5735,582 @@ msgctxt "DashboardView"
 msgid "Try again"
 msgstr "Повторить"
 
-#: ui/screens/dashboard_view.slint:202 ui/screens/dashboard_view.slint:285
+#: ui/screens/dashboard_view.slint:200 ui/screens/dashboard_view.slint:283
 msgctxt "DashboardView"
 msgid "Commits"
 msgstr "Коммиты"
 
-#: ui/screens/dashboard_view.slint:208
+#: ui/screens/dashboard_view.slint:206
 msgctxt "DashboardView"
 msgid "Lines changed"
 msgstr "Изменено строк"
 
-#: ui/screens/dashboard_view.slint:214
+#: ui/screens/dashboard_view.slint:212
 msgctxt "DashboardView"
 msgid "Active contributors"
 msgstr "Активные участники"
 
-#: ui/screens/dashboard_view.slint:219
+#: ui/screens/dashboard_view.slint:217
 msgctxt "DashboardView"
 msgid "Days with commits"
 msgstr "Дни с коммитами"
 
-#: ui/screens/dashboard_view.slint:226
+#: ui/screens/dashboard_view.slint:224
 msgctxt "DashboardView"
 msgid "Activity"
 msgstr "Активность"
 
-#: ui/screens/dashboard_view.slint:231
+#: ui/screens/dashboard_view.slint:229
 msgctxt "DashboardView"
 msgid "Commits over time"
 msgstr "Коммиты во времени"
 
-#: ui/screens/dashboard_view.slint:232
+#: ui/screens/dashboard_view.slint:230
 msgctxt "DashboardView"
 msgid "+{0} / −{1} lines"
 msgstr "+{0} / −{1} строк"
 
-#: ui/screens/dashboard_view.slint:253
+#: ui/screens/dashboard_view.slint:251
 msgctxt "DashboardView"
 msgid "Contribution calendar"
 msgstr "Календарь вкладов"
 
-#: ui/screens/dashboard_view.slint:254
+#: ui/screens/dashboard_view.slint:252
 msgctxt "DashboardView"
 msgid "{0} commits in the last year"
 msgstr "Коммитов за последний год: {0}"
 
-#: ui/screens/dashboard_view.slint:267
+#: ui/screens/dashboard_view.slint:265
 msgctxt "DashboardView"
 msgid "Longest streak"
 msgstr "Самая длинная серия"
 
-#: ui/screens/dashboard_view.slint:272
+#: ui/screens/dashboard_view.slint:270
 msgctxt "DashboardView"
 msgid "Current streak"
 msgstr "Текущая серия"
 
-#: ui/screens/dashboard_view.slint:280
+#: ui/screens/dashboard_view.slint:278
 msgctxt "DashboardView"
 msgid "Repository"
 msgstr "Репозиторий"
 
-#: ui/screens/dashboard_view.slint:281
+#: ui/screens/dashboard_view.slint:279
 msgctxt "DashboardView"
 msgid "{0} old"
 msgstr "Возраст: {0}"
 
-#: ui/screens/dashboard_view.slint:289
+#: ui/screens/dashboard_view.slint:287
 msgctxt "DashboardView"
 msgid "First commit"
 msgstr "Первый коммит"
 
-#: ui/screens/dashboard_view.slint:293
+#: ui/screens/dashboard_view.slint:291
 msgctxt "DashboardView"
 msgid "Last commit"
 msgstr "Последний коммит"
 
-#: ui/screens/dashboard_view.slint:297 ui/screens/dashboard_view.slint:366
+#: ui/screens/dashboard_view.slint:295 ui/screens/dashboard_view.slint:364
 msgctxt "DashboardView"
 msgid "Contributors"
 msgstr "Участники"
 
-#: ui/screens/dashboard_view.slint:301
+#: ui/screens/dashboard_view.slint:299
 msgctxt "DashboardView"
 msgid "Branches (local / remote)"
 msgstr "Ветки (локальные / удалённые)"
 
-#: ui/screens/dashboard_view.slint:305
+#: ui/screens/dashboard_view.slint:303
 msgctxt "DashboardView"
 msgid "Tags"
 msgstr "Теги"
 
-#: ui/screens/dashboard_view.slint:309
+#: ui/screens/dashboard_view.slint:307
 msgctxt "DashboardView"
 msgid "Files"
 msgstr "Файлы"
 
-#: ui/screens/dashboard_view.slint:313
+#: ui/screens/dashboard_view.slint:311
 msgctxt "DashboardView"
 msgid "Git database"
 msgstr "База данных Git"
 
-#: ui/screens/dashboard_view.slint:317
+#: ui/screens/dashboard_view.slint:315
 msgctxt "DashboardView"
 msgid "Working copy"
 msgstr "Рабочая копия"
 
-#: ui/screens/dashboard_view.slint:318
+#: ui/screens/dashboard_view.slint:316
 msgctxt "DashboardView"
 msgid "{0} conflicted"
 msgstr "С конфликтами: {0}"
 
-#: ui/screens/dashboard_view.slint:319
+#: ui/screens/dashboard_view.slint:317
 msgctxt "DashboardView"
 msgid "Clean"
 msgstr "Без изменений"
 
-#: ui/screens/dashboard_view.slint:320
+#: ui/screens/dashboard_view.slint:318
 msgctxt "DashboardView"
 msgid "{0} changed, {1} staged, {2} untracked"
 msgstr "Изменено: {0}, в индексе: {1}, неотслеживаемых: {2}"
 
-#: ui/screens/dashboard_view.slint:324
+#: ui/screens/dashboard_view.slint:322
 msgctxt "DashboardView"
 msgid "Upstream"
 msgstr "Upstream"
 
-#: ui/screens/dashboard_view.slint:325
+#: ui/screens/dashboard_view.slint:323
 msgctxt "DashboardView"
 msgid "None"
 msgstr "Нет"
 
-#: ui/screens/dashboard_view.slint:326
+#: ui/screens/dashboard_view.slint:324
 msgctxt "DashboardView"
 msgid "Up to date"
 msgstr "Актуально"
 
-#: ui/screens/dashboard_view.slint:327
+#: ui/screens/dashboard_view.slint:325
 msgctxt "DashboardView"
 msgid "↑{0} ↓{1}"
 msgstr "↑{0} ↓{1}"
 
-#: ui/screens/dashboard_view.slint:330
+#: ui/screens/dashboard_view.slint:328
 msgctxt "DashboardView"
 msgid "Stashes"
 msgstr "Отложенные изменения"
 
-#: ui/screens/dashboard_view.slint:337
+#: ui/screens/dashboard_view.slint:335
 msgctxt "DashboardView"
 msgid "When commits happen"
 msgstr "Когда делают коммиты"
 
-#: ui/screens/dashboard_view.slint:338
+#: ui/screens/dashboard_view.slint:336
 msgctxt "DashboardView"
 msgid "In each author's local time"
 msgstr "По местному времени каждого автора"
 
-#: ui/screens/dashboard_view.slint:348
+#: ui/screens/dashboard_view.slint:346
 msgctxt "DashboardView"
 msgid "AI-assisted commits"
 msgstr "Коммиты с помощью ИИ"
 
-#: ui/screens/dashboard_view.slint:349
+#: ui/screens/dashboard_view.slint:347
 msgctxt "DashboardView"
 msgid "By author or co-author"
 msgstr "По автору или соавтору"
 
-#: ui/screens/dashboard_view.slint:354
+#: ui/screens/dashboard_view.slint:352
 msgctxt "DashboardView"
 msgid "of commits in this range"
 msgstr "коммитов за период"
 
-#: ui/screens/dashboard_view.slint:359
+#: ui/screens/dashboard_view.slint:357
 msgctxt "DashboardView"
 msgid "No AI agents found in commits"
 msgstr "ИИ-агенты в коммитах не найдены"
 
-#: ui/screens/dashboard_view.slint:371
+#: ui/screens/dashboard_view.slint:369
 msgctxt "DashboardView"
 msgid "Top contributors"
 msgstr "Самые активные участники"
 
-#: ui/screens/dashboard_view.slint:372
+#: ui/screens/dashboard_view.slint:370
 msgctxt "DashboardView"
 msgid "{0} new in this range"
 msgstr "Новых за период: {0}"
 
-#: ui/screens/dashboard_view.slint:380
+#: ui/screens/dashboard_view.slint:378
 msgctxt "DashboardView"
 msgid "Commits applied by someone else (rebased, cherry-picked)"
 msgstr "Коммиты, применённые другим человеком (rebase, cherry-pick)"
 
-#: ui/screens/dashboard_view.slint:386
+#: ui/screens/dashboard_view.slint:384
 msgctxt "DashboardView"
 msgid "Working hours"
 msgstr "Рабочие часы"
 
-#: ui/screens/dashboard_view.slint:387
+#: ui/screens/dashboard_view.slint:385
 msgctxt "DashboardView"
 msgid "Busiest at {0}"
 msgstr "Пик в {0}"
 
-#: ui/screens/dashboard_view.slint:391
+#: ui/screens/dashboard_view.slint:389
 msgctxt "DashboardView"
 msgid "Whose commits"
 msgstr "Чьи коммиты"
 
-#: ui/screens/dashboard_view.slint:404
+#: ui/screens/dashboard_view.slint:402
 msgctxt "DashboardView"
 msgid "Weekends and time zones"
 msgstr "Выходные и часовые пояса"
 
-#: ui/screens/dashboard_view.slint:409
+#: ui/screens/dashboard_view.slint:407
 msgctxt "DashboardView"
 msgid "of commits on weekends"
 msgstr "коммитов в выходные"
 
-#: ui/screens/dashboard_view.slint:420
+#: ui/screens/dashboard_view.slint:418
 msgctxt "DashboardView"
 msgid "Code and files"
 msgstr "Код и файлы"
 
-#: ui/screens/dashboard_view.slint:424
+#: ui/screens/dashboard_view.slint:422
 msgctxt "DashboardView"
 msgid "Languages"
 msgstr "Языки"
 
-#: ui/screens/dashboard_view.slint:425
+#: ui/screens/dashboard_view.slint:423
 msgctxt "DashboardView"
 msgid "By size of the current files"
 msgstr "По размеру текущих файлов"
 
-#: ui/screens/dashboard_view.slint:432
+#: ui/screens/dashboard_view.slint:430
 msgctxt "DashboardView"
 msgid "files"
 msgstr "файлов"
 
-#: ui/screens/dashboard_view.slint:437
+#: ui/screens/dashboard_view.slint:435
 msgctxt "DashboardView"
 msgid "Hotspots"
 msgstr "Горячие точки"
 
-#: ui/screens/dashboard_view.slint:438
+#: ui/screens/dashboard_view.slint:436
 msgctxt "DashboardView"
 msgid "Most often changed"
 msgstr "Чаще всего изменяются"
 
-#: ui/screens/dashboard_view.slint:444 ui/screens/dashboard_view.slint:456
+#: ui/screens/dashboard_view.slint:442 ui/screens/dashboard_view.slint:454
 msgctxt "DashboardView"
 msgid "No files changed in this range"
 msgstr "За этот период файлы не менялись"
 
-#: ui/screens/dashboard_view.slint:449
+#: ui/screens/dashboard_view.slint:447
 msgctxt "DashboardView"
 msgid "Churn"
 msgstr "Объём изменений"
 
-#: ui/screens/dashboard_view.slint:450
+#: ui/screens/dashboard_view.slint:448
 msgctxt "DashboardView"
 msgid "Most changed lines"
 msgstr "Больше всего изменённых строк"
 
-#: ui/screens/dashboard_view.slint:461
+#: ui/screens/dashboard_view.slint:459
 msgctxt "DashboardView"
 msgid "Changed together"
 msgstr "Меняются вместе"
 
-#: ui/screens/dashboard_view.slint:462
+#: ui/screens/dashboard_view.slint:460
 msgctxt "DashboardView"
 msgid "Files that usually change in the same commit"
 msgstr "Файлы, которые обычно меняются в одном коммите"
 
-#: ui/screens/dashboard_view.slint:468
+#: ui/screens/dashboard_view.slint:466
 msgctxt "DashboardView"
 msgid "No files often change together"
 msgstr "Нет файлов, которые часто меняются вместе"
 
-#: ui/screens/dashboard_view.slint:473
+#: ui/screens/dashboard_view.slint:471
 msgctxt "DashboardView"
 msgid "Largest files"
 msgstr "Самые большие файлы"
 
-#: ui/screens/dashboard_view.slint:483
+#: ui/screens/dashboard_view.slint:481
 msgctxt "DashboardView"
 msgid "Largest in history"
 msgstr "Самые большие в истории"
 
-#: ui/screens/dashboard_view.slint:484
+#: ui/screens/dashboard_view.slint:482
 msgctxt "DashboardView"
 msgid "Including deleted files"
 msgstr "Включая удалённые файлы"
 
-#: ui/screens/dashboard_view.slint:495
+#: ui/screens/dashboard_view.slint:493
 msgctxt "DashboardView"
 msgid "Storage health"
 msgstr "Состояние хранилища"
 
-#: ui/screens/dashboard_view.slint:502
+#: ui/screens/dashboard_view.slint:500
 msgctxt "DashboardView"
 msgid "Files unchanged for a year"
 msgstr "Файлы без изменений больше года"
 
-#: ui/screens/dashboard_view.slint:507
+#: ui/screens/dashboard_view.slint:505
 msgctxt "DashboardView"
 msgid "Files in Git LFS"
 msgstr "Файлы в Git LFS"
 
-#: ui/screens/dashboard_view.slint:513
+#: ui/screens/dashboard_view.slint:511
 msgctxt "DashboardView"
 msgid "Large binary files outside Git LFS"
 msgstr "Большие двоичные файлы вне Git LFS"
 
-#: ui/screens/dashboard_view.slint:526
+#: ui/screens/dashboard_view.slint:524
 msgctxt "DashboardView"
 msgid "Branches and releases"
 msgstr "Ветки и релизы"
 
-#: ui/screens/dashboard_view.slint:530
+#: ui/screens/dashboard_view.slint:528
 msgctxt "DashboardView"
 msgid "Active branches"
 msgstr "Активные ветки"
 
-#: ui/screens/dashboard_view.slint:531
+#: ui/screens/dashboard_view.slint:529
 msgctxt "DashboardView"
 msgid "Compared with {0}"
 msgstr "В сравнении с {0}"
 
-#: ui/screens/dashboard_view.slint:541
+#: ui/screens/dashboard_view.slint:539
 msgctxt "DashboardView"
 msgid "Branch cleanup"
 msgstr "Очистка веток"
 
-#: ui/screens/dashboard_view.slint:542
+#: ui/screens/dashboard_view.slint:540
 msgctxt "DashboardView"
 msgid "{0} stale, {1} merged"
 msgstr "Устаревших: {0}, слитых: {1}"
 
-#: ui/screens/dashboard_view.slint:548
+#: ui/screens/dashboard_view.slint:546
 msgctxt "DashboardView"
 msgid "Branch list"
 msgstr "Список веток"
 
-#: ui/screens/dashboard_view.slint:550
+#: ui/screens/dashboard_view.slint:548
 msgctxt "DashboardView"
 msgid "Stale"
 msgstr "Устаревшие"
 
-#: ui/screens/dashboard_view.slint:550
+#: ui/screens/dashboard_view.slint:548
 msgctxt "DashboardView"
 msgid "No commits for 90 days"
 msgstr "Нет коммитов 90 дней"
 
-#: ui/screens/dashboard_view.slint:551
+#: ui/screens/dashboard_view.slint:549
 msgctxt "DashboardView"
 msgid "Merged"
 msgstr "Слитые"
 
-#: ui/screens/dashboard_view.slint:551
+#: ui/screens/dashboard_view.slint:549
 msgctxt "DashboardView"
 msgid "Fully merged into the default branch"
 msgstr "Полностью слиты в основную ветку"
 
-#: ui/screens/dashboard_view.slint:552
+#: ui/screens/dashboard_view.slint:550
 msgctxt "DashboardView"
 msgid "Gone"
 msgstr "Удалённые"
 
-#: ui/screens/dashboard_view.slint:552
+#: ui/screens/dashboard_view.slint:550
 msgctxt "DashboardView"
 msgid "The upstream branch was deleted"
 msgstr "Ветка upstream удалена"
 
-#: ui/screens/dashboard_view.slint:553
+#: ui/screens/dashboard_view.slint:551
 msgctxt "DashboardView"
 msgid "Local only"
 msgstr "Только локальные"
 
-#: ui/screens/dashboard_view.slint:553
+#: ui/screens/dashboard_view.slint:551
 msgctxt "DashboardView"
 msgid "Never pushed"
 msgstr "Ни разу не отправлялись"
 
-#: ui/screens/dashboard_view.slint:563
+#: ui/screens/dashboard_view.slint:561
 msgctxt "DashboardView"
 msgid "No branches"
 msgstr "Веток нет"
 
-#: ui/screens/dashboard_view.slint:569
+#: ui/screens/dashboard_view.slint:567
 msgctxt "DashboardView"
 msgid "Releases"
 msgstr "Релизы"
 
-#: ui/screens/dashboard_view.slint:570
+#: ui/screens/dashboard_view.slint:568
 msgctxt "DashboardView"
 msgid "A tag every {0} on average"
 msgstr "Тег в среднем раз в {0}"
 
-#: ui/screens/dashboard_view.slint:574
+#: ui/screens/dashboard_view.slint:572
 msgctxt "DashboardView"
 msgid "Latest tag"
 msgstr "Последний тег"
 
-#: ui/screens/dashboard_view.slint:578
+#: ui/screens/dashboard_view.slint:576
 msgctxt "DashboardView"
 msgid "Unreleased commits"
 msgstr "Невыпущенные коммиты"
 
-#: ui/screens/dashboard_view.slint:583
+#: ui/screens/dashboard_view.slint:581
 msgctxt "DashboardView"
 msgid "Tags in this range"
 msgstr "Теги за период"
 
-#: ui/screens/dashboard_view.slint:589
+#: ui/screens/dashboard_view.slint:587
 msgctxt "DashboardView"
 msgid "No tags"
 msgstr "Тегов нет"
 
-#: ui/screens/dashboard_view.slint:597
+#: ui/screens/dashboard_view.slint:595
 msgctxt "DashboardView"
 msgid "Commit quality"
 msgstr "Качество коммитов"
 
-#: ui/screens/dashboard_view.slint:602
+#: ui/screens/dashboard_view.slint:600
 msgctxt "DashboardView"
 msgid "Commit hygiene"
 msgstr "Гигиена коммитов"
 
-#: ui/screens/dashboard_view.slint:610
+#: ui/screens/dashboard_view.slint:608
 msgctxt "DashboardView"
 msgid "Conventional Commits"
 msgstr "Conventional Commits"
 
-#: ui/screens/dashboard_view.slint:615
+#: ui/screens/dashboard_view.slint:613
 msgctxt "DashboardView"
 msgid "Fixes among fixes and features"
 msgstr "Доля исправлений среди исправлений и функций"
 
-#: ui/screens/dashboard_view.slint:621
+#: ui/screens/dashboard_view.slint:619
 msgctxt "DashboardView"
 msgid "Merge commits"
 msgstr "Коммиты слияния"
 
-#: ui/screens/dashboard_view.slint:627
+#: ui/screens/dashboard_view.slint:625
 msgctxt "DashboardView"
 msgid "Signed commits"
 msgstr "Подписанные коммиты"
 
-#: ui/screens/dashboard_view.slint:628
+#: ui/screens/dashboard_view.slint:626
 msgctxt "DashboardView"
 msgid "Newest commits"
 msgstr "Последние коммиты"
 
-#: ui/screens/dashboard_view.slint:635
+#: ui/screens/dashboard_view.slint:633
 msgctxt "DashboardView"
 msgid "Commit types"
 msgstr "Типы коммитов"
 
-#: ui/screens/dashboard_view.slint:638
+#: ui/screens/dashboard_view.slint:636
 msgctxt "DashboardView"
 msgid "No Conventional Commits in this range"
 msgstr "За этот период нет Conventional Commits"
 
-#: ui/screens/dashboard_view.slint:643
+#: ui/screens/dashboard_view.slint:641
 msgctxt "DashboardView"
 msgid "conventional"
 msgstr "по соглашению"
 
-#: ui/screens/dashboard_view.slint:648
+#: ui/screens/dashboard_view.slint:646
 msgctxt "DashboardView"
 msgid "Commit size"
 msgstr "Размер коммитов"
 
-#: ui/screens/dashboard_view.slint:649
+#: ui/screens/dashboard_view.slint:647
 msgctxt "DashboardView"
 msgid "Median {0} lines"
 msgstr "Медиана: {0} строк"
 
-#: ui/screens/dashboard_view.slint:660
+#: ui/screens/dashboard_view.slint:658
 msgctxt "DashboardView"
 msgid "Subjects over 72 characters"
 msgstr "Заголовки длиннее 72 символов"
 
-#: ui/screens/dashboard_view.slint:664
+#: ui/screens/dashboard_view.slint:662
 msgctxt "DashboardView"
 msgid "Reverts"
 msgstr "Откаты"
 
-#: ui/screens/dashboard_view.slint:668
+#: ui/screens/dashboard_view.slint:666
 msgctxt "DashboardView"
 msgid "Work-in-progress and fixup commits"
 msgstr "Незавершённые и fixup-коммиты"
 
-#: ui/screens/dashboard_view.slint:675
+#: ui/screens/dashboard_view.slint:673
 msgctxt "DashboardView"
 msgid "Largest commits"
 msgstr "Самые большие коммиты"
 
-#: ui/screens/dashboard_view.slint:676
+#: ui/screens/dashboard_view.slint:674
 msgctxt "DashboardView"
 msgid "Over 1,000 changed lines"
 msgstr "Более 1000 изменённых строк"
 
-#: ui/screens/dashboard_view.slint:681
+#: ui/screens/dashboard_view.slint:679
 msgctxt "DashboardView"
 msgid "No very large commits"
 msgstr "Очень больших коммитов нет"
 
-#: ui/screens/dashboard_view.slint:688
+#: ui/screens/dashboard_view.slint:686
 msgctxt "DashboardView"
 msgid "Code ownership"
 msgstr "Владение кодом"
 
-#: ui/screens/dashboard_view.slint:693
+#: ui/screens/dashboard_view.slint:691
 msgctxt "DashboardView"
 msgid "Who owns the code"
 msgstr "Кому принадлежит код"
 
-#: ui/screens/dashboard_view.slint:695
+#: ui/screens/dashboard_view.slint:693
 msgctxt "DashboardView"
 msgid "{0} lines in {1} files"
 msgstr "{0} строк в {1} файлах"
 
-#: ui/screens/dashboard_view.slint:705
+#: ui/screens/dashboard_view.slint:703
 msgctxt "DashboardView"
 msgid "Code ownership could not be measured."
 msgstr "Не удалось определить владение кодом."
 
-#: ui/screens/dashboard_view.slint:706
+#: ui/screens/dashboard_view.slint:704
 msgctxt "DashboardView"
 msgid "Find who last changed each line of the current files (git blame). This can take a while in large repositories."
 msgstr "Узнать, кто последним изменил каждую строку текущих файлов (git blame). В больших репозиториях это может занять время."
 
-#: ui/screens/dashboard_view.slint:713
+#: ui/screens/dashboard_view.slint:711
 msgctxt "DashboardView"
 msgid "Analyze ownership"
 msgstr "Проанализировать"
 
-#: ui/screens/dashboard_view.slint:730
+#: ui/screens/dashboard_view.slint:728
 msgctxt "DashboardView"
 msgid "Analyzing ownership"
 msgstr "Анализ владения"
 
-#: ui/screens/dashboard_view.slint:731 ui/screens/dashboard_view.slint:743
+#: ui/screens/dashboard_view.slint:729 ui/screens/dashboard_view.slint:741
 msgctxt "DashboardView"
 msgid "{0} of {1} files"
 msgstr "{0} из {1} файлов"
 
-#: ui/screens/dashboard_view.slint:749
+#: ui/screens/dashboard_view.slint:747
 msgctxt "DashboardView"
 msgid "Stop"
 msgstr "Остановить"
 
-#: ui/screens/dashboard_view.slint:762
+#: ui/screens/dashboard_view.slint:760
 msgctxt "DashboardView"
 msgid "Bus factor: {0}"
 msgstr "Фактор автобуса: {0}"
 
-#: ui/screens/dashboard_view.slint:773
+#: ui/screens/dashboard_view.slint:771
 msgctxt "DashboardView"
 msgid "Bus factor"
 msgstr "Фактор автобуса"
 
-#: ui/screens/dashboard_view.slint:780
+#: ui/screens/dashboard_view.slint:778
 msgctxt "DashboardView"
 msgid "People owning over half the lines"
 msgstr "Людей, владеющих более половиной строк"
 
-#: ui/screens/dashboard_view.slint:792
+#: ui/screens/dashboard_view.slint:790
 msgctxt "DashboardView"
 msgid "Owners"
 msgstr "Владельцы"
 
-#: ui/screens/dashboard_view.slint:805
+#: ui/screens/dashboard_view.slint:803
 msgctxt "DashboardView"
 msgid "Main owner by folder"
 msgstr "Основной владелец по папкам"
 
-#: ui/screens/dashboard_view.slint:820
+#: ui/screens/dashboard_view.slint:818
 msgctxt "DashboardView"
 msgid "Open a repository to see its dashboard."
 msgstr "Откройте репозиторий, чтобы увидеть обзор."
@@ -6582,12 +6587,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Изменить размер панели терминала"
 
-#: ui/screens/main_screen.slint:308
+#: ui/screens/main_screen.slint:311
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
-#: ui/screens/main_screen.slint:324
+#: ui/screens/main_screen.slint:327
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Изменить размер инспектора"
@@ -6622,92 +6627,92 @@ msgctxt "ReadmeView"
 msgid "This README is very long; only its beginning is shown."
 msgstr "Этот README очень длинный; показано только его начало."
 
-#: ui/screens/welcome_view.slint:40
+#: ui/screens/welcome_view.slint:43
 msgctxt "WelcomeView"
 msgid "Good Morning, {}!"
 msgstr "Доброе утро, {}!"
 
-#: ui/screens/welcome_view.slint:40
+#: ui/screens/welcome_view.slint:43
 msgctxt "WelcomeView"
 msgid "Good Morning!"
 msgstr "Доброе утро!"
 
-#: ui/screens/welcome_view.slint:42
+#: ui/screens/welcome_view.slint:45
 msgctxt "WelcomeView"
 msgid "Good Afternoon, {}!"
 msgstr "Добрый день, {}!"
 
-#: ui/screens/welcome_view.slint:42
+#: ui/screens/welcome_view.slint:45
 msgctxt "WelcomeView"
 msgid "Good Afternoon!"
 msgstr "Добрый день!"
 
-#: ui/screens/welcome_view.slint:44
+#: ui/screens/welcome_view.slint:47
 msgctxt "WelcomeView"
 msgid "Good Evening, {}!"
 msgstr "Добрый вечер, {}!"
 
-#: ui/screens/welcome_view.slint:44
+#: ui/screens/welcome_view.slint:47
 msgctxt "WelcomeView"
 msgid "Good Evening!"
 msgstr "Добрый вечер!"
 
-#: ui/screens/welcome_view.slint:45
+#: ui/screens/welcome_view.slint:48
 msgctxt "WelcomeView"
 msgid "Good Night, {}!"
 msgstr "Доброй ночи, {}!"
 
-#: ui/screens/welcome_view.slint:45
+#: ui/screens/welcome_view.slint:48
 msgctxt "WelcomeView"
 msgid "Good Night!"
 msgstr "Доброй ночи!"
 
-#: ui/screens/welcome_view.slint:55
+#: ui/screens/welcome_view.slint:58
 msgctxt "WelcomeView"
 msgid "Welcome"
 msgstr "Приветствие"
 
-#: ui/screens/welcome_view.slint:67
+#: ui/screens/welcome_view.slint:70
 msgctxt "WelcomeView"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/screens/welcome_view.slint:88
+#: ui/screens/welcome_view.slint:91
 msgctxt "WelcomeView"
 msgid "Opening repository…"
 msgstr "Открытие репозитория…"
 
-#: ui/screens/welcome_view.slint:113 ui/screens/welcome_view.slint:120
+#: ui/screens/welcome_view.slint:116 ui/screens/welcome_view.slint:123
 msgctxt "WelcomeView"
 msgid "Start"
 msgstr "Начало"
 
-#: ui/screens/welcome_view.slint:125
+#: ui/screens/welcome_view.slint:128
 msgctxt "WelcomeView"
 msgid "Open local repository…"
 msgstr "Открыть локальный репозиторий…"
 
-#: ui/screens/welcome_view.slint:130
+#: ui/screens/welcome_view.slint:133
 msgctxt "WelcomeView"
 msgid "Clone a repository…"
 msgstr "Клонировать репозиторий…"
 
-#: ui/screens/welcome_view.slint:135
+#: ui/screens/welcome_view.slint:139
 msgctxt "WelcomeView"
 msgid "Initialize a new repository"
 msgstr "Создать новый репозиторий"
 
-#: ui/screens/welcome_view.slint:145 ui/screens/welcome_view.slint:152
+#: ui/screens/welcome_view.slint:150 ui/screens/welcome_view.slint:157
 msgctxt "WelcomeView"
 msgid "Recent"
 msgstr "Недавние"
 
-#: ui/screens/welcome_view.slint:158
+#: ui/screens/welcome_view.slint:163
 msgctxt "WelcomeView"
 msgid "No recent repositories"
 msgstr "Нет недавних репозиториев"
 
-#: ui/screens/welcome_view.slint:181
+#: ui/screens/welcome_view.slint:186
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Версия {}"

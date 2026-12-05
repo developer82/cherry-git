@@ -165,6 +165,8 @@ export component MainScreen inherits Rectangle {
     // The sidebar's "add remote" link was clicked.
     callback add-remote-requested();
     callback open-repository();
+    // The Welcome screen's "Initialize a new repository" link was clicked.
+    callback initialize-repository();
     // History row and changed-file selection.
     callback commit-selected(index: int);
     // Copy chosen in the context menu of history row `index`.
@@ -262,6 +264,7 @@ export component MainScreen inherits Rectangle {
         recent: root.sidebar.recent;
         app-version: root.app-version;
         open-repository => { root.open-repository(); }
+        initialize-repository => { root.initialize-repository(); }
         recent-selected(index) => { root.recent-repository-selected(index); }
     }
 

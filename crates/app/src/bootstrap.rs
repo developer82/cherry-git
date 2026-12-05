@@ -37,6 +37,7 @@ use cherry_git_application::{
     UpdateDownloader, UpdateInstaller,
 };
 use cherry_git_application::{FindReadme, LoadReadme, OpenFolder, OpenLink, UrlOpener};
+use cherry_git_application::{InitializeRepository, RepositoryInitializer};
 use cherry_git_domain::{
     AppVersion, Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
 };
@@ -191,7 +192,13 @@ pub fn build_services() -> Services {
         load_settings: LoadSettings::new(Arc::clone(&settings_store)),
         save_settings: SaveSettings::new(settings_store),
         load_recent_repositories: LoadRecentRepositories::new(Arc::clone(&recent_store)),
-        repositories: repository_services(git, checkout, recent_store, Arc::clone(&clipboard)),
+        repositories: repository_services(
+            git,
+            checkout,
+            Arc::new(git_cli()),
+            recent_store,
+            Arc::clone(&clipboard),
+        ),
         clone_repository: CloneRepository::new(Arc::new(git_cli())),
         greeting: greeting_services(git_cli()),
         resolve_avatar: resolve_avatar(&cache),
@@ -572,17 +579,20 @@ pub fn greeting_services(git: GitCli) -> GreetingServices {
     }
 }
 
-/// Repository use cases backed by `git`, `checkout`, and `recent_store`,
-/// copying to `clipboard`.
+/// Repository use cases backed by `git`, `checkout`, `initializer`, and
+/// `recent_store`, copying to `clipboard`.
 #[must_use]
 pub fn repository_services(
     git: Arc<dyn GitRepository>,
     checkout: Arc<dyn BranchCheckout>,
+    initializer: Arc<dyn RepositoryInitializer>,
     recent_store: Arc<dyn RecentRepositoriesStore>,
     clipboard: Arc<dyn Clipboard>,
 ) -> RepositoryServices {
+    let open_repository = OpenRepository::new(Arc::clone(&git), recent_store);
     RepositoryServices {
-        open_repository: OpenRepository::new(Arc::clone(&git), recent_store),
+        initialize_repository: InitializeRepository::new(initializer, open_repository.clone()),
+        open_repository,
         load_recent_branches: LoadRecentBranches::new(Arc::clone(&git)),
         load_change_details: LoadChangeDetails::new(Arc::clone(&git)),
         load_file_diff: LoadFileDiff::new(git),
@@ -1110,6 +1120,7 @@ mod tests {
         assert!(status.success());
         let recent = recent_repositories_store(None);
         let services = repository_services(
+            Arc::new(GitCli::new()),
             Arc::new(GitCli::new()),
             Arc::new(GitCli::new()),
             Arc::clone(&recent),

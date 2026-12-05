@@ -18,8 +18,9 @@ use std::sync::atomic::{AtomicU64, Ordering};
 use std::time::SystemTime;
 
 use cherry_git_application::{
-    Clipboard, FolderPicker, LoadChangeDetails, LoadEditorRules, LoadFileDiff, LoadRecentBranches,
-    OpenRepository, PrepareBranchSwitch, SwitchBranch,
+    ApplicationError, Clipboard, FolderPicker, InitializeRepository, LoadChangeDetails,
+    LoadEditorRules, LoadFileDiff, LoadRecentBranches, OpenRepository, OpenedRepository,
+    PrepareBranchSwitch, SwitchBranch,
 };
 use cherry_git_domain::RepositorySnapshot;
 
@@ -47,6 +48,8 @@ pub(crate) type Clock = Rc<dyn Fn() -> SystemTime>;
 pub struct RepositoryServices {
     /// Opens a repository and records it as recently used.
     pub open_repository: OpenRepository,
+    /// Creates a repository in a folder, then opens it.
+    pub initialize_repository: InitializeRepository,
     /// Reads the branch of each recent repository.
     pub load_recent_branches: LoadRecentBranches,
     /// Reads the summary and changed files of a commit or the working tree.
@@ -171,12 +174,21 @@ impl RepositoryController {
 
     /// Opens the repository containing `path` in the background.
     pub(crate) fn open(self: &Rc<Self>, path: PathBuf) {
+        let open = self.services.open_repository.clone();
+        self.load(path, move |path| open.execute(path));
+    }
+
+    /// Shows the repository `job` opens at `path`, running it on the
+    /// worker; the window shows `path` as opening meanwhile.
+    fn load<F>(self: &Rc<Self>, path: PathBuf, job: F)
+    where
+        F: FnOnce(&std::path::Path) -> Result<OpenedRepository, ApplicationError> + Send + 'static,
+    {
         let generation = self.state.borrow_mut().begin_open(path.clone());
         // The new repository's authors go first.
         self.avatars.cancel_pending();
         self.render();
-        let open = self.services.open_repository.clone();
-        let result = self.worker.run(move || open.execute(&path));
+        let result = self.worker.run(move || job(&path));
         let this = Rc::clone(self);
         (self.spawn)(Box::pin(async move {
             let Some(result) = result.await else { return };
@@ -237,6 +249,23 @@ impl RepositoryController {
         (self.spawn)(Box::pin(async move {
             if let Some(path) = picked.await {
                 this.open_chosen(path);
+            }
+        }));
+    }
+
+    /// Shows the folder chooser, starting next to the open repository,
+    /// creates a new repository in the chosen folder, and opens it.
+    /// Cancelling does nothing.
+    pub(crate) fn choose_folder_to_initialize(self: &Rc<Self>) {
+        let picked = self
+            .folder_picker
+            .pick_folder(self.clone_parent_hint().as_deref());
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            if let Some(path) = picked.await {
+                this.leave_welcome();
+                let initialize = this.services.initialize_repository.clone();
+                this.load(path, move |path| initialize.execute(path));
             }
         }));
     }
@@ -916,7 +945,7 @@ pub(crate) mod tests {
 
     use cherry_git_application::{
         BranchCheckout, ClipboardError, GitError, GitRepository, PickFolderFuture,
-        RecentRepositoriesStore, RecentRepositoriesStoreError,
+        RecentRepositoriesStore, RecentRepositoriesStoreError, RepositoryInitializer,
     };
     use cherry_git_domain::{
         ChangeDetails, ChangeTarget, DiffLine, RecentRepositories, RepositorySnapshot,
@@ -998,6 +1027,28 @@ pub(crate) mod tests {
         fn save(&self, recent: &RecentRepositories) -> Result<(), RecentRepositoriesStoreError> {
             *self.0.lock().unwrap() = recent.clone();
             Ok(())
+        }
+    }
+
+    /// Initializer recording the folders it was asked to initialize, or
+    /// failing each time.
+    #[derive(Default)]
+    pub(crate) struct FixtureInitializer {
+        pub initialized: Mutex<Vec<PathBuf>>,
+        pub fail: bool,
+    }
+
+    impl RepositoryInitializer for FixtureInitializer {
+        fn initialize_repository(&self, folder: &Path) -> Result<(), GitError> {
+            self.initialized.lock().unwrap().push(folder.to_owned());
+            if self.fail {
+                Err(GitError::CommandFailed {
+                    command: "init".to_owned(),
+                    message: "permission denied".to_owned(),
+                })
+            } else {
+                Ok(())
+            }
         }
     }
 
@@ -1165,11 +1216,14 @@ pub(crate) mod tests {
         git: Arc<FixtureGit>,
         checkout: Arc<FixtureCheckout>,
     ) -> RepositoryServices {
+        let open_repository =
+            OpenRepository::new(Arc::clone(&git) as _, Arc::new(MemoryRecent::default()));
         RepositoryServices {
-            open_repository: OpenRepository::new(
-                Arc::clone(&git) as _,
-                Arc::new(MemoryRecent::default()),
+            initialize_repository: InitializeRepository::new(
+                Arc::new(FixtureInitializer::default()),
+                open_repository.clone(),
             ),
+            open_repository,
             load_recent_branches: LoadRecentBranches::new(Arc::clone(&git) as _),
             load_change_details: LoadChangeDetails::new(Arc::clone(&git) as _),
             load_file_diff: LoadFileDiff::new(git),
@@ -1509,6 +1563,95 @@ pub(crate) mod tests {
             started_in[2].as_deref(),
             fixture_snapshot().root.parent(),
             "starts next to the open repository"
+        );
+    }
+
+    /// A controller whose folder chooser is `picker` and whose new
+    /// repositories are created by `initializer`.
+    fn initializing_controller(
+        window: &MainWindow,
+        picker: Rc<FakePicker>,
+        initializer: Arc<FixtureInitializer>,
+    ) -> Rc<RepositoryController> {
+        let base = services(Arc::new(FixtureGit::default()));
+        let services = RepositoryServices {
+            initialize_repository: InitializeRepository::new(
+                initializer,
+                base.open_repository.clone(),
+            ),
+            ..base
+        };
+        RepositoryController::new(ControllerParts {
+            folder_picker: picker,
+            ..parts_with_services(window, services)
+        })
+    }
+
+    #[test]
+    fn initializing_a_chosen_folder_creates_and_opens_the_repository() {
+        let window = window();
+        let picker = Rc::new(FakePicker::default());
+        *picker.answer.borrow_mut() = Some(fixture_snapshot().root);
+        let initializer = Arc::new(FixtureInitializer::default());
+        let controller =
+            initializing_controller(&window, Rc::clone(&picker), Arc::clone(&initializer));
+        let seen = record_view_selection(&window, &controller);
+        controller.set_active_view(WorkspaceKind::Welcome);
+        controller.choose_folder_to_initialize();
+        assert_eq!(
+            *initializer.initialized.lock().unwrap(),
+            [fixture_snapshot().root]
+        );
+        assert!(window.get_sidebar().has_repository);
+        assert_eq!(*seen.borrow(), [WorkspaceKind::History]);
+        let recent = window.get_sidebar().recent;
+        assert_eq!(slint::Model::row_count(&recent), 1);
+        assert_eq!(picker.started_in.borrow()[0], None);
+    }
+
+    #[test]
+    fn cancelling_the_initialize_chooser_does_nothing() {
+        let window = window();
+        let initializer = Arc::new(FixtureInitializer::default());
+        let controller = initializing_controller(&window, Rc::default(), Arc::clone(&initializer));
+        controller.set_active_view(WorkspaceKind::Welcome);
+        controller.choose_folder_to_initialize();
+        assert!(initializer.initialized.lock().unwrap().is_empty());
+        assert!(!window.get_sidebar().has_repository);
+        assert_eq!(controller.active_view(), WorkspaceKind::Welcome);
+    }
+
+    #[test]
+    fn a_failed_initialization_shows_the_error() {
+        let window = window();
+        let picker = Rc::new(FakePicker::default());
+        *picker.answer.borrow_mut() = Some(PathBuf::from("/locked/folder"));
+        let initializer = Arc::new(FixtureInitializer {
+            fail: true,
+            ..FixtureInitializer::default()
+        });
+        let controller = initializing_controller(&window, picker, initializer);
+        controller.choose_folder_to_initialize();
+        let sidebar = window.get_sidebar();
+        assert!(!sidebar.has_repository);
+        assert_ne!(sidebar.error, crate::ui::RepositoryError::None);
+        assert_eq!(sidebar.error_path, "/locked/folder");
+    }
+
+    #[test]
+    fn initializing_starts_next_to_the_open_repository() {
+        let window = window();
+        let picker = Rc::new(FakePicker::default());
+        let controller = initializing_controller(
+            &window,
+            Rc::clone(&picker),
+            Arc::new(FixtureInitializer::default()),
+        );
+        controller.open(fixture_snapshot().root);
+        controller.choose_folder_to_initialize();
+        assert_eq!(
+            picker.started_in.borrow()[0].as_deref(),
+            fixture_snapshot().root.parent()
         );
     }
 

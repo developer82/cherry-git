@@ -87,8 +87,8 @@
   otherwise from your operating-system full name or login name (no name if
   none is available).
 - Welcome screen Start and Recent columns: open a local repository, clone a
-  repository (initialize is listed but not available yet), or reopen a
-  recently used repository with one click.
+  repository, initialize a new repository, or reopen a recently used
+  repository with one click.
 - Application version shown at the bottom of the Welcome screen.
 - Clear error notes when a repository cannot be opened (Git missing, folder
   not found, not a Git repository).
@@ -406,6 +406,10 @@
   name (filled in from the URL), then clones in the background with a
   cancellable progress toast, asking for credentials when needed, and opens
   the cloned repository. Failures offer Retry with the same values.
+- **Initialize a new repository**: **Initialize a new repository** on the
+  Welcome screen (or **File → Initialize a new repository…** in the macOS
+  menu bar) picks a folder with the system folder chooser, runs `git init`
+  in it, and opens the new repository.
 - **Delete a local branch**: right-click a branch in the sidebar for
   **Delete _branch_…**. It asks first, deletes merged branches at once, and
   asks again before deleting a branch with unmerged commits. When the
