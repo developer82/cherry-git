@@ -1,5 +1,6 @@
 //! State-changing commands.
 
+pub mod about;
 pub mod agent_chat;
 pub mod ask_side_agent;
 pub mod ask_terminal_assist;

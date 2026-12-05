@@ -1,5 +1,6 @@
 //! Presenters convert application results into view models.
 
+pub mod about;
 pub mod agent;
 pub mod branch_menu;
 pub mod branch_tree;
@@ -33,6 +34,10 @@ pub mod title_bar;
 pub mod toolbar;
 pub mod update;
 
+pub use about::{
+    CheckOutcome, license_document, license_row, matching_components, present_about,
+    present_about_update, present_changelog, report_language,
+};
 pub use branch_menu::present_branch_menu;
 pub use branch_tree::{
     BranchRow, BranchTree, BranchTreeInput, RemoteTreeInput, branch_folders, present_branch_tree,

@@ -22,10 +22,10 @@ use cherry_git_application::{
     UpdateError, UpdatePhase,
 };
 
-use crate::bindings::{apply_update_status, perform_window_action};
+use crate::bindings::{apply_about_update, apply_update_status, perform_window_action};
 use crate::presenters::{
-    check_failed_toast, download_failed_toast, install_failed_toast, present_update_status,
-    up_to_date_toast,
+    CheckOutcome, check_failed_toast, download_failed_toast, install_failed_toast,
+    present_about_update, present_update_status, up_to_date_toast,
 };
 use crate::repository_controller::LocalSpawner;
 use crate::repository_worker::RepositoryWorker;
@@ -66,6 +66,8 @@ pub(crate) struct UpdateController {
     worker: Rc<RepositoryWorker>,
     spawn: LocalSpawner,
     phase: RefCell<UpdatePhase>,
+    /// How the last check ended (shown in the About dialog).
+    outcome: Cell<CheckOutcome>,
     include_beta: Cell<bool>,
     /// Repeats the automatic check.
     check_timer: slint::Timer,
@@ -96,6 +98,7 @@ impl UpdateController {
             worker,
             spawn,
             phase: RefCell::default(),
+            outcome: Cell::new(CheckOutcome::None),
             include_beta: Cell::new(include_beta),
             check_timer: slint::Timer::default(),
             progress_timer: slint::Timer::default(),
@@ -150,6 +153,7 @@ impl UpdateController {
         if !self.phase.borrow_mut().start_check(manual) {
             return;
         }
+        self.outcome.set(CheckOutcome::None);
         self.apply();
         let check = self.services.check.clone();
         let include_beta = self.include_beta.get();
@@ -172,6 +176,9 @@ impl UpdateController {
         match result {
             Ok(update) => {
                 let found = update.is_some();
+                if !found {
+                    self.outcome.set(CheckOutcome::UpToDate);
+                }
                 self.phase.borrow_mut().finish_check(update);
                 if manual && !found {
                     self.toasts
@@ -181,6 +188,11 @@ impl UpdateController {
             Err(error) => {
                 tracing::info!(%error, manual, "update check failed");
                 self.phase.borrow_mut().fail_check();
+                self.outcome.set(if error == UpdateError::Unsupported {
+                    CheckOutcome::Unsupported
+                } else {
+                    CheckOutcome::Failed
+                });
                 if manual {
                     self.toasts.show(check_failed_toast(&error), None);
                 }
@@ -315,7 +327,9 @@ impl UpdateController {
 
     fn apply(&self) {
         if let Some(window) = self.window.upgrade() {
-            apply_update_status(&window, &present_update_status(&self.phase.borrow()));
+            let phase = self.phase.borrow();
+            apply_update_status(&window, &present_update_status(&phase));
+            apply_about_update(&window, &present_about_update(&phase, self.outcome.get()));
         }
     }
 }

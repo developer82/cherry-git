@@ -139,6 +139,20 @@ pub(crate) fn update_os() -> Option<cherry_git_domain::UpdateOs> {
     os::update_os()
 }
 
+/// The operating system's name (`macOS`, `Windows`, `Linux`).
+pub(crate) const OS_NAME: &str = os::OS_NAME;
+
+/// The folder the application writes its log files to, or `None` if the
+/// OS reports no suitable directory.
+///
+/// - macOS: `~/Library/Logs/cherry-git`
+/// - Linux: `$XDG_STATE_HOME/cherry-git/logs` (or `~/.local/state/...`)
+/// - Windows: `%LOCALAPPDATA%\cherry-git\logs`
+#[must_use]
+pub fn log_dir() -> Option<PathBuf> {
+    os::log_dir()
+}
+
 /// The command that unpacks a release archive into the existing folder
 /// `destination`: `ditto` on macOS, `tar` elsewhere. Paths are separate
 /// arguments; no shell is involved.

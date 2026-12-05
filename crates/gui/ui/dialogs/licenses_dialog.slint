@@ -1,0 +1,262 @@
+import { ListView, ScrollView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { SearchField } from "../components/search_field.slint";
+import { Spinner } from "../components/spinner.slint";
+import { ModalFrame, DialogTitle, DialogText } from "../components/modal_frame.slint";
+import { AboutBridge, LicenseRowData } from "../components/about/about_bridge.slint";
+import { AboutTextLink } from "../components/about/about_parts.slint";
+
+// One component in the list: name and version, its license beneath.
+component LicenseRow inherits Rectangle {
+    in property <LicenseRowData> data;
+    in property <bool> selected;
+
+    callback clicked();
+
+    height: Theme.license-row-height;
+    border-radius: Theme.radius-small;
+    background: root.selected ? Theme.acc-soft : touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: list-item;
+    accessible-label: root.data.name + " " + root.data.version;
+    accessible-description: root.data.license;
+    accessible-item-selected: root.selected;
+    accessible-item-selectable: true;
+    accessible-action-default => { root.clicked(); }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    VerticalLayout {
+        padding-left: Theme.spacing-small + 2px;
+        padding-right: Theme.spacing-small + 2px;
+        alignment: center;
+        spacing: 1px;
+
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+
+            Text {
+                horizontal-stretch: 1;
+                text: root.data.name;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                font-weight: 600;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+            Text {
+                text: root.data.version;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+        Text {
+            text: root.data.license;
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+}
+
+// "Open Source Licenses": Cherry Git's own license, acknowledgements, and
+// every third-party component shipped with it (searchable), with the full
+// license texts of the one selected. Opened from the About dialog (above
+// it).
+export component LicensesDialog inherits ModalFrame {
+    private property <bool> component-selected: AboutBridge.selected-license >= 0
+        && AboutBridge.selected-license < AboutBridge.licenses.length;
+    private property <LicenseRowData> current: AboutBridge.licenses[AboutBridge.selected-license];
+
+    open: AboutBridge.licenses-open;
+    label: @tr("Open Source Licenses");
+    card-width: Theme.licenses-dialog-width;
+    cancel => { AboutBridge.licenses-open = false; }
+    confirm => { AboutBridge.licenses-open = false; }
+    opened => { search.focus(); }
+
+    function select(index: int) {
+        if index >= 0 && index < AboutBridge.licenses.length {
+            AboutBridge.license-selected(index);
+        }
+    }
+
+    DirectionalRow {
+        spacing: Theme.spacing-small;
+        cross-axis-alignment: center;
+
+        DialogTitle {
+            horizontal-stretch: 1;
+            icon: @image-url("../resources/icons/description.svg");
+            text: @tr("Open Source Licenses");
+        }
+        IconButton {
+            icon: @image-url("../resources/icons/close.svg");
+            icon-size: 16px;
+            label: @tr("Close");
+            clicked => { AboutBridge.licenses-open = false; }
+        }
+    }
+
+    DialogText {
+        text: @tr("Cherry Git is built on open-source software. Thanks to Slint (the UI toolkit), Skia (drawing), Git, WezTerm (terminal support), and every project listed here.");
+        font-size: Theme.font-size-small;
+    }
+
+    DirectionalRow {
+        spacing: Theme.spacing-medium;
+        min-height: Theme.licenses-body-height;
+        max-height: Theme.licenses-body-height;
+
+        // The component list.
+        VerticalLayout {
+            min-width: Theme.licenses-list-width;
+            max-width: Theme.licenses-list-width;
+            spacing: Theme.spacing-small;
+
+            search := SearchField {
+                placeholder: @tr("Search components");
+                min-width: 0px;
+                changed text => { AboutBridge.license-search-edited(self.text); }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: Theme.radius-medium;
+                border-width: 1px;
+                border-color: list-keys.has-focus ? Theme.acc-line : Theme.line;
+                background: Theme.inset;
+
+                // Arrow keys move the selection.
+                list-keys := FocusScope {
+                    focus-on-click: false;
+                    key-pressed(event) => {
+                        if event.text == Key.DownArrow {
+                            root.select(AboutBridge.selected-license + 1);
+                            return accept;
+                        }
+                        if event.text == Key.UpArrow {
+                            root.select(max(AboutBridge.selected-license - 1, 0));
+                            return accept;
+                        }
+                        reject
+                    }
+
+                    if !AboutBridge.licenses-loaded: DirectionalRow {
+                        alignment: center;
+                        cross-axis-alignment: center;
+                        spacing: Theme.spacing-small;
+
+                        Spinner { }
+                        Text {
+                            text: @tr("Loading…");
+                            font-size: Theme.font-size-small;
+                            color: Theme.fg3;
+                        }
+                    }
+
+                    if AboutBridge.licenses-loaded && AboutBridge.licenses.length == 0: Text {
+                        text: @tr("No components match");
+                        horizontal-alignment: center;
+                        vertical-alignment: center;
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg3;
+                    }
+
+                    if AboutBridge.licenses-loaded: ListView {
+                        accessible-role: list;
+                        accessible-label: @tr("Components");
+
+                        for row[index] in AboutBridge.licenses: LicenseRow {
+                            data: row;
+                            selected: index == AboutBridge.selected-license;
+                            clicked => {
+                                list-keys.focus();
+                                root.select(index);
+                            }
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: @tr("{} components", AboutBridge.license-total);
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
+        }
+
+        // The selected component's licenses, or Cherry Git's own.
+        VerticalLayout {
+            horizontal-stretch: 1;
+            spacing: Theme.spacing-small;
+
+            DirectionalRow {
+                spacing: Theme.spacing-small;
+                cross-axis-alignment: center;
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: root.component-selected
+                        ? root.current.name + " " + root.current.version
+                        : @tr("Cherry Git");
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-control;
+                    font-weight: 600;
+                    color: Theme.fg;
+                    overflow: elide;
+                }
+                if root.component-selected && root.current.homepage != "": AboutTextLink {
+                    text: @tr("Homepage");
+                    url: root.current.homepage;
+                }
+            }
+            Text {
+                text: root.component-selected ? root.current.license : @tr("MIT License");
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+                border-radius: Theme.radius-medium;
+                border-width: 1px;
+                border-color: Theme.line;
+                background: Theme.inset;
+
+                text-scroll := ScrollView {
+                    content-width: self.visible-width;
+                    content-height: license-text.preferred-height + 2 * Theme.spacing-medium;
+                    accessible-role: text;
+                    accessible-label: license-text.text;
+
+                    // License texts are English; kept left to right.
+                    license-text := Text {
+                        x: Theme.spacing-medium;
+                        y: Theme.spacing-medium;
+                        width: text-scroll.visible-width - 2 * Theme.spacing-medium;
+                        text: root.component-selected ? AboutBridge.license-text : AboutBridge.own-license;
+                        font-family: Theme.font-family-mono;
+                        font-size: Theme.font-size-caption;
+                        color: Theme.fg2;
+                        wrap: word-wrap;
+                        horizontal-alignment: left;
+                        accessible-role: none;
+                    }
+                }
+            }
+        }
+    }
+}

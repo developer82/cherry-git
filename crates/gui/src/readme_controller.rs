@@ -310,8 +310,6 @@ pub(crate) fn wire_readme(
     let bridge = window.global::<ReadmeBridge>();
     let controller = Rc::clone(readme);
     bridge.on_link_clicked(move |link| controller.link_clicked(&link));
-    let controller = Rc::clone(readme);
-    window.on_about_link_clicked(move |link| controller.link_clicked(&link));
     // Description links in the commit details open the same way.
     let controller = Rc::clone(readme);
     window

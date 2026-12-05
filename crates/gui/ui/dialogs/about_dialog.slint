@@ -1,98 +1,327 @@
+import { AboutSlint, ScrollView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { Locale } from "../themes/locale.slint";
 import { PillButton } from "../components/pill_button.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { ModalFrame, DialogText } from "../components/modal_frame.slint";
+import { AboutBridge } from "../components/about/about_bridge.slint";
+import {
+    AboutLinkRow, AboutRow, AboutSectionLabel, AboutTextLink, AboutUpdateRow,
+    SystemInfoSection,
+} from "../components/about/about_parts.slint";
 
-// "About Cherry Git": the logo, the version, a short description, and links
-// to the project's GitHub repository and website. Opened from the
-// application menu (macOS).
+// A thin full-width line.
+component Separator inherits Rectangle {
+    min-height: 1px;
+    max-height: 1px;
+    background: Theme.line;
+    accessible-role: none;
+}
+
+// A line between two sections of the About body, with space around it.
+component SectionDivider inherits VerticalLayout {
+    padding-top: Theme.about-section-gap;
+    padding-bottom: Theme.about-section-gap;
+
+    Separator { }
+}
+
+// A labelled section of the About body ("LINKS", "SUPPORT").
+component AboutSection inherits VerticalLayout {
+    in property <string> title;
+
+    spacing: Theme.spacing-small;
+    accessible-role: groupbox;
+    accessible-label: root.title;
+
+    AboutSectionLabel {
+        text: root.title.to-uppercase();
+    }
+
+    @children
+}
+
+// "About Cherry Git": a header bar ("ABOUT" and a close button) above a
+// scrolling body: the logo, tagline, version and build, what the app is
+// for; updates; project links, System Information, What's New, and the
+// licenses; support actions; and the legal notices. Opened from the
+// application menu (macOS) or the Help menu. Every value comes from Rust
+// (`AboutBridge`); missing ones are hidden.
 export component AboutDialog inherits ModalFrame {
-    // This build's version, e.g. "0.1.0".
-    in property <string> version;
+    // Whether System Information is open (presentation state only).
+    in-out property <bool> system-info-expanded;
 
-    // A link was clicked; Rust opens it in the browser.
-    callback link-clicked(url: string);
+    // "Built 2026-12-05 · commit a1b2c3d", or the part that is known.
+    private property <string> build-line:
+        AboutBridge.build-date != "" && AboutBridge.build-number != ""
+            ? @tr("Built {} · commit {}", AboutBridge.build-date, AboutBridge.build-number)
+        : AboutBridge.build-date != "" ? @tr("Built {}", AboutBridge.build-date)
+        : AboutBridge.build-number != "" ? @tr("Commit {}", AboutBridge.build-number)
+        : "";
+
+    // A dialog opened from this one (Changelog, Licenses) is showing.
+    private property <bool> child-open: AboutBridge.changelog-open || AboutBridge.licenses-open;
+    changed child-open => {
+        if !self.child-open && root.open {
+            root.refocus();
+        }
+    }
 
     label: @tr("About Cherry Git");
     card-width: Theme.about-dialog-width;
+    content-padding: 0px;
+    content-spacing: 0px;
     confirm => { root.cancel(); }
+    opened => { AboutBridge.opened(); }
 
-    // The horizontal logo for the light or dark color set, cross-faded with
-    // the theme transition. The artwork reads left to right in every
-    // language, so it is never mirrored.
-    Rectangle {
-        accessible-role: image;
-        accessible-label: @tr("Cherry Git");
-        min-height: Theme.about-logo-width * 256 / 891.9;
-        max-height: self.min-height;
+    // Header bar: the title at the start, a boxed close button at the end.
+    DirectionalRow {
+        padding-start: Theme.about-padding;
+        padding-end: Theme.spacing-medium + 2px;
+        padding-top: Theme.spacing-medium;
+        padding-bottom: Theme.spacing-medium;
+        spacing: Theme.spacing-medium;
+        cross-axis-alignment: center;
 
-        Image {
-            x: (parent.width - self.width) / 2;
-            width: Theme.about-logo-width;
-            height: parent.height;
-            source: @image-url("../../../../assets/logo/cherry-git-horizontal.svg");
-            image-fit: contain;
-            opacity: 1 - Theme.dark-amount;
-        }
-        Image {
-            x: (parent.width - self.width) / 2;
-            width: Theme.about-logo-width;
-            height: parent.height;
-            source: @image-url("../../../../assets/logo/cherry-git-horizontal-on-dark.svg");
-            image-fit: contain;
-            opacity: Theme.dark-amount;
+        Text {
+            horizontal-stretch: 1;
+            text: @tr("About").to-uppercase();
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            font-size: Theme.font-size-heading;
+            font-weight: 700;
+            letter-spacing: 2.5px;
+            color: Theme.fg;
+            accessible-role: none;
         }
 
-        // A small close button over the logo row's top start corner
-        // (top left; mirrored in right-to-left languages), so it takes no
-        // height of its own; pulled into the card's padding, clear of the
-        // centered logo. Sized explicitly: outside a layout an element
-        // would otherwise fill its parent.
         IconButton {
-            width: Theme.about-close-size;
-            height: Theme.about-close-size;
-            x: Locale.rtl ? parent.width - self.width + Theme.spacing-small : -Theme.spacing-small;
-            y: -Theme.spacing-small;
+            min-width: Theme.about-close-size;
+            max-width: Theme.about-close-size;
+            min-height: Theme.about-close-size;
+            max-height: Theme.about-close-size;
+            border-width: 1px;
+            border-color: Theme.line2;
             icon-size: Theme.about-close-icon-size;
             icon: @image-url("../resources/icons/close.svg");
             label: @tr("Close");
-            icon-color: Theme.fg3;
+            icon-color: Theme.fg2;
             clicked => { root.cancel(); }
         }
     }
 
-    Text {
-        text: @tr("Version {}", root.version);
-        horizontal-alignment: center;
-        font-size: Theme.font-size-small;
-        color: Theme.fg3;
-    }
+    Separator { }
 
-    DialogText {
-        text: @tr("A fast, friendly Git client for macOS, Windows, and Linux, with an AI agent built in.");
-        horizontal-alignment: center;
-    }
+    scroll := ScrollView {
+        // As tall as the content up to a cap; the frame also shrinks it to
+        // fit the window. It scrolls then.
+        preferred-height: min(body.preferred-height, Theme.about-body-max-height);
+        content-width: self.visible-width;
+        content-height: body.preferred-height;
 
-    DirectionalRow {
-        padding-top: Theme.spacing-small;
-        spacing: Theme.spacing-small;
+        body := VerticalLayout {
+            width: scroll.visible-width;
+            // Its own height, not the scroll area's (which follows it).
+            height: self.preferred-height;
+            alignment: start;
+            padding-left: Theme.about-padding;
+            padding-right: Theme.about-padding;
+            padding-top: Theme.about-padding + 2px;
+            padding-bottom: Theme.about-padding;
+            spacing: 0px;
 
-        Rectangle { horizontal-stretch: 1; }
+            // Identity: the logo for the light or dark color set
+            // (cross-faded with the theme transition; never mirrored), the
+            // tagline, the version, and the build.
+            Rectangle {
+                accessible-role: image;
+                accessible-label: @tr("Cherry Git");
+                min-height: Theme.about-logo-width * 256 / 891.9;
+                max-height: self.min-height;
 
-        PillButton {
-            label: @tr("GitHub");
-            accessible-description: "https://github.com/developer82/cherry-git";
-            clicked => { root.link-clicked("https://github.com/developer82/cherry-git"); }
+                Image {
+                    x: (parent.width - self.width) / 2;
+                    width: Theme.about-logo-width;
+                    height: parent.height;
+                    source: @image-url("../../../../assets/logo/cherry-git-horizontal.svg");
+                    image-fit: contain;
+                    opacity: 1 - Theme.dark-amount;
+                }
+                Image {
+                    x: (parent.width - self.width) / 2;
+                    width: Theme.about-logo-width;
+                    height: parent.height;
+                    source: @image-url("../../../../assets/logo/cherry-git-horizontal-on-dark.svg");
+                    image-fit: contain;
+                    opacity: Theme.dark-amount;
+                }
+            }
+
+            VerticalLayout {
+                padding-top: Theme.spacing-medium;
+                spacing: 6px;
+
+                Text {
+                    text: @tr("A fast, friendly Git client for macOS, Windows, and Linux, with an AI agent built in.");
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-control;
+                    color: Theme.fg2;
+                    wrap: word-wrap;
+                }
+                Text {
+                    text: @tr("Version {}", AboutBridge.version);
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                }
+                if root.build-line != "": Text {
+                    text: root.build-line;
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                }
+            }
+
+            VerticalLayout {
+                padding-top: Theme.spacing-large - 2px;
+
+                DialogText {
+                    text: @tr("Cherry Git shows your history, branches, and changes at a glance, and makes everyday work — committing, branching, syncing, and resolving conflicts — quick and safe. The built-in terminal and AI agent help when Git gets tricky.");
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-control;
+                }
+            }
+
+            SectionDivider { }
+
+            AboutSection {
+                title: @tr("Updates");
+
+                AboutUpdateRow { }
+            }
+
+            SectionDivider { }
+
+            // Project links, then the dialog's own disclosures and dialogs.
+            AboutSection {
+                title: @tr("Links");
+
+                VerticalLayout {
+                    spacing: 2px;
+
+                    for link in AboutBridge.links: AboutLinkRow {
+                        link: link;
+                    }
+                }
+
+                VerticalLayout {
+                    padding-top: AboutBridge.links.length > 0 ? Theme.spacing-medium : 0px;
+                    spacing: 2px;
+
+                    SystemInfoSection {
+                        expanded <=> root.system-info-expanded;
+                    }
+                    AboutRow {
+                        icon: @image-url("../resources/icons/new_releases.svg");
+                        text: @tr("What's New");
+                        end-icon: @image-url("../resources/icons/chevron_right.svg");
+                        end-rotation: Locale.icon-rotation;
+                        activated => { AboutBridge.changelog-requested(); }
+                    }
+                    AboutRow {
+                        icon: @image-url("../resources/icons/description.svg");
+                        text: @tr("Open Source Licenses");
+                        end-icon: @image-url("../resources/icons/chevron_right.svg");
+                        end-rotation: Locale.icon-rotation;
+                        activated => { AboutBridge.licenses-requested(); }
+                    }
+                }
+            }
+
+            SectionDivider { }
+
+            // Support: report a problem, with the diagnostics to attach.
+            AboutSection {
+                title: @tr("Support");
+
+                DirectionalRow {
+                    alignment: start;
+                    spacing: Theme.spacing-small;
+                    flex-wrap: FlexboxLayoutWrap.wrap;
+
+                    if AboutBridge.has-log-folder: PillButton {
+                        label: @tr("Open Logs Folder");
+                        icon: @image-url("../resources/icons/folder_open.svg");
+                        has-icon: true;
+                        button-height: 30px;
+                        clicked => { AboutBridge.open-log-folder(); }
+                    }
+                    PillButton {
+                        label: @tr("Copy System Information");
+                        icon: @image-url("../resources/icons/content_copy.svg");
+                        has-icon: true;
+                        button-height: 30px;
+                        accessible-description: @tr("Copies the app version and system details, to paste into a bug report");
+                        clicked => { AboutBridge.copy-system-info(); }
+                    }
+                    if AboutBridge.bug-report-url != "": PillButton {
+                        label: @tr("Report a Bug");
+                        icon: @image-url("../resources/icons/bug_report.svg");
+                        has-icon: true;
+                        button-height: 30px;
+                        accessible-description: AboutBridge.bug-report-url;
+                        clicked => { AboutBridge.link-clicked(AboutBridge.bug-report-url); }
+                    }
+                    if AboutBridge.support-url != "": PillButton {
+                        label: @tr("Contact Support");
+                        icon: @image-url("../resources/icons/mail.svg");
+                        has-icon: true;
+                        button-height: 30px;
+                        accessible-description: AboutBridge.support-url;
+                        clicked => { AboutBridge.link-clicked(AboutBridge.support-url); }
+                    }
+                }
+            }
+
+            SectionDivider { }
+
+            // Legal: the copyright, optional policies, and Slint's
+            // attribution, which its royalty-free license asks for in the
+            // About dialog (opens slint.dev when clicked).
+            VerticalLayout {
+                spacing: Theme.spacing-small;
+
+                Text {
+                    text: @tr("© {} {}. Released under the MIT License.", AboutBridge.copyright-year, AboutBridge.developer);
+                    horizontal-alignment: center;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                    wrap: word-wrap;
+                }
+
+                if AboutBridge.privacy-url != "" || AboutBridge.terms-url != "": DirectionalRow {
+                    alignment: center;
+                    spacing: Theme.spacing-medium;
+
+                    if AboutBridge.privacy-url != "": AboutTextLink {
+                        text: @tr("Privacy Policy");
+                        url: AboutBridge.privacy-url;
+                    }
+                    if AboutBridge.terms-url != "": AboutTextLink {
+                        text: @tr("Terms of Use");
+                        url: AboutBridge.terms-url;
+                    }
+                }
+
+                HorizontalLayout {
+                    alignment: center;
+
+                    AboutSlint {
+                        max-width: Theme.about-slint-width;
+                    }
+                }
+            }
         }
-
-        PillButton {
-            label: @tr("Website");
-            accessible-description: "http://cherrygit.susita.com";
-            clicked => { root.link-clicked("http://cherrygit.susita.com"); }
-        }
-
-        Rectangle { horizontal-stretch: 1; }
     }
 }

@@ -15,8 +15,8 @@ fn main() -> ExitCode {
         let prompt = std::env::args().nth(1).unwrap_or_default();
         return askpass::client::run(&prompt);
     }
-    bootstrap::init_logging();
-    let mut services = bootstrap::build_services();
+    let log_folder = bootstrap::init_logging();
+    let mut services = bootstrap::build_services(log_folder);
     // Kept alive until the window closes.
     let askpass_server = services.askpass.take();
     // A tiny synchronous read: the saved theme must apply before the first

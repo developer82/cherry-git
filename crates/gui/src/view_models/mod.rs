@@ -1,5 +1,6 @@
 //! UI-friendly models, free of Slint and domain types.
 
+pub mod about;
 pub mod agent;
 pub mod branch_menu;
 pub mod changes;
@@ -25,6 +26,9 @@ pub mod toolbar;
 pub mod update;
 pub mod window_frame;
 
+pub use about::{
+    AboutLinkKind, AboutLinkView, AboutUpdateState, AboutUpdateView, AboutViewModel, LicenseRowView,
+};
 pub use agent::{
     ActivityKind, ActivityView, ChatAge, ChatAvailability, ChatBlockKind, ChatBlockView,
     ChatEntryKind, ChatEntryView, ChatErrorView, ChatPanelView, ChatSessionRowView,

@@ -42,7 +42,13 @@ See [AGENTS.md](agents.md) for development rules and
 cargo run -p cherry-git
 ```
 
-Log level: `CHERRY_GIT_LOG=debug cargo run -p cherry-git` (default `info`, logs to stderr).
+Log level: `CHERRY_GIT_LOG=debug cargo run -p cherry-git` (default `info`). Logs go to stderr
+and to a rotating file in the per-user log folder (macOS `~/Library/Logs/cherry-git`, Linux
+`~/.local/state/cherry-git/logs`, Windows `%LOCALAPPDATA%\cherry-git\logs`).
+
+Build metadata shown in the About dialog comes from `crates/app/build.rs`: the short commit
+hash (needs `git`; set `CHERRY_GIT_BUILD_NUMBER` in CI to override) and the UTC build date
+(`SOURCE_DATE_EPOCH` or `CHERRY_GIT_BUILD_DATE` override it).
 
 ### UI hot reload
 
@@ -130,11 +136,19 @@ by the ignored online checks above; it is counted, not excluded.
 `docs/oss.md` lists every open-source component (crates, bundled assets,
 external programs) with its license, version, and the dates it was added
 and removed. Update it whenever you add, upgrade, or remove one, then run
-(needs `jq`):
+(needs `jq` and Python 3):
 
 ```bash
-scripts/oss-summary.sh   # fails if a direct dependency is missing from docs/oss.md
+scripts/generate-licenses.py   # after any Cargo.lock change: the About dialog's license list
+scripts/oss-summary.sh         # fails if a direct dependency is missing from docs/oss.md,
+                               # or the license list is out of date
 ```
+
+The Open Source Licenses dialog reads `crates/infrastructure/licenses/third_party.json`,
+which the script builds from the crates compiled into the app (all supported targets) and
+their license files; crates without license files get the standard SPDX texts from
+`crates/infrastructure/licenses/spdx/`. Release notes (`docs/release_notes_v*.md`) are bundled
+for the What's New dialog by `crates/infrastructure/build.rs`.
 
 ## Translations
 

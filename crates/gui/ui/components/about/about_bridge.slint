@@ -1,0 +1,112 @@
+import { ReadmeBlockData } from "../../models.slint";
+
+// A project link the About dialog can show.
+export enum AboutLinkKind {
+    website, repository, documentation, issues, feature-request,
+}
+
+export struct AboutLinkData {
+    kind: AboutLinkKind,
+    url: string,
+    // The address as shown, without its scheme ("github.com/owner/repo").
+    display: string,
+}
+
+// Where the update workflow is, as the About dialog shows it.
+export enum AboutUpdateState {
+    // Not checked in this session (or the result is no longer shown).
+    idle,
+    checking,
+    up-to-date,
+    failed,
+    // This copy cannot update itself (development build, unsupported OS).
+    unsupported,
+    available,
+    downloading,
+    ready,
+    installing,
+}
+
+// One third-party component in the licenses dialog.
+export struct LicenseRowData {
+    name: string,
+    version: string,
+    // SPDX expression, e.g. "MIT OR Apache-2.0".
+    license: string,
+    // Repository or homepage; empty when not published.
+    homepage: string,
+}
+
+// State and intents of the About dialog and its Changelog and Open Source
+// Licenses dialogs. Rust sets the `in` properties and handles the
+// callbacks; every value comes from the application's metadata, so an
+// empty one is not shown.
+export global AboutBridge {
+    in property <string> version;
+    // Build identifier (a commit hash or CI number) and its UTC date.
+    in property <string> build-number;
+    in property <string> build-date;
+    // "© {year} {developer}".
+    in property <string> copyright-year;
+    in property <string> developer;
+    // The computer and runtime (System Information).
+    in property <string> os-name;
+    in property <string> os-version;
+    in property <string> architecture;
+    in property <string> runtime;
+    in property <string> framework;
+    in property <string> build-profile;
+    in property <string> language;
+    // System information has been read (it is read when the dialog opens).
+    in property <bool> system-loaded;
+
+    // The links row: only links the project has.
+    in property <[AboutLinkData]> links;
+    // Support and legal links; empty hides the action.
+    in property <string> bug-report-url;
+    in property <string> support-url;
+    in property <string> privacy-url;
+    in property <string> terms-url;
+    // Logs are written to a folder that can be opened.
+    in property <bool> has-log-folder;
+
+    // Updates.
+    in property <AboutUpdateState> update-state;
+    // The version an available update installs.
+    in property <string> update-version;
+    // Download progress from 0 to 100.
+    in property <int> update-percent;
+
+    // Changelog dialog.
+    in-out property <bool> changelog-open;
+    in property <bool> changelog-loaded;
+    in property <[ReadmeBlockData]> changelog-blocks;
+
+    // Open Source Licenses dialog.
+    in-out property <bool> licenses-open;
+    in property <bool> licenses-loaded;
+    // Cherry Git's own license text.
+    in property <string> own-license;
+    // Components matching the search, sorted by name.
+    in property <[LicenseRowData]> licenses;
+    // Number of components in all.
+    in property <int> license-total;
+    // Index in `licenses` of the component whose texts are shown; -1 none.
+    in property <int> selected-license: -1;
+    // License texts of the selected component.
+    in property <string> license-text;
+
+    // The About dialog was presented: read the system information.
+    callback opened();
+    // A link was clicked.
+    callback link-clicked(url: string);
+    callback copy-system-info();
+    callback open-log-folder();
+    callback check-for-updates();
+    callback download-update();
+    callback install-update();
+    callback changelog-requested();
+    callback licenses-requested();
+    callback license-search-edited(query: string);
+    callback license-selected(index: int);
+}

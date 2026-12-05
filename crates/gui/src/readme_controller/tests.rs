@@ -361,24 +361,6 @@ fn web_links_open_in_the_browser_and_others_do_nothing() {
 }
 
 #[test]
-fn about_dialog_links_open_in_the_browser() {
-    let setup = setup(None, true);
-    setup
-        .window
-        .invoke_about_link_clicked("https://github.com/developer82/cherry-git".into());
-    setup
-        .window
-        .invoke_about_link_clicked("http://cherrygit.susita.com".into());
-    assert_eq!(
-        *setup.opener.opened.lock().unwrap(),
-        [
-            "https://github.com/developer82/cherry-git",
-            "http://cherrygit.susita.com"
-        ]
-    );
-}
-
-#[test]
 fn a_browser_that_does_not_start_shows_a_toast() {
     let setup = setup(Some(("README.md", TEXT)), true);
     *setup.opener.fail.lock().unwrap() = true;

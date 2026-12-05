@@ -352,9 +352,17 @@
   copies the selected commit's SHA; **Esc** closes the open commit's
   details. **⌘I** (Ctrl+I) still opens the agent
   chat.
-- **About Cherry Git** (macOS application menu) opens an About dialog with
-  the Cherry Git logo, the version, a short description, and links to the
-  GitHub repository and the website.
+- **About Cherry Git** (macOS application menu, Help menu on Windows and
+  Linux) opens an About dialog with the Cherry Git logo, the version with
+  its build number and date, a short description, update checking, links
+  (website, source code, issues, feature requests), **Report a Bug**,
+  **Open Logs Folder**, **Copy System Info**, an expandable **System
+  Information** section, the copyright notice, and Slint's attribution.
+- **What's New** dialog with the release notes bundled with the app.
+- **Open Source Licenses** dialog: every third-party component shipped with
+  Cherry Git, searchable, with its full license texts.
+- Diagnostic logs are also written to a size-limited file in the per-user
+  log folder (`~/Library/Logs/cherry-git` on macOS).
 - Commit row context menu actions, grouped by dividers: **Branch…**,
   **Tag…** (lightweight or annotated, optionally pushed), **Bookmark…**,
   **Merge…**, **Rebase…**, **Cherry Pick** with **Continue** / **Abort

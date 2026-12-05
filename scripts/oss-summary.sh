@@ -11,8 +11,13 @@
 #   3. Crates whose license is copyleft, custom (LicenseRef), or missing, so
 #      they can be reviewed.
 #
-# Exits with status 1 when a direct dependency is missing from docs/oss.md.
-# Needs `cargo` and `jq`; reads only local metadata (`--offline`).
+#   4. Whether the About dialog's license list
+#      (crates/infrastructure/licenses/third_party.json) matches Cargo.lock.
+#
+# Exits with status 1 when a direct dependency is missing from docs/oss.md
+# or the license list is out of date (regenerate it with
+# scripts/generate-licenses.py). Needs `cargo`, `jq`, and Python 3; reads
+# only local metadata (`--offline`).
 set -euo pipefail
 
 cd "$(dirname "$0")/.."
@@ -68,7 +73,15 @@ jq -r '
     | "\(.name) \(.version)\t\(.license // "UNKNOWN")"
 ' <<<"$metadata" | sort -u
 
+printf '\n==> About dialog license list\n'
+stale=0
+if ! python3 scripts/generate-licenses.py --check; then
+    stale=1
+fi
+
 if [[ $missing -ne 0 ]]; then
     printf '\nerror: direct dependencies marked !! are not listed in %s\n' "$oss_doc" >&2
+fi
+if [[ $missing -ne 0 || $stale -ne 0 ]]; then
     exit 1
 fi

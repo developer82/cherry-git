@@ -8,6 +8,10 @@ pub mod errors;
 pub mod services;
 pub mod value_objects;
 
+pub use entities::about::{
+    AppMetadata, BuildInfo, LicenseText, LinkKind, ProjectLinks, ReleaseNotes, SystemInfo,
+    ThirdPartyComponent, component_matches, sort_release_notes,
+};
 pub use entities::bookmarks::{
     Bookmark, BookmarkNameProblem, Bookmarks, MAX_BOOKMARK_NAME_CHARS, bookmark_name,
 };
@@ -86,6 +90,7 @@ pub use services::readme::{
     MAX_README_BYTES, README_FILE_NAMES, ReadmeBlock, ReadmeDocument, ReadmeInline, ReadmeSpan,
     ReadmeSpanStyle, is_web_link, parse_readme,
 };
+pub use services::system_report::format_system_report;
 pub use services::terminal_assist::answer::{AssistAnswer, MAX_STEPS, SuggestedStep, parse_answer};
 pub use services::terminal_assist::input::{assist_request, typed_input};
 pub use services::terminal_assist::prompt::{

@@ -29,6 +29,7 @@ use cherry_git_domain::{
 use slint::ComponentHandle;
 use thiserror::Error;
 
+use crate::about_controller::{AboutController, AboutServices, wire_about};
 use crate::agent_detection::AgentDetection;
 use crate::auto_fetch_controller::{AutoFetchController, FetchClock, system_fetch_clock};
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
@@ -86,9 +87,9 @@ use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
-    AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge, HistoryBridge, MainWindow,
-    RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
-    TrainBridge, WorktreeBridge,
+    AboutBridge, AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge,
+    HistoryBridge, MainWindow, RepoSettingsBridge, SettingsSearch, StashAction, StashBridge,
+    TerminalBridge, Theme, TrainBridge, WorktreeBridge,
 };
 use crate::update_controller::{
     CHECK_INTERVAL, FIRST_CHECK_DELAY, UpdateController, UpdateServices,
@@ -188,6 +189,9 @@ pub struct GuiServices {
     /// Checks for, downloads, and installs application updates (run on
     /// their own worker thread).
     pub updates: UpdateServices,
+    /// The About dialog: system details, release notes, licenses, and
+    /// support actions (run on the repository worker).
+    pub about: AboutServices,
 }
 
 /// How the application should end once the window has closed.
@@ -326,6 +330,17 @@ pub fn run(
     );
     wire_updates(&window, &ui_settings, &updates);
     wire_toasts(&window, &toasts);
+    let language_settings = Rc::clone(&ui_settings);
+    let about = AboutController::new(
+        window.as_weak(),
+        services.about,
+        Rc::clone(&toasts),
+        Rc::clone(&worker),
+        Rc::clone(&spawn),
+        Rc::new(move || language_settings.settings.borrow().language),
+    );
+    wire_about(&window, &about);
+    wire_about_updates(&window, &updates);
     let clones = CloneController::new(CloneParts {
         window: window.as_weak(),
         clone: services.clone_repository,
@@ -1591,6 +1606,18 @@ fn wire_updates(window: &MainWindow, state: &Rc<UiSettings>, updates: &Rc<Update
         }
     }));
     updates.start(FIRST_CHECK_DELAY, CHECK_INTERVAL);
+}
+
+/// Connects the About dialog's update row to the update workflow (the same
+/// actions as the Help menu and the title bar).
+fn wire_about_updates(window: &MainWindow, updates: &Rc<UpdateController>) {
+    let bridge = window.global::<AboutBridge>();
+    let check = Rc::clone(updates);
+    bridge.on_check_for_updates(move || check.check(true));
+    let download = Rc::clone(updates);
+    bridge.on_download_update(move || download.download());
+    let install = Rc::clone(updates);
+    bridge.on_install_update(move || install.install());
 }
 
 /// Connects the Readme switch: saves the choice and offers or withdraws the
@@ -5130,25 +5157,46 @@ mod tests {
     #[test]
     fn about_dialog_shows_the_version_and_links_and_closes_on_escape_or_its_button() {
         use slint::platform::Key;
+        use slint::{ModelRc, VecModel};
+
+        use crate::ui::{AboutLinkData, AboutLinkKind};
         let window = startup_window();
+        let bridge = window.global::<AboutBridge>();
         let opened = Rc::new(RefCell::new(Vec::<String>::new()));
         let record = Rc::clone(&opened);
-        window.on_about_link_clicked(move |url| record.borrow_mut().push(url.into()));
-        assert!(find(&window, "GitHub").is_none(), "closed at startup");
+        bridge.on_link_clicked(move |url| record.borrow_mut().push(url.into()));
+        bridge.set_version("1.2.3".into());
+        bridge.set_links(ModelRc::new(VecModel::from(vec![
+            AboutLinkData {
+                kind: AboutLinkKind::Repository,
+                url: "https://github.com/developer82/cherry-git".into(),
+                display: "github.com/developer82/cherry-git".into(),
+            },
+            AboutLinkData {
+                kind: AboutLinkKind::Website,
+                url: "http://cherrygit.susita.com".into(),
+                display: "cherrygit.susita.com".into(),
+            },
+        ])));
+        assert!(
+            find(&window, "Source code on GitHub").is_none(),
+            "closed at startup"
+        );
 
-        window.set_app_version("1.2.3".into());
         window.set_about_open(true);
         settle(&window);
         assert!(find(&window, "About Cherry Git").is_some());
         assert!(has_label(&window, "Version 1.2.3"));
-        // A small close button in the card's top left corner, over the
-        // logo row instead of taking a row of its own.
-        let (card_x, card_top, _, _) = bounds(&window, "About Cherry Git");
+        // A boxed close button at the end of the header bar.
+        let (card_x, card_top, card_width, _) = bounds(&window, "About Cherry Git");
         let (close_x, close_top, close_width, close_height) = bounds(&window, "Close");
-        assert!(close_top - card_top < 20.0, "in the top padding");
-        assert!(close_x - card_x < 20.0, "at the left");
-        assert!(close_width <= 22.0 && close_height <= 22.0, "small");
-        click_at(&window, center_of(&window, "GitHub"));
+        assert!(close_top - card_top < 30.0, "in the header");
+        assert!(
+            card_x + card_width - (close_x + close_width) < 30.0,
+            "at the right"
+        );
+        assert!(close_width <= 32.0 && close_height <= 32.0, "small");
+        click_at(&window, center_of(&window, "Source code on GitHub"));
         click_at(&window, center_of(&window, "Website"));
         assert_eq!(
             *opened.borrow(),
@@ -5161,7 +5209,10 @@ mod tests {
         press_key(&window, Key::Escape);
         assert!(!window.get_about_open());
         settle(&window);
-        assert!(find(&window, "GitHub").is_none(), "gone after fading out");
+        assert!(
+            find(&window, "Source code on GitHub").is_none(),
+            "gone after fading out"
+        );
 
         // The close button closes it too.
         window.set_about_open(true);

@@ -263,11 +263,31 @@ export global Theme {
     // Operation dialogs.
     out property <length> operation-dialog-width: 440px;
     // About dialog: card width and the logo's width in it.
-    out property <length> about-dialog-width: 360px;
+    out property <length> about-dialog-width: 680px;
+    // Tallest the About body gets before it scrolls.
+    out property <length> about-body-max-height: 500px;
     out property <length> about-logo-width: 220px;
-    // About dialog's close button and its icon.
-    out property <length> about-close-size: 22px;
-    out property <length> about-close-icon-size: 14px;
+    // System Information's label column, and Slint's attribution.
+    out property <length> about-info-label-width: 124px;
+    out property <length> about-slint-width: 150px;
+    // Changelog ("What's New") dialog: card width and the notes' tallest
+    // height before they scroll.
+    out property <length> changelog-dialog-width: 580px;
+    out property <length> changelog-max-height: 420px;
+    // Open Source Licenses dialog: card width, list and text height, the
+    // component list's width, and its rows.
+    out property <length> licenses-dialog-width: 780px;
+    out property <length> licenses-body-height: 400px;
+    out property <length> licenses-list-width: 260px;
+    out property <length> license-row-height: 40px;
+    // About dialog: its boxed close button and icon, the padding of its
+    // sections, the height of a list row, and the space around a section
+    // divider.
+    out property <length> about-close-size: 30px;
+    out property <length> about-close-icon-size: 16px;
+    out property <length> about-padding: 22px;
+    out property <length> about-row-height: 36px;
+    out property <length> about-section-gap: 12px;
     // An author's photo cross-fading in over their initials.
     out property <duration> avatar-photo-fade-duration: 200ms;
     // Graph nodes switching between dots and avatars (Driver View).

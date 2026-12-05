@@ -1,5 +1,6 @@
 //! Read-only queries.
 
+pub mod about;
 pub mod cache_usage;
 pub mod change_details;
 pub mod conflicts;

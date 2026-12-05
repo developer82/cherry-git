@@ -37,17 +37,22 @@ use cherry_git_application::{
     CheckForUpdates, DownloadUpdate, InstallUpdate, LoadPendingUpdate, PendingUpdateStore,
     UpdateDownloader, UpdateInstaller,
 };
+use cherry_git_application::{
+    CopySystemReport, LoadAboutInfo, LoadLicenses, LoadReleaseNotes, LogLocation, OpenLogFolder,
+    OpenProjectLink,
+};
 use cherry_git_application::{FindReadme, LoadReadme, OpenFolder, OpenLink, UrlOpener};
 use cherry_git_application::{InitializeRepository, RepositoryInitializer};
 use cherry_git_domain::{
-    AppVersion, Display, RecentRepositories, ShellKind, UserSettings, initial_window_geometry,
+    AppMetadata, AppVersion, BuildInfo, Display, ProjectLinks, RecentRepositories, ShellKind,
+    UserSettings, initial_window_geometry,
 };
 use cherry_git_gui::{
-    ActivationSource, ChangesServices, ConflictServices, DashboardServices, GreetingServices,
-    GuiCredentialPrompt, GuiServices, MenuBarPlacement, OperationServices, PlacementListener,
-    PlacementSource, ReadmeServices, RecentHistoryServices, RepoIconServices, RepoSettingsServices,
-    RepositoryServices, SideAgentServices, StorageServices, TerminalServices, UpdateServices,
-    WindowFrame,
+    AboutServices, ActivationSource, ChangesServices, ConflictServices, DashboardServices,
+    GreetingServices, GuiCredentialPrompt, GuiServices, MenuBarPlacement, OperationServices,
+    PlacementListener, PlacementSource, ReadmeServices, RecentHistoryServices, RepoIconServices,
+    RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices, TerminalServices,
+    UpdateServices, WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     bookmarks_file_path, cache_dir_path, chats_dir_path, recent_repositories_file_path,
@@ -67,9 +72,14 @@ use cherry_git_infrastructure::{
     TomlWindowStateStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_infrastructure::{
+    BundledLicenseCatalog, BundledReleaseNotes, FileLogLocation, RotatingLogFile, SystemInfoAdapter,
+};
+use cherry_git_infrastructure::{
     GitHubReleaseFeed, HttpUpdateDownloader, SystemUpdateInstaller, TomlPendingUpdateStore,
 };
-use cherry_git_shared::constants::{APP_ID, RELEASES_REPOSITORY};
+use cherry_git_shared::constants::{
+    APP_ID, APP_NAME, COPYRIGHT_HOLDER, COPYRIGHT_YEAR, RELEASES_REPOSITORY, WEBSITE_URL,
+};
 use tracing_subscriber::EnvFilter;
 
 /// Environment variable controlling the log filter (e.g. `debug`, `cherry_git=trace`).
@@ -130,6 +140,8 @@ pub struct Services {
     pub credential_prompt: Arc<GuiCredentialPrompt>,
     /// Checks for, downloads, and installs application updates.
     pub updates: UpdateServices,
+    /// The About dialog's details and actions.
+    pub about: AboutServices,
     /// Serves credential prompts to git's askpass helper; must stay alive
     /// while the window is open. `None` if it could not start (git then
     /// relies on credential helpers and ssh-agent only).
@@ -168,13 +180,15 @@ impl Services {
             readme: self.readme,
             open_folder: self.open_folder,
             updates: self.updates,
+            about: self.about,
         }
     }
 }
 
-/// Constructs concrete adapters and application services.
+/// Constructs concrete adapters and application services; `log_folder`
+/// is where logs are written (see [`init_logging`]).
 #[must_use]
-pub fn build_services() -> Services {
+pub fn build_services(log_folder: Option<PathBuf>) -> Services {
     let settings_store = settings_store(settings_file_path());
     let recent_store = recent_repositories_store(recent_repositories_file_path());
     let git_activity = Arc::new(GitActivityFeed::default());
@@ -255,6 +269,7 @@ pub fn build_services() -> Services {
         ),
         open_folder: OpenFolder::new(Arc::new(SystemFolderOpener::new())),
         updates,
+        about: about_services(log_folder, Arc::clone(&clipboard)),
         credential_prompt,
         askpass,
     }
@@ -521,6 +536,60 @@ pub fn update_services(directory: &std::path::Path, repository: String) -> Updat
         ),
         install: InstallUpdate::new(downloader, installer, store),
         current_version: current.to_string(),
+    }
+}
+
+/// The application's identity: name, running version, the build recorded
+/// by `build.rs`, and the copyright notice.
+#[must_use]
+pub fn app_metadata() -> AppMetadata {
+    AppMetadata {
+        name: APP_NAME.to_owned(),
+        version: current_version(),
+        build: BuildInfo::new(
+            Some(env!("CHERRY_GIT_BUILD_NUMBER")),
+            Some(env!("CHERRY_GIT_BUILD_DATE")),
+        ),
+        copyright_year: COPYRIGHT_YEAR.to_owned(),
+        developer: COPYRIGHT_HOLDER.to_owned(),
+    }
+}
+
+/// The project's links: its website, and its GitHub repository and issues.
+#[must_use]
+pub fn project_links() -> ProjectLinks {
+    ProjectLinks::from_github(RELEASES_REPOSITORY, Some(WEBSITE_URL))
+}
+
+/// The About dialog's use cases; logs are in `log_folder` (`None`: not
+/// written to files), and the system report is copied to `clipboard`.
+#[must_use]
+pub fn about_services(log_folder: Option<PathBuf>, clipboard: Arc<dyn Clipboard>) -> AboutServices {
+    let non_empty = |value: &str| (!value.is_empty()).then(|| value.to_owned());
+    let profile = if cfg!(debug_assertions) {
+        "debug"
+    } else {
+        "release"
+    };
+    let system = SystemInfoAdapter::new(
+        non_empty(env!("CHERRY_GIT_RUSTC_VERSION")),
+        non_empty(env!("CHERRY_GIT_SLINT_VERSION")).map(|version| format!("Slint {version}")),
+        Some(profile.to_owned()),
+    );
+    let logs: Arc<dyn LogLocation> = Arc::new(FileLogLocation::new(log_folder));
+    let urls: Arc<dyn UrlOpener> = Arc::new(SystemUrlOpener::new());
+    AboutServices {
+        load_info: LoadAboutInfo::new(
+            app_metadata(),
+            project_links(),
+            Arc::new(system),
+            Arc::clone(&logs),
+        ),
+        load_release_notes: LoadReleaseNotes::new(Arc::new(BundledReleaseNotes::new())),
+        load_licenses: LoadLicenses::new(Arc::new(BundledLicenseCatalog::new())),
+        copy_report: CopySystemReport::new(clipboard),
+        open_log_folder: OpenLogFolder::new(logs, Arc::new(SystemFolderOpener::new())),
+        open_link: OpenProjectLink::new(urls),
     }
 }
 
@@ -843,15 +912,49 @@ pub fn log_filter(directives: Option<&str>) -> EnvFilter {
         .unwrap_or_else(|| EnvFilter::new(DEFAULT_LOG_FILTER))
 }
 
-/// Initializes structured logging to stderr. Call once at startup.
+/// Initializes structured logging, once at startup: to stderr, and to a
+/// size-limited file in the per-user log folder
+/// ([`platform::log_dir`]). Returns that folder, or `None` when logs go
+/// only to stderr (no log folder, or it could not be opened).
 ///
-/// If a global subscriber is already installed, this is a no-op.
-pub fn init_logging() {
+/// If a global subscriber is already installed, nothing changes and the
+/// folder is not reported.
+pub fn init_logging() -> Option<PathBuf> {
+    init_logging_in(platform::log_dir())
+}
+
+/// [`init_logging`] with logs written to `folder`.
+fn init_logging_in(folder: Option<PathBuf>) -> Option<PathBuf> {
+    use tracing_subscriber::layer::SubscriberExt;
+    use tracing_subscriber::util::SubscriberInitExt;
+
     let directives = std::env::var(LOG_ENV_VAR).ok();
-    let _ = tracing_subscriber::fmt()
-        .with_env_filter(log_filter(directives.as_deref()))
-        .with_writer(std::io::stderr)
-        .try_init();
+    let (file, file_error) = match folder.as_deref().map(|folder| {
+        RotatingLogFile::open(
+            folder,
+            cherry_git_infrastructure::logging::DEFAULT_MAX_LOG_BYTES,
+        )
+    }) {
+        Some(Ok(file)) => (Some(file), None),
+        Some(Err(error)) => (None, Some(error)),
+        None => (None, None),
+    };
+    let folder = file.as_ref().map(RotatingLogFile::folder);
+    let file_layer = file.map(|file| {
+        tracing_subscriber::fmt::layer()
+            .with_ansi(false)
+            .with_writer(move || file.clone())
+    });
+    let installed = tracing_subscriber::registry()
+        .with(log_filter(directives.as_deref()))
+        .with(tracing_subscriber::fmt::layer().with_writer(std::io::stderr))
+        .with(file_layer)
+        .try_init()
+        .is_ok();
+    if let Some(error) = file_error {
+        tracing::warn!(%error, "log file could not be opened; logging to the terminal only");
+    }
+    installed.then_some(folder).flatten()
 }
 
 #[cfg(test)]
@@ -1228,8 +1331,54 @@ mod tests {
     }
 
     #[test]
-    fn init_logging_is_idempotent() {
-        init_logging();
-        init_logging();
+    fn logging_writes_to_the_log_folder_and_installs_once() {
+        let temp = tempfile::tempdir().unwrap();
+        let folder = temp.path().join("logs");
+        let first = init_logging_in(Some(folder.clone()));
+        if first.is_some() {
+            assert_eq!(first.as_deref(), Some(folder.as_path()));
+            tracing::warn!("about-dialog log test line");
+            let log = std::fs::read_to_string(
+                folder.join(cherry_git_infrastructure::logging::LOG_FILE_NAME),
+            )
+            .unwrap();
+            assert!(log.contains("about-dialog log test line"));
+            // No terminal colors in the file.
+            assert!(!log.contains('\u{1b}'));
+        }
+        // A subscriber is already installed: nothing changes.
+        assert_eq!(init_logging_in(Some(folder)), None);
+    }
+
+    #[test]
+    fn about_services_describe_this_build() {
+        let app = app_metadata();
+        assert_eq!(app.name, "Cherry Git");
+        assert_eq!(app.version, current_version());
+        assert_eq!(app.developer, "Ophir Oren");
+        let links = project_links();
+        assert_eq!(
+            links.repository.as_deref(),
+            Some("https://github.com/developer82/cherry-git")
+        );
+        assert!(links.website.is_some());
+        let services = about_services(None, Arc::new(SystemClipboard::new()));
+        let info = services.load_info.execute();
+        assert_eq!(info.log_folder, None);
+        assert_eq!(info.system.build_profile.as_deref(), Some("debug"));
+        assert!(
+            info.system
+                .framework
+                .as_deref()
+                .is_some_and(|framework| framework.starts_with("Slint 1."))
+        );
+        assert!(
+            info.system
+                .runtime
+                .as_deref()
+                .is_some_and(|runtime| runtime.starts_with("rustc "))
+        );
+        assert!(!services.load_licenses.execute().components.is_empty());
+        assert!(!services.load_release_notes.execute().is_empty());
     }
 }

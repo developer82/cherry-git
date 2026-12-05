@@ -1,0 +1,375 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { PillButton, PillVariant } from "../pill_button.slint";
+import { Spinner } from "../spinner.slint";
+import { AboutBridge, AboutLinkKind, AboutLinkData, AboutUpdateState } from "about_bridge.slint";
+
+// A 16px status icon with a fixed size (its own size never depends on
+// the row it is in).
+component StatusIcon inherits Rectangle {
+    in property <image> source;
+    in property <color> tint;
+
+    min-width: 16px;
+    max-width: 16px;
+    min-height: 16px;
+    max-height: 16px;
+    accessible-role: none;
+
+    Image {
+        width: 16px;
+        height: 16px;
+        source: root.source;
+        colorize: root.tint;
+        accessible-role: none;
+    }
+}
+
+// Overline heading of an About section ("LINKS", "SUPPORT"). Pass the
+// text already upper-cased.
+export component AboutSectionLabel inherits Text {
+    horizontal-alignment: Locale.text-start;
+    font-size: Theme.font-size-overline;
+    font-weight: 700;
+    letter-spacing: 1.2px;
+    color: Theme.fg3;
+    accessible-role: none;
+}
+
+// One full-width row of the About dialog: an icon and a name at the start,
+// an optional detail (elided) and a trailing icon at the end. Highlights on
+// hover and keyboard focus; click, Space, or Enter activates it.
+// Positioned by hand (mirrored in right-to-left languages) so a long
+// detail is elided instead of widening the row.
+export component AboutRow inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    // Shown at the end in a lighter color, e.g. a link's address.
+    in property <string> detail;
+    in property <image> end-icon;
+    // Turns the end icon (a chevron pointing down when open).
+    in property <angle> end-rotation: 0deg;
+
+    callback activated();
+
+    private property <length> pad: Theme.spacing-small + 2px;
+    private property <length> gap: Theme.spacing-medium;
+    private property <length> icon-size: 16px;
+    private property <length> end-size: 14px;
+    private property <length> name-width: min(name.preferred-width, root.width / 2);
+    // Room left for the detail between the name and the end icon.
+    private property <length> detail-width: max(0px,
+        root.width - 2 * root.pad - root.icon-size - root.end-size - 3 * root.gap - root.name-width);
+
+    min-height: Theme.about-row-height;
+    max-height: Theme.about-row-height;
+    border-radius: Theme.radius-medium;
+    background: touch.has-hover || focus.has-focus ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-description: root.detail;
+    accessible-action-default => { root.activated(); }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.activated(); }
+    }
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.activated();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    Image {
+        x: Locale.rtl ? root.width - root.pad - self.width : root.pad;
+        y: (root.height - self.height) / 2;
+        width: root.icon-size;
+        height: root.icon-size;
+        source: root.icon;
+        colorize: Theme.fg2;
+        accessible-role: none;
+    }
+    name := Text {
+        x: Locale.rtl ? root.width - root.pad - root.icon-size - root.gap - self.width
+            : root.pad + root.icon-size + root.gap;
+        width: root.name-width;
+        height: root.height;
+        text: root.text;
+        horizontal-alignment: Locale.text-start;
+        vertical-alignment: center;
+        font-size: Theme.font-size-control;
+        color: Theme.fg;
+        overflow: elide;
+        accessible-role: none;
+    }
+    // Addresses read left to right in every language.
+    Text {
+        x: Locale.rtl ? root.pad + root.end-size + root.gap
+            : root.width - root.pad - root.end-size - root.gap - self.width;
+        width: root.detail-width;
+        height: root.height;
+        text: root.detail;
+        horizontal-alignment: Locale.text-end;
+        vertical-alignment: center;
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+        overflow: elide;
+        accessible-role: none;
+    }
+    Image {
+        x: Locale.rtl ? root.pad : root.width - root.pad - self.width;
+        y: (root.height - self.height) / 2;
+        width: root.end-size;
+        height: root.end-size;
+        source: root.end-icon;
+        colorize: Theme.fg3;
+        transform-rotation: root.end-rotation;
+        animate transform-rotation { duration: Theme.disclosure-duration; easing: ease-in-out; }
+        accessible-role: none;
+    }
+}
+
+// A project link: its icon and name, the address, and an "opens in the
+// browser" icon.
+export component AboutLinkRow inherits AboutRow {
+    in property <AboutLinkData> link;
+
+    text: root.link.kind == AboutLinkKind.website ? @tr("Website")
+        : root.link.kind == AboutLinkKind.repository ? @tr("Source code on GitHub")
+        : root.link.kind == AboutLinkKind.documentation ? @tr("Documentation")
+        : root.link.kind == AboutLinkKind.issues ? @tr("Issue tracker")
+        : @tr("Request a feature");
+    icon: root.link.kind == AboutLinkKind.website ? @image-url("../../resources/icons/language.svg")
+        : root.link.kind == AboutLinkKind.repository ? @image-url("../../resources/icons/code.svg")
+        : root.link.kind == AboutLinkKind.documentation ? @image-url("../../resources/icons/menu_book.svg")
+        : root.link.kind == AboutLinkKind.issues ? @image-url("../../resources/icons/bug_report.svg")
+        : @image-url("../../resources/icons/lightbulb.svg");
+    detail: root.link.display;
+    end-icon: @image-url("../../resources/icons/open_in_new.svg");
+    activated => { AboutBridge.link-clicked(root.link.url); }
+}
+
+// A small text link (Privacy Policy, Terms of Use).
+export component AboutTextLink inherits Rectangle {
+    in property <string> text;
+    in property <string> url;
+
+    min-width: label.preferred-width;
+    max-width: label.preferred-width;
+    min-height: label.preferred-height;
+    max-height: label.preferred-height;
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-description: root.url;
+    accessible-action-default => { AboutBridge.link-clicked(root.url); }
+
+    label := Text {
+        text: root.text;
+        font-size: Theme.font-size-caption;
+        color: touch.has-hover || focus.has-focus ? Theme.acc-text : Theme.fg3;
+        animate color { duration: Theme.hover-duration; easing: ease-in-out; }
+        accessible-role: none;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { AboutBridge.link-clicked(root.url); }
+    }
+
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                AboutBridge.link-clicked(root.url);
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// The update state with its action: Check for Updates, the check's
+// outcome, an available version (with the installed one) and Download,
+// download progress, and Update Now. The row fades through when the state
+// changes.
+export component AboutUpdateRow inherits DirectionalRow {
+    private property <AboutUpdateState> state: AboutBridge.update-state;
+    private property <bool> busy: root.state == AboutUpdateState.checking
+        || root.state == AboutUpdateState.downloading
+        || root.state == AboutUpdateState.installing;
+    private property <string> status:
+        root.state == AboutUpdateState.checking ? @tr("Checking for updates…")
+        : root.state == AboutUpdateState.up-to-date ? @tr("You're up to date")
+        : root.state == AboutUpdateState.failed ? @tr("Couldn't check for updates")
+        : root.state == AboutUpdateState.unsupported ? @tr("This copy can't update itself")
+        : root.state == AboutUpdateState.available ? @tr("Version {} is available (you have {})", AboutBridge.update-version, AboutBridge.version)
+        : root.state == AboutUpdateState.downloading ? @tr("Downloading update… {}%", AboutBridge.update-percent)
+        : root.state == AboutUpdateState.ready ? @tr("Version {} is ready to install", AboutBridge.update-version)
+        : root.state == AboutUpdateState.installing ? @tr("Installing update…")
+        : @tr("See whether a newer version is available");
+
+    min-height: 30px;
+    padding-start: Theme.spacing-small + 2px;
+    cross-axis-alignment: center;
+    spacing: Theme.spacing-small;
+    accessible-role: groupbox;
+    accessible-label: @tr("Updates");
+
+    if root.busy: Spinner { }
+    if root.state == AboutUpdateState.up-to-date || root.state == AboutUpdateState.ready: StatusIcon {
+        source: @image-url("../../resources/icons/check_circle.svg");
+        tint: Theme.green;
+    }
+    if root.state == AboutUpdateState.failed: StatusIcon {
+        source: @image-url("../../resources/icons/error.svg");
+        tint: Theme.red;
+    }
+    if root.state == AboutUpdateState.available: StatusIcon {
+        source: @image-url("../../resources/icons/new_releases.svg");
+        tint: Theme.acc;
+    }
+    if root.state == AboutUpdateState.unsupported: StatusIcon {
+        source: @image-url("../../resources/icons/info.svg");
+        tint: Theme.fg3;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.status;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-control;
+        color: root.state == AboutUpdateState.idle ? Theme.fg3 : Theme.fg;
+        vertical-alignment: center;
+        overflow: elide;
+        accessible-role: text;
+        accessible-label: root.status;
+    }
+
+    if root.state == AboutUpdateState.idle: PillButton {
+        label: @tr("Check for Updates");
+        icon: @image-url("../../resources/icons/sync.svg");
+        has-icon: true;
+        clicked => { AboutBridge.check-for-updates(); }
+    }
+    if root.state == AboutUpdateState.up-to-date || root.state == AboutUpdateState.failed: PillButton {
+        label: root.state == AboutUpdateState.failed ? @tr("Try Again") : @tr("Check Again");
+        clicked => { AboutBridge.check-for-updates(); }
+    }
+    if root.state == AboutUpdateState.available: PillButton {
+        label: @tr("Download");
+        icon: @image-url("../../resources/icons/download.svg");
+        has-icon: true;
+        variant: PillVariant.solid;
+        clicked => { AboutBridge.download-update(); }
+    }
+    if root.state == AboutUpdateState.ready: PillButton {
+        label: @tr("Update Now");
+        variant: PillVariant.solid;
+        clicked => { AboutBridge.install-update(); }
+    }
+}
+
+// One label/value line of System Information. Values (versions, names)
+// keep their own reading direction.
+component SystemInfoRow inherits DirectionalRow {
+    in property <string> label;
+    in property <string> value;
+
+    spacing: Theme.spacing-medium;
+    accessible-role: text;
+    accessible-label: root.label + ": " + root.value;
+
+    Text {
+        min-width: Theme.about-info-label-width;
+        max-width: Theme.about-info-label-width;
+        text: root.label;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+        overflow: elide;
+        accessible-role: none;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.value;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-small;
+        color: Theme.fg;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+}
+
+// "System Information": a disclosure row that opens to the version, build,
+// operating system, and runtime details. Opening and
+// closing animate the height; the details leave the accessibility tree
+// once closed.
+export component SystemInfoSection inherits VerticalLayout {
+    in-out property <bool> expanded;
+
+    // Details are kept while the closing animation runs.
+    private property <bool> details-shown: root.expanded;
+    private property <length> details-height: root.expanded ? details.preferred-height : 0px;
+    animate details-height { duration: Theme.disclosure-duration; easing: ease-in-out; }
+
+    changed expanded => {
+        if root.expanded {
+            root.details-shown = true;
+        }
+    }
+
+    spacing: 0px;
+
+    AboutRow {
+        icon: @image-url("../../resources/icons/info.svg");
+        text: @tr("System Information");
+        end-icon: @image-url("../../resources/icons/chevron_right.svg");
+        // Points along the reading direction; down when open.
+        end-rotation: root.expanded ? 90deg : Locale.icon-rotation;
+        accessible-expandable: true;
+        accessible-expanded: root.expanded;
+        accessible-action-expand => { root.expanded = !root.expanded; }
+        activated => { root.expanded = !root.expanded; }
+    }
+
+    Rectangle {
+        min-height: root.details-height;
+        max-height: root.details-height;
+        clip: true;
+
+        details := VerticalLayout {
+            y: 0px;
+            height: self.preferred-height;
+            visible: root.details-shown;
+            padding-top: Theme.spacing-small;
+            padding-bottom: Theme.spacing-small;
+            padding-left: Theme.spacing-small + 2px;
+            padding-right: Theme.spacing-small + 2px;
+            spacing: 3px;
+
+            SystemInfoRow { label: @tr("Version"); value: AboutBridge.version; }
+            if AboutBridge.build-number != "": SystemInfoRow { label: @tr("Build"); value: AboutBridge.build-number; }
+            if AboutBridge.build-date != "": SystemInfoRow { label: @tr("Build date"); value: AboutBridge.build-date; }
+            if AboutBridge.os-name != "": SystemInfoRow { label: @tr("Operating system"); value: AboutBridge.os-name; }
+            if AboutBridge.os-version != "": SystemInfoRow { label: @tr("OS version"); value: AboutBridge.os-version; }
+            if AboutBridge.architecture != "": SystemInfoRow { label: @tr("Architecture"); value: AboutBridge.architecture; }
+            if AboutBridge.runtime != "": SystemInfoRow { label: @tr("Runtime"); value: AboutBridge.runtime; }
+            if AboutBridge.framework != "": SystemInfoRow { label: @tr("Framework"); value: AboutBridge.framework; }
+            if AboutBridge.build-profile != "": SystemInfoRow { label: @tr("Build profile"); value: AboutBridge.build-profile; }
+            if AboutBridge.language != "": SystemInfoRow { label: @tr("Language"); value: AboutBridge.language; }
+        }
+    }
+
+    // Removes the details once the closing animation has ended.
+    Timer {
+        interval: Theme.disclosure-duration;
+        running: !root.expanded && root.details-shown;
+        triggered => { root.details-shown = false; }
+    }
+}

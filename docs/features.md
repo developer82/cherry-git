@@ -81,13 +81,7 @@ with `cargo run`) and holds **About Cherry Git**, the standard Services,
 Hide, and Quit items, and **Settings…** (⌘,), which opens
 [Settings](#settings).
 
-**About Cherry Git** opens a dialog in the window with the Cherry Git logo
-(the light or dark version, following the theme), the version number, a
-short description of the app, and two links that open in the browser:
-**GitHub** (`https://github.com/developer82/cherry-git`) and **Website**
-(`http://cherrygit.susita.com`). If the browser cannot be started, a
-notification says so. The small close (×) button in its top left corner
-(top right in Hebrew), Esc, or a click outside the dialog closes it.
+**About Cherry Git** opens the [About dialog](#about-dialog).
 
 The other menus hold the actions the window already offers:
 
@@ -110,6 +104,104 @@ The other menus hold the actions the window already offers:
 
 Repository and Branch items are enabled exactly when the matching
 [toolbar](#toolbar) button is. Edit has no items yet, so it is not shown.
+
+### About dialog
+
+**About Cherry Git** (macOS application menu; **Help** menu on Windows and
+Linux) opens a dialog with a header bar ("ABOUT" and a boxed close (×)
+button at its end; mirrored in Hebrew) above a scrolling body divided by
+thin lines into labelled sections. The close button, Esc, or a click
+outside the dialog closes it.
+Every value comes from the application's own metadata; anything the build
+does not know is left out rather than shown empty.
+
+- **Identity.** The Cherry Git logo (light or dark, following the theme), a
+  one-line tagline, and below it, in smaller text, "Version 0.1.0" and
+  "Built 2026-12-05 · commit a1b2c3d". The build number is the short commit hash the app was built
+  from (`-dirty` when the working tree had uncommitted changes) or, in CI,
+  the `CHERRY_GIT_BUILD_NUMBER` build variable; the date is the UTC build
+  date (`SOURCE_DATE_EPOCH` or `CHERRY_GIT_BUILD_DATE` when set). Builds
+  without `git` show only the version.
+- **What it does.** A short paragraph on what Cherry Git is for.
+- **Updates.** "See whether a newer version is available" and a **Check for
+  Updates** button, which runs the same check as
+  Help ▸ Check for updates (see [Updates](#updates)). The row then shows
+  "Checking for updates…" with a spinner, "You're up to date" with **Check
+  Again**, "Couldn't check for updates" with **Try Again**, "This copy can't
+  update itself" (development builds and systems without release builds),
+  "Version X is available (you have Y)" with **Download**, the download
+  percentage, "Version X is ready to install" with **Update Now**, or
+  "Installing update…". It always shows the same state as the title bar.
+- **Links.** One row per link the project has, with its icon and name at
+  the start and its address (without `https://`, shortened with "…" when
+  long) and an "opens in the browser" icon at the end: Website, Source code
+  on GitHub, Issue tracker, and Request a feature (a new GitHub issue
+  labelled `enhancement`). Rows highlight on hover and keyboard focus. Documentation, a support email,
+  a privacy policy, and terms of use are supported but not configured, so
+  they are not shown. Links open in the browser (a `mailto:` support address
+  would open the mail program); if it cannot be started, a notification
+  says so.
+  Below them, rows with a chevron open **System Information** (in place),
+  **What's New**, and **Open Source Licenses**.
+- **Support.** Outlined buttons. **Report a Bug** opens a new GitHub issue
+  labelled `bug`. **Open Logs Folder** shows the [log folder](#diagnostic-logs) in Finder,
+  Explorer, or the file manager (hidden when logs are not written to a
+  file). **Copy System Information** copies the system report (below) to paste
+  into a bug report; a notification confirms it. Nothing is ever uploaded.
+- **System Information.** A disclosure row (click, or Space/Enter) that
+  opens with an animation to show the version, build, build date, operating
+  system and its version, processor architecture, the Rust compiler the app
+  was built with, the UI framework (Slint and its version), the build
+  profile (release or debug), and the interface language. **Copy System
+  Information** copies the same details as text:
+
+  ```text
+  Application: Cherry Git
+  Version: 0.1.0
+  Build: a1b2c3d
+  Build Date: 2026-12-05
+  Platform: macOS
+  OS Version: 15.1
+  Architecture: aarch64
+  Runtime: rustc 1.96.0
+  Framework: Slint 1.19.0
+  Build Profile: release
+  Language: English (US) (en-US)
+  ```
+
+  The report's labels are always in English. It holds no paths, user
+  names, repository names, settings, or credentials; unknown values are
+  left out.
+- **What's New** opens the release notes bundled with the app (the project's
+  `docs/release_notes_v*.md` files, newest first) in their own
+  scrolling dialog, with the installed version above them.
+- **Open Source Licenses** opens a dialog listing every third-party
+  component compiled into Cherry Git (about 435 crates, Skia, and the
+  Material Symbols icons), searchable by name or license. Selecting one
+  (click, or Up/Down Arrow in the list) shows its version, license, a
+  **Homepage** link when it has one, and the full license and notice texts
+  it ships with (or the standard text of its license when it ships none).
+  With nothing selected, it shows Cherry Git's own MIT license. It also
+  thanks Slint, Skia, Git, and WezTerm.
+- **Legal.** "© 2026 Ophir Oren. Released under the MIT License.", and
+  Slint's "Made with Slint" logo (its license asks for it in the About
+  dialog; clicking it opens slint.dev).
+
+The Changelog and Open Source Licenses dialogs open above the About dialog;
+Esc closes only the top one and returns the keyboard to the About dialog.
+The About body is at most 500 px tall (less in a short window); the rest scrolls.
+
+### Diagnostic logs
+
+Cherry Git writes its log to the terminal it was started from and to a
+file: `~/Library/Logs/cherry-git/cherry-git.log` on macOS (also visible in
+Console.app), `$XDG_STATE_HOME/cherry-git/logs/` (usually
+`~/.local/state/cherry-git/logs/`) on Linux, and
+`%LOCALAPPDATA%\cherry-git\logs\` on Windows. When the file passes 5 MB
+it is renamed to `cherry-git.1.log` (replacing the previous one) and a new
+file starts, so at most about 10 MB are kept. `CHERRY_GIT_LOG` sets the
+level (default `info`). If the folder cannot be created, logs go only to
+the terminal and About hides Open Logs Folder. Logs stay on your computer.
 
 ### Updates
 

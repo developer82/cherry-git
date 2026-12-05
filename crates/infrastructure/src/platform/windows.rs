@@ -13,6 +13,14 @@ pub(super) const NATIVE_MENU_BAR: bool = false;
 pub(super) const UPDATE_INSTALL_KIND: crate::updates::InstallKind =
     crate::updates::InstallKind::Executable("cherry-git.exe");
 
+/// The operating system's name in the system report.
+pub(super) const OS_NAME: &str = "Windows";
+
+/// Log files go in `%LOCALAPPDATA%\cherry-git\logs`.
+pub(super) fn log_dir() -> Option<std::path::PathBuf> {
+    dirs::data_local_dir().map(|data| data.join(cherry_git_shared::constants::APP_ID).join("logs"))
+}
+
 /// Release archives exist for Windows.
 pub(super) fn update_os() -> Option<cherry_git_domain::UpdateOs> {
     Some(cherry_git_domain::UpdateOs::Windows)

@@ -13,6 +13,7 @@ pub mod state;
 #[cfg(test)]
 mod test_support;
 
+pub use commands::about::{CopySystemReport, LogFolderError, OpenLogFolder, OpenProjectLink};
 pub use commands::agent_chat::{
     ChatHistory, ChatSession, MAX_COMMAND_OUTPUT_CHARS, RunAgentCommand,
 };
@@ -59,6 +60,7 @@ pub use commands::updates::{CheckForUpdates, DownloadUpdate, InstallUpdate, Load
 pub use commands::window_state::RememberWindowState;
 pub use commands::working_copy::{ApplyHunk, ChangeFiles, CommitChanges, Committed, FileAction};
 pub use errors::{ApplicationError, ChangesProblem};
+pub use ports::about::{LicenseCatalog, LogLocation, ReleaseNotesSource, SystemInfoProvider};
 pub use ports::agent_detector::AgentDetector;
 pub use ports::app_cache::{AppCache, AppCacheError, CacheCategory, CacheUsage};
 pub use ports::avatar_cache::{AvatarCache, AvatarCacheError, CachedAvatar, CachedAvatarEntry};
@@ -111,6 +113,9 @@ pub use ports::wall_clock::WallClock;
 pub use ports::window_activity::WindowActivity;
 pub use ports::window_state_store::{WindowStateStore, WindowStateStoreError};
 pub use ports::working_copy::{CommitOptions, WorkingCopy};
+pub use queries::about::{
+    AboutInfo, LicenseOverview, LoadAboutInfo, LoadLicenses, LoadReleaseNotes,
+};
 pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};

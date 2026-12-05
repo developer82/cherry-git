@@ -1,5 +1,6 @@
 //! Ports: capabilities the application requires from the outside world.
 
+pub mod about;
 pub mod agent_detector;
 pub mod app_cache;
 pub mod avatar_cache;

@@ -1,6 +1,7 @@
 //! Rust ⇄ Slint boundary: converts view models into Slint properties and
 //! Slint values back into view-model types.
 
+mod about;
 mod agent;
 mod branch_menu;
 mod changes;
@@ -24,6 +25,10 @@ mod welcome;
 mod window_frame;
 mod window_geometry;
 
+pub(crate) use about::{
+    LicensesView, apply_about, apply_about_update, apply_changelog, apply_license_selection,
+    apply_licenses,
+};
 pub(crate) use agent::{
     apply_activity, apply_chat, apply_chat_sessions, apply_draft, apply_live_output,
     apply_mentions, focus_composer, run_mode_from_slint,

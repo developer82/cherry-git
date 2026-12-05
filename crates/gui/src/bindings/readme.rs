@@ -31,7 +31,7 @@ fn load_to_slint(load: ReadmeLoad) -> SlintLoad {
     }
 }
 
-fn block_data(block: &ReadmeBlockView) -> ReadmeBlockData {
+pub(super) fn block_data(block: &ReadmeBlockView) -> ReadmeBlockData {
     ReadmeBlockData {
         kind: match block.kind {
             ReadmeBlockKind::Heading => SlintBlockKind::Heading,

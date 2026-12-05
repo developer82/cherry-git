@@ -19,6 +19,19 @@ pub(super) const NATIVE_MENU_BAR: bool = true;
 pub(super) const UPDATE_INSTALL_KIND: crate::updates::InstallKind =
     crate::updates::InstallKind::AppBundle;
 
+/// The operating system's name in the system report.
+pub(super) const OS_NAME: &str = "macOS";
+
+/// Log files go in `~/Library/Logs/cherry-git`, where Console.app finds
+/// them.
+pub(super) fn log_dir() -> Option<std::path::PathBuf> {
+    dirs::home_dir().map(|home| {
+        home.join("Library")
+            .join("Logs")
+            .join(cherry_git_shared::constants::APP_ID)
+    })
+}
+
 /// Release archives exist for macOS.
 pub(super) fn update_os() -> Option<cherry_git_domain::UpdateOs> {
     Some(cherry_git_domain::UpdateOs::MacOs)

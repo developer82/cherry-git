@@ -3,6 +3,7 @@
 //! Depends on `application` and `domain` only — never on concrete
 //! infrastructure. Business logic stays in the application layer.
 
+mod about_controller;
 mod agent_detection;
 mod app;
 mod auto_fetch_controller;
@@ -43,6 +44,7 @@ mod update_controller;
 pub mod view_models;
 mod watch_controller;
 
+pub use about_controller::AboutServices;
 pub use app::{
     ActivationListener, ActivationSource, GuiError, GuiServices, PlacementListener,
     PlacementSource, RunOutcome, run,

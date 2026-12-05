@@ -15,6 +15,10 @@ export component ModalFrame {
     in property <length> card-width: Theme.switch-dialog-width;
     // Accessible name of the card.
     in property <string> label;
+    // Space around and between the card's children. A dialog with a
+    // full-width header sets both to 0 and pads its own sections.
+    in property <length> content-padding: Theme.spacing-large - 4px;
+    in property <length> content-spacing: Theme.spacing-medium;
 
     // Escape, or a click outside the card.
     callback cancel();
@@ -23,6 +27,12 @@ export component ModalFrame {
     // The dialog was just presented (keyboard focus is on the frame); a
     // dialog with a text field focuses it here.
     callback opened();
+
+    // Gives the frame keyboard focus again (after a dialog opened above it
+    // closed), so Escape and Enter reach it.
+    public function refocus() {
+        keys.focus();
+    }
 
     // Presentation progress: 0 = dismissed, 1 = fully presented.
     private property <float> appear: root.open ? 1 : 0;
@@ -91,8 +101,8 @@ export component ModalFrame {
                 TouchArea { }
 
                 content := VerticalLayout {
-                    padding: Theme.spacing-large - 4px;
-                    spacing: Theme.spacing-medium;
+                    padding: root.content-padding;
+                    spacing: root.content-spacing;
 
                     @children
                 }

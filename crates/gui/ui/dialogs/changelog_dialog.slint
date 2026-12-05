@@ -1,0 +1,88 @@
+import { ScrollView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { Spinner } from "../components/spinner.slint";
+import { ModalFrame, DialogTitle } from "../components/modal_frame.slint";
+import { ReadmeBlocks } from "../components/readme/readme_blocks.slint";
+import { AboutBridge } from "../components/about/about_bridge.slint";
+
+// "What's New": the release notes bundled with the app, newest first,
+// opened from the About dialog (above it).
+export component ChangelogDialog inherits ModalFrame {
+    open: AboutBridge.changelog-open;
+    label: @tr("What's New");
+    card-width: Theme.changelog-dialog-width;
+    cancel => { AboutBridge.changelog-open = false; }
+    confirm => { AboutBridge.changelog-open = false; }
+
+    DirectionalRow {
+        spacing: Theme.spacing-small;
+        cross-axis-alignment: center;
+
+        DialogTitle {
+            horizontal-stretch: 1;
+            icon: @image-url("../resources/icons/new_releases.svg");
+            text: @tr("What's New");
+        }
+        IconButton {
+            icon: @image-url("../resources/icons/close.svg");
+            icon-size: 16px;
+            label: @tr("Close");
+            clicked => { AboutBridge.changelog-open = false; }
+        }
+    }
+
+    Text {
+        text: @tr("Installed version: {}", AboutBridge.version);
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+    }
+
+    if !AboutBridge.changelog-loaded: DirectionalRow {
+        alignment: center;
+        spacing: Theme.spacing-small;
+        min-height: 80px;
+        cross-axis-alignment: center;
+
+        Spinner { }
+        Text {
+            text: @tr("Loading…");
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+        }
+    }
+
+    if AboutBridge.changelog-loaded && AboutBridge.changelog-blocks.length == 0: Text {
+        text: @tr("No release notes are included in this version.");
+        horizontal-alignment: center;
+        font-size: Theme.font-size-small;
+        color: Theme.fg3;
+        min-height: 80px;
+        vertical-alignment: center;
+    }
+
+    if AboutBridge.changelog-loaded && AboutBridge.changelog-blocks.length > 0: Rectangle {
+        border-radius: Theme.radius-medium;
+        border-width: 1px;
+        border-color: Theme.line;
+        background: Theme.inset;
+        preferred-height: min(notes.preferred-height + 2 * Theme.spacing-medium, Theme.changelog-max-height);
+        accessible-role: groupbox;
+        accessible-label: @tr("Release notes");
+
+        scroll := ScrollView {
+            content-width: self.visible-width;
+            content-height: notes.preferred-height + 2 * Theme.spacing-medium;
+
+            notes := ReadmeBlocks {
+                x: Theme.spacing-medium;
+                y: Theme.spacing-medium;
+                width: scroll.visible-width - 2 * Theme.spacing-medium;
+                blocks: AboutBridge.changelog-blocks;
+            }
+        }
+    }
+}

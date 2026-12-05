@@ -3,6 +3,7 @@
 //! Platform-specific code belongs under a `platform` module with
 //! `#[cfg(target_os = ...)]` submodules (see AGENTS.md §6).
 
+pub mod about;
 pub mod agents;
 pub mod askpass;
 pub mod avatars;
@@ -15,6 +16,7 @@ pub mod fonts;
 pub mod git;
 pub mod identity;
 pub mod images;
+pub mod logging;
 pub mod networking;
 pub mod persistence;
 pub mod platform;
@@ -23,6 +25,7 @@ pub mod terminal;
 pub mod updates;
 pub mod url_opener;
 
+pub use about::{BundledLicenseCatalog, BundledReleaseNotes, FileLogLocation, SystemInfoAdapter};
 pub use agents::{CliAgentDetector, CliTerminalAssistant};
 pub use askpass::{AskpassEnvironment, AskpassServer};
 pub use avatars::avatar_providers;
@@ -35,6 +38,7 @@ pub use fonts::SystemFontCatalog;
 pub use git::GitCli;
 pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
 pub use images::ImageIconImages;
+pub use logging::RotatingLogFile;
 pub use networking::UreqHttpClient;
 pub use persistence::{
     InMemoryBookmarkStore, InMemoryChatStore, InMemoryRecentRepositoriesStore,

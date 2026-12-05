@@ -13,6 +13,26 @@ pub(super) const NATIVE_MENU_BAR: bool = false;
 pub(super) const UPDATE_INSTALL_KIND: crate::updates::InstallKind =
     crate::updates::InstallKind::Executable("cherry-git");
 
+/// The operating system's name in the system report.
+pub(super) const OS_NAME: &str = if cfg!(target_os = "linux") {
+    "Linux"
+} else {
+    std::env::consts::OS
+};
+
+/// Log files go in `$XDG_STATE_HOME/cherry-git/logs` (or
+/// `~/.local/state/...`), the XDG location for logs; other Unix systems
+/// without a state directory use the local data directory.
+pub(super) fn log_dir() -> Option<std::path::PathBuf> {
+    dirs::state_dir()
+        .or_else(dirs::data_local_dir)
+        .map(|state| {
+            state
+                .join(cherry_git_shared::constants::APP_ID)
+                .join("logs")
+        })
+}
+
 /// Release archives exist for Linux only (not the BSDs this module also
 /// serves).
 pub(super) fn update_os() -> Option<cherry_git_domain::UpdateOs> {

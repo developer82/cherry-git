@@ -18,6 +18,9 @@ import { StashDialog } from "dialogs/stash_dialog.slint";
 import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
 import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
 import { AboutDialog } from "dialogs/about_dialog.slint";
+import { ChangelogDialog } from "dialogs/changelog_dialog.slint";
+import { LicensesDialog } from "dialogs/licenses_dialog.slint";
+import { AboutBridge, AboutLinkKind, AboutLinkData, AboutUpdateState, LicenseRowData } from "components/about/about_bridge.slint";
 import { CredentialDialog } from "dialogs/credential_dialog.slint";
 import { OperationBanner } from "components/operation_banner.slint";
 import { ConflictResolver } from "screens/conflict_resolver.slint";
@@ -82,6 +85,7 @@ export {
     RepoIconBridge, RecentHistoryBridge, StashAction, StashBridge, WorktreeBridge, CloneBridge, CloneProblem, HistoryBridge, HistoryFilterKind, CommitAction,
     CommitDialogBridge, CommitDialogKind, CommitNameProblem,
     TrainBridge, TrainCarData, SteamPuffData,
+    AboutBridge, AboutLinkKind, AboutLinkData, AboutUpdateState, LicenseRowData,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -332,8 +336,6 @@ export component MainWindow inherits Window {
 
     // Settings intents, handled in Rust.
     callback settings-requested();
-    // A link in the About dialog was clicked.
-    callback about-link-clicked(url: string);
     // The About dialog is presented (presentation state only).
     in-out property <bool> about-open;
     // Application updates: the title bar status, download progress (0 to
@@ -954,9 +956,22 @@ export component MainWindow inherits Window {
             y: Theme.title-bar-height;
             width: parent.width;
             height: parent.height - Theme.title-bar-height;
-            version: root.app-version;
-            link-clicked(url) => { root.about-link-clicked(url); }
             cancel => { root.about-open = false; }
+        }
+
+        // Opened from the About dialog, above it.
+        ChangelogDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        LicensesDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
         }
 
         // Above the other dialogs: git may ask while one is open.
