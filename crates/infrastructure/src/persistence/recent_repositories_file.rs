@@ -1,16 +1,25 @@
 //! Recently used repositories stored as a versioned TOML file.
 //!
-//! Schema (version 1), most recently used first:
+//! Schema (version 2): the pinned repositories first, in the user's order,
+//! then the others, most recently used first. `last_opened` names the
+//! repository opened last.
 //!
 //! ```toml
-//! version = 1
+//! version = 2
+//! last_opened = "/home/me/code/design-tokens"
 //!
 //! [[repository]]
 //! path = "/home/me/code/orbit-api"
+//! pinned = true
 //!
 //! [[repository]]
 //! path = "/home/me/code/design-tokens"
 //! ```
+//!
+//! Version 1 files have neither `pinned` nor `last_opened`: they load as an
+//! unpinned list whose first entry was opened last. Files from a newer
+//! version are read as far as this build understands them (a warning is
+//! logged).
 //!
 //! TOML strings are UTF-8, so a repository whose path is not valid UTF-8 is
 //! not saved (a warning is logged). Entries without a `path` are ignored.
@@ -27,13 +36,15 @@ use serde::{Deserialize, Serialize};
 use super::atomic_file::write_atomically;
 
 /// Schema version written by this build.
-const SCHEMA_VERSION: u32 = 1;
+const SCHEMA_VERSION: u32 = 2;
 
 /// On-disk representation of [`RecentRepositories`].
 #[derive(Debug, Serialize, Deserialize)]
 struct RecentFile {
     #[serde(default = "current_version")]
     version: u32,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    last_opened: Option<String>,
     #[serde(default, rename = "repository")]
     repositories: Vec<RepositoryEntry>,
 }
@@ -46,27 +57,41 @@ fn current_version() -> u32 {
 struct RepositoryEntry {
     #[serde(default)]
     path: Option<String>,
+    #[serde(default, skip_serializing_if = "is_false")]
+    pinned: bool,
+}
+
+/// serde's `skip_serializing_if` passes a reference.
+fn is_false(value: &bool) -> bool {
+    !*value
+}
+
+/// `path` as a string, or `None` (with a warning) when it is not UTF-8.
+fn utf8_path(path: &Path) -> Option<String> {
+    let text = path.to_str().map(str::to_owned);
+    if text.is_none() {
+        tracing::warn!(
+            path = %path.display(),
+            "repository path is not valid UTF-8; not saved in recent list"
+        );
+    }
+    text
 }
 
 impl From<&RecentRepositories> for RecentFile {
     fn from(recent: &RecentRepositories) -> Self {
         let repositories = recent
             .iter()
-            .filter_map(|path| match path.to_str() {
-                Some(path) => Some(RepositoryEntry {
-                    path: Some(path.to_owned()),
-                }),
-                None => {
-                    tracing::warn!(
-                        path = %path.display(),
-                        "repository path is not valid UTF-8; not saved in recent list"
-                    );
-                    None
-                }
+            .filter_map(|path| {
+                utf8_path(path).map(|text| RepositoryEntry {
+                    path: Some(text),
+                    pinned: recent.is_pinned(path),
+                })
             })
             .collect();
         Self {
             version: SCHEMA_VERSION,
+            last_opened: recent.last_opened().and_then(utf8_path),
             repositories,
         }
     }
@@ -74,13 +99,37 @@ impl From<&RecentRepositories> for RecentFile {
 
 impl From<RecentFile> for RecentRepositories {
     fn from(file: RecentFile) -> Self {
-        Self::from_paths(
-            file.repositories
+        if file.version > SCHEMA_VERSION {
+            tracing::warn!(
+                version = file.version,
+                supported = SCHEMA_VERSION,
+                "recent repositories file is from a newer version; reading what is understood"
+            );
+        }
+        let (pinned, recent): (Vec<_>, Vec<_>) = file
+            .repositories
+            .into_iter()
+            .filter(|entry| entry.path.as_deref().is_some_and(|path| !path.is_empty()))
+            .partition(|entry| entry.pinned);
+        let paths = |entries: Vec<RepositoryEntry>| {
+            entries
                 .into_iter()
                 .filter_map(|entry| entry.path)
-                .filter(|path| !path.is_empty())
-                .map(PathBuf::from),
-        )
+                .map(PathBuf::from)
+                .collect::<Vec<_>>()
+        };
+        let recent = paths(recent);
+        // Version 1 lists start with the repository opened last.
+        let last_opened = file
+            .last_opened
+            .filter(|path| !path.is_empty())
+            .map(PathBuf::from)
+            .or_else(|| {
+                (file.version < 2)
+                    .then(|| recent.first().cloned())
+                    .flatten()
+            });
+        Self::from_entries(paths(pinned), recent, last_opened)
     }
 }
 
@@ -196,8 +245,60 @@ mod tests {
         store.save(&saved).unwrap();
         assert_eq!(store.load().unwrap(), saved);
         let text = fs::read_to_string(store.path()).unwrap();
-        assert!(text.contains("version = 1"), "{text}");
+        assert!(text.contains("version = 2"), "{text}");
         assert!(text.contains("[[repository]]"), "{text}");
+    }
+
+    #[test]
+    fn pinned_entries_and_last_opened_round_trip() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let saved = RecentRepositories::from_entries(
+            ["/p2".into(), "/p1".into()],
+            ["/a".into(), "/b".into()],
+            Some("/p1".into()),
+        );
+        store.save(&saved).unwrap();
+        let loaded = store.load().unwrap();
+        assert_eq!(loaded, saved);
+        assert_eq!(loaded.most_recent(), Some(Path::new("/p1")));
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("pinned = true"), "{text}");
+        assert!(text.contains("last_opened = \"/p1\""), "{text}");
+    }
+
+    #[test]
+    fn version_1_file_loads_unpinned_with_the_first_opened_last() {
+        let loaded = load_text(
+            "version = 1\n[[repository]]\npath = \"/b\"\n[[repository]]\npath = \"/a\"\n",
+        );
+        assert_eq!(loaded.pinned_count(), 0);
+        assert_eq!(
+            loaded.iter().collect::<Vec<_>>(),
+            [Path::new("/b"), Path::new("/a")]
+        );
+        assert_eq!(loaded.last_opened(), Some(Path::new("/b")));
+    }
+
+    #[test]
+    fn pinned_entries_come_first_whatever_their_place_in_the_file() {
+        let loaded = load_text(
+            "version = 2\n[[repository]]\npath = \"/a\"\n[[repository]]\npath = \"/p\"\npinned = true\n",
+        );
+        assert_eq!(
+            loaded.iter().collect::<Vec<_>>(),
+            [Path::new("/p"), Path::new("/a")]
+        );
+        assert_eq!(loaded.last_opened(), None);
+    }
+
+    #[test]
+    fn newer_file_is_read_as_far_as_understood() {
+        let loaded = load_text(
+            "version = 99\nfuture = 1\n[[repository]]\npath = \"/p\"\npinned = true\ncolor = \"red\"\n",
+        );
+        assert_eq!(loaded.iter().collect::<Vec<_>>(), [Path::new("/p")]);
+        assert!(loaded.is_pinned(Path::new("/p")));
     }
 
     #[test]

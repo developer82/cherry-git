@@ -500,6 +500,37 @@ fn current_branch_outside_a_repository_fails() {
 }
 
 #[test]
+fn last_commit_time_is_the_checked_out_commits_time() {
+    let fixture = fixture();
+    let time = GitCli::new()
+        .last_commit_time(&fixture.root)
+        .unwrap()
+        .expect("a commit time");
+    let seconds: u64 = git(&fixture.root, &["log", "-1", "--format=%ct"])
+        .trim()
+        .parse()
+        .unwrap();
+    assert_eq!(
+        time,
+        std::time::UNIX_EPOCH + std::time::Duration::from_secs(seconds)
+    );
+}
+
+#[test]
+fn last_commit_time_is_none_without_commits_and_fails_outside_a_repository() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    assert!(GitCli::new().last_commit_time(&root).is_err());
+    assert!(
+        GitCli::new()
+            .last_commit_time(&root.join("missing"))
+            .is_err()
+    );
+    init(&root);
+    assert_eq!(GitCli::new().last_commit_time(&root).unwrap(), None);
+}
+
+#[test]
 fn upstream_worktree_and_submodule_are_listed() {
     let upstream_dir = TempDir::new().unwrap();
     let upstream = canonical(&upstream_dir);

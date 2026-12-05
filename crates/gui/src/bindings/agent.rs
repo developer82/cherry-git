@@ -181,8 +181,9 @@ fn sync<V: PartialEq, T: Clone + 'static>(
     }
 }
 
-fn chat_session_data(row: &ChatSessionRowView) -> ChatSessionData {
-    let (age_unit, count) = match row.age {
+/// The Slint unit and count of `age`.
+pub(crate) fn chat_age_data(age: ChatAge) -> (SlintAgeUnit, i32) {
+    let (unit, count) = match age {
         ChatAge::JustNow => (SlintAgeUnit::JustNow, 0),
         ChatAge::Minutes(n) => (SlintAgeUnit::Minutes, n),
         ChatAge::Hours(n) => (SlintAgeUnit::Hours, n),
@@ -191,11 +192,16 @@ fn chat_session_data(row: &ChatSessionRowView) -> ChatSessionData {
         ChatAge::Months(n) => (SlintAgeUnit::Months, n),
         ChatAge::Years(n) => (SlintAgeUnit::Years, n),
     };
+    (unit, i32::try_from(count).unwrap_or(i32::MAX))
+}
+
+fn chat_session_data(row: &ChatSessionRowView) -> ChatSessionData {
+    let (age_unit, age_count) = chat_age_data(row.age);
     ChatSessionData {
         id: row.id.as_str().into(),
         title: row.title.as_str().into(),
         age_unit,
-        age_count: i32::try_from(count).unwrap_or(i32::MAX),
+        age_count,
         current: row.current,
     }
 }

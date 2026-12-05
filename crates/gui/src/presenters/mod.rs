@@ -18,6 +18,7 @@ pub mod idle_train;
 pub(crate) mod inline_markdown;
 pub mod operations;
 pub mod readme;
+pub mod recent_history;
 pub mod repository_icon;
 pub mod repository_settings;
 pub mod settings;
@@ -58,6 +59,7 @@ pub use operations::{
     tag_name_problem,
 };
 pub use readme::present_readme;
+pub use recent_history::{HistoryDetails, RecentHistoryInput, present_recent_history};
 pub use repository_icon::{present_icon_editor, zoom_after_wheel};
 pub use repository_settings::{
     EDITOR_PAGE, choice_value, folder_name_problem, present_repository_settings, repo_banner,
@@ -66,8 +68,8 @@ pub use repository_settings::{
 pub use settings::{
     agent_availability, agent_choice, agent_for_choice, assist_choices, close_settings,
     is_agent_available, is_selected_agent_missing, language_choice, language_for_choice,
-    open_settings, preference_for_choice, repo_access_for_choice, settings_view_model,
-    startup_choice, startup_for_choice, theme_choice, trigger_for_choice,
+    open_settings, open_settings_on, preference_for_choice, repo_access_for_choice,
+    settings_view_model, startup_choice, startup_for_choice, theme_choice, trigger_for_choice,
 };
 pub use settings_search::{is_search_active, matches_query};
 pub use sidebar::{ExpandedSections, PickedRef, SidebarInput, present_sidebar, starts_expanded};

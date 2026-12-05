@@ -13,6 +13,9 @@ export component WelcomeLink inherits Rectangle {
     in property <string> detail;
     // Short secondary text at the reading end; may be empty.
     in property <string> meta;
+    // Extra words for assistive technology only (e.g. "Pinned", when the
+    // icon says it); may be empty.
+    in property <string> note;
     in property <bool> enabled: true;
 
     callback clicked();
@@ -26,7 +29,8 @@ export component WelcomeLink inherits Rectangle {
     background: root.highlighted ? Theme.hover : Theme.hover.transparentize(100%);
     animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: button;
-    accessible-label: root.meta == "" ? root.label : root.label + ", " + root.meta;
+    accessible-label: (root.meta == "" ? root.label : root.label + ", " + root.meta)
+        + (root.note == "" ? "" : ", " + root.note);
     accessible-description: root.detail;
     accessible-enabled: root.enabled;
     accessible-action-default => {

@@ -13,6 +13,7 @@ import { SettingsSection, SettingsCategoryHeading } from "../components/settings
 import { SettingsNav } from "../components/settings/settings_nav.slint";
 import { SettingsSearch } from "../components/settings/settings_search.slint";
 import { RepoSettingsBridge } from "../components/repo_settings/repo_settings_bridge.slint";
+import { RecentHistoryPage } from "../components/settings/recent_history_page.slint";
 import { LayoutMode } from "../models.slint";
 
 // Color theme the user picked in the settings.
@@ -105,6 +106,8 @@ export struct CacheUsageData {
 export component SettingsDialog inherits Rectangle {
     // Whether the dialog is presented.
     in property <bool> open;
+    // Category shown when the dialog opens (see `category` below).
+    in property <int> initial-category;
     // Currently active theme choice.
     in property <ThemeChoice> theme-choice;
     // Currently selected inspector layout.
@@ -295,14 +298,15 @@ export component SettingsDialog inherits Rectangle {
     // Exists while presented or still fading out. `appear` is read first so
     // it is always a tracked dependency and its animation starts from the
     // value on screen, even when nothing else reads it. Recreated on each
-    // presentation, so the search and category start over every time.
+    // presentation, so the search and category start over every time (on
+    // `initial-category`).
     if root.appear > 0 || root.open: panel := Rectangle {
         // Search text and whether it filters the settings.
         property <string> query: search.text;
         property <bool> searching: SettingsSearch.active(self.query);
         // Selected category (presentation state): 0 General, 1 AI,
-        // 2 Display, 3 Storage, 4 Repository.
-        property <int> category: 0;
+        // 2 Display, 3 Storage, 4 Repository, 5 History.
+        property <int> category: root.initial-category;
 
         // Category and section names, also searched with each setting
         // (searching for a section finds all of its settings).
@@ -312,6 +316,13 @@ export component SettingsDialog inherits Rectangle {
         property <string> display-name: @tr("Display");
         property <string> storage-name: @tr("Storage");
         property <string> repository-name: @tr("Repository");
+        property <string> repo-history-name: @tr("History");
+        property <string> pinned-title: @tr("PINNED REPOSITORIES");
+        property <string> recent-title: @tr("RECENT REPOSITORIES");
+        property <string> clear-history-name: @tr("Clear history");
+        property <string> clear-history-caption: @tr("Removes the unpinned repositories from the list. Pinned repositories stay, and no files are deleted.");
+        // Extra words that find the History page.
+        property <string> repo-history-keywords: @tr("pin unpin reorder remove recent repositories welcome menu");
         property <string> repository-title: @tr("REPOSITORY SETTINGS");
         property <string> repository-row-name: @tr("Shared repository settings");
         property <string> repository-row-caption: @tr("Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them.");
@@ -426,6 +437,8 @@ export component SettingsDialog inherits Rectangle {
         // matches. Add each new `CacheKind`'s title here.
         property <bool> hit-caches: panel.hit(panel.storage-name, panel.storage-title, root.cache-title(CacheKind.author-photos), "", "");
         property <bool> hit-clear-all: panel.hit(panel.storage-name, panel.storage-title, panel.clear-all-name, panel.clear-all-caption, "");
+        property <bool> hit-repo-history: panel.hit(panel.repo-history-name, panel.pinned-title + "\n" + panel.recent-title,
+            panel.clear-history-name, panel.clear-history-caption, panel.repo-history-keywords);
         property <bool> hit-repository: panel.hit(panel.repository-name, panel.repository-title, panel.repository-row-name,
             panel.repository-row-caption, panel.repository-keywords);
 
@@ -437,6 +450,7 @@ export component SettingsDialog inherits Rectangle {
         property <int> display-hits: (panel.hit-branch-layout ? 1 : 0) + (panel.hit-readme ? 1 : 0) + (panel.hit-photos ? 1 : 0) + (panel.hit-idle-train ? 1 : 0) + (panel.hit-repo-size ? 1 : 0) + (panel.hit-dir-size ? 1 : 0);
         property <int> storage-hits: (panel.hit-caches ? root.cache-usage.length : 0) + (panel.hit-clear-all ? 1 : 0);
         property <int> repository-hits: panel.hit-repository ? 1 : 0;
+        property <int> repo-history-hits: panel.hit-repo-history ? 1 : 0;
 
         // Whether the setting shows: while searching, when it matches;
         // otherwise, when its category is selected.
@@ -579,6 +593,7 @@ export component SettingsDialog inherits Rectangle {
                                         { label: panel.display-name, hits: panel.display-hits },
                                         { label: panel.storage-name, hits: panel.storage-hits },
                                         { label: panel.repository-name, hits: panel.repository-hits },
+                                        { label: panel.repo-history-name, hits: panel.repo-history-hits },
                                     ];
                                     selected: panel.category;
                                     searching: panel.searching;
@@ -1027,10 +1042,22 @@ export component SettingsDialog inherits Rectangle {
                                         }
                                     }
 
+                                    // ── History ──
+                                    if panel.searching && panel.repo-history-hits > 0: SettingsCategoryHeading {
+                                        text: panel.repo-history-name;
+                                    }
+
+                                    if panel.shows(5, panel.hit-repo-history): RecentHistoryPage {
+                                        pinned-title: panel.pinned-title;
+                                        recent-title: panel.recent-title;
+                                        clear-name: panel.clear-history-name;
+                                        clear-caption: panel.clear-history-caption;
+                                    }
+
                                     // Nothing matches the search.
                                     if panel.searching
                                         && panel.general-hits + panel.ai-hits + panel.display-hits + panel.storage-hits
-                                            + panel.repository-hits == 0: Text {
+                                            + panel.repository-hits + panel.repo-history-hits == 0: Text {
                                         // Fades in once shown.
                                         property <float> shown: 0;
                                         init => { self.shown = 1; }

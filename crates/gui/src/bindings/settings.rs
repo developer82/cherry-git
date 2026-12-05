@@ -13,7 +13,8 @@ use crate::ui::{
     ThemeChoice as SlintThemeChoice,
 };
 use crate::view_models::{
-    AgentChoice, LanguageChoice, RepoAccessChoice, SettingsViewModel, StartupChoice, ThemeChoice,
+    AgentChoice, LanguageChoice, RepoAccessChoice, SettingsCategory, SettingsViewModel,
+    StartupChoice, ThemeChoice,
 };
 
 fn repo_access_to_slint(choice: RepoAccessChoice) -> SlintRepoAccessChoice {
@@ -141,6 +142,10 @@ pub(crate) fn language_choice_from_slint(choice: SlintLanguageChoice) -> Languag
 /// Applies a view model to the window. Must be called on the Slint event loop thread.
 pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel) {
     window.set_settings_open(view_model.open);
+    window.set_settings_category(match view_model.category {
+        SettingsCategory::General => 0,
+        SettingsCategory::History => 5,
+    });
     window.set_theme_choice(theme_choice_to_slint(view_model.theme));
     window.set_language_choice(language_choice_to_slint(view_model.language));
     window.set_startup_choice(startup_choice_to_slint(view_model.startup));

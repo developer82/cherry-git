@@ -18,6 +18,9 @@ export component MenuRow inherits Rectangle {
     in property <bool> mono-label;
     // Short secondary text, e.g. a branch name; may be empty.
     in property <string> meta;
+    // Extra words for assistive technology only (e.g. "Pinned", when an
+    // icon says it); may be empty.
+    in property <string> note;
     in property <bool> enabled: true;
     // Checkable entry and its state.
     in property <bool> checkable;
@@ -36,7 +39,8 @@ export component MenuRow inherits Rectangle {
     background: root.lit ? Theme.hover : transparent;
     animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: button;
-    accessible-label: root.meta == "" ? root.label : root.label + ", " + root.meta;
+    accessible-label: (root.meta == "" ? root.label : root.label + ", " + root.meta)
+        + (root.note == "" ? "" : ", " + root.note);
     accessible-enabled: root.enabled;
     accessible-checkable: root.checkable;
     accessible-checked: root.checked;

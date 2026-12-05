@@ -221,6 +221,11 @@ pub enum ConfirmKind {
         /// Local branch name.
         branch: String,
     },
+    /// Remove the `count` unpinned repositories from the recent list.
+    ClearRecentHistory {
+        /// Unpinned repositories.
+        count: usize,
+    },
 }
 
 /// An action chosen in a commit row's context menu.

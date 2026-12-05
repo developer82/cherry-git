@@ -8,8 +8,8 @@ import { OperationTexts } from "../components/operation_banner.slint";
 
 // Asks the user to confirm a risky or surprising step: force pushing,
 // pulling with uncommitted changes (stashed around the pull), amending a
-// pushed commit, discarding changes, deleting a branch, or aborting an
-// unfinished operation. When `data.option` is set, a checkbox offers an
+// pushed commit, discarding changes, deleting a branch, clearing the
+// repository history, or aborting an unfinished operation. When `data.option` is set, a checkbox offers an
 // extra step (deleting the remote branch too); unchecked each time the
 // dialog opens.
 export component ConfirmDialog inherits ModalFrame {
@@ -37,6 +37,7 @@ export component ConfirmDialog inherits ModalFrame {
         : root.data.kind == ConfirmKind.delete-branch ? @tr("Delete branch {}?", root.data.arg)
         : root.data.kind == ConfirmKind.force-delete-branch ? @tr("Branch {} isn't fully merged", root.data.arg)
         : root.data.kind == ConfirmKind.delete-remote-branch ? @tr("Delete {} on the remote?", root.data.arg)
+        : root.data.kind == ConfirmKind.clear-recent-history ? @tr("Clear repository history?")
         : @tr("Abort the {}?", OperationTexts.name(root.data.operation));
 
     DialogTitle {
@@ -68,6 +69,8 @@ export component ConfirmDialog inherits ModalFrame {
             ? @tr("The branch is deleted on the remote for everyone who uses it. Local branches, including ones that track it, are kept.")
             : root.data.kind == ConfirmKind.force-delete-branch
             ? @tr("It has commits that are not on its upstream branch or the checked-out branch. Deleting it anyway loses them; git's reflog keeps them for a while.")
+            : root.data.kind == ConfirmKind.clear-recent-history
+            ? @tr("{n} unpinned repository is removed from the recent list. Pinned repositories stay, and no files are deleted." | "{n} unpinned repositories are removed from the recent list. Pinned repositories stay, and no files are deleted." % root.data.arg.to-float())
             : @tr("The repository goes back to where it was before. Conflicts you resolved are lost.");
     }
 
@@ -97,6 +100,7 @@ export component ConfirmDialog inherits ModalFrame {
                     || root.data.kind == ConfirmKind.delete-branch
                     || root.data.kind == ConfirmKind.delete-remote-branch ? @tr("Delete")
                 : root.data.kind == ConfirmKind.force-delete-branch ? @tr("Delete anyway")
+                : root.data.kind == ConfirmKind.clear-recent-history ? @tr("Clear history")
                 : @tr("Abort");
             variant: PillVariant.solid;
             clicked => { root.accepted(root.data.option != "" && root.option-checked); }

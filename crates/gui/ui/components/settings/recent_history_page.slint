@@ -1,0 +1,392 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { IconButton } from "../icon_button.slint";
+import { PillButton } from "../pill_button.slint";
+import { Spinner } from "../spinner.slint";
+import { ChatAgeTexts } from "../agent/chat_history_menu.slint";
+import { SettingRow, SettingEndAligned } from "settings_row.slint";
+import { SettingsSection } from "settings_section.slint";
+import { RecentHistoryBridge } from "recent_history_bridge.slint";
+import { RecentHistoryRowData } from "../../models.slint";
+
+// "Last commit 3 days ago", "No commits yet", or "Not found" for a row.
+export global RecentHistoryTexts {
+    public pure function status(repo: RecentHistoryRowData) -> string {
+        if !repo.checked {
+            return "";
+        }
+        if !repo.available {
+            return @tr("Not found");
+        }
+        if !repo.has-age {
+            return @tr("No commits yet");
+        }
+        return @tr("Last commit {0}", ChatAgeTexts.text(repo.age-unit, repo.age-count));
+    }
+}
+
+// One recent repository: icon, name, path, last commit, and its buttons.
+// Pinned rows can be dragged to reorder them (the arrow buttons do the same
+// from the keyboard). Pinning, unpinning, and removing collapse the row
+// first, then send the change.
+component HistoryRow inherits Rectangle {
+    in property <RecentHistoryRowData> repo;
+    // Position in its list, and the list's length.
+    in property <int> index;
+    in property <int> count;
+
+    // Collapsing (its change is about to be sent).
+    private property <bool> leaving: RecentHistoryBridge.leaving != "" && RecentHistoryBridge.leaving == root.repo.path;
+    // Shown fraction: grows from 0 when the row appears, shrinks when it leaves.
+    private property <bool> shown;
+    private property <float> presence: root.leaving || !root.shown ? 0 : 1;
+
+    private property <bool> enabled: !RecentHistoryBridge.busy && RecentHistoryBridge.leaving == "";
+    // Dragging this row: pointer press position, and how far it moved.
+    private property <length> press-y;
+    private property <length> drag-offset;
+    private property <bool> dragged: root.repo.pinned && RecentHistoryBridge.drag-from == root.index;
+    // Making room for a dragged pinned row passing over this one.
+    private property <length> shift: !root.repo.pinned || RecentHistoryBridge.drag-from < 0 || root.dragged ? 0px
+        : RecentHistoryBridge.drag-from < root.index && root.index <= RecentHistoryBridge.drag-to ? -Theme.history-row-height
+        : RecentHistoryBridge.drag-to <= root.index && root.index < RecentHistoryBridge.drag-from ? Theme.history-row-height
+        : 0px;
+
+    // Sends `change` once the row has collapsed.
+    private property <int> pending; // 0 none, 1 pin toggle, 2 remove
+    function leave(change: int) {
+        root.pending = change;
+        RecentHistoryBridge.leaving = root.repo.path;
+    }
+
+    min-height: Theme.history-row-height * root.presence;
+    max-height: Theme.history-row-height * root.presence;
+    opacity: root.presence;
+    animate min-height, max-height, opacity { duration: Theme.history-row-duration; easing: ease-in-out; }
+    clip: !root.dragged;
+    z: root.dragged ? 1 : 0;
+
+    accessible-role: list-item;
+    accessible-label: root.repo.name;
+    accessible-description: root.repo.path + (root.repo.pinned ? ", " + @tr("Pinned") : "")
+        + (RecentHistoryTexts.status(root.repo) != "" ? ", " + RecentHistoryTexts.status(root.repo) : "");
+
+    // Grows the row in once it exists (set from `init`, the change would
+    // not animate: its first value would already be the final one).
+    Timer {
+        interval: 1ms;
+        running: !root.shown;
+        triggered => { root.shown = true; }
+    }
+
+    // Sends the change once collapsed; also run when another row leaves
+    // first (then nothing is pending here).
+    Timer {
+        interval: Theme.history-row-duration;
+        running: root.leaving && root.pending != 0;
+        triggered => {
+            if root.pending == 1 {
+                RecentHistoryBridge.pin-toggled(root.repo.path);
+            } else if root.pending == 2 {
+                RecentHistoryBridge.removed(root.repo.path);
+            }
+            root.pending = 0;
+        }
+    }
+
+    // Dragging a pinned row. Beneath the buttons, which keep their clicks;
+    // on the row itself (not the content, which moves), so the pointer
+    // position stays steady.
+    TouchArea {
+        enabled: root.repo.pinned && root.count > 1 && root.enabled;
+        mouse-cursor: self.enabled ? (root.dragged ? MouseCursor.grabbing : MouseCursor.grab) : MouseCursor.default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                root.press-y = self.mouse-y;
+                root.drag-offset = 0px;
+            }
+            if (event.kind == PointerEventKind.up || event.kind == PointerEventKind.cancel) && root.dragged {
+                let from = RecentHistoryBridge.drag-from;
+                let to = RecentHistoryBridge.drag-to;
+                // Before the move is sent, so the rows stop making room at
+                // once (no slide back over the moved data).
+                RecentHistoryBridge.drag-from = -1;
+                RecentHistoryBridge.drag-to = -1;
+                root.drag-offset = 0px;
+                if from != to && to >= 0 {
+                    RecentHistoryBridge.pinned-moved(from, to);
+                }
+            }
+        }
+        moved => {
+            if !self.pressed {
+                return;
+            }
+            if !root.dragged && Math.abs(self.mouse-y - root.press-y) > 4px {
+                RecentHistoryBridge.drag-from = root.index;
+                RecentHistoryBridge.drag-to = root.index;
+            }
+            if root.dragged {
+                root.drag-offset = max(-root.index * Theme.history-row-height,
+                    min((root.count - 1 - root.index) * Theme.history-row-height, self.mouse-y - root.press-y));
+                RecentHistoryBridge.drag-to = root.index + Math.round(root.drag-offset / Theme.history-row-height);
+            }
+        }
+    }
+
+    content := Rectangle {
+        y: root.dragged ? root.drag-offset : root.shift;
+        // Slides only while another row is dragged: once dropped, the rows
+        // already show the new order.
+        animate y { duration: RecentHistoryBridge.drag-from >= 0 && !root.dragged ? Theme.history-row-duration : 0ms; easing: ease-in-out; }
+        width: root.width;
+        height: Theme.history-row-height;
+        border-radius: Theme.radius-medium;
+        background: root.dragged ? Theme.raise : transparent;
+        drop-shadow-blur: root.dragged ? 12px : 0px;
+        drop-shadow-color: Theme.shadow;
+        animate drop-shadow-blur { duration: Theme.history-row-duration; easing: ease-in-out; }
+
+        DirectionalRow {
+            width: parent.width;
+            height: parent.height;
+            padding-start: 4px;
+            padding-end: 2px;
+            spacing: Theme.spacing-small;
+
+            // Drag grip (decorative: the arrow buttons move rows from the
+            // keyboard).
+            if root.repo.pinned: Image {
+                cross-axis-self-alignment: center;
+                min-width: 14px;
+                max-width: 14px;
+                min-height: 14px;
+                max-height: 14px;
+                source: @image-url("../../resources/icons/drag_indicator.svg");
+                colorize: Theme.fg3;
+                opacity: root.count > 1 ? 1 : 0.3;
+                accessible-role: none;
+            }
+
+            // Icon, or initials when the repository has none.
+            Rectangle {
+                cross-axis-self-alignment: center;
+                min-width: 28px;
+                max-width: 28px;
+                min-height: 28px;
+                max-height: 28px;
+
+                Rectangle {
+                    border-radius: Theme.radius-large;
+                    background: Theme.acc-soft;
+                    opacity: root.repo.has-icon ? 0 : 1;
+                    animate opacity { duration: Theme.repo-icon-fade-duration; easing: ease-in-out; }
+
+                    Text {
+                        text: root.repo.initials;
+                        font-size: Theme.font-size-caption;
+                        font-weight: 600;
+                        color: Theme.acc-text;
+                        accessible-role: none;
+                    }
+                }
+                Rectangle {
+                    visible: self.opacity > 0;
+                    border-radius: 14px;
+                    clip: true;
+                    opacity: root.repo.has-icon ? 1 : 0;
+                    animate opacity { duration: Theme.repo-icon-fade-duration; easing: ease-in-out; }
+
+                    Image {
+                        width: 28px;
+                        height: 28px;
+                        source: root.repo.icon;
+                        image-fit: cover;
+                        accessible-role: none;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                alignment: center;
+                spacing: 1px;
+
+                Text {
+                    text: root.repo.current ? @tr("{0} (open)", root.repo.name) : root.repo.name;
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-control;
+                    font-weight: 500;
+                    color: Theme.fg;
+                    overflow: elide;
+                    accessible-role: none;
+                }
+                // Paths read left to right even in right-to-left languages.
+                HorizontalLayout {
+                    min-width: 0px;
+
+                    Text {
+                        horizontal-stretch: 1;
+                        text: root.repo.path;
+                        horizontal-alignment: Locale.rtl ? right : left;
+                        font-size: Theme.font-size-caption;
+                        color: Theme.fg3;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                }
+            }
+
+            // Not color alone: a warning sign and the words.
+            if root.repo.checked && !root.repo.available: Image {
+                cross-axis-self-alignment: center;
+                min-width: 12px;
+                max-width: 12px;
+                min-height: 12px;
+                max-height: 12px;
+                source: @image-url("../../resources/icons/warning.svg");
+                colorize: Theme.amber;
+                accessible-role: none;
+            }
+            Text {
+                cross-axis-self-alignment: center;
+                text: RecentHistoryTexts.status(root.repo);
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: root.repo.pinned ? @image-url("../../resources/icons/keep_off.svg") : @image-url("../../resources/icons/keep.svg");
+                label: root.repo.pinned ? @tr("Unpin {0}", root.repo.name) : @tr("Pin {0}", root.repo.name);
+                icon-size: 15px;
+                icon-color: root.repo.pinned ? Theme.acc : Theme.fg2;
+                enabled: root.enabled;
+                clicked => { root.leave(1); }
+            }
+            if root.repo.pinned: IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../../resources/icons/arrow_upward.svg");
+                label: @tr("Move {0} up", root.repo.name);
+                icon-size: 15px;
+                enabled: root.enabled && root.index > 0;
+                clicked => { RecentHistoryBridge.pinned-moved(root.index, root.index - 1); }
+            }
+            if root.repo.pinned: IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../../resources/icons/arrow_downward.svg");
+                label: @tr("Move {0} down", root.repo.name);
+                icon-size: 15px;
+                enabled: root.enabled && root.index < root.count - 1;
+                clicked => { RecentHistoryBridge.pinned-moved(root.index, root.index + 1); }
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../../resources/icons/close.svg");
+                label: @tr("Remove {0} from history", root.repo.name);
+                icon-size: 15px;
+                enabled: root.enabled;
+                clicked => { root.leave(2); }
+            }
+        }
+    }
+}
+
+// A list of history rows, or `empty` when it has none.
+component HistoryList inherits VerticalLayout {
+    in property <[RecentHistoryRowData]> rows;
+    in property <string> empty;
+    in property <string> label;
+
+    accessible-role: list;
+    accessible-label: root.label;
+
+    for repo[index] in root.rows: HistoryRow {
+        repo: repo;
+        index: index;
+        count: root.rows.length;
+    }
+
+    if root.rows.length == 0: Text {
+        text: root.empty;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+        wrap: word-wrap;
+    }
+}
+
+// The Settings dialog's History page: pinned repositories, then the other
+// recent ones, and clearing the latter.
+export component RecentHistoryPage inherits VerticalLayout {
+    in property <string> pinned-title;
+    in property <string> recent-title;
+    in property <string> clear-name;
+    in property <string> clear-caption;
+
+    spacing: Theme.spacing-medium + 4px;
+
+    init => {
+        // A drag or collapse cut short by leaving the page earlier ends here
+        // (Rust also clears `leaving` when it shows the list).
+        RecentHistoryBridge.drag-from = -1;
+        RecentHistoryBridge.drag-to = -1;
+        RecentHistoryBridge.shown();
+    }
+
+    SettingsSection {
+        title: root.pinned-title;
+
+        HistoryList {
+            rows: RecentHistoryBridge.pinned;
+            label: root.pinned-title;
+            empty: @tr("Pin a repository to keep it at the top of the list. Drag pinned repositories, or use their arrows, to order them.");
+        }
+    }
+
+    SettingsSection {
+        title: root.recent-title;
+
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+
+            Text {
+                horizontal-stretch: 1;
+                text: @tr("Most recently opened first. Up to 10 are kept besides the pinned ones.");
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                wrap: word-wrap;
+            }
+            if RecentHistoryBridge.loading: Spinner {
+                cross-axis-self-alignment: center;
+            }
+        }
+
+        HistoryList {
+            rows: RecentHistoryBridge.recent;
+            label: root.recent-title;
+            empty: @tr("No recent repositories");
+        }
+
+        SettingRow {
+            title: root.clear-name;
+            caption: root.clear-caption;
+
+            SettingEndAligned {
+                PillButton {
+                    min-width: Theme.settings-button-width;
+                    max-width: Theme.settings-button-width;
+                    centered: true;
+                    label: @tr("Clear history");
+                    enabled: RecentHistoryBridge.recent.length > 0 && !RecentHistoryBridge.busy
+                        && RecentHistoryBridge.leaving == "";
+                    clicked => { RecentHistoryBridge.clear-requested(); }
+                }
+            }
+        }
+    }
+}

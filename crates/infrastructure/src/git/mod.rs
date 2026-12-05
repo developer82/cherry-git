@@ -22,6 +22,7 @@ use std::ffi::OsString;
 use std::path::{Path, PathBuf};
 
 use std::sync::Arc;
+use std::time::{Duration, SystemTime, UNIX_EPOCH};
 
 use cherry_git_application::{
     CancellationToken, GitActivityObserver, GitError, GitRepository, IntegrationResult,
@@ -611,6 +612,32 @@ impl GitRepository for GitCli {
             Some(1) => Ok(None),
             _ => Err(classify_root_failure(root, output)),
         }
+    }
+
+    fn last_commit_time(&self, root: &Path) -> Result<Option<SystemTime>, GitError> {
+        if !root.is_dir() {
+            return Err(GitError::MissingDirectory(root.to_owned()));
+        }
+        // `--ignore-missing` prints nothing (and succeeds) when HEAD is unborn.
+        let output = self.runner.run_raw(
+            root,
+            ["log", "-1", "--format=%ct", "--ignore-missing", "HEAD"],
+        )?;
+        if output.code != Some(0) {
+            return Err(classify_root_failure(root, output));
+        }
+        let text = output.text();
+        let text = text.trim();
+        if text.is_empty() {
+            return Ok(None);
+        }
+        let seconds = text
+            .parse::<u64>()
+            .map_err(|_| GitError::UnexpectedOutput {
+                command: "log".to_owned(),
+                detail: format!("not a commit time: {text}"),
+            })?;
+        Ok(Some(UNIX_EPOCH + Duration::from_secs(seconds)))
     }
 
     fn change_details(

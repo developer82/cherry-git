@@ -166,10 +166,11 @@ export component WelcomeView inherits Rectangle {
                                 vertical-alignment: center;
                             }
                             for repo[index] in root.recent: WelcomeLink {
-                                icon: @image-url("../resources/icons/history.svg");
+                                icon: repo.pinned ? @image-url("../resources/icons/keep.svg") : @image-url("../resources/icons/history.svg");
                                 label: repo.name;
                                 detail: repo.path;
                                 meta: repo.branch;
+                                note: repo.pinned ? @tr("Pinned") : "";
                                 clicked => { root.recent-selected(index); }
                             }
                         }

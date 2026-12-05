@@ -149,11 +149,23 @@ impl Default for FontChoices {
     }
 }
 
+/// A category (page) of the settings dialog.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum SettingsCategory {
+    /// General settings.
+    #[default]
+    General,
+    /// The recent repositories (pinning, ordering, removing).
+    History,
+}
+
 /// What the settings dialog should display. Presentation state only.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct SettingsViewModel {
     /// Whether the dialog is shown.
     pub open: bool,
+    /// Category the dialog opens on.
+    pub category: SettingsCategory,
     /// Selected color theme.
     pub theme: ThemeChoice,
     /// Selected interface language.

@@ -59,12 +59,15 @@ use crate::presenters::{
     agent_availability, agent_choice, agent_for_choice, applied_font_family, assist_choices,
     close_settings, font_choices, font_for_index, initial_theme, initial_title_bar,
     initial_toolbar, is_agent_available, is_search_active, language_choice, language_for_choice,
-    listed_font_families, matches_query, monospace_font_family, open_settings,
+    listed_font_families, matches_query, monospace_font_family, open_settings_on,
     preference_for_choice, repo_access_for_choice, select_layout, settings_view_model,
     startup_choice, startup_for_choice, theme_choice, theme_preference, toggle_agent,
     toggle_terminal, toggle_theme, trigger_for_choice,
 };
 use crate::readme_controller::{ReadmeController, ReadmeParts, ReadmeServices, wire_readme};
+use crate::recent_history_controller::{
+    RecentHistoryController, RecentHistoryParts, RecentHistoryServices, wire_recent_history,
+};
 use crate::repo_icon_controller::{
     RepoIconController, RepoIconParts, RepoIconServices, wire_repo_icon,
 };
@@ -92,8 +95,8 @@ use crate::update_controller::{
 };
 use crate::view_models::ToolbarAction;
 use crate::view_models::{
-    MenuBarPlacement, SettingsViewModel, SidebarSectionKind, ThemeMode, TitleBarViewModel,
-    ToolbarViewModel, WindowAction, WindowFrame,
+    MenuBarPlacement, SettingsCategory, SettingsViewModel, SidebarSectionKind, ThemeMode,
+    TitleBarViewModel, ToolbarViewModel, WindowAction, WindowFrame,
 };
 use crate::watch_controller::WatchController;
 
@@ -169,6 +172,8 @@ pub struct GuiServices {
     pub repo_settings: RepoSettingsServices,
     /// The repository icon (run on the repository worker).
     pub repo_icon: RepoIconServices,
+    /// The Settings dialog's History page (run on the repository worker).
+    pub recent_history: RecentHistoryServices,
     /// The Dashboard screen's insights (run on its own worker thread).
     pub dashboard: DashboardServices,
     /// The Readme screen (run on the repository worker).
@@ -361,6 +366,23 @@ pub fn run(
         toolbar: Rc::clone(&toolbar),
     });
     let confirmations = Confirmations::new(window.as_weak());
+    let recent_history = RecentHistoryController::new(RecentHistoryParts {
+        window: window.as_weak(),
+        services: services.recent_history,
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        clock: Rc::new(SystemTime::now),
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+        confirmations: Rc::clone(&confirmations),
+    });
+    let history_settings = Rc::clone(&ui_settings);
+    let history_window = window.as_weak();
+    wire_recent_history(&window, &recent_history, &controller, move || {
+        if let Some(window) = history_window.upgrade() {
+            history_settings.open(&window, SettingsCategory::History);
+        }
+    });
     let conflicts = ConflictController::new(ConflictParts {
         window: window.as_weak(),
         services: services.conflicts,
@@ -1384,6 +1406,14 @@ impl UiSettings {
         self.set_terminal_assist(window, assist);
     }
 
+    /// Opens the settings dialog on `category`.
+    fn open(&self, window: &MainWindow, category: SettingsCategory) {
+        self.update_dialog(window, |dialog| open_settings_on(dialog, category));
+        for opened in self.opened.borrow().iter() {
+            opened();
+        }
+    }
+
     /// Applies `change` to the settings dialog and shows the result.
     fn update_dialog(&self, window: &MainWindow, change: impl FnOnce(&mut SettingsViewModel)) {
         let mut dialog = self.dialog.borrow_mut();
@@ -1468,10 +1498,7 @@ fn wire_settings_dialog(window: &MainWindow, state: &Rc<UiSettings>) {
     let open_state = Rc::clone(state);
     window.on_settings_requested(move || {
         if let Some(window) = weak.upgrade() {
-            open_state.update_dialog(&window, open_settings);
-        }
-        for opened in open_state.opened.borrow().iter() {
-            opened();
+            open_state.open(&window, SettingsCategory::General);
         }
     });
 
@@ -6478,12 +6505,12 @@ mod tests {
         );
         press_key(&window, slint::platform::Key::End);
         assert_eq!(
-            category_tab(&window, "Repository").accessible_item_selected(),
+            category_tab(&window, "History").accessible_item_selected(),
             Some(true)
         );
         press_key(&window, slint::platform::Key::UpArrow);
         assert_eq!(
-            category_tab(&window, "Storage").accessible_item_selected(),
+            category_tab(&window, "Repository").accessible_item_selected(),
             Some(true)
         );
         press_key(&window, slint::platform::Key::Home);
@@ -6492,6 +6519,289 @@ mod tests {
             Some(true)
         );
         assert!(shown(&window, "Theme"));
+    }
+
+    // ── Settings: History page ──────────────────────────────────────────
+
+    /// A shown window with the fixture repository open and the History page
+    /// wired; the recent list is `orbit-api` (pinned) and `/other` (pinned),
+    /// then nothing else.
+    fn history_window() -> (MainWindow, Rc<RepositoryController>, Rc<Confirmations>) {
+        use crate::recent_history_controller::tests::{IconFiles, Pixels};
+        use crate::repository_controller::tests::MemoryRecent;
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _) = recording_writer();
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
+        let controller = wire_fixture_repository(&window, &ui_settings);
+        let recent = RecentRepositories::from_entries(
+            [fixture_snapshot().root, std::path::PathBuf::from("/other")],
+            [],
+            None,
+        );
+        controller.set_recent(recent.clone());
+        let confirmations = Confirmations::new(window.as_weak());
+        let history = RecentHistoryController::new(RecentHistoryParts {
+            window: window.as_weak(),
+            services: RecentHistoryServices {
+                manage: cherry_git_application::ManageRecentRepositories::new(Arc::new(
+                    MemoryRecent::with(recent),
+                )),
+                load_details: cherry_git_application::LoadRecentRepositoryDetails::new(
+                    Arc::new(FixtureGit::default()),
+                    cherry_git_application::LoadRepositoryIcon::new(
+                        Arc::new(IconFiles),
+                        Arc::new(Pixels),
+                    ),
+                ),
+            },
+            worker: Rc::new(RepositoryWorker::inline()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            repository: Rc::clone(&controller),
+            toasts: ToastController::new(&window),
+            confirmations: Rc::clone(&confirmations),
+        });
+        let settings = Rc::clone(&ui_settings);
+        let weak = window.as_weak();
+        wire_recent_history(&window, &history, &controller, move || {
+            if let Some(window) = weak.upgrade() {
+                settings.open(&window, SettingsCategory::History);
+            }
+        });
+        let accept = Rc::clone(&confirmations);
+        window.on_confirm_accepted(move |option| accept.accept(option));
+        apply_window_frame(&window, FRAMELESS);
+        window.show().unwrap();
+        window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        (window, controller, confirmations)
+    }
+
+    /// Longer than a History row's collapse or appear animation.
+    const HISTORY_ROW_MS: u64 = 250;
+
+    /// Lets a History row collapse and send its change (the timer starts
+    /// on the first update after the click).
+    fn settle_history_row(window: &MainWindow) {
+        advance(window, 1);
+        advance(window, HISTORY_ROW_MS);
+    }
+
+    /// The History page row of the repository named `name`.
+    fn history_row(window: &MainWindow, name: &str) -> i_slint_backend_testing::ElementHandle {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, name)
+            .find(|element| {
+                element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::ListItem)
+            })
+            .unwrap_or_else(|| panic!("no History row {name:?}"))
+    }
+
+    /// Shown paths of the History page's pinned and other repositories.
+    fn history_lists(window: &MainWindow) -> (Vec<String>, Vec<String>) {
+        use slint::Model;
+        let bridge = window.global::<crate::ui::RecentHistoryBridge>();
+        let paths = |rows: slint::ModelRc<crate::ui::RecentHistoryRowData>| {
+            rows.iter().map(|row| row.path.to_string()).collect()
+        };
+        (paths(bridge.get_pinned()), paths(bridge.get_recent()))
+    }
+
+    fn orbit() -> String {
+        fixture_snapshot().root.display().to_string()
+    }
+
+    fn other_path() -> String {
+        std::path::Path::new("/other").display().to_string()
+    }
+
+    /// Opens the History page from the repository menu's Manage History….
+    fn open_history(window: &MainWindow) {
+        click_at(window, center_of(window, "Repository: orbit-api"));
+        activate(window, "Manage History…");
+        advance(window, DIALOG_ANIMATION_MS);
+        // The rows exist once looked at; then they grow in.
+        assert!(find(window, "PINNED REPOSITORIES").is_some());
+        advance(window, 1);
+        advance(window, 2);
+        advance(window, HISTORY_ROW_MS);
+    }
+
+    #[test]
+    fn repository_menu_lists_manage_history_above_open_repository() {
+        let (window, _, _) = history_window();
+        click_at(&window, center_of(&window, "Repository: orbit-api"));
+        let (_, manage_y, _, _) = bounds(&window, "Manage History…");
+        let (_, open_y, _, _) = bounds(&window, "Open repository…");
+        assert!(manage_y < open_y);
+        // Pinned entries say so to assistive technology.
+        assert!(find(&window, "orbit-api, main, Pinned").is_some());
+    }
+
+    #[test]
+    fn manage_history_opens_the_settings_on_the_history_page() {
+        let (window, _, _) = history_window();
+        open_history(&window);
+        assert!(window.get_settings_open());
+        assert_eq!(
+            category_tab(&window, "History").accessible_item_selected(),
+            Some(true)
+        );
+        assert!(shown(&window, "PINNED REPOSITORIES"));
+        assert!(shown(&window, "RECENT REPOSITORIES"));
+        assert!(!shown(&window, "Theme"));
+        let row = history_row(&window, "orbit-api");
+        let description = row.accessible_description().unwrap_or_default();
+        assert!(description.contains("Pinned"), "{description}");
+        assert!(description.contains("Last commit"), "{description}");
+        assert!(
+            history_row(&window, "other")
+                .accessible_description()
+                .unwrap_or_default()
+                .contains("Not found")
+        );
+        assert!(shown(&window, "No recent repositories"));
+
+        // Opened from the gear again, the dialog starts on General.
+        window.invoke_settings_close_requested();
+        advance(&window, DIALOG_ANIMATION_MS);
+        open_dialog(&window);
+        assert_eq!(
+            category_tab(&window, "General").accessible_item_selected(),
+            Some(true)
+        );
+    }
+
+    #[test]
+    fn unpinning_collapses_the_row_then_shows_it_among_the_others() {
+        let (window, controller, _) = history_window();
+        open_history(&window);
+        let full = history_row(&window, "other").size().height;
+        assert!(full > 40.0, "{full}");
+        activate(&window, "Unpin other");
+        advance(&window, 90);
+        let midway = history_row(&window, "other").size().height;
+        assert!(midway > 0.0 && midway < full, "collapsing: {midway}");
+        advance(&window, HISTORY_ROW_MS);
+        assert_eq!(history_lists(&window), (vec![orbit()], vec![other_path()]));
+        assert!(
+            !controller
+                .recent()
+                .is_pinned(std::path::Path::new("/other"))
+        );
+        // The new row grows in.
+        assert!(history_row(&window, "other").size().height < 0.5);
+        advance(&window, 1);
+        advance(&window, 2);
+        advance(&window, 90);
+        let appearing = history_row(&window, "other").size().height;
+        assert!(
+            appearing > 0.0 && appearing < full,
+            "appearing: {appearing}"
+        );
+        advance(&window, HISTORY_ROW_MS);
+        assert!((history_row(&window, "other").size().height - full).abs() < 0.5);
+        assert!(shown(&window, "Pin other"));
+    }
+
+    #[test]
+    fn arrows_reorder_the_pinned_repositories() {
+        let (window, controller, _) = history_window();
+        open_history(&window);
+        let up = find(&window, "Move orbit-api up").expect("up arrow");
+        assert_eq!(up.accessible_enabled(), Some(false));
+        activate(&window, "Move orbit-api down");
+        assert_eq!(history_lists(&window).0, [other_path(), orbit()]);
+        assert_eq!(
+            controller.recent().get(0),
+            Some(std::path::Path::new("/other"))
+        );
+        assert_eq!(
+            window.get_sidebar().recent.row_data(0).unwrap().name,
+            "other"
+        );
+    }
+
+    #[test]
+    fn dragging_a_pinned_repository_reorders_them() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (window, _, _) = history_window();
+        open_history(&window);
+        let row = history_row(&window, "orbit-api");
+        let position = row.absolute_position();
+        let height = row.size().height;
+        // On the drag grip, clear of the buttons.
+        let start = slint::LogicalPosition::new(position.x + 10.0, position.y + height / 2.0);
+        let end = slint::LogicalPosition::new(start.x, start.y + height);
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position: start });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position: start,
+            button: PointerEventButton::Left,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerMoved {
+            position: slint::LogicalPosition::new(start.x, start.y + height / 2.0),
+        });
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position: end });
+        let bridge = window.global::<crate::ui::RecentHistoryBridge>();
+        assert_eq!((bridge.get_drag_from(), bridge.get_drag_to()), (0, 1));
+        // The other row makes room.
+        advance(&window, HISTORY_ROW_MS);
+        assert_eq!(
+            history_lists(&window).0,
+            [orbit(), other_path()],
+            "not moved yet"
+        );
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position: end,
+            button: PointerEventButton::Left,
+        });
+        assert_eq!(bridge.get_drag_from(), -1);
+        assert_eq!(history_lists(&window).0, [other_path(), orbit()]);
+    }
+
+    #[test]
+    fn removing_a_repository_collapses_its_row_first() {
+        let (window, controller, _) = history_window();
+        open_history(&window);
+        activate(&window, "Remove other from history");
+        assert!(controller.recent().contains(std::path::Path::new("/other")));
+        settle_history_row(&window);
+        assert!(!controller.recent().contains(std::path::Path::new("/other")));
+        assert_eq!(history_lists(&window).0, [orbit()]);
+    }
+
+    #[test]
+    fn clear_history_asks_before_clearing_the_unpinned_repositories() {
+        let (window, controller, _) = history_window();
+        open_history(&window);
+        activate(&window, "Unpin other");
+        settle_history_row(&window);
+        let clear = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "Clear history",
+        )
+        .find(|element| {
+            element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+        })
+        .expect("clear history button");
+        click_element(&window, &clear);
+        assert!(window.get_confirm_open());
+        advance(&window, DIALOG_ANIMATION_MS);
+        assert!(has_label(&window, "Clear repository history?"));
+        window.invoke_confirm_accepted(false);
+        assert_eq!(history_lists(&window), (vec![orbit()], vec![]));
+        assert_eq!(controller.recent().len(), 1);
+    }
+
+    #[test]
+    fn history_page_is_found_by_searching() {
+        let (window, _, _) = history_window();
+        open_dialog(&window);
+        search_settings(&window, "pinned");
+        assert!(shown(&window, "PINNED REPOSITORIES"));
+        assert!(!shown(&window, "Theme"));
     }
 
     #[test]

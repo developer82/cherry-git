@@ -1,6 +1,7 @@
 //! Port for reading git repositories.
 
 use std::path::{Path, PathBuf};
+use std::time::SystemTime;
 
 use cherry_git_domain::{ChangeDetails, ChangeTarget, DiffLine, RepositorySnapshot};
 use thiserror::Error;
@@ -92,6 +93,14 @@ pub trait GitRepository: Send + Sync {
     ///
     /// Returns a [`GitError`] if the repository cannot be read.
     fn current_branch(&self, root: &Path) -> Result<Option<String>, GitError>;
+
+    /// When the commit checked out in the repository at `root` was made, or
+    /// `None` when the repository has no commits yet.
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`GitError`] if the repository cannot be read.
+    fn last_commit_time(&self, root: &Path) -> Result<Option<SystemTime>, GitError>;
 
     /// Summary and changed files of `target`.
     ///

@@ -9,7 +9,7 @@ use cherry_git_domain::{
 
 use crate::view_models::{
     AgentAvailability, AgentChoice, FontChoices, LanguageChoice, RepoAccessChoice,
-    SettingsViewModel, StartupChoice, TerminalAssistChoices, ThemeChoice,
+    SettingsCategory, SettingsViewModel, StartupChoice, TerminalAssistChoices, ThemeChoice,
 };
 
 /// Builds the (closed) settings dialog for the saved settings.
@@ -17,6 +17,7 @@ use crate::view_models::{
 pub fn settings_view_model(settings: &UserSettings) -> SettingsViewModel {
     SettingsViewModel {
         open: false,
+        category: SettingsCategory::General,
         theme: theme_choice(settings.theme),
         language: language_choice(settings.language),
         startup: startup_choice(settings.startup),
@@ -153,9 +154,15 @@ pub fn startup_for_choice(choice: StartupChoice) -> StartupView {
     }
 }
 
-/// Shows the settings dialog.
+/// Shows the settings dialog on its General category.
 pub fn open_settings(view_model: &mut SettingsViewModel) {
+    open_settings_on(view_model, SettingsCategory::General);
+}
+
+/// Shows the settings dialog on `category`.
+pub fn open_settings_on(view_model: &mut SettingsViewModel, category: SettingsCategory) {
     view_model.open = true;
+    view_model.category = category;
 }
 
 /// Hides the settings dialog.
@@ -324,6 +331,17 @@ mod tests {
         view_model.agent = AgentChoice::None;
         view_model.agents = agent_availability(&BTreeSet::new());
         assert!(!is_selected_agent_missing(&view_model));
+    }
+
+    #[test]
+    fn opening_on_a_category_selects_it_and_plain_opening_starts_on_general() {
+        let mut view_model = settings_view_model(&UserSettings::default());
+        open_settings_on(&mut view_model, SettingsCategory::History);
+        assert!(view_model.open);
+        assert_eq!(view_model.category, SettingsCategory::History);
+        close_settings(&mut view_model);
+        open_settings(&mut view_model);
+        assert_eq!(view_model.category, SettingsCategory::General);
     }
 
     #[test]

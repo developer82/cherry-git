@@ -916,6 +916,19 @@ impl RepositoryController {
         self.opened_listeners.borrow_mut().push(listener);
     }
 
+    /// The recent repositories, as the menu and Welcome screen list them.
+    pub(crate) fn recent(&self) -> cherry_git_domain::RecentRepositories {
+        self.state.borrow().recent().clone()
+    }
+
+    /// Shows `recent` (after the user changed it) as the recent
+    /// repositories, and reads their branches again.
+    pub(crate) fn set_recent(self: &Rc<Self>, recent: cherry_git_domain::RecentRepositories) {
+        self.state.borrow_mut().set_recent(recent);
+        self.render();
+        self.refresh_recent_branches();
+    }
+
     /// The working directory of the open repository, if any.
     pub(crate) fn repository_root(&self) -> Option<PathBuf> {
         self.state
@@ -989,6 +1002,11 @@ pub(crate) mod tests {
             self.resolve_root(root).map(|_| Some("main".to_owned()))
         }
 
+        fn last_commit_time(&self, root: &Path) -> Result<Option<std::time::SystemTime>, GitError> {
+            self.resolve_root(root)
+                .map(|_| Some(std::time::UNIX_EPOCH + std::time::Duration::from_secs(1_000)))
+        }
+
         fn change_details(
             &self,
             _: &Path,
@@ -1018,6 +1036,13 @@ pub(crate) mod tests {
     /// In-memory recent list.
     #[derive(Default)]
     pub(crate) struct MemoryRecent(Mutex<RecentRepositories>);
+
+    impl MemoryRecent {
+        /// A store holding `recent`.
+        pub(crate) fn with(recent: RecentRepositories) -> Self {
+            Self(Mutex::new(recent))
+        }
+    }
 
     impl RecentRepositoriesStore for MemoryRecent {
         fn load(&self) -> Result<RecentRepositories, RecentRepositoriesStoreError> {

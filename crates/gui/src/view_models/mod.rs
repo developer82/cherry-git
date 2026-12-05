@@ -10,6 +10,7 @@ pub mod description_links;
 pub mod history;
 pub mod operations;
 pub mod readme;
+pub mod recent_history;
 pub mod repository_icon;
 pub mod repository_settings;
 pub mod settings;
@@ -60,6 +61,7 @@ pub use operations::{
 pub use readme::{
     ReadmeBlockKind, ReadmeBlockView, ReadmeLoad, ReadmeTableRowView, ReadmeViewModel,
 };
+pub use recent_history::{RecentHistoryRow, RecentHistoryView};
 pub use repository_icon::IconEditorView;
 pub use repository_settings::{
     FolderDialogKind, FolderNameProblemView, RepoBanner, RepoSettingKey, RepoSettingRow,
@@ -67,7 +69,7 @@ pub use repository_settings::{
 };
 pub use settings::{
     AgentAvailability, AgentChoice, FontChoices, LanguageChoice, RepoAccessChoice,
-    SettingsViewModel, StartupChoice, TerminalAssistChoices, ThemeChoice,
+    SettingsCategory, SettingsViewModel, StartupChoice, TerminalAssistChoices, ThemeChoice,
 };
 pub use sidebar::{
     RecentRepositoryItem, RepositoryErrorKind, RepositoryErrorView, SidebarItem, SidebarItemKind,

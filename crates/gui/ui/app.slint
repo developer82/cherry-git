@@ -35,6 +35,7 @@ import { CommitDialogBridge, CommitDialogKind, CommitNameProblem } from "compone
 import { RepositorySettingsDialog } from "dialogs/repository_settings_dialog.slint";
 import { RepositoryIconDialog } from "dialogs/repository_icon_dialog.slint";
 import { RepoIconBridge } from "components/repo_settings/repo_icon_bridge.slint";
+import { RecentHistoryBridge } from "components/settings/recent_history_bridge.slint";
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
@@ -68,7 +69,7 @@ import {
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
     DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
-    UpdateIndicator,
+    UpdateIndicator, RecentHistoryRowData,
 } from "models.slint";
 
 export {
@@ -78,7 +79,7 @@ export {
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
-    RepoIconBridge, StashAction, StashBridge, WorktreeBridge, CloneBridge, CloneProblem, HistoryBridge, HistoryFilterKind, CommitAction,
+    RepoIconBridge, RecentHistoryBridge, StashAction, StashBridge, WorktreeBridge, CloneBridge, CloneProblem, HistoryBridge, HistoryFilterKind, CommitAction,
     CommitDialogBridge, CommitDialogKind, CommitNameProblem,
     TrainBridge, TrainCarData, SteamPuffData,
 }
@@ -102,7 +103,7 @@ export {
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
     DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
-    UpdateIndicator,
+    UpdateIndicator, RecentHistoryRowData,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -222,6 +223,8 @@ export component MainWindow inherits Window {
 
     // Settings dialog state.
     in property <bool> settings-open;
+    // Category the settings dialog opens on (0 General … 5 History).
+    in property <int> settings-category;
     in property <ThemeChoice> theme-choice: ThemeChoice.system;
     in property <LanguageChoice> language-choice: LanguageChoice.english-us;
     in property <StartupChoice> startup-choice: StartupChoice.welcome-screen;
@@ -764,6 +767,7 @@ export component MainWindow inherits Window {
         // controls stay usable.
         SettingsDialog {
             open: root.settings-open;
+            initial-category: root.settings-category;
             x: 0px;
             y: Theme.title-bar-height;
             width: parent.width;

@@ -1,0 +1,37 @@
+import { RecentHistoryRowData } from "../../models.slint";
+
+// The Settings dialog's History page: the recent repositories, which the
+// user pins, reorders, and removes. Rust fills the rows and handles the
+// callbacks; repositories are named by their shown path.
+export global RecentHistoryBridge {
+    // Pinned repositories, in the user's order.
+    in property <[RecentHistoryRowData]> pinned;
+    // Other repositories, most recently used first.
+    in property <[RecentHistoryRowData]> recent;
+    // Whether icons and commit dates are being read.
+    in property <bool> loading;
+    // Whether a change is being saved (the controls are disabled).
+    in property <bool> busy;
+
+    // Row collapsing before its pin toggle or removal is sent; Rust clears
+    // it once the change is shown (or failed, so the row comes back).
+    in-out property <string> leaving;
+
+    // Pinned row being dragged (-1: none), and the slot it would drop into.
+    in-out property <int> drag-from: -1;
+    in-out property <int> drag-to: -1;
+
+    // Open Settings on the History page (repository menu).
+    callback manage-requested();
+    // The page was shown: read the details again.
+    callback shown();
+    // Pin or unpin the repository at `path`.
+    callback pin-toggled(path: string);
+    // Move the pinned repository at `from` to `to` (positions among the
+    // pinned repositories).
+    callback pinned-moved(from: int, to: int);
+    // Remove the repository at `path` from the list.
+    callback removed(path: string);
+    // Clear the unpinned repositories (after a confirmation).
+    callback clear-requested();
+}

@@ -376,6 +376,12 @@ mod tests {
         fn current_branch(&self, _root: &Path) -> Result<Option<String>, GitError> {
             Ok(None)
         }
+        fn last_commit_time(
+            &self,
+            _root: &Path,
+        ) -> Result<Option<std::time::SystemTime>, GitError> {
+            Ok(None)
+        }
         fn change_details(
             &self,
             _root: &Path,

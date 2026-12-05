@@ -6,6 +6,7 @@ import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepositoryMenu } from "repository_menu.slint";
 import { CloneBridge } from "../clone_bridge.slint";
+import { RecentHistoryBridge } from "../settings/recent_history_bridge.slint";
 import { RepoSettingsBridge } from "../repo_settings/repo_settings_bridge.slint";
 import { RepoIconBridge } from "../repo_settings/repo_icon_bridge.slint";
 
@@ -269,6 +270,10 @@ export component Sidebar inherits Rectangle {
                         recent-selected(index) => {
                             menu.close();
                             root.recent-repository-selected(index);
+                        }
+                        manage-history => {
+                            menu.close();
+                            RecentHistoryBridge.manage-requested();
                         }
                         open-repository => {
                             menu.close();

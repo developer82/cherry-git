@@ -224,6 +224,7 @@ fn recent_repository(item: &RecentRepositoryItem) -> RecentRepositoryData {
         path: item.path.as_str().into(),
         branch: item.branch.as_str().into(),
         current: item.current,
+        pinned: item.pinned,
     }
 }
 
@@ -534,6 +535,7 @@ mod tests {
                 path: "/code/repo".to_owned(),
                 branch: "main".to_owned(),
                 current: true,
+                pinned: true,
             }],
             error: None,
             repo_name: "repo".to_owned(),
@@ -601,6 +603,7 @@ mod tests {
         assert_eq!(recent[0].path, "/code/repo");
         assert_eq!(recent[0].branch, "main");
         assert!(recent[0].current);
+        assert!(recent[0].pinned);
 
         let workspace = items(&data.workspace);
         assert_eq!(workspace[0].kind, SlintWorkspaceKind::Changes);

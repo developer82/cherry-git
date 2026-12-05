@@ -439,3 +439,10 @@
   also offers prerelease versions.
 - **Help menu** on Windows and Linux: the title bar's Help label now opens
   a menu with **About Cherry Git** and **Check for updates…**.
+- **Manage repository history**: **Manage History…** in the repository menu
+  opens Settings on a new **History** category listing the recent
+  repositories with their icon, name, folder, and last commit date. Pin a
+  repository to keep it at the top of the repository menu and the Welcome
+  screen (pinned ones never drop off the list), order the pinned ones by
+  dragging them or with their arrow buttons, remove single repositories, or
+  clear all unpinned ones after a confirmation.

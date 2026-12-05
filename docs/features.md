@@ -1670,9 +1670,16 @@ background, so the window stays responsive.
 
 Click the repository card at the top of the sidebar to open the menu:
 
-- **Recent repositories** — the repositories you opened, most recently used
-  first (up to 10), each with its checked-out branch. The open repository has
-  a check mark. Click one to open it; it moves to the top of the list.
+- **Recent repositories** — the repositories you opened, each with its
+  checked-out branch: first the [pinned](#managing-the-repository-history)
+  ones (marked with a pin), in the order you chose, then the others, most
+  recently used first (up to 10 besides the pinned ones). The open
+  repository has a check mark (instead of the pin). Click one to open it; an
+  unpinned one moves to the top of the unpinned ones, a pinned one keeps its
+  place.
+- **Manage History…** — opens [Settings](#settings) on the **History**
+  category, to [pin, order, and remove](#managing-the-repository-history)
+  recent repositories.
 - **Open repository…** — shows the operating system's folder chooser
   (starting next to the open repository). Pick the repository folder or any
   folder inside it; the repository opens and is added to the top of the
@@ -1684,9 +1691,47 @@ status bar, and window title show. If it fails, the current view stays and
 an [error note](#sidebar) explains why.
 
 The recent list is saved next to the settings file, in
-`recent_repositories.toml`. A missing or damaged list starts empty (a
-warning is logged). Repositories whose path is not valid UTF-8 are not saved
-in the list.
+`recent_repositories.toml` (schema version 2: each entry's path, whether it
+is pinned, and which repository was opened last; files from version 1 load
+as unpinned lists). A missing or damaged list starts empty (a warning is
+logged). Repositories whose path is not valid UTF-8 are not saved in the
+list.
+
+### Managing the repository history
+
+**Manage History…** in the repository menu opens [Settings](#settings) on
+its **History** category (the category is also in the Settings sidebar, and
+search finds it). It lists the recent repositories in two groups:
+
+- **Pinned repositories** — always at the top of the repository menu and the
+  Welcome screen's Recent column, in the order shown here. They do not count
+  toward the 10 recent repositories and are never dropped from the list.
+- **Recent repositories** — the others, most recently opened first.
+
+Each row shows the repository's icon (its `icon.gitcherry.png`, or its
+initials), its name ("(open)" after the open repository's), its folder, and
+when its checked-out commit was made ("Last commit 3 days ago"). Icons and
+dates are read in the background each time the page is shown (a spinner
+shows meanwhile); a repository that cannot be read (moved or deleted) shows
+"Not found" with a warning sign, and one without commits "No commits yet".
+Its buttons:
+
+- **Pin** / **Unpin** — pinning puts the repository last among the pinned
+  ones; unpinning makes it the most recently used unpinned one (dropping the
+  least recently used one if there were already 10).
+- **Move up** / **Move down** (pinned only) — reorder the pinned
+  repositories from the keyboard. With the pointer, drag a pinned row up or
+  down (from anywhere but its buttons): the other rows slide aside to show
+  where it lands, and it moves when released.
+- **Remove from history** — removes the repository from the list (pinned or
+  not). Its files are not touched.
+
+Pinning, unpinning, and removing first collapse the row (180 ms); rows
+arriving in a group grow in. **Clear history** (under the recent
+repositories) removes every unpinned repository after a confirmation; pinned
+repositories stay, and no files are deleted. Changes are saved at once; if
+the list cannot be saved, a "Couldn't update the repository history" toast
+says so and the list stays as it was.
 
 ### Cloning a repository
 
@@ -1797,9 +1842,10 @@ languages; both narrow evenly in a small window) fade in with it:
     menu.
   - **Initialize a new repository** — picks a folder and
     [creates a new repository](#initializing-a-new-repository) in it.
-- **Recent** — the recently used repositories (up to 10, most recent first),
-  each with its name, its folder below it, and its checked-out branch at the
-  end. Click one to open it. Without any, the column says "No recent
+- **Recent** — the recently used repositories: the pinned ones first (with a
+  pin icon), then up to 10 others, most recent first; each with its name,
+  its folder below it, and its checked-out branch at the end. Click one to
+  open it. Without any, the column says "No recent
   repositories".
 
 Links highlight (with a short fade) under the pointer and when focused with
@@ -2000,10 +2046,12 @@ under its description.
 | **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
 | **Repository** | Repository settings → Open repository settings |
+| **History** | Pinned repositories, Recent repositories, Clear history (see [Managing the repository history](#managing-the-repository-history)) |
 
 - **Categories** — click one, or focus the list and use Up/Down (Home/End
   for the first/last). The highlight slides to the chosen category
-  (180 ms). The dialog always opens on **General**.
+  (180 ms). The dialog opens on **General**, or on **History** from
+  **Manage History…** in the repository menu.
 - **Search** — the search field has focus when the dialog opens, so you can
   start typing at once; **⌘F** (Ctrl+F on Windows and Linux) focuses it
   again. Typing shows the matching settings from every category, each group

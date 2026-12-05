@@ -319,6 +319,11 @@ pub(crate) fn confirm_data(kind: &ConfirmKind) -> ConfirmData {
             arg: branch.as_str().into(),
             ..ConfirmData::default()
         },
+        ConfirmKind::ClearRecentHistory { count } => ConfirmData {
+            kind: SlintConfirmKind::ClearRecentHistory,
+            arg: count.to_string().into(),
+            ..ConfirmData::default()
+        },
         ConfirmKind::RemoveWorktree { path } => ConfirmData {
             kind: SlintConfirmKind::RemoveWorktree,
             arg: path.as_str().into(),

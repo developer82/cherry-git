@@ -139,6 +139,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
                 .flatten()
                 .unwrap_or_default(),
             current: Some(path) == current_root,
+            pinned: input.recent.is_pinned(path),
         })
         .collect();
 
@@ -886,6 +887,19 @@ mod tests {
             .map(|item| (item.name.as_str(), item.branch.as_str(), item.current))
             .collect();
         assert_eq!(recent, [("alpha", "main", false), ("beta", "", false)]);
+    }
+
+    #[test]
+    fn pinned_recent_repositories_are_listed_first_and_marked() {
+        let recent =
+            RecentRepositories::from_entries([PathBuf::from("/p")], [PathBuf::from("/a")], None);
+        let sidebar = present_sidebar(&input(None, &recent));
+        let listed: Vec<_> = sidebar
+            .recent
+            .iter()
+            .map(|item| (item.name.as_str(), item.pinned))
+            .collect();
+        assert_eq!(listed, [("p", true), ("a", false)]);
     }
 
     #[test]

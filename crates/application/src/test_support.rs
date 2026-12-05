@@ -55,6 +55,9 @@ pub(crate) struct FakeGit {
     pub roots: HashMap<PathBuf, PathBuf>,
     /// Repository root → checked-out branch (`None` = detached).
     pub branches: HashMap<PathBuf, Option<String>>,
+    /// Repository root → time of the checked-out commit (`None` = no
+    /// commits yet). Roots missing here fail like `current_branch`.
+    pub commit_times: HashMap<PathBuf, Option<std::time::SystemTime>>,
     /// History limits passed to `snapshot`.
     pub snapshot_limits: Mutex<Vec<usize>>,
     /// When set, every call fails as if git were missing.
@@ -102,6 +105,14 @@ impl GitRepository for FakeGit {
         self.branches
             .get(root)
             .cloned()
+            .ok_or_else(|| GitError::NotARepository(root.to_owned()))
+    }
+
+    fn last_commit_time(&self, root: &Path) -> Result<Option<std::time::SystemTime>, GitError> {
+        self.check()?;
+        self.commit_times
+            .get(root)
+            .copied()
             .ok_or_else(|| GitError::NotARepository(root.to_owned()))
     }
 

@@ -4,14 +4,17 @@ import { DirectionalRow } from "../directional_row.slint";
 import { MenuRow } from "../menu_row.slint";
 import { Locale } from "../../themes/locale.slint";
 
-// Contents of the repository menu: recent repositories (most recently used
-// first, the open one checked, with their branch), then Open repository…
-// and Clone….
+// Contents of the repository menu: recent repositories (the pinned ones
+// first, marked with a pin, then the others, most recently used first; the
+// open one checked, with their branch), then Manage History…, Open
+// repository…, and Clone….
 export component RepositoryMenu inherits Rectangle {
     in property <[RecentRepositoryData]> recent;
 
     // User picked the recent repository at `index`.
     callback recent-selected(index: int);
+    // User asked to manage the recent repositories (Settings, History).
+    callback manage-history();
     // User asked to open a repository from a folder.
     callback open-repository();
     // User asked to clone a repository.
@@ -65,11 +68,13 @@ export component RepositoryMenu inherits Rectangle {
         }
 
         for repo[index] in root.recent: MenuRow {
-            icon: @image-url("../../resources/icons/check.svg");
-            show-icon: repo.current;
-            accent-icon: true;
+            // The check mark of the open repository wins over the pin.
+            icon: repo.current ? @image-url("../../resources/icons/check.svg") : @image-url("../../resources/icons/keep.svg");
+            show-icon: repo.current || repo.pinned;
+            accent-icon: repo.current;
             label: repo.name;
             meta: repo.branch;
+            note: repo.pinned ? @tr("Pinned") : "";
             checkable: true;
             checked: repo.current;
             clicked => { root.recent-selected(index); }
@@ -84,6 +89,11 @@ export component RepositoryMenu inherits Rectangle {
             }
         }
 
+        MenuRow {
+            icon: @image-url("../../resources/icons/history.svg");
+            label: @tr("Manage History…");
+            clicked => { root.manage-history(); }
+        }
         MenuRow {
             icon: @image-url("../../resources/icons/folder_open.svg");
             label: @tr("Open repository…");

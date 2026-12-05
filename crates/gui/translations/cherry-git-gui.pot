@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-05 16:46+0000\n"
+"POT-Creation-Date: 2026-12-05 17:27+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,122 +12,122 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:437
+#: ui/app.slint:440
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr ""
 
-#: ui/app.slint:457
+#: ui/app.slint:460
 msgctxt "MainWindow"
 msgid "File"
 msgstr ""
 
-#: ui/app.slint:459
+#: ui/app.slint:462
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr ""
 
-#: ui/app.slint:463
+#: ui/app.slint:466
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr ""
 
-#: ui/app.slint:467
+#: ui/app.slint:470
 msgctxt "MainWindow"
 msgid "Initialize a new repository…"
 msgstr ""
 
-#: ui/app.slint:471
+#: ui/app.slint:474
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr ""
 
-#: ui/app.slint:476
+#: ui/app.slint:479
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr ""
 
-#: ui/app.slint:483
+#: ui/app.slint:486
 msgctxt "MainWindow"
 msgid "View"
 msgstr ""
 
-#: ui/app.slint:485
+#: ui/app.slint:488
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr ""
 
-#: ui/app.slint:490
+#: ui/app.slint:493
 msgctxt "MainWindow"
 msgid "Dark theme"
 msgstr ""
 
-#: ui/app.slint:496
+#: ui/app.slint:499
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr ""
 
-#: ui/app.slint:503
+#: ui/app.slint:506
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr ""
 
-#: ui/app.slint:510
+#: ui/app.slint:513
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr ""
 
-#: ui/app.slint:512
+#: ui/app.slint:515
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr ""
 
-#: ui/app.slint:517
+#: ui/app.slint:520
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr ""
 
-#: ui/app.slint:522
+#: ui/app.slint:525
 msgctxt "MainWindow"
 msgid "Push"
 msgstr ""
 
-#: ui/app.slint:528
+#: ui/app.slint:531
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr ""
 
-#: ui/app.slint:533
+#: ui/app.slint:536
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr ""
 
-#: ui/app.slint:540
+#: ui/app.slint:543
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr ""
 
-#: ui/app.slint:542
+#: ui/app.slint:545
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr ""
 
-#: ui/app.slint:547
+#: ui/app.slint:550
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr ""
 
-#: ui/app.slint:552
+#: ui/app.slint:555
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr ""
 
-#: ui/app.slint:559
+#: ui/app.slint:562
 msgctxt "MainWindow"
 msgid "Help"
 msgstr ""
 
-#: ui/app.slint:561
+#: ui/app.slint:564
 msgctxt "MainWindow"
 msgid "Check for updates…"
 msgstr ""
@@ -1555,108 +1555,188 @@ msgctxt "FontTexts"
 msgid "System font"
 msgstr ""
 
+#: ui/components/settings/recent_history_page.slint:20
+msgctxt "RecentHistoryTexts"
+msgid "Not found"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:23
+msgctxt "RecentHistoryTexts"
+msgid "No commits yet"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:25
+msgctxt "RecentHistoryTexts"
+msgid "Last commit {0}"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:73
+msgctxt "HistoryRow"
+msgid "Pinned"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:211
+msgctxt "HistoryRow"
+msgid "{0} (open)"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:257
+msgctxt "HistoryRow"
+msgid "Unpin {0}"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:257
+msgctxt "HistoryRow"
+msgid "Pin {0}"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:266
+msgctxt "HistoryRow"
+msgid "Move {0} up"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:274
+msgctxt "HistoryRow"
+msgid "Move {0} down"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:282
+msgctxt "HistoryRow"
+msgid "Remove {0} from history"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:333
+msgctxt "RecentHistoryPage"
+msgid "Pin a repository to keep it at the top of the list. Drag pinned repositories, or use their arrows, to order them."
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:345
+msgctxt "RecentHistoryPage"
+msgid "Most recently opened first. Up to 10 are kept besides the pinned ones."
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:359
+msgctxt "RecentHistoryPage"
+msgid "No recent repositories"
+msgstr ""
+
+#: ui/components/settings/recent_history_page.slint:371
+msgctxt "RecentHistoryPage"
+msgid "Clear history"
+msgstr ""
+
 #: ui/components/settings/settings_nav.slint:97
 msgctxt "SettingsNav"
 msgid "Matching settings: {0}"
 msgstr ""
 
-#: ui/components/sidebar/repository_menu.slint:28
+#: ui/components/sidebar/repository_menu.slint:31
 msgctxt "RepositoryMenu"
 msgid "Repository menu"
 msgstr ""
 
-#: ui/components/sidebar/repository_menu.slint:43
+#: ui/components/sidebar/repository_menu.slint:46
 msgctxt "RepositoryMenu"
 msgid "Recent repositories"
 msgstr ""
 
-#: ui/components/sidebar/repository_menu.slint:60
+#: ui/components/sidebar/repository_menu.slint:63
 msgctxt "RepositoryMenu"
 msgid "No recent repositories"
 msgstr ""
 
-#: ui/components/sidebar/repository_menu.slint:89
+#: ui/components/sidebar/repository_menu.slint:77
 msgctxt "RepositoryMenu"
-msgid "Open repository…"
+msgid "Pinned"
 msgstr ""
 
 #: ui/components/sidebar/repository_menu.slint:94
 msgctxt "RepositoryMenu"
-msgid "Clone…"
+msgid "Manage History…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:30
-msgctxt "RepoCard"
-msgid "No repository"
+#: ui/components/sidebar/repository_menu.slint:99
+msgctxt "RepositoryMenu"
+msgid "Open repository…"
+msgstr ""
+
+#: ui/components/sidebar/repository_menu.slint:104
+msgctxt "RepositoryMenu"
+msgid "Clone…"
 msgstr ""
 
 #: ui/components/sidebar/sidebar.slint:31
 msgctxt "RepoCard"
-msgid "Opening…"
+msgid "No repository"
 msgstr ""
 
 #: ui/components/sidebar/sidebar.slint:32
 msgctxt "RepoCard"
+msgid "Opening…"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:33
+msgctxt "RepoCard"
 msgid "Open a repository to start"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:42
+#: ui/components/sidebar/sidebar.slint:43
 msgctxt "RepoCard"
 msgid "Repository: {}"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:158
+#: ui/components/sidebar/sidebar.slint:159
 msgctxt "RepositoryErrorNote"
 msgid "Git was not found. Install Git and make sure it is on the PATH."
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:159
+#: ui/components/sidebar/sidebar.slint:160
 msgctxt "RepositoryErrorNote"
 msgid "Folder not found: {}"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:160
+#: ui/components/sidebar/sidebar.slint:161
 msgctxt "RepositoryErrorNote"
 msgid "Not a Git repository: {}"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:161
+#: ui/components/sidebar/sidebar.slint:162
 msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:227
+#: ui/components/sidebar/sidebar.slint:228
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:256
+#: ui/components/sidebar/sidebar.slint:257
 msgctxt "Sidebar"
 msgid "Repository Settings…"
 msgstr ""
 
-#: ui/components/sidebar/sidebar.slint:357
+#: ui/components/sidebar/sidebar.slint:362
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/sidebar/sidebar.slint:359
+#: ui/components/sidebar/sidebar.slint:364
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/sidebar/sidebar.slint:361
+#: ui/components/sidebar/sidebar.slint:366
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/sidebar/sidebar.slint:362
+#: ui/components/sidebar/sidebar.slint:367
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr ""
@@ -2327,695 +2407,705 @@ msgstr ""
 
 #: ui/components/toast_texts.slint:37
 msgctxt "ToastTexts"
-msgid "Couldn't commit"
+msgid "Couldn't update the repository history"
 msgstr ""
 
 #: ui/components/toast_texts.slint:38
 msgctxt "ToastTexts"
-msgid "Couldn't change the staged files"
+msgid "Couldn't commit"
 msgstr ""
 
 #: ui/components/toast_texts.slint:39
 msgctxt "ToastTexts"
-msgid "Couldn't discard the changes"
+msgid "Couldn't change the staged files"
 msgstr ""
 
 #: ui/components/toast_texts.slint:40
 msgctxt "ToastTexts"
-msgid "Couldn't create tag"
+msgid "Couldn't discard the changes"
 msgstr ""
 
 #: ui/components/toast_texts.slint:41
 msgctxt "ToastTexts"
-msgid "Tag push rejected"
+msgid "Couldn't create tag"
 msgstr ""
 
 #: ui/components/toast_texts.slint:42
 msgctxt "ToastTexts"
-msgid "Couldn't push tag"
+msgid "Tag push rejected"
 msgstr ""
 
 #: ui/components/toast_texts.slint:43
 msgctxt "ToastTexts"
-msgid "Couldn't change bookmarks"
+msgid "Couldn't push tag"
 msgstr ""
 
 #: ui/components/toast_texts.slint:44
 msgctxt "ToastTexts"
-msgid "Couldn't reset"
+msgid "Couldn't change bookmarks"
 msgstr ""
 
 #: ui/components/toast_texts.slint:45
 msgctxt "ToastTexts"
-msgid "Couldn't reverse commit"
+msgid "Couldn't reset"
 msgstr ""
 
 #: ui/components/toast_texts.slint:46
 msgctxt "ToastTexts"
-msgid "Couldn't cherry-pick"
+msgid "Couldn't reverse commit"
 msgstr ""
 
 #: ui/components/toast_texts.slint:47
 msgctxt "ToastTexts"
-msgid "Couldn't create patch"
+msgid "Couldn't cherry-pick"
 msgstr ""
 
 #: ui/components/toast_texts.slint:48
 msgctxt "ToastTexts"
-msgid "Couldn't create archive"
+msgid "Couldn't create patch"
 msgstr ""
 
 #: ui/components/toast_texts.slint:49
 msgctxt "ToastTexts"
-msgid "Couldn't create worktree"
+msgid "Couldn't create archive"
 msgstr ""
 
 #: ui/components/toast_texts.slint:50
 msgctxt "ToastTexts"
-msgid "Couldn't delete worktree"
+msgid "Couldn't create worktree"
 msgstr ""
 
 #: ui/components/toast_texts.slint:51
 msgctxt "ToastTexts"
-msgid "Couldn't delete branch"
+msgid "Couldn't delete worktree"
 msgstr ""
 
 #: ui/components/toast_texts.slint:52
 msgctxt "ToastTexts"
-msgid "Couldn't delete remote branch"
+msgid "Couldn't delete branch"
 msgstr ""
 
 #: ui/components/toast_texts.slint:53
 msgctxt "ToastTexts"
-msgid "Couldn't clone"
+msgid "Couldn't delete remote branch"
 msgstr ""
 
 #: ui/components/toast_texts.slint:54
 msgctxt "ToastTexts"
-msgid "Couldn't check for updates"
+msgid "Couldn't clone"
 msgstr ""
 
 #: ui/components/toast_texts.slint:55
 msgctxt "ToastTexts"
-msgid "Updates aren't available"
+msgid "Couldn't check for updates"
 msgstr ""
 
 #: ui/components/toast_texts.slint:56
 msgctxt "ToastTexts"
-msgid "Couldn't download the update"
+msgid "Updates aren't available"
 msgstr ""
 
 #: ui/components/toast_texts.slint:57
 msgctxt "ToastTexts"
-msgid "Couldn't install the update"
+msgid "Couldn't download the update"
 msgstr ""
 
-#: ui/components/toast_texts.slint:63
+#: ui/components/toast_texts.slint:58
 msgctxt "ToastTexts"
-msgid "Switched to {}"
+msgid "Couldn't install the update"
 msgstr ""
 
 #: ui/components/toast_texts.slint:64
 msgctxt "ToastTexts"
-msgid "Stashed your changes and switched to {}"
+msgid "Switched to {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:65
 msgctxt "ToastTexts"
-msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
+msgid "Stashed your changes and switched to {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:66
 msgctxt "ToastTexts"
-msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
+msgid "Git couldn't switch to {}. Make sure no other program is using the repository, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:67
 msgctxt "ToastTexts"
-msgid "Fetching from all remotes…"
+msgid "Cherry Git couldn't read the uncommitted changes, so it didn't switch to {}."
 msgstr ""
 
 #: ui/components/toast_texts.slint:68
 msgctxt "ToastTexts"
-msgid "Pulling into {}…"
+msgid "Fetching from all remotes…"
 msgstr ""
 
 #: ui/components/toast_texts.slint:69
 msgctxt "ToastTexts"
-msgid "Pushing {}…"
+msgid "Pulling into {}…"
 msgstr ""
 
 #: ui/components/toast_texts.slint:70
 msgctxt "ToastTexts"
-msgid "Fetched from all remotes"
+msgid "Pushing {}…"
 msgstr ""
 
 #: ui/components/toast_texts.slint:71
 msgctxt "ToastTexts"
-msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
+msgid "Fetched from all remotes"
 msgstr ""
 
 #: ui/components/toast_texts.slint:72
 msgctxt "ToastTexts"
-msgid "Cherry Git couldn't fetch from the remotes in the background. Ahead and behind counts may be out of date. Fetch to try again and sign in if needed."
+msgid "Git couldn't fetch from the remotes. Check your connection, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:73
 msgctxt "ToastTexts"
-msgid "{} is already up to date"
+msgid "Cherry Git couldn't fetch from the remotes in the background. Ahead and behind counts may be out of date. Fetch to try again and sign in if needed."
 msgstr ""
 
 #: ui/components/toast_texts.slint:74
 msgctxt "ToastTexts"
-msgid "Pulled the latest changes into {}"
+msgid "{} is already up to date"
 msgstr ""
 
 #: ui/components/toast_texts.slint:75
 msgctxt "ToastTexts"
-msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
+msgid "Pulled the latest changes into {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:76
 msgctxt "ToastTexts"
-msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
+msgid "{} and its upstream both have new commits. Merge or rebase to combine them."
 msgstr ""
 
 #: ui/components/toast_texts.slint:77
 msgctxt "ToastTexts"
-msgid "Pushed {}"
+msgid "Git couldn't pull into {}. Check your connection and uncommitted changes, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:78
 msgctxt "ToastTexts"
-msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
+msgid "Pushed {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:79
 msgctxt "ToastTexts"
-msgid "Git couldn't push {}. Check your connection, then try again."
+msgid "The remote has commits that {} doesn't have. Pull them first, or force push to replace them."
 msgstr ""
 
 #: ui/components/toast_texts.slint:80
 msgctxt "ToastTexts"
-msgid "This repository has no remote to push {} to."
+msgid "Git couldn't push {}. Check your connection, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:81
 msgctxt "ToastTexts"
-msgid "The remote didn't accept your credentials. Check them, then try again."
+msgid "This repository has no remote to push {} to."
 msgstr ""
 
 #: ui/components/toast_texts.slint:82
 msgctxt "ToastTexts"
-msgid "Cancelled"
+msgid "The remote didn't accept your credentials. Check them, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:83
 msgctxt "ToastTexts"
-msgid "Created branch {}"
+msgid "Cancelled"
 msgstr ""
 
 #: ui/components/toast_texts.slint:84
 msgctxt "ToastTexts"
-msgid "Created branch {} and switched to it"
+msgid "Created branch {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:85
 msgctxt "ToastTexts"
-msgid "Git couldn't create {}."
+msgid "Created branch {} and switched to it"
 msgstr ""
 
 #: ui/components/toast_texts.slint:86
 msgctxt "ToastTexts"
-msgid "Added remote {}. Fetch to get its branches."
+msgid "Git couldn't create {}."
 msgstr ""
 
 #: ui/components/toast_texts.slint:87
 msgctxt "ToastTexts"
-msgid "Git couldn't add remote {}."
+msgid "Added remote {}. Fetch to get its branches."
 msgstr ""
 
 #: ui/components/toast_texts.slint:88
 msgctxt "ToastTexts"
-msgid "Merged {}"
+msgid "Git couldn't add remote {}."
 msgstr ""
 
 #: ui/components/toast_texts.slint:89
 msgctxt "ToastTexts"
-msgid "Staged the changes of {}. Review them and commit."
+msgid "Merged {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:90
 msgctxt "ToastTexts"
-msgid "Git couldn't merge {}."
+msgid "Staged the changes of {}. Review them and commit."
 msgstr ""
 
 #: ui/components/toast_texts.slint:91
 msgctxt "ToastTexts"
-msgid "Rebased onto {}"
+msgid "Git couldn't merge {}."
 msgstr ""
 
 #: ui/components/toast_texts.slint:92
 msgctxt "ToastTexts"
-msgid "Git couldn't rebase onto {}."
+msgid "Rebased onto {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:93
 msgctxt "ToastTexts"
-msgid "Already up to date with {}"
+msgid "Git couldn't rebase onto {}."
 msgstr ""
 
 #: ui/components/toast_texts.slint:94
 msgctxt "ToastTexts"
-msgid "Stashed your changes"
+msgid "Already up to date with {}"
 msgstr ""
 
 #: ui/components/toast_texts.slint:95
 msgctxt "ToastTexts"
-msgid "Git couldn't stash your changes."
+msgid "Stashed your changes"
 msgstr ""
 
 #: ui/components/toast_texts.slint:96
 msgctxt "ToastTexts"
-msgid "Applied and removed the latest stash"
+msgid "Git couldn't stash your changes."
 msgstr ""
 
 #: ui/components/toast_texts.slint:97
 msgctxt "ToastTexts"
-msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
+msgid "Applied and removed the latest stash"
 msgstr ""
 
 #: ui/components/toast_texts.slint:98
 msgctxt "ToastTexts"
-msgid "Applied stash \"{}\". The stash is kept."
+msgid "Git couldn't apply the latest stash. Commit or stash your changes first, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:99
 msgctxt "ToastTexts"
-msgid "Applied and removed stash \"{}\""
+msgid "Applied stash \"{}\". The stash is kept."
 msgstr ""
 
 #: ui/components/toast_texts.slint:100
 msgctxt "ToastTexts"
-msgid "Git couldn't apply stash \"{}\". Commit or stash your changes first, then try again."
+msgid "Applied and removed stash \"{}\""
 msgstr ""
 
 #: ui/components/toast_texts.slint:101
 msgctxt "ToastTexts"
-msgid "Deleted stash \"{}\""
+msgid "Git couldn't apply stash \"{}\". Commit or stash your changes first, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:102
 msgctxt "ToastTexts"
-msgid "Git couldn't delete stash \"{}\"."
+msgid "Deleted stash \"{}\""
 msgstr ""
 
 #: ui/components/toast_texts.slint:103
 msgctxt "ToastTexts"
-msgid "Some files conflict. Resolve them, then continue."
+msgid "Git couldn't delete stash \"{}\"."
 msgstr ""
 
 #: ui/components/toast_texts.slint:104
 msgctxt "ToastTexts"
-msgid "All conflicts are resolved and the operation is complete"
+msgid "Some files conflict. Resolve them, then continue."
 msgstr ""
 
 #: ui/components/toast_texts.slint:105
 msgctxt "ToastTexts"
-msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
+msgid "All conflicts are resolved and the operation is complete"
 msgstr ""
 
 #: ui/components/toast_texts.slint:106
 msgctxt "ToastTexts"
-msgid "Aborted. The repository is back to where it was before."
+msgid "Git couldn't continue. Make sure every conflict is resolved, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:107
 msgctxt "ToastTexts"
-msgid "Git couldn't abort the operation."
+msgid "Aborted. The repository is back to where it was before."
 msgstr ""
 
 #: ui/components/toast_texts.slint:108
 msgctxt "ToastTexts"
-msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
+msgid "Git couldn't abort the operation."
 msgstr ""
 
 #: ui/components/toast_texts.slint:109
 msgctxt "ToastTexts"
-msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
+msgid "Created .gitconfig and .editorconfig and staged them. Commit them to share the settings."
 msgstr ""
 
 #: ui/components/toast_texts.slint:110
 msgctxt "ToastTexts"
-msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
+msgid "Cherry Git couldn't save the repository settings. Make sure the files are writable, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:111
 msgctxt "ToastTexts"
-msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
+msgid "Cherry Git couldn't save the tag folders in .gitconfig. Make sure the file is writable, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:112
 msgctxt "ToastTexts"
-msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
+msgid "Saved icon.gitcherry.png at the repository root and staged it. Commit it to share the icon."
 msgstr ""
 
 #: ui/components/toast_texts.slint:113
 msgctxt "ToastTexts"
-msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
+msgid "Cherry Git couldn't save icon.gitcherry.png. Make sure the repository root is writable, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:114
 msgctxt "ToastTexts"
-msgid "Cherry Git couldn't start the web browser for {}."
+msgid "Choose a PNG, JPEG, GIF, WebP, BMP or ICO image."
 msgstr ""
 
 #: ui/components/toast_texts.slint:115
 msgctxt "ToastTexts"
-msgid "Cherry Git couldn't open {} in the file manager."
+msgid "Cherry Git couldn't start the web browser for {}."
 msgstr ""
 
 #: ui/components/toast_texts.slint:116
 msgctxt "ToastTexts"
-msgid "Committed {}"
+msgid "Cherry Git couldn't open {} in the file manager."
 msgstr ""
 
 #: ui/components/toast_texts.slint:117
 msgctxt "ToastTexts"
-msgid "Amended the last commit, now {}"
+msgid "Cherry Git couldn't save the list of recent repositories. Make sure its settings folder is writable, then try again."
 msgstr ""
 
 #: ui/components/toast_texts.slint:118
+msgctxt "ToastTexts"
+msgid "Committed {}"
+msgstr ""
+
+#: ui/components/toast_texts.slint:119
+msgctxt "ToastTexts"
+msgid "Amended the last commit, now {}"
+msgstr ""
+
+#: ui/components/toast_texts.slint:120
 msgctxt "ToastTexts"
 msgid "Git couldn't commit the staged changes."
 msgstr ""
 
-#: ui/components/toast_texts.slint:118
+#: ui/components/toast_texts.slint:120
 msgctxt "ToastTexts"
 msgid "Git couldn't commit: {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:119
+#: ui/components/toast_texts.slint:121
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files."
 msgstr ""
 
-#: ui/components/toast_texts.slint:119
+#: ui/components/toast_texts.slint:121
 msgctxt "ToastTexts"
 msgid "Git couldn't stage or unstage the files: {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:120
+#: ui/components/toast_texts.slint:122
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes."
 msgstr ""
 
-#: ui/components/toast_texts.slint:120
+#: ui/components/toast_texts.slint:122
 msgctxt "ToastTexts"
 msgid "Git couldn't discard the changes: {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:121
+#: ui/components/toast_texts.slint:123
 msgctxt "ToastTexts"
 msgid "The file changed, so its diff was reloaded. Try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:122
+#: ui/components/toast_texts.slint:124
 msgctxt "ToastTexts"
 msgid "Replaced your commit message with the one the AI agent wrote."
 msgstr ""
 
-#: ui/components/toast_texts.slint:123
+#: ui/components/toast_texts.slint:125
 msgctxt "ToastTexts"
 msgid "There are no changes for the AI agent to describe."
 msgstr ""
 
-#: ui/components/toast_texts.slint:124
+#: ui/components/toast_texts.slint:126
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message."
 msgstr ""
 
-#: ui/components/toast_texts.slint:125
+#: ui/components/toast_texts.slint:127
 msgctxt "ToastTexts"
 msgid "The AI agent isn't installed. Choose another one in Settings."
 msgstr ""
 
-#: ui/components/toast_texts.slint:126
+#: ui/components/toast_texts.slint:128
 msgctxt "ToastTexts"
 msgid "The AI agent didn't write a commit message in time."
 msgstr ""
 
-#: ui/components/toast_texts.slint:127
+#: ui/components/toast_texts.slint:129
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message."
 msgstr ""
 
-#: ui/components/toast_texts.slint:127
+#: ui/components/toast_texts.slint:129
 msgctxt "ToastTexts"
 msgid "The AI agent couldn't write a commit message: {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:128
+#: ui/components/toast_texts.slint:130
 msgctxt "ToastTexts"
 msgid "Created tag {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:129
+#: ui/components/toast_texts.slint:131
 msgctxt "ToastTexts"
 msgid "Created tag {} and pushed it"
 msgstr ""
 
-#: ui/components/toast_texts.slint:130
+#: ui/components/toast_texts.slint:132
 msgctxt "ToastTexts"
 msgid "Git couldn't create tag {}."
 msgstr ""
 
-#: ui/components/toast_texts.slint:131
+#: ui/components/toast_texts.slint:133
 msgctxt "ToastTexts"
 msgid "Created tag {}, but the remote already has a different tag with that name."
 msgstr ""
 
-#: ui/components/toast_texts.slint:132
+#: ui/components/toast_texts.slint:134
 msgctxt "ToastTexts"
 msgid "Created tag {}, but Git couldn't push it. Check your connection, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:133
+#: ui/components/toast_texts.slint:135
 msgctxt "ToastTexts"
 msgid "Bookmarked as \"{}\""
 msgstr ""
 
-#: ui/components/toast_texts.slint:134
+#: ui/components/toast_texts.slint:136
 msgctxt "ToastTexts"
 msgid "Removed bookmark \"{}\""
 msgstr ""
 
-#: ui/components/toast_texts.slint:135
+#: ui/components/toast_texts.slint:137
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't save the bookmarks. Make sure its data folder is writable, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:136
+#: ui/components/toast_texts.slint:138
 msgctxt "ToastTexts"
 msgid "The commit of bookmark \"{}\" isn't in the loaded history."
 msgstr ""
 
-#: ui/components/toast_texts.slint:137
+#: ui/components/toast_texts.slint:139
 msgctxt "ToastTexts"
 msgid "Reset to {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:138
+#: ui/components/toast_texts.slint:140
 msgctxt "ToastTexts"
 msgid "Git couldn't reset to {}."
 msgstr ""
 
-#: ui/components/toast_texts.slint:139
+#: ui/components/toast_texts.slint:141
 msgctxt "ToastTexts"
 msgid "Reversed {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:140
+#: ui/components/toast_texts.slint:142
 msgctxt "ToastTexts"
 msgid "Staged the reversal of {}. Review it and commit."
 msgstr ""
 
-#: ui/components/toast_texts.slint:141
+#: ui/components/toast_texts.slint:143
 msgctxt "ToastTexts"
 msgid "Git couldn't reverse {}. Commit or stash your changes first, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:142
+#: ui/components/toast_texts.slint:144
 msgctxt "ToastTexts"
 msgid "Cherry-picked {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:143
+#: ui/components/toast_texts.slint:145
 msgctxt "ToastTexts"
 msgid "Git couldn't cherry-pick {}. Commit or stash your changes first, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:144
+#: ui/components/toast_texts.slint:146
 msgctxt "ToastTexts"
 msgid "Saved patch {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:145
+#: ui/components/toast_texts.slint:147
 msgctxt "ToastTexts"
 msgid "Git couldn't save the patch {}."
 msgstr ""
 
-#: ui/components/toast_texts.slint:146
+#: ui/components/toast_texts.slint:148
 msgctxt "ToastTexts"
 msgid "Saved archive {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:147
+#: ui/components/toast_texts.slint:149
 msgctxt "ToastTexts"
 msgid "Git couldn't save the archive {}."
 msgstr ""
 
-#: ui/components/toast_texts.slint:148
+#: ui/components/toast_texts.slint:150
 msgctxt "ToastTexts"
 msgid "Created worktree {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:149
+#: ui/components/toast_texts.slint:151
 msgctxt "ToastTexts"
 msgid "Deleted worktree {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:150
+#: ui/components/toast_texts.slint:152
 msgctxt "ToastTexts"
 msgid "Git couldn't delete the worktree {}. Commit, stash, or remove its changes and untracked files first, or unlock it, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:151
+#: ui/components/toast_texts.slint:153
 msgctxt "ToastTexts"
 msgid "Git couldn't create the worktree {}. Choose a new or empty folder, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:152
+#: ui/components/toast_texts.slint:154
 msgctxt "ToastTexts"
 msgid "Deleted branch {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:153
+#: ui/components/toast_texts.slint:155
 msgctxt "ToastTexts"
 msgid "Git couldn't delete the branch {}."
 msgstr ""
 
-#: ui/components/toast_texts.slint:154
+#: ui/components/toast_texts.slint:156
 msgctxt "ToastTexts"
 msgid "Deleting {} on the remote…"
 msgstr ""
 
-#: ui/components/toast_texts.slint:155
+#: ui/components/toast_texts.slint:157
 msgctxt "ToastTexts"
 msgid "Deleted {} on the remote"
 msgstr ""
 
-#: ui/components/toast_texts.slint:156
+#: ui/components/toast_texts.slint:158
 msgctxt "ToastTexts"
 msgid "Git couldn't delete {} on the remote. Check your connection and permissions, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:157
+#: ui/components/toast_texts.slint:159
 msgctxt "ToastTexts"
 msgid "Cloning into {}…"
 msgstr ""
 
-#: ui/components/toast_texts.slint:158
+#: ui/components/toast_texts.slint:160
 msgctxt "ToastTexts"
 msgid "Cloned into {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:159
+#: ui/components/toast_texts.slint:161
 msgctxt "ToastTexts"
 msgid "Git couldn't clone the repository. Check the URL and your connection, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:159
+#: ui/components/toast_texts.slint:161
 msgctxt "ToastTexts"
 msgid "Git couldn't clone the repository: {}"
 msgstr ""
 
-#: ui/components/toast_texts.slint:160
+#: ui/components/toast_texts.slint:162
 msgctxt "ToastTexts"
 msgid "You're using the latest version of Cherry Git ({})."
 msgstr ""
 
-#: ui/components/toast_texts.slint:161
+#: ui/components/toast_texts.slint:163
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't reach the update server. Check your connection, then try again."
 msgstr ""
 
-#: ui/components/toast_texts.slint:162
+#: ui/components/toast_texts.slint:164
 msgctxt "ToastTexts"
 msgid "This copy of Cherry Git can't update itself. Download new versions from the project's releases page."
 msgstr ""
 
-#: ui/components/toast_texts.slint:163
+#: ui/components/toast_texts.slint:165
 msgctxt "ToastTexts"
 msgid "The update couldn't be downloaded or verified. Try again later."
 msgstr ""
 
-#: ui/components/toast_texts.slint:164
+#: ui/components/toast_texts.slint:166
 msgctxt "ToastTexts"
 msgid "Cherry Git couldn't replace itself with the new version. Try again later."
 msgstr ""
 
-#: ui/components/toast_texts.slint:164
+#: ui/components/toast_texts.slint:166
 msgctxt "ToastTexts"
 msgid "Cherry Git can't write to {}. Move the app to a folder you can change, or download the update from the project's releases page."
 msgstr ""
 
-#: ui/components/toast_texts.slint:165
+#: ui/components/toast_texts.slint:167
 msgctxt "ToastTexts"
 msgid "Git couldn't save the resolution of {}."
 msgstr ""
 
-#: ui/components/toast_texts.slint:170
+#: ui/components/toast_texts.slint:172
 msgctxt "ToastTexts"
 msgid "Retry"
 msgstr ""
 
-#: ui/components/toast_texts.slint:171
+#: ui/components/toast_texts.slint:173
 msgctxt "ToastTexts"
 msgid "Cancel"
 msgstr ""
 
-#: ui/components/toast_texts.slint:172
+#: ui/components/toast_texts.slint:174
 msgctxt "ToastTexts"
 msgid "Merge"
 msgstr ""
 
-#: ui/components/toast_texts.slint:173
+#: ui/components/toast_texts.slint:175
 msgctxt "ToastTexts"
 msgid "Rebase"
 msgstr ""
 
-#: ui/components/toast_texts.slint:174
+#: ui/components/toast_texts.slint:176
 msgctxt "ToastTexts"
 msgid "Pull"
 msgstr ""
 
-#: ui/components/toast_texts.slint:175
+#: ui/components/toast_texts.slint:177
 msgctxt "ToastTexts"
 msgid "Force push…"
 msgstr ""
 
-#: ui/components/toast_texts.slint:176
+#: ui/components/toast_texts.slint:178
 msgctxt "ToastTexts"
 msgid "Ask agent"
 msgstr ""
 
-#: ui/components/toast_texts.slint:177
+#: ui/components/toast_texts.slint:179
 msgctxt "ToastTexts"
 msgid "Undo"
 msgstr ""
 
-#: ui/components/toast_texts.slint:178
+#: ui/components/toast_texts.slint:180
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr ""
@@ -3513,110 +3603,127 @@ msgstr ""
 
 #: ui/dialogs/confirm_dialog.slint:40
 msgctxt "ConfirmDialog"
+msgid "Clear repository history?"
+msgstr ""
+
+#: ui/dialogs/confirm_dialog.slint:41
+msgctxt "ConfirmDialog"
 msgid "Abort the {}?"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:50
+#: ui/dialogs/confirm_dialog.slint:51
 msgctxt "ConfirmDialog"
 msgid "The remote branch will be replaced with yours. Commits pushed by others since you last fetched are kept safe: the push stops if there are any."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:52
+#: ui/dialogs/confirm_dialog.slint:53
 msgctxt "ConfirmDialog"
 msgid "Your {} changed files will be stashed before pulling and restored afterwards."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:54
+#: ui/dialogs/confirm_dialog.slint:55
 msgctxt "ConfirmDialog"
 msgid "Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:56
+#: ui/dialogs/confirm_dialog.slint:57
 msgctxt "ConfirmDialog"
 msgid "The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:58
+#: ui/dialogs/confirm_dialog.slint:59
 msgctxt "ConfirmDialog"
 msgid "These lines go back to their staged version. This can't be undone."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:60
+#: ui/dialogs/confirm_dialog.slint:61
 msgctxt "ConfirmDialog"
 msgid "The last commit is already on the remote. Amending it rewrites history, so the branch has to be force pushed afterwards."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:62
+#: ui/dialogs/confirm_dialog.slint:63
 msgctxt "ConfirmDialog"
 msgid "Its changes are deleted without being applied. This can't be undone."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:64
+#: ui/dialogs/confirm_dialog.slint:65
 msgctxt "ConfirmDialog"
 msgid "Its folder is deleted. Commits and branches stay in the repository. Git refuses if the worktree has uncommitted changes or untracked files."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:66
+#: ui/dialogs/confirm_dialog.slint:67
 msgctxt "ConfirmDialog"
 msgid "The branch is removed from this repository. If it has commits that are not merged, you are asked again before they are lost."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:68
+#: ui/dialogs/confirm_dialog.slint:69
 msgctxt "ConfirmDialog"
 msgid "The branch is deleted on the remote for everyone who uses it. Local branches, including ones that track it, are kept."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:70
+#: ui/dialogs/confirm_dialog.slint:71
 msgctxt "ConfirmDialog"
 msgid "It has commits that are not on its upstream branch or the checked-out branch. Deleting it anyway loses them; git's reflog keeps them for a while."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:71
+#: ui/dialogs/confirm_dialog.slint:73
+msgctxt "ConfirmDialog"
+msgid "{n} unpinned repository is removed from the recent list. Pinned repositories stay, and no files are deleted."
+msgid_plural "{n} unpinned repositories are removed from the recent list. Pinned repositories stay, and no files are deleted."
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/dialogs/confirm_dialog.slint:74
 msgctxt "ConfirmDialog"
 msgid "The repository goes back to where it was before. Conflicts you resolved are lost."
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:75
+#: ui/dialogs/confirm_dialog.slint:78
 msgctxt "ConfirmDialog"
 msgid "Also delete {} on the remote"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:86
+#: ui/dialogs/confirm_dialog.slint:89
 msgctxt "ConfirmDialog"
 msgid "Cancel"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:91
+#: ui/dialogs/confirm_dialog.slint:94
 msgctxt "ConfirmDialog"
 msgid "Force push"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:92
+#: ui/dialogs/confirm_dialog.slint:95
 msgctxt "ConfirmDialog"
 msgid "Stash & pull"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:94
+#: ui/dialogs/confirm_dialog.slint:97
 msgctxt "ConfirmDialog"
 msgid "Discard"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:95
+#: ui/dialogs/confirm_dialog.slint:98
 msgctxt "ConfirmDialog"
 msgid "Amend"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:98
+#: ui/dialogs/confirm_dialog.slint:101
 msgctxt "ConfirmDialog"
 msgid "Delete"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:99
+#: ui/dialogs/confirm_dialog.slint:102
 msgctxt "ConfirmDialog"
 msgid "Delete anyway"
 msgstr ""
 
-#: ui/dialogs/confirm_dialog.slint:100
+#: ui/dialogs/confirm_dialog.slint:103
+msgctxt "ConfirmDialog"
+msgid "Clear history"
+msgstr ""
+
+#: ui/dialogs/confirm_dialog.slint:104
 msgctxt "ConfirmDialog"
 msgid "Abort"
 msgstr ""
@@ -4433,549 +4540,580 @@ msgctxt "RepositorySettingsDialog"
 msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:271
+#: ui/dialogs/settings_dialog.slint:274
 msgctxt "SettingsDialog"
 msgid "Author photos"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:276
+#: ui/dialogs/settings_dialog.slint:279
 msgctxt "SettingsDialog"
 msgid "Delete the cached author photos"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:281
+#: ui/dialogs/settings_dialog.slint:284
 msgctxt "SettingsDialog"
 msgid "Calculating…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:282
+#: ui/dialogs/settings_dialog.slint:285
 msgctxt "SettingsDialog"
 msgid "Size unavailable"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:310
+#: ui/dialogs/settings_dialog.slint:314
 msgctxt "SettingsDialog"
 msgid "General"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:311
+#: ui/dialogs/settings_dialog.slint:315
 msgctxt "SettingsDialog"
 msgid "AI"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:312
+#: ui/dialogs/settings_dialog.slint:316
 msgctxt "SettingsDialog"
 msgid "Display"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:313
+#: ui/dialogs/settings_dialog.slint:317
 msgctxt "SettingsDialog"
 msgid "Storage"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:314
+#: ui/dialogs/settings_dialog.slint:318
 msgctxt "SettingsDialog"
 msgid "Repository"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:315
-msgctxt "SettingsDialog"
-msgid "REPOSITORY SETTINGS"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:316
-msgctxt "SettingsDialog"
-msgid "Shared repository settings"
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:317
-msgctxt "SettingsDialog"
-msgid "Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them."
-msgstr ""
-
-#: ui/dialogs/settings_dialog.slint:318
-msgctxt "SettingsDialog"
-msgid "gitconfig editorconfig pull rebase merge diff tag folders"
-msgstr ""
-
 #: ui/dialogs/settings_dialog.slint:319
 msgctxt "SettingsDialog"
-msgid "APPEARANCE"
+msgid "History"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:320
 msgctxt "SettingsDialog"
-msgid "LANGUAGE"
+msgid "PINNED REPOSITORIES"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:321
 msgctxt "SettingsDialog"
-msgid "FONT"
+msgid "RECENT REPOSITORIES"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:322
 msgctxt "SettingsDialog"
-msgid "STARTUP"
+msgid "Clear history"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:323
 msgctxt "SettingsDialog"
-msgid "COMMITS"
+msgid "Removes the unpinned repositories from the list. Pinned repositories stay, and no files are deleted."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:324
-msgctxt "SettingsDialog"
-msgid "AI AGENT"
-msgstr ""
-
+#. Extra words that find the History page.
 #: ui/dialogs/settings_dialog.slint:325
 msgctxt "SettingsDialog"
-msgid "TERMINAL AI"
+msgid "pin unpin reorder remove recent repositories welcome menu"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:326
 msgctxt "SettingsDialog"
-msgid "AUTHOR PHOTOS"
+msgid "REPOSITORY SETTINGS"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:327
 msgctxt "SettingsDialog"
-msgid "STATUS BAR"
+msgid "Shared repository settings"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:328
 msgctxt "SettingsDialog"
-msgid "SIDEBAR"
+msgid "Git and editor settings committed with the repository (.gitconfig and .editorconfig), and tag folders. ⌘⇧, or Ctrl+Shift+, opens them."
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:329
 msgctxt "SettingsDialog"
-msgid "HISTORY"
+msgid "gitconfig editorconfig pull rebase merge diff tag folders"
 msgstr ""
 
 #: ui/dialogs/settings_dialog.slint:330
+msgctxt "SettingsDialog"
+msgid "APPEARANCE"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:331
+msgctxt "SettingsDialog"
+msgid "LANGUAGE"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:332
+msgctxt "SettingsDialog"
+msgid "FONT"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:333
+msgctxt "SettingsDialog"
+msgid "STARTUP"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:334
+msgctxt "SettingsDialog"
+msgid "COMMITS"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:335
+msgctxt "SettingsDialog"
+msgid "AI AGENT"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:336
+msgctxt "SettingsDialog"
+msgid "TERMINAL AI"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:337
+msgctxt "SettingsDialog"
+msgid "AUTHOR PHOTOS"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:338
+msgctxt "SettingsDialog"
+msgid "STATUS BAR"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:339
+msgctxt "SettingsDialog"
+msgid "SIDEBAR"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:340
+msgctxt "SettingsDialog"
+msgid "HISTORY"
+msgstr ""
+
+#: ui/dialogs/settings_dialog.slint:341
 msgctxt "SettingsDialog"
 msgid "STORAGE"
 msgstr ""
 
 #. Each setting's title and caption, shown in its row and searched.
-#: ui/dialogs/settings_dialog.slint:333
+#: ui/dialogs/settings_dialog.slint:344
 msgctxt "SettingsDialog"
 msgid "Theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:334
+#: ui/dialogs/settings_dialog.slint:345
 msgctxt "SettingsDialog"
 msgid "System follows your OS appearance."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:335
+#: ui/dialogs/settings_dialog.slint:346
 msgctxt "SettingsDialog"
 msgid "System"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:336
+#: ui/dialogs/settings_dialog.slint:347
 msgctxt "SettingsDialog"
 msgid "Light"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:337
+#: ui/dialogs/settings_dialog.slint:348
 msgctxt "SettingsDialog"
 msgid "Dark"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:338
+#: ui/dialogs/settings_dialog.slint:349
 msgctxt "SettingsDialog"
 msgid "Inspector layout"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:339
+#: ui/dialogs/settings_dialog.slint:350
 msgctxt "SettingsDialog"
 msgid "How commit details and the agent share the inspector."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:340
+#: ui/dialogs/settings_dialog.slint:351
 msgctxt "SettingsDialog"
 msgid "Tabs"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:341
+#: ui/dialogs/settings_dialog.slint:352
 msgctxt "SettingsDialog"
 msgid "Stacked"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:342
+#: ui/dialogs/settings_dialog.slint:353
 msgctxt "SettingsDialog"
 msgid "Floating"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:343
+#: ui/dialogs/settings_dialog.slint:354
 msgctxt "SettingsDialog"
 msgid "Language"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:344
+#: ui/dialogs/settings_dialog.slint:355
 msgctxt "SettingsDialog"
 msgid "Language of the application interface."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:348
+#: ui/dialogs/settings_dialog.slint:359
 msgctxt "SettingsDialog"
 msgid "Interface font"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:349
+#: ui/dialogs/settings_dialog.slint:360
 msgctxt "SettingsDialog"
 msgid "Font of all the application's text. The terminal, commit hashes, and diffs keep a monospace font."
 msgstr ""
 
 #. Extra words that find the font setting.
-#: ui/dialogs/settings_dialog.slint:351
+#: ui/dialogs/settings_dialog.slint:362
 msgctxt "SettingsDialog"
 msgid "Typeface"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:352
+#: ui/dialogs/settings_dialog.slint:363
 msgctxt "SettingsDialog"
 msgid "On startup"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:353
+#: ui/dialogs/settings_dialog.slint:364
 msgctxt "SettingsDialog"
 msgid "What Cherry Git shows when it opens."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:354
+#: ui/dialogs/settings_dialog.slint:365
 msgctxt "SettingsDialog"
 msgid "Welcome screen"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:355
+#: ui/dialogs/settings_dialog.slint:366
 msgctxt "SettingsDialog"
 msgid "Latest repository"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:356
+#: ui/dialogs/settings_dialog.slint:367
 msgctxt "SettingsDialog"
 msgid "AI agent"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:357
+#: ui/dialogs/settings_dialog.slint:368
 msgctxt "SettingsDialog"
 msgid "Agent Cherry Git uses for background work on the repository. Only installed agents can be selected."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:360
+#: ui/dialogs/settings_dialog.slint:371
 msgctxt "SettingsDialog"
 msgid "Ask the agent from the terminal"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:361
+#: ui/dialogs/settings_dialog.slint:372
 msgctxt "SettingsDialog"
 msgid "Type {0} and a request at an empty terminal prompt to get a command for your shell. Commands run only after you approve them."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:362
+#: ui/dialogs/settings_dialog.slint:373
 msgctxt "SettingsDialog"
 msgid "Trigger character"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:363
+#: ui/dialogs/settings_dialog.slint:374
 msgctxt "SettingsDialog"
 msgid "Typed first at the prompt, it turns the line into a request for the agent."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:364
+#: ui/dialogs/settings_dialog.slint:375
 msgctxt "SettingsDialog"
 msgid "Repository file access"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:365
+#: ui/dialogs/settings_dialog.slint:376
 msgctxt "SettingsDialog"
 msgid "Whether the agent may read files in the repository to answer. It never changes files or runs commands itself."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:366
+#: ui/dialogs/settings_dialog.slint:377
 msgctxt "SettingsDialog"
 msgid "Ask"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:367
+#: ui/dialogs/settings_dialog.slint:378
 msgctxt "SettingsDialog"
 msgid "Always"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:368
+#: ui/dialogs/settings_dialog.slint:379
 msgctxt "SettingsDialog"
 msgid "Never"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:369
+#: ui/dialogs/settings_dialog.slint:380
 msgctxt "SettingsDialog"
 msgid "Hide secrets"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:370
+#: ui/dialogs/settings_dialog.slint:381
 msgctxt "SettingsDialog"
 msgid "Masks passwords, tokens, and keys in the terminal output sent to the agent."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:371
+#: ui/dialogs/settings_dialog.slint:382
 msgctxt "SettingsDialog"
 msgid "Branch layout"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:372
+#: ui/dialogs/settings_dialog.slint:383
 msgctxt "SettingsDialog"
 msgid "How local and remote branches are listed in the sidebar. Folders groups names by their \"/\" parts, such as feature/help."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:373
+#: ui/dialogs/settings_dialog.slint:384
 msgctxt "SettingsDialog"
 msgid "Flat"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:374
+#: ui/dialogs/settings_dialog.slint:385
 msgctxt "SettingsDialog"
 msgid "Folders"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:375
+#: ui/dialogs/settings_dialog.slint:386
 msgctxt "SettingsDialog"
 msgid "Show Readme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:376
+#: ui/dialogs/settings_dialog.slint:387
 msgctxt "SettingsDialog"
 msgid "Shows the repository's README file under Dashboard in the sidebar, when it has one."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:377
+#: ui/dialogs/settings_dialog.slint:388
 msgctxt "SettingsDialog"
 msgid "Auto stage"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:378
+#: ui/dialogs/settings_dialog.slint:389
 msgctxt "SettingsDialog"
 msgid "When nothing is staged, Commit stages all changes first. When some files are staged, only those are committed."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:379
+#: ui/dialogs/settings_dialog.slint:390
 msgctxt "SettingsDialog"
 msgid "UPDATES"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:380
+#: ui/dialogs/settings_dialog.slint:391
 msgctxt "SettingsDialog"
 msgid "Include beta versions"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:381
+#: ui/dialogs/settings_dialog.slint:392
 msgctxt "SettingsDialog"
 msgid "Update checks also offer prerelease versions, which get new features first but may be less stable."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:382
+#: ui/dialogs/settings_dialog.slint:393
 msgctxt "SettingsDialog"
 msgid "Idle train"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:383
+#: ui/dialogs/settings_dialog.slint:394
 msgctxt "SettingsDialog"
 msgid "When Cherry Git sits unused but in view for two minutes, a little steam train drives up the commit graph."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:384
+#: ui/dialogs/settings_dialog.slint:395
 msgctxt "SettingsDialog"
 msgid "Show author photos"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:385
+#: ui/dialogs/settings_dialog.slint:396
 msgctxt "SettingsDialog"
 msgid "Looks up commit authors' photos online by email address (GitHub, GitLab, Gravatar, Libravatar, and website icons). Off shows initials only."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:386
+#: ui/dialogs/settings_dialog.slint:397
 msgctxt "SettingsDialog"
 msgid "Show repository size"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:387
+#: ui/dialogs/settings_dialog.slint:398
 msgctxt "SettingsDialog"
 msgid "Disk space used by the repository's history (the .git folder). Measured in the background."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:388
+#: ui/dialogs/settings_dialog.slint:399
 msgctxt "SettingsDialog"
 msgid "Show directory size"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:389
+#: ui/dialogs/settings_dialog.slint:400
 msgctxt "SettingsDialog"
 msgid "Disk space used by the whole repository folder, including build output and installed dependencies. Measured in the background."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:390
+#: ui/dialogs/settings_dialog.slint:401
 msgctxt "SettingsDialog"
 msgid "All cached data"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:391
+#: ui/dialogs/settings_dialog.slint:402
 msgctxt "SettingsDialog"
 msgid "Everything Cherry Git keeps in its cache folder. It is downloaded again when needed."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:518
+#: ui/dialogs/settings_dialog.slint:532
 msgctxt "SettingsDialog"
 msgid "Settings dialog"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:533
+#: ui/dialogs/settings_dialog.slint:547
 msgctxt "SettingsDialog"
 msgid "Settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:543
+#: ui/dialogs/settings_dialog.slint:557
 msgctxt "SettingsDialog"
 msgid "Close settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:568
+#: ui/dialogs/settings_dialog.slint:582
 msgctxt "SettingsDialog"
 msgid "Search settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:569
+#: ui/dialogs/settings_dialog.slint:583
 msgctxt "SettingsDialog"
 msgid "Ctrl+F"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:575
+#: ui/dialogs/settings_dialog.slint:589
 msgctxt "SettingsDialog"
 msgid "Settings categories"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:625
+#: ui/dialogs/settings_dialog.slint:640
 msgctxt "SettingsDialog"
 msgid "Follow the OS light or dark appearance"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:626
+#: ui/dialogs/settings_dialog.slint:641
 msgctxt "SettingsDialog"
 msgid "Always use the light theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:627
+#: ui/dialogs/settings_dialog.slint:642
 msgctxt "SettingsDialog"
 msgid "Always use the dark theme"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:642
+#: ui/dialogs/settings_dialog.slint:657
 msgctxt "SettingsDialog"
 msgid "Inspector with Commit / Agent tabs"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:643
+#: ui/dialogs/settings_dialog.slint:658
 msgctxt "SettingsDialog"
 msgid "Commit details above, agent below"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:644
+#: ui/dialogs/settings_dialog.slint:659
 msgctxt "SettingsDialog"
 msgid "Agent floats over the history"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:678
+#: ui/dialogs/settings_dialog.slint:693
 msgctxt "SettingsDialog"
 msgid "Reading the installed fonts…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:679
+#: ui/dialogs/settings_dialog.slint:694
 msgctxt "SettingsDialog"
 msgid "The installed fonts could not be read. Only the default font is available."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:703
+#: ui/dialogs/settings_dialog.slint:718
 msgctxt "SettingsDialog"
 msgid "Start with the Welcome screen"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:704
+#: ui/dialogs/settings_dialog.slint:719
 msgctxt "SettingsDialog"
 msgid "Reopen the most recently used repository"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:757
+#: ui/dialogs/settings_dialog.slint:772
 msgctxt "SettingsDialog"
 msgid "Checking which agents are installed…"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:758
+#: ui/dialogs/settings_dialog.slint:773
 msgctxt "SettingsDialog"
 msgid "The selected agent is not installed. Install it or choose another agent."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:763
+#: ui/dialogs/settings_dialog.slint:778
 msgctxt "SettingsDialog"
 msgid "Not installed"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:766
+#: ui/dialogs/settings_dialog.slint:781
 msgctxt "SettingsDialog"
 msgid "None"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:825
+#: ui/dialogs/settings_dialog.slint:840
 msgctxt "SettingsDialog"
 msgid "Ask the first time the agent needs to read files"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:826
+#: ui/dialogs/settings_dialog.slint:841
 msgctxt "SettingsDialog"
 msgid "Let the agent read files without asking"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:827
+#: ui/dialogs/settings_dialog.slint:842
 msgctxt "SettingsDialog"
 msgid "Never let the agent read files"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:865
+#: ui/dialogs/settings_dialog.slint:880
 msgctxt "SettingsDialog"
 msgid "List each branch by its full name"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:866
+#: ui/dialogs/settings_dialog.slint:881
 msgctxt "SettingsDialog"
 msgid "Group branches into folders at each \"/\""
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:972
+#: ui/dialogs/settings_dialog.slint:987
 msgctxt "SettingsDialog"
 msgid "Clear"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:990
+#: ui/dialogs/settings_dialog.slint:1005
 msgctxt "SettingsDialog"
 msgid "Clear all"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:1008
+#: ui/dialogs/settings_dialog.slint:1023
 msgctxt "SettingsDialog"
 msgid "{0}: shared settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:1010
+#: ui/dialogs/settings_dialog.slint:1025
 msgctxt "SettingsDialog"
 msgid "Open a repository to change its settings."
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:1019
+#: ui/dialogs/settings_dialog.slint:1034
 msgctxt "SettingsDialog"
 msgid "Open repository settings"
 msgstr ""
 
-#: ui/dialogs/settings_dialog.slint:1040
+#: ui/dialogs/settings_dialog.slint:1067
 msgctxt "SettingsDialog"
 msgid "No settings match “{0}”"
 msgstr ""
@@ -6680,7 +6818,12 @@ msgctxt "WelcomeView"
 msgid "No recent repositories"
 msgstr ""
 
-#: ui/screens/welcome_view.slint:186
+#: ui/screens/welcome_view.slint:173
+msgctxt "WelcomeView"
+msgid "Pinned"
+msgstr ""
+
+#: ui/screens/welcome_view.slint:187
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr ""

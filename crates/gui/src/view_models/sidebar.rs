@@ -152,6 +152,8 @@ pub struct RecentRepositoryItem {
     pub branch: String,
     /// Whether this is the open repository.
     pub current: bool,
+    /// Whether the user pinned it to the top of the list.
+    pub pinned: bool,
 }
 
 /// Why a repository could not be opened.

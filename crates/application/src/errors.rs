@@ -34,6 +34,10 @@ pub enum ApplicationError {
     #[error("recent repositories could not be loaded")]
     RecentRepositoriesUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),
 
+    /// The recent repositories list could not be saved.
+    #[error("recent repositories could not be saved")]
+    RecentRepositoriesNotSaved(#[source] Box<dyn std::error::Error + Send + Sync>),
+
     /// The saved commit bookmarks could not be read.
     #[error("bookmarks could not be loaded")]
     BookmarksUnavailable(#[source] Box<dyn std::error::Error + Send + Sync>),

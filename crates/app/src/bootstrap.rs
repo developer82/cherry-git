@@ -10,11 +10,12 @@ use cherry_git_application::{
     ConflictResolution, CreateBranch, CurrentDayPeriod, DetectInstalledAgents, DropStash, Fetch,
     FinishConflicts, GitActivityFeed, GitRepository, ListFonts, LoadCacheUsage, LoadChangeDetails,
     LoadCodeOwnership, LoadConflictFile, LoadConflicts, LoadFileDiff, LoadInsightData,
-    LoadRecentBranches, LoadRecentRepositories, LoadRepositorySize, LoadSettings,
-    LoadUserDisplayName, LoadWindowState, Merge, OpenRepository, OpenTerminal, PopStash,
-    PrepareBranchSwitch, Pull, Push, Rebase, RecentRepositoriesStore, RememberWindowState,
-    RemoteSync, RepositoryOperations, ResolveAvatar, ResolveConflict, RunAgentCommand,
-    SaveSettings, SettingsStore, StashChanges, SwitchBranch, WallClock, WindowStateStore,
+    LoadRecentBranches, LoadRecentRepositories, LoadRecentRepositoryDetails, LoadRepositorySize,
+    LoadSettings, LoadUserDisplayName, LoadWindowState, ManageRecentRepositories, Merge,
+    OpenRepository, OpenTerminal, PopStash, PrepareBranchSwitch, Pull, Push, Rebase,
+    RecentRepositoriesStore, RememberWindowState, RemoteSync, RepositoryOperations, ResolveAvatar,
+    ResolveConflict, RunAgentCommand, SaveSettings, SettingsStore, StashChanges, SwitchBranch,
+    WallClock, WindowStateStore,
 };
 use cherry_git_application::{
     ApplyHunk, ChangeFiles, CommitChanges, DraftCommitMessage, LoadWorkingCopy, RepositoryWatcher,
@@ -44,8 +45,9 @@ use cherry_git_domain::{
 use cherry_git_gui::{
     ActivationSource, ChangesServices, ConflictServices, DashboardServices, GreetingServices,
     GuiCredentialPrompt, GuiServices, MenuBarPlacement, OperationServices, PlacementListener,
-    PlacementSource, ReadmeServices, RepoIconServices, RepoSettingsServices, RepositoryServices,
-    SideAgentServices, StorageServices, TerminalServices, UpdateServices, WindowFrame,
+    PlacementSource, ReadmeServices, RecentHistoryServices, RepoIconServices, RepoSettingsServices,
+    RepositoryServices, SideAgentServices, StorageServices, TerminalServices, UpdateServices,
+    WindowFrame,
 };
 use cherry_git_infrastructure::filesystem::{
     bookmarks_file_path, cache_dir_path, chats_dir_path, recent_repositories_file_path,
@@ -116,6 +118,8 @@ pub struct Services {
     pub repo_settings: RepoSettingsServices,
     /// The repository icon.
     pub repo_icon: RepoIconServices,
+    /// The Settings dialog's History page.
+    pub recent_history: RecentHistoryServices,
     /// The Dashboard screen's insights.
     pub dashboard: DashboardServices,
     /// The Readme screen.
@@ -157,6 +161,7 @@ impl Services {
             side_agent: self.side_agent,
             repo_settings: self.repo_settings,
             repo_icon: self.repo_icon,
+            recent_history: self.recent_history,
             image_picker: Rc::new(RfdImagePicker),
             save_picker: Rc::new(RfdSaveFilePicker),
             dashboard: self.dashboard,
@@ -196,7 +201,7 @@ pub fn build_services() -> Services {
             git,
             checkout,
             Arc::new(git_cli()),
-            recent_store,
+            Arc::clone(&recent_store),
             Arc::clone(&clipboard),
         ),
         clone_repository: CloneRepository::new(Arc::new(git_cli())),
@@ -238,6 +243,9 @@ pub fn build_services() -> Services {
             Arc::new(FsRepositoryFiles::new()),
             Arc::new(ImageIconImages::new()),
         ),
+        // Not reported to the Git output view: one command per recent
+        // repository each time the page is shown.
+        recent_history: recent_history_services(Arc::new(GitCli::new()), recent_store),
         // Not reported to the Git output view: the dashboard runs many
         // read-only commands (one blame per file for code ownership).
         dashboard: dashboard_services(Arc::new(GitCli::new())),
@@ -310,6 +318,24 @@ pub fn repo_icon_services(
         prepare: PrepareIconSource::new(Arc::clone(&images)),
         set: SetRepositoryIcon::new(Arc::clone(&files), images, Arc::clone(&config)),
         remove: RemoveRepositoryIcon::new(files, config),
+    }
+}
+
+/// The Settings dialog's History page backed by `git` and `store`.
+#[must_use]
+pub fn recent_history_services(
+    git: Arc<dyn GitRepository>,
+    store: Arc<dyn RecentRepositoriesStore>,
+) -> RecentHistoryServices {
+    RecentHistoryServices {
+        manage: ManageRecentRepositories::new(store),
+        load_details: LoadRecentRepositoryDetails::new(
+            git,
+            LoadRepositoryIcon::new(
+                Arc::new(FsRepositoryFiles::new()),
+                Arc::new(ImageIconImages::new()),
+            ),
+        ),
     }
 }
 

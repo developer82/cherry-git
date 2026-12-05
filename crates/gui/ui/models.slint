@@ -80,6 +80,8 @@ export struct RecentRepositoryData {
     branch: string,
     // Whether this is the open repository.
     current: bool,
+    // Whether the user pinned it to the top of the list.
+    pinned: bool,
 }
 
 // Why the last attempt to open a repository failed.
@@ -618,6 +620,7 @@ export enum ToastMessage {
     resolve-failed,
     repo-settings-enabled, repo-settings-failed, tag-folders-failed,
     repo-icon-saved, repo-icon-failed, repo-icon-unreadable, link-open-failed, folder-open-failed,
+    history-change-failed,
     committed, amended, commit-failed, stage-failed, discard-failed, hunk-changed,
     draft-replaced, draft-nothing, draft-no-answer, draft-not-installed, draft-timed-out,
     draft-failed,
@@ -721,7 +724,7 @@ export struct IntegrateDialogData {
 }
 
 // What a confirmation dialog asks.
-export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash, remove-worktree, delete-branch, force-delete-branch, delete-remote-branch }
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash, remove-worktree, delete-branch, force-delete-branch, delete-remote-branch, clear-recent-history }
 
 export struct ConfirmData {
     kind: ConfirmKind,
@@ -977,4 +980,25 @@ export struct ReadmeBlockData {
     plain: string,
     // Rows of a table, the header first.
     rows: [ReadmeTableRowData],
+}
+
+// A repository on the Settings dialog's History page.
+export struct RecentHistoryRowData {
+    name: string,
+    // Location, as shown to the user; identifies the row in callbacks.
+    path: string,
+    // Shown when it has no icon.
+    initials: string,
+    has-icon: bool,
+    icon: image,
+    pinned: bool,
+    // Whether it is the open repository.
+    current: bool,
+    // Whether it was checked yet, and whether it could be read.
+    checked: bool,
+    available: bool,
+    // How long ago its checked-out commit was made, when known.
+    has-age: bool,
+    age-unit: ChatAgeUnit,
+    age-count: int,
 }

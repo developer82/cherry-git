@@ -18,4 +18,8 @@ pub enum DomainError {
         /// Claimed height in pixels.
         height: u32,
     },
+    /// A repository is not in the recent repositories list (or there is no
+    /// pinned repository at a position).
+    #[error("the repository is not in the recent repositories list")]
+    RecentRepositoryNotFound,
 }

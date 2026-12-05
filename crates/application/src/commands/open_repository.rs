@@ -17,7 +17,7 @@ pub const DEFAULT_HISTORY_LIMIT: usize = 2000;
 pub struct OpenedRepository {
     /// The repository's current state.
     pub snapshot: RepositorySnapshot,
-    /// The recent repositories, with this one first.
+    /// The recent repositories, with this one recorded as opened last.
     pub recent: RecentRepositories,
 }
 
@@ -113,7 +113,11 @@ mod tests {
             .execute(&Path::new("repo").join("sub"))
             .unwrap();
         assert_eq!(opened.snapshot.root, Path::new("repo"));
-        let expected = RecentRepositories::from_paths(["repo".into(), "other".into()]);
+        let expected = RecentRepositories::from_entries(
+            [],
+            ["repo".into(), "other".into()],
+            Some("repo".into()),
+        );
         assert_eq!(opened.recent, expected);
         assert_eq!(store.saved(), Some(expected));
     }

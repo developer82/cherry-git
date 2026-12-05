@@ -114,6 +114,8 @@ pub enum ToastMessage {
     RepoIconUnreadable,
     /// The browser could not be started for link `arg`.
     LinkOpenFailed,
+    /// The recent repositories list could not be changed.
+    HistoryChangeFailed,
     /// The file manager could not be started for folder `arg`.
     FolderOpenFailed,
     /// Committed as `arg` (abbreviated id).

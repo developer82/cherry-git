@@ -9,6 +9,7 @@ mod locale;
 mod main_area;
 mod operations;
 mod readme;
+mod recent_history;
 mod repository_icon;
 mod repository_settings;
 mod settings;
@@ -49,6 +50,7 @@ pub(crate) use operations::{
     commit_action_from_slint, commit_dialog_values, hunk_choice_from_slint, merge_mode_from_slint,
 };
 pub(crate) use readme::apply_readme;
+pub(crate) use recent_history::apply_recent_history;
 pub(crate) use repository_icon::{
     apply_icon_editor_source, apply_icon_editor_view, apply_repo_icon, close_icon_editor,
 };

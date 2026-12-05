@@ -39,6 +39,7 @@ pub use commands::draft_commit_message::{
     DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
 };
 pub use commands::initialize_repository::InitializeRepository;
+pub use commands::manage_recent_repositories::{ManageRecentRepositories, RecentChange};
 pub use commands::open_folder::OpenFolder;
 pub use commands::open_link::OpenLink;
 pub use commands::open_repository::{DEFAULT_HISTORY_LIMIT, OpenRepository, OpenedRepository};
@@ -124,7 +125,10 @@ pub use queries::load_settings::LoadSettings;
 pub use queries::prepare_branch_deletion::PrepareBranchDeletion;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
 pub use queries::readme::{FindReadme, LoadReadme};
-pub use queries::recent_repositories::{LoadRecentBranches, LoadRecentRepositories};
+pub use queries::recent_repositories::{
+    LoadRecentBranches, LoadRecentRepositories, LoadRecentRepositoryDetails,
+    RecentRepositoryDetails,
+};
 pub use queries::repository_icon::{LoadRepositoryIcon, PrepareIconSource};
 pub use queries::repository_settings::{
     EditorPropertyState, GitSettingState, LoadEditorRules, LoadRepositorySettings, LoadTagFolders,

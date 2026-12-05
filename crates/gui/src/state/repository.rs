@@ -666,6 +666,15 @@ impl RepositoryState {
         }
     }
 
+    /// Replaces the recent repositories (after the user changed them); their
+    /// branches are read again.
+    pub fn set_recent(&mut self, recent: RecentRepositories) {
+        if recent != self.recent {
+            self.recent = recent;
+            self.recent_branches.clear();
+        }
+    }
+
     /// Records the branches of the recent repositories, if `recent` is still
     /// the current list.
     pub fn set_recent_branches(
@@ -1981,6 +1990,25 @@ mod tests {
     fn no_file_can_be_selected_without_details() {
         let mut state = RepositoryState::default();
         assert!(state.select_file(0).is_none());
+    }
+
+    #[test]
+    fn setting_another_recent_list_forgets_its_branches() {
+        let recent = RecentRepositories::from_paths(["/a".into(), "/b".into()]);
+        let mut state = RepositoryState::new(recent.clone());
+        state.set_recent_branches(&recent, vec![Some("x".into()), Some("y".into())]);
+        state.set_recent(recent.clone());
+        assert_eq!(
+            state.views(SystemTime::UNIX_EPOCH).sidebar.recent[0].branch,
+            "x"
+        );
+        let mut pinned = recent;
+        pinned.pin(Path::new("/b")).unwrap();
+        state.set_recent(pinned.clone());
+        assert_eq!(state.recent(), &pinned);
+        let sidebar = state.views(SystemTime::UNIX_EPOCH).sidebar;
+        assert_eq!(sidebar.recent[0].path, "/b");
+        assert_eq!(sidebar.recent[0].branch, "");
     }
 
     #[test]
