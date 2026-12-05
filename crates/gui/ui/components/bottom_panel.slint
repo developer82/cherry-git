@@ -145,17 +145,17 @@ export component BottomPanel inherits Rectangle {
 
                 PanelTab {
                     cross-axis-self-alignment: center;
+                    label: @tr("Git output");
+                    active: TerminalBridge.active-tab == TerminalTab.git-output;
+                    clicked => { TerminalBridge.tab-selected(TerminalTab.git-output); }
+                }
+                PanelTab {
+                    cross-axis-self-alignment: center;
                     label: TerminalBridge.shell + " — " + TerminalBridge.repo-name;
                     icon: @image-url("../resources/icons/terminal.svg");
                     has-icon: true;
                     active: TerminalBridge.active-tab == TerminalTab.shell;
                     clicked => { TerminalBridge.tab-selected(TerminalTab.shell); }
-                }
-                PanelTab {
-                    cross-axis-self-alignment: center;
-                    label: @tr("Git output");
-                    active: TerminalBridge.active-tab == TerminalTab.git-output;
-                    clicked => { TerminalBridge.tab-selected(TerminalTab.git-output); }
                 }
                 IconButton {
                     cross-axis-self-alignment: center;

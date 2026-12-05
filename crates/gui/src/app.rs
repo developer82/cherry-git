@@ -3555,13 +3555,18 @@ mod tests {
     #[test]
     fn terminal_close_button_sits_at_the_row_end() {
         let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_shell("zsh".into());
+        bridge.set_repo_name("orbit-api".into());
+        settle(&window);
         let (panel_x, _, panel_width, _) = bounds(&window, "Terminal panel");
         let (close_x, _, close_width, _) = bounds(&window, "Close terminal");
         let clear = center_of(&window, "Clear terminal").x;
         let git_output = center_of(&window, "Git output").x;
+        let shell = center_of(&window, "zsh — orbit-api").x;
         assert!(
-            close_x > clear && clear > git_output,
-            "order: {git_output} {clear} {close_x}"
+            close_x > clear && clear > shell && shell > git_output,
+            "order: {git_output} {shell} {clear} {close_x}"
         );
         let gap = panel_x + panel_width - (close_x + close_width);
         assert!((0.0..=12.0).contains(&gap), "close {gap}px from right edge");

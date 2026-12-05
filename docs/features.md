@@ -1247,9 +1247,10 @@ for linked worktrees) with the operating system's file notifications
 Shown under the history while the Terminal toggle is on (220px high by
 default; [resizable](#resizable-panes)). ⌘J (Ctrl+J on Windows and Linux)
 turns the Terminal toggle on or off from anywhere in the window (on macOS it
-is also shown next to **View → Terminal**). It has two tabs, a "New terminal"
-button (not functional yet), a Clear button, and a Close button (which turns
-the Terminal toggle off).
+is also shown next to **View → Terminal**). It has two tabs (Git output
+first, then Terminal, which is selected by default), a "New terminal" button
+(not functional yet), a Clear button, and a Close button (which turns the
+Terminal toggle off).
 
 **Terminal tab** ("*shell* — *repository name*", e.g. "zsh — orbit-api") — a
 real interactive terminal running the user's shell, already in the open
