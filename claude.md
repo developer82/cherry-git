@@ -838,6 +838,31 @@ if it doesn't exist create it. The file name should be in the following format:
 In the release notes maintain a list of features that are added so it can later be used as
 the application official release notes.
 
+### Open-source inventory
+
+`docs/oss.md` lists every open-source component the application uses:
+direct Rust crate dependencies, bundled assets (icons, fonts, images),
+and external programs it runs or is built with (Git, OS tools, toolchain,
+CI actions). Update it in the same change that adds, upgrades, or removes
+one of them.
+
+-   **Adding:** add a row with every column filled: name, version
+    requirement, locked version, SPDX license, kind (runtime, dev, build),
+    crates that use it, date added (the commit date), how it is used, the
+    project URL, and license obligations (for example attribution).
+-   **Upgrading:** update the requirement and locked version. If the
+    license changed, update it and note the change in the row.
+-   **Removing:** move the row to the "Removed" table, add the removal date
+    and the reason. Never delete rows: the file is the history.
+-   **Changing what it is used for or which crates use it:** update the row.
+-   After any `Cargo.lock` change, run `scripts/oss-summary.sh`. It fails
+    when a direct dependency is missing from `docs/oss.md`, and prints the
+    license summary used to refresh the "Transitive dependencies" section.
+-   A new copyleft (GPL, LGPL, MPL, …), custom, or missing license in the
+    dependency graph needs explicit approval before merging; record the
+    review in the "Transitive dependencies" section.
+-   Update the "Last reviewed" date when you refresh the file.
+
 Keep the README useful for a new contributor: prerequisites, setup,
 build, run, test, lint, coverage, and packaging instructions.
 
@@ -912,6 +937,8 @@ Then:
 3.  Update documentation when behavior or development procedures
     changed. Small visual tweaks need no `docs/features.md` or release
     notes entry unless they change what a feature does.
+4.  If dependencies, bundled assets, or external programs changed, update
+    `docs/oss.md` and run `scripts/oss-summary.sh`.
 
 In the final change summary, report:
 
@@ -945,6 +972,8 @@ A change is complete only when all applicable conditions are met:
 -   [ ] Relevant builds and tests pass.
 -   [ ] Cross-platform implications have been reviewed.
 -   [ ] Documentation and ADRs are updated where needed.
+-   [ ] `docs/oss.md` reflects added, upgraded, or removed open-source
+    components, and `scripts/oss-summary.sh` passes.
 -   [ ] No secrets, generated build artifacts, or unrelated changes are
     included.
 

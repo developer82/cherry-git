@@ -125,6 +125,17 @@ counted, not excluded. Likewise, the success path of
 `infrastructure/src/networking/http.rs` (real HTTPS requests) is covered only
 by the ignored online checks above; it is counted, not excluded.
 
+### Open-source inventory
+
+`docs/oss.md` lists every open-source component (crates, bundled assets,
+external programs) with its license, version, and the dates it was added
+and removed. Update it whenever you add, upgrade, or remove one, then run
+(needs `jq`):
+
+```bash
+scripts/oss-summary.sh   # fails if a direct dependency is missing from docs/oss.md
+```
+
 ## Translations
 
 UI strings are written in English (US) with `@tr(...)` in the `.slint`

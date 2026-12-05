@@ -1,0 +1,136 @@
+# Open-source inventory
+
+Every open-source component Cherry Git uses: Rust crates it depends on,
+assets bundled into the app, and external programs it runs or is built
+with. Keep this file current in the same change that adds, upgrades, or
+removes a component (rules in `CLAUDE.md` / `AGENTS.md`, section 12,
+"Open-source inventory").
+
+- Cherry Git's own license: MIT (`Cargo.toml`, `[workspace.package]`).
+- Last reviewed: 2026-12-05.
+- Check: `scripts/oss-summary.sh` lists direct crate dependencies with their
+  locked version and license, flags any missing from this file, and
+  summarizes the licenses of all crates in `Cargo.lock`.
+
+## Columns
+
+| Column | Meaning |
+| --- | --- |
+| Requirement | Version requirement in `Cargo.toml` (`[workspace.dependencies]`). |
+| Locked | Version resolved in `Cargo.lock`. |
+| License | SPDX expression as published by the project. `A OR B`: we may use either. |
+| Kind | `runtime` (shipped in the app), `dev` (tests only), `build` (build scripts or tooling, not shipped). |
+| Used by | Workspace crates that declare the dependency. |
+| Added / Removed | Date of the commit that added it, and of the one that removed it (`—` while in use). |
+| Usage | What it does for Cherry Git, and notable feature choices. |
+| Obligations | What the license asks of us beyond keeping notices (attribution, source offer, …). |
+
+## Rust crates (direct dependencies)
+
+Workspace-internal crates (`cherry-git-*`) are not listed.
+
+| Name | Requirement | Locked | License | Kind | Used by | Added | Removed | Usage | Obligations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| `slint` | `~1.19` (features `renderer-skia`, `unstable-winit-030`) | 1.19.0 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 | runtime | app, gui, infrastructure | 2026-11-21 | — | UI toolkit: runtime for all `.slint` UI, Skia renderer (OS text rasterizers), winit window attributes per OS. `~` pins patch updates because the `unstable-winit-030` API can change. [github.com/slint-ui/slint](https://github.com/slint-ui/slint) | Used under the Royalty-free license (Cherry Git is MIT, so not GPL-3.0). That license requires a Slint attribution (for example the `AboutSlint` widget in an About screen, or a badge on the download page); see the license text. Not yet shown in the app: open item. |
+| `slint-build` | `~1.19` | 1.19.0 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 | build | gui (`build.rs`) | 2026-11-21 | — | Compiles `.slint` files to Rust at build time and extracts translatable strings. [github.com/slint-ui/slint](https://github.com/slint-ui/slint) | As `slint`. |
+| `i-slint-backend-testing` | `=1.19.0` | 1.19.0 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 | dev | gui | 2026-11-21 | — | Headless Slint backend and mock clock for UI tests. Must match `slint` exactly. [github.com/slint-ui/slint](https://github.com/slint-ui/slint) | Not shipped. |
+| `thiserror` | `2` | 2.0.21 | MIT OR Apache-2.0 | runtime | domain, application, gui | 2026-11-21 | — | Derives error types for each layer. [github.com/dtolnay/thiserror](https://github.com/dtolnay/thiserror) | Keep notices. |
+| `tracing` | `0.1` | 0.1.44 | MIT | runtime | application, gui, infrastructure, app | 2026-11-21 | — | Structured logging. [github.com/tokio-rs/tracing](https://github.com/tokio-rs/tracing) | Keep notices. |
+| `tracing-subscriber` | `0.3` (features `fmt`, `env-filter`, `ansi`) | 0.3.23 | MIT | runtime | app | 2026-11-21 | — | Log formatting and level filtering, set up once in bootstrap. [github.com/tokio-rs/tracing](https://github.com/tokio-rs/tracing) | Keep notices. |
+| `serde` | `1` (feature `derive`) | 1.0.229 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Serializes settings and stored data. [github.com/serde-rs/serde](https://github.com/serde-rs/serde) | Keep notices. |
+| `toml` | `1` | 1.2.1 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | User settings file format. [github.com/toml-rs/toml](https://github.com/toml-rs/toml) | Keep notices. |
+| `dirs` | `6` | 6.0.0 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Per-OS config, data, cache, and log directories. [github.com/soc/dirs-rs](https://github.com/soc/dirs-rs) | Keep notices. |
+| `tempfile` | `3` | 3.27.0 | MIT OR Apache-2.0 | dev | app, gui, infrastructure | 2026-11-21 | — | Temporary directories and files in tests. [github.com/Stebalien/tempfile](https://github.com/Stebalien/tempfile) | Not shipped. |
+| `rfd` | `0.16` | 0.16.1 | MIT | runtime | infrastructure | 2026-11-21 | — | Native folder chooser (XDG desktop portal on Linux, so no GTK build dependency). [github.com/PolyMeilex/rfd](https://github.com/PolyMeilex/rfd) | Keep notices. |
+| `chrono` | `0.4` (feature `clock` only) | 0.4.45 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Local time of day for the Welcome greeting. [github.com/chronotope/chrono](https://github.com/chronotope/chrono) | Keep notices. |
+| `whoami` | `2.1` (feature `std` only) | 2.1.3 | Apache-2.0 OR BSL-1.0 OR MIT | runtime | infrastructure | 2026-11-21 | — | OS account's full and login names, without hand-written `unsafe`. [github.com/ardaku/whoami](https://github.com/ardaku/whoami) | Keep notices. |
+| `ureq` | `3.5` (feature `rustls` only) | 3.5.2 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Blocking HTTPS client for author photos, GitHub/GitLab APIs, and update checks. rustls with bundled web PKI roots. [github.com/algesten/ureq](https://github.com/algesten/ureq) | Keep notices. |
+| `image` | `0.25` (features `png`, `jpeg`, `gif`, `ico`, `webp`, `bmp`) | 0.25.10 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Decodes, validates, and resizes downloaded photos. [github.com/image-rs/image](https://github.com/image-rs/image) | Keep notices. |
+| `sha2` | `0.11` | 0.11.1 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Email hashes for Gravatar/Libravatar and cache file names. [github.com/RustCrypto/hashes](https://github.com/RustCrypto/hashes) | Keep notices. |
+| `serde_json` | `1` | 1.0.154 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Parses GitHub and GitLab API responses. [github.com/serde-rs/json](https://github.com/serde-rs/json) | Keep notices. |
+| `portable-pty` | `0.9` | 0.9.0 | MIT | runtime | infrastructure | 2026-11-21 | — | Pseudo-terminals for the embedded terminal (openpty on Unix, ConPTY on Windows). Part of the WezTerm project. [github.com/wezterm/wezterm](https://github.com/wezterm/wezterm) | Keep notices. |
+| `vt100` | `0.18` | 0.18.1 | MIT | runtime | infrastructure | 2026-11-21 | — | VT/xterm screen emulator for the embedded terminal. [github.com/doy/vt100-rust](https://github.com/doy/vt100-rust) | Keep notices. |
+| `arboard` | `3.6` (no default features: text only) | 3.7.0 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Clipboard text for pasting into the terminal. [github.com/1Password/arboard](https://github.com/1Password/arboard) | Keep notices. |
+| `getrandom` | `0.3` | 0.3.4 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-22 | — | Secret token for the askpass helper connection. [github.com/rust-random/getrandom](https://github.com/rust-random/getrandom) | Keep notices. |
+| `fontdb` | `0.24` (features `std`, `fs`) | 0.24.0 | MIT | runtime | infrastructure | 2026-11-26 | — | Enumerates installed font families for the interface font setting. [github.com/RazrFalcon/fontdb](https://github.com/RazrFalcon/fontdb) | Keep notices. |
+| `notify` | `9` | 9.0.0 | CC0-1.0 | runtime | infrastructure | 2026-11-27 | — | Watches the working copy for outside changes (FSEvents, inotify, ReadDirectoryChangesW). [github.com/notify-rs/notify](https://github.com/notify-rs/notify) | None (public domain dedication). |
+| `pulldown-cmark` | `0.13` (no default features) | 0.13.6 | MIT | runtime | domain | 2026-11-28 | — | Parses README Markdown into blocks for the Readme screen. [github.com/raphlinus/pulldown-cmark](https://github.com/raphlinus/pulldown-cmark) | Keep notices. |
+| `regex` | `1` (features `std`, `perf`, `unicode-perl`, `unicode-case`) | 1.13.2 | MIT OR Apache-2.0 | runtime | domain | 2026-11-30 | — | Description-link patterns in commit messages; linear-time matching. [github.com/rust-lang/regex](https://github.com/rust-lang/regex) | Keep notices. |
+
+## Bundled assets
+
+| Name | Version | License | Kind | Location | Added | Removed | Modified | Usage | Obligations |
+| --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
+| Material Symbols (Rounded, 24px, weight 400, unfilled) by Google | Not pinned; taken from the repository's `symbols/web/` folder | Apache-2.0 | runtime | `crates/gui/ui/resources/icons/` (list of files in its `README.md`) | 2026-11-21 | — | No | UI icons, compiled into the app. `dark_mode.svg` and `light_mode.svg` are drawn for this project and are not covered. [github.com/google/material-design-icons](https://github.com/google/material-design-icons) | Attribution kept in `crates/gui/ui/resources/icons/README.md`. |
+
+No fonts are bundled. The UI uses fonts installed on the OS (for example
+Monaco, Consolas, or the `fc-match` monospace default).
+
+## External programs
+
+Programs Cherry Git runs as separate processes or uses to build. They are
+not linked into or shipped with the app, so their licenses do not apply to
+Cherry Git's binary.
+
+| Name | Version | License | Kind | Added | Removed | Usage |
+| --- | --- | --- | --- | --- | --- | --- |
+| Git | Whatever the user has installed | GPL-2.0-only | runtime (user-installed) | 2026-11-21 | — | All repository operations run the `git` command line. [git-scm.com](https://git-scm.com) |
+| fontconfig `fc-match` (Linux) | OS-provided | MIT-style (fontconfig license) | runtime (OS) | 2026-11-26 | — | Default monospace and UI font on Linux. [fontconfig.org](https://www.freedesktop.org/wiki/Software/fontconfig/) |
+| xdg-utils `xdg-open` (Linux) | OS-provided | MIT | runtime (OS) | 2026-11-28 | — | Opens URLs and folders in the user's apps. [freedesktop.org/wiki/Software/xdg-utils](https://www.freedesktop.org/wiki/Software/xdg-utils/) |
+| `tar` (Linux) | OS-provided (usually GNU tar) | GPL-3.0-or-later (GNU tar) | runtime (OS) | 2026-12-04 | — | Unpacks downloaded update archives. [gnu.org/software/tar](https://www.gnu.org/software/tar/) |
+| AI coding-agent CLIs (`claude`, `codex`, `gemini`, `copilot`, `opencode`, `qwen`, `amp`, `crush`, `hermes`, `kimi`, `cline`, …) | Whatever the user has installed | Varies by tool; some are not open source | runtime (optional, user-installed) | 2026-11-22 | — | The assistant features run the agent the user picks (`crates/infrastructure/src/agents/`). Not distributed with Cherry Git. |
+| Rust toolchain (rustc, Cargo, rustfmt, Clippy, llvm-tools) | 1.96.0 (`rust-toolchain.toml`) | MIT OR Apache-2.0 | build | 2026-11-21 | — | Compiler, formatter, linter, and coverage tools. [github.com/rust-lang/rust](https://github.com/rust-lang/rust) |
+| cargo-llvm-cov | Latest, installed by CI | MIT OR Apache-2.0 | build | 2026-11-21 | — | Line-coverage gate (80%). [github.com/taiki-e/cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) |
+| jq | Any | MIT | build | 2026-12-05 | — | Used by `scripts/oss-summary.sh`. [github.com/jqlang/jq](https://github.com/jqlang/jq) |
+| GitHub Action `actions/checkout` | `v4` | MIT | build (CI) | 2026-11-21 | — | Checks out the repository in CI. [github.com/actions/checkout](https://github.com/actions/checkout) |
+| GitHub Action `dtolnay/rust-toolchain` | `1.96.0` | MIT | build (CI) | 2026-11-21 | — | Installs the pinned toolchain in CI. [github.com/dtolnay/rust-toolchain](https://github.com/dtolnay/rust-toolchain) |
+| GitHub Action `Swatinem/rust-cache` | `v2` | LGPL-3.0-only | build (CI) | 2026-11-21 | — | Caches Cargo builds in CI. [github.com/Swatinem/rust-cache](https://github.com/Swatinem/rust-cache) |
+| GitHub Action `taiki-e/install-action` | `cargo-llvm-cov` tag | MIT OR Apache-2.0 | build (CI) | 2026-11-21 | — | Installs cargo-llvm-cov in CI. [github.com/taiki-e/install-action](https://github.com/taiki-e/install-action) |
+
+## Transitive dependencies
+
+Summary of all 633 third-party crates in `Cargo.lock` (direct and
+transitive, all target platforms) on 2026-12-05, from
+`scripts/oss-summary.sh`. Most come from Slint. They are not tracked one by
+one; refresh this summary whenever `Cargo.lock` changes.
+
+| License expression | Crates |
+| --- | --- |
+| MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 357 |
+| MIT | 143 |
+| Unicode-3.0 | 27 |
+| Zlib OR Apache-2.0 OR MIT (any order) | 23 |
+| Apache-2.0 | 16 |
+| GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 (Slint) | 14 |
+| Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | 9 |
+| BSD-3-Clause | 6 |
+| Unlicense OR MIT (incl. `Unlicense/MIT`) | 6 |
+| ISC | 5 |
+| Zlib | 3 |
+| BSL-1.0 | 3 |
+| Other permissive combinations (BSD-2/BSD-3/ISC/BSL/0BSD/CC0 with MIT or Apache-2.0) | 11 |
+| MIT OR Apache-2.0 OR LGPL-2.1-or-later | 2 |
+| Unlicense, BSD-2-Clause, CC0-1.0, CDLA-Permissive-2.0, Apache-2.0 AND MIT, Apache-2.0 AND ISC, (MIT OR Apache-2.0) AND Unicode-3.0 | 1 each (7) |
+| MPL-2.0 | 1 |
+
+Reviewed (copyleft, custom, or weak-copyleft licenses):
+
+- Slint crates (`slint`, `slint-build`, `slint-macros`, `i-slint-*`): used
+  under the Slint Royalty-free license; see the `slint` row for the
+  attribution obligation.
+- `r-efi` (MIT OR Apache-2.0 OR LGPL-2.1-or-later): used under MIT or
+  Apache-2.0. UEFI only; not built for Cherry Git's targets.
+- `option-ext` (MPL-2.0, via `dirs`): file-level copyleft. Used unmodified,
+  so only the license notice and source availability (crates.io) apply.
+- Skia: the `renderer-skia` feature builds Google's Skia C++ library
+  (BSD-3-Clause) into the app through the `skia-bindings` crate; keep its
+  notice with distributions.
+
+## Removed
+
+Components no longer used. Rows move here from the tables above with their
+removal date and reason; they are never deleted.
+
+| Name | Last version | License | Kind | Added | Removed | Usage | Reason removed |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| — | | | | | | | None removed yet. |
