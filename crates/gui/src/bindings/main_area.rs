@@ -43,7 +43,11 @@ pub(crate) fn apply_repository_views(
     // Keep the shown section and item views (update their rows in place) so
     // an expand/collapse or a selection change animates instead of the views
     // being rebuilt.
-    sidebar.sections = update_sections_in_place(window.get_sidebar().sections, sidebar.sections);
+    let shown = window.get_sidebar();
+    sidebar.sections = update_sections_in_place(shown.sections, sidebar.sections);
+    // Keep the repository menu's rows too, so a render while it is open does
+    // not rebuild them (a visible flicker).
+    sidebar.recent = sync_in_place(shown.recent, sidebar.recent);
     window.set_sidebar(sidebar);
     // Keep the shown history rows (update them in place) so a refresh does
     // not rebuild them: a rebuilt row replays its appear animations (the

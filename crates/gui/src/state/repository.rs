@@ -10,7 +10,7 @@ use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
 use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
-use std::collections::BTreeSet;
+use std::collections::{BTreeSet, HashMap};
 
 use cherry_git_domain::{
     Bookmark, Bookmarks, BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DescriptionLinks,
@@ -216,8 +216,18 @@ impl RepositoryState {
         match result {
             Ok(opened) => {
                 self.error = None;
-                self.recent = opened.recent;
-                self.recent_branches.clear();
+                self.replace_recent(opened.recent);
+                // The opened repository's branch is known now (e.g. after a
+                // switch); the others' are read again in the background.
+                if let Some(index) = self
+                    .recent
+                    .iter()
+                    .position(|path| path == opened.snapshot.root.as_path())
+                {
+                    self.recent_branches.resize(self.recent.len(), None);
+                    self.recent_branches[index] =
+                        opened.snapshot.head.branch_name().map(str::to_owned);
+                }
                 if self.snapshot.as_ref().map(|shown| &shown.root) != Some(&opened.snapshot.root) {
                     // Another repository: its folders load separately, and
                     // its whole history is listed.
@@ -669,10 +679,24 @@ impl RepositoryState {
     /// Replaces the recent repositories (after the user changed them); their
     /// branches are read again.
     pub fn set_recent(&mut self, recent: RecentRepositories) {
-        if recent != self.recent {
-            self.recent = recent;
-            self.recent_branches.clear();
+        self.replace_recent(recent);
+    }
+
+    /// Replaces the recent repositories, keeping the known branch of each
+    /// repository still listed until its branches are read again, so a
+    /// reopen or reorder does not blank (flicker) the menu's branches.
+    fn replace_recent(&mut self, recent: RecentRepositories) {
+        if recent == self.recent {
+            return;
         }
+        let known: HashMap<&Path, &Option<String>> =
+            self.recent.iter().zip(&self.recent_branches).collect();
+        let branches = recent
+            .iter()
+            .map(|path| known.get(path).and_then(|branch| (*branch).clone()))
+            .collect();
+        self.recent_branches = branches;
+        self.recent = recent;
     }
 
     /// Records the branches of the recent repositories, if `recent` is still
@@ -1993,7 +2017,7 @@ mod tests {
     }
 
     #[test]
-    fn setting_another_recent_list_forgets_its_branches() {
+    fn setting_another_recent_list_keeps_the_branches_of_listed_repositories() {
         let recent = RecentRepositories::from_paths(["/a".into(), "/b".into()]);
         let mut state = RepositoryState::new(recent.clone());
         state.set_recent_branches(&recent, vec![Some("x".into()), Some("y".into())]);
@@ -2008,7 +2032,39 @@ mod tests {
         assert_eq!(state.recent(), &pinned);
         let sidebar = state.views(SystemTime::UNIX_EPOCH).sidebar;
         assert_eq!(sidebar.recent[0].path, "/b");
-        assert_eq!(sidebar.recent[0].branch, "");
+        assert_eq!(sidebar.recent[0].branch, "y");
+        assert_eq!(sidebar.recent[1].branch, "x");
+        state.set_recent(RecentRepositories::from_paths(["/c".into(), "/a".into()]));
+        let sidebar = state.views(SystemTime::UNIX_EPOCH).sidebar;
+        assert_eq!(
+            sidebar.recent[0].branch, "",
+            "a new repository has no branch yet"
+        );
+        assert_eq!(sidebar.recent[1].branch, "x");
+    }
+
+    #[test]
+    fn reopening_keeps_the_recent_branches_shown() {
+        let root = fixture_snapshot().root;
+        let other = PathBuf::from("/other");
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let listed = RecentRepositories::from_paths([other.clone(), root.clone()]);
+        state.set_recent(listed.clone());
+        state.set_recent_branches(&listed, vec![Some("dev".into()), Some("old".into())]);
+
+        // Reopening (e.g. after an operation) moves the repository first.
+        let generation = state.begin_open(root.clone());
+        let mut reopened = opened();
+        reopened.recent = RecentRepositories::from_paths([root, other]);
+        state.finish_open(generation, Ok(reopened));
+
+        let sidebar = state.views(SystemTime::UNIX_EPOCH).sidebar;
+        assert_eq!(
+            sidebar.recent[0].branch, FIXTURE_BRANCH,
+            "from the snapshot"
+        );
+        assert_eq!(sidebar.recent[1].branch, "dev", "kept until read again");
     }
 
     #[test]
