@@ -56,6 +56,8 @@ export enum EditorPrompt {
     discard-all,
     // Saving a file that changed on disk since it was opened.
     changed-on-disk,
+    // Discarding the active file's unsaved changes.
+    discard-edits,
 }
 
 // Why saving failed (shown under the tabs).
@@ -109,6 +111,9 @@ export global FileEditorBridge {
     callback tab-selected(index: int);
     callback tab-closed(index: int);
     callback save();
+    // The toolbar's discard button: asks, then drops the active file's
+    // unsaved changes.
+    callback discard-requested();
     // Escape, the close button, or a click outside.
     callback close-requested();
     // Tab pressed: insert an indent replacing the selection (UTF-8 byte

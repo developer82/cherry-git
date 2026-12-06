@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 14:34+0000\n"
+"POT-Creation-Date: 2026-12-06 18:29+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -1176,7 +1176,7 @@ msgctxt "DiffView"
 msgid "Unstage hunk"
 msgstr "Убрать фрагмент из индекса"
 
-#: ui/components/file_editor/code_editor.slint:157
+#: ui/components/file_editor/code_editor.slint:208
 msgctxt "CodeEditor"
 msgid "File content"
 msgstr "Содержимое файла"
@@ -2114,7 +2114,7 @@ msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "История"
 
-#: ui/components/sidebar/sidebar_rows.slint:148
+#: ui/components/sidebar/sidebar_rows.slint:154
 msgctxt "SidebarItemRow"
 msgid "{n} min ago"
 msgid_plural "{n} min ago"
@@ -2122,7 +2122,7 @@ msgstr[0] "{n} минуту назад"
 msgstr[1] "{n} минуты назад"
 msgstr[2] "{n} минут назад"
 
-#: ui/components/sidebar/sidebar_rows.slint:150
+#: ui/components/sidebar/sidebar_rows.slint:156
 msgctxt "SidebarItemRow"
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
@@ -2130,7 +2130,7 @@ msgstr[0] "{n} час назад"
 msgstr[1] "{n} часа назад"
 msgstr[2] "{n} часов назад"
 
-#: ui/components/sidebar/sidebar_rows.slint:152
+#: ui/components/sidebar/sidebar_rows.slint:158
 msgctxt "SidebarItemRow"
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
@@ -2139,157 +2139,157 @@ msgstr[1] "{n} дня назад"
 msgstr[2] "{n} дней назад"
 
 #. Branch folders (local or remote) count branches; tag folders tags.
-#: ui/components/sidebar/sidebar_rows.slint:190
+#: ui/components/sidebar/sidebar_rows.slint:196
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "Папка {0}, веток: {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:191
+#: ui/components/sidebar/sidebar_rows.slint:197
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "Папка {0}, тегов: {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:354
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "Переключиться на ветку"
 
-#: ui/components/sidebar/sidebar_rows.slint:360
+#: ui/components/sidebar/sidebar_rows.slint:366
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "Слить {0} в текущую ветку"
 
-#: ui/components/sidebar/sidebar_rows.slint:361
+#: ui/components/sidebar/sidebar_rows.slint:367
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "Слить {0} в {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:367
+#: ui/components/sidebar/sidebar_rows.slint:373
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "Показать в Finder"
 
-#: ui/components/sidebar/sidebar_rows.slint:368
+#: ui/components/sidebar/sidebar_rows.slint:374
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "Показать в проводнике"
 
-#: ui/components/sidebar/sidebar_rows.slint:373
+#: ui/components/sidebar/sidebar_rows.slint:379
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "Удалить {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:395
+#: ui/components/sidebar/sidebar_rows.slint:401
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "Применить отложенные изменения"
 
-#: ui/components/sidebar/sidebar_rows.slint:399
+#: ui/components/sidebar/sidebar_rows.slint:405
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "Применить и удалить отложенные изменения"
 
-#: ui/components/sidebar/sidebar_rows.slint:403
+#: ui/components/sidebar/sidebar_rows.slint:409
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "Удалить отложенные изменения…"
 
-#: ui/components/sidebar/sidebar_rows.slint:413
+#: ui/components/sidebar/sidebar_rows.slint:419
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "Удалить закладку"
 
-#: ui/components/sidebar/sidebar_rows.slint:424
+#: ui/components/sidebar/sidebar_rows.slint:430
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "Удалить рабочее дерево…"
 
-#: ui/components/sidebar/sidebar_rows.slint:436
+#: ui/components/sidebar/sidebar_rows.slint:442
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "Новая вложенная папка…"
 
-#: ui/components/sidebar/sidebar_rows.slint:440
+#: ui/components/sidebar/sidebar_rows.slint:446
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "Переименовать папку…"
 
-#: ui/components/sidebar/sidebar_rows.slint:444
+#: ui/components/sidebar/sidebar_rows.slint:450
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "Задать шаблон…"
 
-#: ui/components/sidebar/sidebar_rows.slint:448
+#: ui/components/sidebar/sidebar_rows.slint:454
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "Переместить в"
 
-#: ui/components/sidebar/sidebar_rows.slint:451
+#: ui/components/sidebar/sidebar_rows.slint:457
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "Верхний уровень"
 
-#: ui/components/sidebar/sidebar_rows.slint:460
+#: ui/components/sidebar/sidebar_rows.slint:466
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "Убрать отсутствующие теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:470
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "Удалить папку"
 
-#: ui/components/sidebar/sidebar_rows.slint:496
+#: ui/components/sidebar/sidebar_rows.slint:502
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ветки"
 
-#: ui/components/sidebar/sidebar_rows.slint:497
+#: ui/components/sidebar/sidebar_rows.slint:503
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Удалённые"
 
-#: ui/components/sidebar/sidebar_rows.slint:498
+#: ui/components/sidebar/sidebar_rows.slint:504
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:499
+#: ui/components/sidebar/sidebar_rows.slint:505
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:500
+#: ui/components/sidebar/sidebar_rows.slint:506
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Отложенное"
 
-#: ui/components/sidebar/sidebar_rows.slint:501
+#: ui/components/sidebar/sidebar_rows.slint:507
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Подмодули"
 
-#: ui/components/sidebar/sidebar_rows.slint:502
+#: ui/components/sidebar/sidebar_rows.slint:508
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "Закладки"
 
-#: ui/components/sidebar/sidebar_rows.slint:503
+#: ui/components/sidebar/sidebar_rows.slint:509
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Рабочие деревья"
 
-#: ui/components/sidebar/sidebar_rows.slint:584
+#: ui/components/sidebar/sidebar_rows.slint:590
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "Создать папку…"
 
-#: ui/components/sidebar/sidebar_rows.slint:666
+#: ui/components/sidebar/sidebar_rows.slint:672
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "Для этого репозитория не настроены удалённые репозитории."
 
-#: ui/components/sidebar/sidebar_rows.slint:675
+#: ui/components/sidebar/sidebar_rows.slint:681
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "Добавить удалённый репозиторий…"
@@ -4527,12 +4527,12 @@ msgctxt "EditorTab"
 msgid "Close {0}"
 msgstr "Закрыть {0}"
 
-#: ui/dialogs/file_editor_dialog.slint:127
+#: ui/dialogs/file_editor_dialog.slint:136
 msgctxt "PromptBar"
 msgid "{0} has unsaved changes."
 msgstr "В {0} есть несохранённые изменения."
 
-#: ui/dialogs/file_editor_dialog.slint:129
+#: ui/dialogs/file_editor_dialog.slint:138
 msgctxt "PromptBar"
 msgid "{n} file has unsaved changes."
 msgid_plural "{n} files have unsaved changes."
@@ -4540,95 +4540,135 @@ msgstr[0] "В {n} файле есть несохранённые изменен�
 msgstr[1] "В {n} файлах есть несохранённые изменения."
 msgstr[2] "В {n} файлах есть несохранённые изменения."
 
-#: ui/dialogs/file_editor_dialog.slint:130
+#: ui/dialogs/file_editor_dialog.slint:140
+msgctxt "PromptBar"
+msgid "Discard your changes to {0}?"
+msgstr "Отменить изменения в {0}?"
+
+#: ui/dialogs/file_editor_dialog.slint:141
 msgctxt "PromptBar"
 msgid "{0} changed on disk since it was opened."
 msgstr "{0} изменился на диске после открытия."
 
-#: ui/dialogs/file_editor_dialog.slint:135
+#: ui/dialogs/file_editor_dialog.slint:147
 msgctxt "PromptBar"
 msgid "Discard changes"
 msgstr "Отменить изменения"
 
-#: ui/dialogs/file_editor_dialog.slint:136
+#: ui/dialogs/file_editor_dialog.slint:148
 msgctxt "PromptBar"
 msgid "Discard and close"
 msgstr "Отменить и закрыть"
 
-#: ui/dialogs/file_editor_dialog.slint:137
+#: ui/dialogs/file_editor_dialog.slint:149
 msgctxt "PromptBar"
 msgid "Overwrite"
 msgstr "Перезаписать"
 
-#: ui/dialogs/file_editor_dialog.slint:142
+#: ui/dialogs/file_editor_dialog.slint:154
 msgctxt "PromptBar"
 msgid "Reload from disk"
 msgstr "Загрузить с диска"
 
-#: ui/dialogs/file_editor_dialog.slint:147
+#: ui/dialogs/file_editor_dialog.slint:159
 msgctxt "PromptBar"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/dialogs/file_editor_dialog.slint:157
+#: ui/dialogs/file_editor_dialog.slint:169
 msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "Редактор файлов"
 
-#: ui/dialogs/file_editor_dialog.slint:170
+#: ui/dialogs/file_editor_dialog.slint:190
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "Открытие файла…"
 
-#: ui/dialogs/file_editor_dialog.slint:171
+#: ui/dialogs/file_editor_dialog.slint:191
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "Этого файла нет в рабочем дереве."
 
-#: ui/dialogs/file_editor_dialog.slint:172
+#: ui/dialogs/file_editor_dialog.slint:192
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "Этот файл слишком велик для редактирования здесь."
 
-#: ui/dialogs/file_editor_dialog.slint:173
+#: ui/dialogs/file_editor_dialog.slint:193
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "Это двоичный файл, его нельзя редактировать здесь."
 
-#: ui/dialogs/file_editor_dialog.slint:174
+#: ui/dialogs/file_editor_dialog.slint:194
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "Этот файл не в кодировке UTF-8, его нельзя редактировать здесь."
 
-#: ui/dialogs/file_editor_dialog.slint:175
+#: ui/dialogs/file_editor_dialog.slint:195
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "Не удалось прочитать файл."
 
-#: ui/dialogs/file_editor_dialog.slint:209
+#: ui/dialogs/file_editor_dialog.slint:206
 msgctxt "FileEditorDialog"
-msgid "Close editor"
-msgstr "Закрыть редактор"
+msgid "Editor tools"
+msgstr "Инструменты редактора"
 
-#: ui/dialogs/file_editor_dialog.slint:253
-msgctxt "FileEditorDialog"
-msgid "Try again"
-msgstr "Повторить"
-
-#: ui/dialogs/file_editor_dialog.slint:294
-msgctxt "FileEditorDialog"
-msgid "The file could not be saved."
-msgstr "Не удалось сохранить файл."
-
-#: ui/dialogs/file_editor_dialog.slint:315
+#: ui/dialogs/file_editor_dialog.slint:216
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "Сохранение…"
 
-#: ui/dialogs/file_editor_dialog.slint:315
+#: ui/dialogs/file_editor_dialog.slint:216
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "Сохранить"
+
+#: ui/dialogs/file_editor_dialog.slint:231
+msgctxt "FileEditorDialog"
+msgid "Undo"
+msgstr "Отменить"
+
+#: ui/dialogs/file_editor_dialog.slint:238
+msgctxt "FileEditorDialog"
+msgid "Redo"
+msgstr "Повторить"
+
+#: ui/dialogs/file_editor_dialog.slint:248
+msgctxt "FileEditorDialog"
+msgid "Cut"
+msgstr "Вырезать"
+
+#: ui/dialogs/file_editor_dialog.slint:255
+msgctxt "FileEditorDialog"
+msgid "Copy"
+msgstr "Копировать"
+
+#: ui/dialogs/file_editor_dialog.slint:262
+msgctxt "FileEditorDialog"
+msgid "Paste"
+msgstr "Вставить"
+
+#: ui/dialogs/file_editor_dialog.slint:272
+msgctxt "FileEditorDialog"
+msgid "Discard changes"
+msgstr "Отменить изменения"
+
+#: ui/dialogs/file_editor_dialog.slint:320
+msgctxt "FileEditorDialog"
+msgid "Close editor"
+msgstr "Закрыть редактор"
+
+#: ui/dialogs/file_editor_dialog.slint:364
+msgctxt "FileEditorDialog"
+msgid "Try again"
+msgstr "Повторить"
+
+#: ui/dialogs/file_editor_dialog.slint:412
+msgctxt "FileEditorDialog"
+msgid "The file could not be saved."
+msgstr "Не удалось сохранить файл."
 
 #: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
 msgctxt "IntegrateDialog"

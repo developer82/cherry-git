@@ -262,7 +262,32 @@ impl FileEditorController {
             EditorPrompt::DiscardTab(index) => self.remove_tab(index),
             EditorPrompt::DiscardAll => self.close(),
             EditorPrompt::ChangedOnDisk => self.save_with(true),
+            EditorPrompt::DiscardEdits => self.discard_edits(),
         }
+    }
+
+    /// The discard button: asks before dropping the active tab's unsaved
+    /// changes (nothing to do without any).
+    pub(crate) fn discard_requested(&self) {
+        if !self.active_tab_dirty() {
+            return;
+        }
+        self.state.borrow_mut().prompt = EditorPrompt::DiscardEdits;
+        self.render();
+    }
+
+    /// Puts the active tab back to the file as opened or last saved.
+    fn discard_edits(self: &Rc<Self>) {
+        let Some(active) = self.state.borrow().active else {
+            return;
+        };
+        {
+            let mut state = self.state.borrow_mut();
+            let tab = &mut state.tabs[active];
+            tab.text.clone_from(&tab.document.text);
+            tab.save_failed = false;
+        }
+        self.activate(active);
     }
 
     /// Changed on disk: drops the edits and reads the file again.
@@ -760,7 +785,7 @@ impl FileEditorController {
         let active = state.active.and_then(|active| state.tabs.get(active));
         let prompt_file = match state.prompt {
             EditorPrompt::DiscardTab(index) => state.tabs.get(index),
-            EditorPrompt::ChangedOnDisk => active,
+            EditorPrompt::ChangedOnDisk | EditorPrompt::DiscardEdits => active,
             _ => None,
         }
         .map(|tab| file_name(&tab.path).to_owned())
@@ -921,6 +946,8 @@ pub(crate) fn wire_file_editor(
     });
     let controller = Rc::clone(editor);
     bridge.on_save(move || controller.save());
+    let controller = Rc::clone(editor);
+    bridge.on_discard_requested(move || controller.discard_requested());
     let controller = Rc::clone(editor);
     bridge.on_close_requested(move || controller.close_requested());
     let controller = Rc::clone(editor);

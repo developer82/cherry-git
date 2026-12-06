@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 14:34+0000\n"
+"POT-Creation-Date: 2026-12-06 18:29+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -1156,7 +1156,7 @@ msgctxt "DiffView"
 msgid "Unstage hunk"
 msgstr "取消暂存区块"
 
-#: ui/components/file_editor/code_editor.slint:157
+#: ui/components/file_editor/code_editor.slint:208
 msgctxt "CodeEditor"
 msgid "File content"
 msgstr "文件内容"
@@ -2082,176 +2082,176 @@ msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "历史"
 
-#: ui/components/sidebar/sidebar_rows.slint:148
+#: ui/components/sidebar/sidebar_rows.slint:154
 msgctxt "SidebarItemRow"
 msgid "{n} min ago"
 msgid_plural "{n} min ago"
 msgstr[0] "{n} 分钟前"
 
-#: ui/components/sidebar/sidebar_rows.slint:150
+#: ui/components/sidebar/sidebar_rows.slint:156
 msgctxt "SidebarItemRow"
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "{n} 小时前"
 
-#: ui/components/sidebar/sidebar_rows.slint:152
+#: ui/components/sidebar/sidebar_rows.slint:158
 msgctxt "SidebarItemRow"
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "{n} 天前"
 
 #. Branch folders (local or remote) count branches; tag folders tags.
-#: ui/components/sidebar/sidebar_rows.slint:190
+#: ui/components/sidebar/sidebar_rows.slint:196
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "文件夹 {0}，{1} 个分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:191
+#: ui/components/sidebar/sidebar_rows.slint:197
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "文件夹 {0}，{1} 个标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:354
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "检出"
 
-#: ui/components/sidebar/sidebar_rows.slint:360
+#: ui/components/sidebar/sidebar_rows.slint:366
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "将 {0} 合并到当前分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:361
+#: ui/components/sidebar/sidebar_rows.slint:367
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "将 {0} 合并到 {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:367
+#: ui/components/sidebar/sidebar_rows.slint:373
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "在 Finder 中显示"
 
-#: ui/components/sidebar/sidebar_rows.slint:368
+#: ui/components/sidebar/sidebar_rows.slint:374
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "在资源管理器中显示"
 
-#: ui/components/sidebar/sidebar_rows.slint:373
+#: ui/components/sidebar/sidebar_rows.slint:379
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "删除 {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:395
+#: ui/components/sidebar/sidebar_rows.slint:401
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "应用贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:399
+#: ui/components/sidebar/sidebar_rows.slint:405
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:403
+#: ui/components/sidebar/sidebar_rows.slint:409
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "删除贮藏…"
 
-#: ui/components/sidebar/sidebar_rows.slint:413
+#: ui/components/sidebar/sidebar_rows.slint:419
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "移除书签"
 
-#: ui/components/sidebar/sidebar_rows.slint:424
+#: ui/components/sidebar/sidebar_rows.slint:430
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "删除工作树…"
 
-#: ui/components/sidebar/sidebar_rows.slint:436
+#: ui/components/sidebar/sidebar_rows.slint:442
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "新建子文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:440
+#: ui/components/sidebar/sidebar_rows.slint:446
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "重命名文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:444
+#: ui/components/sidebar/sidebar_rows.slint:450
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "设置模式…"
 
-#: ui/components/sidebar/sidebar_rows.slint:448
+#: ui/components/sidebar/sidebar_rows.slint:454
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "移动到"
 
-#: ui/components/sidebar/sidebar_rows.slint:451
+#: ui/components/sidebar/sidebar_rows.slint:457
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "顶层"
 
-#: ui/components/sidebar/sidebar_rows.slint:460
+#: ui/components/sidebar/sidebar_rows.slint:466
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "清理缺失的标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:470
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "删除文件夹"
 
-#: ui/components/sidebar/sidebar_rows.slint:496
+#: ui/components/sidebar/sidebar_rows.slint:502
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:497
+#: ui/components/sidebar/sidebar_rows.slint:503
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:498
+#: ui/components/sidebar/sidebar_rows.slint:504
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:499
+#: ui/components/sidebar/sidebar_rows.slint:505
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:500
+#: ui/components/sidebar/sidebar_rows.slint:506
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:501
+#: ui/components/sidebar/sidebar_rows.slint:507
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:502
+#: ui/components/sidebar/sidebar_rows.slint:508
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "书签"
 
-#: ui/components/sidebar/sidebar_rows.slint:503
+#: ui/components/sidebar/sidebar_rows.slint:509
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
 
-#: ui/components/sidebar/sidebar_rows.slint:584
+#: ui/components/sidebar/sidebar_rows.slint:590
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "新建文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:666
+#: ui/components/sidebar/sidebar_rows.slint:672
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "此仓库尚未设置远程仓库。"
 
-#: ui/components/sidebar/sidebar_rows.slint:675
+#: ui/components/sidebar/sidebar_rows.slint:681
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "添加远程仓库…"
@@ -4467,106 +4467,146 @@ msgctxt "EditorTab"
 msgid "Close {0}"
 msgstr "关闭 {0}"
 
-#: ui/dialogs/file_editor_dialog.slint:127
+#: ui/dialogs/file_editor_dialog.slint:136
 msgctxt "PromptBar"
 msgid "{0} has unsaved changes."
 msgstr "{0} 有未保存的更改。"
 
-#: ui/dialogs/file_editor_dialog.slint:129
+#: ui/dialogs/file_editor_dialog.slint:138
 msgctxt "PromptBar"
 msgid "{n} file has unsaved changes."
 msgid_plural "{n} files have unsaved changes."
 msgstr[0] "{n} 个文件有未保存的更改。"
 
-#: ui/dialogs/file_editor_dialog.slint:130
+#: ui/dialogs/file_editor_dialog.slint:140
+msgctxt "PromptBar"
+msgid "Discard your changes to {0}?"
+msgstr "放弃对 {0} 的更改？"
+
+#: ui/dialogs/file_editor_dialog.slint:141
 msgctxt "PromptBar"
 msgid "{0} changed on disk since it was opened."
 msgstr "{0} 在打开后已在磁盘上被修改。"
 
-#: ui/dialogs/file_editor_dialog.slint:135
+#: ui/dialogs/file_editor_dialog.slint:147
 msgctxt "PromptBar"
 msgid "Discard changes"
 msgstr "放弃更改"
 
-#: ui/dialogs/file_editor_dialog.slint:136
+#: ui/dialogs/file_editor_dialog.slint:148
 msgctxt "PromptBar"
 msgid "Discard and close"
 msgstr "放弃并关闭"
 
-#: ui/dialogs/file_editor_dialog.slint:137
+#: ui/dialogs/file_editor_dialog.slint:149
 msgctxt "PromptBar"
 msgid "Overwrite"
 msgstr "覆盖"
 
-#: ui/dialogs/file_editor_dialog.slint:142
+#: ui/dialogs/file_editor_dialog.slint:154
 msgctxt "PromptBar"
 msgid "Reload from disk"
 msgstr "从磁盘重新加载"
 
-#: ui/dialogs/file_editor_dialog.slint:147
+#: ui/dialogs/file_editor_dialog.slint:159
 msgctxt "PromptBar"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/file_editor_dialog.slint:157
+#: ui/dialogs/file_editor_dialog.slint:169
 msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "文件编辑器"
 
-#: ui/dialogs/file_editor_dialog.slint:170
+#: ui/dialogs/file_editor_dialog.slint:190
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "正在打开文件…"
 
-#: ui/dialogs/file_editor_dialog.slint:171
+#: ui/dialogs/file_editor_dialog.slint:191
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "此文件不在工作区中。"
 
-#: ui/dialogs/file_editor_dialog.slint:172
+#: ui/dialogs/file_editor_dialog.slint:192
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "此文件太大，无法在此编辑。"
 
-#: ui/dialogs/file_editor_dialog.slint:173
+#: ui/dialogs/file_editor_dialog.slint:193
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "此文件为二进制文件，无法在此编辑。"
 
-#: ui/dialogs/file_editor_dialog.slint:174
+#: ui/dialogs/file_editor_dialog.slint:194
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "此文件不是 UTF-8 文本，无法在此编辑。"
 
-#: ui/dialogs/file_editor_dialog.slint:175
+#: ui/dialogs/file_editor_dialog.slint:195
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "无法读取文件。"
 
-#: ui/dialogs/file_editor_dialog.slint:209
+#: ui/dialogs/file_editor_dialog.slint:206
 msgctxt "FileEditorDialog"
-msgid "Close editor"
-msgstr "关闭编辑器"
+msgid "Editor tools"
+msgstr "编辑器工具"
 
-#: ui/dialogs/file_editor_dialog.slint:253
-msgctxt "FileEditorDialog"
-msgid "Try again"
-msgstr "重试"
-
-#: ui/dialogs/file_editor_dialog.slint:294
-msgctxt "FileEditorDialog"
-msgid "The file could not be saved."
-msgstr "无法保存文件。"
-
-#: ui/dialogs/file_editor_dialog.slint:315
+#: ui/dialogs/file_editor_dialog.slint:216
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: ui/dialogs/file_editor_dialog.slint:315
+#: ui/dialogs/file_editor_dialog.slint:216
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "保存"
+
+#: ui/dialogs/file_editor_dialog.slint:231
+msgctxt "FileEditorDialog"
+msgid "Undo"
+msgstr "撤销"
+
+#: ui/dialogs/file_editor_dialog.slint:238
+msgctxt "FileEditorDialog"
+msgid "Redo"
+msgstr "重做"
+
+#: ui/dialogs/file_editor_dialog.slint:248
+msgctxt "FileEditorDialog"
+msgid "Cut"
+msgstr "剪切"
+
+#: ui/dialogs/file_editor_dialog.slint:255
+msgctxt "FileEditorDialog"
+msgid "Copy"
+msgstr "复制"
+
+#: ui/dialogs/file_editor_dialog.slint:262
+msgctxt "FileEditorDialog"
+msgid "Paste"
+msgstr "粘贴"
+
+#: ui/dialogs/file_editor_dialog.slint:272
+msgctxt "FileEditorDialog"
+msgid "Discard changes"
+msgstr "放弃更改"
+
+#: ui/dialogs/file_editor_dialog.slint:320
+msgctxt "FileEditorDialog"
+msgid "Close editor"
+msgstr "关闭编辑器"
+
+#: ui/dialogs/file_editor_dialog.slint:364
+msgctxt "FileEditorDialog"
+msgid "Try again"
+msgstr "重试"
+
+#: ui/dialogs/file_editor_dialog.slint:412
+msgctxt "FileEditorDialog"
+msgid "The file could not be saved."
+msgstr "无法保存文件。"
 
 #: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
 msgctxt "IntegrateDialog"

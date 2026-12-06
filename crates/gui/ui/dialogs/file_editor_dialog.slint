@@ -91,6 +91,15 @@ component EditorTab inherits Rectangle {
     }
 }
 
+// A thin vertical line between groups of toolbar buttons.
+component ToolbarSeparator inherits Rectangle {
+    min-width: 1px;
+    max-width: 1px;
+    min-height: 18px;
+    max-height: 18px;
+    background: Theme.line;
+}
+
 // A question above the editor, with its buttons.
 component PromptBar inherits Rectangle {
     background: Theme.amber.with-alpha(0.12);
@@ -127,12 +136,15 @@ component PromptBar inherits Rectangle {
                 ? @tr("{0} has unsaved changes.", FileEditorBridge.prompt-file)
                 : FileEditorBridge.prompt == EditorPrompt.discard-all
                 ? @tr("{n} file has unsaved changes." | "{n} files have unsaved changes." % FileEditorBridge.prompt-count)
+                : FileEditorBridge.prompt == EditorPrompt.discard-edits
+                ? @tr("Discard your changes to {0}?", FileEditorBridge.prompt-file)
                 : @tr("{0} changed on disk since it was opened.", FileEditorBridge.prompt-file);
         }
         PillButton {
             cross-axis-self-alignment: center;
             variant: PillVariant.solid;
-            label: FileEditorBridge.prompt == EditorPrompt.discard-tab ? @tr("Discard changes")
+            label: FileEditorBridge.prompt == EditorPrompt.discard-tab || FileEditorBridge.prompt == EditorPrompt.discard-edits
+                ? @tr("Discard changes")
                 : FileEditorBridge.prompt == EditorPrompt.discard-all ? @tr("Discard and close")
                 : @tr("Overwrite");
             clicked => { FileEditorBridge.prompt-confirmed(); }
@@ -182,6 +194,104 @@ export component FileEditorDialog inherits ModalFrame {
         : FileEditorBridge.load == EditorLoad.not-text ? @tr("This file is not UTF-8 text and cannot be edited here.")
         : FileEditorBridge.load == EditorLoad.failed ? @tr("The file could not be read.") : "";
 
+    private property <bool> ready: FileEditorBridge.load == EditorLoad.ready && FileEditorBridge.active-tab >= 0;
+    private property <bool> dirty: root.ready && FileEditorBridge.tabs[FileEditorBridge.active-tab].dirty;
+
+    // Toolbar: save, undo and redo, clipboard, discard.
+    Rectangle {
+        min-height: Theme.editor-toolbar-height;
+        max-height: Theme.editor-toolbar-height;
+        background: Theme.bg1;
+        accessible-role: AccessibleRole.groupbox;
+        accessible-label: @tr("Editor tools");
+
+        DirectionalRow {
+            padding-start: 8px;
+            padding-end: 8px;
+            spacing: 4px;
+
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../resources/icons/save.svg");
+                label: FileEditorBridge.saving ? @tr("Saving…") : @tr("Save");
+                enabled: root.dirty && !FileEditorBridge.saving;
+                clicked => {
+                    FileEditorBridge.save();
+                    editor.focus-text();
+                }
+            }
+            ToolbarSeparator {
+                cross-axis-self-alignment: center;
+            }
+            // Undo goes back (left in left-to-right text), so the arrows
+            // mirror in right-to-left languages.
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: Locale.rtl ? @image-url("../resources/icons/redo.svg") : @image-url("../resources/icons/undo.svg");
+                label: @tr("Undo");
+                enabled: root.ready;
+                clicked => { editor.undo(); }
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: Locale.rtl ? @image-url("../resources/icons/undo.svg") : @image-url("../resources/icons/redo.svg");
+                label: @tr("Redo");
+                enabled: root.ready;
+                clicked => { editor.redo(); }
+            }
+            ToolbarSeparator {
+                cross-axis-self-alignment: center;
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../resources/icons/content_cut.svg");
+                label: @tr("Cut");
+                enabled: root.ready && editor.has-selection;
+                clicked => { editor.cut(); }
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../resources/icons/content_copy.svg");
+                label: @tr("Copy");
+                enabled: root.ready && editor.has-selection;
+                clicked => { editor.copy(); }
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../resources/icons/content_paste.svg");
+                label: @tr("Paste");
+                enabled: root.ready;
+                clicked => { editor.paste(); }
+            }
+            ToolbarSeparator {
+                cross-axis-self-alignment: center;
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../resources/icons/restart_alt.svg");
+                label: @tr("Discard changes");
+                enabled: root.dirty && !FileEditorBridge.saving;
+                clicked => { FileEditorBridge.discard-requested(); }
+            }
+            Rectangle {
+                horizontal-stretch: 1;
+                min-width: 0px;
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../resources/icons/close.svg");
+                icon-size: 16px;
+                label: @tr("Close editor");
+                clicked => { FileEditorBridge.close-requested(); }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
     // Tab strip.
     Rectangle {
         min-height: Theme.editor-tab-height;
@@ -190,7 +300,6 @@ export component FileEditorDialog inherits ModalFrame {
         accessible-role: AccessibleRole.tab-list;
 
         DirectionalRow {
-            padding-end: 6px;
             spacing: 0px;
 
             DirectionalRow {
@@ -209,13 +318,6 @@ export component FileEditorDialog inherits ModalFrame {
                     horizontal-stretch: 100;
                     min-width: 0px;
                 }
-            }
-            IconButton {
-                cross-axis-self-alignment: center;
-                icon: @image-url("../resources/icons/close.svg");
-                icon-size: 16px;
-                label: @tr("Close editor");
-                clicked => { FileEditorBridge.close-requested(); }
             }
         }
         Rectangle {
@@ -266,7 +368,7 @@ export component FileEditorDialog inherits ModalFrame {
         }
     }
 
-    // Status bar: path, language, line ending, and Save.
+    // Status bar: path, save state, language, and line ending.
     Rectangle {
         min-height: 40px;
         max-height: 40px;
@@ -296,6 +398,13 @@ export component FileEditorDialog inherits ModalFrame {
                 color: Theme.fg3;
                 overflow: elide;
             }
+            if FileEditorBridge.saving: Text {
+                cross-axis-self-alignment: center;
+                vertical-alignment: center;
+                text: @tr("Saving…");
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
             if FileEditorBridge.save-problem == EditorSaveProblem.failed: Text {
                 cross-axis-self-alignment: center;
                 vertical-alignment: center;
@@ -316,14 +425,6 @@ export component FileEditorDialog inherits ModalFrame {
                 text: FileEditorBridge.line-ending;
                 font-size: Theme.font-size-caption;
                 color: Theme.fg3;
-            }
-            PillButton {
-                cross-axis-self-alignment: center;
-                variant: PillVariant.solid;
-                label: FileEditorBridge.saving ? @tr("Saving…") : @tr("Save");
-                enabled: !FileEditorBridge.saving && FileEditorBridge.load == EditorLoad.ready
-                    && FileEditorBridge.active-tab >= 0 && FileEditorBridge.tabs[FileEditorBridge.active-tab].dirty;
-                clicked => { FileEditorBridge.save(); }
             }
         }
     }

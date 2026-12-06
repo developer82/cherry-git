@@ -34,6 +34,8 @@ pub enum EditorPrompt {
     DiscardAll,
     /// The active file changed on disk since it was opened.
     ChangedOnDisk,
+    /// Discarding the active tab's unsaved changes.
+    DiscardEdits,
 }
 
 /// One open file in the tab strip.

@@ -1284,7 +1284,17 @@ replace, no undo across tab switches, no line and column display).
   starts over when they move (after scrolling far). When they move while
   the cursor is out of view, the cursor moves to the first line in view
   (where the next key press types), so the view stays where you scrolled.
-- **Saving** — Cmd+S (macOS), Ctrl+S, or the Save button. The file keeps
+- **Toolbar** — above the tabs: **Save**; **Undo** and **Redo** (the
+  undo history starts over when you switch tabs or scroll far, see
+  below); **Cut**, **Copy**, and
+  **Paste** (cut and copy need a selection; they use the system
+  clipboard, like Cmd+X/C/V on macOS or Ctrl+X/C/V); and **Discard
+  changes**, which asks first (**Discard changes** or **Cancel**) and then
+  puts the current tab back to the file as opened or last saved, without
+  touching the file. Save and Discard changes are dimmed while the tab has
+  no unsaved changes. Each button has an accessible name.
+- **Saving** — Cmd+S (macOS), Ctrl+S, or the toolbar's Save button. While
+  saving, the status bar says **Saving…**. The file keeps
   its line endings (LF or CRLF), its byte order mark, its permissions (an
   executable script stays executable), and a link inside the repository
   stays a link. If the file changed on disk since it was opened, saving

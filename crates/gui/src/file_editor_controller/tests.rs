@@ -319,6 +319,28 @@ fn closing_a_changed_tab_asks_first() {
 }
 
 #[test]
+fn discarding_changes_asks_then_restores_the_file() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    // Nothing to discard yet.
+    setup.bridge().invoke_discard_requested();
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::None);
+    setup.type_text("changed");
+    setup.bridge().invoke_discard_requested();
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::DiscardEdits);
+    assert_eq!(setup.bridge().get_prompt_file(), "main.rs");
+    setup.bridge().invoke_prompt_cancelled();
+    assert_eq!(setup.bridge().get_text(), "changed");
+    setup.bridge().invoke_discard_requested();
+    setup.bridge().invoke_prompt_confirmed();
+    assert_eq!(setup.bridge().get_text(), "fn main() {}\n");
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), false)]);
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::None);
+    // The file itself was not touched.
+    assert_eq!(setup.files.get("src/main.rs").unwrap(), b"fn main() {}\n");
+}
+
+#[test]
 fn closing_the_editor_with_changes_asks_first() {
     let setup = setup();
     setup.editor.open("src/main.rs");
@@ -422,6 +444,57 @@ fn typing_after_opening_edits_the_file() {
     press(&setup.window, "z");
     assert_eq!(setup.bridge().get_text(), "zfn main() {}\n");
     assert!(setup.titles()[0].1);
+}
+
+/// The toolbar button named `label` (the first one, above the prompt).
+fn toolbar_button(window: &MainWindow, label: &str) -> i_slint_backend_testing::ElementHandle {
+    i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, label)
+        .next()
+        .unwrap_or_else(|| panic!("no {label} button"))
+}
+
+#[test]
+fn the_toolbar_saves_undoes_and_discards() {
+    let setup = setup();
+    setup
+        .window
+        .window()
+        .set_size(slint::LogicalSize::new(1200.0, 900.0));
+    setup.window.show().unwrap();
+    setup.editor.open("src/main.rs");
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
+    // Nothing to save or discard yet, and nothing selected to copy.
+    let save = toolbar_button(&setup.window, "Save");
+    assert_eq!(save.accessible_enabled(), Some(false));
+    assert_eq!(
+        toolbar_button(&setup.window, "Discard changes").accessible_enabled(),
+        Some(false)
+    );
+    assert_eq!(
+        toolbar_button(&setup.window, "Copy").accessible_enabled(),
+        Some(false)
+    );
+    assert_eq!(
+        toolbar_button(&setup.window, "Paste").accessible_enabled(),
+        Some(true)
+    );
+    press(&setup.window, "z");
+    assert_eq!(save.accessible_enabled(), Some(true));
+    // Undo and redo the typing (and the tab's unsaved mark with it).
+    toolbar_button(&setup.window, "Undo").invoke_accessible_default_action();
+    assert_eq!(setup.bridge().get_text(), "fn main() {}\n");
+    assert!(!setup.titles()[0].1);
+    toolbar_button(&setup.window, "Redo").invoke_accessible_default_action();
+    assert_eq!(setup.bridge().get_text(), "zfn main() {}\n");
+    assert!(setup.titles()[0].1);
+    save.invoke_accessible_default_action();
+    assert_eq!(setup.files.get("src/main.rs").unwrap(), b"zfn main() {}\n");
+    press(&setup.window, "y");
+    toolbar_button(&setup.window, "Discard changes").invoke_accessible_default_action();
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::DiscardEdits);
+    setup.bridge().invoke_prompt_confirmed();
+    assert_eq!(setup.bridge().get_text(), "zfn main() {}\n");
+    assert!(!setup.titles()[0].1);
 }
 
 /// A file of `lines` lines "line 0" to "line {lines - 1}".

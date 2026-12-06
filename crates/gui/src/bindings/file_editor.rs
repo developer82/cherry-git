@@ -36,6 +36,7 @@ pub(crate) fn apply_file_editor(window: &MainWindow, view: &FileEditorViewModel)
         EditorPrompt::DiscardTab(_) => SlintPrompt::DiscardTab,
         EditorPrompt::DiscardAll => SlintPrompt::DiscardAll,
         EditorPrompt::ChangedOnDisk => SlintPrompt::ChangedOnDisk,
+        EditorPrompt::DiscardEdits => SlintPrompt::DiscardEdits,
     });
     bridge.set_prompt_file(view.prompt_file.as_str().into());
     bridge.set_prompt_count(slint_int(view.prompt_count));

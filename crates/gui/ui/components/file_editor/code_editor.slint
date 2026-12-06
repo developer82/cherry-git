@@ -20,6 +20,31 @@ export component CodeEditor inherits Rectangle {
     public function focus-text() {
         input.focus();
     }
+    // Clipboard actions on the text input's selection (the toolbar's).
+    public function cut() {
+        input.cut();
+        input.focus();
+    }
+    public function copy() {
+        input.copy();
+        input.focus();
+    }
+    public function paste() {
+        input.paste();
+        input.focus();
+    }
+    // Undo and redo (the toolbar's); the history starts over when another
+    // file is shown or the lines around the view move.
+    public function undo() {
+        input.undo();
+        input.focus();
+    }
+    public function redo() {
+        input.redo();
+        input.focus();
+    }
+    // Some text is selected.
+    out property <bool> has-selection: input.has-selection;
 
     private property <length> pad: 8px;
     // Height of one line of code, measured from the same font.
@@ -171,8 +196,11 @@ export component CodeEditor inherits Rectangle {
             single-line: false;
             wrap: no-wrap;
             read-only: FileEditorBridge.load != EditorLoad.ready;
-            color: transparent;
-            selection-foreground-color: transparent;
+            // Practically invisible, but not fully transparent: Slint draws
+            // nothing of a text input whose text is transparent, not even
+            // its selection.
+            color: #00000001;
+            selection-foreground-color: #00000001;
             selection-background-color: Theme.acc.with-alpha(0.3);
             font-family: Theme.font-family-mono;
             font-size: Theme.font-size-editor;

@@ -501,4 +501,4 @@
   the Changes list's context menu) to make a small change without leaving
   Cherry Git. Files open in tabs with syntax highlighting for some 200
   languages, in the app's light or dark colors. Saving keeps the file's
-  line endings and permissions, and asks first if the file changed on disk. Typing stays quick in large files, and their colors show up first where you are looking.
+  line endings and permissions, and asks first if the file changed on disk. A toolbar saves, undoes and redoes, cuts, copies, pastes, and discards unsaved changes. Typing stays quick in large files, and their colors show up first where you are looking.
