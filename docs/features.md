@@ -1305,7 +1305,13 @@ replace, no undo across tab switches, no line and column display).
   and the next file opened gets a new tab next to them. A tab closes only
   with its own close button (or Cmd+W / Ctrl+W); closing a tab with unsaved
   changes asks first (**Discard changes** or **Cancel**), and closing the
-  last tab hides the editor. Opening another repository closes all tabs.
+  last tab hides the editor.
+- **Tabs per repository** — each repository keeps its own tabs while the
+  app runs. Opening another repository hides the editor and puts its tabs
+  aside, unsaved changes included; going back brings them back the next
+  time you open a file there (it opens in a new tab next to them). A save
+  that finishes after you switch still updates its tab. Tabs are not kept
+  when the app quits, and unsaved changes in them are lost then.
 - **Limits** — files up to 2 MB of UTF-8 text. Larger files, binary files
   (a NUL byte in the first 8 KB), and other encodings are not opened; the
   dialog says why. A file that is not in the working tree (for example

@@ -89,6 +89,12 @@ and cannot be edited.
   their unsaved changes stay in the controller, and the next file opened
   adds a tab. Only a tab's own close button closes it (asking first when it
   has unsaved changes), so the dialog needs no "discard all" question.
+- **Tabs per repository, in memory.** Like the terminal's kept sessions,
+  the controller keeps the tabs of each repository left
+  (`State::kept`, by root) and restores them when it opens again; reads and
+  saves that finish after a switch find their tab by repository root and
+  path, so two repositories with the same path never mix. Nothing is saved
+  to disk.
 - **One entry point.** `FileEditorBridge.open-path` is called from every
   place a file is shown (tree, commit file list, diff headers, conflict
   resolver), and the Changes rows gained an **Edit** context menu item.

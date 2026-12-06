@@ -19,9 +19,16 @@
 //!
 //! Highlighting a large file first colors the lines up to the view, then
 //! the whole file.
+//!
+//! Each repository keeps its own tabs while the app runs: opening another
+//! repository hides the editor and puts the tabs aside (unsaved changes
+//! included), and those of the repository opened come back. A read or save
+//! that finishes after a switch updates the tab of its own repository.
+//! Nothing is kept across restarts.
 
 use std::cell::RefCell;
-use std::path::PathBuf;
+use std::collections::HashMap;
+use std::path::{Path, PathBuf};
 use std::rc::Rc;
 use std::time::Duration;
 
@@ -87,14 +94,27 @@ impl Tab {
     }
 }
 
+/// The tabs of a repository not open now, kept until it opens again.
+#[derive(Default)]
+struct KeptTabs {
+    tabs: Vec<Tab>,
+    active: Option<usize>,
+}
+
 #[derive(Default)]
 struct State {
+    /// The repository the tabs belong to.
     root: Option<PathBuf>,
     open: bool,
     tabs: Vec<Tab>,
     active: Option<usize>,
+    /// The tabs of other repositories opened since the app started (kept in
+    /// memory only).
+    kept: HashMap<PathBuf, KeptTabs>,
     prompt: EditorPrompt,
     saving: bool,
+    /// Generation of the save in flight (see `saving`).
+    save_generation: u64,
     /// Lines drawn: first and count.
     drawn: (usize, usize),
     /// Lines in view: first and count.
@@ -106,6 +126,17 @@ struct State {
     generation: u64,
     highlight_generation: u64,
     highlight_cancel: Option<CancellationToken>,
+}
+
+impl State {
+    /// The tabs of repository `root`: the current ones, or those kept.
+    fn tabs_of(&mut self, root: &Path) -> Option<&mut Vec<Tab>> {
+        if self.root.as_deref() == Some(root) {
+            Some(&mut self.tabs)
+        } else {
+            self.kept.get_mut(root).map(|kept| &mut kept.tabs)
+        }
+    }
 }
 
 /// Construction parameters for [`FileEditorController`].
@@ -163,14 +194,9 @@ impl FileEditorController {
         if path.is_empty() {
             return;
         }
+        self.switch_root(Some(root));
         let index = {
             let mut state = self.state.borrow_mut();
-            if state.root.as_ref() != Some(&root) {
-                state.tabs.clear();
-                state.active = None;
-                state.prompt = EditorPrompt::None;
-                state.root = Some(root);
-            }
             state.open = true;
             match state.tabs.iter().position(|tab| tab.path == path) {
                 Some(index) => index,
@@ -388,17 +414,47 @@ impl FileEditorController {
     /// The open repository changed: closes the editor (its files belong to
     /// the previous one).
     pub(crate) fn repository_opened(&self) {
-        let root = self.repository.repository_root();
-        let changed = self.state.borrow().root != root;
-        if changed {
-            {
-                let mut state = self.state.borrow_mut();
-                state.root = root;
+        self.switch_root(self.repository.repository_root());
+    }
+
+    /// Makes `root` the repository whose tabs are shown: the tabs of the
+    /// one left are kept (unsaved changes included) and those kept for
+    /// `root` come back. The editor hides; its kept tabs show again the next
+    /// time a file is opened there.
+    fn switch_root(&self, root: Option<PathBuf>) {
+        {
+            let mut state = self.state.borrow_mut();
+            if state.root == root {
+                return;
             }
-            if !self.state.borrow().tabs.is_empty() || self.state.borrow().open {
-                self.close();
+            let left = std::mem::replace(&mut state.root, root.clone());
+            let tabs = std::mem::take(&mut state.tabs);
+            let active = state.active.take();
+            if let Some(left) = left
+                && !tabs.is_empty()
+            {
+                state.kept.insert(left, KeptTabs { tabs, active });
+            }
+            if let Some(kept) = root.and_then(|root| state.kept.remove(&root)) {
+                state.tabs = kept.tabs;
+                state.active = kept.active;
+            }
+            state.open = false;
+            state.prompt = EditorPrompt::None;
+            state.saving = false;
+            // Highlighting in flight was for the repository left.
+            state.highlight_generation += 1;
+            if let Some(cancel) = state.highlight_cancel.take() {
+                cancel.cancel();
             }
         }
+        self.highlight_timer.stop();
+        if let Some(window) = self.window.upgrade() {
+            replace_editor_text(&window, "");
+            clear_code_view(&window);
+            self.shown_lines.borrow_mut().clear();
+        }
+        self.render();
     }
 
     /// Puts the edited window text back into the active tab's text.
@@ -542,7 +598,8 @@ impl FileEditorController {
         };
         let open = self.services.open.clone();
         let job_path = path.clone();
-        let result = self.worker.run(move || open.execute(&root, &job_path));
+        let job_root = root.clone();
+        let result = self.worker.run(move || open.execute(&job_root, &job_path));
         let this = Rc::clone(self);
         (self.spawn)(Box::pin(async move {
             let Some(result) = result.await else {
@@ -550,14 +607,18 @@ impl FileEditorController {
             };
             let active = {
                 let mut state = this.state.borrow_mut();
-                let Some(position) = state
-                    .tabs
+                // The tab may belong to a repository left since (kept).
+                let current = state.root.as_ref() == Some(&root);
+                let Some(tabs) = state.tabs_of(&root) else {
+                    return;
+                };
+                let Some(position) = tabs
                     .iter()
                     .position(|tab| tab.path == path && tab.read_generation == generation)
                 else {
                     return;
                 };
-                let tab = &mut state.tabs[position];
+                let tab = &mut tabs[position];
                 match result {
                     Ok(document) => {
                         tab.text.clone_from(&document.text);
@@ -575,7 +636,7 @@ impl FileEditorController {
                         }
                     }
                 }
-                state.active == Some(position)
+                current && state.active == Some(position)
             };
             if active {
                 let index = this.state.borrow().active;
@@ -597,8 +658,8 @@ impl FileEditorController {
                 return;
             }
             state.saving = true;
-            state.generation += 1;
-            let generation = state.generation;
+            state.save_generation += 1;
+            let generation = state.save_generation;
             let tab = &state.tabs[active];
             (
                 root,
@@ -611,39 +672,55 @@ impl FileEditorController {
         self.render();
         let save = self.services.save.clone();
         let job_path = path.clone();
+        let job_root = root.clone();
         let result = self
             .worker
-            .run(move || save.execute(&root, &job_path, &document, &text, overwrite));
+            .run(move || save.execute(&job_root, &job_path, &document, &text, overwrite));
         let this = Rc::clone(self);
         (self.spawn)(Box::pin(async move {
             let result = result.await;
             {
                 let mut state = this.state.borrow_mut();
-                if state.generation != generation {
-                    return;
+                // Still the save the editor waits for (not one from before
+                // a switch to another repository and back, or a closed
+                // editor).
+                let awaited = state.root.as_ref() == Some(&root)
+                    && state.saving
+                    && state.save_generation == generation;
+                if awaited {
+                    state.saving = false;
                 }
-                state.saving = false;
-                let position = state.tabs.iter().position(|tab| tab.path == path);
-                let active = state.active;
-                match (result, position) {
-                    (Some(Ok(saved)), Some(position)) => {
-                        state.tabs[position].document = saved;
-                        state.tabs[position].save_failed = false;
+                let active_path = state
+                    .active
+                    .and_then(|active| state.tabs.get(active))
+                    .map(|tab| tab.path.clone());
+                // The tab may belong to a repository left since (kept).
+                let Some(tab) = state
+                    .tabs_of(&root)
+                    .and_then(|tabs| tabs.iter_mut().find(|tab| tab.path == path))
+                else {
+                    drop(state);
+                    this.render();
+                    return;
+                };
+                match result {
+                    Some(Ok(saved)) => {
+                        tab.document = saved;
+                        tab.save_failed = false;
                     }
-                    (Some(Err(FileEditError::ChangedOnDisk)), Some(position))
-                        if active == Some(position) =>
-                    {
-                        state.prompt = EditorPrompt::ChangedOnDisk;
+                    Some(Err(FileEditError::ChangedOnDisk)) => {
+                        if awaited && active_path.as_deref() == Some(path.as_str()) {
+                            state.prompt = EditorPrompt::ChangedOnDisk;
+                        }
                     }
-                    (Some(Err(error)), Some(position)) => {
+                    Some(Err(error)) => {
                         tracing::warn!(
                             error = &error as &dyn std::error::Error,
                             "could not save a file from the editor"
                         );
-                        state.tabs[position].save_failed = true;
+                        tab.save_failed = true;
                     }
-                    (None, Some(position)) => state.tabs[position].save_failed = true,
-                    (_, None) => {}
+                    None => tab.save_failed = true,
                 }
             }
             this.render();

@@ -142,6 +142,28 @@ impl Setup {
 }
 
 fn setup() -> Setup {
+    setup_with(immediate_spawner())
+}
+
+/// Futures held back until [`run_held`] (results that arrive later).
+type Held = Rc<RefCell<Vec<std::pin::Pin<Box<dyn std::future::Future<Output = ()>>>>>>;
+
+fn holding_spawner() -> (LocalSpawner, Held) {
+    let held: Held = Rc::default();
+    let queue = Rc::clone(&held);
+    (Rc::new(move |future| queue.borrow_mut().push(future)), held)
+}
+
+/// Runs the held futures (their inline jobs are done, so one poll each).
+fn run_held(held: &Held) {
+    let futures = std::mem::take(&mut *held.borrow_mut());
+    let mut context = std::task::Context::from_waker(std::task::Waker::noop());
+    for mut future in futures {
+        assert!(future.as_mut().poll(&mut context).is_ready());
+    }
+}
+
+fn setup_with(spawn: LocalSpawner) -> Setup {
     i_slint_backend_testing::init_no_event_loop();
     let window = MainWindow::new().unwrap();
     let files = Arc::new(Files::default());
@@ -163,7 +185,7 @@ fn setup() -> Setup {
         },
         worker: Rc::new(RepositoryWorker::inline()),
         highlight_worker: Rc::new(RepositoryWorker::inline()),
-        spawn: immediate_spawner(),
+        spawn,
         repository: Rc::clone(&repository),
         highlight_delay: Duration::ZERO,
     });
@@ -416,15 +438,102 @@ fn edits_and_scrolling_redraw_only_changed_lines() {
     assert_eq!(setup.run(112, SyntaxStyleKind::Plain), "line 112!");
 }
 
+/// Another repository's root (the fake files are the same everywhere).
+fn elsewhere() -> PathBuf {
+    let mut other = fixture_snapshot().root;
+    other.push("elsewhere");
+    other
+}
+
 #[test]
-fn opening_another_repository_closes_the_editor() {
+fn opening_another_repository_hides_the_editor_and_keeps_its_tabs() {
     let setup = setup();
     setup.editor.open("src/main.rs");
     let mut other = fixture_snapshot().root;
     other.push("elsewhere");
-    setup.editor.state.borrow_mut().root = Some(other);
+    // The tabs belong to `other`; reloading opens the fixture repository.
+    setup.editor.state.borrow_mut().root = Some(other.clone());
     setup.repository.reload();
     assert!(!setup.bridge().get_open());
+    assert_eq!(setup.bridge().get_tabs().row_count(), 0);
+    assert_eq!(setup.editor.state.borrow().kept[&other].tabs.len(), 1);
+}
+
+#[test]
+fn each_repository_keeps_its_tabs() {
+    let setup = setup();
+    let home = fixture_snapshot().root;
+    setup.editor.open("src/main.rs");
+    setup.editor.open("src/lib.rs");
+    setup.type_text("changed");
+    setup.editor.switch_root(Some(elsewhere()));
+    assert!(!setup.bridge().get_open());
+    assert!(setup.titles().is_empty());
+    assert_eq!(setup.bridge().get_text(), "");
+    // Back: the tabs return, unsaved changes and all, and the next file
+    // opened joins them.
+    setup.editor.switch_root(Some(home));
+    setup.editor.open("src/main.rs");
+    assert_eq!(
+        setup.titles(),
+        vec![("main.rs".to_owned(), false), ("lib.rs".to_owned(), true)]
+    );
+    setup.bridge().invoke_tab_selected(1);
+    assert_eq!(setup.bridge().get_text(), "changed");
+    assert!(setup.editor.state.borrow().kept.is_empty());
+}
+
+#[test]
+fn a_read_finishing_after_a_switch_fills_the_kept_tab() {
+    let (spawn, held) = holding_spawner();
+    let setup = setup_with(spawn);
+    let home = fixture_snapshot().root;
+    setup.editor.open("src/main.rs");
+    setup.editor.switch_root(Some(elsewhere()));
+    // The same path is open in the other repository, still loading.
+    setup.editor.state.borrow_mut().tabs.push(Tab {
+        path: "src/main.rs".to_owned(),
+        ..Tab::default()
+    });
+    run_held(&held);
+    {
+        let state = setup.editor.state.borrow();
+        assert_eq!(state.tabs[0].load, EditorLoad::Loading, "wrong repository");
+        let kept = &state.kept[&home].tabs[0];
+        assert_eq!(kept.load, EditorLoad::Ready);
+        assert_eq!(kept.text, "fn main() {}\n");
+    }
+    setup.editor.state.borrow_mut().tabs.clear();
+    setup.editor.switch_root(Some(home));
+    setup.editor.open("src/main.rs");
+    assert_eq!(setup.bridge().get_text(), "fn main() {}\n");
+}
+
+#[test]
+fn a_save_finishing_after_a_switch_updates_the_kept_tab() {
+    let (spawn, held) = holding_spawner();
+    let setup = setup_with(spawn);
+    let home = fixture_snapshot().root;
+    setup.editor.open("src/main.rs");
+    run_held(&held);
+    setup.type_text("saved");
+    run_held(&held);
+    setup.bridge().invoke_save();
+    assert!(setup.bridge().get_saving());
+    setup.editor.switch_root(Some(elsewhere()));
+    assert!(!setup.bridge().get_saving());
+    run_held(&held);
+    assert_eq!(setup.files.get("src/main.rs").unwrap(), b"saved");
+    setup.editor.switch_root(Some(home));
+    setup.editor.open("src/main.rs");
+    run_held(&held);
+    // Saved, so no longer marked as changed, and saving again works.
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), false)]);
+    setup.type_text("again");
+    setup.bridge().invoke_save();
+    run_held(&held);
+    assert_eq!(setup.files.get("src/main.rs").unwrap(), b"again");
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::None);
 }
 
 fn press(window: &MainWindow, text: &str) {
