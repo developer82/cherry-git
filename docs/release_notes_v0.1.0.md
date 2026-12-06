@@ -463,3 +463,9 @@
   `5 files +128 −34` (changed files, lines added, lines deleted), before its
   ahead / behind pills. It updates as files change and fades out when the
   working tree is clean.
+- **Terminal sessions per repository**: switching repositories no longer
+  closes the terminal. Each repository keeps its own terminal tabs running
+  in the background and brings them back, as you left them, when you
+  return. Sessions last until Cherry Git quits. A new setting, **Keep
+  terminal sessions** (Settings → General → Terminal, on by default), turns
+  this off.

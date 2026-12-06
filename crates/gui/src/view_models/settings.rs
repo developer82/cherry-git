@@ -184,6 +184,8 @@ pub struct SettingsViewModel {
     pub idle_train: bool,
     /// Whether committing with nothing staged stages every change first.
     pub auto_stage: bool,
+    /// Whether switching repositories keeps their terminal sessions.
+    pub keep_terminal_sessions: bool,
     /// Whether update checks also offer prerelease (beta) versions.
     pub beta_updates: bool,
     /// Whether the status bar shows the repository (git directory) size.

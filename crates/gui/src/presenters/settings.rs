@@ -27,6 +27,7 @@ pub fn settings_view_model(settings: &UserSettings) -> SettingsViewModel {
         show_readme: settings.show_readme,
         idle_train: settings.idle_train,
         auto_stage: settings.auto_stage,
+        keep_terminal_sessions: settings.keep_terminal_sessions,
         beta_updates: settings.beta_updates,
         show_repository_size: settings.status_repository_size,
         show_directory_size: settings.status_directory_size,
@@ -250,6 +251,11 @@ mod tests {
         assert!(!settings_view_model(&UserSettings::default().with_idle_train(false)).idle_train);
         assert!(!view_model.auto_stage);
         assert!(settings_view_model(&UserSettings::default().with_auto_stage(true)).auto_stage);
+        assert!(view_model.keep_terminal_sessions);
+        assert!(
+            !settings_view_model(&UserSettings::default().with_keep_terminal_sessions(false))
+                .keep_terminal_sessions
+        );
         assert!(!view_model.beta_updates);
         assert!(settings_view_model(&UserSettings::default().with_beta_updates(true)).beta_updates);
         let off = settings_view_model(&UserSettings::default().with_author_photos(false));

@@ -80,3 +80,27 @@ Sessions of zsh, bash, PowerShell, and cmd now start with shell integration
 (OSC 133 prompt marks), which the emulator tracks through `vt100`'s
 `unhandled_osc` callback. `TerminalScreen.prompt` exposes the result. See
 ADR 0012.
+
+## Update: sessions per repository
+
+- Date: 2026-12-06
+
+Opening another repository used to end every terminal tab. Now each
+repository keeps its own tabs: `TerminalController` moves the tabs of the
+repository left into an in-memory map keyed by repository root
+(`State::kept`) and restores that repository's tabs when it opens again
+(resized to the current panel). Kept sessions keep running, and their
+output still wakes the change signal, which only refreshes the shown tab.
+Putting a tab away cancels its Terminal AI request, reports its pending
+agent-chat command with an unknown exit code, and drops a start still in
+progress (started again on return); the session itself stays alive.
+
+A saved setting, `keep_terminal_sessions` (default `true`), turns this off;
+turning it off ends the kept sessions at once. Sessions are never written
+to disk: quitting ends every one of them (`finish`).
+
+Alternatives: one controller per repository (more wiring and duplicate
+window bindings for no gain), or persisting scrollback across restarts
+(out of scope; a running program cannot be restored anyway). Cost: memory
+and processes grow with the repositories opened during a run (bounded by
+each emulator's 5,000-line scrollback); turning the setting off frees them.

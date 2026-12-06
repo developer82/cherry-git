@@ -8,6 +8,11 @@
 //! the UI thread; it then takes a snapshot and updates the window. No lock
 //! is held while the window is updated.
 //!
+//! Each repository has its own terminal tabs. With the keep-sessions
+//! setting on, the tabs of a repository that is no longer open keep
+//! running in memory (`State::kept`) and come back when it opens again;
+//! nothing is kept across restarts. With it off, they end.
+//!
 //! Terminal AI assist (see the `assist` child module) asks the agent on the
 //! `terminal-assist` worker; its results come back to the UI thread the
 //! same way, through a future run with the local spawner.
@@ -17,6 +22,7 @@ mod assist;
 pub(crate) use assist::operating_system_name;
 
 use std::cell::RefCell;
+use std::collections::HashMap;
 use std::future::Future;
 use std::path::{Path, PathBuf};
 use std::pin::Pin;
@@ -107,6 +113,22 @@ struct State {
     shell: Shell,
     /// The other sessions, in no particular order (tabs are in `id` order).
     parked: Vec<Shell>,
+    /// Whether switching repositories keeps the sessions of the one left.
+    keep_sessions: bool,
+    /// Sessions of repositories that are not open, by repository root.
+    kept: HashMap<PathBuf, RepositorySessions>,
+}
+
+/// The terminal tabs of a repository that is not open (`shell` was shown).
+struct RepositorySessions {
+    shell: Shell,
+    parked: Vec<Shell>,
+}
+
+impl RepositorySessions {
+    fn into_shells(self) -> impl Iterator<Item = Shell> {
+        std::iter::once(self.shell).chain(self.parked)
+    }
 }
 
 impl State {
@@ -195,14 +217,20 @@ struct Shell {
 }
 
 impl Shell {
-    /// Ends the session and cancels its work: agent requests, and agent
-    /// commands (reported with an unknown exit code).
-    fn end(mut self) {
+    /// Puts the tab away while its repository is not open, keeping the
+    /// session running. Its work is cancelled: agent requests (the assist
+    /// state is forgotten), agent commands (reported with an unknown exit
+    /// code), and a start in progress (started again when shown).
+    fn suspend(&mut self) {
+        // The only effect of a reset is cancelling, done below.
+        let _ = self.assist.reset();
         if let Some(cancel) = self.assist_cancel.take() {
             cancel.cancel();
         }
-        if let Some(mut session) = self.session.take() {
-            session.terminate();
+        self.awaiting_prompt = None;
+        self.assist_anchor = AssistAnchor::default();
+        if self.starting.take().is_some() {
+            self.status = TerminalStatusView::Idle;
         }
         if let Some(AgentInput {
             finished: Some(finished),
@@ -213,6 +241,14 @@ impl Shell {
         }
         if let Some((_, finished)) = self.agent_run.take() {
             finished(None);
+        }
+    }
+
+    /// Ends the session and cancels its work (see [`Self::suspend`]).
+    fn end(mut self) {
+        self.suspend();
+        if let Some(mut session) = self.session.take() {
+            session.terminate();
         }
     }
 }
@@ -273,6 +309,7 @@ impl TerminalController {
             .set_listener(controller.signal.notifier());
         {
             let mut state = controller.state.borrow_mut();
+            state.keep_sessions = true;
             state.shell = state.new_shell();
         }
         controller.listen();
@@ -315,28 +352,69 @@ impl TerminalController {
         }
     }
 
-    /// The open repository changed (`None`: none is open). The session of
-    /// another repository ends; one starts in the new repository when the
-    /// panel is shown.
+    /// The open repository changed (`None`: none is open). The sessions of
+    /// the repository left are kept (see [`Self::set_keep_sessions`]) or
+    /// end; those kept for the new repository come back, or one starts
+    /// there when the panel is shown.
     pub(crate) fn set_repository(self: &Rc<Self>, root: Option<&Path>) {
-        let old_shells = {
+        let ended = {
             let mut state = self.state.borrow_mut();
             if state.repository.as_deref() == root {
                 return;
             }
-            state.repository = root.map(Path::to_owned);
-            let mut old = std::mem::take(&mut state.parked);
-            old.push(std::mem::take(&mut state.shell));
-            state.shell = state.new_shell();
-            old
+            let left = std::mem::replace(&mut state.repository, root.map(Path::to_owned));
+            let mut old = RepositorySessions {
+                shell: std::mem::take(&mut state.shell),
+                parked: std::mem::take(&mut state.parked),
+            };
+            // Numbered after the tabs now in place (none), so from 1.
+            (state.shell, state.parked) = match root.and_then(|root| state.kept.remove(root)) {
+                Some(kept) => (kept.shell, kept.parked),
+                None => (state.new_shell(), Vec::new()),
+            };
+            // The terminal area may have changed size while they were away.
+            let size = state.size;
+            for shell in state.shells_mut() {
+                if let Some(session) = shell.session.as_mut()
+                    && let Err(error) = session.resize(size)
+                {
+                    tracing::warn!(%error, "could not resize the terminal");
+                }
+            }
+            match left {
+                Some(left) if state.keep_sessions => {
+                    old.shell.suspend();
+                    old.parked.iter_mut().for_each(Shell::suspend);
+                    state.kept.insert(left, old);
+                    None
+                }
+                _ => Some(old),
+            }
         };
-        for shell in old_shells {
+        for shell in ended.into_iter().flat_map(RepositorySessions::into_shells) {
             shell.end();
         }
         self.show_shell();
         self.show_header();
         self.show_sessions();
         self.ensure_session();
+    }
+
+    /// Whether switching repositories keeps the sessions of the repository
+    /// left (on at first). Turning it off ends those kept for repositories
+    /// not open.
+    pub(crate) fn set_keep_sessions(&self, keep: bool) {
+        let ended: Vec<RepositorySessions> = {
+            let mut state = self.state.borrow_mut();
+            state.keep_sessions = keep;
+            if keep {
+                return;
+            }
+            state.kept.drain().map(|(_, kept)| kept).collect()
+        };
+        for shell in ended.into_iter().flat_map(RepositorySessions::into_shells) {
+            shell.end();
+        }
     }
 
     fn ensure_session(self: &Rc<Self>) {
@@ -798,12 +876,15 @@ impl TerminalController {
         }
     }
 
-    /// Ends every session (at shutdown).
+    /// Ends every session, kept ones included (at shutdown).
     pub(crate) fn finish(&self) {
         let shells = {
             let mut state = self.state.borrow_mut();
             let mut shells = std::mem::take(&mut state.parked);
             shells.push(std::mem::take(&mut state.shell));
+            for (_, kept) in state.kept.drain() {
+                shells.extend(kept.into_shells());
+            }
             shells
         };
         for shell in shells {
@@ -989,7 +1070,7 @@ impl Future for Changed {
 }
 
 #[cfg(test)]
-mod tests {
+pub(crate) mod tests {
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use cherry_git_application::{
@@ -1195,6 +1276,35 @@ mod tests {
         fixture_with_clipboard(Ok(None))
     }
 
+    /// A terminal controller for `window` with fake sessions, for other
+    /// modules' tests; tells how many sessions started and ended.
+    pub(crate) fn fake_terminal(
+        window: &MainWindow,
+    ) -> (Rc<TerminalController>, impl Fn() -> (usize, usize)) {
+        let launcher = Arc::new(FakeLauncher::default());
+        let controller = TerminalController::new(
+            window.as_weak(),
+            TerminalServices {
+                open_terminal: OpenTerminal::new(launcher.clone()),
+                clipboard: Arc::new(FakeClipboard(Ok(None))),
+                git_activity: Arc::default(),
+                ask_assist: AskTerminalAssist::new(Arc::new(FakeAssistant::default())),
+            },
+            Rc::new(RepositoryWorker::inline()),
+            Rc::new(RepositoryWorker::inline()),
+            PollingSpawner::default().spawner(),
+        );
+        let counts = move || {
+            let launched = launcher.launched.lock().unwrap();
+            let ended = launched
+                .iter()
+                .filter(|(_, log)| log.lock().unwrap().terminated)
+                .count();
+            (launched.len(), ended)
+        };
+        (controller, counts)
+    }
+
     impl Fixture {
         fn bridge(&self) -> TerminalBridge<'_> {
             self.window.global::<TerminalBridge>()
@@ -1278,6 +1388,7 @@ mod tests {
     #[test]
     fn switching_repository_ends_the_old_session_and_starts_a_new_one() {
         let fixture = fixture();
+        fixture.controller.set_keep_sessions(false);
         let first = fixture.running();
         let other = tempfile::tempdir().unwrap();
         fixture.controller.set_repository(Some(other.path()));
@@ -2177,6 +2288,7 @@ mod tests {
     #[test]
     fn switching_repository_ends_every_session_and_keeps_one_tab() {
         let fixture = fixture();
+        fixture.controller.set_keep_sessions(false);
         let first = fixture.running();
         fixture.controller.new_session();
         fixture.controller.new_session();
@@ -2262,5 +2374,149 @@ mod tests {
         fixture.controller.finish();
         assert!(first.lock().unwrap().terminated);
         assert!(fixture.launcher.session(1).lock().unwrap().terminated);
+    }
+
+    #[test]
+    fn switching_repository_keeps_its_sessions_and_restores_them_on_return() {
+        let fixture = fixture();
+        let first = fixture.running();
+        first.lock().unwrap().screen = screen_with("one");
+        fixture.controller.new_session();
+        let second = fixture.launcher.session(1);
+        fixture.controller.select_session(0);
+        fixture.changed();
+        assert_eq!(fixture.first_row(), "one");
+
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        assert!(!first.lock().unwrap().terminated);
+        assert!(!second.lock().unwrap().terminated);
+        assert_eq!(fixture.launcher.count(), 3, "a new session for the other");
+        let launched = fixture.launcher.launched.lock().unwrap()[2].0.clone();
+        assert_eq!(launched.working_directory, other.path());
+        assert_eq!(fixture.sessions(), [1]);
+        assert_eq!(fixture.first_row(), "");
+        let third = fixture.launcher.session(2);
+
+        // Back: the same tabs, the same tab shown, nothing launched.
+        fixture.controller.resized(800.0, 200.0, 8.0, 20.0);
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        assert_eq!(fixture.launcher.count(), 3);
+        assert_eq!(fixture.sessions(), [1, 2]);
+        assert_eq!(fixture.bridge().get_active_session(), 0);
+        assert_eq!(fixture.first_row(), "one");
+        assert_eq!(
+            fixture.bridge().get_repo_name(),
+            repository_display_name(fixture.repository.path())
+        );
+        let size = TerminalSize::fit(800.0, 200.0, 8.0, 20.0).unwrap();
+        assert_eq!(first.lock().unwrap().sizes.last(), Some(&size));
+        assert_eq!(second.lock().unwrap().sizes.last(), Some(&size));
+        fixture.key("a");
+        assert_eq!(written(&first), b"a");
+        assert!(!third.lock().unwrap().terminated, "kept for the other");
+
+        // Closing the repository keeps its sessions too.
+        fixture.controller.set_repository(None);
+        assert!(!first.lock().unwrap().terminated);
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Idle);
+    }
+
+    #[test]
+    fn a_session_that_ended_while_away_shows_as_exited() {
+        let fixture = fixture();
+        let first = fixture.running();
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        first.lock().unwrap().screen.exit_code = Some(2);
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Exited);
+        fixture.key("\n");
+        assert!(first.lock().unwrap().terminated);
+        assert_eq!(fixture.launcher.count(), 3, "Enter starts a new one");
+    }
+
+    #[test]
+    fn turning_keep_sessions_off_ends_the_sessions_of_other_repositories() {
+        let fixture = fixture();
+        let first = fixture.running();
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        let shown = fixture.launcher.session(1);
+        fixture.controller.set_keep_sessions(true);
+        assert!(!first.lock().unwrap().terminated);
+        fixture.controller.set_keep_sessions(false);
+        assert!(first.lock().unwrap().terminated);
+        assert!(!shown.lock().unwrap().terminated, "the open one stays");
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        assert!(shown.lock().unwrap().terminated);
+        assert_eq!(fixture.launcher.count(), 3, "a new session");
+    }
+
+    #[test]
+    fn finish_ends_the_sessions_kept_for_other_repositories() {
+        let fixture = fixture();
+        let first = fixture.running();
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        fixture.controller.finish();
+        assert!(first.lock().unwrap().terminated);
+        assert!(fixture.launcher.session(1).lock().unwrap().terminated);
+    }
+
+    #[test]
+    fn a_session_starting_when_its_repository_is_left_starts_again_on_return() {
+        let fixture = fixture();
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        let generation = {
+            let mut state = fixture.controller.state.borrow_mut();
+            state.generation += 1;
+            state.shell.starting = Some(state.generation);
+            state.shell.status = TerminalStatusView::Starting;
+            state.generation
+        };
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        // Its result arrives while away: nobody waits for it.
+        let stale = Arc::new(Mutex::new(SessionLog::default()));
+        fixture.controller.finish_start(
+            generation,
+            Some(Ok(Box::new(FakeSession(Arc::clone(&stale))))),
+        );
+        assert!(stale.lock().unwrap().terminated);
+        fixture.controller.set_panel_open(true, false);
+        assert_eq!(fixture.launcher.count(), 1, "the other repository's");
+        fixture
+            .controller
+            .set_repository(Some(fixture.repository.path()));
+        assert_eq!(fixture.launcher.count(), 2);
+        let launched = fixture.launcher.launched.lock().unwrap()[1].0.clone();
+        assert_eq!(launched.working_directory, fixture.repository.path());
+        assert_eq!(fixture.bridge().get_status(), SlintStatus::Running);
+    }
+
+    #[test]
+    fn leaving_a_repository_abandons_agent_commands_in_its_sessions() {
+        let fixture = fixture();
+        let session = fixture.running();
+        fixture.show(&session, prompt_screen("", 1));
+        let exit: Rc<RefCell<Option<Option<i32>>>> = Rc::default();
+        let reported = Rc::clone(&exit);
+        fixture.controller.run_for_agent(
+            "make",
+            Box::new(move |code| *reported.borrow_mut() = Some(code)),
+        );
+        let other = tempfile::tempdir().unwrap();
+        fixture.controller.set_repository(Some(other.path()));
+        assert_eq!(*exit.borrow(), Some(None));
+        assert!(!session.lock().unwrap().terminated);
     }
 }

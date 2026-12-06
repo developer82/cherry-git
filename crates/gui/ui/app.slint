@@ -250,6 +250,9 @@ export component MainWindow inherits Window {
     // Settings dialog: whether committing with nothing staged stages
     // every change first.
     in-out property <bool> auto-stage: false;
+    // Settings dialog: whether switching repositories keeps their terminal
+    // sessions running.
+    in-out property <bool> keep-terminal-sessions: true;
     // Settings dialog: whether update checks also offer beta versions.
     in-out property <bool> beta-updates: false;
     // Settings dialog Status bar section.
@@ -359,6 +362,7 @@ export component MainWindow inherits Window {
     callback show-readme-toggled(shown: bool);
     callback idle-train-toggled(enabled: bool);
     callback auto-stage-toggled(enabled: bool);
+    callback keep-terminal-sessions-toggled(enabled: bool);
     callback beta-updates-toggled(enabled: bool);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
@@ -798,6 +802,8 @@ export component MainWindow inherits Window {
             idle-train-toggled(enabled) => { root.idle-train-toggled(enabled); }
             auto-stage <=> root.auto-stage;
             auto-stage-toggled(enabled) => { root.auto-stage-toggled(enabled); }
+            keep-terminal-sessions <=> root.keep-terminal-sessions;
+            keep-terminal-sessions-toggled(enabled) => { root.keep-terminal-sessions-toggled(enabled); }
             beta-updates <=> root.beta-updates;
             beta-updates-toggled(enabled) => { root.beta-updates-toggled(enabled); }
             status-repository-size <=> root.show-repository-size;

@@ -37,6 +37,10 @@ pub struct UserSettings {
     /// asking (destructive ones still ask) and lets it continue with their
     /// results.
     pub agent_auto_run: bool,
+    /// Whether switching repositories keeps the terminal sessions of the
+    /// repository left running, to restore them when it opens again (for
+    /// the app's run only).
+    pub keep_terminal_sessions: bool,
     /// Font the user interface is displayed in.
     pub font: FontPreference,
     /// How the sidebar lists local branches.
@@ -73,6 +77,7 @@ impl Default for UserSettings {
             ai_agent: None,
             terminal_assist: TerminalAssistSettings::default(),
             agent_auto_run: true,
+            keep_terminal_sessions: true,
             font: FontPreference::Default,
             branch_layout: BranchLayout::default(),
             show_readme: true,
@@ -182,6 +187,14 @@ impl UserSettings {
     #[must_use]
     pub fn with_idle_train(mut self, enabled: bool) -> Self {
         self.idle_train = enabled;
+        self
+    }
+
+    /// Returns a copy of these settings with keeping terminal sessions
+    /// across repository switches on or off.
+    #[must_use]
+    pub fn with_keep_terminal_sessions(mut self, enabled: bool) -> Self {
+        self.keep_terminal_sessions = enabled;
         self
     }
 
@@ -344,6 +357,19 @@ mod tests {
         assert!(!settings.idle_train);
         assert!(settings.show_readme);
         assert!(settings.with_idle_train(true).idle_train);
+    }
+
+    #[test]
+    fn keep_terminal_sessions_is_on_by_default_and_can_be_turned_off() {
+        assert!(UserSettings::default().keep_terminal_sessions);
+        let settings = UserSettings::default().with_keep_terminal_sessions(false);
+        assert!(!settings.keep_terminal_sessions);
+        assert!(settings.idle_train);
+        assert!(
+            settings
+                .with_keep_terminal_sessions(true)
+                .keep_terminal_sessions
+        );
     }
 
     #[test]

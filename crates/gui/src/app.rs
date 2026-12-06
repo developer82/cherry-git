@@ -1333,6 +1333,14 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Shows the keep-terminal-sessions choice in the settings dialog and
+    /// saves it in the background.
+    fn set_keep_terminal_sessions(&self, window: &MainWindow, enabled: bool) {
+        self.update_dialog(window, |dialog| dialog.keep_terminal_sessions = enabled);
+        self.update(|settings| settings.with_keep_terminal_sessions(enabled));
+        self.saved();
+    }
+
     /// Shows the idle train choice in the settings dialog and saves it in
     /// the background.
     fn set_idle_train(&self, window: &MainWindow, enabled: bool) {
@@ -2207,11 +2215,21 @@ fn wire_terminal_assist(
         }
     });
 
+    let weak = window.as_weak();
+    let settings_state = Rc::clone(state);
+    window.on_keep_terminal_sessions_toggled(move |enabled| {
+        if let Some(window) = weak.upgrade() {
+            settings_state.set_keep_terminal_sessions(&window, enabled);
+        }
+    });
+
     terminal.set_assist_settings(settings.ai_agent, settings.terminal_assist);
+    terminal.set_keep_sessions(settings.keep_terminal_sessions);
     let terminal = Rc::downgrade(terminal);
     state.changed.borrow_mut().push(Box::new(move |settings| {
         if let Some(terminal) = terminal.upgrade() {
             terminal.set_assist_settings(settings.ai_agent, settings.terminal_assist);
+            terminal.set_keep_sessions(settings.keep_terminal_sessions);
         }
     }));
 }
@@ -3540,6 +3558,52 @@ mod tests {
         time.set(step + 10 * IDLE_TRAIN_DELAY);
         train.check();
         assert!(!bridge.get_running());
+    }
+
+    #[test]
+    fn keep_terminal_sessions_setting_is_applied_and_saved() {
+        use crate::terminal_controller::tests::fake_terminal;
+
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, store) = recording_writer();
+        let writer = Rc::new(writer);
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let (terminal, counts) = fake_terminal(&window);
+        wire_terminal_assist(&window, &ui_settings, &terminal, &UserSettings::default());
+        assert!(window.get_keep_terminal_sessions());
+        let first = tempfile::tempdir().unwrap();
+        let second = tempfile::tempdir().unwrap();
+        terminal.set_panel_open(true, false);
+        terminal.set_repository(Some(first.path()));
+        terminal.set_repository(Some(second.path()));
+        assert_eq!(counts(), (2, 0), "the first repository's session is kept");
+
+        // Turning it off saves the choice and ends the kept session.
+        window.set_keep_terminal_sessions(false);
+        window.invoke_keep_terminal_sessions_toggled(false);
+        assert!(!ui_settings.settings.borrow().keep_terminal_sessions);
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.keep_terminal_sessions),
+            Some(false)
+        );
+        assert_eq!(counts(), (2, 1));
+        terminal.set_repository(Some(first.path()));
+        assert_eq!(counts(), (3, 2), "switching now ends the session");
+
+        // (The writer has finished: on again only changes the settings.)
+        window.invoke_keep_terminal_sessions_toggled(true);
+        assert!(window.get_keep_terminal_sessions());
+        assert!(ui_settings.settings.borrow().keep_terminal_sessions);
+
+        // A saved "off" applies at startup.
+        let off = UserSettings::default().with_keep_terminal_sessions(false);
+        let (terminal, counts) = fake_terminal(&window);
+        wire_terminal_assist(&window, &ui_settings, &terminal, &off);
+        terminal.set_panel_open(true, false);
+        terminal.set_repository(Some(first.path()));
+        terminal.set_repository(Some(second.path()));
+        assert_eq!(counts(), (2, 1));
     }
 
     #[test]

@@ -13,6 +13,7 @@
 //! ai_agent = "claude"   # "none" | "claude" | "codex" | "gemini" | "copilot" | "opencode" | "qwen"
 //!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
 //! agent_auto_run = true   # agent chat runs proposed commands without asking
+//! keep_terminal_sessions = true  # switching repositories keeps their terminals running
 //! font = "Fira Code"      # interface font family; absent or "" = platform default
 //! branch_layout = "flat"  # sidebar branches: "flat" | "folders"
 //! show_readme = true      # sidebar offers the Readme screen
@@ -50,7 +51,8 @@
 //! added the same way, and so were `show_readme` and `idle_train` (both
 //! default `true`), and `auto_fetch` (default `true`) and
 //! `auto_fetch_interval` (default and unknown values: `"1m"`), and
-//! `auto_stage` (default `false`), and `beta_updates` (default `false`).
+//! `auto_stage` (default `false`), and `beta_updates` (default `false`),
+//! and `keep_terminal_sessions` (default `true`).
 //! The `[panels]` table was added the same way; each key is optional, and
 //! zero, negative, or larger-than-[`cherry_git_domain::MAX_PANEL_SIZE`]
 //! sizes, and shares outside 1–999, load as automatic.
@@ -94,6 +96,8 @@ struct SettingsFile {
     ai_agent: AiAgentEntry,
     #[serde(default = "default_auto_run")]
     agent_auto_run: bool,
+    #[serde(default = "default_shown")]
+    keep_terminal_sessions: bool,
     /// Interface font family; empty for the platform default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     font: String,
@@ -503,6 +507,7 @@ impl From<&UserSettings> for SettingsFile {
             status_directory_size: settings.status_directory_size,
             ai_agent: settings.ai_agent.into(),
             agent_auto_run: settings.agent_auto_run,
+            keep_terminal_sessions: settings.keep_terminal_sessions,
             font: settings
                 .font
                 .family()
@@ -538,6 +543,7 @@ impl From<SettingsFile> for UserSettings {
             ai_agent: file.ai_agent.into(),
             terminal_assist: file.terminal_assist.into(),
             agent_auto_run: file.agent_auto_run,
+            keep_terminal_sessions: file.keep_terminal_sessions,
             font: FontFamilyName::parse(&file.font)
                 .map_or(FontPreference::Default, FontPreference::Family),
             branch_layout: file.branch_layout.into(),
@@ -809,6 +815,26 @@ mod tests {
         );
         assert_eq!(store.load().unwrap(), Some(off));
         assert!(load_text("version = 1\n").unwrap().unwrap().idle_train);
+    }
+
+    #[test]
+    fn keep_terminal_sessions_choice_round_trips_and_defaults_to_on() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let off = UserSettings::default().with_keep_terminal_sessions(false);
+        store.save(&off).unwrap();
+        assert!(
+            fs::read_to_string(store.path())
+                .unwrap()
+                .contains("keep_terminal_sessions = false")
+        );
+        assert_eq!(store.load().unwrap(), Some(off));
+        assert!(
+            load_text("version = 1\n")
+                .unwrap()
+                .unwrap()
+                .keep_terminal_sessions
+        );
     }
 
     #[test]

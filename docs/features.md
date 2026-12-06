@@ -1385,8 +1385,20 @@ with its own shell session in the repository folder, and shows it. Each tab
 keeps its own screen, history, and running programs while another tab is
 shown; switching tabs switches what the keyboard types into. Tabs after the
 first are numbered ("zsh — orbit-api (2)"). The button is disabled while no
-repository is open. Opening another repository ends every terminal session
-and leaves one Terminal tab. Tabs cannot be closed individually yet.
+repository is open. Tabs cannot be closed individually yet.
+
+**Sessions per repository** — each repository has its own Terminal tabs.
+Opening another repository (or closing it) keeps the tabs of the one left
+running in the background, with their screens, history, and programs, and
+shows the other repository's tabs (one new tab the first time). Returning
+brings back the same tabs with the same tab shown, resized to the panel. A
+session whose shell ended while away shows as exited (Enter starts a new
+one); one that was still starting starts again. Leaving a repository
+cancels its pending Terminal AI requests and agent commands. Kept sessions
+live only while Cherry Git runs: quitting ends them all. Turn off **Keep
+terminal sessions** (Settings → General → Terminal, on by default) to end
+a repository's sessions when another one opens instead (leaving one new
+Terminal tab); turning it off also ends the sessions kept so far.
 
 **Terminal tab** ("*shell* — *repository name*", e.g. "zsh — orbit-api") — a
 real interactive terminal running the user's shell, already in the open
@@ -2167,7 +2179,7 @@ under its description.
 
 | Category | Settings |
 | -------- | -------- |
-| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage, Updates → Include beta versions |
+| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage, Terminal → Keep terminal sessions, Updates → Include beta versions |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
 | **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
@@ -2428,6 +2440,9 @@ Preferences are remembered between sessions. Currently saved:
 - **Branch layout** — `branch_layout = "flat"` (the default) or
   `"folders"`; unknown values load as `flat`.
 - **Readme entry** — `show_readme = true` (the default) or `false`.
+- **Keep terminal sessions** — `keep_terminal_sessions = true` (the
+  default) or `false` (see [Bottom panel](#bottom-panel-terminal)). The
+  sessions themselves are never saved.
 - **Auto stage** — `auto_stage = false` (the default) or `true`.
 - **Beta updates** — `beta_updates = false` (the default) or `true`: also
   offer prerelease versions (see [Updates](#updates)).

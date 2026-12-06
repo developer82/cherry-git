@@ -157,6 +157,7 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_show_readme(view_model.show_readme);
     window.set_idle_train(view_model.idle_train);
     window.set_auto_stage(view_model.auto_stage);
+    window.set_keep_terminal_sessions(view_model.keep_terminal_sessions);
     window.set_beta_updates(view_model.beta_updates);
     window.set_show_repository_size(view_model.show_repository_size);
     window.set_show_directory_size(view_model.show_directory_size);
