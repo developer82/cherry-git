@@ -85,6 +85,10 @@ and cannot be edited.
   the text up to the lines drawn (shown at once, the rest plain), then the
   whole file (`HighlightCache::partial`). A partial result never replaces a
   complete one.
+- **Tabs outlive the dialog.** Closing the dialog hides it; the tabs and
+  their unsaved changes stay in the controller, and the next file opened
+  adds a tab. Only a tab's own close button closes it (asking first when it
+  has unsaved changes), so the dialog needs no "discard all" question.
 - **One entry point.** `FileEditorBridge.open-path` is called from every
   place a file is shown (tree, commit file list, diff headers, conflict
   resolver), and the Changes rows gained an **Edit** context menu item.

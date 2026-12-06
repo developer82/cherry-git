@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 18:29+0000\n"
+"POT-Creation-Date: 2026-12-06 19:33+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -4534,138 +4534,125 @@ msgstr "В {0} есть несохранённые изменения."
 
 #: ui/dialogs/file_editor_dialog.slint:138
 msgctxt "PromptBar"
-msgid "{n} file has unsaved changes."
-msgid_plural "{n} files have unsaved changes."
-msgstr[0] "В {n} файле есть несохранённые изменения."
-msgstr[1] "В {n} файлах есть несохранённые изменения."
-msgstr[2] "В {n} файлах есть несохранённые изменения."
-
-#: ui/dialogs/file_editor_dialog.slint:140
-msgctxt "PromptBar"
 msgid "Discard your changes to {0}?"
 msgstr "Отменить изменения в {0}?"
 
-#: ui/dialogs/file_editor_dialog.slint:141
+#: ui/dialogs/file_editor_dialog.slint:139
 msgctxt "PromptBar"
 msgid "{0} changed on disk since it was opened."
 msgstr "{0} изменился на диске после открытия."
 
-#: ui/dialogs/file_editor_dialog.slint:147
+#: ui/dialogs/file_editor_dialog.slint:145
 msgctxt "PromptBar"
 msgid "Discard changes"
 msgstr "Отменить изменения"
 
-#: ui/dialogs/file_editor_dialog.slint:148
-msgctxt "PromptBar"
-msgid "Discard and close"
-msgstr "Отменить и закрыть"
-
-#: ui/dialogs/file_editor_dialog.slint:149
+#: ui/dialogs/file_editor_dialog.slint:146
 msgctxt "PromptBar"
 msgid "Overwrite"
 msgstr "Перезаписать"
 
-#: ui/dialogs/file_editor_dialog.slint:154
+#: ui/dialogs/file_editor_dialog.slint:151
 msgctxt "PromptBar"
 msgid "Reload from disk"
 msgstr "Загрузить с диска"
 
-#: ui/dialogs/file_editor_dialog.slint:159
+#: ui/dialogs/file_editor_dialog.slint:156
 msgctxt "PromptBar"
 msgid "Cancel"
 msgstr "Отмена"
 
-#: ui/dialogs/file_editor_dialog.slint:169
+#: ui/dialogs/file_editor_dialog.slint:166
 msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "Редактор файлов"
 
-#: ui/dialogs/file_editor_dialog.slint:190
+#: ui/dialogs/file_editor_dialog.slint:187
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "Открытие файла…"
 
-#: ui/dialogs/file_editor_dialog.slint:191
+#: ui/dialogs/file_editor_dialog.slint:188
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "Этого файла нет в рабочем дереве."
 
-#: ui/dialogs/file_editor_dialog.slint:192
+#: ui/dialogs/file_editor_dialog.slint:189
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "Этот файл слишком велик для редактирования здесь."
 
-#: ui/dialogs/file_editor_dialog.slint:193
+#: ui/dialogs/file_editor_dialog.slint:190
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "Это двоичный файл, его нельзя редактировать здесь."
 
-#: ui/dialogs/file_editor_dialog.slint:194
+#: ui/dialogs/file_editor_dialog.slint:191
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "Этот файл не в кодировке UTF-8, его нельзя редактировать здесь."
 
-#: ui/dialogs/file_editor_dialog.slint:195
+#: ui/dialogs/file_editor_dialog.slint:192
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "Не удалось прочитать файл."
 
-#: ui/dialogs/file_editor_dialog.slint:206
+#: ui/dialogs/file_editor_dialog.slint:203
 msgctxt "FileEditorDialog"
 msgid "Editor tools"
 msgstr "Инструменты редактора"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "Сохранение…"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "Сохранить"
 
-#: ui/dialogs/file_editor_dialog.slint:231
+#: ui/dialogs/file_editor_dialog.slint:228
 msgctxt "FileEditorDialog"
 msgid "Undo"
 msgstr "Отменить"
 
-#: ui/dialogs/file_editor_dialog.slint:238
+#: ui/dialogs/file_editor_dialog.slint:235
 msgctxt "FileEditorDialog"
 msgid "Redo"
 msgstr "Повторить"
 
-#: ui/dialogs/file_editor_dialog.slint:248
+#: ui/dialogs/file_editor_dialog.slint:245
 msgctxt "FileEditorDialog"
 msgid "Cut"
 msgstr "Вырезать"
 
-#: ui/dialogs/file_editor_dialog.slint:255
+#: ui/dialogs/file_editor_dialog.slint:252
 msgctxt "FileEditorDialog"
 msgid "Copy"
 msgstr "Копировать"
 
-#: ui/dialogs/file_editor_dialog.slint:262
+#: ui/dialogs/file_editor_dialog.slint:259
 msgctxt "FileEditorDialog"
 msgid "Paste"
 msgstr "Вставить"
 
-#: ui/dialogs/file_editor_dialog.slint:272
+#: ui/dialogs/file_editor_dialog.slint:269
 msgctxt "FileEditorDialog"
 msgid "Discard changes"
 msgstr "Отменить изменения"
 
-#: ui/dialogs/file_editor_dialog.slint:320
+#: ui/dialogs/file_editor_dialog.slint:281
 msgctxt "FileEditorDialog"
 msgid "Close editor"
 msgstr "Закрыть редактор"
 
-#: ui/dialogs/file_editor_dialog.slint:364
+#: ui/dialogs/file_editor_dialog.slint:360
 msgctxt "FileEditorDialog"
 msgid "Try again"
 msgstr "Повторить"
 
-#: ui/dialogs/file_editor_dialog.slint:412
+#: ui/dialogs/file_editor_dialog.slint:408
 msgctxt "FileEditorDialog"
 msgid "The file could not be saved."
 msgstr "Не удалось сохранить файл."
@@ -7739,6 +7726,17 @@ msgstr "Закреплён"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Версия {}"
+
+#~ msgctxt "PromptBar"
+#~ msgid "{n} file has unsaved changes."
+#~ msgid_plural "{n} files have unsaved changes."
+#~ msgstr[0] "В {n} файле есть несохранённые изменения."
+#~ msgstr[1] "В {n} файлах есть несохранённые изменения."
+#~ msgstr[2] "В {n} файлах есть несохранённые изменения."
+
+#~ msgctxt "PromptBar"
+#~ msgid "Discard and close"
+#~ msgstr "Отменить и закрыть"
 
 #~ msgctxt "AboutLinkRow"
 #~ msgid "Issue tracker"

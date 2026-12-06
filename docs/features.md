@@ -1300,10 +1300,12 @@ replace, no undo across tab switches, no line and column display).
   stays a link. If the file changed on disk since it was opened, saving
   asks first: **Overwrite**, **Reload from disk** (dropping your edits), or
   **Cancel**. A failed save says so in the status bar.
-- **Closing** — closing a tab with unsaved changes asks first (**Discard
-  changes** or **Cancel**); closing the editor (Escape or the close button)
-  asks once for all unsaved tabs (**Discard and close**). Opening another
-  repository closes the editor.
+- **Closing** — closing the editor (Escape or the close button in the
+  toolbar) only hides it: its tabs stay open, unsaved changes included,
+  and the next file opened gets a new tab next to them. A tab closes only
+  with its own close button (or Cmd+W / Ctrl+W); closing a tab with unsaved
+  changes asks first (**Discard changes** or **Cancel**), and closing the
+  last tab hides the editor. Opening another repository closes all tabs.
 - **Limits** — files up to 2 MB of UTF-8 text. Larger files, binary files
   (a NUL byte in the first 8 KB), and other encodings are not opened; the
   dialog says why. A file that is not in the working tree (for example

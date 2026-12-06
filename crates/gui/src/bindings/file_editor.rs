@@ -34,12 +34,10 @@ pub(crate) fn apply_file_editor(window: &MainWindow, view: &FileEditorViewModel)
     bridge.set_prompt(match view.prompt {
         EditorPrompt::None => SlintPrompt::None,
         EditorPrompt::DiscardTab(_) => SlintPrompt::DiscardTab,
-        EditorPrompt::DiscardAll => SlintPrompt::DiscardAll,
         EditorPrompt::ChangedOnDisk => SlintPrompt::ChangedOnDisk,
         EditorPrompt::DiscardEdits => SlintPrompt::DiscardEdits,
     });
     bridge.set_prompt_file(view.prompt_file.as_str().into());
-    bridge.set_prompt_count(slint_int(view.prompt_count));
 }
 
 /// Shows the colored lines in view in `capacity` reusable slots: line `n`

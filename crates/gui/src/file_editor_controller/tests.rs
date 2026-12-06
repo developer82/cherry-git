@@ -341,21 +341,28 @@ fn discarding_changes_asks_then_restores_the_file() {
 }
 
 #[test]
-fn closing_the_editor_with_changes_asks_first() {
+fn closing_the_editor_keeps_its_tabs_for_the_next_file() {
     let setup = setup();
     setup.editor.open("src/main.rs");
     setup.type_text("changed");
     setup.bridge().invoke_close_requested();
-    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::DiscardAll);
-    assert_eq!(setup.bridge().get_prompt_count(), 1);
-    // Escape again answers Cancel.
+    assert!(!setup.bridge().get_open());
+    // The next file opens in a new tab next to the kept one, edits and all.
+    setup.editor.open("src/lib.rs");
+    assert!(setup.bridge().get_open());
+    assert_eq!(
+        setup.titles(),
+        vec![("main.rs".to_owned(), true), ("lib.rs".to_owned(), false)]
+    );
+    assert_eq!(setup.bridge().get_active_tab(), 1);
+    setup.bridge().invoke_tab_selected(0);
+    assert_eq!(setup.bridge().get_text(), "changed");
+    // With a question showing, Escape answers Cancel and the editor stays.
+    setup.bridge().invoke_tab_closed(0);
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::DiscardTab);
     setup.bridge().invoke_close_requested();
     assert_eq!(setup.bridge().get_prompt(), SlintPrompt::None);
     assert!(setup.bridge().get_open());
-    setup.bridge().invoke_close_requested();
-    setup.bridge().invoke_prompt_confirmed();
-    assert!(!setup.bridge().get_open());
-    assert_eq!(setup.bridge().get_tabs().row_count(), 0);
 }
 
 #[test]

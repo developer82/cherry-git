@@ -235,23 +235,18 @@ impl FileEditorController {
     }
 
     /// Escape, the close button, or a click outside: answers an open
-    /// question with Cancel, asks before losing unsaved changes, or closes.
+    /// question with Cancel, otherwise hides the editor. Its tabs (and their
+    /// unsaved changes) stay open for the next file opened; only closing a
+    /// tab closes it.
     pub(crate) fn close_requested(self: &Rc<Self>) {
-        let dirty = {
-            let state = self.state.borrow();
-            if state.prompt != EditorPrompt::None {
-                drop(state);
-                self.prompt_cancelled();
-                return;
-            }
-            state.tabs.iter().filter(|tab| tab.dirty()).count()
-        };
-        if dirty > 0 {
-            self.state.borrow_mut().prompt = EditorPrompt::DiscardAll;
-            self.render();
+        let mut state = self.state.borrow_mut();
+        if state.prompt == EditorPrompt::None {
+            state.open = false;
         } else {
-            self.close();
+            state.prompt = EditorPrompt::None;
         }
+        drop(state);
+        self.render();
     }
 
     /// The prompt's main action.
@@ -260,7 +255,6 @@ impl FileEditorController {
         match prompt {
             EditorPrompt::None => {}
             EditorPrompt::DiscardTab(index) => self.remove_tab(index),
-            EditorPrompt::DiscardAll => self.close(),
             EditorPrompt::ChangedOnDisk => self.save_with(true),
             EditorPrompt::DiscardEdits => self.discard_edits(),
         }
@@ -449,10 +443,7 @@ impl FileEditorController {
         {
             let mut state = self.state.borrow_mut();
             state.active = Some(index);
-            state.prompt = match state.prompt {
-                EditorPrompt::DiscardAll => EditorPrompt::DiscardAll,
-                _ => EditorPrompt::None,
-            };
+            state.prompt = EditorPrompt::None;
             state.drawn = (0, 0);
             state.visible.0 = 0;
             let count = state.visible.1;
@@ -810,7 +801,6 @@ impl FileEditorController {
             save_failed: active.is_some_and(|tab| tab.save_failed),
             prompt: state.prompt,
             prompt_file,
-            prompt_count: state.tabs.iter().filter(|tab| tab.dirty()).count(),
         }
     }
 

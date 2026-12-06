@@ -30,8 +30,6 @@ pub enum EditorPrompt {
     None,
     /// Closing the tab at this index loses unsaved changes.
     DiscardTab(usize),
-    /// Closing the editor loses unsaved changes.
-    DiscardAll,
     /// The active file changed on disk since it was opened.
     ChangedOnDisk,
     /// Discarding the active tab's unsaved changes.
@@ -72,8 +70,6 @@ pub struct FileEditorViewModel {
     pub prompt: EditorPrompt,
     /// File named by the prompt.
     pub prompt_file: String,
-    /// Files with unsaved changes (for [`EditorPrompt::DiscardAll`]).
-    pub prompt_count: usize,
 }
 
 /// Part of a line drawn in one style.

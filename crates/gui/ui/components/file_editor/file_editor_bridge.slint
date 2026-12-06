@@ -52,8 +52,6 @@ export enum EditorPrompt {
     none,
     // Closing a tab with unsaved changes.
     discard-tab,
-    // Closing the editor with unsaved changes in some tabs.
-    discard-all,
     // Saving a file that changed on disk since it was opened.
     changed-on-disk,
     // Discarding the active file's unsaved changes.
@@ -91,9 +89,8 @@ export global FileEditorBridge {
     in property <bool> saving;
     in property <EditorSaveProblem> save-problem;
     in property <EditorPrompt> prompt;
-    // File named by a prompt; files with unsaved changes (discard-all).
+    // File named by a prompt.
     in property <string> prompt-file;
-    in property <int> prompt-count;
     // Selection Rust asks for (after inserting an indent, or moving the
     // window), applied when `selection-serial` changes.
     in property <int> selection-anchor;

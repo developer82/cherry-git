@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 18:29+0000\n"
+"POT-Creation-Date: 2026-12-06 19:33+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -4504,137 +4504,125 @@ msgstr "{0} में बिना सहेजे बदलाव हैं।"
 
 #: ui/dialogs/file_editor_dialog.slint:138
 msgctxt "PromptBar"
-msgid "{n} file has unsaved changes."
-msgid_plural "{n} files have unsaved changes."
-msgstr[0] "{n} फ़ाइल में बिना सहेजे बदलाव हैं।"
-msgstr[1] "{n} फ़ाइलों में बिना सहेजे बदलाव हैं।"
-
-#: ui/dialogs/file_editor_dialog.slint:140
-msgctxt "PromptBar"
 msgid "Discard your changes to {0}?"
 msgstr "{0} में किए गए बदलाव छोड़ें?"
 
-#: ui/dialogs/file_editor_dialog.slint:141
+#: ui/dialogs/file_editor_dialog.slint:139
 msgctxt "PromptBar"
 msgid "{0} changed on disk since it was opened."
 msgstr "{0} खोलने के बाद डिस्क पर बदल गई है।"
 
-#: ui/dialogs/file_editor_dialog.slint:147
+#: ui/dialogs/file_editor_dialog.slint:145
 msgctxt "PromptBar"
 msgid "Discard changes"
 msgstr "बदलाव छोड़ें"
 
-#: ui/dialogs/file_editor_dialog.slint:148
-msgctxt "PromptBar"
-msgid "Discard and close"
-msgstr "छोड़ें और बंद करें"
-
-#: ui/dialogs/file_editor_dialog.slint:149
+#: ui/dialogs/file_editor_dialog.slint:146
 msgctxt "PromptBar"
 msgid "Overwrite"
 msgstr "अधिलेखित करें"
 
-#: ui/dialogs/file_editor_dialog.slint:154
+#: ui/dialogs/file_editor_dialog.slint:151
 msgctxt "PromptBar"
 msgid "Reload from disk"
 msgstr "डिस्क से फिर लोड करें"
 
-#: ui/dialogs/file_editor_dialog.slint:159
+#: ui/dialogs/file_editor_dialog.slint:156
 msgctxt "PromptBar"
 msgid "Cancel"
 msgstr "रद्द करें"
 
-#: ui/dialogs/file_editor_dialog.slint:169
+#: ui/dialogs/file_editor_dialog.slint:166
 msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "फ़ाइल संपादक"
 
-#: ui/dialogs/file_editor_dialog.slint:190
+#: ui/dialogs/file_editor_dialog.slint:187
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "फ़ाइल खुल रही है…"
 
-#: ui/dialogs/file_editor_dialog.slint:191
+#: ui/dialogs/file_editor_dialog.slint:188
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "यह फ़ाइल वर्किंग ट्री में नहीं है।"
 
-#: ui/dialogs/file_editor_dialog.slint:192
+#: ui/dialogs/file_editor_dialog.slint:189
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "यह फ़ाइल यहाँ संपादित करने के लिए बहुत बड़ी है।"
 
-#: ui/dialogs/file_editor_dialog.slint:193
+#: ui/dialogs/file_editor_dialog.slint:190
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "यह बाइनरी फ़ाइल है और यहाँ संपादित नहीं की जा सकती।"
 
-#: ui/dialogs/file_editor_dialog.slint:194
+#: ui/dialogs/file_editor_dialog.slint:191
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "यह फ़ाइल UTF-8 टेक्स्ट नहीं है और यहाँ संपादित नहीं की जा सकती।"
 
-#: ui/dialogs/file_editor_dialog.slint:195
+#: ui/dialogs/file_editor_dialog.slint:192
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "फ़ाइल पढ़ी नहीं जा सकी।"
 
-#: ui/dialogs/file_editor_dialog.slint:206
+#: ui/dialogs/file_editor_dialog.slint:203
 msgctxt "FileEditorDialog"
 msgid "Editor tools"
 msgstr "संपादक के टूल"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "सहेजा जा रहा है…"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "सहेजें"
 
-#: ui/dialogs/file_editor_dialog.slint:231
+#: ui/dialogs/file_editor_dialog.slint:228
 msgctxt "FileEditorDialog"
 msgid "Undo"
 msgstr "पूर्ववत करें"
 
-#: ui/dialogs/file_editor_dialog.slint:238
+#: ui/dialogs/file_editor_dialog.slint:235
 msgctxt "FileEditorDialog"
 msgid "Redo"
 msgstr "फिर से करें"
 
-#: ui/dialogs/file_editor_dialog.slint:248
+#: ui/dialogs/file_editor_dialog.slint:245
 msgctxt "FileEditorDialog"
 msgid "Cut"
 msgstr "काटें"
 
-#: ui/dialogs/file_editor_dialog.slint:255
+#: ui/dialogs/file_editor_dialog.slint:252
 msgctxt "FileEditorDialog"
 msgid "Copy"
 msgstr "कॉपी करें"
 
-#: ui/dialogs/file_editor_dialog.slint:262
+#: ui/dialogs/file_editor_dialog.slint:259
 msgctxt "FileEditorDialog"
 msgid "Paste"
 msgstr "चिपकाएँ"
 
-#: ui/dialogs/file_editor_dialog.slint:272
+#: ui/dialogs/file_editor_dialog.slint:269
 msgctxt "FileEditorDialog"
 msgid "Discard changes"
 msgstr "बदलाव छोड़ें"
 
-#: ui/dialogs/file_editor_dialog.slint:320
+#: ui/dialogs/file_editor_dialog.slint:281
 msgctxt "FileEditorDialog"
 msgid "Close editor"
 msgstr "संपादक बंद करें"
 
-#: ui/dialogs/file_editor_dialog.slint:364
+#: ui/dialogs/file_editor_dialog.slint:360
 msgctxt "FileEditorDialog"
 msgid "Try again"
 msgstr "फिर से कोशिश करें"
 
-#: ui/dialogs/file_editor_dialog.slint:412
+#: ui/dialogs/file_editor_dialog.slint:408
 msgctxt "FileEditorDialog"
 msgid "The file could not be saved."
 msgstr "फ़ाइल सहेजी नहीं जा सकी।"
@@ -7698,6 +7686,16 @@ msgstr "पिन किया गया"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "संस्करण {}"
+
+#~ msgctxt "PromptBar"
+#~ msgid "{n} file has unsaved changes."
+#~ msgid_plural "{n} files have unsaved changes."
+#~ msgstr[0] "{n} फ़ाइल में बिना सहेजे बदलाव हैं।"
+#~ msgstr[1] "{n} फ़ाइलों में बिना सहेजे बदलाव हैं।"
+
+#~ msgctxt "PromptBar"
+#~ msgid "Discard and close"
+#~ msgstr "छोड़ें और बंद करें"
 
 #~ msgctxt "AboutLinkRow"
 #~ msgid "Issue tracker"

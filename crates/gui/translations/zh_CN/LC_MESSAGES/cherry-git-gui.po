@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 18:29+0000\n"
+"POT-Creation-Date: 2026-12-06 19:33+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -4474,136 +4474,125 @@ msgstr "{0} 有未保存的更改。"
 
 #: ui/dialogs/file_editor_dialog.slint:138
 msgctxt "PromptBar"
-msgid "{n} file has unsaved changes."
-msgid_plural "{n} files have unsaved changes."
-msgstr[0] "{n} 个文件有未保存的更改。"
-
-#: ui/dialogs/file_editor_dialog.slint:140
-msgctxt "PromptBar"
 msgid "Discard your changes to {0}?"
 msgstr "放弃对 {0} 的更改？"
 
-#: ui/dialogs/file_editor_dialog.slint:141
+#: ui/dialogs/file_editor_dialog.slint:139
 msgctxt "PromptBar"
 msgid "{0} changed on disk since it was opened."
 msgstr "{0} 在打开后已在磁盘上被修改。"
 
-#: ui/dialogs/file_editor_dialog.slint:147
+#: ui/dialogs/file_editor_dialog.slint:145
 msgctxt "PromptBar"
 msgid "Discard changes"
 msgstr "放弃更改"
 
-#: ui/dialogs/file_editor_dialog.slint:148
-msgctxt "PromptBar"
-msgid "Discard and close"
-msgstr "放弃并关闭"
-
-#: ui/dialogs/file_editor_dialog.slint:149
+#: ui/dialogs/file_editor_dialog.slint:146
 msgctxt "PromptBar"
 msgid "Overwrite"
 msgstr "覆盖"
 
-#: ui/dialogs/file_editor_dialog.slint:154
+#: ui/dialogs/file_editor_dialog.slint:151
 msgctxt "PromptBar"
 msgid "Reload from disk"
 msgstr "从磁盘重新加载"
 
-#: ui/dialogs/file_editor_dialog.slint:159
+#: ui/dialogs/file_editor_dialog.slint:156
 msgctxt "PromptBar"
 msgid "Cancel"
 msgstr "取消"
 
-#: ui/dialogs/file_editor_dialog.slint:169
+#: ui/dialogs/file_editor_dialog.slint:166
 msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "文件编辑器"
 
-#: ui/dialogs/file_editor_dialog.slint:190
+#: ui/dialogs/file_editor_dialog.slint:187
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "正在打开文件…"
 
-#: ui/dialogs/file_editor_dialog.slint:191
+#: ui/dialogs/file_editor_dialog.slint:188
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "此文件不在工作区中。"
 
-#: ui/dialogs/file_editor_dialog.slint:192
+#: ui/dialogs/file_editor_dialog.slint:189
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "此文件太大，无法在此编辑。"
 
-#: ui/dialogs/file_editor_dialog.slint:193
+#: ui/dialogs/file_editor_dialog.slint:190
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "此文件为二进制文件，无法在此编辑。"
 
-#: ui/dialogs/file_editor_dialog.slint:194
+#: ui/dialogs/file_editor_dialog.slint:191
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "此文件不是 UTF-8 文本，无法在此编辑。"
 
-#: ui/dialogs/file_editor_dialog.slint:195
+#: ui/dialogs/file_editor_dialog.slint:192
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "无法读取文件。"
 
-#: ui/dialogs/file_editor_dialog.slint:206
+#: ui/dialogs/file_editor_dialog.slint:203
 msgctxt "FileEditorDialog"
 msgid "Editor tools"
 msgstr "编辑器工具"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "正在保存…"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "保存"
 
-#: ui/dialogs/file_editor_dialog.slint:231
+#: ui/dialogs/file_editor_dialog.slint:228
 msgctxt "FileEditorDialog"
 msgid "Undo"
 msgstr "撤销"
 
-#: ui/dialogs/file_editor_dialog.slint:238
+#: ui/dialogs/file_editor_dialog.slint:235
 msgctxt "FileEditorDialog"
 msgid "Redo"
 msgstr "重做"
 
-#: ui/dialogs/file_editor_dialog.slint:248
+#: ui/dialogs/file_editor_dialog.slint:245
 msgctxt "FileEditorDialog"
 msgid "Cut"
 msgstr "剪切"
 
-#: ui/dialogs/file_editor_dialog.slint:255
+#: ui/dialogs/file_editor_dialog.slint:252
 msgctxt "FileEditorDialog"
 msgid "Copy"
 msgstr "复制"
 
-#: ui/dialogs/file_editor_dialog.slint:262
+#: ui/dialogs/file_editor_dialog.slint:259
 msgctxt "FileEditorDialog"
 msgid "Paste"
 msgstr "粘贴"
 
-#: ui/dialogs/file_editor_dialog.slint:272
+#: ui/dialogs/file_editor_dialog.slint:269
 msgctxt "FileEditorDialog"
 msgid "Discard changes"
 msgstr "放弃更改"
 
-#: ui/dialogs/file_editor_dialog.slint:320
+#: ui/dialogs/file_editor_dialog.slint:281
 msgctxt "FileEditorDialog"
 msgid "Close editor"
 msgstr "关闭编辑器"
 
-#: ui/dialogs/file_editor_dialog.slint:364
+#: ui/dialogs/file_editor_dialog.slint:360
 msgctxt "FileEditorDialog"
 msgid "Try again"
 msgstr "重试"
 
-#: ui/dialogs/file_editor_dialog.slint:412
+#: ui/dialogs/file_editor_dialog.slint:408
 msgctxt "FileEditorDialog"
 msgid "The file could not be saved."
 msgstr "无法保存文件。"
@@ -7657,6 +7646,15 @@ msgstr "已固定"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "版本 {}"
+
+#~ msgctxt "PromptBar"
+#~ msgid "{n} file has unsaved changes."
+#~ msgid_plural "{n} files have unsaved changes."
+#~ msgstr[0] "{n} 个文件有未保存的更改。"
+
+#~ msgctxt "PromptBar"
+#~ msgid "Discard and close"
+#~ msgstr "放弃并关闭"
 
 #~ msgctxt "AboutLinkRow"
 #~ msgid "Issue tracker"

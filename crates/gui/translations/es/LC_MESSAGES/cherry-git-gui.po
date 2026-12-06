@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 18:29+0000\n"
+"POT-Creation-Date: 2026-12-06 19:33+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -4504,137 +4504,125 @@ msgstr "{0} tiene cambios sin guardar."
 
 #: ui/dialogs/file_editor_dialog.slint:138
 msgctxt "PromptBar"
-msgid "{n} file has unsaved changes."
-msgid_plural "{n} files have unsaved changes."
-msgstr[0] "{n} archivo tiene cambios sin guardar."
-msgstr[1] "{n} archivos tienen cambios sin guardar."
-
-#: ui/dialogs/file_editor_dialog.slint:140
-msgctxt "PromptBar"
 msgid "Discard your changes to {0}?"
 msgstr "¿Descartar los cambios en {0}?"
 
-#: ui/dialogs/file_editor_dialog.slint:141
+#: ui/dialogs/file_editor_dialog.slint:139
 msgctxt "PromptBar"
 msgid "{0} changed on disk since it was opened."
 msgstr "{0} cambió en el disco desde que se abrió."
 
-#: ui/dialogs/file_editor_dialog.slint:147
+#: ui/dialogs/file_editor_dialog.slint:145
 msgctxt "PromptBar"
 msgid "Discard changes"
 msgstr "Descartar cambios"
 
-#: ui/dialogs/file_editor_dialog.slint:148
-msgctxt "PromptBar"
-msgid "Discard and close"
-msgstr "Descartar y cerrar"
-
-#: ui/dialogs/file_editor_dialog.slint:149
+#: ui/dialogs/file_editor_dialog.slint:146
 msgctxt "PromptBar"
 msgid "Overwrite"
 msgstr "Sobrescribir"
 
-#: ui/dialogs/file_editor_dialog.slint:154
+#: ui/dialogs/file_editor_dialog.slint:151
 msgctxt "PromptBar"
 msgid "Reload from disk"
 msgstr "Recargar desde el disco"
 
-#: ui/dialogs/file_editor_dialog.slint:159
+#: ui/dialogs/file_editor_dialog.slint:156
 msgctxt "PromptBar"
 msgid "Cancel"
 msgstr "Cancelar"
 
-#: ui/dialogs/file_editor_dialog.slint:169
+#: ui/dialogs/file_editor_dialog.slint:166
 msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "Editor de archivos"
 
-#: ui/dialogs/file_editor_dialog.slint:190
+#: ui/dialogs/file_editor_dialog.slint:187
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "Abriendo archivo…"
 
-#: ui/dialogs/file_editor_dialog.slint:191
+#: ui/dialogs/file_editor_dialog.slint:188
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "Este archivo no está en el árbol de trabajo."
 
-#: ui/dialogs/file_editor_dialog.slint:192
+#: ui/dialogs/file_editor_dialog.slint:189
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "Este archivo es demasiado grande para editarlo aquí."
 
-#: ui/dialogs/file_editor_dialog.slint:193
+#: ui/dialogs/file_editor_dialog.slint:190
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "Este archivo es binario y no se puede editar aquí."
 
-#: ui/dialogs/file_editor_dialog.slint:194
+#: ui/dialogs/file_editor_dialog.slint:191
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "Este archivo no es texto UTF-8 y no se puede editar aquí."
 
-#: ui/dialogs/file_editor_dialog.slint:195
+#: ui/dialogs/file_editor_dialog.slint:192
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "No se pudo leer el archivo."
 
-#: ui/dialogs/file_editor_dialog.slint:206
+#: ui/dialogs/file_editor_dialog.slint:203
 msgctxt "FileEditorDialog"
 msgid "Editor tools"
 msgstr "Herramientas del editor"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "Guardando…"
 
-#: ui/dialogs/file_editor_dialog.slint:216
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "Guardar"
 
-#: ui/dialogs/file_editor_dialog.slint:231
+#: ui/dialogs/file_editor_dialog.slint:228
 msgctxt "FileEditorDialog"
 msgid "Undo"
 msgstr "Deshacer"
 
-#: ui/dialogs/file_editor_dialog.slint:238
+#: ui/dialogs/file_editor_dialog.slint:235
 msgctxt "FileEditorDialog"
 msgid "Redo"
 msgstr "Rehacer"
 
-#: ui/dialogs/file_editor_dialog.slint:248
+#: ui/dialogs/file_editor_dialog.slint:245
 msgctxt "FileEditorDialog"
 msgid "Cut"
 msgstr "Cortar"
 
-#: ui/dialogs/file_editor_dialog.slint:255
+#: ui/dialogs/file_editor_dialog.slint:252
 msgctxt "FileEditorDialog"
 msgid "Copy"
 msgstr "Copiar"
 
-#: ui/dialogs/file_editor_dialog.slint:262
+#: ui/dialogs/file_editor_dialog.slint:259
 msgctxt "FileEditorDialog"
 msgid "Paste"
 msgstr "Pegar"
 
-#: ui/dialogs/file_editor_dialog.slint:272
+#: ui/dialogs/file_editor_dialog.slint:269
 msgctxt "FileEditorDialog"
 msgid "Discard changes"
 msgstr "Descartar cambios"
 
-#: ui/dialogs/file_editor_dialog.slint:320
+#: ui/dialogs/file_editor_dialog.slint:281
 msgctxt "FileEditorDialog"
 msgid "Close editor"
 msgstr "Cerrar editor"
 
-#: ui/dialogs/file_editor_dialog.slint:364
+#: ui/dialogs/file_editor_dialog.slint:360
 msgctxt "FileEditorDialog"
 msgid "Try again"
 msgstr "Reintentar"
 
-#: ui/dialogs/file_editor_dialog.slint:412
+#: ui/dialogs/file_editor_dialog.slint:408
 msgctxt "FileEditorDialog"
 msgid "The file could not be saved."
 msgstr "No se pudo guardar el archivo."
@@ -7698,6 +7686,16 @@ msgstr "Anclado"
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "Versión {}"
+
+#~ msgctxt "PromptBar"
+#~ msgid "{n} file has unsaved changes."
+#~ msgid_plural "{n} files have unsaved changes."
+#~ msgstr[0] "{n} archivo tiene cambios sin guardar."
+#~ msgstr[1] "{n} archivos tienen cambios sin guardar."
+
+#~ msgctxt "PromptBar"
+#~ msgid "Discard and close"
+#~ msgstr "Descartar y cerrar"
 
 #~ msgctxt "AboutLinkRow"
 #~ msgid "Issue tracker"
