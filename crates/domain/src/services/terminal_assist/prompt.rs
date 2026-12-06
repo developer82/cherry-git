@@ -210,6 +210,7 @@ mod tests {
             staged: 1,
             untracked: 1,
             conflicted: 1,
+            ..WorkingTreeStatus::default()
         };
         state.remotes = vec!["origin".into(), "fork".into()];
         state.operation = Some(InProgressOperation::Rebase { step: 1, total: 3 });

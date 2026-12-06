@@ -8,7 +8,7 @@ use std::process::Command;
 
 use cherry_git_application::{CommitOptions, GitError, WorkingCopy};
 use cherry_git_domain::{
-    ChangeSide, CommitMessage, DiffLineKind, EntryState, HunkAction, WorkingTreeEntry,
+    ChangeSide, CommitMessage, DiffLineKind, EntryState, HunkAction, LineCounts, WorkingTreeEntry,
 };
 use cherry_git_infrastructure::GitCli;
 use tempfile::TempDir;
@@ -121,6 +121,48 @@ fn changes_are_split_into_staged_and_unstaged() {
     );
     assert_eq!(changes.count(ChangeSide::Staged), 1);
     assert_eq!(changes.count(ChangeSide::Unstaged), 4);
+}
+
+#[test]
+fn changes_count_lines_staged_unstaged_and_untracked_against_head() {
+    let (_dir, root) = repo();
+    // a.txt: 10 lines → 3 lines, the first two staged; lines 1–3 change.
+    write(&root, "a.txt", "one\nline 2\nline 3\n");
+    git(&root, &["add", "a.txt"]);
+    write(&root, "a.txt", "one\ntwo\nline 3\n");
+    fs::remove_file(root.join("b.txt")).unwrap();
+    write(&root, "new.txt", "x\ny\n");
+    let expected = LineCounts {
+        added: 2 + 2,
+        deleted: 9 + 1,
+    };
+    let changes = cli().changes(&root).unwrap();
+    assert_eq!(changes.lines, expected);
+    assert_eq!(changes.status().lines, expected);
+    let snapshot = cherry_git_application::GitRepository::snapshot(&cli(), &root, 10).unwrap();
+    assert_eq!(snapshot.working_tree.lines, expected);
+}
+
+#[test]
+fn a_clean_tree_has_no_line_counts() {
+    let (_dir, root) = repo();
+    assert_eq!(cli().changes(&root).unwrap().lines, LineCounts::default());
+}
+
+#[test]
+fn line_counts_without_commits_compare_with_the_index() {
+    let (_dir, root) = empty();
+    write(&root, "staged.txt", "a\nb\nc\n");
+    git(&root, &["add", "staged.txt"]);
+    write(&root, "loose.txt", "z\n");
+    // With no commit, every staged line is new; the untracked file adds one.
+    assert_eq!(
+        cli().changes(&root).unwrap().lines,
+        LineCounts {
+            added: 3 + 1,
+            deleted: 0,
+        }
+    );
 }
 
 #[test]

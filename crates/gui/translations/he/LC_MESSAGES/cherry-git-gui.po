@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 03:44+0000\n"
+"POT-Creation-Date: 2026-12-06 04:20+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -1920,41 +1920,41 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "לא סונכרן מעולם"
 
-#: ui/components/sidebar/sidebar_rows.slint:22
+#: ui/components/sidebar/sidebar_rows.slint:23
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
 msgstr "לוח בקרה"
 
-#: ui/components/sidebar/sidebar_rows.slint:23
+#: ui/components/sidebar/sidebar_rows.slint:24
 msgctxt "WorkspaceRow"
 msgid "Readme"
 msgstr "קרא אותי"
 
-#: ui/components/sidebar/sidebar_rows.slint:24
+#: ui/components/sidebar/sidebar_rows.slint:25
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "שינויים"
 
-#: ui/components/sidebar/sidebar_rows.slint:24
+#: ui/components/sidebar/sidebar_rows.slint:25
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "היסטוריה"
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:139
 msgctxt "SidebarItemRow"
 msgid "{n} min ago"
 msgid_plural "{n} min ago"
 msgstr[0] "לפני דקה"
 msgstr[1] "לפני {n} דקות"
 
-#: ui/components/sidebar/sidebar_rows.slint:140
+#: ui/components/sidebar/sidebar_rows.slint:141
 msgctxt "SidebarItemRow"
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "לפני שעה"
 msgstr[1] "לפני {n} שעות"
 
-#: ui/components/sidebar/sidebar_rows.slint:142
+#: ui/components/sidebar/sidebar_rows.slint:143
 msgctxt "SidebarItemRow"
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
@@ -1962,160 +1962,172 @@ msgstr[0] "לפני יום"
 msgstr[1] "לפני {n} ימים"
 
 #. Branch folders (local or remote) count branches; tag folders tags.
-#: ui/components/sidebar/sidebar_rows.slint:174
+#: ui/components/sidebar/sidebar_rows.slint:181
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "תיקייה {0}, {1} ענפים"
 
-#: ui/components/sidebar/sidebar_rows.slint:175
+#: ui/components/sidebar/sidebar_rows.slint:182
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "תיקייה {0}, {1} תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:319
+#: ui/components/sidebar/sidebar_rows.slint:345
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "מעבר לענף"
 
-#: ui/components/sidebar/sidebar_rows.slint:325
+#: ui/components/sidebar/sidebar_rows.slint:351
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "מיזוג {0} אל הענף הנוכחי"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:352
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "מיזוג {0} אל {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:332
+#: ui/components/sidebar/sidebar_rows.slint:358
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "הצגה ב-Finder"
 
-#: ui/components/sidebar/sidebar_rows.slint:333
+#: ui/components/sidebar/sidebar_rows.slint:359
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "הצגה בסייר"
 
-#: ui/components/sidebar/sidebar_rows.slint:338
+#: ui/components/sidebar/sidebar_rows.slint:364
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "מחיקת {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:360
+#: ui/components/sidebar/sidebar_rows.slint:386
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "החלת השמירה הזמנית"
 
-#: ui/components/sidebar/sidebar_rows.slint:364
+#: ui/components/sidebar/sidebar_rows.slint:390
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "שחזור השמירה הזמנית"
 
-#: ui/components/sidebar/sidebar_rows.slint:368
+#: ui/components/sidebar/sidebar_rows.slint:394
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "מחיקת השמירה הזמנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:378
+#: ui/components/sidebar/sidebar_rows.slint:404
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "הסרת הסימנייה"
 
-#: ui/components/sidebar/sidebar_rows.slint:389
+#: ui/components/sidebar/sidebar_rows.slint:415
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "מחיקת עץ העבודה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:401
+#: ui/components/sidebar/sidebar_rows.slint:427
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "תת-תיקייה חדשה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:405
+#: ui/components/sidebar/sidebar_rows.slint:431
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "שינוי שם התיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:409
+#: ui/components/sidebar/sidebar_rows.slint:435
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "הגדרת תבנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:413
+#: ui/components/sidebar/sidebar_rows.slint:439
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "העברה אל"
 
-#: ui/components/sidebar/sidebar_rows.slint:416
+#: ui/components/sidebar/sidebar_rows.slint:442
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "רמה עליונה"
 
-#: ui/components/sidebar/sidebar_rows.slint:425
+#: ui/components/sidebar/sidebar_rows.slint:451
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "ניקוי תגיות חסרות"
 
-#: ui/components/sidebar/sidebar_rows.slint:429
+#: ui/components/sidebar/sidebar_rows.slint:455
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "מחיקת תיקייה"
 
-#: ui/components/sidebar/sidebar_rows.slint:461
+#: ui/components/sidebar/sidebar_rows.slint:487
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ענפים"
 
-#: ui/components/sidebar/sidebar_rows.slint:462
+#: ui/components/sidebar/sidebar_rows.slint:488
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "מאגרים מרוחקים"
 
-#: ui/components/sidebar/sidebar_rows.slint:463
+#: ui/components/sidebar/sidebar_rows.slint:489
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "בקשות משיכה"
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:490
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:465
+#: ui/components/sidebar/sidebar_rows.slint:491
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "שמירות זמניות"
 
-#: ui/components/sidebar/sidebar_rows.slint:466
+#: ui/components/sidebar/sidebar_rows.slint:492
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "תת-מודולים"
 
-#: ui/components/sidebar/sidebar_rows.slint:467
+#: ui/components/sidebar/sidebar_rows.slint:493
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "סימניות"
 
-#: ui/components/sidebar/sidebar_rows.slint:468
+#: ui/components/sidebar/sidebar_rows.slint:494
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "עצי עבודה"
 
-#: ui/components/sidebar/sidebar_rows.slint:549
+#: ui/components/sidebar/sidebar_rows.slint:575
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "יצירת תיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:631
+#: ui/components/sidebar/sidebar_rows.slint:657
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "לא הוגדרו מאגרים מרוחקים למאגר הזה."
 
-#: ui/components/sidebar/sidebar_rows.slint:640
+#: ui/components/sidebar/sidebar_rows.slint:666
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "הוספת מאגר מרוחק…"
+
+#: ui/components/sidebar/working_tree_stats.slint:9
+msgctxt "WorkingTreeStatsTexts"
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} קובץ"
+msgstr[1] "{n} קבצים"
+
+#: ui/components/sidebar/working_tree_stats.slint:14
+msgctxt "WorkingTreeStatsTexts"
+msgid "Uncommitted changes: {0} files, {1} lines added, {2} lines deleted"
+msgstr "שינויים שלא בוצע להם קומיט: {0} קבצים, {1} שורות נוספו, {2} שורות נמחקו"
 
 #: ui/components/size_text.slint:30
 msgctxt "SizeText"
@@ -7240,12 +7252,6 @@ msgstr "גרסה {}"
 #~ msgctxt "CommitBox"
 #~ msgid "This commit was already pushed. Amending it rewrites history."
 #~ msgstr "הקומיט הזה כבר נדחף. תיקון שלו משכתב את ההיסטוריה."
-
-#~ msgctxt "CommitBox"
-#~ msgid "Commit {n} file"
-#~ msgid_plural "Commit {n} files"
-#~ msgstr[0] "קומיט לקובץ אחד"
-#~ msgstr[1] "קומיט ל-{n} קבצים"
 
 #~ msgctxt "CommitBox"
 #~ msgid "Commit {n} file to {}"

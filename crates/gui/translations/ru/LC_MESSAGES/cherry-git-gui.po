@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 03:44+0000\n"
+"POT-Creation-Date: 2026-12-06 04:20+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -1936,27 +1936,27 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "Ещё не синхронизировано"
 
-#: ui/components/sidebar/sidebar_rows.slint:22
+#: ui/components/sidebar/sidebar_rows.slint:23
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
 msgstr "Обзор"
 
-#: ui/components/sidebar/sidebar_rows.slint:23
+#: ui/components/sidebar/sidebar_rows.slint:24
 msgctxt "WorkspaceRow"
 msgid "Readme"
 msgstr "Readme"
 
-#: ui/components/sidebar/sidebar_rows.slint:24
+#: ui/components/sidebar/sidebar_rows.slint:25
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "Изменения"
 
-#: ui/components/sidebar/sidebar_rows.slint:24
+#: ui/components/sidebar/sidebar_rows.slint:25
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "История"
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:139
 msgctxt "SidebarItemRow"
 msgid "{n} min ago"
 msgid_plural "{n} min ago"
@@ -1964,7 +1964,7 @@ msgstr[0] "{n} минуту назад"
 msgstr[1] "{n} минуты назад"
 msgstr[2] "{n} минут назад"
 
-#: ui/components/sidebar/sidebar_rows.slint:140
+#: ui/components/sidebar/sidebar_rows.slint:141
 msgctxt "SidebarItemRow"
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
@@ -1972,7 +1972,7 @@ msgstr[0] "{n} час назад"
 msgstr[1] "{n} часа назад"
 msgstr[2] "{n} часов назад"
 
-#: ui/components/sidebar/sidebar_rows.slint:142
+#: ui/components/sidebar/sidebar_rows.slint:143
 msgctxt "SidebarItemRow"
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
@@ -1981,160 +1981,173 @@ msgstr[1] "{n} дня назад"
 msgstr[2] "{n} дней назад"
 
 #. Branch folders (local or remote) count branches; tag folders tags.
-#: ui/components/sidebar/sidebar_rows.slint:174
+#: ui/components/sidebar/sidebar_rows.slint:181
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "Папка {0}, веток: {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:175
+#: ui/components/sidebar/sidebar_rows.slint:182
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "Папка {0}, тегов: {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:319
+#: ui/components/sidebar/sidebar_rows.slint:345
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "Переключиться на ветку"
 
-#: ui/components/sidebar/sidebar_rows.slint:325
+#: ui/components/sidebar/sidebar_rows.slint:351
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "Слить {0} в текущую ветку"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:352
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "Слить {0} в {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:332
+#: ui/components/sidebar/sidebar_rows.slint:358
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "Показать в Finder"
 
-#: ui/components/sidebar/sidebar_rows.slint:333
+#: ui/components/sidebar/sidebar_rows.slint:359
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "Показать в проводнике"
 
-#: ui/components/sidebar/sidebar_rows.slint:338
+#: ui/components/sidebar/sidebar_rows.slint:364
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "Удалить {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:360
+#: ui/components/sidebar/sidebar_rows.slint:386
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "Применить отложенные изменения"
 
-#: ui/components/sidebar/sidebar_rows.slint:364
+#: ui/components/sidebar/sidebar_rows.slint:390
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "Применить и удалить отложенные изменения"
 
-#: ui/components/sidebar/sidebar_rows.slint:368
+#: ui/components/sidebar/sidebar_rows.slint:394
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "Удалить отложенные изменения…"
 
-#: ui/components/sidebar/sidebar_rows.slint:378
+#: ui/components/sidebar/sidebar_rows.slint:404
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "Удалить закладку"
 
-#: ui/components/sidebar/sidebar_rows.slint:389
+#: ui/components/sidebar/sidebar_rows.slint:415
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "Удалить рабочее дерево…"
 
-#: ui/components/sidebar/sidebar_rows.slint:401
+#: ui/components/sidebar/sidebar_rows.slint:427
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "Новая вложенная папка…"
 
-#: ui/components/sidebar/sidebar_rows.slint:405
+#: ui/components/sidebar/sidebar_rows.slint:431
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "Переименовать папку…"
 
-#: ui/components/sidebar/sidebar_rows.slint:409
+#: ui/components/sidebar/sidebar_rows.slint:435
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "Задать шаблон…"
 
-#: ui/components/sidebar/sidebar_rows.slint:413
+#: ui/components/sidebar/sidebar_rows.slint:439
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "Переместить в"
 
-#: ui/components/sidebar/sidebar_rows.slint:416
+#: ui/components/sidebar/sidebar_rows.slint:442
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "Верхний уровень"
 
-#: ui/components/sidebar/sidebar_rows.slint:425
+#: ui/components/sidebar/sidebar_rows.slint:451
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "Убрать отсутствующие теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:429
+#: ui/components/sidebar/sidebar_rows.slint:455
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "Удалить папку"
 
-#: ui/components/sidebar/sidebar_rows.slint:461
+#: ui/components/sidebar/sidebar_rows.slint:487
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ветки"
 
-#: ui/components/sidebar/sidebar_rows.slint:462
+#: ui/components/sidebar/sidebar_rows.slint:488
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Удалённые"
 
-#: ui/components/sidebar/sidebar_rows.slint:463
+#: ui/components/sidebar/sidebar_rows.slint:489
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:490
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Теги"
 
-#: ui/components/sidebar/sidebar_rows.slint:465
+#: ui/components/sidebar/sidebar_rows.slint:491
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Отложенное"
 
-#: ui/components/sidebar/sidebar_rows.slint:466
+#: ui/components/sidebar/sidebar_rows.slint:492
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Подмодули"
 
-#: ui/components/sidebar/sidebar_rows.slint:467
+#: ui/components/sidebar/sidebar_rows.slint:493
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "Закладки"
 
-#: ui/components/sidebar/sidebar_rows.slint:468
+#: ui/components/sidebar/sidebar_rows.slint:494
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Рабочие деревья"
 
-#: ui/components/sidebar/sidebar_rows.slint:549
+#: ui/components/sidebar/sidebar_rows.slint:575
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "Создать папку…"
 
-#: ui/components/sidebar/sidebar_rows.slint:631
+#: ui/components/sidebar/sidebar_rows.slint:657
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "Для этого репозитория не настроены удалённые репозитории."
 
-#: ui/components/sidebar/sidebar_rows.slint:640
+#: ui/components/sidebar/sidebar_rows.slint:666
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "Добавить удалённый репозиторий…"
+
+#: ui/components/sidebar/working_tree_stats.slint:9
+msgctxt "WorkingTreeStatsTexts"
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} файл"
+msgstr[1] "{n} файла"
+msgstr[2] "{n} файлов"
+
+#: ui/components/sidebar/working_tree_stats.slint:14
+msgctxt "WorkingTreeStatsTexts"
+msgid "Uncommitted changes: {0} files, {1} lines added, {2} lines deleted"
+msgstr "Незакоммиченные изменения: файлов: {0}, строк добавлено: {1}, строк удалено: {2}"
 
 #: ui/components/size_text.slint:30
 msgctxt "SizeText"
@@ -7274,13 +7287,6 @@ msgstr "Версия {}"
 #~ msgctxt "CommitBox"
 #~ msgid "This commit was already pushed. Amending it rewrites history."
 #~ msgstr "Этот коммит уже отправлен. Его исправление перепишет историю."
-
-#~ msgctxt "CommitBox"
-#~ msgid "Commit {n} file"
-#~ msgid_plural "Commit {n} files"
-#~ msgstr[0] "Закоммитить {n} файл"
-#~ msgstr[1] "Закоммитить {n} файла"
-#~ msgstr[2] "Закоммитить {n} файлов"
 
 #~ msgctxt "CommitBox"
 #~ msgid "Commit {n} file to {}"

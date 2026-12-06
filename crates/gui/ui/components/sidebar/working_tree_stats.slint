@@ -1,0 +1,85 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+
+// Translated texts of the uncommitted changes shown on the checked-out
+// branch's sidebar row.
+export global WorkingTreeStatsTexts {
+    // "5 files".
+    public pure function files(files: int) -> string {
+        return @tr("{n} file" | "{n} files" % files);
+    }
+
+    // Spoken form for assistive technology.
+    public pure function spoken(files: int, added: int, deleted: int) -> string {
+        return @tr("Uncommitted changes: {0} files, {1} lines added, {2} lines deleted", files, added, deleted);
+    }
+}
+
+// Size of the uncommitted changes: "5 files +128 −34". Added lines are green
+// and marked "+", deleted lines red and marked "−", so the signs tell them
+// apart besides the color; a zero line count is left out. Zero width (and
+// faded out) when `files` is 0.
+export component WorkingTreeStats inherits Rectangle {
+    // Changed files; 0 hides the stats.
+    in property <int> files;
+    // Lines added and deleted.
+    in property <int> added;
+    in property <int> deleted;
+
+    private property <length> gap: 4px;
+    private property <length> added-width: root.added > 0 ? added-text.preferred-width + root.gap : 0px;
+    private property <length> deleted-width: root.deleted > 0 ? deleted-text.preferred-width + root.gap : 0px;
+    // Sized from the texts, not a layout (see `UpstreamPill`).
+    private property <length> full-width: files-text.preferred-width + root.added-width + root.deleted-width;
+
+    min-width: root.files > 0 ? root.full-width : 0px;
+    max-width: root.files > 0 ? root.full-width : 0px;
+    min-height: 16px;
+    max-height: 16px;
+    opacity: root.files > 0 ? 1 : 0;
+    clip: true;
+    animate opacity, min-width, max-width {
+        duration: Theme.working-stats-fade-duration;
+        easing: ease-in-out;
+    }
+    accessible-role: none;
+
+    // Files first, then added, then deleted lines, in reading order
+    // (mirrored right to left).
+    files-text := Text {
+        x: Locale.rtl ? root.width - self.width : 0px;
+        width: self.preferred-width;
+        height: root.height;
+        text: root.files > 0 ? WorkingTreeStatsTexts.files(root.files) : "";
+        font-size: 10.5px;
+        color: Theme.fg3;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    added-text := Text {
+        x: Locale.rtl ? root.width - files-text.width - root.gap - self.width
+            : files-text.width + root.gap;
+        width: self.preferred-width;
+        height: root.height;
+        visible: root.added > 0;
+        text: "+" + root.added;
+        font-size: 10.5px;
+        font-weight: 500;
+        color: Theme.green;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+    deleted-text := Text {
+        x: Locale.rtl ? root.width - files-text.width - root.added-width - root.gap - self.width
+            : files-text.width + root.added-width + root.gap;
+        width: self.preferred-width;
+        height: root.height;
+        visible: root.deleted > 0;
+        text: "−" + root.deleted;
+        font-size: 10.5px;
+        font-weight: 500;
+        color: Theme.red;
+        vertical-alignment: center;
+        accessible-role: none;
+    }
+}

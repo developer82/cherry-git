@@ -78,8 +78,8 @@ pub use settings::{
 };
 pub use sidebar::{
     RecentRepositoryItem, RepositoryErrorKind, RepositoryErrorView, SidebarItem, SidebarItemKind,
-    SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem,
-    WorkspaceKind,
+    SidebarSection, SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkingChanges,
+    WorkspaceItem, WorkspaceKind,
 };
 pub use status_bar::{RepositorySizeViewModel, SizeMetric, StatusBarViewModel};
 pub use storage::{CacheKind, CacheUsageItem, DisplaySize, SizeUnit, StorageViewModel};

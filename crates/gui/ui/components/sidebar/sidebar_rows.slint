@@ -7,6 +7,7 @@ import {
 } from "../../models.slint";
 import { Locale } from "../../themes/locale.slint";
 import { UpstreamPill, UpstreamTexts } from "../upstream_status.slint";
+import { WorkingTreeStats, WorkingTreeStatsTexts } from "working_tree_stats.slint";
 import { RepoSettingsBridge, TagMenuAction } from "../repo_settings/repo_settings_bridge.slint";
 import { StashAction, StashBridge } from "../stash_bridge.slint";
 import { HistoryBridge } from "../history_bridge.slint";
@@ -143,6 +144,12 @@ export component SidebarItemRow inherits Rectangle {
         : root.item.meta;
     // A local branch ahead of or behind its upstream.
     private property <bool> has-upstream-status: root.item.ahead + root.item.behind > 0;
+    // The checked-out branch with uncommitted changes.
+    private property <bool> has-working-changes: root.item.changed-files > 0;
+    // Spoken upstream and working-tree status of a branch, each prefixed
+    // with ", " when present.
+    private property <string> spoken-status: (root.has-upstream-status ? ", " + UpstreamTexts.spoken(root.item.ahead, root.item.behind) : "")
+        + (root.has-working-changes ? ", " + WorkingTreeStatsTexts.spoken(root.item.changed-files, root.item.added-lines, root.item.deleted-lines) : "");
     // Dragged Tags row over this folder (not the dragged row itself).
     private property <bool> drop-over: root.tag-row && root.folder && RepoSettingsBridge.dragging
         && RepoSettingsBridge.drag-from != root.index
@@ -173,7 +180,7 @@ export component SidebarItemRow inherits Rectangle {
     // Branch folders (local or remote) count branches; tag folders tags.
     accessible-label: root.folder && !root.tag-row ? @tr("Folder {0}, {1} branches", root.item.label, root.item.meta)
         : root.folder ? @tr("Folder {0}, {1} tags", root.item.label, root.item.meta)
-        : root.has-upstream-status ? root.item.label + ", " + UpstreamTexts.spoken(root.item.ahead, root.item.behind)
+        : root.spoken-status != "" ? root.item.label + root.spoken-status
         : root.meta-text == "" ? root.item.label : root.item.label + ", " + root.meta-text;
     accessible-item-selectable: !root.folder;
     accessible-item-selected: root.item.selected;
@@ -237,19 +244,37 @@ export component SidebarItemRow inherits Rectangle {
             horizontal-stretch: 1;
             min-width: 0px;
         }
-        // Ahead (↑ 2) and behind (↓ 3) pills of a local branch; each is zero
-        // width (and faded out) when its count is 0, so a branch level with
-        // (or without) its upstream shows nothing. It does not grow, so the
-        // spacer above pushes the pills to the end of the row.
+        // Uncommitted changes on the checked-out branch ("5 files +128 −34")
+        // and the ahead (↑ 2) and behind (↓ 3) pills of a local branch. Each
+        // part is zero width (and faded out) when its count is 0, so a clean
+        // branch level with (or without) its upstream shows nothing. It
+        // does not grow, so the spacer above pushes it to the end of the
+        // row; its own gaps appear only between parts that are shown.
         DirectionalRow {
             horizontal-stretch: 0;
             cross-axis-self-alignment: center;
-            spacing: root.item.ahead > 0 && root.item.behind > 0 ? 3px : 0px;
+            spacing: 0px;
 
+            WorkingTreeStats {
+                cross-axis-self-alignment: center;
+                files: root.item.changed-files;
+                added: root.item.added-lines;
+                deleted: root.item.deleted-lines;
+            }
+            // Gap between the change stats and the pills.
+            Rectangle {
+                min-width: root.has-working-changes && root.has-upstream-status ? 6px : 0px;
+                max-width: self.min-width;
+            }
             UpstreamPill {
                 cross-axis-self-alignment: center;
                 ahead: true;
                 count: root.item.ahead;
+            }
+            // Gap between the ahead and behind pills.
+            Rectangle {
+                min-width: root.item.ahead > 0 && root.item.behind > 0 ? 3px : 0px;
+                max-width: self.min-width;
             }
             UpstreamPill {
                 cross-axis-self-alignment: center;
@@ -257,8 +282,9 @@ export component SidebarItemRow inherits Rectangle {
             }
         }
         // Folder counts are centered in the count column, like the other
-        // sidebar counts, so they line up. Branches with pills leave it out.
-        if !root.has-upstream-status: Text {
+        // sidebar counts, so they line up. Branches with pills or change
+        // stats leave it out.
+        if !root.has-upstream-status && !root.has-working-changes: Text {
             min-width: Theme.sidebar-count-width;
             horizontal-alignment: center;
             text: root.meta-text;

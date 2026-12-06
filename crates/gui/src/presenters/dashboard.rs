@@ -1172,6 +1172,7 @@ mod working_copy_tests {
                 staged: 1,
                 untracked: 2,
                 conflicted: 0,
+                ..WorkingTreeStatus::default()
             },
             last_fetch: None,
             remote_url: None,

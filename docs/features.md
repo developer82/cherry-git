@@ -602,7 +602,9 @@ Every border between panes in the body can be dragged to resize them:
   their upstream (a green `↑ 2` pill for commits to push, an amber `↓ 3`
   pill for commits to pull; each only when its count is above zero, so a
   branch level with its upstream, or without one, shows nothing; the
-  pills grow and fade in or out as the counts change), the date for tags,
+  pills grow and fade in or out as the counts change), the size of the
+  uncommitted changes on the checked-out branch (see below), the date for
+  tags,
   how long ago a stash was made ("5 min ago", "3 hours ago", "2 days
   ago"), the recorded commit for submodules, and the branch for
   worktrees. Click a section header (or use its accessibility default
@@ -649,6 +651,19 @@ Every border between panes in the body can be dragged to resize them:
   repository, returns the highlight to the checked-out branch. A branch
   whose tip is not in the loaded history is still highlighted, but the
   history selection stays.
+- **Working-tree changes on the checked-out branch** — while the working
+  tree has uncommitted changes, the checked-out branch's row shows their
+  size before its ahead / behind pills: the number of changed files
+  (including untracked ones), then lines added (green, `+128`) and deleted
+  (red, `−34`) against the last commit, staged and unstaged together
+  (every line of an untracked file counts as added; binary files add no
+  lines; a zero line count is left out). Only the checked-out branch shows
+  them: uncommitted changes belong to the working tree, not to a branch,
+  and other branches have no working tree here (a detached HEAD has no
+  branch row, so nothing shows). The stats follow files changed on disk,
+  match the totals of the Changes screen, and grow in or fade out (200 ms)
+  as the tree turns dirty or clean. Screen readers hear "Uncommitted
+  changes: 5 files, 128 lines added, 34 lines deleted" with the row.
 - **Branch folders** — with **Sidebar → Branch layout** set to **Folders**
   in [Settings](#settings), local branch names are split at each `/` into
   nested folders: `feature/help` is listed as **help** inside a

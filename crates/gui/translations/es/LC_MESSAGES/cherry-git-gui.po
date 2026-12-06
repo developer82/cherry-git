@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 03:44+0000\n"
+"POT-Creation-Date: 2026-12-06 04:20+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -1920,41 +1920,41 @@ msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "Nunca sincronizado"
 
-#: ui/components/sidebar/sidebar_rows.slint:22
+#: ui/components/sidebar/sidebar_rows.slint:23
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
 msgstr "Panel"
 
-#: ui/components/sidebar/sidebar_rows.slint:23
+#: ui/components/sidebar/sidebar_rows.slint:24
 msgctxt "WorkspaceRow"
 msgid "Readme"
 msgstr "Léame"
 
-#: ui/components/sidebar/sidebar_rows.slint:24
+#: ui/components/sidebar/sidebar_rows.slint:25
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "Cambios"
 
-#: ui/components/sidebar/sidebar_rows.slint:24
+#: ui/components/sidebar/sidebar_rows.slint:25
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "Historial"
 
-#: ui/components/sidebar/sidebar_rows.slint:138
+#: ui/components/sidebar/sidebar_rows.slint:139
 msgctxt "SidebarItemRow"
 msgid "{n} min ago"
 msgid_plural "{n} min ago"
 msgstr[0] "hace {n} minuto"
 msgstr[1] "hace {n} minutos"
 
-#: ui/components/sidebar/sidebar_rows.slint:140
+#: ui/components/sidebar/sidebar_rows.slint:141
 msgctxt "SidebarItemRow"
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "hace {n} hora"
 msgstr[1] "hace {n} horas"
 
-#: ui/components/sidebar/sidebar_rows.slint:142
+#: ui/components/sidebar/sidebar_rows.slint:143
 msgctxt "SidebarItemRow"
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
@@ -1962,160 +1962,172 @@ msgstr[0] "hace {n} día"
 msgstr[1] "hace {n} días"
 
 #. Branch folders (local or remote) count branches; tag folders tags.
-#: ui/components/sidebar/sidebar_rows.slint:174
+#: ui/components/sidebar/sidebar_rows.slint:181
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "Carpeta {0}, {1} ramas"
 
-#: ui/components/sidebar/sidebar_rows.slint:175
+#: ui/components/sidebar/sidebar_rows.slint:182
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "Carpeta {0}, {1} etiquetas"
 
-#: ui/components/sidebar/sidebar_rows.slint:319
+#: ui/components/sidebar/sidebar_rows.slint:345
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "Hacer checkout"
 
-#: ui/components/sidebar/sidebar_rows.slint:325
+#: ui/components/sidebar/sidebar_rows.slint:351
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "Fusionar {0} en la rama actual"
 
-#: ui/components/sidebar/sidebar_rows.slint:326
+#: ui/components/sidebar/sidebar_rows.slint:352
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "Fusionar {0} en {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:332
+#: ui/components/sidebar/sidebar_rows.slint:358
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "Mostrar en Finder"
 
-#: ui/components/sidebar/sidebar_rows.slint:333
+#: ui/components/sidebar/sidebar_rows.slint:359
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "Mostrar en el Explorador"
 
-#: ui/components/sidebar/sidebar_rows.slint:338
+#: ui/components/sidebar/sidebar_rows.slint:364
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "Eliminar {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:360
+#: ui/components/sidebar/sidebar_rows.slint:386
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "Aplicar stash"
 
-#: ui/components/sidebar/sidebar_rows.slint:364
+#: ui/components/sidebar/sidebar_rows.slint:390
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "Pop del stash"
 
-#: ui/components/sidebar/sidebar_rows.slint:368
+#: ui/components/sidebar/sidebar_rows.slint:394
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "Eliminar stash…"
 
-#: ui/components/sidebar/sidebar_rows.slint:378
+#: ui/components/sidebar/sidebar_rows.slint:404
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "Quitar marcador"
 
-#: ui/components/sidebar/sidebar_rows.slint:389
+#: ui/components/sidebar/sidebar_rows.slint:415
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "Eliminar árbol de trabajo…"
 
-#: ui/components/sidebar/sidebar_rows.slint:401
+#: ui/components/sidebar/sidebar_rows.slint:427
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "Nueva subcarpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:405
+#: ui/components/sidebar/sidebar_rows.slint:431
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "Renombrar carpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:409
+#: ui/components/sidebar/sidebar_rows.slint:435
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "Definir patrón…"
 
-#: ui/components/sidebar/sidebar_rows.slint:413
+#: ui/components/sidebar/sidebar_rows.slint:439
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "Mover a"
 
-#: ui/components/sidebar/sidebar_rows.slint:416
+#: ui/components/sidebar/sidebar_rows.slint:442
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "Nivel superior"
 
-#: ui/components/sidebar/sidebar_rows.slint:425
+#: ui/components/sidebar/sidebar_rows.slint:451
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "Limpiar etiquetas que faltan"
 
-#: ui/components/sidebar/sidebar_rows.slint:429
+#: ui/components/sidebar/sidebar_rows.slint:455
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "Eliminar carpeta"
 
-#: ui/components/sidebar/sidebar_rows.slint:461
+#: ui/components/sidebar/sidebar_rows.slint:487
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "Ramas"
 
-#: ui/components/sidebar/sidebar_rows.slint:462
+#: ui/components/sidebar/sidebar_rows.slint:488
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "Remotos"
 
-#: ui/components/sidebar/sidebar_rows.slint:463
+#: ui/components/sidebar/sidebar_rows.slint:489
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "Pull requests"
 
-#: ui/components/sidebar/sidebar_rows.slint:464
+#: ui/components/sidebar/sidebar_rows.slint:490
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "Etiquetas"
 
-#: ui/components/sidebar/sidebar_rows.slint:465
+#: ui/components/sidebar/sidebar_rows.slint:491
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "Stashes"
 
-#: ui/components/sidebar/sidebar_rows.slint:466
+#: ui/components/sidebar/sidebar_rows.slint:492
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "Submódulos"
 
-#: ui/components/sidebar/sidebar_rows.slint:467
+#: ui/components/sidebar/sidebar_rows.slint:493
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "Marcadores"
 
-#: ui/components/sidebar/sidebar_rows.slint:468
+#: ui/components/sidebar/sidebar_rows.slint:494
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "Árboles de trabajo"
 
-#: ui/components/sidebar/sidebar_rows.slint:549
+#: ui/components/sidebar/sidebar_rows.slint:575
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "Crear carpeta…"
 
-#: ui/components/sidebar/sidebar_rows.slint:631
+#: ui/components/sidebar/sidebar_rows.slint:657
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "Este repositorio no tiene remotos configurados."
 
-#: ui/components/sidebar/sidebar_rows.slint:640
+#: ui/components/sidebar/sidebar_rows.slint:666
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "Añadir remoto…"
+
+#: ui/components/sidebar/working_tree_stats.slint:9
+msgctxt "WorkingTreeStatsTexts"
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} archivo"
+msgstr[1] "{n} archivos"
+
+#: ui/components/sidebar/working_tree_stats.slint:14
+msgctxt "WorkingTreeStatsTexts"
+msgid "Uncommitted changes: {0} files, {1} lines added, {2} lines deleted"
+msgstr "Cambios sin confirmar: {0} archivos, {1} líneas añadidas, {2} líneas eliminadas"
 
 #: ui/components/size_text.slint:30
 msgctxt "SizeText"
@@ -7240,12 +7252,6 @@ msgstr "Versión {}"
 #~ msgctxt "CommitBox"
 #~ msgid "This commit was already pushed. Amending it rewrites history."
 #~ msgstr "Este commit ya se envió. Modificarlo reescribe el historial."
-
-#~ msgctxt "CommitBox"
-#~ msgid "Commit {n} file"
-#~ msgid_plural "Commit {n} files"
-#~ msgstr[0] "Hacer commit de {n} archivo"
-#~ msgstr[1] "Hacer commit de {n} archivos"
 
 #~ msgctxt "CommitBox"
 #~ msgid "Commit {n} file to {}"

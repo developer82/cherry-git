@@ -11,7 +11,7 @@ use std::collections::{BTreeMap, BTreeSet};
 
 use cherry_git_domain::{AheadBehind, BranchLayout, LocalBranch, RemoteBranch, UpstreamState};
 
-use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint, SyncAge};
+use crate::view_models::{SidebarItem, SidebarItemKind, SidebarTint, SyncAge, WorkingChanges};
 
 /// What a row of the Branches or Remotes section shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -45,6 +45,9 @@ pub struct BranchTreeInput<'a> {
     pub layout: BranchLayout,
     /// Folders (full paths) that show their contents.
     pub expanded: &'a BTreeSet<String>,
+    /// Uncommitted changes, shown on the checked-out branch's row; `None`
+    /// for a clean working tree.
+    pub working_changes: Option<WorkingChanges>,
 }
 
 /// What the Remotes section shows.
@@ -90,6 +93,7 @@ pub fn present_remote_tree(input: &RemoteTreeInput<'_>) -> BranchTree {
             hidden,
             age: SyncAge::Never,
             upstream: AheadBehind::default(),
+            working_changes: None,
         },
     )
 }
@@ -194,6 +198,7 @@ impl Node {
                 hidden,
                 age: SyncAge::Never,
                 upstream: AheadBehind::default(),
+                working_changes: None,
             });
             tree.rows.push(BranchRow::Folder(path.clone()));
             folder.emit(expanded, leaf, tree, &path, depth + 1, hidden || !open);
@@ -229,6 +234,9 @@ fn branch_item(
         hidden,
         age: SyncAge::Never,
         upstream: upstream_counts(branch.upstream),
+        working_changes: input
+            .working_changes
+            .filter(|_| kind == SidebarItemKind::Head),
     }
 }
 
@@ -271,6 +279,7 @@ mod tests {
             selected: Some("main"),
             layout,
             expanded,
+            working_changes: None,
         }
     }
 
@@ -354,6 +363,66 @@ mod tests {
         assert_eq!(hidden, [false, false, true, false, false, false, false]);
         assert_eq!(tree.items[0].expanded, Some(true));
         assert_eq!(tree.items[1].expanded, Some(false));
+    }
+
+    const CHANGES: WorkingChanges = WorkingChanges {
+        files: 5,
+        added: 128,
+        deleted: 34,
+    };
+
+    #[test]
+    fn only_the_checked_out_branch_shows_the_working_tree_changes() {
+        let branches = branches();
+        let expanded = BTreeSet::new();
+        let tree = present_branch_tree(&BranchTreeInput {
+            working_changes: Some(CHANGES),
+            ..input(&branches, BranchLayout::Flat, &expanded)
+        });
+        let shown: Vec<_> = tree
+            .items
+            .iter()
+            .map(|item| (item.label.as_str(), item.working_changes))
+            .collect();
+        assert_eq!(
+            shown,
+            [
+                ("feature/help", None),
+                ("feature/ui/menu", None),
+                ("fix/crash", None),
+                ("main", Some(CHANGES)),
+            ]
+        );
+    }
+
+    #[test]
+    fn a_checked_out_branch_in_a_folder_shows_the_working_tree_changes() {
+        let branches = branches();
+        let expanded = set(&["fix"]);
+        let tree = present_branch_tree(&BranchTreeInput {
+            head: Some("fix/crash"),
+            working_changes: Some(CHANGES),
+            ..input(&branches, BranchLayout::Folders, &expanded)
+        });
+        let with_changes: Vec<_> = tree
+            .items
+            .iter()
+            .filter(|item| item.working_changes.is_some())
+            .map(|item| item.label.as_str())
+            .collect();
+        assert_eq!(with_changes, ["crash"]);
+    }
+
+    #[test]
+    fn without_a_checked_out_branch_no_row_shows_changes() {
+        let branches = branches();
+        let expanded = BTreeSet::new();
+        let tree = present_branch_tree(&BranchTreeInput {
+            head: None,
+            working_changes: Some(CHANGES),
+            ..input(&branches, BranchLayout::Flat, &expanded)
+        });
+        assert!(tree.items.iter().all(|item| item.working_changes.is_none()));
     }
 
     #[test]

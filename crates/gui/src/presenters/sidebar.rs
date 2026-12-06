@@ -18,7 +18,8 @@ use super::tag_tree::{folder_targets, present_tag_tree};
 
 use crate::view_models::{
     RecentRepositoryItem, RepositoryErrorView, SidebarItem, SidebarItemKind, SidebarSection,
-    SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem, WorkspaceKind,
+    SidebarSectionKind, SidebarTint, SidebarViewModel, SyncAge, WorkingChanges, WorkspaceItem,
+    WorkspaceKind,
 };
 
 /// Length of abbreviated commit ids (submodules).
@@ -234,6 +235,7 @@ fn item(kind: SidebarItemKind, tint: SidebarTint, label: String, meta: String) -
         hidden: false,
         age: SyncAge::Never,
         upstream: cherry_git_domain::AheadBehind::default(),
+        working_changes: None,
     }
 }
 
@@ -269,6 +271,7 @@ fn sections(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<Side
         selected: selected_branch,
         layout: input.branch_layout,
         expanded: input.expanded_branch_folders,
+        working_changes: WorkingChanges::from_status(&snapshot.working_tree),
     })
     .items;
     let remotes = present_remote_tree(&RemoteTreeInput {
@@ -400,6 +403,7 @@ mod tests {
     use super::*;
     use crate::presenters::fixtures::{FIXTURE_BRANCH, FIXTURE_CHANGED_FILES, fixture_snapshot};
     use crate::view_models::RepositoryErrorKind;
+    use SidebarItemKind as Kind;
 
     fn now() -> SystemTime {
         SystemTime::UNIX_EPOCH + Duration::from_secs(10_000_000)
@@ -528,6 +532,49 @@ mod tests {
         assert_eq!(sidebar.current_branch, "");
         let sidebar = present_sidebar(&input(None, &recent));
         assert_eq!(sidebar.current_branch, "");
+    }
+
+    #[test]
+    fn checked_out_branch_shows_the_working_tree_changes() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.working_tree.lines = cherry_git_domain::LineCounts {
+            added: 128,
+            deleted: 34,
+        };
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        let shown: Vec<_> = sidebar.sections[0]
+            .items
+            .iter()
+            .map(|item| (item.kind, item.working_changes))
+            .collect();
+        let changes = WorkingChanges {
+            files: FIXTURE_CHANGED_FILES,
+            added: 128,
+            deleted: 34,
+        };
+        assert!(shown.contains(&(Kind::Head, Some(changes))));
+        assert_eq!(
+            shown
+                .iter()
+                .filter(|(_, changes)| changes.is_some())
+                .count(),
+            1
+        );
+    }
+
+    #[test]
+    fn clean_working_tree_shows_no_changes_on_the_branch() {
+        let mut snapshot = fixture_snapshot();
+        snapshot.working_tree = cherry_git_domain::WorkingTreeStatus::default();
+        let recent = RecentRepositories::default();
+        let sidebar = present_sidebar(&input(Some(&snapshot), &recent));
+        assert!(
+            sidebar.sections[0]
+                .items
+                .iter()
+                .all(|item| item.working_changes.is_none())
+        );
     }
 
     #[test]

@@ -114,6 +114,33 @@ pub struct SidebarItem {
     /// every other item and for branches level with (or without) an
     /// upstream.
     pub upstream: cherry_git_domain::AheadBehind,
+    /// Uncommitted changes of the working tree, shown on the checked-out
+    /// branch only (`5 files +128 −34`); `None` for every other item and
+    /// when the working tree is clean.
+    pub working_changes: Option<WorkingChanges>,
+}
+
+/// Size of the uncommitted changes, as shown on the checked-out branch.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct WorkingChanges {
+    /// Changed files, including untracked ones.
+    pub files: u32,
+    /// Lines added.
+    pub added: u32,
+    /// Lines deleted.
+    pub deleted: u32,
+}
+
+impl WorkingChanges {
+    /// The changes `status` summarizes; `None` for a clean working tree.
+    #[must_use]
+    pub fn from_status(status: &cherry_git_domain::WorkingTreeStatus) -> Option<Self> {
+        (!status.is_clean()).then_some(Self {
+            files: status.changed,
+            added: status.lines.added,
+            deleted: status.lines.deleted,
+        })
+    }
 }
 
 /// A collapsible sidebar section.
@@ -224,4 +251,40 @@ pub struct SidebarViewModel {
     /// Row of the Worktrees section that is the open repository (it cannot
     /// be deleted from itself), if one is.
     pub open_worktree: Option<usize>,
+}
+
+#[cfg(test)]
+mod tests {
+    use cherry_git_domain::{LineCounts, WorkingTreeStatus};
+
+    use super::WorkingChanges;
+
+    #[test]
+    fn working_changes_summarize_a_dirty_tree() {
+        let status = WorkingTreeStatus {
+            changed: 5,
+            staged: 2,
+            lines: LineCounts {
+                added: 128,
+                deleted: 34,
+            },
+            ..WorkingTreeStatus::default()
+        };
+        assert_eq!(
+            WorkingChanges::from_status(&status),
+            Some(WorkingChanges {
+                files: 5,
+                added: 128,
+                deleted: 34,
+            })
+        );
+    }
+
+    #[test]
+    fn a_clean_tree_has_no_working_changes() {
+        assert_eq!(
+            WorkingChanges::from_status(&WorkingTreeStatus::default()),
+            None
+        );
+    }
 }

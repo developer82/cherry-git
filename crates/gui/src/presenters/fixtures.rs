@@ -418,6 +418,10 @@ pub fn fixture_snapshot() -> RepositorySnapshot {
         working_tree: WorkingTreeStatus {
             changed: FIXTURE_CHANGED_FILES,
             staged: FIXTURE_STAGED_FILES,
+            lines: cherry_git_domain::LineCounts {
+                added: 42,
+                deleted: 7,
+            },
             ..WorkingTreeStatus::default()
         },
         last_fetch: None,

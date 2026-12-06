@@ -8,8 +8,8 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use cherry_git_domain::{
     AheadBehind, ChangeKind, Commit, DiffLine, DiffLineKind, EntryState, FileChange, Head, HunkId,
-    LocalBranch, RemoteBranch, Stash, Tag, UpstreamState, WorkingTreeChanges, WorkingTreeEntry,
-    WorkingTreeStatus, Worktree,
+    LineCounts, LocalBranch, RemoteBranch, Stash, Tag, UpstreamState, WorkingTreeChanges,
+    WorkingTreeEntry, WorkingTreeStatus, Worktree,
 };
 
 /// Field separator used in `--format` strings (`%x1f` / `%1f`).
@@ -438,6 +438,19 @@ pub(crate) fn parse_numstat(output: &str) -> HashMap<String, (u32, u32)> {
     stats
 }
 
+/// Total lines added and deleted across `numstat` entries (binary files
+/// count none).
+pub(crate) fn numstat_totals(stats: &HashMap<String, (u32, u32)>) -> LineCounts {
+    stats
+        .values()
+        .fold(LineCounts::default(), |total, &(added, deleted)| {
+            LineCounts {
+                added: total.added.saturating_add(added),
+                deleted: total.deleted.saturating_add(deleted),
+            }
+        })
+}
+
 /// Fills line counts from `numstat` into `files`.
 pub(crate) fn apply_numstat(files: &mut [FileChange], stats: &HashMap<String, (u32, u32)>) {
     for file in files {
@@ -724,6 +737,7 @@ mod tests {
                 staged: 2,
                 untracked: 1,
                 conflicted: 1,
+                ..WorkingTreeStatus::default()
             }
         );
         let entries = &status.changes.entries;
@@ -975,6 +989,38 @@ mod tests {
     }
 
     // ── changed files ──
+
+    #[test]
+    fn numstat_totals_sum_every_file_including_renames_and_binaries() {
+        let stats = parse_numstat(
+            "3\t1\tsrc/a.rs\0-\t-\timage.png\0\
+             0\t4\tgone.txt\x002\t2\t\0old.rs\0renamed.rs\0",
+        );
+        assert_eq!(
+            numstat_totals(&stats),
+            LineCounts {
+                added: 5,
+                deleted: 7,
+            }
+        );
+    }
+
+    #[test]
+    fn numstat_totals_of_nothing_are_zero() {
+        assert_eq!(numstat_totals(&parse_numstat("")), LineCounts::default());
+    }
+
+    #[test]
+    fn numstat_totals_saturate() {
+        let stats = HashMap::from([("a".to_owned(), (u32::MAX, 1)), ("b".to_owned(), (1, 1))]);
+        assert_eq!(
+            numstat_totals(&stats),
+            LineCounts {
+                added: u32::MAX,
+                deleted: 2,
+            }
+        );
+    }
 
     #[test]
     fn name_status_and_numstat_combine() {

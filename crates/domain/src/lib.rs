@@ -36,8 +36,8 @@ pub use entities::recent_repositories::{
 };
 pub use entities::release::{PendingUpdate, Release, ReleaseAsset, UpdateCandidate};
 pub use entities::repository::{
-    AheadBehind, Commit, Head, LocalBranch, RemoteBranch, RepositorySnapshot, Stash, Submodule,
-    Tag, UpstreamState, WorkingTreeStatus, Worktree,
+    AheadBehind, Commit, Head, LineCounts, LocalBranch, RemoteBranch, RepositorySnapshot, Stash,
+    Submodule, Tag, UpstreamState, WorkingTreeStatus, Worktree,
 };
 pub use entities::tag_folders::{
     FolderNameProblem, FolderPath, MAX_FOLDER_DEPTH, MAX_FOLDER_NAME_CHARS, TagFolder,

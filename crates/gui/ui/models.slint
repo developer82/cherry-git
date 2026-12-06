@@ -56,6 +56,12 @@ export struct SidebarItemData {
     // items): ↑ 2 / ↓ 3 pills at the end of the row; none when both are 0.
     ahead: int,
     behind: int,
+    // Uncommitted changes, on the checked-out branch only (0 for other
+    // items and a clean working tree): changed files and lines added /
+    // deleted, shown as "5 files +128 −34" at the end of the row.
+    changed-files: int,
+    added-lines: int,
+    deleted-lines: int,
 }
 
 export struct SidebarSectionData {

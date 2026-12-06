@@ -455,3 +455,8 @@
   screen (pinned ones never drop off the list), order the pinned ones by
   dragging them or with their arrow buttons, remove single repositories, or
   clear all unpinned ones after a confirmation.
+- **Working-tree stats in the sidebar**: the checked-out branch under
+  **Branches** shows the size of the uncommitted changes, for example
+  `5 files +128 −34` (changed files, lines added, lines deleted), before its
+  ahead / behind pills. It updates as files change and fades out when the
+  working tree is clean.

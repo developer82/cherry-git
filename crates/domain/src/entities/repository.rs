@@ -138,6 +138,15 @@ pub struct Commit {
     pub subject: String,
 }
 
+/// Lines added and deleted by a set of changes.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct LineCounts {
+    /// Lines added.
+    pub added: u32,
+    /// Lines deleted.
+    pub deleted: u32,
+}
+
 /// Summary of uncommitted changes.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub struct WorkingTreeStatus {
@@ -149,6 +158,9 @@ pub struct WorkingTreeStatus {
     pub untracked: u32,
     /// Files with unresolved conflicts (included in `changed`).
     pub conflicted: u32,
+    /// Lines changed against `HEAD`, staged and unstaged together; every
+    /// line of an untracked file counts as added, binary files count none.
+    pub lines: LineCounts,
 }
 
 impl WorkingTreeStatus {

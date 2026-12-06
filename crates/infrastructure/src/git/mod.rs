@@ -29,8 +29,8 @@ use cherry_git_application::{
     RepositoryOperations,
 };
 use cherry_git_domain::{
-    ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, Head, RepositorySnapshot,
-    Submodule,
+    ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, Head, LineCounts,
+    RepositorySnapshot, Submodule, WorkingTreeChanges,
 };
 
 use crate::askpass::AskpassEnvironment;
@@ -225,7 +225,43 @@ impl GitCli {
             "-z",
             "--untracked-files=all",
         ];
-        parse::parse_status(&self.text(root, &args)?).map_err(unexpected("status"))
+        let mut status =
+            parse::parse_status(&self.text(root, &args)?).map_err(unexpected("status"))?;
+        if !status.changes.is_empty() {
+            let lines =
+                self.working_tree_lines(root, status.head_commit.is_some(), &status.changes)?;
+            status.working_tree.lines = lines;
+            status.changes = std::mem::take(&mut status.changes).with_lines(lines);
+        }
+        Ok(status)
+    }
+
+    /// Lines the uncommitted changes add and delete against `HEAD` (the
+    /// index when there is no commit yet), counting each line of an
+    /// untracked file as added, the way the Changes view does.
+    fn working_tree_lines(
+        &self,
+        root: &Path,
+        has_head: bool,
+        changes: &WorkingTreeChanges,
+    ) -> Result<LineCounts, GitError> {
+        let base = if has_head { "HEAD" } else { "--cached" };
+        let numstat = self.text(root, &["diff", "-M", "-z", "--numstat", base, "--"])?;
+        let tracked = parse::numstat_totals(&parse::parse_numstat(&numstat));
+        let untracked = changes
+            .entries
+            .iter()
+            .filter(|entry| entry.is_untracked())
+            .map(|entry| {
+                std::fs::read(root.join(&entry.path))
+                    .map(|content| parse::line_count(&content))
+                    .unwrap_or(0)
+            })
+            .fold(0u32, u32::saturating_add);
+        Ok(LineCounts {
+            added: tracked.added.saturating_add(untracked),
+            deleted: tracked.deleted,
+        })
     }
 
     /// Number of commits on `HEAD` that no remote-tracking branch contains.

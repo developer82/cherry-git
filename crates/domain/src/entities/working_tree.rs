@@ -4,7 +4,7 @@
 //! unstage, discard, and commit them.
 
 use crate::entities::change_details::DiffLine;
-use crate::entities::repository::WorkingTreeStatus;
+use crate::entities::repository::{LineCounts, WorkingTreeStatus};
 
 /// Which half of a file's uncommitted changes something refers to.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -124,13 +124,24 @@ impl WorkingTreeEntry {
 pub struct WorkingTreeChanges {
     /// Changed files.
     pub entries: Vec<WorkingTreeEntry>,
+    /// Lines the changes add and delete (zero when not measured).
+    pub lines: LineCounts,
 }
 
 impl WorkingTreeChanges {
     /// Wraps `entries`.
     #[must_use]
     pub fn new(entries: Vec<WorkingTreeEntry>) -> Self {
-        Self { entries }
+        Self {
+            entries,
+            lines: LineCounts::default(),
+        }
+    }
+
+    /// These changes with `lines` as their line counts.
+    #[must_use]
+    pub fn with_lines(self, lines: LineCounts) -> Self {
+        Self { lines, ..self }
     }
 
     /// Files listed on `side`. A partly staged file is on both sides.
@@ -173,6 +184,7 @@ impl WorkingTreeChanges {
             staged: count(&|entry| !entry.conflicted && entry.staged.is_changed()),
             untracked: count(&WorkingTreeEntry::is_untracked),
             conflicted: count(&|entry| entry.conflicted),
+            lines: self.lines,
         }
     }
 
@@ -342,8 +354,20 @@ mod tests {
                 staged: 2,
                 untracked: 1,
                 conflicted: 1,
+                lines: LineCounts::default(),
             }
         );
+    }
+
+    #[test]
+    fn status_carries_the_line_counts() {
+        let lines = LineCounts {
+            added: 12,
+            deleted: 3,
+        };
+        let changes = changes().with_lines(lines);
+        assert_eq!(changes.status().lines, lines);
+        assert_eq!(changes.status().changed, 5);
     }
 
     #[test]

@@ -829,6 +829,7 @@ impl RepositoryState {
             selected: None,
             layout: self.branch_layout,
             expanded: &self.expanded_branch_folders,
+            working_changes: None,
         })
         .rows
         .get(index)

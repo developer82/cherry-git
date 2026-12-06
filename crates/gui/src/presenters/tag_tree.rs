@@ -86,6 +86,7 @@ impl Builder<'_> {
                 hidden,
                 age: SyncAge::Never,
                 upstream: cherry_git_domain::AheadBehind::default(),
+                working_changes: None,
             });
             tree.rows.push(TagRow::Folder(folder.path.clone()));
             self.emit(tree, Some(&folder.path), depth + 1, hidden || !open);
@@ -104,6 +105,7 @@ impl Builder<'_> {
                 hidden,
                 age: SyncAge::Never,
                 upstream: cherry_git_domain::AheadBehind::default(),
+                working_changes: None,
             });
             tree.rows.push(TagRow::Tag(index));
         }

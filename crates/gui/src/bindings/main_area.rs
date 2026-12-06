@@ -314,6 +314,15 @@ fn sidebar_item(item: &SidebarItem) -> SidebarItemData {
         age_amount,
         ahead: slint_int(item.upstream.ahead),
         behind: slint_int(item.upstream.behind),
+        changed_files: item
+            .working_changes
+            .map_or(0, |changes| slint_int(changes.files)),
+        added_lines: item
+            .working_changes
+            .map_or(0, |changes| slint_int(changes.added)),
+        deleted_lines: item
+            .working_changes
+            .map_or(0, |changes| slint_int(changes.deleted)),
     }
 }
 
@@ -572,6 +581,7 @@ mod tests {
                         hidden: false,
                         age: SyncAge::Never,
                         upstream: cherry_git_domain::AheadBehind::default(),
+                        working_changes: None,
                     },
                     SidebarItem {
                         kind: SidebarItemKind::Tag,
@@ -584,6 +594,7 @@ mod tests {
                         hidden: false,
                         age: SyncAge::Never,
                         upstream: cherry_git_domain::AheadBehind::default(),
+                        working_changes: None,
                     },
                 ],
                 no_remotes: false,
@@ -683,6 +694,7 @@ mod tests {
             hidden: false,
             age,
             upstream: cherry_git_domain::AheadBehind::default(),
+            working_changes: None,
         };
         let data = sidebar_item(&item(SyncAge::Days(3)));
         assert_eq!(
@@ -711,6 +723,7 @@ mod tests {
             hidden: false,
             age: SyncAge::Never,
             upstream: cherry_git_domain::AheadBehind::default(),
+            working_changes: None,
         };
         let kinds = [
             (K::Head, SlintSidebarItemKind::Head),
@@ -1099,6 +1112,7 @@ mod tests {
             hidden,
             age: SyncAge::Never,
             upstream: cherry_git_domain::AheadBehind::default(),
+            working_changes: None,
         };
         let data = sidebar_section(&SidebarSection {
             kind: SidebarSectionKind::Branches,

@@ -4260,15 +4260,15 @@ mod tests {
         assert!(!window.get_agent_open());
     }
 
+    /// Accessible label of the fixture's checked-out `main` row: ahead of
+    /// its upstream, with uncommitted changes.
+    const MAIN_ROW: &str = "main, 1 commits ahead of and 0 behind the upstream branch, Uncommitted changes: 3 files, 42 lines added, 7 lines deleted";
+
     #[test]
     fn sidebar_lists_repository_objects() {
         let window = shown_window(FRAMELESS);
         assert!(find(&window, "Repository: orbit-api").is_some());
-        let main = find(
-            &window,
-            "main, 1 commits ahead of and 0 behind the upstream branch",
-        )
-        .expect("checked-out branch");
+        let main = find(&window, MAIN_ROW).expect("checked-out branch");
         assert_eq!(main.accessible_item_selected(), Some(true));
         assert!(find(&window, "Branches (4)").is_some());
         assert!(
@@ -4309,10 +4309,7 @@ mod tests {
         assert_eq!(diverged.len(), 2);
         assert!(diverged.iter().all(|width| *width > 0.0), "{diverged:?}");
 
-        let ahead_only = upstream_pill_widths(
-            &window,
-            "main, 1 commits ahead of and 0 behind the upstream branch",
-        );
+        let ahead_only = upstream_pill_widths(&window, MAIN_ROW);
         assert!(ahead_only[0] > 0.0, "ahead pill shown: {ahead_only:?}");
         assert!(ahead_only[1].abs() < f32::EPSILON, "no behind pill");
 
@@ -4329,11 +4326,7 @@ mod tests {
     /// Asserts the ahead pill of the `main` row hugs the row's end edge
     /// (right, or left when mirrored), inside the row's 8px end padding.
     fn assert_upstream_pill_at_row_end(window: &MainWindow, rtl: bool) {
-        let row = find(
-            window,
-            "main, 1 commits ahead of and 0 behind the upstream branch",
-        )
-        .expect("main branch row");
+        let row = find(window, MAIN_ROW).expect("main branch row");
         let row_x = row.absolute_position().x;
         let row_width = row.size().width;
         let pills = row
@@ -4382,12 +4375,12 @@ mod tests {
             .expect("main branch row");
         // Level with the upstream on that side: no behind pill. Reading it
         // evaluates the bindings so the change below animates.
-        let level = "main, 1 commits ahead of and 0 behind the upstream branch";
+        let level = MAIN_ROW;
         assert!(upstream_pill_widths(&window, level)[1].abs() < f32::EPSILON);
         item.behind = 2;
         slint::Model::set_row_data(&items, index, item);
 
-        let label = "main, 1 commits ahead of and 2 behind the upstream branch";
+        let label = "main, 1 commits ahead of and 2 behind the upstream branch, Uncommitted changes: 3 files, 42 lines added, 7 lines deleted";
         advance(&window, 0);
         assert!(upstream_pill_widths(&window, label)[1].abs() < f32::EPSILON);
         advance(&window, 100);
@@ -4398,6 +4391,102 @@ mod tests {
             midway > 0.0 && midway < full,
             "midway {midway}, full {full}"
         );
+    }
+
+    /// Width of the working-tree stats of the sidebar row labelled `label`,
+    /// as drawn.
+    fn working_stats_width(window: &MainWindow, label: &str) -> f32 {
+        find(window, label)
+            .unwrap_or_else(|| panic!("no row labelled {label:?}"))
+            .query_descendants()
+            .match_type_name("WorkingTreeStats")
+            .find_first()
+            .expect("stats element")
+            .size()
+            .width
+    }
+
+    #[test]
+    fn sidebar_shows_working_tree_stats_only_on_the_checked_out_branch() {
+        let window = shown_window(FRAMELESS);
+        assert!(working_stats_width(&window, MAIN_ROW) > 0.0);
+        for label in ["release/2.4", "fix/rebase-conflict"] {
+            assert!(
+                working_stats_width(&window, label).abs() < f32::EPSILON,
+                "{label} has no stats"
+            );
+        }
+    }
+
+    /// Asserts the `main` row's working-tree stats come just before its
+    /// upstream pill in reading order, and the pill still ends the row.
+    fn assert_working_stats_before_upstream_pill(window: &MainWindow, rtl: bool) {
+        let row = find(window, MAIN_ROW).expect("main row");
+        let stats = row
+            .query_descendants()
+            .match_type_name("WorkingTreeStats")
+            .find_first()
+            .expect("stats");
+        let pill = &row
+            .query_descendants()
+            .match_type_name("UpstreamPill")
+            .find_all()[0];
+        let (stats_x, pill_x) = (stats.absolute_position().x, pill.absolute_position().x);
+        if rtl {
+            assert!(stats_x > pill_x, "stats {stats_x} after pill {pill_x}");
+        } else {
+            assert!(stats_x < pill_x, "stats {stats_x} before pill {pill_x}");
+        }
+        assert_upstream_pill_at_row_end(window, rtl);
+    }
+
+    #[test]
+    fn sidebar_working_tree_stats_sit_before_the_upstream_pills() {
+        let window = shown_window(FRAMELESS);
+        assert_working_stats_before_upstream_pill(&window, false);
+    }
+
+    #[test]
+    fn sidebar_working_tree_stats_sit_before_the_upstream_pills_when_mirrored() {
+        let window = shown_window(FRAMELESS);
+        window.global::<Locale>().set_rtl(true);
+        settle(&window);
+        assert_working_stats_before_upstream_pill(&window, true);
+    }
+
+    #[test]
+    fn sidebar_working_tree_stats_fade_out_when_the_tree_turns_clean() {
+        let window = shown_window(FRAMELESS);
+        let sections = window.get_sidebar().sections;
+        let (items, index, mut item) = slint::Model::iter(&sections)
+            .find_map(|section| {
+                slint::Model::iter(&section.items)
+                    .position(|item| item.label == "main")
+                    .and_then(|index| {
+                        slint::Model::row_data(&section.items, index)
+                            .map(|item| (section.items.clone(), index, item))
+                    })
+            })
+            .expect("main branch row");
+        // Reading it evaluates the bindings so the change below animates.
+        let full = working_stats_width(&window, MAIN_ROW);
+        assert!(full > 0.0);
+        item.changed_files = 0;
+        item.added_lines = 0;
+        item.deleted_lines = 0;
+        slint::Model::set_row_data(&items, index, item);
+
+        let label = "main, 1 commits ahead of and 0 behind the upstream branch";
+        advance(&window, 0);
+        advance(&window, 100);
+        let midway = working_stats_width(&window, label);
+        advance(&window, 1000);
+        let end = working_stats_width(&window, label);
+        assert!(
+            midway > 0.0 && midway < full,
+            "midway {midway}, full {full}"
+        );
+        assert!(end.abs() < f32::EPSILON, "collapsed: {end}");
     }
 
     #[test]
@@ -5344,14 +5433,11 @@ mod tests {
 
         // Opening a folder slides its rows open, moving the rows below.
         let main_y = |window: &MainWindow| {
-            i_slint_backend_testing::ElementHandle::find_by_accessible_label(
-                window,
-                "main, 1 commits ahead of and 0 behind the upstream branch",
-            )
-            .next()
-            .expect("main row")
-            .absolute_position()
-            .y
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, MAIN_ROW)
+                .next()
+                .expect("main row")
+                .absolute_position()
+                .y
         };
         let closed = main_y(&window);
         click_at(&window, center_of(&window, "Folder fix, 1 branches"));
