@@ -27,6 +27,13 @@
 //! trigger = "#"           # one visible character, not a letter or digit
 //! repo_access = "ask"     # "ask" | "always-read" | "never"
 //! redact_secrets = true   # mask likely secrets in terminal output sent
+//!
+//! [panels]                  # sizes the user dragged panels to, in logical pixels
+//! sidebar_width = 260       # each key absent = automatic (never resized or reset)
+//! inspector_width = 420
+//! bottom_panel_height = 240 # terminal
+//! changes_list_width = 320  # Changes screen file list
+//! stacked_agent_share = 520 # Stacked layout: agent's share of the inspector height, in thousandths
 //! ```
 //!
 //! Missing keys take their defaults and unknown values fall back to the
@@ -44,6 +51,9 @@
 //! default `true`), and `auto_fetch` (default `true`) and
 //! `auto_fetch_interval` (default and unknown values: `"1m"`), and
 //! `auto_stage` (default `false`), and `beta_updates` (default `false`).
+//! The `[panels]` table was added the same way; each key is optional, and
+//! zero, negative, or larger-than-[`cherry_git_domain::MAX_PANEL_SIZE`]
+//! sizes, and shares outside 1–999, load as automatic.
 
 use std::fs;
 use std::io;
@@ -53,7 +63,8 @@ use std::sync::Mutex;
 use cherry_git_application::{SettingsStore, SettingsStoreError};
 use cherry_git_domain::{
     AiAgent, AssistTrigger, AutoFetchInterval, BranchLayout, FontFamilyName, FontPreference,
-    Language, RepoAccess, StartupView, TerminalAssistSettings, ThemePreference, UserSettings,
+    Language, PanelSizes, RepoAccess, StartupView, TerminalAssistSettings, ThemePreference,
+    UserSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -103,6 +114,74 @@ struct SettingsFile {
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
+    /// Panel sizes; left out while every panel has its automatic size.
+    #[serde(default, skip_serializing_if = "PanelsEntry::is_empty")]
+    panels: PanelsEntry,
+}
+
+/// On-disk panel sizes in logical pixels; absent keys are automatic.
+/// Signed, so a hand-edited negative size loads as automatic instead of
+/// failing the whole file.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct PanelsEntry {
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    sidebar_width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    inspector_width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    bottom_panel_height: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    changes_list_width: Option<i64>,
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    stacked_agent_share: Option<i64>,
+}
+
+/// A stored panel size as a [`PanelSizes`] size; `None` when out of range.
+fn panel_size(stored: Option<i64>) -> Option<u32> {
+    stored
+        .and_then(|size| u32::try_from(size).ok())
+        .and_then(PanelSizes::size)
+}
+
+/// A stored share as a [`PanelSizes`] share; `None` when out of range.
+fn panel_share(stored: Option<i64>) -> Option<u16> {
+    stored
+        .and_then(|share| u16::try_from(share).ok())
+        .and_then(PanelSizes::share)
+}
+
+impl PanelsEntry {
+    fn is_empty(&self) -> bool {
+        self.sidebar_width.is_none()
+            && self.inspector_width.is_none()
+            && self.bottom_panel_height.is_none()
+            && self.changes_list_width.is_none()
+            && self.stacked_agent_share.is_none()
+    }
+}
+
+impl From<PanelSizes> for PanelsEntry {
+    fn from(sizes: PanelSizes) -> Self {
+        Self {
+            sidebar_width: sizes.sidebar_width.map(i64::from),
+            inspector_width: sizes.inspector_width.map(i64::from),
+            bottom_panel_height: sizes.bottom_panel_height.map(i64::from),
+            changes_list_width: sizes.changes_list_width.map(i64::from),
+            stacked_agent_share: sizes.stacked_agent_share.map(i64::from),
+        }
+    }
+}
+
+impl From<PanelsEntry> for PanelSizes {
+    fn from(entry: PanelsEntry) -> Self {
+        Self {
+            sidebar_width: panel_size(entry.sidebar_width),
+            inspector_width: panel_size(entry.inspector_width),
+            bottom_panel_height: panel_size(entry.bottom_panel_height),
+            changes_list_width: panel_size(entry.changes_list_width),
+            stacked_agent_share: panel_share(entry.stacked_agent_share),
+        }
+    }
 }
 
 /// On-disk terminal AI assist settings.
@@ -437,6 +516,7 @@ impl From<&UserSettings> for SettingsFile {
             auto_stage: settings.auto_stage,
             beta_updates: settings.beta_updates,
             terminal_assist: (&settings.terminal_assist).into(),
+            panels: settings.panel_sizes.into(),
         }
     }
 }
@@ -467,6 +547,7 @@ impl From<SettingsFile> for UserSettings {
             auto_fetch_interval: file.auto_fetch_interval.into(),
             auto_stage: file.auto_stage,
             beta_updates: file.beta_updates,
+            panel_sizes: file.panels.into(),
         }
     }
 }
@@ -560,6 +641,52 @@ mod tests {
         let store = TomlSettingsStore::new(dir.path().join("settings.toml"));
         fs::write(store.path(), text).unwrap();
         store.load()
+    }
+
+    #[test]
+    fn panel_sizes_round_trip_and_automatic_sizes_are_not_written() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store.save(&UserSettings::default()).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(!text.contains("[panels]"), "{text}");
+
+        let sizes = PanelSizes {
+            sidebar_width: Some(310),
+            inspector_width: None,
+            bottom_panel_height: Some(280),
+            changes_list_width: Some(360),
+            stacked_agent_share: Some(400),
+        };
+        let settings = UserSettings::default().with_panel_sizes(sizes);
+        store.save(&settings).unwrap();
+        assert_eq!(store.load().unwrap(), Some(settings));
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("[panels]"), "{text}");
+        assert!(!text.contains("inspector_width"), "{text}");
+    }
+
+    #[test]
+    fn invalid_panel_sizes_load_as_automatic() {
+        let loaded = load_text(
+            "version = 1\n[panels]\nsidebar_width = -5\ninspector_width = 0\n\
+             bottom_panel_height = 99999999\nchanges_list_width = 300\n\
+             stacked_agent_share = 1000\n",
+        )
+        .unwrap()
+        .unwrap()
+        .panel_sizes;
+        assert_eq!(
+            loaded,
+            PanelSizes {
+                changes_list_width: Some(300),
+                ..PanelSizes::default()
+            }
+        );
+        assert_eq!(
+            load_text("version = 1\n").unwrap().unwrap().panel_sizes,
+            PanelSizes::default()
+        );
     }
 
     #[test]

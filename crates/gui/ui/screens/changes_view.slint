@@ -14,6 +14,7 @@ import { DiffView, MonoText } from "../components/diff/diff_view.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
 import { Splitter } from "../components/splitter.slint";
+import { PanelLayout } from "../components/panel_layout.slint";
 
 // Square stage/unstage toggle at the start of a row: filled with a check
 // when the row is staged, empty when it is not.
@@ -394,7 +395,10 @@ component CommitBox inherits Rectangle {
 // unstages, Delete discards (after asking). Cmd/Ctrl+Return in the message
 // commits.
 export component ChangesView inherits Rectangle {
-    private property <length> list-user-width: Theme.changes-list-width;
+    // Width the user dragged the file list to (`PanelLayout`, so it outlives
+    // this view, which is rebuilt each time it opens).
+    private property <length> list-user-width: PanelLayout.changes-list-resized
+        ? PanelLayout.changes-list-width : Theme.changes-list-width;
     private property <length> list-width-max: max(Theme.changes-list-width-min,
         root.width - Theme.changes-diff-min-width);
     private property <length> list-width: clamp(root.list-user-width,
@@ -707,7 +711,11 @@ export component ChangesView inherits Rectangle {
         minimum: Theme.changes-list-width-min;
         maximum: root.list-width-max;
         reversed: Locale.rtl;
-        resize(size) => { root.list-user-width = size; }
-        reset => { root.list-user-width = Theme.changes-list-width; }
+        resize(size) => {
+            PanelLayout.changes-list-width = size;
+            PanelLayout.changes-list-resized = true;
+        }
+        reset => { PanelLayout.changes-list-resized = false; }
+        resize-ended => { PanelLayout.changed(); }
     }
 }

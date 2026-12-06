@@ -38,6 +38,9 @@
 - Resizable panes: drag the borders to resize the sidebar, the inspector,
   the terminal panel, and (in the Stacked layout) the agent. Double-click a
   border to restore its default size; arrow keys resize a focused border.
+- Panel sizes are remembered: the sidebar, inspector, terminal, Stacked
+  agent, and Changes file list keep the size you dragged them to when they
+  are reopened and the next time the app starts.
   The commit history always keeps a usable minimum size.
 - Resizable history columns: drag the borders between column headers to
   resize the Graph, Author, Date, and Commit columns; the Description column

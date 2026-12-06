@@ -570,11 +570,18 @@ Every border between panes in the body can be dragged to resize them:
   16px. Screen readers see each splitter as a slider ("Resize sidebar",
   "Resize inspector", "Resize terminal panel", "Resize agent panel") whose
   value is the pane size; increasing it grows the pane.
-- The terminal keeps its size when it is closed and reopened. In the
+- Panels keep their size when they are closed and reopened (the terminal,
+  the inspector, the agent, and the Changes screen's file list). In the
   Stacked layout the agent keeps its share of the column as the window
   height changes.
-- Sizes last for the current session only; the app starts with the default
-  sizes.
+- **Remembered between sessions:** the sidebar and inspector widths, the
+  terminal height, the agent's share of the Stacked inspector, and the
+  Changes file list width are saved in the settings file (`[panels]`) when
+  a drag ends, an arrow key moves a splitter, or a splitter is reset. A
+  panel that was never resized, or was reset with a double-click, keeps its
+  automatic size and nothing is saved for it. Saved sizes still give way to
+  the history's minimum size in a smaller window. Clicking a splitter
+  without dragging does not change or save anything.
 
 ### Sidebar
 
@@ -1204,7 +1211,9 @@ Shown in place of the history when **Changes** is picked in the sidebar. It
 prepares commits: the uncommitted files on the left, the diff of the
 selected file on the right, and the commit box above the files. Drag the
 border between the two to resize the file lists (220px minimum; double-click
-to restore 300px). Mirrored in right-to-left languages.
+to restore 300px). The width is kept when the screen is reopened and between
+sessions (see [Resizable panes](#resizable-panes)). Mirrored in right-to-left
+languages.
 
 - **Lists** — **Conflicts** (only while files have unresolved conflicts),
   **Unstaged** (changes in the working tree that are not staged, including
@@ -2440,6 +2449,14 @@ Preferences are remembered between sessions. Currently saved:
   `trigger` (`"#"`), `repo_access` (`"ask"`, `"always-read"`, or `"never"`),
   and `redact_secrets` (`true`). Missing keys take these defaults; an invalid
   trigger falls back to `#`.
+- **Panel sizes** — a `[panels]` table with the sizes you dragged panels to
+  (see [Resizable panes](#resizable-panes)): `sidebar_width`,
+  `inspector_width`, `bottom_panel_height` (terminal), and
+  `changes_list_width` in logical pixels, and `stacked_agent_share` (the
+  agent's share of the Stacked inspector, in thousandths). Each key is
+  optional; an absent key means the automatic size, and the table is left
+  out while no panel was resized. Sizes of 0, negative, or above 16384, and
+  shares outside 1–999, load as automatic.
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:

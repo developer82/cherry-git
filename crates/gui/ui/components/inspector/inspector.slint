@@ -3,6 +3,7 @@ import { CommitDetailData, LayoutMode } from "../../models.slint";
 import { CommitDetails } from "commit_details.slint";
 import { AgentPanel } from "agent_panel.slint";
 import { Splitter } from "../splitter.slint";
+import { PanelLayout } from "../panel_layout.slint";
 import { IconButton } from "../icon_button.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
@@ -98,9 +99,10 @@ export component Inspector inherits Rectangle {
     private property <bool> show-agent: root.agent-open && root.layout-mode != LayoutMode.floating;
     private property <bool> stacked: root.show-agent && !root.tabs;
     // Stacked layout: share of the inspector height for the agent (a ratio,
-    // so it scales with the window), adjustable with a splitter. Both panes
-    // keep at least `Theme.stacked-pane-min-height`.
-    private property <float> agent-ratio: Theme.stacked-agent-ratio;
+    // so it scales with the window), adjustable with a splitter and kept in
+    // `PanelLayout`. Both panes keep at least `Theme.stacked-pane-min-height`.
+    private property <float> agent-ratio: PanelLayout.stacked-agent-resized
+        ? PanelLayout.stacked-agent-ratio : Theme.stacked-agent-ratio;
     private property <length> agent-height-max: max(Theme.stacked-pane-min-height,
         root.height - Theme.stacked-pane-min-height);
     private property <length> agent-height: clamp(root.height * root.agent-ratio,
@@ -215,8 +217,12 @@ export component Inspector inherits Rectangle {
         minimum: Theme.stacked-pane-min-height;
         maximum: root.agent-height-max;
         reversed: true;
-        resize(size) => { root.agent-ratio = size / root.height; }
-        reset => { root.agent-ratio = Theme.stacked-agent-ratio; }
+        resize(size) => {
+            PanelLayout.stacked-agent-ratio = size / root.height;
+            PanelLayout.stacked-agent-resized = true;
+        }
+        reset => { PanelLayout.stacked-agent-resized = false; }
+        resize-ended => { PanelLayout.changed(); }
     }
 
     // Border next to the main content (left, or right when mirrored).

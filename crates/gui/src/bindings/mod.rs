@@ -9,6 +9,7 @@ mod dashboard;
 mod locale;
 mod main_area;
 mod operations;
+mod panel_layout;
 mod readme;
 mod recent_history;
 mod repository_icon;
@@ -54,6 +55,7 @@ pub(crate) use operations::{
     apply_integrate_dialog, apply_remote_problem, apply_resolver, apply_stash_dialog,
     commit_action_from_slint, commit_dialog_values, hunk_choice_from_slint, merge_mode_from_slint,
 };
+pub(crate) use panel_layout::{apply_panel_sizes, panel_sizes};
 pub(crate) use readme::apply_readme;
 pub(crate) use recent_history::apply_recent_history;
 pub(crate) use repository_icon::{

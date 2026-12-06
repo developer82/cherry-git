@@ -36,10 +36,11 @@ use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
     agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
     apply_font_list, apply_language, apply_menu_bar_placement, apply_mono_font_family,
-    apply_settings, apply_title_bar, apply_toolbar, apply_window_frame, apply_window_geometry,
-    branch_layout_from_slint, cache_kind_from_slint, commit_action_from_slint, history_filter,
-    hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
-    perform_window_action, repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
+    apply_panel_sizes, apply_settings, apply_title_bar, apply_toolbar, apply_window_frame,
+    apply_window_geometry, branch_layout_from_slint, cache_kind_from_slint,
+    commit_action_from_slint, history_filter, hunk_choice_from_slint, language_choice_from_slint,
+    layout_from_slint, merge_mode_from_slint, panel_sizes, perform_window_action,
+    repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
     startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
     toolbar_action_from_slint,
 };
@@ -88,8 +89,8 @@ use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
     AboutBridge, AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge,
-    HistoryBridge, MainWindow, RepoSettingsBridge, SettingsSearch, StashAction, StashBridge,
-    TerminalBridge, Theme, TrainBridge, WorktreeBridge,
+    HistoryBridge, MainWindow, PanelLayout, RepoSettingsBridge, SettingsSearch, StashAction,
+    StashBridge, TerminalBridge, Theme, TrainBridge, WorktreeBridge,
 };
 use crate::update_controller::{
     CHECK_INTERVAL, FIRST_CHECK_DELAY, UpdateController, UpdateServices,
@@ -1402,6 +1403,18 @@ impl UiSettings {
         }
     }
 
+    /// Saves the panel sizes the window shows, in the background, when they
+    /// changed since the last save. No listener cares about panel sizes, so
+    /// none is told.
+    fn save_panel_sizes(&self, window: &MainWindow) {
+        let sizes = panel_sizes(window);
+        if self.settings.borrow().panel_sizes == sizes {
+            return;
+        }
+        self.update(|settings| settings.with_panel_sizes(sizes));
+        self.writer.save(self.settings.borrow().clone());
+    }
+
     /// Shows `assist` in the settings dialog and saves it in the background.
     fn set_terminal_assist(&self, window: &MainWindow, assist: TerminalAssistSettings) {
         self.update_dialog(window, |dialog| dialog.assist = assist_choices(assist));
@@ -1468,7 +1481,20 @@ fn wire_settings(
 
     wire_title_bar(window, &state);
     wire_settings_dialog(window, &state);
+    wire_panel_layout(window, &state);
     state
+}
+
+/// Restores the saved panel sizes and saves them whenever a resize ends.
+fn wire_panel_layout(window: &MainWindow, state: &Rc<UiSettings>) {
+    apply_panel_sizes(window, &state.settings.borrow().panel_sizes);
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    window.global::<PanelLayout>().on_changed(move || {
+        if let Some(window) = weak.upgrade() {
+            state.save_panel_sizes(&window);
+        }
+    });
 }
 
 /// Connects the title bar callbacks.
@@ -5939,6 +5965,126 @@ mod tests {
         assert_eq!(bounds(&window, "Terminal panel").3, 220.0);
     }
 
+    /// A window like [`shown_window`] started with `settings`, with the
+    /// writer and store its settings are saved through.
+    fn shown_window_with(
+        settings: UserSettings,
+    ) -> (
+        MainWindow,
+        Rc<SettingsWriter>,
+        std::sync::Arc<RecordingStore>,
+    ) {
+        let (window, writer, store) = settings_window(settings);
+        window.invoke_toggle_terminal_requested();
+        window.invoke_toggle_agent_requested();
+        settle(&window);
+        (window, writer, store)
+    }
+
+    #[test]
+    fn saved_panel_sizes_are_restored_at_startup() {
+        let sizes = cherry_git_domain::PanelSizes {
+            sidebar_width: Some(300),
+            inspector_width: Some(500),
+            bottom_panel_height: Some(260),
+            changes_list_width: None,
+            stacked_agent_share: None,
+        };
+        let (window, _, _) = shown_window_with(UserSettings::default().with_panel_sizes(sizes));
+        assert_eq!(bounds(&window, "Sidebar").2, 300.0);
+        assert_eq!(bounds(&window, "Inspector").2, 500.0);
+        assert_eq!(bounds(&window, "Terminal panel").3, 260.0);
+    }
+
+    #[test]
+    fn saved_panel_sizes_still_fit_a_smaller_window() {
+        let sizes = cherry_git_domain::PanelSizes {
+            sidebar_width: Some(400),
+            inspector_width: Some(900),
+            ..cherry_git_domain::PanelSizes::default()
+        };
+        let (window, _, _) = shown_window_with(UserSettings::default().with_panel_sizes(sizes));
+        assert_eq!(bounds(&window, "Sidebar").2, 400.0);
+        assert_eq!(bounds(&window, "Inspector").2, 1240.0 - 400.0 - 320.0);
+        assert_eq!(bounds(&window, "Commit history").2, 320.0);
+    }
+
+    #[test]
+    fn ending_a_resize_saves_the_panel_sizes() {
+        let (window, writer, store) = shown_window_with(UserSettings::default());
+        drag_splitter(&window, "Resize sidebar", 60.0, 0.0);
+        drag_splitter(&window, "Resize terminal panel", 0.0, -80.0);
+        splitter(&window, "Resize inspector").invoke_accessible_increment_action();
+        let saved = last_saved(&writer, &store).expect("panel sizes saved");
+        assert_eq!(
+            saved.panel_sizes,
+            cherry_git_domain::PanelSizes {
+                sidebar_width: Some(304),
+                inspector_width: Some(430 + 16),
+                bottom_panel_height: Some(300),
+                changes_list_width: None,
+                stacked_agent_share: None,
+            }
+        );
+    }
+
+    #[test]
+    fn resetting_a_panel_saves_its_automatic_size() {
+        let sizes = cherry_git_domain::PanelSizes {
+            sidebar_width: Some(300),
+            bottom_panel_height: Some(260),
+            ..cherry_git_domain::PanelSizes::default()
+        };
+        let (window, writer, store) =
+            shown_window_with(UserSettings::default().with_panel_sizes(sizes));
+        double_click_at(&window, center_of(&window, "Resize sidebar"));
+        assert_eq!(bounds(&window, "Sidebar").2, 244.0);
+        let saved = last_saved(&writer, &store).expect("panel sizes saved");
+        assert_eq!(
+            saved.panel_sizes,
+            cherry_git_domain::PanelSizes {
+                bottom_panel_height: Some(260),
+                ..cherry_git_domain::PanelSizes::default()
+            }
+        );
+    }
+
+    #[test]
+    fn unchanged_panel_sizes_are_not_saved_again() {
+        let (window, writer, store) = shown_window_with(UserSettings::default());
+        // Pressing and releasing without moving ends a resize with no change.
+        drag_splitter(&window, "Resize sidebar", 0.0, 0.0);
+        assert_eq!(last_saved(&writer, &store), None);
+    }
+
+    #[test]
+    fn changes_file_list_width_survives_reopening_and_is_saved() {
+        use crate::ui::ActiveView;
+        let (window, writer, store) = shown_window_with(UserSettings::default());
+        let bridge = window.global::<ChangesBridge>();
+        bridge.set_active_view(ActiveView::Changes);
+        settle(&window);
+        let default = splitter(&window, "Resize file list")
+            .accessible_value()
+            .and_then(|value| value.parse::<f32>().ok())
+            .expect("file list width");
+        drag_splitter(&window, "Resize file list", 40.0, 0.0);
+        bridge.set_active_view(ActiveView::History);
+        settle(&window);
+        assert!(find(&window, "Resize file list").is_none());
+        bridge.set_active_view(ActiveView::Changes);
+        settle(&window);
+        let width = default + 40.0;
+        assert_eq!(
+            splitter(&window, "Resize file list")
+                .accessible_value()
+                .as_deref(),
+            Some(format!("{width}").as_str())
+        );
+        let saved = last_saved(&writer, &store).expect("panel sizes saved");
+        assert_eq!(saved.panel_sizes.changes_list_width, Some(width as u32));
+    }
+
     // ── Resizable history columns ───────────────────────────────────────
     //
     // At the default window size the history spans 244..810 (566px): 12px
@@ -6308,6 +6454,26 @@ mod tests {
 
         double_click_at(&window, center_of(&window, "Resize agent panel"));
         assert!((bounds(&window, "Agent panel").3 - agent_height).abs() <= 0.5);
+    }
+
+    #[test]
+    fn stacked_agent_share_survives_reopening_and_is_saved() {
+        let (window, writer, store) = shown_window_with(UserSettings::default());
+        window.invoke_layout_selected(SlintLayoutMode::Stacked);
+        settle(&window);
+        drag_splitter(&window, "Resize agent panel", 0.0, -50.0);
+        let agent_height = bounds(&window, "Agent panel").3;
+        window.invoke_toggle_agent_requested();
+        settle(&window);
+        assert!(find(&window, "Agent panel").is_none());
+        window.invoke_toggle_agent_requested();
+        settle(&window);
+        assert!((bounds(&window, "Agent panel").3 - agent_height).abs() <= 0.5);
+        let share = last_saved(&writer, &store)
+            .and_then(|saved| saved.panel_sizes.stacked_agent_share)
+            .expect("agent share saved");
+        let inspector_height = bounds(&window, "Inspector").3;
+        assert!((f32::from(share) / 1000.0 * inspector_height - agent_height).abs() <= 1.0);
     }
 
     #[test]

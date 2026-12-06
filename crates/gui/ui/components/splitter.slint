@@ -6,6 +6,7 @@ import { Theme } from "../themes/theme.slint";
 // `resize`, clamped to `minimum`..`maximum`.
 //
 // - Drag with the mouse; double-click to restore the default size (`reset`).
+// - `resize-ended` tells when a resize is done, for saving the size.
 // - With keyboard focus, the arrow keys move the divider by
 //   `Theme.splitter-key-step`; assistive technology sees a slider whose value
 //   is the pane size.
@@ -27,6 +28,9 @@ export component Splitter inherits Rectangle {
     callback resize(size: length);
     // The user asked for the default pane size.
     callback reset();
+    // A resize ended: the drag was released, a key moved the divider, or
+    // the size was reset. The pane size is final until the next resize.
+    callback resize-ended();
 
     private property <bool> horizontal: root.orientation == Orientation.horizontal;
     // Pane size and absolute pointer position when the drag started. The
@@ -44,8 +48,14 @@ export component Splitter inherits Rectangle {
     accessible-value-minimum: root.minimum / 1px;
     accessible-value-maximum: root.maximum / 1px;
     accessible-value-step: Theme.splitter-key-step / 1px;
-    accessible-action-increment => { root.grow-by(Theme.splitter-key-step); }
-    accessible-action-decrement => { root.grow-by(-Theme.splitter-key-step); }
+    accessible-action-increment => {
+        root.grow-by(Theme.splitter-key-step);
+        root.resize-ended();
+    }
+    accessible-action-decrement => {
+        root.grow-by(-Theme.splitter-key-step);
+        root.resize-ended();
+    }
 
     // Requests the pane size grown by `delta` (negative shrinks).
     function grow-by(delta: length) {
@@ -74,15 +84,23 @@ export component Splitter inherits Rectangle {
                 root.drag-start-size = root.size;
                 root.drag-start-pointer = root.pointer;
             }
+            if event.kind == PointerEventKind.up && event.button == PointerEventButton.left {
+                root.resize-ended();
+            }
         }
         moved => {
-            if self.pressed {
+            // A click without movement keeps the pane's size (and an
+            // automatic size stays automatic).
+            if self.pressed && root.pointer != root.drag-start-pointer {
                 root.resize(clamp(
                     root.drag-start-size + (root.reversed ? -1 : 1) * (root.pointer - root.drag-start-pointer),
                     root.minimum, root.maximum));
             }
         }
-        double-clicked => { root.reset(); }
+        double-clicked => {
+            root.reset();
+            root.resize-ended();
+        }
     }
 
     focus := FocusScope {
@@ -91,10 +109,12 @@ export component Splitter inherits Rectangle {
         key-pressed(event) => {
             if (root.horizontal && event.text == Key.LeftArrow) || (!root.horizontal && event.text == Key.UpArrow) {
                 root.move-by(-Theme.splitter-key-step);
+                root.resize-ended();
                 return accept;
             }
             if (root.horizontal && event.text == Key.RightArrow) || (!root.horizontal && event.text == Key.DownArrow) {
                 root.move-by(Theme.splitter-key-step);
+                root.resize-ended();
                 return accept;
             }
             reject

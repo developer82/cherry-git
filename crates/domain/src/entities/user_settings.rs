@@ -5,6 +5,7 @@ use crate::value_objects::auto_fetch_interval::AutoFetchInterval;
 use crate::value_objects::branch_layout::BranchLayout;
 use crate::value_objects::font_preference::FontPreference;
 use crate::value_objects::language::Language;
+use crate::value_objects::panel_sizes::PanelSizes;
 use crate::value_objects::startup_view::StartupView;
 use crate::value_objects::terminal_assist::TerminalAssistSettings;
 use crate::value_objects::theme_preference::ThemePreference;
@@ -56,6 +57,8 @@ pub struct UserSettings {
     pub auto_stage: bool,
     /// Whether update checks also offer prerelease (beta) versions.
     pub beta_updates: bool,
+    /// Sizes the user dragged the main window's panels to.
+    pub panel_sizes: PanelSizes,
 }
 
 impl Default for UserSettings {
@@ -78,6 +81,7 @@ impl Default for UserSettings {
             auto_fetch_interval: AutoFetchInterval::default(),
             auto_stage: false,
             beta_updates: false,
+            panel_sizes: PanelSizes::default(),
         }
     }
 }
@@ -209,6 +213,13 @@ impl UserSettings {
         self.auto_fetch_interval = interval;
         self
     }
+
+    /// Returns a copy of these settings with `sizes` as the panel sizes.
+    #[must_use]
+    pub fn with_panel_sizes(mut self, sizes: PanelSizes) -> Self {
+        self.panel_sizes = sizes;
+        self
+    }
 }
 
 #[cfg(test)]
@@ -249,6 +260,20 @@ mod tests {
             AutoFetchInterval::FifteenMinutes
         );
         assert!(!settings.idle_train);
+    }
+
+    #[test]
+    fn with_panel_sizes_replaces_only_the_panel_sizes() {
+        let sizes = PanelSizes {
+            sidebar_width: Some(300),
+            ..PanelSizes::default()
+        };
+        let settings = UserSettings::default()
+            .with_auto_stage(true)
+            .with_panel_sizes(sizes);
+        assert_eq!(settings.panel_sizes, sizes);
+        assert!(settings.auto_stage);
+        assert_eq!(UserSettings::default().panel_sizes, PanelSizes::default());
     }
 
     #[test]

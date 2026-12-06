@@ -131,6 +131,7 @@ pub use value_objects::operations::{
     ArchiveFormat, ConflictSide, InProgressOperation, MergeMode, PullStrategy, ResetMode,
     choose_push_remote,
 };
+pub use value_objects::panel_sizes::{MAX_PANEL_SIZE, PANEL_SHARE_SCALE, PanelSizes};
 pub use value_objects::remote::{RemoteName, RemoteUrl, RemoteUrlError};
 pub use value_objects::repository_icon::{
     CropRect, IconFraming, IconView, MAX_ICON_ZOOM, REPOSITORY_ICON_FILE_NAME, REPOSITORY_ICON_SIZE,

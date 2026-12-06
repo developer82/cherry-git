@@ -1,0 +1,27 @@
+// Sizes the user dragged the main window's panels to. Kept in a global so
+// they outlive the views that use them (the Changes screen and the inspector
+// are rebuilt each time they open) and so Rust can restore them at startup and save them.
+//
+// Each size counts only while its `*-resized` flag is set; otherwise the
+// panel has its automatic (default) size. The views keep every size within
+// the limits the current window allows.
+export global PanelLayout {
+    in-out property <bool> sidebar-resized;
+    in-out property <length> sidebar-width;
+    in-out property <bool> inspector-resized;
+    in-out property <length> inspector-width;
+    // Bottom panel (terminal).
+    in-out property <bool> bottom-panel-resized;
+    in-out property <length> bottom-panel-height;
+    // The Changes screen's file list.
+    in-out property <bool> changes-list-resized;
+    in-out property <length> changes-list-width;
+    // Stacked inspector layout: the agent's share of the inspector height
+    // (0 to 1).
+    in-out property <bool> stacked-agent-resized;
+    in-out property <float> stacked-agent-ratio;
+
+    // A resize ended (drag released, key press, or double-click reset):
+    // the sizes above are final and can be saved.
+    callback changed();
+}

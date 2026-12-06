@@ -6,6 +6,7 @@ import { BottomPanel } from "../components/bottom_panel.slint";
 import { Inspector } from "../components/inspector/inspector.slint";
 import { AgentPanel } from "../components/inspector/agent_panel.slint";
 import { Splitter } from "../components/splitter.slint";
+import { PanelLayout } from "../components/panel_layout.slint";
 import { HistoryView } from "history_view.slint";
 import { ChangesView } from "changes_view.slint";
 import { DashboardView } from "dashboard_view.slint";
@@ -30,9 +31,10 @@ component MainContent inherits Rectangle {
     callback commit-copy-requested(index: int);
     callback commit-checkout-requested(index: int);
 
-    // Height the user dragged the bottom panel to, kept within limits that
-    // leave the history at least `Theme.history-min-height`.
-    private property <length> bottom-panel-user-height: Theme.bottom-panel-height;
+    // Height the user dragged the bottom panel to (`PanelLayout`), kept
+    // within limits that leave the history at least `Theme.history-min-height`.
+    private property <length> bottom-panel-user-height: PanelLayout.bottom-panel-resized
+        ? PanelLayout.bottom-panel-height : Theme.bottom-panel-height;
     private property <length> bottom-panel-height-max: max(Theme.bottom-panel-height-min,
         root.height - Theme.history-min-height);
     private property <length> bottom-panel-height: clamp(root.bottom-panel-user-height,
@@ -115,8 +117,12 @@ component MainContent inherits Rectangle {
         minimum: Theme.bottom-panel-height-min;
         maximum: root.bottom-panel-height-max;
         reversed: true;
-        resize(size) => { root.bottom-panel-user-height = size; }
-        reset => { root.bottom-panel-user-height = Theme.bottom-panel-height; }
+        resize(size) => {
+            PanelLayout.bottom-panel-height = size;
+            PanelLayout.bottom-panel-resized = true;
+        }
+        reset => { PanelLayout.bottom-panel-resized = false; }
+        resize-ended => { PanelLayout.changed(); }
     }
 }
 
@@ -126,7 +132,8 @@ component MainContent inherits Rectangle {
 // Below `Theme.body-compact-width` the sidebar narrows, and the inspector
 // shrinks with the window down to `Theme.inspector-width-min`, so the body
 // fits the minimum window width. Splitters on the pane borders let the user
-// resize the sidebar and the inspector (session only).
+// resize the sidebar and the inspector; the sizes are kept in `PanelLayout`
+// and remembered between sessions.
 export component MainScreen inherits Rectangle {
     in property <LayoutMode> layout-mode;
     in property <bool> terminal-open;
@@ -198,26 +205,22 @@ export component MainScreen inherits Rectangle {
         && (root.details-open || (root.agent-open && root.layout-mode != LayoutMode.floating));
 
     // Side pane widths. Until the user drags a splitter, the widths follow
-    // the window width (see above); afterwards they keep the dragged width.
-    // Either way they stay within limits that leave the history at least
-    // `Theme.history-min-width`. Double-clicking a splitter returns to the
-    // automatic width.
-    private property <bool> sidebar-resized;
-    private property <length> sidebar-user-width;
-    private property <bool> inspector-resized;
-    private property <length> inspector-user-width;
+    // the window width (see above); afterwards they keep the dragged width
+    // (`PanelLayout`). Either way they stay within limits that leave the
+    // history at least `Theme.history-min-width`. Double-clicking a splitter
+    // returns to the automatic width.
 
     private property <length> sidebar-width-max: max(Theme.sidebar-width-min,
         min(Theme.sidebar-width-max, root.width - Theme.inspector-width-min - Theme.history-min-width));
     private property <length> sidebar-width: clamp(
-        root.sidebar-resized ? root.sidebar-user-width
+        PanelLayout.sidebar-resized ? PanelLayout.sidebar-width
             : root.width < Theme.body-compact-width ? Theme.sidebar-width-compact : Theme.sidebar-width,
         Theme.sidebar-width-min, root.sidebar-width-max);
     private property <length> inspector-width-max: max(Theme.inspector-width-min,
         min(Theme.inspector-width-max, root.width - root.sidebar-width - Theme.history-min-width));
     // Width of the inspector when fully shown.
     private property <length> inspector-full-width: clamp(
-        root.inspector-resized ? root.inspector-user-width
+        PanelLayout.inspector-resized ? PanelLayout.inspector-width
             : clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width),
         Theme.inspector-width-min, root.inspector-width-max);
     // How far the inspector has slid in: 0 (hidden) to 1 (fully shown).
@@ -317,10 +320,11 @@ export component MainScreen inherits Rectangle {
         // The sidebar is right of the divider in right-to-left languages.
         reversed: Locale.rtl;
         resize(size) => {
-            root.sidebar-user-width = size;
-            root.sidebar-resized = true;
+            PanelLayout.sidebar-width = size;
+            PanelLayout.sidebar-resized = true;
         }
-        reset => { root.sidebar-resized = false; }
+        reset => { PanelLayout.sidebar-resized = false; }
+        resize-ended => { PanelLayout.changed(); }
     }
 
     if root.inspector-open: Splitter {
@@ -333,10 +337,11 @@ export component MainScreen inherits Rectangle {
         // The inspector is right of the divider unless mirrored.
         reversed: !Locale.rtl;
         resize(size) => {
-            root.inspector-user-width = size;
-            root.inspector-resized = true;
+            PanelLayout.inspector-width = size;
+            PanelLayout.inspector-resized = true;
         }
-        reset => { root.inspector-resized = false; }
+        reset => { PanelLayout.inspector-resized = false; }
+        resize-ended => { PanelLayout.changed(); }
     }
 
     // Floating layout: the agent is a card over the history, above the
