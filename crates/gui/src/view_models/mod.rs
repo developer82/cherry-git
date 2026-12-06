@@ -85,9 +85,9 @@ pub use status_bar::{RepositorySizeViewModel, SizeMetric, StatusBarViewModel};
 pub use storage::{CacheKind, CacheUsageItem, DisplaySize, SizeUnit, StorageViewModel};
 pub use terminal::{
     AgentChoiceView, AgentLaunchModeView, AgentLauncherView, AgentStopKindView, AgentStopRowView,
-    AgentStopView, AgentTabStateView, AgentUnavailableView, SessionTabView, TerminalColorView,
-    TerminalCursorView, TerminalLine, TerminalLineKind, TerminalRowView, TerminalRunView,
-    TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
+    AgentStopView, AgentTabStateView, AgentUnavailableView, CellGlyph, SessionTabView,
+    TerminalColorView, TerminalCursorView, TerminalLine, TerminalLineKind, TerminalRowView,
+    TerminalRunView, TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
 };
 pub use terminal_assist::{
     AssistCardKind, AssistCardView, AssistErrorView, AssistHintView, AssistStepView, StepRiskView,

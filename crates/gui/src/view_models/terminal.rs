@@ -57,6 +57,20 @@ pub struct TerminalRunView {
     pub underline: bool,
     /// Dim.
     pub dim: bool,
+    /// The shape drawn instead of `text`, for characters the terminal draws
+    /// itself (block elements, Powerline separators).
+    pub glyph: Option<CellGlyph>,
+}
+
+/// A character drawn as a shape filling its terminal cell.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct CellGlyph {
+    /// SVG path commands in an 8 × 8 box stretched to the cell.
+    pub path: &'static str,
+    /// Drawn as a thin outline rather than filled.
+    pub stroked: bool,
+    /// Opacity in percent (below 100 for shade characters).
+    pub opacity_percent: u8,
 }
 
 impl TerminalRunView {

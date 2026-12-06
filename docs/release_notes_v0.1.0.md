@@ -469,6 +469,10 @@
   return. Sessions last until Cherry Git quits. A new setting, **Keep
   terminal sessions** (Settings → General → Terminal, on by default), turns
   this off.
+- **Terminal symbols**: block elements, Powerline separators, and symbols
+  such as `⏵` and `⎿` are drawn by the terminal itself, so agent logos and
+  status lines show correctly without a Nerd Font. On macOS the code font
+  is now Menlo (Monaco lacks many of these symbols).
 - **AI agents in terminal tabs**: a new **Agent** button next to + starts
   your AI coding agent (Claude Code, Codex, Gemini CLI, Copilot CLI,
   OpenCode, …) in its own terminal tab; its menu lists every installed

@@ -52,6 +52,7 @@ fn present_run(run: &StyledRun) -> TerminalRunView {
         italic: style.italic,
         underline: style.underline,
         dim: style.dim,
+        glyph: super::cell_glyphs::cell_glyph(&run.text),
     }
 }
 
@@ -179,6 +180,16 @@ mod tests {
         assert!(run.has_background());
         assert_eq!(view.cursor, None);
         assert!(!view.scrolled_back);
+    }
+
+    #[test]
+    fn block_and_powerline_characters_are_drawn_as_shapes() {
+        let block = present_run(&run(0, "▐", CellStyle::default()));
+        assert_eq!(block.glyph, super::super::cell_glyphs::cell_glyph("▐"));
+        assert!(block.glyph.is_some());
+        let separator = present_run(&run(1, "\u{E0B0}", CellStyle::default()));
+        assert!(separator.glyph.is_some());
+        assert_eq!(present_run(&run(2, "ok", CellStyle::default())).glyph, None);
     }
 
     #[test]

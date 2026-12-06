@@ -42,7 +42,9 @@ or before the window shows.
 - **Infrastructure:** `SystemFontCatalog` lists installed families with
   `fontdb`. Slint already pulls it in through `usvg`, so it adds no new code;
   only the `std` and `fs` features are enabled. The monospace candidates
-  live in the platform modules: Monaco, Menlo; Consolas, Courier New; and on
+  live in the platform modules: Menlo, Monaco (Menlo first since the agent
+  tabs, ADR 0033: Monaco lacks the symbols and block elements agents
+  print); Consolas, Courier New; and on
   Linux `fc-match -f '%{family[0]}' monospace` (fixed arguments) followed by
   common monospace families.
 - **Persistence:** an optional `font` key in `settings.toml`, written only

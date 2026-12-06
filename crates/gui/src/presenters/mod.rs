@@ -5,6 +5,7 @@ pub mod agent;
 pub mod agent_tabs;
 pub mod branch_menu;
 pub mod branch_tree;
+pub mod cell_glyphs;
 pub mod changes;
 pub mod chat_sessions;
 pub mod commit_detail;

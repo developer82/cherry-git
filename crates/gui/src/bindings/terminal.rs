@@ -342,6 +342,11 @@ fn run_data(run: &TerminalRunView) -> TerminalRunData {
         italic: run.italic,
         underline: run.underline,
         dim: run.dim,
+        shape: run.glyph.map(|glyph| glyph.path).unwrap_or_default().into(),
+        shape_stroked: run.glyph.is_some_and(|glyph| glyph.stroked),
+        shape_opacity: run
+            .glyph
+            .map_or(1.0, |glyph| f32::from(glyph.opacity_percent) / 100.0),
     }
 }
 
@@ -396,6 +401,7 @@ mod tests {
             italic: false,
             underline: true,
             dim: false,
+            glyph: None,
         }
     }
 
@@ -452,6 +458,19 @@ mod tests {
     }
 
     #[test]
+    fn drawn_characters_carry_their_shape() {
+        let mut shade = run("▒", TerminalColorView::DefaultForeground);
+        shade.glyph = crate::presenters::cell_glyphs::cell_glyph("▒");
+        let data = run_data(&shade);
+        assert_eq!(data.shape.as_str(), "M0 0H8V8H0Z");
+        assert!(!data.shape_stroked);
+        assert!((data.shape_opacity - 0.5).abs() < f32::EPSILON);
+        let mut thin = run("\u{E0B1}", TerminalColorView::DefaultForeground);
+        thin.glyph = crate::presenters::cell_glyphs::cell_glyph("\u{E0B1}");
+        assert!(run_data(&thin).shape_stroked);
+    }
+
+    #[test]
     fn runs_map_colors_and_attributes() {
         let data = run_data(&run("ab", TerminalColorView::Ansi(9)));
         assert_eq!((data.column, data.width, data.text.as_str()), (1, 2, "ab"));
@@ -459,6 +478,8 @@ mod tests {
         assert_eq!(data.foreground.index, 9);
         assert_eq!(data.background.kind, SlintColorKind::DefaultBackground);
         assert!(!data.has_background && data.bold && data.underline);
+        assert_eq!(data.shape.as_str(), "");
+        assert!((data.shape_opacity - 1.0).abs() < f32::EPSILON);
         let rgb = color_data(TerminalColorView::Rgb(1, 2, 3));
         assert_eq!(rgb.kind, SlintColorKind::Rgb);
         assert_eq!(rgb.rgb, Color::from_rgb_u8(1, 2, 3));

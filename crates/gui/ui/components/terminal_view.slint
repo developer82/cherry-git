@@ -42,6 +42,11 @@ export component TerminalView inherits Rectangle {
         : "";
 
     // The theme color for `data`, or its exact color.
+    // `position` rounded to a whole logical pixel.
+    pure function snap(position: length) -> length {
+        return round(position / 1px) * 1px;
+    }
+
     pure function resolve(data: TerminalColorData) -> color {
         if data.kind == TerminalColorKind.default-foreground {
             return Theme.terminal-fg;
@@ -100,20 +105,39 @@ export component TerminalView inherits Rectangle {
         content := Rectangle {
         y: -root.assist-shift;
 
+        // Cell edges are snapped to whole pixels, so backgrounds and drawn
+        // blocks of neighbouring cells meet without hairline seams.
         for row[index] in TerminalBridge.rows: Rectangle {
             x: 0px;
-            y: index * root.cell-height;
+            y: root.snap(index * root.cell-height);
             width: parent.width;
-            height: root.cell-height;
+            height: root.snap((index + 1) * root.cell-height) - self.y;
 
             for run in row.runs: Rectangle {
-                x: run.column * root.cell-width;
+                x: root.snap(run.column * root.cell-width);
                 y: 0px;
-                width: run.width * root.cell-width;
+                width: root.snap((run.column + run.width) * root.cell-width) - self.x;
                 height: parent.height;
                 background: run.has-background ? root.resolve(run.background) : transparent;
 
-                run-text := Text {
+                // Block elements and Powerline separators: drawn to fill the
+                // cell edge to edge (and present without a font that has them).
+                if run.shape != "": Path {
+                    x: 0px;
+                    y: 0px;
+                    width: parent.width;
+                    height: parent.height;
+                    viewbox-width: 8;
+                    viewbox-height: 8;
+                    fit: fill;
+                    commands: run.shape;
+                    fill: run.shape-stroked ? transparent : root.resolve(run.foreground);
+                    stroke: run.shape-stroked ? root.resolve(run.foreground) : transparent;
+                    stroke-width: run.shape-stroked ? 1px : 0px;
+                    opacity: (run.dim ? Theme.terminal-dim-opacity : 1) * run.shape-opacity;
+                    accessible-role: none;
+                }
+                if run.shape == "": run-text := Text {
                     x: 0px;
                     width: parent.width;
                     height: parent.height;

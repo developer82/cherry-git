@@ -73,6 +73,15 @@ ends, and the others only show text on a terminal.
    (first free folder; up to five numbers tried when git refuses) and runs
    `git worktree add -b <branch> -- <path> HEAD`.
 
+7. **Glyphs agents print.** Agent programs draw logos with block elements
+   and status lines with Powerline separators, which are in no standard
+   font, and Slint falls back only to the system interface font. The
+   terminal view draws block elements (U+2580–U+259F), Powerline
+   separators and slants (U+E0B0–U+E0BF), and `⏵ ⏴ ⎿` as cell-sized paths (the
+   `cell_glyphs` presenter maps each character to an SVG path), as
+   iTerm2, WezTerm, and Ghostty do. On macOS the code font is now Menlo
+   before Monaco: Monaco lacks `❯`, `✻`, and the block elements.
+
 ## Alternatives considered
 
 - **Edit the user's agent configuration** (e.g. `~/.claude/settings.json`)

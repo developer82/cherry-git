@@ -147,7 +147,7 @@ export global Theme {
     // Named per OS: Slint does not resolve the generic "monospace" family to
     // a monospace font everywhere, and the terminal grid needs one (cells
     // are placed by the width of "M").
-    in-out property <string> font-family-mono: Platform.os == OperatingSystemType.macos ? "Monaco"
+    in-out property <string> font-family-mono: Platform.os == OperatingSystemType.macos ? "Menlo"
         : Platform.os == OperatingSystemType.windows ? "Consolas"
         : "DejaVu Sans Mono";
 

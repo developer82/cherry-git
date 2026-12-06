@@ -376,6 +376,12 @@ export struct TerminalRunData {
     italic: bool,
     underline: bool,
     dim: bool,
+    // SVG path (8 × 8 box, stretched to the cells) drawn instead of `text`
+    // for characters the terminal draws itself; empty otherwise.
+    shape: string,
+    // The shape is a thin outline rather than filled.
+    shape-stroked: bool,
+    shape-opacity: float,
 }
 
 export struct TerminalRowData {

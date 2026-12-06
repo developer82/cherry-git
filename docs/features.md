@@ -1427,6 +1427,14 @@ full-screen programs such as `less`, `vim`, the `git log` pager, or
   italic, underline, inverse, wide (CJK) characters, and the alternate
   screen of full-screen programs. The grid follows the panel size: resizing
   the panel or window tells the program the new rows and columns.
+  Block elements (`█ ▀ ▐ ▛ ░ …`, U+2580–U+259F), Powerline separators
+  and slants (U+E0B0–U+E0BF, used by status lines such as Claude Code's), and a few
+  symbols agents print that common code fonts lack (`⏵ ⏴ ⎿`) are drawn by
+  the terminal itself, filling their cell edge to edge, so they show
+  without a Nerd Font and join neighbouring cells. Other characters the
+  code font lacks fall back to the system interface font. Cell edges are
+  snapped to whole pixels so neighbouring blocks and backgrounds meet
+  without seams.
 - **Cursor** — a block cursor that blinks while the terminal has keyboard
   focus and shows as an outline otherwise.
 - **Keyboard** — the terminal takes keyboard focus when you open the panel
@@ -2344,7 +2352,7 @@ under its description.
 
   | OS      | Code font                                                     |
   | ------- | ------------------------------------------------------------- |
-  | macOS   | Monaco, or Menlo if Monaco is not installed                   |
+  | macOS   | Menlo, or Monaco if Menlo is not installed                    |
   | Windows | Consolas, or Courier New if Consolas is not installed         |
   | Linux   | The monospace font fontconfig is set up with (`fc-match monospace`), else DejaVu Sans Mono, Liberation Mono, or Noto Sans Mono |
 

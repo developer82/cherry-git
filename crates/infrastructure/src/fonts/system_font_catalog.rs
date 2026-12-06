@@ -61,10 +61,10 @@ mod tests {
 
     #[cfg(target_os = "macos")]
     #[test]
-    fn macos_prefers_monaco_then_menlo() {
+    fn macos_prefers_menlo_then_monaco() {
         assert_eq!(
             SystemFontCatalog::new().default_candidates(),
-            vec!["Monaco".to_owned(), "Menlo".to_owned()]
+            vec!["Menlo".to_owned(), "Monaco".to_owned()]
         );
     }
 }

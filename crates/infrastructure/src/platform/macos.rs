@@ -68,9 +68,11 @@ pub(super) fn window_attributes(attributes: WindowAttributes) -> WindowAttribute
         .with_titlebar_buttons_hidden(true)
 }
 
-/// VS Code's default editor font on macOS, with its fallback.
+/// VS Code's default editor font on macOS, with its fallback. Menlo comes
+/// first: unlike Monaco it has the symbols and block elements terminal
+/// programs print (`❯`, `✻`, `▐▛▜▌`).
 pub(super) fn default_font_candidates() -> Vec<String> {
-    vec!["Monaco".to_owned(), "Menlo".to_owned()]
+    vec!["Menlo".to_owned(), "Monaco".to_owned()]
 }
 
 /// Child processes need no adjustment here.

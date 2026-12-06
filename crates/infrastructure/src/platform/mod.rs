@@ -169,7 +169,7 @@ pub(crate) fn relaunch_command(location: &Path) -> std::process::Command {
 }
 
 /// The platform's default monospace font families for code-like text, most
-/// preferred first (never empty): VS Code's editor fonts. macOS: Monaco, then Menlo;
+/// preferred first (never empty): VS Code's editor fonts. macOS: Menlo, then Monaco;
 /// Windows: Consolas, then Courier New; Linux: the monospace font
 /// fontconfig is configured with, then common monospace families.
 ///
