@@ -3,23 +3,25 @@ import { Locale } from "../../themes/locale.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
 import { Spinner } from "../spinner.slint";
-import { AboutBridge, AboutLinkKind, AboutLinkData, AboutUpdateState } from "about_bridge.slint";
+import { Tooltip } from "../tooltip.slint";
+import { AboutBridge, AboutLinkKind, AboutLinkData, AboutStatus, AboutUpdateState } from "about_bridge.slint";
 
-// A 16px status icon with a fixed size (its own size never depends on
-// the row it is in).
+// A status icon with a fixed size (its own size never depends on the row
+// it is in).
 component StatusIcon inherits Rectangle {
     in property <image> source;
     in property <color> tint;
+    in property <length> size: 16px;
 
-    min-width: 16px;
-    max-width: 16px;
-    min-height: 16px;
-    max-height: 16px;
+    min-width: root.size;
+    max-width: root.size;
+    min-height: root.size;
+    max-height: root.size;
     accessible-role: none;
 
     Image {
-        width: 16px;
-        height: 16px;
+        width: root.size;
+        height: root.size;
         source: root.source;
         colorize: root.tint;
         accessible-role: none;
@@ -30,16 +32,18 @@ component StatusIcon inherits Rectangle {
 // text already upper-cased.
 export component AboutSectionLabel inherits Text {
     horizontal-alignment: Locale.text-start;
-    font-size: Theme.font-size-overline;
+    font-size: Theme.font-size-caption;
     font-weight: 700;
-    letter-spacing: 1.2px;
+    letter-spacing: Theme.about-label-spacing;
     color: Theme.fg3;
     accessible-role: none;
 }
 
 // One full-width row of the About dialog: an icon and a name at the start,
 // an optional detail (elided) and a trailing icon at the end. Highlights on
-// hover and keyboard focus; click, Space, or Enter activates it.
+// hover, shows an accent border on keyboard focus; click, Space, or Enter
+// activates it. A disclosure row also opens with the arrow pointing along
+// the reading direction and closes with the other one.
 // Positioned by hand (mirrored in right-to-left languages) so a long
 // detail is elided instead of widening the row.
 export component AboutRow inherits Rectangle {
@@ -48,16 +52,25 @@ export component AboutRow inherits Rectangle {
     // Shown at the end in a lighter color, e.g. a link's address.
     in property <string> detail;
     in property <image> end-icon;
+    in property <length> end-size: 12px;
+    in property <color> end-color: root.icon-color;
     // Turns the end icon (a chevron pointing down when open).
     in property <angle> end-rotation: 0deg;
+    // Whether the row opens and closes a section (arrow keys work).
+    in property <bool> disclosure;
 
     callback activated();
+    // Arrow key along (`true`) or against the reading direction.
+    callback arrow(forward: bool);
 
-    private property <length> pad: Theme.spacing-small + 2px;
-    private property <length> gap: Theme.spacing-medium;
+    private property <bool> highlighted: touch.has-hover || focus.has-focus;
+    private property <color> icon-color: root.highlighted ? Theme.acc : Theme.fg2;
+    private property <length> pad: 10px;
+    private property <length> gap: 10px;
     private property <length> icon-size: 16px;
-    private property <length> end-size: 14px;
-    private property <length> name-width: min(name.preferred-width, root.width / 2);
+    private property <length> name-width: root.detail == ""
+        ? root.width - 2 * root.pad - root.icon-size - root.end-size - 2 * root.gap
+        : min(name.preferred-width, root.width / 2);
     // Room left for the detail between the name and the end icon.
     private property <length> detail-width: max(0px,
         root.width - 2 * root.pad - root.icon-size - root.end-size - 3 * root.gap - root.name-width);
@@ -65,8 +78,10 @@ export component AboutRow inherits Rectangle {
     min-height: Theme.about-row-height;
     max-height: Theme.about-row-height;
     border-radius: Theme.radius-medium;
-    background: touch.has-hover || focus.has-focus ? Theme.hover : transparent;
-    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    border-width: 1px;
+    border-color: focus.has-focus ? Theme.acc : transparent;
+    background: touch.has-hover ? Theme.hover : transparent;
+    animate background, border-color { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: button;
     accessible-label: root.text;
     accessible-description: root.detail;
@@ -83,6 +98,10 @@ export component AboutRow inherits Rectangle {
                 root.activated();
                 return accept;
             }
+            if root.disclosure && (event.text == Key.RightArrow || event.text == Key.LeftArrow) {
+                root.arrow((event.text == Key.RightArrow) != Locale.rtl);
+                return accept;
+            }
             reject
         }
     }
@@ -93,7 +112,8 @@ export component AboutRow inherits Rectangle {
         width: root.icon-size;
         height: root.icon-size;
         source: root.icon;
-        colorize: Theme.fg2;
+        colorize: root.icon-color;
+        animate colorize { duration: Theme.hover-duration; easing: ease-in-out; }
         accessible-role: none;
     }
     name := Text {
@@ -104,13 +124,13 @@ export component AboutRow inherits Rectangle {
         text: root.text;
         horizontal-alignment: Locale.text-start;
         vertical-alignment: center;
-        font-size: Theme.font-size-control;
+        font-size: Theme.font-size-body;
         color: Theme.fg;
         overflow: elide;
         accessible-role: none;
     }
     // Addresses read left to right in every language.
-    Text {
+    if root.detail != "": Text {
         x: Locale.rtl ? root.pad + root.end-size + root.gap
             : root.width - root.pad - root.end-size - root.gap - self.width;
         width: root.detail-width;
@@ -119,7 +139,7 @@ export component AboutRow inherits Rectangle {
         horizontal-alignment: Locale.text-end;
         vertical-alignment: center;
         font-size: Theme.font-size-small;
-        color: Theme.fg3;
+        color: Theme.fg4;
         overflow: elide;
         accessible-role: none;
     }
@@ -129,9 +149,9 @@ export component AboutRow inherits Rectangle {
         width: root.end-size;
         height: root.end-size;
         source: root.end-icon;
-        colorize: Theme.fg3;
+        colorize: root.end-color;
         transform-rotation: root.end-rotation;
-        animate transform-rotation { duration: Theme.disclosure-duration; easing: ease-in-out; }
+        animate transform-rotation { duration: Theme.about-disclosure-duration; easing: ease-in-out; }
         accessible-role: none;
     }
 }
@@ -144,50 +164,66 @@ export component AboutLinkRow inherits AboutRow {
     text: root.link.kind == AboutLinkKind.website ? @tr("Website")
         : root.link.kind == AboutLinkKind.repository ? @tr("Source code on GitHub")
         : root.link.kind == AboutLinkKind.documentation ? @tr("Documentation")
-        : root.link.kind == AboutLinkKind.issues ? @tr("Issue tracker")
+        : root.link.kind == AboutLinkKind.support-email ? @tr("Contact support")
         : @tr("Request a feature");
     icon: root.link.kind == AboutLinkKind.website ? @image-url("../../resources/icons/language.svg")
         : root.link.kind == AboutLinkKind.repository ? @image-url("../../resources/icons/code.svg")
         : root.link.kind == AboutLinkKind.documentation ? @image-url("../../resources/icons/menu_book.svg")
-        : root.link.kind == AboutLinkKind.issues ? @image-url("../../resources/icons/bug_report.svg")
+        : root.link.kind == AboutLinkKind.support-email ? @image-url("../../resources/icons/mail.svg")
         : @image-url("../../resources/icons/lightbulb.svg");
     detail: root.link.display;
     end-icon: @image-url("../../resources/icons/open_in_new.svg");
     activated => { AboutBridge.link-clicked(root.link.url); }
 }
 
-// A small text link (Privacy Policy, Terms of Use).
+// A small text link (footer links, a component's homepage): accent color
+// and an accent underline that fades in on hover or keyboard focus.
 export component AboutTextLink inherits Rectangle {
     in property <string> text;
-    in property <string> url;
+    // The address or what it opens (accessible description).
+    in property <string> description;
+
+    callback activated();
+
+    private property <bool> highlighted: touch.has-hover || focus.has-focus;
 
     min-width: label.preferred-width;
     max-width: label.preferred-width;
-    min-height: label.preferred-height;
-    max-height: label.preferred-height;
+    min-height: label.preferred-height + 6px;
+    max-height: label.preferred-height + 6px;
     accessible-role: button;
     accessible-label: root.text;
-    accessible-description: root.url;
-    accessible-action-default => { AboutBridge.link-clicked(root.url); }
+    accessible-description: root.description;
+    accessible-action-default => { root.activated(); }
 
     label := Text {
+        y: 0px;
+        height: self.preferred-height;
         text: root.text;
-        font-size: Theme.font-size-caption;
-        color: touch.has-hover || focus.has-focus ? Theme.acc-text : Theme.fg3;
+        font-size: Theme.font-size-small;
+        color: root.highlighted ? Theme.acc : Theme.fg2;
         animate color { duration: Theme.hover-duration; easing: ease-in-out; }
         accessible-role: none;
     }
 
+    Rectangle {
+        y: root.height - 2px - self.height;
+        height: 1px;
+        background: Theme.acc;
+        opacity: root.highlighted ? 1 : 0;
+        animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+    }
+
     touch := TouchArea {
         mouse-cursor: pointer;
-        clicked => { AboutBridge.link-clicked(root.url); }
+        clicked => { root.activated(); }
     }
 
     focus := FocusScope {
         focus-on-click: false;
         key-pressed(event) => {
             if event.text == " " || event.text == "\n" {
-                AboutBridge.link-clicked(root.url);
+                root.activated();
                 return accept;
             }
             reject
@@ -195,10 +231,143 @@ export component AboutTextLink inherits Rectangle {
     }
 }
 
-// The update state with its action: Check for Updates, the check's
-// outcome, an available version (with the installed one) and Download,
-// download progress, and Update Now. The row fades through when the state
-// changes.
+// A Support action: an outlined button with an icon and a short label in
+// bold capitals-style text, and a tooltip above it.
+export component AboutActionButton inherits Rectangle {
+    in property <image> icon;
+    in property <string> text;
+    in property <string> tooltip;
+
+    callback clicked();
+
+    private property <bool> highlighted: touch.has-hover || focus.has-focus;
+    private property <color> tint: root.highlighted ? Theme.acc : Theme.fg2;
+
+    min-width: row.preferred-width;
+    max-width: row.preferred-width;
+    min-height: Theme.about-action-height;
+    max-height: Theme.about-action-height;
+    border-radius: Theme.radius-medium;
+    border-width: 1px;
+    border-color: focus.has-focus ? Theme.acc : Theme.line2;
+    background: touch.pressed ? Theme.line2 : touch.has-hover ? Theme.line : Theme.hover;
+    animate background, border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.text;
+    accessible-description: root.tooltip;
+    accessible-action-default => { root.clicked(); }
+
+    // Positioned, so the button's height never follows the row.
+    row := DirectionalRow {
+        x: 0px;
+        y: 0px;
+        height: root.height;
+        padding-start: 12px;
+        padding-end: 12px;
+        spacing: 7px;
+        cross-axis-alignment: center;
+
+        StatusIcon {
+            source: root.icon;
+            tint: root.tint;
+        }
+        Text {
+            text: root.text;
+            font-size: Theme.font-size-control;
+            font-weight: 700;
+            letter-spacing: 1px;
+            color: root.tint;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+
+    // Centered above the button.
+    Tooltip {
+        text: root.tooltip;
+        shown: touch.has-hover;
+        x: (root.width - self.width) / 2;
+        y: -self.height - 6px;
+    }
+}
+
+// The outcome of the last Support action, with an icon so it never
+// depends on color alone. Fades in and out; Rust clears it after a while.
+export component AboutStatusLine inherits Rectangle {
+    private property <AboutStatus> status: AboutBridge.status;
+    // The last status shown, kept while it fades out.
+    private property <AboutStatus> shown: AboutStatus.none;
+    private property <string> message:
+        root.shown == AboutStatus.copied ? @tr("System information copied to the clipboard.")
+        : root.shown == AboutStatus.copy-failed ? @tr("Could not copy to the clipboard.")
+        : root.shown == AboutStatus.link-failed ? @tr("Could not open the link in your browser.")
+        : root.shown == AboutStatus.logs-failed ? @tr("Could not open the logs folder.")
+        : "";
+
+    changed status => {
+        if self.status != AboutStatus.none {
+            self.shown = self.status;
+        }
+    }
+
+    min-height: 18px;
+    max-height: 18px;
+    opacity: root.status != AboutStatus.none ? 1 : 0;
+    animate opacity { duration: Theme.about-status-fade-duration; easing: ease-in-out; }
+    accessible-role: none;
+
+    // In the accessibility tree only while a status shows.
+    if root.status != AboutStatus.none: Rectangle {
+        accessible-role: text;
+        accessible-label: root.message;
+    }
+
+    DirectionalRow {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.height;
+        spacing: 7px;
+        cross-axis-alignment: center;
+
+        StatusIcon {
+            size: 14px;
+            source: root.shown == AboutStatus.copied ? @image-url("../../resources/icons/check_circle.svg")
+                : @image-url("../../resources/icons/error.svg");
+            tint: root.shown == AboutStatus.copied ? Theme.green : Theme.red;
+        }
+        Text {
+            horizontal-stretch: 1;
+            text: root.message;
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            font-size: Theme.font-size-small;
+            color: Theme.fg2;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+}
+
+// The update state with its action, centered: Check for Updates, the
+// check's outcome, an available version (with the installed one) and
+// Download, download progress, and Update Now.
 export component AboutUpdateRow inherits DirectionalRow {
     private property <AboutUpdateState> state: AboutBridge.update-state;
     private property <bool> busy: root.state == AboutUpdateState.checking
@@ -213,10 +382,10 @@ export component AboutUpdateRow inherits DirectionalRow {
         : root.state == AboutUpdateState.downloading ? @tr("Downloading update… {}%", AboutBridge.update-percent)
         : root.state == AboutUpdateState.ready ? @tr("Version {} is ready to install", AboutBridge.update-version)
         : root.state == AboutUpdateState.installing ? @tr("Installing update…")
-        : @tr("See whether a newer version is available");
+        : "";
 
-    min-height: 30px;
-    padding-start: Theme.spacing-small + 2px;
+    min-height: 28px;
+    alignment: center;
     cross-axis-alignment: center;
     spacing: Theme.spacing-small;
     accessible-role: groupbox;
@@ -239,14 +408,11 @@ export component AboutUpdateRow inherits DirectionalRow {
         source: @image-url("../../resources/icons/info.svg");
         tint: Theme.fg3;
     }
-    Text {
-        horizontal-stretch: 1;
+    if root.status != "": Text {
         text: root.status;
-        horizontal-alignment: Locale.text-start;
-        font-size: Theme.font-size-control;
-        color: root.state == AboutUpdateState.idle ? Theme.fg3 : Theme.fg;
+        font-size: Theme.font-size-small;
+        color: Theme.fg2;
         vertical-alignment: center;
-        overflow: elide;
         accessible-role: text;
         accessible-label: root.status;
     }
@@ -276,11 +442,13 @@ export component AboutUpdateRow inherits DirectionalRow {
 }
 
 // One label/value line of System Information. Values (versions, names)
-// keep their own reading direction.
+// are monospaced and keep their own reading direction.
 component SystemInfoRow inherits DirectionalRow {
     in property <string> label;
     in property <string> value;
 
+    padding-start: 10px;
+    padding-end: 10px;
     spacing: Theme.spacing-medium;
     accessible-role: text;
     accessible-label: root.label + ": " + root.value;
@@ -299,6 +467,7 @@ component SystemInfoRow inherits DirectionalRow {
         horizontal-stretch: 1;
         text: root.value;
         horizontal-alignment: Locale.text-start;
+        font-family: Theme.font-family-mono;
         font-size: Theme.font-size-small;
         color: Theme.fg;
         wrap: word-wrap;
@@ -306,17 +475,18 @@ component SystemInfoRow inherits DirectionalRow {
     }
 }
 
-// "System Information": a disclosure row that opens to the version, build,
-// operating system, and runtime details. Opening and
-// closing animate the height; the details leave the accessibility tree
-// once closed.
+// "System Information": a disclosure row that opens to the application,
+// build, operating system, and runtime details. Opening and closing
+// animate the height and opacity; the details leave the accessibility
+// tree once closed.
 export component SystemInfoSection inherits VerticalLayout {
     in-out property <bool> expanded;
 
     // Details are kept while the closing animation runs.
     private property <bool> details-shown: root.expanded;
     private property <length> details-height: root.expanded ? details.preferred-height : 0px;
-    animate details-height { duration: Theme.disclosure-duration; easing: ease-in-out; }
+    private property <float> details-opacity: root.expanded ? 1 : 0;
+    animate details-height, details-opacity { duration: Theme.about-disclosure-duration; easing: ease-in-out; }
 
     changed expanded => {
         if root.expanded {
@@ -327,15 +497,19 @@ export component SystemInfoSection inherits VerticalLayout {
     spacing: 0px;
 
     AboutRow {
+        disclosure: true;
         icon: @image-url("../../resources/icons/info.svg");
         text: @tr("System Information");
         end-icon: @image-url("../../resources/icons/chevron_right.svg");
+        end-size: 14px;
+        end-color: Theme.fg3;
         // Points along the reading direction; down when open.
         end-rotation: root.expanded ? 90deg : Locale.icon-rotation;
         accessible-expandable: true;
         accessible-expanded: root.expanded;
         accessible-action-expand => { root.expanded = !root.expanded; }
         activated => { root.expanded = !root.expanded; }
+        arrow(forward) => { root.expanded = forward; }
     }
 
     Rectangle {
@@ -347,12 +521,24 @@ export component SystemInfoSection inherits VerticalLayout {
             y: 0px;
             height: self.preferred-height;
             visible: root.details-shown;
-            padding-top: Theme.spacing-small;
-            padding-bottom: Theme.spacing-small;
-            padding-left: Theme.spacing-small + 2px;
-            padding-right: Theme.spacing-small + 2px;
-            spacing: 3px;
+            opacity: root.details-opacity;
+            padding-top: 6px;
+            padding-bottom: 4px;
+            spacing: 6px;
 
+            if !AboutBridge.system-loaded: DirectionalRow {
+                padding-start: 10px;
+                padding-end: 10px;
+
+                Text {
+                    horizontal-stretch: 1;
+                    text: @tr("Collecting system information…");
+                    horizontal-alignment: Locale.text-start;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg3;
+                }
+            }
+            if AboutBridge.app-name != "": SystemInfoRow { label: @tr("Application"); value: AboutBridge.app-name; }
             SystemInfoRow { label: @tr("Version"); value: AboutBridge.version; }
             if AboutBridge.build-number != "": SystemInfoRow { label: @tr("Build"); value: AboutBridge.build-number; }
             if AboutBridge.build-date != "": SystemInfoRow { label: @tr("Build date"); value: AboutBridge.build-date; }
@@ -368,7 +554,7 @@ export component SystemInfoSection inherits VerticalLayout {
 
     // Removes the details once the closing animation has ended.
     Timer {
-        interval: Theme.disclosure-duration;
+        interval: Theme.about-disclosure-duration;
         running: !root.expanded && root.details-shown;
         triggered => { root.details-shown = false; }
     }

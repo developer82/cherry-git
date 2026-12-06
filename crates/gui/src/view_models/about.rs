@@ -10,8 +10,8 @@ pub enum AboutLinkKind {
     Repository,
     /// User documentation.
     Documentation,
-    /// The issue tracker.
-    Issues,
+    /// The support email address (a `mailto:` link).
+    SupportEmail,
     /// A form to request a feature.
     FeatureRequest,
 }
@@ -30,6 +30,8 @@ pub struct AboutLinkView {
 /// What the About dialog shows; empty strings are not shown.
 #[derive(Debug, Clone, Default, PartialEq, Eq)]
 pub struct AboutViewModel {
+    /// The application's name.
+    pub name: String,
     /// The running version.
     pub version: String,
     /// Build identifier.
@@ -60,14 +62,29 @@ pub struct AboutViewModel {
     pub links: Vec<AboutLinkView>,
     /// Report a Bug's address.
     pub bug_report_url: String,
-    /// Contact Support's address (`mailto:`).
-    pub support_url: String,
     /// The privacy policy.
     pub privacy_url: String,
     /// The terms of use.
     pub terms_url: String,
     /// Whether Open Logs Folder is offered.
     pub has_log_folder: bool,
+}
+
+/// The outcome of a Support action, shown under the Support buttons for a
+/// few seconds.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AboutStatus {
+    /// Nothing to report.
+    #[default]
+    None,
+    /// The system information was copied.
+    Copied,
+    /// The clipboard could not be written.
+    CopyFailed,
+    /// The browser or mail program could not be started.
+    LinkFailed,
+    /// The file manager could not show the log folder.
+    LogsFailed,
 }
 
 /// The update workflow as the About dialog shows it.

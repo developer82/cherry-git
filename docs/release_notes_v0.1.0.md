@@ -355,9 +355,10 @@
 - **About Cherry Git** (macOS application menu, Help menu on Windows and
   Linux) opens an About dialog with the Cherry Git logo, the version with
   its build number and date, a short description, update checking, links
-  (website, source code, issues, feature requests), **Report a Bug**,
-  **Open Logs Folder**, **Copy System Info**, an expandable **System
-  Information** section, the copyright notice, and Slint's attribution.
+  (website, source code, feature requests) with their addresses, an
+  expandable **System Information** section, **Report a Bug**, **Open Logs
+  Folder**, and **Copy System Information** with a status line, the credits
+  and copyright notice, and Slint's attribution.
 - **What's New** dialog with the release notes bundled with the app.
 - **Open Source Licenses** dialog: every third-party component shipped with
   Cherry Git, searchable, with its full license texts.

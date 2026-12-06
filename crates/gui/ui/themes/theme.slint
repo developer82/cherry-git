@@ -263,13 +263,13 @@ export global Theme {
     // Operation dialogs.
     out property <length> operation-dialog-width: 440px;
     // About dialog: card width and the logo's width in it.
-    out property <length> about-dialog-width: 680px;
+    out property <length> about-dialog-width: 600px;
     // Tallest the About body gets before it scrolls.
     out property <length> about-body-max-height: 500px;
     out property <length> about-logo-width: 220px;
     // System Information's label column, and Slint's attribution.
-    out property <length> about-info-label-width: 124px;
-    out property <length> about-slint-width: 150px;
+    out property <length> about-info-label-width: 140px;
+    out property <length> about-slint-width: 220px;
     // Changelog ("What's New") dialog: card width and the notes' tallest
     // height before they scroll.
     out property <length> changelog-dialog-width: 580px;
@@ -285,9 +285,20 @@ export global Theme {
     // divider.
     out property <length> about-close-size: 30px;
     out property <length> about-close-icon-size: 16px;
-    out property <length> about-padding: 22px;
+    out property <length> about-padding: 28px;
+    out property <length> about-header-height: 54px;
+    out property <length> about-title-size: 18px;
     out property <length> about-row-height: 36px;
-    out property <length> about-section-gap: 12px;
+    out property <length> about-section-gap: 22px;
+    // About dialog: card height before it shrinks to fit the window,
+    // letter spacing of the title and section headings, Support buttons'
+    // height, and its disclosure and status-line motion.
+    out property <length> about-dialog-height: 720px;
+    out property <length> about-title-spacing: 4px;
+    out property <length> about-label-spacing: 2.6px;
+    out property <length> about-action-height: 32px;
+    out property <duration> about-disclosure-duration: 300ms;
+    out property <duration> about-status-fade-duration: 200ms;
     // An author's photo cross-fading in over their initials.
     out property <duration> avatar-photo-fade-duration: 200ms;
     // Graph nodes switching between dots and avatars (Driver View).

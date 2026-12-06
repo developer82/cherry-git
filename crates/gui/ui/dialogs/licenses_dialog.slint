@@ -219,7 +219,8 @@ export component LicensesDialog inherits ModalFrame {
                 }
                 if root.component-selected && root.current.homepage != "": AboutTextLink {
                     text: @tr("Homepage");
-                    url: root.current.homepage;
+                    description: root.current.homepage;
+                    activated => { AboutBridge.link-clicked(root.current.homepage); }
                 }
             }
             Text {

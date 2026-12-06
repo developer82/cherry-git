@@ -334,7 +334,6 @@ pub fn run(
     let about = AboutController::new(
         window.as_weak(),
         services.about,
-        Rc::clone(&toasts),
         Rc::clone(&worker),
         Rc::clone(&spawn),
         Rc::new(move || language_settings.settings.borrow().language),
@@ -5189,7 +5188,7 @@ mod tests {
         assert!(has_label(&window, "Version 1.2.3"));
         // A boxed close button at the end of the header bar.
         let (card_x, card_top, card_width, _) = bounds(&window, "About Cherry Git");
-        let (close_x, close_top, close_width, close_height) = bounds(&window, "Close");
+        let (close_x, close_top, close_width, close_height) = bounds(&window, "Close About");
         assert!(close_top - card_top < 30.0, "in the header");
         assert!(
             card_x + card_width - (close_x + close_width) < 30.0,
@@ -5217,7 +5216,7 @@ mod tests {
         // The close button closes it too.
         window.set_about_open(true);
         settle(&window);
-        click_at(&window, center_of(&window, "Close"));
+        click_at(&window, center_of(&window, "Close About"));
         assert!(!window.get_about_open());
     }
 

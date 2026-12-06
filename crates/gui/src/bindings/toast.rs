@@ -95,8 +95,6 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::UpdateUnsupported => SlintToastMessage::UpdateUnsupported,
             ToastMessage::UpdateDownloadFailed => SlintToastMessage::UpdateDownloadFailed,
             ToastMessage::UpdateInstallFailed => SlintToastMessage::UpdateInstallFailed,
-            ToastMessage::SystemInfoCopied => SlintToastMessage::SystemInfoCopied,
-            ToastMessage::SystemInfoCopyFailed => SlintToastMessage::SystemInfoCopyFailed,
             ToastMessage::StashPopped => SlintToastMessage::StashPopped,
             ToastMessage::PopFailed => SlintToastMessage::PopFailed,
             ToastMessage::StashApplied => SlintToastMessage::StashApplied,
@@ -392,14 +390,6 @@ mod tests {
             (
                 ToastMessage::UpdateInstallFailed,
                 SlintToastMessage::UpdateInstallFailed,
-            ),
-            (
-                ToastMessage::SystemInfoCopied,
-                SlintToastMessage::SystemInfoCopied,
-            ),
-            (
-                ToastMessage::SystemInfoCopyFailed,
-                SlintToastMessage::SystemInfoCopyFailed,
             ),
             (ToastMessage::StashPopped, SlintToastMessage::StashPopped),
             (ToastMessage::PopFailed, SlintToastMessage::PopFailed),

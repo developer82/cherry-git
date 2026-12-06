@@ -27,7 +27,8 @@ pub mod update;
 pub mod window_frame;
 
 pub use about::{
-    AboutLinkKind, AboutLinkView, AboutUpdateState, AboutUpdateView, AboutViewModel, LicenseRowView,
+    AboutLinkKind, AboutLinkView, AboutStatus, AboutUpdateState, AboutUpdateView, AboutViewModel,
+    LicenseRowView,
 };
 pub use agent::{
     ActivityKind, ActivityView, ChatAge, ChatAvailability, ChatBlockKind, ChatBlockView,

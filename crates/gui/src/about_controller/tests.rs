@@ -16,8 +16,8 @@ use slint::{ComponentHandle, Model};
 use super::*;
 use crate::repository_controller::tests::immediate_spawner;
 use crate::ui::{
-    AboutLinkKind as SlintLinkKind, AboutUpdateState as SlintUpdateState, ReadmeBlockKind,
-    ToastData, ToastMessage as SlintToastMessage,
+    AboutLinkKind as SlintLinkKind, AboutStatus as SlintStatus,
+    AboutUpdateState as SlintUpdateState, ReadmeBlockKind,
 };
 
 struct System;
@@ -152,11 +152,8 @@ impl Setup {
         self.window.global::<AboutBridge>()
     }
 
-    fn toasts(&self) -> Vec<ToastData> {
-        let toasts = self.window.get_toasts();
-        (0..toasts.row_count())
-            .filter_map(|row| toasts.row_data(row))
-            .collect()
+    fn status(&self) -> SlintStatus {
+        self.bridge().get_status()
     }
 
     fn license_names(&self) -> Vec<String> {
@@ -194,12 +191,9 @@ fn setup_with(build: BuildInfo, links: ProjectLinks, logs: bool) -> Setup {
         open_log_folder: OpenLogFolder::new(logs, Arc::clone(&folders) as _),
         open_link: OpenProjectLink::new(Arc::clone(&urls) as _),
     };
-    let toasts = ToastController::new(&window);
-    crate::toast_controller::wire_toasts(&window, &toasts);
     let about = AboutController::new(
         window.as_weak(),
         services,
-        toasts,
         Rc::new(RepositoryWorker::inline()),
         immediate_spawner(),
         Rc::new(|| Language::Hebrew),
@@ -243,7 +237,6 @@ fn identity_and_links_show_before_the_dialog_opens() {
         [
             SlintLinkKind::Website,
             SlintLinkKind::Repository,
-            SlintLinkKind::Issues,
             SlintLinkKind::FeatureRequest
         ]
     );
@@ -251,7 +244,6 @@ fn identity_and_links_show_before_the_dialog_opens() {
         bridge.get_bug_report_url(),
         "https://github.com/owner/repo/issues/new?labels=bug"
     );
-    assert_eq!(bridge.get_support_url(), "");
     assert_eq!(bridge.get_privacy_url(), "");
     assert_eq!(bridge.get_terms_url(), "");
 }
@@ -292,9 +284,14 @@ fn copying_puts_the_report_on_the_clipboard_and_confirms() {
     assert!(copied.starts_with("Application: Cherry Git\nVersion: 0.1.0\nBuild: abc1234\n"));
     assert!(copied.contains("Platform: macOS\n"));
     assert!(copied.contains("Language: Hebrew (he)\n"));
-    let toasts = setup.toasts();
-    assert_eq!(toasts.len(), 1);
-    assert_eq!(toasts[0].message, SlintToastMessage::SystemInfoCopied);
+    assert_eq!(setup.status(), SlintStatus::Copied);
+    // The status clears after a few seconds.
+    i_slint_backend_testing::mock_elapsed_time(STATUS_DURATION - Duration::from_millis(100));
+    slint::platform::update_timers_and_animations();
+    assert_eq!(setup.status(), SlintStatus::Copied);
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(200));
+    slint::platform::update_timers_and_animations();
+    assert_eq!(setup.status(), SlintStatus::None);
 }
 
 #[test]
@@ -302,9 +299,7 @@ fn a_clipboard_failure_shows_an_error() {
     let setup = setup();
     *setup.clipboard.fail.lock().unwrap() = true;
     setup.bridge().invoke_copy_system_info();
-    let toasts = setup.toasts();
-    assert_eq!(toasts.len(), 1);
-    assert_eq!(toasts[0].message, SlintToastMessage::SystemInfoCopyFailed);
+    assert_eq!(setup.status(), SlintStatus::CopyFailed);
 }
 
 #[test]
@@ -316,19 +311,16 @@ fn the_log_folder_opens_in_the_file_manager() {
         *setup.folders.opened.lock().unwrap(),
         std::slice::from_ref(&setup.log_folder)
     );
-    assert!(setup.toasts().is_empty());
+    assert_eq!(setup.status(), SlintStatus::None);
 }
 
 #[test]
-fn a_file_manager_failure_names_the_log_folder() {
+fn a_file_manager_failure_is_reported() {
     let setup = setup();
     setup.bridge().invoke_opened();
     *setup.folders.fail.lock().unwrap() = true;
     setup.bridge().invoke_open_log_folder();
-    let toasts = setup.toasts();
-    assert_eq!(toasts.len(), 1);
-    assert_eq!(toasts[0].message, SlintToastMessage::FolderOpenFailed);
-    assert_eq!(toasts[0].arg, setup.log_folder.display().to_string());
+    assert_eq!(setup.status(), SlintStatus::LogsFailed);
 }
 
 #[test]
@@ -336,7 +328,7 @@ fn without_a_log_folder_nothing_opens_and_no_error_shows() {
     let setup = setup_with(BuildInfo::default(), ProjectLinks::default(), false);
     setup.bridge().invoke_open_log_folder();
     assert!(setup.folders.opened.lock().unwrap().is_empty());
-    assert!(setup.toasts().is_empty());
+    assert_eq!(setup.status(), SlintStatus::None);
 }
 
 #[test]
@@ -355,20 +347,17 @@ fn web_and_mail_links_open_and_others_are_refused() {
         *setup.urls.opened.lock().unwrap(),
         ["https://github.com/owner/repo", "mailto:help@example.com"]
     );
-    assert!(setup.toasts().is_empty());
+    assert_eq!(setup.status(), SlintStatus::None);
 }
 
 #[test]
-fn a_browser_failure_shows_a_toast_naming_the_link() {
+fn a_browser_failure_is_reported() {
     let setup = setup();
     *setup.urls.fail.lock().unwrap() = true;
     setup
         .bridge()
         .invoke_link_clicked("https://example.com".into());
-    let toasts = setup.toasts();
-    assert_eq!(toasts.len(), 1);
-    assert_eq!(toasts[0].message, SlintToastMessage::LinkOpenFailed);
-    assert_eq!(toasts[0].arg, "https://example.com");
+    assert_eq!(setup.status(), SlintStatus::LinkFailed);
 }
 
 #[test]
@@ -513,7 +502,6 @@ fn the_dialog_shows_version_build_actions_and_hides_missing_ones() {
     let window = &setup.window;
     assert!(find(window, "Version 0.1.0").is_some());
     assert!(find(window, "Built 2026-12-05 · commit abc1234").is_some());
-    assert!(find(window, "See whether a newer version is available").is_some());
     // Each link row names the address it opens, without the scheme.
     let website = find(window, "Website").unwrap();
     assert_eq!(
@@ -523,27 +511,38 @@ fn the_dialog_shows_version_build_actions_and_hides_missing_ones() {
     for label in [
         "Website",
         "Source code on GitHub",
-        "Issue tracker",
         "Request a feature",
         "Check for Updates",
+        "System Information",
     ] {
         assert!(find(window, label).is_some(), "{label} shown");
     }
-    // The body is capped in height; the rest shows when scrolled.
-    assert!(find(window, "Report a Bug").is_none(), "below the fold");
+    // The body scrolls; the rest shows at the bottom.
     scroll_about(window, -2000.0);
     for label in [
         "Report a Bug",
         "Open Logs Folder",
         "Copy System Information",
+        "Made with Slint.",
+        "Developed by Someone",
+        "© 2026 Someone",
+        "Released under the MIT License.",
         "What's New",
         "Open Source Licenses",
     ] {
         assert!(find(window, label).is_some(), "{label} shown");
     }
+    assert_eq!(
+        find(window, "Report a Bug")
+            .unwrap()
+            .accessible_description()
+            .as_deref(),
+        Some("Open the issue tracker in your browser")
+    );
     for label in [
+        "Issue tracker",
         "Documentation",
-        "Contact Support",
+        "Contact support",
         "Privacy Policy",
         "Terms of Use",
     ] {
@@ -562,9 +561,12 @@ fn the_dialog_without_build_details_shows_only_the_version() {
             .all(|label| !label.starts_with("Built ") && !label.starts_with("Commit ")),
         "no build line"
     );
+    assert!(find(&setup.window, "Website").is_none());
+    assert!(find(&setup.window, "Links").is_none(), "no links section");
+    assert!(find(&setup.window, "System Information").is_some());
+    scroll_about(&setup.window, -2000.0);
     assert!(find(&setup.window, "Report a Bug").is_none());
     assert!(find(&setup.window, "Open Logs Folder").is_none());
-    assert!(find(&setup.window, "Website").is_none());
 }
 
 #[test]
@@ -574,12 +576,30 @@ fn system_information_expands_and_collapses_with_animation() {
     let window = &setup.window;
     assert!(find(window, "Operating system: macOS").is_none(), "closed");
     scroll_about(window, -2000.0);
+    // Before the details are read, it says they are being collected.
+    setup.bridge().set_system_loaded(false);
+    find(window, "System Information")
+        .unwrap()
+        .invoke_accessible_default_action();
+    advance(window, 1000);
+    assert!(find(window, "Collecting system information…").is_some());
+    setup.bridge().invoke_opened();
+    advance(window, 100);
+    assert!(find(window, "Collecting system information…").is_none());
+    assert!(find(window, "Application: Cherry Git").is_some());
+    find(window, "System Information")
+        .unwrap()
+        .invoke_accessible_default_action();
+    advance(window, 1000);
 
     let header = find(window, "System Information").unwrap();
     header.invoke_accessible_default_action();
-    advance(window, 60);
+    advance(window, 100);
     // Partly open: the first rows show, the last is still clipped away.
-    assert!(height_of(window, "Version: 0.1.0") > 0.0, "opening");
+    assert!(
+        height_of(window, "Application: Cherry Git") > 0.0,
+        "opening"
+    );
     assert!(
         find(window, "Build profile: release").is_none(),
         "not fully open yet"
@@ -593,8 +613,11 @@ fn system_information_expands_and_collapses_with_animation() {
     find(window, "System Information")
         .unwrap()
         .invoke_accessible_default_action();
-    advance(window, 60);
-    assert!(find(window, "Version: 0.1.0").is_some(), "still closing");
+    advance(window, 100);
+    assert!(
+        find(window, "Application: Cherry Git").is_some(),
+        "still closing"
+    );
     advance(window, 1000);
     assert!(find(window, "Version: 0.1.0").is_none(), "removed");
     assert_eq!(

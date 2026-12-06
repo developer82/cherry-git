@@ -10,6 +10,7 @@
 
 use std::cell::RefCell;
 use std::rc::{Rc, Weak};
+use std::time::Duration;
 
 use cherry_git_application::{
     AboutInfo, CopySystemReport, LicenseOverview, LoadAboutInfo, LoadLicenses, LoadReleaseNotes,
@@ -19,7 +20,8 @@ use cherry_git_domain::{Language, LicenseText, ThirdPartyComponent};
 use slint::ComponentHandle;
 
 use crate::bindings::{
-    LicensesView, apply_about, apply_changelog, apply_license_selection, apply_licenses,
+    LicensesView, apply_about, apply_about_status, apply_changelog, apply_license_selection,
+    apply_licenses,
 };
 use crate::presenters::{
     license_document, license_row, matching_components, present_about, present_changelog,
@@ -27,9 +29,11 @@ use crate::presenters::{
 };
 use crate::repository_controller::LocalSpawner;
 use crate::repository_worker::RepositoryWorker;
-use crate::toast_controller::ToastController;
 use crate::ui::{AboutBridge, MainWindow};
-use crate::view_models::{ToastIcon, ToastMessage, ToastViewModel};
+use crate::view_models::AboutStatus;
+
+/// How long a Support action's outcome stays under the buttons.
+const STATUS_DURATION: Duration = Duration::from_secs(4);
 
 /// The About use cases. They query the OS or start programs, so they only
 /// run on the repository worker.
@@ -76,7 +80,8 @@ struct State {
 pub(crate) struct AboutController {
     window: slint::Weak<MainWindow>,
     services: AboutServices,
-    toasts: Rc<ToastController>,
+    // Clears the status line after `STATUS_DURATION`.
+    status_timer: slint::Timer,
     worker: Rc<RepositoryWorker>,
     spawn: LocalSpawner,
     language: CurrentLanguage,
@@ -88,7 +93,6 @@ impl AboutController {
     pub(crate) fn new(
         window: slint::Weak<MainWindow>,
         services: AboutServices,
-        toasts: Rc<ToastController>,
         worker: Rc<RepositoryWorker>,
         spawn: LocalSpawner,
         language: CurrentLanguage,
@@ -96,7 +100,7 @@ impl AboutController {
         let controller = Rc::new_cyclic(|this| Self {
             window,
             services,
-            toasts,
+            status_timer: slint::Timer::default(),
             worker,
             spawn,
             language,
@@ -144,8 +148,23 @@ impl AboutController {
         self.state.borrow_mut().info = Some(info);
     }
 
-    /// Copies the system report to the clipboard and confirms it with a
-    /// toast. Nothing is sent anywhere.
+    /// Shows `status` under the Support buttons, then clears it.
+    fn show_status(&self, status: AboutStatus) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        apply_about_status(&window, status);
+        let weak = self.window.clone();
+        self.status_timer
+            .start(slint::TimerMode::SingleShot, STATUS_DURATION, move || {
+                if let Some(window) = weak.upgrade() {
+                    apply_about_status(&window, AboutStatus::None);
+                }
+            });
+    }
+
+    /// Copies the system report to the clipboard and says so under the
+    /// Support buttons. Nothing is sent anywhere.
     pub(crate) fn copy_system_info(&self) {
         let load = self.services.load_info.clone();
         let copy = self.services.copy_report.clone();
@@ -158,19 +177,15 @@ impl AboutController {
         let this = self.this.clone();
         (self.spawn)(Box::pin(async move {
             let Some(this) = this.upgrade() else { return };
-            let toast = match result.await {
-                Some(Ok(_)) => {
-                    ToastViewModel::new(ToastMessage::SystemInfoCopied, "", ToastIcon::Success)
-                        .dismissable()
-                }
+            let status = match result.await {
+                Some(Ok(_)) => AboutStatus::Copied,
                 Some(Err(error)) => {
                     tracing::warn!(%error, "could not copy the system information");
-                    ToastViewModel::new(ToastMessage::SystemInfoCopyFailed, "", ToastIcon::Error)
-                        .dismissable()
+                    AboutStatus::CopyFailed
                 }
                 None => return,
             };
-            this.toasts.show(toast, None);
+            this.show_status(status);
         }));
     }
 
@@ -178,14 +193,6 @@ impl AboutController {
     pub(crate) fn open_log_folder(&self) {
         let open = self.services.open_log_folder.clone();
         let result = self.worker.run(move || open.execute());
-        let folder = self
-            .state
-            .borrow()
-            .info
-            .as_ref()
-            .and_then(|info| info.log_folder.clone())
-            .map(|folder| folder.display().to_string())
-            .unwrap_or_default();
         let this = self.this.clone();
         (self.spawn)(Box::pin(async move {
             let Some(this) = this.upgrade() else { return };
@@ -197,15 +204,7 @@ impl AboutController {
                         "could not open the log folder"
                     );
                     if matches!(error, LogFolderError::Open(_)) {
-                        this.toasts.show(
-                            ToastViewModel::new(
-                                ToastMessage::FolderOpenFailed,
-                                folder,
-                                ToastIcon::Error,
-                            )
-                            .dismissable(),
-                            None,
-                        );
+                        this.show_status(AboutStatus::LogsFailed);
                     }
                 }
             }
@@ -217,7 +216,6 @@ impl AboutController {
         let open = self.services.open_link.clone();
         let job_link = link.to_owned();
         let result = self.worker.run(move || open.execute(&job_link));
-        let link = link.to_owned();
         let this = self.this.clone();
         (self.spawn)(Box::pin(async move {
             let Some(this) = this.upgrade() else { return };
@@ -231,11 +229,7 @@ impl AboutController {
                         error = &error as &dyn std::error::Error,
                         "could not open a link"
                     );
-                    this.toasts.show(
-                        ToastViewModel::new(ToastMessage::LinkOpenFailed, link, ToastIcon::Error)
-                            .dismissable(),
-                        None,
-                    );
+                    this.show_status(AboutStatus::LinkFailed);
                 }
             }
         }));

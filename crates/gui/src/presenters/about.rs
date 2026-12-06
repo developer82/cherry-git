@@ -37,7 +37,7 @@ pub fn present_about(
     has_log_folder: bool,
 ) -> AboutViewModel {
     let link = |kind| links.get(kind).unwrap_or_default();
-    let row = links
+    let mut row: Vec<AboutLinkView> = links
         .available()
         .into_iter()
         .filter_map(|(kind, url)| {
@@ -45,10 +45,11 @@ pub fn present_about(
                 LinkKind::Website => AboutLinkKind::Website,
                 LinkKind::Repository => AboutLinkKind::Repository,
                 LinkKind::Documentation => AboutLinkKind::Documentation,
-                LinkKind::Issues => AboutLinkKind::Issues,
+                LinkKind::SupportEmail => AboutLinkKind::SupportEmail,
                 LinkKind::FeatureRequest => AboutLinkKind::FeatureRequest,
-                // Shown as actions or in the footer instead.
-                LinkKind::SupportEmail
+                // Report a Bug covers the issue tracker; Report a Bug,
+                // privacy, and terms are actions or footer links.
+                LinkKind::Issues
                 | LinkKind::BugReport
                 | LinkKind::PrivacyPolicy
                 | LinkKind::TermsOfUse => return None,
@@ -57,8 +58,11 @@ pub fn present_about(
             Some(AboutLinkView { kind, url, display })
         })
         .collect();
+    // Website, source, documentation, feature requests, then support.
+    row.sort_by_key(|link| link_rank(link.kind));
     let text = |value: Option<&String>| value.cloned().unwrap_or_default();
     let mut view = AboutViewModel {
+        name: app.name.clone(),
         version: app.version.to_string(),
         build_number: text(app.build.number.as_ref()),
         build_date: text(app.build.date.as_ref()),
@@ -66,7 +70,6 @@ pub fn present_about(
         developer: app.developer.clone(),
         links: row,
         bug_report_url: link(LinkKind::BugReport),
-        support_url: link(LinkKind::SupportEmail),
         privacy_url: link(LinkKind::PrivacyPolicy),
         terms_url: link(LinkKind::TermsOfUse),
         has_log_folder,
@@ -184,6 +187,16 @@ pub fn present_changelog(notes: &[ReleaseNotes]) -> Vec<ReadmeBlockView> {
         .collect()
 }
 
+fn link_rank(kind: AboutLinkKind) -> u8 {
+    match kind {
+        AboutLinkKind::Website => 0,
+        AboutLinkKind::Repository => 1,
+        AboutLinkKind::Documentation => 2,
+        AboutLinkKind::FeatureRequest => 3,
+        AboutLinkKind::SupportEmail => 4,
+    }
+}
+
 /// `url` as shown next to a link: without `https://`, `http://`, or
 /// `mailto:`, and without a trailing slash.
 #[must_use]
@@ -223,6 +236,7 @@ mod tests {
             None,
             true,
         );
+        assert_eq!(view.name, "Cherry Git");
         assert_eq!(view.version, "0.1.0");
         assert_eq!(view.build_number, "abc1234");
         assert_eq!(view.build_date, "2026-12-05");
@@ -237,7 +251,6 @@ mod tests {
             [
                 AboutLinkKind::Website,
                 AboutLinkKind::Repository,
-                AboutLinkKind::Issues,
                 AboutLinkKind::FeatureRequest
             ]
         );
@@ -245,7 +258,6 @@ mod tests {
             view.bug_report_url,
             "https://github.com/o/r/issues/new?labels=bug"
         );
-        assert!(view.support_url.is_empty());
         assert!(view.privacy_url.is_empty());
         assert!(view.terms_url.is_empty());
     }
@@ -292,13 +304,19 @@ mod tests {
         let view = present_about(&app(BuildInfo::default()), &links, None, false);
         assert_eq!(
             view.links,
-            [AboutLinkView {
-                kind: AboutLinkKind::Documentation,
-                url: "https://docs".to_owned(),
-                display: "docs".to_owned(),
-            }]
+            [
+                AboutLinkView {
+                    kind: AboutLinkKind::Documentation,
+                    url: "https://docs".to_owned(),
+                    display: "docs".to_owned(),
+                },
+                AboutLinkView {
+                    kind: AboutLinkKind::SupportEmail,
+                    url: "mailto:help@example.com".to_owned(),
+                    display: "help@example.com".to_owned(),
+                }
+            ]
         );
-        assert_eq!(view.support_url, "mailto:help@example.com");
         assert_eq!(view.privacy_url, "https://privacy");
         assert_eq!(view.terms_url, "https://terms");
     }

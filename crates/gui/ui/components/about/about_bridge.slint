@@ -2,7 +2,18 @@ import { ReadmeBlockData } from "../../models.slint";
 
 // A project link the About dialog can show.
 export enum AboutLinkKind {
-    website, repository, documentation, issues, feature-request,
+    website, repository, documentation, feature-request,
+    // The support email address (`mailto:`).
+    support-email,
+}
+
+// The outcome of a Support action, shown under the Support buttons.
+export enum AboutStatus {
+    none,
+    copied,
+    copy-failed,
+    link-failed,
+    logs-failed,
 }
 
 export struct AboutLinkData {
@@ -42,6 +53,8 @@ export struct LicenseRowData {
 // callbacks; every value comes from the application's metadata, so an
 // empty one is not shown.
 export global AboutBridge {
+    // The application's name ("Cherry Git").
+    in property <string> app-name;
     in property <string> version;
     // Build identifier (a commit hash or CI number) and its UTC date.
     in property <string> build-number;
@@ -62,11 +75,12 @@ export global AboutBridge {
 
     // The links row: only links the project has.
     in property <[AboutLinkData]> links;
-    // Support and legal links; empty hides the action.
+    // Report a Bug, privacy, and terms links; empty hides them.
     in property <string> bug-report-url;
-    in property <string> support-url;
     in property <string> privacy-url;
     in property <string> terms-url;
+    // The last Support action's outcome; Rust clears it after a while.
+    in property <AboutStatus> status;
     // Logs are written to a folder that can be opened.
     in property <bool> has-log-folder;
 

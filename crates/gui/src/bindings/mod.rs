@@ -26,8 +26,8 @@ mod window_frame;
 mod window_geometry;
 
 pub(crate) use about::{
-    LicensesView, apply_about, apply_about_update, apply_changelog, apply_license_selection,
-    apply_licenses,
+    LicensesView, apply_about, apply_about_status, apply_about_update, apply_changelog,
+    apply_license_selection, apply_licenses,
 };
 pub(crate) use agent::{
     apply_activity, apply_chat, apply_chat_sessions, apply_draft, apply_live_output,

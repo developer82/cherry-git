@@ -56,8 +56,6 @@ export global ToastTexts {
             : message == ToastMessage.update-unsupported ? @tr("Updates aren't available")
             : message == ToastMessage.update-download-failed ? @tr("Couldn't download the update")
             : message == ToastMessage.update-install-failed ? @tr("Couldn't install the update")
-            : message == ToastMessage.system-info-copied ? @tr("System information copied")
-            : message == ToastMessage.system-info-copy-failed ? @tr("Couldn't copy the system information")
             : "";
     }
 
@@ -166,8 +164,6 @@ export global ToastTexts {
             : message == ToastMessage.update-unsupported ? @tr("This copy of Cherry Git can't update itself. Download new versions from the project's releases page.")
             : message == ToastMessage.update-download-failed ? @tr("The update couldn't be downloaded or verified. Try again later.")
             : message == ToastMessage.update-install-failed ? (arg == "" ? @tr("Cherry Git couldn't replace itself with the new version. Try again later.") : @tr("Cherry Git can't write to {}. Move the app to a folder you can change, or download the update from the project's releases page.", arg))
-            : message == ToastMessage.system-info-copied ? @tr("Paste it into your bug report or support request.")
-            : message == ToastMessage.system-info-copy-failed ? @tr("The clipboard isn't available right now. Try again.")
             : @tr("Git couldn't save the resolution of {}.", arg);
     }
 

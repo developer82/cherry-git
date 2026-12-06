@@ -5,11 +5,11 @@ use slint::{ComponentHandle, ModelRc, VecModel};
 use super::main_area::model;
 use super::readme::block_data;
 use crate::ui::{
-    AboutBridge, AboutLinkData, AboutLinkKind as SlintLinkKind,
+    AboutBridge, AboutLinkData, AboutLinkKind as SlintLinkKind, AboutStatus as SlintStatus,
     AboutUpdateState as SlintUpdateState, LicenseRowData, MainWindow,
 };
 use crate::view_models::{
-    AboutLinkKind, AboutLinkView, AboutUpdateState, AboutUpdateView, AboutViewModel,
+    AboutLinkKind, AboutLinkView, AboutStatus, AboutUpdateState, AboutUpdateView, AboutViewModel,
     LicenseRowView, ReadmeBlockView,
 };
 
@@ -17,6 +17,7 @@ use crate::view_models::{
 /// loop thread.
 pub(crate) fn apply_about(window: &MainWindow, view: &AboutViewModel) {
     let bridge = window.global::<AboutBridge>();
+    bridge.set_app_name(view.name.as_str().into());
     bridge.set_version(view.version.as_str().into());
     bridge.set_build_number(view.build_number.as_str().into());
     bridge.set_build_date(view.build_date.as_str().into());
@@ -32,10 +33,26 @@ pub(crate) fn apply_about(window: &MainWindow, view: &AboutViewModel) {
     bridge.set_system_loaded(view.system_loaded);
     bridge.set_links(model(&view.links, link_data));
     bridge.set_bug_report_url(view.bug_report_url.as_str().into());
-    bridge.set_support_url(view.support_url.as_str().into());
     bridge.set_privacy_url(view.privacy_url.as_str().into());
     bridge.set_terms_url(view.terms_url.as_str().into());
     bridge.set_has_log_folder(view.has_log_folder);
+}
+
+/// Shows `status` under the Support buttons (`None` hides it).
+pub(crate) fn apply_about_status(window: &MainWindow, status: AboutStatus) {
+    window
+        .global::<AboutBridge>()
+        .set_status(status_to_slint(status));
+}
+
+fn status_to_slint(status: AboutStatus) -> SlintStatus {
+    match status {
+        AboutStatus::None => SlintStatus::None,
+        AboutStatus::Copied => SlintStatus::Copied,
+        AboutStatus::CopyFailed => SlintStatus::CopyFailed,
+        AboutStatus::LinkFailed => SlintStatus::LinkFailed,
+        AboutStatus::LogsFailed => SlintStatus::LogsFailed,
+    }
 }
 
 fn link_data(link: &AboutLinkView) -> AboutLinkData {
@@ -44,7 +61,7 @@ fn link_data(link: &AboutLinkView) -> AboutLinkData {
             AboutLinkKind::Website => SlintLinkKind::Website,
             AboutLinkKind::Repository => SlintLinkKind::Repository,
             AboutLinkKind::Documentation => SlintLinkKind::Documentation,
-            AboutLinkKind::Issues => SlintLinkKind::Issues,
+            AboutLinkKind::SupportEmail => SlintLinkKind::SupportEmail,
             AboutLinkKind::FeatureRequest => SlintLinkKind::FeatureRequest,
         },
         url: link.url.as_str().into(),
@@ -160,12 +177,26 @@ mod tests {
     }
 
     #[test]
+    fn every_status_maps() {
+        let pairs = [
+            (AboutStatus::None, SlintStatus::None),
+            (AboutStatus::Copied, SlintStatus::Copied),
+            (AboutStatus::CopyFailed, SlintStatus::CopyFailed),
+            (AboutStatus::LinkFailed, SlintStatus::LinkFailed),
+            (AboutStatus::LogsFailed, SlintStatus::LogsFailed),
+        ];
+        for (status, expected) in pairs {
+            assert_eq!(status_to_slint(status), expected);
+        }
+    }
+
+    #[test]
     fn every_link_kind_maps() {
         let pairs = [
             (AboutLinkKind::Website, SlintLinkKind::Website),
             (AboutLinkKind::Repository, SlintLinkKind::Repository),
             (AboutLinkKind::Documentation, SlintLinkKind::Documentation),
-            (AboutLinkKind::Issues, SlintLinkKind::Issues),
+            (AboutLinkKind::SupportEmail, SlintLinkKind::SupportEmail),
             (AboutLinkKind::FeatureRequest, SlintLinkKind::FeatureRequest),
         ];
         for (kind, expected) in pairs {

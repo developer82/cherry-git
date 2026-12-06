@@ -220,10 +220,6 @@ pub enum ToastMessage {
     /// The update could not be installed; `arg` is the folder that cannot
     /// be written, or empty.
     UpdateInstallFailed,
-    /// The system report was copied to the clipboard.
-    SystemInfoCopied,
-    /// The system report could not be copied.
-    SystemInfoCopyFailed,
 }
 
 /// Icon shown at the reading start of a toast.
