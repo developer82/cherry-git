@@ -1,0 +1,42 @@
+import { AgentTabState } from "../models.slint";
+
+// Words for the state of an AI agent in a terminal tab (shown next to its
+// icon, read by assistive technology, and listed when stopping agents).
+export global AgentTabTexts {
+    // The state as a short phrase ("" for shell tabs).
+    pure public function state(state: AgentTabState) -> string {
+        if state == AgentTabState.starting {
+            return @tr("Starting");
+        }
+        if state == AgentTabState.idle {
+            return @tr("Ready");
+        }
+        if state == AgentTabState.working {
+            return @tr("Working");
+        }
+        if state == AgentTabState.attention {
+            return @tr("Needs your input");
+        }
+        if state == AgentTabState.done {
+            return @tr("Finished");
+        }
+        if state == AgentTabState.exited {
+            return @tr("Exited");
+        }
+        return "";
+    }
+
+    // A desktop notification's first line for agent `name` in `state`
+    // (finished or needing the user).
+    pure public function notification-title(name: string, state: AgentTabState) -> string {
+        if state == AgentTabState.attention {
+            return @tr("{} needs your input", name);
+        }
+        return @tr("{} finished", name);
+    }
+
+    // A desktop notification's second line: where the agent works.
+    pure public function notification-body(place: string) -> string {
+        return @tr("In {}", place);
+    }
+}

@@ -2,6 +2,7 @@ import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "directional_row.slint";
 import { Locale } from "../themes/locale.slint";
 import { SizeMetricData, SizeMetricState, SizeText } from "size_text.slint";
+import { TerminalBridge } from "terminal_bridge.slint";
 
 // One size in the status bar, e.g. "Size 42 MB": "…" while it is measured
 // (dimmed, brightening when known) and "—" when it cannot be measured.
@@ -27,8 +28,9 @@ component SizeItem inherits Text {
 }
 
 // Bottom status bar: checked-out branch, ahead/behind counts, working-tree
-// changes, repository and directory sizes, keyboard hints, and the agent's
-// availability.
+// changes, repository and directory sizes, AI agents working in terminal
+// tabs (click to see the one that needs you), keyboard hints, and the
+// agent's availability.
 export component StatusBar inherits Rectangle {
     // Checked-out branch name.
     in property <string> branch-name;
@@ -60,6 +62,13 @@ export component StatusBar inherits Rectangle {
         ? @tr("⌘J terminal · ⌘I agent · ↑↓ navigate")
         : @tr("Ctrl+J terminal · Ctrl+I agent · ↑↓ navigate");
     private property <string> agent-text: root.agent-ready ? @tr("Agent ready") : @tr("Agent unavailable");
+    private property <int> agents-working: TerminalBridge.agents-working;
+    private property <int> agents-attention: TerminalBridge.agents-attention;
+    private property <string> agents-working-text: @tr("{n} agent working" | "{n} agents working" % root.agents-working);
+    private property <string> agents-attention-text: @tr("{n} agent needs you" | "{n} agents need you" % root.agents-attention);
+    private property <string> agents-text: root.agents-working > 0 && root.agents-attention > 0
+        ? root.agents-working-text + " · " + root.agents-attention-text
+        : root.agents-attention > 0 ? root.agents-attention-text : root.agents-working-text;
 
     // Top border.
     Rectangle {
@@ -140,6 +149,49 @@ export component StatusBar inherits Rectangle {
         // stay flush right. The hint elides first when the window is narrow.
         Rectangle {
             horizontal-stretch: 1;
+        }
+
+        if root.agents-working + root.agents-attention > 0: Rectangle {
+            horizontal-stretch: 0;
+            border-radius: Theme.radius-small;
+            background: agents-touch.has-hover ? Theme.hover : transparent;
+            animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+            accessible-role: button;
+            accessible-label: root.agents-text;
+            accessible-description: @tr("Shows the agent that needs you");
+            accessible-action-default => { TerminalBridge.show-agent-requested(); }
+
+            DirectionalRow {
+                padding-start: 4px;
+                padding-end: 4px;
+                spacing: 5px;
+
+                Image {
+                    cross-axis-self-alignment: center;
+                    min-width: 12px;
+                    max-width: 12px;
+                    min-height: 12px;
+                    max-height: 12px;
+                    source: root.agents-attention > 0
+                        ? @image-url("../resources/icons/warning.svg")
+                        : @image-url("../resources/icons/auto_awesome.svg");
+                    colorize: root.agents-attention > 0 ? Theme.amber : Theme.acc;
+                    accessible-role: none;
+                }
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    text: root.agents-text;
+                    font-size: Theme.font-size-status-bar;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                    accessible-role: none;
+                }
+            }
+
+            agents-touch := TouchArea {
+                mouse-cursor: pointer;
+                clicked => { TerminalBridge.show-agent-requested(); }
+            }
         }
 
         Text {

@@ -150,6 +150,21 @@ pub(super) fn add_command_line(
     }
 }
 
+/// A pseudo-terminal command running `program`: batch files (npm's `.cmd`
+/// launchers) run through `%ComSpec%`, which they need.
+pub(super) fn terminal_program_command(program: &std::path::Path) -> portable_pty::CommandBuilder {
+    let is_batch = program.extension().is_some_and(|extension| {
+        extension.eq_ignore_ascii_case("cmd") || extension.eq_ignore_ascii_case("bat")
+    });
+    if !is_batch {
+        return portable_pty::CommandBuilder::new(program);
+    }
+    let interpreter = std::env::var_os("ComSpec").unwrap_or_else(|| "cmd.exe".into());
+    let mut command = portable_pty::CommandBuilder::new(interpreter);
+    command.args(["/D".as_ref(), "/C".as_ref(), program.as_os_str()]);
+    command
+}
+
 /// Nothing to prepare: `taskkill /T` follows child processes.
 pub(super) fn isolate_process_tree(_command: &mut std::process::Command) {}
 
@@ -218,6 +233,9 @@ pub(super) fn user_program_directories() -> Vec<std::path::PathBuf> {
 pub(super) fn login_shell_path() -> Option<std::ffi::OsString> {
     None
 }
+
+/// Windows toasts need nothing more: clicks are reported by the toast.
+pub(super) fn prepare_notification(_notification: &mut notify_rust::Notification) {}
 
 #[cfg(test)]
 mod tests {

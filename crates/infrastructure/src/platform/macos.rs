@@ -101,6 +101,20 @@ pub(super) fn terminal_shell() -> super::TerminalShell {
     super::default_terminal_shell()
 }
 
+/// Notifications come from Cherry Git's bundle when it is installed
+/// (Launch Services knows it), else from Finder: macOS shows no
+/// notifications for programs outside a bundle. Set once per process.
+pub(super) fn prepare_notification(_notification: &mut notify_rust::Notification) {
+    static APPLICATION: std::sync::Once = std::sync::Once::new();
+    APPLICATION.call_once(|| {
+        let bundle =
+            notify_rust::get_bundle_identifier_or_default(cherry_git_shared::constants::APP_NAME);
+        if let Err(error) = notify_rust::set_application(&bundle) {
+            tracing::debug!(%error, "notification application not set");
+        }
+    });
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

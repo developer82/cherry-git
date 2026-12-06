@@ -7,7 +7,7 @@ removes a component (rules in `CLAUDE.md` / `AGENTS.md`, section 12,
 "Open-source inventory").
 
 - Cherry Git's own license: MIT (`Cargo.toml`, `[workspace.package]`).
-- Last reviewed: 2026-12-05.
+- Last reviewed: 2026-12-06.
 - Check: `scripts/oss-summary.sh` lists direct crate dependencies with their
   locked version and license, flags any missing from this file, and
   summarizes the licenses of all crates in `Cargo.lock`.
@@ -40,7 +40,7 @@ Workspace-internal crates (`cherry-git-*`) are not listed.
 | `serde` | `1` (feature `derive`) | 1.0.229 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Serializes settings and stored data. [github.com/serde-rs/serde](https://github.com/serde-rs/serde) | Keep notices. |
 | `toml` | `1` | 1.2.1 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | User settings file format. [github.com/toml-rs/toml](https://github.com/toml-rs/toml) | Keep notices. |
 | `dirs` | `6` | 6.0.0 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Per-OS config, data, cache, and log directories (log files since 2026-12-05). [github.com/soc/dirs-rs](https://github.com/soc/dirs-rs) | Keep notices. |
-| `tempfile` | `3` | 3.27.0 | MIT OR Apache-2.0 | dev | app, gui, infrastructure | 2026-11-21 | — | Temporary directories and files in tests. [github.com/Stebalien/tempfile](https://github.com/Stebalien/tempfile) | Not shipped. |
+| `tempfile` | `3` | 3.27.0 | MIT OR Apache-2.0 | dev | app, application, gui, infrastructure | 2026-11-21 | — | Temporary directories and files in tests. [github.com/Stebalien/tempfile](https://github.com/Stebalien/tempfile) | Not shipped. |
 | `rfd` | `0.16` | 0.16.1 | MIT | runtime | infrastructure | 2026-11-21 | — | Native folder chooser (XDG desktop portal on Linux, so no GTK build dependency). [github.com/PolyMeilex/rfd](https://github.com/PolyMeilex/rfd) | Keep notices. |
 | `chrono` | `0.4` (feature `clock` only) | 0.4.45 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-21 | — | Local time of day for the Welcome greeting. [github.com/chronotope/chrono](https://github.com/chronotope/chrono) | Keep notices. |
 | `whoami` | `2.1` (feature `std` only) | 2.1.3 | Apache-2.0 OR BSL-1.0 OR MIT | runtime | infrastructure | 2026-11-21 | — | OS account's full and login names, without hand-written `unsafe`; the OS name and release for the About dialog's system information. [github.com/ardaku/whoami](https://github.com/ardaku/whoami) | Keep notices. |
@@ -54,6 +54,7 @@ Workspace-internal crates (`cherry-git-*`) are not listed.
 | `getrandom` | `0.3` | 0.3.4 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-11-22 | — | Secret token for the askpass helper connection. [github.com/rust-random/getrandom](https://github.com/rust-random/getrandom) | Keep notices. |
 | `fontdb` | `0.24` (features `std`, `fs`) | 0.24.0 | MIT | runtime | infrastructure | 2026-11-26 | — | Enumerates installed font families for the interface font setting. [github.com/RazrFalcon/fontdb](https://github.com/RazrFalcon/fontdb) | Keep notices. |
 | `notify` | `9` | 9.0.0 | CC0-1.0 | runtime | infrastructure | 2026-11-27 | — | Watches the working copy for outside changes (FSEvents, inotify, ReadDirectoryChangesW). [github.com/notify-rs/notify](https://github.com/notify-rs/notify) | None (public domain dedication). |
+| `notify-rust` | `~4.18` (default features: pure-Rust `zbus` D-Bus on Linux) | 4.18.2 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-12-06 | — | Desktop notifications when an AI agent in a terminal tab finishes or needs the user, with click reports to show its tab: `NSUserNotificationCenter` (via `mac-notification-sys`) on macOS, toasts (via `tauri-winrt-notification`) on Windows, the freedesktop notification service on Linux. `~4.18` keeps the `zbus` 5 already in the graph (4.19 pulls `zbus` 6). [github.com/hoodie/notify-rust](https://github.com/hoodie/notify-rust) | Keep notices. |
 | `pulldown-cmark` | `0.13` (no default features) | 0.13.6 | MIT | runtime | domain | 2026-11-28 | — | Parses README Markdown into blocks for the Readme screen. [github.com/raphlinus/pulldown-cmark](https://github.com/raphlinus/pulldown-cmark) | Keep notices. |
 | `regex` | `1` (features `std`, `perf`, `unicode-perl`, `unicode-case`) | 1.13.2 | MIT OR Apache-2.0 | runtime | domain | 2026-11-30 | — | Description-link patterns in commit messages; linear-time matching. [github.com/rust-lang/regex](https://github.com/rust-lang/regex) | Keep notices. |
 
@@ -62,6 +63,7 @@ Workspace-internal crates (`cherry-git-*`) are not listed.
 | Name | Version | License | Kind | Location | Added | Removed | Modified | Usage | Obligations |
 | --- | --- | --- | --- | --- | --- | --- | --- | --- | --- |
 | Material Symbols (Rounded, 24px, weight 400, unfilled) by Google | Not pinned; taken from the repository's `symbols/web/` folder | Apache-2.0 | runtime | `crates/gui/ui/resources/icons/` (list of files in its `README.md`) | 2026-11-21 | — | No | UI icons, compiled into the app. `dark_mode.svg` and `light_mode.svg` are drawn for this project and are not covered. [github.com/google/material-design-icons](https://github.com/google/material-design-icons) | Attribution kept in `crates/gui/ui/resources/icons/README.md`. |
+| Simple Icons (AI agent logos: Claude, Gemini, Qwen, Kimi, Cline, OpenCode, GitHub Copilot) | 16.39.0 (`icons/` folder) | CC0-1.0; the GitHub Copilot logo is MIT (from GitHub's Octicons) | runtime | `crates/gui/ui/resources/agents/` (files and sources in its `README.md`) | 2026-12-06 | — | No | Logos of the AI agents in the terminal panel's Agent button and menu, compiled into the app. Agents without a logo there (Codex, Amp, Crush, Hermes) get a drawn letter badge. [simpleicons.org](https://simpleicons.org) | MIT notice for the Copilot logo (in the Open Source Licenses list). The logos are trademarks of their owners, used only to name each product (notice in the folder's `README.md`). |
 
 | SPDX license texts | SPDX License List (`license-list-data`, `text/` folder), fetched 2026-12-05 | CC0-1.0 (the list data); each text is its license's own text | runtime | `crates/infrastructure/licenses/spdx/` | 2026-12-05 | — | No | Standard texts of the licenses third-party crates declare, shown in the Open Source Licenses dialog for crates that publish no license file. The two Slint licenses come from the `slint` crate's `LICENSES/` folder. [github.com/spdx/license-list-data](https://github.com/spdx/license-list-data) | None. |
 | Skia license | From the Skia source that `skia-bindings` 0.157.0 builds | BSD-3-Clause | runtime | `crates/infrastructure/licenses/extra/Skia-LICENSE.txt` | 2026-12-05 | — | No | Skia's notice, shown in the Open Source Licenses dialog. | This file is the notice BSD-3-Clause asks us to reproduce. |
@@ -83,7 +85,7 @@ Cherry Git's binary.
 | fontconfig `fc-match` (Linux) | OS-provided | MIT-style (fontconfig license) | runtime (OS) | 2026-11-26 | — | Default monospace and UI font on Linux. [fontconfig.org](https://www.freedesktop.org/wiki/Software/fontconfig/) |
 | xdg-utils `xdg-open` (Linux) | OS-provided | MIT | runtime (OS) | 2026-11-28 | — | Opens URLs and folders in the user's apps. [freedesktop.org/wiki/Software/xdg-utils](https://www.freedesktop.org/wiki/Software/xdg-utils/) |
 | `tar` (Linux) | OS-provided (usually GNU tar) | GPL-3.0-or-later (GNU tar) | runtime (OS) | 2026-12-04 | — | Unpacks downloaded update archives. [gnu.org/software/tar](https://www.gnu.org/software/tar/) |
-| AI coding-agent CLIs (`claude`, `codex`, `gemini`, `copilot`, `opencode`, `qwen`, `amp`, `crush`, `hermes`, `kimi`, `cline`, …) | Whatever the user has installed | Varies by tool; some are not open source | runtime (optional, user-installed) | 2026-11-22 | — | The assistant features run the agent the user picks (`crates/infrastructure/src/agents/`). Not distributed with Cherry Git. |
+| AI coding-agent CLIs (`claude`, `codex`, `gemini`, `copilot`, `opencode`, `qwen`, `amp`, `crush`, `hermes`, `kimi`, `cline`, …) | Whatever the user has installed | Varies by tool; some are not open source | runtime (optional, user-installed) | 2026-11-22 | — | The assistant features run the agent the user picks (`crates/infrastructure/src/agents/`); since 2026-12-06 agents also run interactively in terminal tabs (Claude Code and Codex get progress hooks for that session only, through `--settings` / `-c notify=…`). Not distributed with Cherry Git. |
 | Rust toolchain (rustc, Cargo, rustfmt, Clippy, llvm-tools) | 1.96.0 (`rust-toolchain.toml`) | MIT OR Apache-2.0 | build | 2026-11-21 | — | Compiler, formatter, linter, and coverage tools. [github.com/rust-lang/rust](https://github.com/rust-lang/rust) |
 | cargo-llvm-cov | Latest, installed by CI | MIT OR Apache-2.0 | build | 2026-11-21 | — | Line-coverage gate (80%). [github.com/taiki-e/cargo-llvm-cov](https://github.com/taiki-e/cargo-llvm-cov) |
 | jq | Any | MIT | build | 2026-12-05 | — | Used by `scripts/oss-summary.sh`. [github.com/jqlang/jq](https://github.com/jqlang/jq) |
@@ -96,14 +98,14 @@ Cherry Git's binary.
 
 ## Transitive dependencies
 
-Summary of all 633 third-party crates in `Cargo.lock` (direct and
-transitive, all target platforms) on 2026-12-05, from
+Summary of all 642 third-party crates in `Cargo.lock` (direct and
+transitive, all target platforms) on 2026-12-06, from
 `scripts/oss-summary.sh`. Most come from Slint. They are not tracked one by
 one; refresh this summary whenever `Cargo.lock` changes.
 
 | License expression | Crates |
 | --- | --- |
-| MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 357 |
+| MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 366 |
 | MIT | 143 |
 | Unicode-3.0 | 27 |
 | Zlib OR Apache-2.0 OR MIT (any order) | 23 |

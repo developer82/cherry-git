@@ -281,6 +281,34 @@ pub struct TerminalShell {
     pub program: String,
 }
 
+/// A pseudo-terminal command that runs the program at `program` (on
+/// Windows, batch files run through `cmd`). The caller adds arguments,
+/// the environment, and the working directory.
+#[must_use]
+pub fn terminal_program_command(program: &Path) -> portable_pty::CommandBuilder {
+    programs::terminal_program_command(program)
+}
+
+/// Prepares a desktop notification for this OS: on macOS, which
+/// application it comes from (Cherry Git's bundle, else Finder for builds
+/// that are not bundled); on Linux, a default action so clicking it is
+/// reported.
+pub(crate) fn prepare_notification(notification: &mut notify_rust::Notification) {
+    os::prepare_notification(notification);
+}
+
+/// Brings `window` to the front and gives it keyboard focus (e.g. after a
+/// notification was clicked). Does nothing if the window is not backed by
+/// winit.
+pub fn bring_window_to_front(window: &slint::Window) {
+    use slint::winit_030::WinitWindowAccessor;
+
+    window.with_winit_window(|window| {
+        window.set_minimized(false);
+        window.focus_window();
+    });
+}
+
 /// The user's shell for terminal sessions on this OS: on macOS and Linux
 /// the login shell from `$SHELL` (or the account database), started as a
 /// login shell so the user's `PATH` and profile apply; on Windows,

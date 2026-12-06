@@ -106,7 +106,10 @@ pub use services::update_selection::{
 pub use services::window_placement::{
     DEFAULT_DISPLAY_FRACTION, MIN_VISIBLE_TITLE_AREA, initial_window_geometry,
 };
-pub use value_objects::ai_agent::AiAgent;
+pub use value_objects::agent_run::{
+    AGENT_QUIET_AFTER, AgentHookEvent, AgentRunState, AgentSignal, AgentTracker,
+};
+pub use value_objects::ai_agent::{AgentHookSupport, AiAgent};
 pub use value_objects::app_version::{AppVersion, AppVersionError};
 pub use value_objects::auto_fetch_interval::AutoFetchInterval;
 pub use value_objects::avatar_photo::AvatarPhoto;

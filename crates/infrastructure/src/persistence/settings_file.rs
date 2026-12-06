@@ -14,6 +14,7 @@
 //!                       # | "amp" | "crush" | "hermes" | "kimi" | "cline"
 //! agent_auto_run = true   # agent chat runs proposed commands without asking
 //! keep_terminal_sessions = true  # switching repositories keeps their terminals running
+//! agent_notifications = true     # notify when an agent in a terminal tab finishes or needs you
 //! font = "Fira Code"      # interface font family; absent or "" = platform default
 //! branch_layout = "flat"  # sidebar branches: "flat" | "folders"
 //! show_readme = true      # sidebar offers the Readme screen
@@ -52,7 +53,8 @@
 //! default `true`), and `auto_fetch` (default `true`) and
 //! `auto_fetch_interval` (default and unknown values: `"1m"`), and
 //! `auto_stage` (default `false`), and `beta_updates` (default `false`),
-//! and `keep_terminal_sessions` (default `true`).
+//! and `keep_terminal_sessions` and `agent_notifications` (both default
+//! `true`).
 //! The `[panels]` table was added the same way; each key is optional, and
 //! zero, negative, or larger-than-[`cherry_git_domain::MAX_PANEL_SIZE`]
 //! sizes, and shares outside 1–999, load as automatic.
@@ -98,6 +100,8 @@ struct SettingsFile {
     agent_auto_run: bool,
     #[serde(default = "default_shown")]
     keep_terminal_sessions: bool,
+    #[serde(default = "default_shown")]
+    agent_notifications: bool,
     /// Interface font family; empty for the platform default.
     #[serde(default, skip_serializing_if = "String::is_empty")]
     font: String,
@@ -508,6 +512,7 @@ impl From<&UserSettings> for SettingsFile {
             ai_agent: settings.ai_agent.into(),
             agent_auto_run: settings.agent_auto_run,
             keep_terminal_sessions: settings.keep_terminal_sessions,
+            agent_notifications: settings.agent_notifications,
             font: settings
                 .font
                 .family()
@@ -544,6 +549,7 @@ impl From<SettingsFile> for UserSettings {
             terminal_assist: file.terminal_assist.into(),
             agent_auto_run: file.agent_auto_run,
             keep_terminal_sessions: file.keep_terminal_sessions,
+            agent_notifications: file.agent_notifications,
             font: FontFamilyName::parse(&file.font)
                 .map_or(FontPreference::Default, FontPreference::Family),
             branch_layout: file.branch_layout.into(),
@@ -834,6 +840,26 @@ mod tests {
                 .unwrap()
                 .unwrap()
                 .keep_terminal_sessions
+        );
+    }
+
+    #[test]
+    fn agent_notifications_choice_round_trips_and_defaults_to_on() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let off = UserSettings::default().with_agent_notifications(false);
+        store.save(&off).unwrap();
+        assert!(
+            fs::read_to_string(store.path())
+                .unwrap()
+                .contains("agent_notifications = false")
+        );
+        assert_eq!(store.load().unwrap(), Some(off));
+        assert!(
+            load_text("version = 1\n")
+                .unwrap()
+                .unwrap()
+                .agent_notifications
         );
     }
 

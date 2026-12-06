@@ -33,6 +33,7 @@ pub mod repository_operations;
 pub mod repository_watcher;
 pub mod save_file_picker;
 pub mod settings_store;
+pub mod system_notifier;
 pub mod terminal;
 pub mod terminal_assistant;
 pub mod updates;

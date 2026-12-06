@@ -1,13 +1,20 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
-import { TerminalLineKind, TerminalTab } from "../models.slint";
+import { AgentTabState, TerminalLineKind, TerminalTab } from "../models.slint";
 import { TerminalBridge } from "terminal_bridge.slint";
 import { TerminalView } from "terminal_view.slint";
 import { IconButton } from "icon_button.slint";
 import { DirectionalRow } from "directional_row.slint";
 import { Locale } from "../themes/locale.slint";
+import { Spinner } from "spinner.slint";
+import { AgentLaunchButton } from "agent_launch_button.slint";
+import { AgentTabTexts } from "agent_tab_texts.slint";
 
-// Tab in the bottom panel's tab strip.
+// Tab in the bottom panel's tab strip. Session tabs can be closed (×,
+// shown on hover and on the active tab); agent tabs show what the agent is
+// doing: a spinner while it works, an amber mark when it needs an answer,
+// and a green check for a finished turn not yet seen. The state is also
+// in the accessible label, so it is never told by color alone.
 component PanelTab inherits Rectangle {
     // Tabs keep their content width; the spacer takes the free space.
     horizontal-stretch: 0;
@@ -15,8 +22,14 @@ component PanelTab inherits Rectangle {
     in property <image> icon;
     in property <bool> has-icon;
     in property <bool> active;
+    in property <AgentTabState> state: AgentTabState.none;
+    in property <bool> unread;
+    in property <bool> closable;
 
     callback clicked();
+    callback close-clicked();
+
+    private property <bool> show-close: root.closable && (touch.has-hover || close-touch.has-hover || root.active);
 
     // Fixed height as constraints (also honored by flexbox rows).
     min-height: 24px;
@@ -25,7 +38,8 @@ component PanelTab inherits Rectangle {
     background: root.active ? Theme.hover : touch.has-hover ? Theme.rowh : transparent;
     animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: tab;
-    accessible-label: root.label;
+    accessible-label: root.state == AgentTabState.none ? root.label
+        : root.label + ", " + AgentTabTexts.state(root.state);
     accessible-item-selected: root.active;
     accessible-action-default => { root.clicked(); }
 
@@ -35,24 +49,75 @@ component PanelTab inherits Rectangle {
 
     DirectionalRow {
         padding-start: 10px;
-        padding-end: 10px;
+        padding-end: root.closable ? 4px : 10px;
         spacing: 6px;
 
-        if root.has-icon: Image {
+        if root.state == AgentTabState.working: Spinner {
+            cross-axis-self-alignment: center;
+        }
+        if root.state == AgentTabState.attention: Image {
+            cross-axis-self-alignment: center;
+            width: 15px;
+            height: 15px;
+            source: @image-url("../resources/icons/warning.svg");
+            colorize: Theme.amber;
+            accessible-role: none;
+        }
+        if root.state == AgentTabState.done && root.unread: Image {
+            cross-axis-self-alignment: center;
+            width: 15px;
+            height: 15px;
+            source: @image-url("../resources/icons/check_circle.svg");
+            colorize: Theme.green;
+            accessible-role: none;
+        }
+        if root.has-icon && root.state != AgentTabState.working && root.state != AgentTabState.attention
+            && !(root.state == AgentTabState.done && root.unread): Image {
             cross-axis-self-alignment: center;
             width: 15px;
             height: 15px;
             source: root.icon;
-            colorize: Theme.fg;
+            colorize: root.state == AgentTabState.none ? Theme.fg : Theme.acc;
+            opacity: root.state == AgentTabState.exited ? 0.5 : 1;
             accessible-role: none;
         }
         Text {
             horizontal-alignment: Locale.text-start;
             text: root.label;
             font-size: Theme.font-size-small;
-            color: root.active ? Theme.fg : Theme.fg3;
+            color: root.active || root.unread ? Theme.fg : Theme.fg3;
+            font-weight: root.unread ? 600 : 400;
             vertical-alignment: center;
             accessible-role: none;
+        }
+        Rectangle {
+            cross-axis-self-alignment: center;
+            // Takes no space (and is hidden) on tabs that cannot close.
+            visible: root.closable;
+            min-width: root.closable ? 16px : 0px;
+            max-width: root.closable ? 16px : 0px;
+            min-height: 16px;
+            max-height: 16px;
+            border-radius: Theme.radius-small;
+            background: close-touch.has-hover ? Theme.hover : transparent;
+            opacity: root.show-close ? 1 : 0;
+            animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+            animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+            accessible-role: button;
+            accessible-label: @tr("Close {}", root.label);
+            accessible-action-default => { root.close-clicked(); }
+
+            Image {
+                width: 12px;
+                height: 12px;
+                source: @image-url("../resources/icons/close.svg");
+                colorize: Theme.fg3;
+                accessible-role: none;
+            }
+
+            close-touch := TouchArea {
+                clicked => { root.close-clicked(); }
+            }
         }
     }
 }
@@ -149,15 +214,21 @@ export component BottomPanel inherits Rectangle {
                     active: TerminalBridge.active-tab == TerminalTab.git-output;
                     clicked => { TerminalBridge.tab-selected(TerminalTab.git-output); }
                 }
-                for number[index] in TerminalBridge.sessions: PanelTab {
+                for session[index] in TerminalBridge.sessions: PanelTab {
                     cross-axis-self-alignment: center;
-                    label: TerminalBridge.shell + " — " + TerminalBridge.repo-name
-                        + (number > 1 ? " (" + number + ")" : "");
-                    icon: @image-url("../resources/icons/terminal.svg");
+                    label: (session.agent == "" ? TerminalBridge.shell : session.agent) + " — "
+                        + (session.place == "" ? TerminalBridge.repo-name : session.place)
+                        + (session.number > 1 ? " (" + session.number + ")" : "");
+                    icon: session.agent == "" ? @image-url("../resources/icons/terminal.svg")
+                        : @image-url("../resources/icons/auto_awesome.svg");
                     has-icon: true;
+                    state: session.state;
+                    unread: session.unread;
+                    closable: TerminalBridge.repo-name != "";
                     active: TerminalBridge.active-tab == TerminalTab.shell
                         && TerminalBridge.active-session == index;
                     clicked => { TerminalBridge.session-selected(index); }
+                    close-clicked => { TerminalBridge.close-session(index); }
                 }
                 IconButton {
                     cross-axis-self-alignment: center;
@@ -170,6 +241,9 @@ export component BottomPanel inherits Rectangle {
                     // A session needs an open repository to start in.
                     enabled: TerminalBridge.repo-name != "";
                     clicked => { TerminalBridge.new-session(); }
+                }
+                AgentLaunchButton {
+                    cross-axis-self-alignment: center;
                 }
                 Rectangle {
                     horizontal-stretch: 1;

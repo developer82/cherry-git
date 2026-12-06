@@ -95,6 +95,11 @@ notify = "9"
 # README Markdown parsing (domain only); already in the dependency graph
 # through Slint. No HTML renderer: the Readme screen builds its own blocks.
 pulldown-cmark = { version = "0.13", default-features = false }
+# Desktop notifications when an AI agent in a terminal tab finishes or needs
+# the user (infrastructure only): NSUserNotificationCenter on macOS, toasts
+# on Windows, D-Bus (zbus, already in the dependency graph) on Linux. Click
+# reports bring the agent's tab to the front.
+notify-rust = "~4.18"
 tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]

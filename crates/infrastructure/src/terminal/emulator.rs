@@ -19,6 +19,20 @@ pub(crate) const SCROLLBACK_ROWS: usize = 5_000;
 struct Replies {
     pending: Vec<u8>,
     marks: PromptMarks,
+    /// The program rang the bell or asked for a desktop notification
+    /// since the last [`Vt100Screen::take_alert`].
+    alert: bool,
+}
+
+/// Whether OSC `params` ask the terminal for a desktop notification:
+/// `OSC 9 ; text` (iTerm2; `OSC 9 ; 4 ; …` is a progress report instead)
+/// or `OSC 777 ; notify ; title ; body` (rxvt, used by many programs).
+fn is_notification(params: &[&[u8]]) -> bool {
+    match params {
+        [b"9", rest @ ..] => !matches!(rest.first(), Some(&b"4")),
+        [b"777", b"notify", ..] => true,
+        _ => false,
+    }
 }
 
 /// Shell integration (OSC 133) state. Rows are counted from the first row
@@ -125,7 +139,14 @@ fn history_rows(screen: &mut vt100::Screen) -> usize {
 
 impl vt100::Callbacks for Replies {
     fn unhandled_osc(&mut self, screen: &mut vt100::Screen, params: &[&[u8]]) {
+        if is_notification(params) {
+            self.alert = true;
+        }
         self.marks.handle(screen, params);
+    }
+
+    fn audible_bell(&mut self, _screen: &mut vt100::Screen) {
+        self.alert = true;
     }
 
     fn on_scroll(&mut self, _contents: vt100::capture::RowContents<'_>, alternate_screen: bool) {
@@ -235,6 +256,17 @@ impl Vt100Screen {
             marks.phase = MarkPhase::Input(None);
         }
         self.update_top_row();
+    }
+
+    /// Whether the program rang the bell or asked for a desktop
+    /// notification since the last call.
+    pub fn take_alert(&mut self) -> bool {
+        std::mem::take(&mut self.parser.callbacks_mut().alert)
+    }
+
+    /// The program's exit code, once it ended.
+    pub fn exit_code(&self) -> Option<u32> {
+        self.exit_code
     }
 
     /// Records that the shell exited with `code`.
@@ -625,5 +657,34 @@ mod tests {
     fn other_osc_sequences_are_ignored() {
         let screen = screen_with(b"\x1b]7;file:///tmp\x07\x1b]133\x07\x1b]133;Z\x07");
         assert_eq!(prompt(&screen), PromptState::default());
+    }
+
+    #[test]
+    fn the_bell_and_notifications_are_alerts_taken_once() {
+        let mut screen = Vt100Screen::new(TerminalSize::new(4, 20));
+        screen.feed(b"working");
+        assert!(!screen.take_alert());
+        screen.feed(b"\x07");
+        assert!(screen.take_alert());
+        assert!(!screen.take_alert());
+        screen.feed(b"\x1b]9;Claude needs your permission\x07");
+        assert!(screen.take_alert());
+        screen.feed(b"\x1b]777;notify;Codex;Done\x1b\\");
+        assert!(screen.take_alert());
+    }
+
+    #[test]
+    fn progress_reports_and_titles_are_not_alerts() {
+        let mut screen = Vt100Screen::new(TerminalSize::new(4, 20));
+        screen.feed(b"\x1b]9;4;1;50\x07\x1b]0;title\x07\x1b]777;other\x07");
+        assert!(!screen.take_alert());
+    }
+
+    #[test]
+    fn the_exit_code_is_kept() {
+        let mut screen = Vt100Screen::new(TerminalSize::new(4, 20));
+        assert_eq!(screen.exit_code(), None);
+        screen.set_exit_code(3);
+        assert_eq!(screen.exit_code(), Some(3));
     }
 }

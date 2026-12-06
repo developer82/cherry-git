@@ -480,6 +480,26 @@ impl RepositoryOperations for GitCli {
         self.runner.run(root, &args).map(|_| ())
     }
 
+    fn add_worktree_on_new_branch(
+        &self,
+        root: &Path,
+        branch: &str,
+        destination: &Path,
+    ) -> Result<(), GitError> {
+        check_name("branch", branch)?;
+        // Passed as an OS string: paths are not always UTF-8 (Windows).
+        let args: [OsString; 7] = [
+            "worktree".into(),
+            "add".into(),
+            "-b".into(),
+            branch.into(),
+            "--".into(),
+            destination.as_os_str().to_owned(),
+            "HEAD".into(),
+        ];
+        self.runner.run(root, &args).map(|_| ())
+    }
+
     fn remove_worktree(&self, root: &Path, path: &Path) -> Result<(), GitError> {
         // Passed as an OS string: paths are not always UTF-8 (Windows).
         let args: [OsString; 4] = [

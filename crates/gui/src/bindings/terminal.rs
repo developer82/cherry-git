@@ -7,15 +7,20 @@ use slint::{Color, ComponentHandle, Model, ModelRc, VecModel};
 
 use super::main_area::{model, slint_int};
 use crate::ui::{
-    AssistCardData, AssistCardKind as SlintCardKind, AssistError as SlintAssistError,
-    AssistStepData, MainWindow, StepRisk as SlintStepRisk, TerminalBridge, TerminalColorData,
-    TerminalColorKind as SlintColorKind, TerminalLineData, TerminalLineKind as SlintLineKind,
-    TerminalRowData, TerminalRunData, TerminalStatus as SlintStatus, TerminalTab as SlintTab,
+    AgentChoiceData, AgentKind as SlintAgentKind, AgentLaunchMode as SlintLaunchMode,
+    AgentStopKind as SlintStopKind, AgentStopRowData, AgentTabState as SlintAgentState,
+    AgentUnavailable as SlintUnavailable, AssistCardData, AssistCardKind as SlintCardKind,
+    AssistError as SlintAssistError, AssistStepData, MainWindow, StepRisk as SlintStepRisk,
+    TerminalBridge, TerminalColorData, TerminalColorKind as SlintColorKind, TerminalLineData,
+    TerminalLineKind as SlintLineKind, TerminalRowData, TerminalRunData, TerminalSessionData,
+    TerminalStatus as SlintStatus, TerminalTab as SlintTab,
 };
 use crate::view_models::{
-    AssistCardKind, AssistCardView, AssistErrorView, AssistHintView, AssistStepView, StepRiskView,
-    TerminalColorView, TerminalLine, TerminalLineKind, TerminalRowView, TerminalRunView,
-    TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
+    AgentLaunchModeView, AgentLauncherView, AgentStopKindView, AgentStopView, AgentTabStateView,
+    AgentUnavailableView, AssistCardKind, AssistCardView, AssistErrorView, AssistHintView,
+    AssistStepView, SessionTabView, StepRiskView, TerminalColorView, TerminalLine,
+    TerminalLineKind, TerminalRowView, TerminalRunView, TerminalScreenViewModel,
+    TerminalStatusView, TerminalTabView,
 };
 
 /// Shows `screen`, replacing `previous` (what is currently shown). Rows
@@ -78,36 +83,142 @@ pub(crate) fn apply_terminal_header(window: &MainWindow, shell: &str, repo_name:
     bridge.set_repo_name(repo_name.into());
 }
 
-/// Shows the terminal session tabs: the number of each (in tab order) and
-/// the index of the one shown.
-pub(crate) fn apply_terminal_sessions(window: &MainWindow, numbers: &[u32], active: usize) {
-    use slint::Model;
-
+/// Shows the terminal session tabs (in tab order) and the index of the
+/// one shown. Rows are updated in place, so existing tabs (and their
+/// animations) are not rebuilt.
+pub(crate) fn apply_terminal_sessions(window: &MainWindow, tabs: &[SessionTabView], active: usize) {
     let bridge = window.global::<TerminalBridge>();
-    let numbers: Vec<i32> = numbers
-        .iter()
-        .map(|&number| i32::try_from(number).unwrap_or(i32::MAX))
-        .collect();
-    let current = bridge.get_sessions();
-    // Rows are updated in place so existing tabs are not rebuilt.
-    match current.as_any().downcast_ref::<slint::VecModel<i32>>() {
-        Some(rows) => {
-            while rows.row_count() > numbers.len() {
-                rows.remove(rows.row_count() - 1);
+    let rows: Vec<TerminalSessionData> = tabs.iter().map(session_data).collect();
+    update_rows(&bridge.get_sessions(), rows, |rows| {
+        bridge.set_sessions(rows)
+    });
+    bridge.set_active_session(i32::try_from(active).unwrap_or(i32::MAX));
+}
+
+/// Replaces the rows of `current` with `rows` in place when it is a
+/// `VecModel` (else sets a new model with `set`).
+fn update_rows<T: Clone + PartialEq + 'static>(
+    current: &ModelRc<T>,
+    rows: Vec<T>,
+    set: impl FnOnce(ModelRc<T>),
+) {
+    match current.as_any().downcast_ref::<VecModel<T>>() {
+        Some(model) => {
+            while model.row_count() > rows.len() {
+                model.remove(model.row_count() - 1);
             }
-            for (index, &number) in numbers.iter().enumerate() {
-                if index < rows.row_count() {
-                    if rows.row_data(index) != Some(number) {
-                        rows.set_row_data(index, number);
+            for (index, row) in rows.into_iter().enumerate() {
+                if index < model.row_count() {
+                    if model.row_data(index).as_ref() != Some(&row) {
+                        model.set_row_data(index, row);
                     }
                 } else {
-                    rows.push(number);
+                    model.push(row);
                 }
             }
         }
-        None => bridge.set_sessions(slint::ModelRc::new(slint::VecModel::from(numbers))),
+        None => set(ModelRc::from(Rc::new(VecModel::from(rows)))),
     }
-    bridge.set_active_session(i32::try_from(active).unwrap_or(i32::MAX));
+}
+
+fn session_data(tab: &SessionTabView) -> TerminalSessionData {
+    TerminalSessionData {
+        number: i32::try_from(tab.number).unwrap_or(i32::MAX),
+        agent: tab.agent.as_str().into(),
+        place: tab.place.as_str().into(),
+        state: agent_state_data(tab.state),
+        unread: tab.unread,
+    }
+}
+
+/// The Slint value for an agent tab state.
+pub(crate) fn agent_state_data(state: AgentTabStateView) -> SlintAgentState {
+    match state {
+        AgentTabStateView::None => SlintAgentState::None,
+        AgentTabStateView::Starting => SlintAgentState::Starting,
+        AgentTabStateView::Idle => SlintAgentState::Idle,
+        AgentTabStateView::Working => SlintAgentState::Working,
+        AgentTabStateView::Attention => SlintAgentState::Attention,
+        AgentTabStateView::Done => SlintAgentState::Done,
+        AgentTabStateView::Exited => SlintAgentState::Exited,
+    }
+}
+
+/// Shows the Agent button and its menu.
+pub(crate) fn apply_agent_launcher(window: &MainWindow, launcher: &AgentLauncherView) {
+    let bridge = window.global::<TerminalBridge>();
+    let choices: Vec<AgentChoiceData> = launcher
+        .choices
+        .iter()
+        .map(|choice| AgentChoiceData {
+            kind: agent_kind(choice.agent),
+            name: choice.name.as_str().into(),
+            is_default: choice.is_default,
+            can_resume: choice.can_resume,
+        })
+        .collect();
+    update_rows(&bridge.get_agent_choices(), choices, |rows| {
+        bridge.set_agent_choices(rows);
+    });
+    bridge.set_agent_default(launcher.default.map_or(-1, slint_int));
+    bridge.set_agent_unavailable(match launcher.unavailable {
+        AgentUnavailableView::None => SlintUnavailable::None,
+        AgentUnavailableView::NoRepository => SlintUnavailable::NoRepository,
+        AgentUnavailableView::NoAgents => SlintUnavailable::NoAgents,
+    });
+}
+
+/// Shows or hides the confirmation before agents are stopped.
+pub(crate) fn apply_agent_stop(window: &MainWindow, stop: &AgentStopView) {
+    let bridge = window.global::<TerminalBridge>();
+    if stop.open {
+        bridge.set_stop_kind(match stop.kind {
+            AgentStopKindView::CloseTab => SlintStopKind::CloseTab,
+            AgentStopKindView::SwitchRepository => SlintStopKind::SwitchRepository,
+            AgentStopKindView::Quit => SlintStopKind::Quit,
+        });
+        bridge.set_stop_agents(model(&stop.agents, |row| AgentStopRowData {
+            name: row.name.as_str().into(),
+            place: row.place.as_str().into(),
+            state: agent_state_data(row.state),
+        }));
+    }
+    bridge.set_stop_open(stop.open);
+}
+
+/// The Slint value naming `agent` (for its logo).
+pub(crate) fn agent_kind(agent: cherry_git_domain::AiAgent) -> SlintAgentKind {
+    use cherry_git_domain::AiAgent;
+    match agent {
+        AiAgent::Claude => SlintAgentKind::Claude,
+        AiAgent::Codex => SlintAgentKind::Codex,
+        AiAgent::Gemini => SlintAgentKind::Gemini,
+        AiAgent::Copilot => SlintAgentKind::Copilot,
+        AiAgent::OpenCode => SlintAgentKind::Opencode,
+        AiAgent::Qwen => SlintAgentKind::Qwen,
+        AiAgent::Amp => SlintAgentKind::Amp,
+        AiAgent::Crush => SlintAgentKind::Crush,
+        AiAgent::Hermes => SlintAgentKind::Hermes,
+        AiAgent::Kimi => SlintAgentKind::Kimi,
+        AiAgent::Cline => SlintAgentKind::Cline,
+    }
+}
+
+/// Shows how many agents (in every repository) are working and waiting
+/// for the user in the status bar.
+pub(crate) fn apply_agent_counts(window: &MainWindow, working: usize, attention: usize) {
+    let bridge = window.global::<TerminalBridge>();
+    bridge.set_agents_working(i32::try_from(working).unwrap_or(i32::MAX));
+    bridge.set_agents_attention(i32::try_from(attention).unwrap_or(i32::MAX));
+}
+
+/// The agent launch mode for a Slint value.
+pub(crate) fn agent_launch_mode_from_slint(mode: SlintLaunchMode) -> AgentLaunchModeView {
+    match mode {
+        SlintLaunchMode::NewSession => AgentLaunchModeView::NewSession,
+        SlintLaunchMode::Resume => AgentLaunchModeView::Resume,
+        SlintLaunchMode::Worktree => AgentLaunchModeView::Worktree,
+    }
 }
 
 /// Selects the panel tab.

@@ -1001,6 +1001,34 @@ fn worktrees_check_out_the_commit_detached() {
 }
 
 #[test]
+fn agent_worktrees_get_a_new_branch_at_the_checked_out_commit() {
+    let (_dir, root) = diverged();
+    let git_cli = cli();
+    let out = TempDir::new().unwrap();
+    let destination = out.path().join("orbit.worktrees").join("claude-1");
+    let head = git(&root, &["rev-parse", "HEAD"]);
+    git_cli
+        .add_worktree_on_new_branch(&root, "agent/claude-1", &destination)
+        .unwrap();
+    assert_eq!(git(&destination, &["rev-parse", "HEAD"]), head);
+    assert_eq!(
+        git(&destination, &["branch", "--show-current"]),
+        "agent/claude-1"
+    );
+    // The branch exists now: git refuses it again.
+    assert!(
+        git_cli
+            .add_worktree_on_new_branch(&root, "agent/claude-1", &out.path().join("other"))
+            .is_err()
+    );
+    assert!(
+        git_cli
+            .add_worktree_on_new_branch(&root, "-b", &out.path().join("x"))
+            .is_err()
+    );
+}
+
+#[test]
 fn worktrees_without_changes_are_removed_and_changed_ones_refused() {
     let (_dir, root) = diverged();
     let git_cli = cli();

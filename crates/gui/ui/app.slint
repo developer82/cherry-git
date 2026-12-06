@@ -17,6 +17,7 @@ import { CloneBridge, CloneProblem } from "components/clone_bridge.slint";
 import { StashDialog } from "dialogs/stash_dialog.slint";
 import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
 import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
+import { AgentStopDialog } from "dialogs/agent_stop_dialog.slint";
 import { AboutDialog } from "dialogs/about_dialog.slint";
 import { ChangelogDialog } from "dialogs/changelog_dialog.slint";
 import { LicensesDialog } from "dialogs/licenses_dialog.slint";
@@ -42,6 +43,7 @@ import { RecentHistoryBridge } from "components/settings/recent_history_bridge.s
 import { Theme } from "themes/theme.slint";
 import { Locale } from "themes/locale.slint";
 import { TerminalBridge } from "components/terminal_bridge.slint";
+import { AgentTabTexts } from "components/agent_tab_texts.slint";
 import { StashAction, StashBridge } from "components/stash_bridge.slint";
 import { WorktreeBridge } from "components/worktree_bridge.slint";
 import { CommitAction, HistoryBridge, HistoryFilterKind } from "components/history_bridge.slint";
@@ -58,7 +60,9 @@ import {
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
-    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, 
+    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, TerminalSessionData,
+    AgentTabState, AgentChoiceData, AgentLaunchMode, AgentUnavailable, AgentStopKind,
+    AgentStopRowData, AgentKind,
     AgentAvailability, ChatEntryKind, ChatBlockKind, ChatBlockData, ChatStepState, ChatStepData,
     ChatEntryData, ChipKind, ChipData, SuggestionKind, SuggestionData, ChatStatus, ChatError,
     AgentActivityKind, RunMode, ChatAgeUnit, ChatSessionData,
@@ -79,7 +83,7 @@ import {
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, BranchLayoutChoice,
-    TerminalBridge, Theme, ThemeChoice, ChangesBridge, DashboardBridge, DashboardTexts, ReadmeBridge,
+    TerminalBridge, AgentTabTexts, Theme, ThemeChoice, ChangesBridge, DashboardBridge, DashboardTexts, ReadmeBridge,
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
@@ -93,7 +97,9 @@ export {
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
     DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
-    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, 
+    TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, TerminalSessionData,
+    AgentTabState, AgentChoiceData, AgentLaunchMode, AgentUnavailable, AgentStopKind,
+    AgentStopRowData, AgentKind,
     AgentAvailability, ChatEntryKind, ChatBlockKind, ChatBlockData, ChatStepState, ChatStepData,
     ChatEntryData, ChipKind, ChipData, SuggestionKind, SuggestionData, ChatStatus, ChatError,
     AgentActivityKind, RunMode, ChatAgeUnit, ChatSessionData,
@@ -253,6 +259,8 @@ export component MainWindow inherits Window {
     // Settings dialog: whether switching repositories keeps their terminal
     // sessions running.
     in-out property <bool> keep-terminal-sessions: true;
+    // Settings dialog: whether agent tabs notify the desktop.
+    in-out property <bool> agent-notifications: true;
     // Settings dialog: whether update checks also offer beta versions.
     in-out property <bool> beta-updates: false;
     // Settings dialog Status bar section.
@@ -363,6 +371,7 @@ export component MainWindow inherits Window {
     callback idle-train-toggled(enabled: bool);
     callback auto-stage-toggled(enabled: bool);
     callback keep-terminal-sessions-toggled(enabled: bool);
+    callback agent-notifications-toggled(enabled: bool);
     callback beta-updates-toggled(enabled: bool);
     // The item at `index` of `font-items` was picked.
     callback font-selected(index: int);
@@ -433,6 +442,14 @@ export component MainWindow inherits Window {
 
     // A panel that closes takes the focus with it when it had it; the
     // window-wide shortcuts take it back so the keyboard keeps working.
+    // The Agent menu opens below its button only when it fits.
+    init => {
+        TerminalBridge.window-height = self.height;
+    }
+    changed height => {
+        TerminalBridge.window-height = self.height;
+    }
+
     changed terminal-open => {
         if !self.terminal-open {
             shortcuts.focus();
@@ -486,6 +503,12 @@ export component MainWindow inherits Window {
                 title: @tr("Settings…");
                 role: preferences;
                 activated => { root.settings-requested(); }
+            }
+            MenuItem {
+                // ⌘Q: asks first while agents are working.
+                title: @tr("Quit Cherry Git");
+                role: quit;
+                activated => { root.close-requested(); }
             }
         }
 
@@ -804,6 +827,8 @@ export component MainWindow inherits Window {
             auto-stage-toggled(enabled) => { root.auto-stage-toggled(enabled); }
             keep-terminal-sessions <=> root.keep-terminal-sessions;
             keep-terminal-sessions-toggled(enabled) => { root.keep-terminal-sessions-toggled(enabled); }
+            agent-notifications <=> root.agent-notifications;
+            agent-notifications-toggled(enabled) => { root.agent-notifications-toggled(enabled); }
             beta-updates <=> root.beta-updates;
             beta-updates-toggled(enabled) => { root.beta-updates-toggled(enabled); }
             status-repository-size <=> root.show-repository-size;
@@ -912,6 +937,13 @@ export component MainWindow inherits Window {
             data: root.confirm;
             accepted(option) => { root.confirm-accepted(option); }
             cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        AgentStopDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
         }
 
         CommitNameDialog {

@@ -135,6 +135,12 @@ pub(super) fn terminal_shell() -> super::TerminalShell {
     super::default_terminal_shell()
 }
 
+/// The freedesktop notification service reports a click on the
+/// notification's body as its "default" action, if it has one.
+pub(super) fn prepare_notification(notification: &mut notify_rust::Notification) {
+    notification.action("default", "default");
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;

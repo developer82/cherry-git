@@ -97,7 +97,14 @@ pub(crate) struct RepositoryController {
     /// Picks a row of the sidebar's Bookmarks section (set by the
     /// operation controller, which owns bookmarks).
     bookmark_picker: RefCell<Option<BookmarkPicker>>,
+    /// Asked before another repository opens (see [`LeaveGuard`]).
+    leave_guard: RefCell<Option<LeaveGuard>>,
 }
+
+/// Asked before the open repository is left for another one: runs the
+/// continuation to go ahead (at once, or after asking the user), or drops
+/// it to stay.
+pub(crate) type LeaveGuard = Rc<dyn Fn(Box<dyn FnOnce()>)>;
 
 /// Receives the open repository's root, or `None` when none is open.
 pub(crate) type RepositoryListener = Box<dyn Fn(Option<&std::path::Path>)>;
@@ -144,6 +151,7 @@ impl RepositoryController {
             render_listeners: RefCell::default(),
             opened_listeners: RefCell::default(),
             bookmark_picker: RefCell::default(),
+            leave_guard: RefCell::default(),
         });
         let weak = Rc::downgrade(&controller);
         controller
@@ -178,9 +186,32 @@ impl RepositoryController {
         self.load(path, move |path| open.execute(path));
     }
 
+    /// Sets what is asked before the open repository is left for another.
+    pub(crate) fn set_leave_guard(&self, guard: LeaveGuard) {
+        *self.leave_guard.borrow_mut() = Some(guard);
+    }
+
     /// Shows the repository `job` opens at `path`, running it on the
-    /// worker; the window shows `path` as opening meanwhile.
+    /// worker; the window shows `path` as opening meanwhile. Leaving the
+    /// open repository for another asks the leave guard first.
     fn load<F>(self: &Rc<Self>, path: PathBuf, job: F)
+    where
+        F: FnOnce(&std::path::Path) -> Result<OpenedRepository, ApplicationError> + Send + 'static,
+    {
+        let leaving = self
+            .repository_root()
+            .is_some_and(|root| !path.starts_with(&root));
+        let guard = self.leave_guard.borrow().clone();
+        match guard.filter(|_| leaving) {
+            Some(guard) => {
+                let this = Rc::clone(self);
+                guard(Box::new(move || this.load_now(path, job)));
+            }
+            None => self.load_now(path, job),
+        }
+    }
+
+    fn load_now<F>(self: &Rc<Self>, path: PathBuf, job: F)
     where
         F: FnOnce(&std::path::Path) -> Result<OpenedRepository, ApplicationError> + Send + 'static,
     {
@@ -634,6 +665,18 @@ impl RepositoryController {
 
     /// Lists the sidebar's local and remote-tracking branches as `layout`
     /// says.
+    /// Shows what the agents of each repository are doing in the
+    /// repository menu.
+    pub(crate) fn set_agent_badges(
+        &self,
+        badges: Vec<(PathBuf, crate::view_models::AgentTabStateView)>,
+    ) {
+        let changed = self.state.borrow_mut().set_agent_badges(badges);
+        if changed {
+            self.render();
+        }
+    }
+
     pub(crate) fn set_branch_layout(&self, layout: cherry_git_domain::BranchLayout) {
         self.state.borrow_mut().set_branch_layout(layout);
         self.render();

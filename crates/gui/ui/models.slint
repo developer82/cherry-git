@@ -77,6 +77,9 @@ export struct SidebarSectionData {
     no-remotes: bool,
 }
 
+// What an AI agent in a terminal tab is doing (`none`: a shell tab).
+export enum AgentTabState { none, starting, idle, working, attention, done, exited }
+
 // A repository in the repository menu's recent list.
 export struct RecentRepositoryData {
     name: string,
@@ -88,6 +91,9 @@ export struct RecentRepositoryData {
     current: bool,
     // Whether the user pinned it to the top of the list.
     pinned: bool,
+    // What its AI agent tabs are doing (none, working, attention, or done
+    // and not yet seen).
+    agent: AgentTabState,
 }
 
 // Why the last attempt to open a repository failed.
@@ -389,6 +395,52 @@ export enum TerminalStatus {
     exited,
     // The shell could not be started (`error-detail`); Enter retries.
     failed,
+}
+
+// One terminal session tab, in tab order.
+export struct TerminalSessionData {
+    // Number shown after the label (1: none shown, e.g. the first tab of
+    // its kind).
+    number: int,
+    // Agent product name (e.g. "Claude"); empty for a shell tab.
+    agent: string,
+    // Worktree folder the agent works in; empty: the repository.
+    place: string,
+    state: AgentTabState,
+    // A finished turn or a question the user has not looked at.
+    unread: bool,
+}
+
+// An agent offered by the bottom panel's Agent button.
+// An AI coding agent, for its logo (see `components/agent_icon.slint`).
+export enum AgentKind { claude, codex, gemini, copilot, opencode, qwen, amp, crush, hermes, kimi, cline }
+
+export struct AgentChoiceData {
+    // Which agent (for its logo).
+    kind: AgentKind,
+    // Product name, e.g. "Claude".
+    name: string,
+    // The default agent (Settings → AI agent).
+    is-default: bool,
+    // It can continue its most recent conversation.
+    can-resume: bool,
+}
+
+// How to start an agent from the Agent menu.
+export enum AgentLaunchMode { new-session, resume, worktree }
+
+// Why the Agent button is disabled (`none`: it is enabled).
+export enum AgentUnavailable { none, no-repository, no-agents }
+
+// Why the user is asked before agents are stopped.
+export enum AgentStopKind { close-tab, switch-repository, quit }
+
+// An agent listed in the stop confirmation.
+export struct AgentStopRowData {
+    name: string,
+    // Repository or worktree name.
+    place: string,
+    state: AgentTabState,
 }
 
 // ── Terminal AI assist ───────────────────────────────────────────────────

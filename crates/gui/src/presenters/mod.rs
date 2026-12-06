@@ -2,6 +2,7 @@
 
 pub mod about;
 pub mod agent;
+pub mod agent_tabs;
 pub mod branch_menu;
 pub mod branch_tree;
 pub mod changes;
@@ -38,6 +39,7 @@ pub use about::{
     CheckOutcome, license_document, license_row, matching_components, present_about,
     present_about_update, present_changelog, report_language,
 };
+pub use agent_tabs::{launcher_agent, present_agent_launcher, present_agent_state};
 pub use branch_menu::present_branch_menu;
 pub use branch_tree::{
     BranchRow, BranchTree, BranchTreeInput, RemoteTreeInput, branch_folders, present_branch_tree,

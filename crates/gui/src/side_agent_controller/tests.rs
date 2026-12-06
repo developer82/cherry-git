@@ -299,6 +299,7 @@ fn fixture() -> Fixture {
             clipboard: Arc::clone(&clipboard) as _,
             git_activity: Arc::default(),
             ask_assist: cherry_git_application::AskTerminalAssist::new(Arc::clone(&agent) as _),
+            agent_reports: Arc::new(cherry_git_application::AgentHookFeed::new()),
         },
         Rc::new(RepositoryWorker::inline()),
         Rc::new(RepositoryWorker::inline()),

@@ -18,6 +18,7 @@ pub mod identity;
 pub mod images;
 pub mod logging;
 pub mod networking;
+pub mod notifications;
 pub mod persistence;
 pub mod platform;
 pub mod shell_commands;
@@ -40,6 +41,7 @@ pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
 pub use images::ImageIconImages;
 pub use logging::RotatingLogFile;
 pub use networking::UreqHttpClient;
+pub use notifications::DesktopNotifier;
 pub use persistence::{
     InMemoryBookmarkStore, InMemoryChatStore, InMemoryRecentRepositoriesStore,
     InMemorySettingsStore, InMemoryWindowStateStore, JsonChatStore, TomlBookmarkStore,

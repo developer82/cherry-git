@@ -1,17 +1,63 @@
 //! Detects installed AI agents by looking for their command-line programs.
 
 use std::collections::BTreeSet;
+use std::ffi::OsString;
 use std::path::PathBuf;
 
-use cherry_git_application::AgentDetector;
+use cherry_git_application::{AgentDetector, AgentLaunch};
 use cherry_git_domain::AiAgent;
 
 use crate::platform;
 
 mod assistant;
+pub mod reports;
 mod stream;
 
 pub use assistant::CliTerminalAssistant;
+pub use reports::{AgentReportEnvironment, AgentReportServer};
+
+/// How to start an agent interactively in a terminal.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct InteractiveAgent {
+    /// The agent's program.
+    pub program: PathBuf,
+    /// Its arguments.
+    pub arguments: Vec<String>,
+    /// Environment variables to add.
+    pub variables: Vec<(&'static str, OsString)>,
+}
+
+/// How to start `launch.agent` interactively, searching `directories` for
+/// its program; it reports progress through `reports` when given. `None`
+/// when the agent is not installed.
+pub(crate) fn interactive_agent(
+    launch: &AgentLaunch,
+    directories: &[PathBuf],
+    reports: Option<&AgentReportEnvironment>,
+) -> Option<InteractiveAgent> {
+    let program = platform::find_executable(directories, program_name(launch.agent))?;
+    let mut arguments: Vec<String> = Vec::new();
+    if launch.resume
+        && let Some(resume) = launch.agent.resume_arguments()
+    {
+        arguments.extend(resume.iter().map(|argument| (*argument).to_owned()));
+    }
+    let mut variables = Vec::new();
+    if let Some(reports) = reports {
+        arguments.extend(reports.hook_arguments(launch.agent));
+        variables.extend(reports.variables(launch.report_id));
+    }
+    // Agents built on Node.js need `node` on the PATH, which apps started
+    // from the desktop do not have.
+    if let Ok(path) = std::env::join_paths(directories) {
+        variables.push(("PATH", path));
+    }
+    Some(InteractiveAgent {
+        program,
+        arguments,
+        variables,
+    })
+}
 
 /// Name of the command-line program each agent installs.
 #[must_use]
@@ -107,6 +153,67 @@ mod tests {
             use std::os::unix::fs::PermissionsExt;
             std::fs::set_permissions(&path, std::fs::Permissions::from_mode(0o755)).unwrap();
         }
+    }
+
+    fn agent_launch(agent: AiAgent, resume: bool) -> AgentLaunch {
+        AgentLaunch {
+            agent,
+            resume,
+            report_id: 9,
+        }
+    }
+
+    #[test]
+    fn interactive_agents_run_their_program_with_the_search_path() {
+        let directory = tempfile::tempdir().unwrap();
+        install(directory.path(), "gemini");
+        let directories = vec![directory.path().to_owned()];
+        let agent =
+            interactive_agent(&agent_launch(AiAgent::Gemini, true), &directories, None).unwrap();
+        assert!(agent.program.starts_with(directory.path()));
+        // Gemini cannot resume.
+        assert!(agent.arguments.is_empty());
+        assert_eq!(
+            agent.variables,
+            vec![("PATH", std::env::join_paths(&directories).unwrap())]
+        );
+        assert_eq!(
+            interactive_agent(&agent_launch(AiAgent::Claude, false), &directories, None),
+            None
+        );
+    }
+
+    #[test]
+    fn interactive_agents_resume_and_report_when_asked() {
+        let directory = tempfile::tempdir().unwrap();
+        install(directory.path(), "claude");
+        let directories = vec![directory.path().to_owned()];
+        let reports = AgentReportEnvironment {
+            program: PathBuf::from("/cherry"),
+            endpoint: "127.0.0.1:1".to_owned(),
+            token: "t".to_owned(),
+        };
+        let agent = interactive_agent(
+            &agent_launch(AiAgent::Claude, true),
+            &directories,
+            Some(&reports),
+        )
+        .unwrap();
+        assert_eq!(agent.arguments[0], "--continue");
+        assert_eq!(agent.arguments[1], "--settings");
+        assert_eq!(agent.arguments.len(), 3);
+        assert!(
+            agent
+                .variables
+                .contains(&(reports::SESSION_VARIABLE, OsString::from("9")))
+        );
+        let fresh = interactive_agent(
+            &agent_launch(AiAgent::Claude, false),
+            &directories,
+            Some(&reports),
+        )
+        .unwrap();
+        assert_eq!(fresh.arguments[0], "--settings");
     }
 
     #[test]

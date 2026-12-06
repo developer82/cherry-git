@@ -121,3 +121,119 @@ pub enum TerminalTabView {
     /// Commands the application ran with git.
     GitOutput,
 }
+
+/// What an AI agent in a terminal tab is doing.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AgentTabStateView {
+    /// A shell tab.
+    #[default]
+    None,
+    /// The agent is starting.
+    Starting,
+    /// Waiting for a request.
+    Idle,
+    /// Working on a request.
+    Working,
+    /// Waiting for the user's answer.
+    Attention,
+    /// Finished its turn.
+    Done,
+    /// The agent program ended.
+    Exited,
+}
+
+/// One terminal session tab.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct SessionTabView {
+    /// Shown after the label from 2 on.
+    pub number: u32,
+    /// Agent product name; empty for a shell tab.
+    pub agent: String,
+    /// Worktree folder name the agent works in; empty: the repository.
+    pub place: String,
+    /// What the agent is doing.
+    pub state: AgentTabStateView,
+    /// A finished turn or question not yet seen.
+    pub unread: bool,
+}
+
+/// An agent offered by the Agent button.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentChoiceView {
+    /// Which agent (for its logo).
+    pub agent: cherry_git_domain::AiAgent,
+    /// Product name.
+    pub name: String,
+    /// The agent chosen in the settings.
+    pub is_default: bool,
+    /// It can continue its most recent conversation.
+    pub can_resume: bool,
+}
+
+/// Why the Agent button is disabled.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AgentUnavailableView {
+    /// It is enabled.
+    None,
+    /// No repository is open.
+    NoRepository,
+    /// No agent is installed (or detection has not finished).
+    #[default]
+    NoAgents,
+}
+
+/// The Agent button and its menu.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AgentLauncherView {
+    /// Installed agents, in display order.
+    pub choices: Vec<AgentChoiceView>,
+    /// Index in `choices` of the agent the button starts.
+    pub default: Option<usize>,
+    /// Why the button is disabled.
+    pub unavailable: AgentUnavailableView,
+}
+
+/// Why the user is asked before agents are stopped.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum AgentStopKindView {
+    /// Closing the agent's tab.
+    #[default]
+    CloseTab,
+    /// Opening another repository while sessions are not kept.
+    SwitchRepository,
+    /// Quitting.
+    Quit,
+}
+
+/// An agent listed before it is stopped.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct AgentStopRowView {
+    /// Product name.
+    pub name: String,
+    /// Repository or worktree name.
+    pub place: String,
+    /// What it is doing.
+    pub state: AgentTabStateView,
+}
+
+/// The stop confirmation.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct AgentStopView {
+    /// Whether it is shown.
+    pub open: bool,
+    /// Why it asks.
+    pub kind: AgentStopKindView,
+    /// The agents that would stop.
+    pub agents: Vec<AgentStopRowView>,
+}
+
+/// How to start an agent from the Agent menu.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum AgentLaunchModeView {
+    /// A new conversation.
+    NewSession,
+    /// The most recent conversation in the folder.
+    Resume,
+    /// A new conversation in a new worktree.
+    Worktree,
+}

@@ -1,0 +1,62 @@
+import { Theme } from "../themes/theme.slint";
+import { AgentKind } from "../models.slint";
+
+// An AI agent's logo (see `resources/agents/README.md`), in its brand color
+// where it has one that reads on both themes, else in the text color.
+// Agents without a logo get a rounded badge with their initial.
+export component AgentIcon inherits Rectangle {
+    in property <AgentKind> kind;
+    in property <length> size: 16px;
+
+    private property <bool> has-logo: root.kind == AgentKind.claude || root.kind == AgentKind.gemini
+        || root.kind == AgentKind.copilot || root.kind == AgentKind.qwen || root.kind == AgentKind.kimi
+        || root.kind == AgentKind.cline || root.kind == AgentKind.opencode;
+    private property <image> logo: root.kind == AgentKind.claude ? @image-url("../resources/agents/claude.svg")
+        : root.kind == AgentKind.gemini ? @image-url("../resources/agents/gemini.svg")
+        : root.kind == AgentKind.copilot ? @image-url("../resources/agents/copilot.svg")
+        : root.kind == AgentKind.qwen ? @image-url("../resources/agents/qwen.svg")
+        : root.kind == AgentKind.kimi ? @image-url("../resources/agents/kimi.svg")
+        : root.kind == AgentKind.cline ? @image-url("../resources/agents/cline.svg")
+        : @image-url("../resources/agents/opencode.svg");
+    private property <color> logo-color: root.kind == AgentKind.claude ? #d97757
+        : root.kind == AgentKind.gemini ? #8e75b2
+        : root.kind == AgentKind.qwen ? #6950ef
+        : Theme.fg;
+    // Brand names are not translated.
+    private property <string> initial: root.kind == AgentKind.codex ? "C"
+        : root.kind == AgentKind.amp ? "A"
+        : root.kind == AgentKind.crush ? "C"
+        : root.kind == AgentKind.hermes ? "H"
+        : "?";
+
+    min-width: root.size;
+    max-width: root.size;
+    min-height: root.size;
+    max-height: root.size;
+    accessible-role: none;
+
+    if root.has-logo: Image {
+        width: root.size;
+        height: root.size;
+        source: root.logo;
+        colorize: root.logo-color;
+        accessible-role: none;
+    }
+
+    if !root.has-logo: Rectangle {
+        width: root.size;
+        height: root.size;
+        border-radius: root.size / 4;
+        background: Theme.fg2;
+
+        Text {
+            text: root.initial;
+            color: Theme.bg0;
+            font-size: root.size * 0.62;
+            font-weight: 700;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+}

@@ -141,6 +141,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
                 .unwrap_or_default(),
             current: Some(path) == current_root,
             pinned: input.recent.is_pinned(path),
+            agent: crate::view_models::AgentTabStateView::None,
         })
         .collect();
 

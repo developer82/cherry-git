@@ -106,6 +106,7 @@ mod tests {
         TerminalLaunch {
             working_directory: directory,
             size: TerminalSize::default(),
+            program: crate::ports::terminal::TerminalProgram::Shell,
         }
     }
 

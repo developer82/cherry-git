@@ -19,24 +19,32 @@ use std::sync::{Arc, Mutex, MutexGuard, PoisonError};
 use std::thread;
 
 use cherry_git_application::{
-    TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
+    AgentLaunch, TerminalActivity, TerminalChangeListener, TerminalError, TerminalLaunch,
+    TerminalLauncher, TerminalProgram, TerminalSession,
 };
 use cherry_git_domain::{ShellKind, TerminalScreen, TerminalSize};
 use portable_pty::{ChildKiller, MasterPty, PtySize, native_pty_system};
 
 use super::emulator::Vt100Screen;
 use super::shell_integration::integrated_command;
+use crate::agents::{self, AgentReportEnvironment};
 use crate::platform;
 
 /// Size of each read from the pseudo-terminal.
 const READ_CHUNK: usize = 16 * 1024;
 
-/// Starts the user's shell (see [`platform::terminal_shell`]) in a new
-/// pseudo-terminal, with shell integration when it is enabled.
+/// Starts the user's shell (see [`platform::terminal_shell`]), with shell
+/// integration when it is enabled, or an AI agent, in a new
+/// pseudo-terminal.
 #[derive(Debug, Default, Clone)]
 pub struct PtyTerminalLauncher {
     /// Folder for shell integration scripts; `None`: no integration.
     integration_directory: Option<PathBuf>,
+    /// Where agents report their progress; `None`: they do not.
+    agent_reports: Option<AgentReportEnvironment>,
+    /// Directories searched for agent programs; `None`: the user's (see
+    /// [`platform::program_search_directories`]).
+    agent_directories: Option<Vec<PathBuf>>,
 }
 
 impl PtyTerminalLauncher {
@@ -53,6 +61,55 @@ impl PtyTerminalLauncher {
         self.integration_directory = Some(directory);
         self
     }
+
+    /// Starts agents with hooks that report their progress to `reports`.
+    #[must_use]
+    pub fn with_agent_reports(mut self, reports: AgentReportEnvironment) -> Self {
+        self.agent_reports = Some(reports);
+        self
+    }
+
+    /// Searches only `directories` for agent programs.
+    #[must_use]
+    pub fn with_agent_directories(mut self, directories: Vec<PathBuf>) -> Self {
+        self.agent_directories = Some(directories);
+        self
+    }
+
+    fn agent_command(
+        &self,
+        launch: &AgentLaunch,
+    ) -> Result<portable_pty::CommandBuilder, TerminalError> {
+        let directories = self
+            .agent_directories
+            .clone()
+            .unwrap_or_else(platform::program_search_directories);
+        let agent = agents::interactive_agent(launch, &directories, self.agent_reports.as_ref())
+            .ok_or_else(|| {
+                TerminalError::ProgramNotFound(agents::program_name(launch.agent).to_owned())
+            })?;
+        let mut command = platform::terminal_program_command(&agent.program);
+        command.args(&agent.arguments);
+        for (name, value) in agent.variables {
+            command.env(name, value);
+        }
+        Ok(command)
+    }
+
+    fn shell_command(&self) -> portable_pty::CommandBuilder {
+        let shell = platform::terminal_shell();
+        let kind = ShellKind::from_name(&shell.name);
+        let integrated = self.integration_directory.as_deref().and_then(|directory| {
+            match integrated_command(&shell, kind, directory) {
+                Ok(command) => command,
+                Err(error) => {
+                    tracing::warn!(%error, "shell integration unavailable");
+                    None
+                }
+            }
+        });
+        integrated.unwrap_or(shell.command)
+    }
 }
 
 impl TerminalLauncher for PtyTerminalLauncher {
@@ -65,20 +122,17 @@ impl TerminalLauncher for PtyTerminalLauncher {
         launch: &TerminalLaunch,
         on_change: TerminalChangeListener,
     ) -> Result<Box<dyn TerminalSession>, TerminalError> {
-        let shell = platform::terminal_shell();
-        let kind = ShellKind::from_name(&shell.name);
-        let integrated = self.integration_directory.as_deref().and_then(|directory| {
-            match integrated_command(&shell, kind, directory) {
-                Ok(command) => command,
-                Err(error) => {
-                    tracing::warn!(%error, "shell integration unavailable");
-                    None
-                }
-            }
-        });
-        let command = integrated.unwrap_or(shell.command);
+        let command = match &launch.program {
+            TerminalProgram::Shell => self.shell_command(),
+            TerminalProgram::Agent(agent) => self.agent_command(agent)?,
+        };
         let session = spawn_session(command, launch, on_change)?;
-        tracing::info!(shell = %shell.name, "terminal session started");
+        match launch.program {
+            TerminalProgram::Shell => tracing::info!("terminal session started"),
+            TerminalProgram::Agent(agent) => {
+                tracing::info!(agent = ?agent.agent, "agent session started");
+            }
+        }
         Ok(session)
     }
 }
@@ -109,6 +163,7 @@ fn spawn_session(
     let shared = Arc::new(Shared {
         screen: Mutex::new(Vt100Screen::new(launch.size)),
         changed: AtomicBool::new(false),
+        output: AtomicBool::new(false),
         on_change,
     });
     let input = spawn_writer(writer)?;
@@ -142,6 +197,8 @@ struct Shared {
     screen: Mutex<Vt100Screen>,
     /// A change was reported and no snapshot was taken since.
     changed: AtomicBool,
+    /// Output arrived since the last [`TerminalSession::take_activity`].
+    output: AtomicBool,
     on_change: TerminalChangeListener,
 }
 
@@ -189,6 +246,7 @@ fn spawn_reader(
                     Ok(0) => break,
                     Ok(read) => {
                         let reply = shared.screen().feed(&buffer[..read]);
+                        shared.output.store(true, Ordering::Release);
                         if !reply.is_empty() {
                             // The writer is gone only when the session is.
                             let _ = replies.send(reply);
@@ -262,6 +320,18 @@ impl TerminalSession for PtySession {
         // reported again rather than lost.
         self.shared.changed.store(false, Ordering::Release);
         self.shared.screen().snapshot()
+    }
+
+    fn take_activity(&mut self) -> TerminalActivity {
+        // Reset first, like `screen`: later changes wake the listener again.
+        self.shared.changed.store(false, Ordering::Release);
+        let output = self.shared.output.swap(false, Ordering::AcqRel);
+        let mut screen = self.shared.screen();
+        TerminalActivity {
+            output,
+            alert: screen.take_alert(),
+            exit_code: screen.exit_code(),
+        }
     }
 
     fn terminate(&mut self) {
@@ -351,6 +421,7 @@ mod tests {
                 &TerminalLaunch {
                     working_directory: directory.path().to_owned(),
                     size: TerminalSize::new(10, 80),
+                    program: TerminalProgram::Shell,
                 },
                 changes.listener(),
             )
@@ -392,6 +463,68 @@ mod tests {
     }
 
     #[test]
+    fn missing_agents_are_reported_as_not_installed() {
+        let directory = tempfile::tempdir().unwrap();
+        let result = PtyTerminalLauncher::new()
+            .with_agent_directories(vec![directory.path().to_owned()])
+            .launch(
+                &TerminalLaunch {
+                    working_directory: directory.path().to_owned(),
+                    size: TerminalSize::new(10, 80),
+                    program: TerminalProgram::Agent(AgentLaunch {
+                        agent: cherry_git_domain::AiAgent::Claude,
+                        resume: false,
+                        report_id: 1,
+                    }),
+                },
+                Arc::new(|| {}),
+            );
+        assert!(matches!(result, Err(TerminalError::ProgramNotFound(name)) if name == "claude"));
+    }
+
+    /// An agent stand-in: a script that rings the bell, prints its
+    /// arguments, and exits with 4.
+    #[cfg(unix)]
+    #[test]
+    fn agents_run_with_their_arguments_and_report_activity() {
+        use std::os::unix::fs::PermissionsExt;
+
+        let directory = tempfile::tempdir().unwrap();
+        let program = directory.path().join("codex");
+        std::fs::write(
+            &program,
+            "#!/bin/sh\nprintf '\\007'\necho \"args:$*\"\nsleep 1\nexit 4\n",
+        )
+        .unwrap();
+        std::fs::set_permissions(&program, std::fs::Permissions::from_mode(0o755)).unwrap();
+        let changes = Arc::new(Changes::default());
+        let mut session = PtyTerminalLauncher::new()
+            .with_agent_directories(vec![directory.path().to_owned()])
+            .launch(
+                &TerminalLaunch {
+                    working_directory: directory.path().to_owned(),
+                    size: TerminalSize::new(10, 80),
+                    program: TerminalProgram::Agent(AgentLaunch {
+                        agent: cherry_git_domain::AiAgent::Codex,
+                        resume: true,
+                        report_id: 1,
+                    }),
+                },
+                changes.listener(),
+            )
+            .unwrap();
+        let screen = changes.wait_for(session.as_ref(), |screen| screen.exit_code.is_some());
+        assert!(contains(&screen, "args:resume --last"));
+        let activity = session.take_activity();
+        assert!(activity.output);
+        assert!(activity.alert);
+        assert_eq!(activity.exit_code, Some(4));
+        let again = session.take_activity();
+        assert!(!again.output && !again.alert);
+        assert_eq!(again.exit_code, Some(4));
+    }
+
+    #[test]
     fn shell_name_is_not_empty() {
         assert!(!PtyTerminalLauncher::new().shell_name().is_empty());
     }
@@ -429,6 +562,7 @@ mod tests {
             &TerminalLaunch {
                 working_directory: home.path().to_owned(),
                 size: TerminalSize::new(10, 80),
+                program: TerminalProgram::Shell,
             },
             changes.listener(),
         )

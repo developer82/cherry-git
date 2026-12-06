@@ -229,6 +229,7 @@ fn recent_repository(item: &RecentRepositoryItem) -> RecentRepositoryData {
         branch: item.branch.as_str().into(),
         current: item.current,
         pinned: item.pinned,
+        agent: super::agent_state_data(item.agent),
     }
 }
 
@@ -549,6 +550,7 @@ mod tests {
                 branch: "main".to_owned(),
                 current: true,
                 pinned: true,
+                agent: crate::view_models::AgentTabStateView::Working,
             }],
             error: None,
             repo_name: "repo".to_owned(),
@@ -619,6 +621,7 @@ mod tests {
         assert_eq!(recent[0].branch, "main");
         assert!(recent[0].current);
         assert!(recent[0].pinned);
+        assert_eq!(recent[0].agent, crate::ui::AgentTabState::Working);
 
         let workspace = items(&data.workspace);
         assert_eq!(workspace[0].kind, SlintWorkspaceKind::Changes);

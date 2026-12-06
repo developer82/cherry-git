@@ -14,14 +14,11 @@ use std::time::Duration;
 
 use cherry_git_application::{CredentialPrompt, CredentialRequest};
 
-use super::protocol::{read_frame, write_frame};
+use super::protocol::{new_token, read_frame, same_token, write_frame};
 use super::{AskpassEnvironment, classify_prompt};
 
 /// How long a helper may take to send its request.
 const REQUEST_TIMEOUT: Duration = Duration::from_secs(10);
-
-/// Bytes of randomness in a token.
-const TOKEN_BYTES: usize = 32;
 
 /// Answers askpass helper requests; see the module documentation. Stops
 /// when dropped.
@@ -38,23 +35,6 @@ impl std::fmt::Debug for AskpassServer {
             .field("address", &self.address)
             .finish_non_exhaustive()
     }
-}
-
-/// A random token as hex.
-fn new_token() -> io::Result<String> {
-    let mut bytes = [0; TOKEN_BYTES];
-    getrandom::fill(&mut bytes).map_err(|error| io::Error::other(error.to_string()))?;
-    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
-}
-
-/// Compares in time independent of where the texts differ.
-fn same_token(expected: &str, actual: &str) -> bool {
-    expected.len() == actual.len()
-        && expected
-            .bytes()
-            .zip(actual.bytes())
-            .fold(0, |difference, (a, b)| difference | (a ^ b))
-            == 0
 }
 
 /// Reads one request from `stream`, asks `prompt`, and replies.
@@ -152,6 +132,7 @@ mod tests {
     use cherry_git_application::CredentialKind;
 
     use super::super::client::request;
+    use super::super::protocol::TOKEN_BYTES;
     use super::*;
 
     #[derive(Default)]

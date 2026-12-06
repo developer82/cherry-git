@@ -41,6 +41,9 @@ pub struct UserSettings {
     /// repository left running, to restore them when it opens again (for
     /// the app's run only).
     pub keep_terminal_sessions: bool,
+    /// Whether a desktop notification says when an AI agent in a terminal
+    /// tab finishes or needs the user (while they are not looking at it).
+    pub agent_notifications: bool,
     /// Font the user interface is displayed in.
     pub font: FontPreference,
     /// How the sidebar lists local branches.
@@ -78,6 +81,7 @@ impl Default for UserSettings {
             terminal_assist: TerminalAssistSettings::default(),
             agent_auto_run: true,
             keep_terminal_sessions: true,
+            agent_notifications: true,
             font: FontPreference::Default,
             branch_layout: BranchLayout::default(),
             show_readme: true,
@@ -195,6 +199,13 @@ impl UserSettings {
     #[must_use]
     pub fn with_keep_terminal_sessions(mut self, enabled: bool) -> Self {
         self.keep_terminal_sessions = enabled;
+        self
+    }
+
+    /// Returns a copy of these settings with agent notifications on or off.
+    #[must_use]
+    pub fn with_agent_notifications(mut self, enabled: bool) -> Self {
+        self.agent_notifications = enabled;
         self
     }
 
@@ -357,6 +368,15 @@ mod tests {
         assert!(!settings.idle_train);
         assert!(settings.show_readme);
         assert!(settings.with_idle_train(true).idle_train);
+    }
+
+    #[test]
+    fn agent_notifications_are_on_by_default_and_can_be_turned_off() {
+        assert!(UserSettings::default().agent_notifications);
+        let settings = UserSettings::default().with_agent_notifications(false);
+        assert!(!settings.agent_notifications);
+        assert!(settings.keep_terminal_sessions);
+        assert!(settings.with_agent_notifications(true).agent_notifications);
     }
 
     #[test]

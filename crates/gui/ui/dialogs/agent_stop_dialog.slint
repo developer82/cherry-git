@@ -1,0 +1,100 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame, DialogTitle, DialogText } from "../components/modal_frame.slint";
+import { AgentStopKind } from "../models.slint";
+import { TerminalBridge } from "../components/terminal_bridge.slint";
+import { AgentTabTexts } from "../components/agent_tab_texts.slint";
+
+// Asks before stopping AI agents that are working or waiting for an
+// answer: when their tab is closed, when another repository opens while
+// terminal sessions are not kept, and when Cherry Git quits. Lists each
+// agent with where it works and what it is doing. State comes from
+// `TerminalBridge`.
+export component AgentStopDialog inherits ModalFrame {
+    private property <AgentStopKind> kind: TerminalBridge.stop-kind;
+
+    open: TerminalBridge.stop-open;
+    label: root.title;
+    card-width: Theme.operation-dialog-width;
+    cancel => { TerminalBridge.stop-cancelled(); }
+    confirm => { TerminalBridge.stop-confirmed(); }
+
+    private property <string> title: root.kind == AgentStopKind.quit ? @tr("Quit while agents are working?")
+        : root.kind == AgentStopKind.switch-repository ? @tr("Stop agents and switch repository?")
+        : @tr("Stop the agent?");
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/warning.svg");
+        icon-color: Theme.amber;
+        text: root.title;
+    }
+
+    DialogText {
+        text: root.kind == AgentStopKind.quit
+            ? @tr("Quitting stops these agents. Work they have not finished is lost.")
+            : root.kind == AgentStopKind.switch-repository
+            ? @tr("Terminal sessions are not kept when another repository opens (Settings → General → Terminal), so these agents are stopped. Work they have not finished is lost.")
+            : @tr("Closing the tab stops the agent. Work it has not finished is lost.");
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+        accessible-role: list;
+        accessible-label: @tr("Agents");
+
+        for agent in TerminalBridge.stop-agents: DirectionalRow {
+            spacing: Theme.spacing-small;
+            accessible-role: list-item;
+            accessible-label: agent.name + ", " + agent.place + ", " + AgentTabTexts.state(agent.state);
+
+            Image {
+                cross-axis-self-alignment: center;
+                min-width: 14px;
+                max-width: 14px;
+                min-height: 14px;
+                max-height: 14px;
+                source: @image-url("../resources/icons/auto_awesome.svg");
+                colorize: Theme.acc;
+                accessible-role: none;
+            }
+            Text {
+                text: agent.name + " — " + agent.place;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-control;
+                color: Theme.fg;
+                overflow: elide;
+                horizontal-stretch: 1;
+                accessible-role: none;
+            }
+            Text {
+                text: AgentTabTexts.state(agent.state);
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-small;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { TerminalBridge.stop-cancelled(); }
+        }
+
+        PillButton {
+            label: root.kind == AgentStopKind.quit ? @tr("Quit anyway")
+                : root.kind == AgentStopKind.switch-repository ? @tr("Stop agents and switch")
+                : @tr("Stop agent");
+            variant: PillVariant.solid;
+            clicked => { TerminalBridge.stop-confirmed(); }
+        }
+    }
+}

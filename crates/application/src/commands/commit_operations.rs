@@ -2,10 +2,12 @@
 //! checked-out branch to it, revert it, cherry-pick it, and export it as an
 //! archive or a patch.
 
-use std::path::Path;
+use std::path::{Path, PathBuf};
 use std::sync::Arc;
 
-use cherry_git_domain::{ArchiveFormat, ResetMode, TagName, choose_push_remote};
+use cherry_git_domain::{
+    AiAgent, ArchiveFormat, ResetMode, TagName, choose_push_remote, repository_display_name,
+};
 
 use crate::errors::ApplicationError;
 use crate::ports::cancellation::CancellationToken;
@@ -302,7 +304,64 @@ impl CreateWorktree {
         tracing::info!("created worktree");
         Ok(())
     }
+    /// Adds a worktree for `agent` beside the repository at `root`, in
+    /// `<repository>.worktrees/<agent>-<n>` on a new branch
+    /// `agent/<agent>-<n>` started at the checked-out commit, with the
+    /// first `n` that is free. Returns the worktree's folder.
+    ///
+    /// Numbers whose folder exists are skipped; when git refuses one (e.g.
+    /// its branch is left from a deleted worktree), the next few are tried.
+    ///
+    /// # Errors
+    ///
+    /// [`ApplicationError::Repository`] if git refuses every try.
+    pub fn execute_for_agent(
+        &self,
+        root: &Path,
+        agent: AiAgent,
+    ) -> Result<PathBuf, ApplicationError> {
+        let parent = root.parent().unwrap_or(root);
+        let folder = parent.join(format!("{}.worktrees", repository_display_name(root)));
+        let mut refused = None;
+        let mut tries = 0;
+        for number in 1..=MAX_AGENT_WORKTREES {
+            let name = format!("{}-{number}", agent.slug());
+            let destination = folder.join(&name);
+            if destination.exists() {
+                continue;
+            }
+            let branch = format!("agent/{name}");
+            match self
+                .operations
+                .add_worktree_on_new_branch(root, &branch, &destination)
+            {
+                Ok(()) => {
+                    tracing::info!("created agent worktree");
+                    return Ok(destination);
+                }
+                Err(error) => {
+                    refused.get_or_insert(error);
+                    tries += 1;
+                    if tries >= AGENT_WORKTREE_TRIES {
+                        break;
+                    }
+                }
+            }
+        }
+        Err(refused
+            .unwrap_or_else(|| GitError::CommandFailed {
+                command: "worktree".to_owned(),
+                message: "no free worktree folder".to_owned(),
+            })
+            .into())
+    }
 }
+
+/// Most agent worktrees numbered for one agent and repository.
+const MAX_AGENT_WORKTREES: u32 = 999;
+
+/// Most numbers tried after git refuses one.
+const AGENT_WORKTREE_TRIES: u32 = 5;
 
 /// Deletes a linked worktree.
 ///
@@ -603,6 +662,41 @@ mod tests {
             .execute(root(), Path::new("/out/repo-abc"))
             .unwrap();
         assert_eq!(fake.calls()[1], "remove-worktree /out/repo-abc");
+    }
+
+    #[test]
+    fn agent_worktrees_go_beside_the_repository_on_a_new_branch() {
+        let parent = tempfile::tempdir().unwrap();
+        let root = parent.path().join("orbit");
+        let taken = parent.path().join("orbit.worktrees").join("claude-1");
+        std::fs::create_dir_all(&taken).unwrap();
+        let fake = Arc::new(FakeOperations::default());
+        let created = CreateWorktree::new(fake.clone())
+            .execute_for_agent(&root, AiAgent::Claude)
+            .unwrap();
+        let expected = parent.path().join("orbit.worktrees").join("claude-2");
+        assert_eq!(created, expected);
+        assert_eq!(
+            fake.calls(),
+            vec![format!(
+                "worktree-branch agent/claude-2 {}",
+                expected.display()
+            )]
+        );
+    }
+
+    #[test]
+    fn agent_worktrees_try_a_few_numbers_when_git_refuses() {
+        let parent = tempfile::tempdir().unwrap();
+        let fake = Arc::new(FakeOperations::failing(
+            "worktree-branch",
+            GitError::GitNotFound,
+        ));
+        let result = CreateWorktree::new(fake.clone())
+            .execute_for_agent(&parent.path().join("orbit"), AiAgent::Codex);
+        assert!(result.is_err());
+        assert_eq!(fake.calls().len(), AGENT_WORKTREE_TRIES as usize);
+        assert!(fake.calls()[1].starts_with("worktree-branch agent/codex-2 "));
     }
 
     #[test]

@@ -181,6 +181,9 @@ pub struct RecentRepositoryItem {
     pub current: bool,
     /// Whether the user pinned it to the top of the list.
     pub pinned: bool,
+    /// What its AI agent tabs are doing, when it needs mentioning (see
+    /// `TerminalController::repository_agent_states`).
+    pub agent: super::AgentTabStateView,
 }
 
 /// Why a repository could not be opened.

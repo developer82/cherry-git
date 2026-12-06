@@ -22,7 +22,7 @@ use cherry_git_application::{
     UpdateError, UpdatePhase,
 };
 
-use crate::bindings::{apply_about_update, apply_update_status, perform_window_action};
+use crate::bindings::{apply_about_update, apply_update_status};
 use crate::presenters::{
     CheckOutcome, check_failed_toast, download_failed_toast, install_failed_toast,
     present_about_update, present_update_status, up_to_date_toast,
@@ -31,7 +31,6 @@ use crate::repository_controller::LocalSpawner;
 use crate::repository_worker::RepositoryWorker;
 use crate::toast_controller::ToastController;
 use crate::ui::MainWindow;
-use crate::view_models::WindowAction;
 
 /// Wait after launch before the first automatic check, so it does not
 /// compete with opening the repository.
@@ -285,7 +284,9 @@ impl UpdateController {
             Ok(()) => {
                 self.relaunch.set(true);
                 if let Some(window) = self.window.upgrade() {
-                    perform_window_action(&window, WindowAction::Close);
+                    // Through the window's close request, so busy agents
+                    // are asked about first.
+                    window.invoke_close_requested();
                 }
                 return;
             }

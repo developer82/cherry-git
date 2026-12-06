@@ -245,6 +245,20 @@ pub trait RepositoryOperations: Send + Sync {
     /// empty) or fails.
     fn add_worktree(&self, root: &Path, commit: &str, destination: &Path) -> Result<(), GitError>;
 
+    /// Adds a linked worktree at `destination` on a new branch `branch`
+    /// started at the checked-out commit.
+    ///
+    /// # Errors
+    ///
+    /// A [`GitError`] if git refuses (e.g. the branch exists or
+    /// `destination` is not empty) or fails.
+    fn add_worktree_on_new_branch(
+        &self,
+        root: &Path,
+        branch: &str,
+        destination: &Path,
+    ) -> Result<(), GitError>;
+
     /// Deletes the linked worktree at `path` (its folder and git's record
     /// of it). Git refuses when the worktree has modified or untracked
     /// files, or is locked, so no uncommitted work is lost.

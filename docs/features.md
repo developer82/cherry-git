@@ -1377,15 +1377,21 @@ default; [resizable](#resizable-panes)). ⌘J (Ctrl+J on Windows and Linux)
 turns the Terminal toggle on or off from anywhere in the window (on macOS it
 is also shown next to **View → Terminal**). It has a Git output tab, one or
 more Terminal tabs (the first is selected by default), a "New terminal"
-button (+), a Clear button, and a Close button (which turns the Terminal
-toggle off).
+button (+), an [Agent button](#agent-tabs), a Clear button, and a Close
+button (which turns the Terminal toggle off).
 
 **New terminal** (+) — opens another Terminal tab after the existing ones,
 with its own shell session in the repository folder, and shows it. Each tab
 keeps its own screen, history, and running programs while another tab is
 shown; switching tabs switches what the keyboard types into. Tabs after the
 first are numbered ("zsh — orbit-api (2)"). The button is disabled while no
-repository is open. Tabs cannot be closed individually yet.
+repository is open.
+
+**Closing a tab** — each Terminal and agent tab has a close button (×)
+next to its label. Closing ends its program (an
+[agent that is working or waiting for you](#agent-tabs) asks first).
+Closing the last tab replaces it with a new shell tab, so the panel is
+never empty.
 
 **Sessions per repository** — each repository has its own Terminal tabs.
 Opening another repository (or closing it) keeps the tabs of the one left
@@ -1451,9 +1457,104 @@ the bottom (it follows new commands). Failed commands are followed by the
 first lines of git's error output in red. Keeps the last 500 commands for
 the session; Clear empties it.
 
-Limitations: selecting and copying terminal text, mouse support inside
-terminal programs, and multiple terminal sessions are not available yet.
+Limitations: selecting and copying terminal text and mouse support inside
+terminal programs are not available yet.
 Terminal output always reads left to right, also in Hebrew.
+
+#### Agent tabs
+
+Run an interactive AI coding agent (Claude Code, Codex, Gemini CLI, Copilot
+CLI, OpenCode, …) in its own Terminal tab, and let Cherry Git tell you when
+it finishes or needs an answer.
+
+- **Agent button** — next to the + button, plain like it (no border). It
+  shows the logo of the agent that starts (the [AI agent](#settings) chosen
+  in Settings when it is installed, otherwise the first installed one) and
+  starts it in a new tab in the repository's top-level folder; its name is
+  read by assistive technology ("Start Claude"). The arrow next to it opens
+  a menu below the button (above it when the window has no room below)
+  with every **installed** agent (agents that are not installed are not
+  listed; the default is marked "Default") in three side-by-side columns,
+  each listing the agents with their logos:
+  - **New session** — a fresh conversation.
+  - **Continue conversation** — the agent's most recent conversation
+    in this folder (`claude --continue`, `codex resume --last`,
+    `copilot --continue`, `opencode --continue`). Agents without such an
+    option show "Not supported".
+  - **New worktree** — creates a linked worktree beside the
+    repository, `<parent>/<repository>.worktrees/<agent>-<n>`, on a new
+    branch `agent/<agent>-<n>` started at the checked-out commit (the first
+    free number; numbers whose branch already exists are skipped), reloads
+    the repository so the worktree shows in the sidebar, and starts the
+    agent there. The tab is labelled with the worktree's name. The worktree
+    and its branch stay when the tab closes; delete them from the sidebar
+    when you are done. If git refuses, a toast says so and no tab opens.
+
+  Logos come from Simple Icons (see `docs/oss.md`); Codex, Amp, Crush, and
+  Hermes, which have none there, show a letter badge. The columns mirror in
+  right-to-left languages. The button is disabled, with a tooltip saying
+  why, while no repository is open or no agent is installed.
+- **The agent tab** — labelled with the agent and where it works
+  ("Claude — orbit-api"; numbered from the second of the same agent). The
+  program runs directly (not inside your shell) with your login `PATH`. When
+  it exits, the tab stays, shows "Process exited with code *N*. Press Enter
+  to restart.", and Enter starts it again, continuing its conversation when
+  the agent can. Commands from the agent chat and Terminal AI never go to an
+  agent tab: Cherry Git switches to a shell tab first (opening one if
+  needed), and `#` is not intercepted in agent tabs.
+- **What the agent is doing** — each agent tab shows its state as an icon
+  and in its accessible label: **Starting**, **Ready** (waiting for a
+  request), **Working** (spinner), **Needs your input** (amber warning
+  icon), **Finished** (green check until you have seen it), and **Exited**.
+  - Claude Code and Codex report their own progress: Cherry Git adds hooks
+    for that session only when it starts them (Claude Code: `--settings`
+    with `SessionStart`, `UserPromptSubmit`, `PreToolUse`, `Notification`,
+    and `Stop` hooks; Codex: a `notify` program for finished turns). Your
+    own agent configuration files are not changed. The hooks run Cherry
+    Git's own program, which reports to the running app over a local
+    connection protected by a random key.
+  - For other agents (and Codex questions) the state is inferred from the
+    terminal: pressing Enter starts **Working**; a bell or a terminal
+    notification (OSC 9 / OSC 777) means **Needs your input**; 8 seconds
+    without output after working means **Finished** (for Codex, which
+    reports finished turns, it means **Needs your input**). This can be
+    wrong for agents that pause or ring the bell for other reasons.
+  - A finished turn or a question stays marked until you look at the tab
+    (the tab shown, the panel open, and the window focused).
+- **Several repositories** — agent tabs belong to their repository, like
+  shell tabs, and keep running in the background while another repository
+  is open (with **Keep terminal sessions** on). The repository menu shows
+  "Agent: Working", "Agent: Needs your input", or "Agent: Finished" next to
+  repositories whose agents are busy or have news.
+- **Status bar** — while any agent in any repository works or waits, the
+  status bar shows a summary such as "2 agents working · 1 agent needs
+  you". Clicking it shows the agent that needs you (else one that finished
+  and was not seen), switching repository if needed.
+- **Desktop notifications** — when an agent finishes or needs your input
+  while you are not looking at its tab (the window is in the background,
+  the panel is closed, or another tab or repository is shown), a desktop
+  notification says so ("Claude needs your input — In orbit-api").
+  Clicking it brings Cherry Git to the front, opens the agent's repository
+  and the panel, and shows its tab. Turn notifications off with
+  **Notify about agents** (Settings → General → Terminal; on by default).
+  Where the system does not report clicks, activating Cherry Git after a
+  missed notification shows the agent instead. Notes per OS: on macOS,
+  notifications come from the installed Cherry Git app (from Finder for
+  development builds that are not bundled), and macOS may not show them
+  while Cherry Git is the active app; Windows shows them as toasts; Linux
+  needs a notification service (most desktops have one) and reports clicks
+  when it supports actions.
+- **Stopping agents** — Cherry Git asks before stopping an agent that is
+  still useful, listing each agent, where it works, and what it is doing:
+  - **Closing its tab** while it works or waits for you: **Stop agent** or
+    **Cancel**.
+  - **Opening another repository** while **Keep terminal sessions** is off
+    and the repository's agents are running: **Stop agents and switch** or
+    **Cancel**.
+  - **Quitting** (the window's close button, ⌘Q / **Quit Cherry Git**, the
+    system closing the window, or an update restarting the app) while any
+    agent in any repository works or waits for you: **Quit anyway** or
+    **Cancel**.
 
 #### Terminal AI assist (`#`)
 
@@ -2179,7 +2280,7 @@ under its description.
 
 | Category | Settings |
 | -------- | -------- |
-| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage, Terminal → Keep terminal sessions, Updates → Include beta versions |
+| **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage, Terminal → Keep terminal sessions, Terminal → Notify about agents, Updates → Include beta versions |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
 | **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
@@ -2443,6 +2544,8 @@ Preferences are remembered between sessions. Currently saved:
 - **Keep terminal sessions** — `keep_terminal_sessions = true` (the
   default) or `false` (see [Bottom panel](#bottom-panel-terminal)). The
   sessions themselves are never saved.
+- **Agent notifications** — `agent_notifications = true` (the default) or
+  `false` (see [Agent tabs](#agent-tabs)).
 - **Auto stage** — `auto_stage = false` (the default) or `true`.
 - **Beta updates** — `beta_updates = false` (the default) or `true`: also
   offer prerelease versions (see [Updates](#updates)).

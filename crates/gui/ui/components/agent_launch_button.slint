@@ -1,0 +1,344 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { AgentLaunchMode, AgentUnavailable, AgentChoiceData } from "../models.slint";
+import { TerminalBridge } from "terminal_bridge.slint";
+import { DirectionalRow } from "directional_row.slint";
+import { AgentIcon } from "agent_icon.slint";
+import { Tooltip } from "tooltip.slint";
+
+// One agent in a column of the Agent menu: its logo and name, and a short
+// note (e.g. "Default"). Disabled rows are dimmed and ignore clicks.
+component AgentMenuRow inherits Rectangle {
+    in property <AgentChoiceData> choice;
+    in property <string> note;
+    in property <bool> enabled: true;
+    // Read by assistive technology after the name (the column's action).
+    in property <string> action;
+
+    callback clicked();
+
+    private property <bool> lit: root.enabled && (touch.has-hover || focus.has-focus);
+
+    min-height: Theme.menu-row-height;
+    max-height: Theme.menu-row-height;
+    border-radius: Theme.radius-medium;
+    background: root.lit ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.action + ": " + root.choice.name + (root.note == "" ? "" : ", " + root.note);
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
+        spacing: 8px;
+
+        AgentIcon {
+            cross-axis-self-alignment: center;
+            kind: root.choice.kind;
+            size: 16px;
+            opacity: root.enabled ? 1 : 0.4;
+        }
+        Text {
+            horizontal-alignment: Locale.text-start;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.choice.name;
+            font-size: Theme.font-size-control;
+            color: root.enabled ? Theme.fg2 : Theme.fg4;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+        if root.note != "": Text {
+            horizontal-alignment: Locale.text-start;
+            max-width: 90px;
+            text: root.note;
+            font-size: 10.5px;
+            color: Theme.fg3;
+            vertical-alignment: center;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// Heading of a column of the Agent menu.
+component ColumnHeading inherits Text {
+    in property <length> row-height;
+    min-height: self.row-height;
+    max-height: self.row-height;
+    vertical-alignment: center;
+    horizontal-alignment: Locale.text-start;
+    font-size: Theme.font-size-caption;
+    font-weight: 600;
+    color: Theme.fg3;
+    overflow: elide;
+    accessible-role: none;
+}
+
+// One plain part of the Agent button (no border; hover background, like
+// the panel's other icon buttons).
+component PlainPart inherits Rectangle {
+    in property <bool> enabled;
+    in property <string> label;
+    in property <string> description;
+    callback clicked();
+    out property <bool> has-hover: touch.has-hover;
+
+    min-height: 26px;
+    max-height: 26px;
+    border-radius: Theme.radius-medium;
+    background: root.enabled && (touch.has-hover || focus.has-focus) ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-description: root.description;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    @children
+
+    touch := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            if root.enabled {
+                root.clicked();
+            }
+        }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if root.enabled && (event.text == " " || event.text == "\n" || event.text == Key.DownArrow) {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// The bottom panel's Agent button: the default agent's logo starts it in a
+// new terminal tab; the arrow next to it opens a menu with every installed
+// agent in three columns (new session, its most recent conversation, a new
+// worktree). The menu opens below the button, or above it when the window
+// has no room below. Disabled, with a tooltip saying why, without a
+// repository or an agent.
+export component AgentLaunchButton inherits Rectangle {
+    private property <bool> enabled: TerminalBridge.agent-unavailable == AgentUnavailable.none
+        && TerminalBridge.agent-default >= 0;
+    private property <AgentChoiceData> default-choice: TerminalBridge.agent-choices[TerminalBridge.agent-default];
+    private property <string> default-name: root.enabled ? root.default-choice.name : @tr("Agent");
+    private property <string> why-disabled: TerminalBridge.agent-unavailable == AgentUnavailable.no-repository
+        ? @tr("Open a repository to start an agent")
+        : TerminalBridge.agent-unavailable == AgentUnavailable.no-agents
+        ? @tr("No AI agent is installed")
+        : "";
+    private property <length> popup-padding: 6px;
+    private property <length> heading-height: 24px;
+    private property <length> column-width: 190px;
+    private property <length> column-gap: 6px;
+    private property <length> popup-width: 3 * root.column-width + 2 * root.column-gap + 2 * root.popup-padding;
+    private property <length> popup-height: root.heading-height
+        + TerminalBridge.agent-choices.length * Theme.menu-row-height
+        + 2 * root.popup-padding;
+    // Left edge of menu column `index` (0: new session), mirrored right to
+    // left.
+    pure function column-x(index: int) -> length {
+        let start = root.popup-padding + index * (root.column-width + root.column-gap);
+        return Locale.rtl ? root.popup-width - start - root.column-width : start;
+    }
+
+    // Opens the menu below the button when the window has room for it
+    // there, else above it.
+    function open-menu() {
+        TerminalBridge.agent-menu-below = TerminalBridge.window-height - root.absolute-position.y - root.height
+            >= root.popup-height + 4px;
+        popup.show();
+    }
+
+    min-height: 26px;
+    max-height: 26px;
+    horizontal-stretch: 0;
+    opacity: root.enabled ? 1 : 0.4;
+    animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+
+    DirectionalRow {
+        spacing: 0px;
+
+        main-part := PlainPart {
+            min-width: 28px;
+            max-width: 28px;
+            enabled: root.enabled;
+            label: @tr("Start {}", root.default-name);
+            description: root.why-disabled;
+            clicked => { TerminalBridge.launch-agent(TerminalBridge.agent-default, AgentLaunchMode.new-session); }
+
+            if root.enabled: AgentIcon {
+                kind: root.default-choice.kind;
+                size: 16px;
+            }
+            if !root.enabled: Image {
+                width: 16px;
+                height: 16px;
+                source: @image-url("../resources/icons/auto_awesome.svg");
+                colorize: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+
+        menu-part := PlainPart {
+            min-width: 18px;
+            max-width: 18px;
+            enabled: root.enabled;
+            label: @tr("More agents");
+            description: root.why-disabled;
+            clicked => { root.open-menu(); }
+
+            Image {
+                width: 14px;
+                height: 14px;
+                source: @image-url("../resources/icons/expand_more.svg");
+                colorize: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+    }
+
+    Tooltip {
+        x: Locale.rtl ? root.width - self.width : 0px;
+        y: -self.height - 4px;
+        text: root.why-disabled;
+        shown: !root.enabled && (main-part.has-hover || menu-part.has-hover);
+    }
+
+    popup := PopupWindow {
+        // Below the button when the window has room, else above it;
+        // aligned with the button's reading-start edge.
+        x: Locale.rtl ? root.width - self.width : 0px;
+        y: TerminalBridge.agent-menu-below ? root.height + 4px : -root.popup-height - 4px;
+        width: root.popup-width;
+        height: root.popup-height;
+        close-policy: close-on-click-outside;
+
+        // Recreated each time the menu opens, so it always fades in.
+        Rectangle {
+            private property <float> appear: 0;
+            animate appear { duration: Theme.menu-appear-duration; easing: ease-out; }
+            init => {
+                self.appear = 1;
+            }
+
+            opacity: self.appear;
+            border-radius: 7px;
+            background: Theme.control-menu-background;
+            border-width: 1px;
+            border-color: Theme.line2;
+            drop-shadow-blur: 16px;
+            drop-shadow-offset-y: 8px;
+            drop-shadow-color: Theme.control-menu-shadow;
+            accessible-role: list;
+            accessible-label: @tr("Start an agent");
+
+            // Three columns, in reading order (mirrored right to left).
+            // Placed directly: a flexbox row inside the popup makes its
+            // size depend on itself.
+            VerticalLayout {
+                x: root.column-x(0);
+                y: root.popup-padding;
+                width: root.column-width;
+                height: parent.height - 2 * root.popup-padding;
+
+                ColumnHeading {
+                    row-height: root.heading-height;
+                    text: @tr("New session");
+                }
+                for choice[index] in TerminalBridge.agent-choices: AgentMenuRow {
+                    choice: choice;
+                    action: @tr("New session");
+                    note: choice.is-default ? @tr("Default") : "";
+                    clicked => {
+                        popup.close();
+                        TerminalBridge.launch-agent(index, AgentLaunchMode.new-session);
+                    }
+                }
+                Rectangle { }
+            }
+
+            VerticalLayout {
+                x: root.column-x(1);
+                y: root.popup-padding;
+                width: root.column-width;
+                height: parent.height - 2 * root.popup-padding;
+
+                ColumnHeading {
+                    row-height: root.heading-height;
+                    text: @tr("Continue conversation");
+                }
+                for choice[index] in TerminalBridge.agent-choices: AgentMenuRow {
+                    choice: choice;
+                    action: @tr("Continue conversation");
+                    enabled: choice.can-resume;
+                    note: choice.can-resume ? "" : @tr("Not supported");
+                    clicked => {
+                        popup.close();
+                        TerminalBridge.launch-agent(index, AgentLaunchMode.resume);
+                    }
+                }
+                Rectangle { }
+            }
+
+            VerticalLayout {
+                x: root.column-x(2);
+                y: root.popup-padding;
+                width: root.column-width;
+                height: parent.height - 2 * root.popup-padding;
+
+                ColumnHeading {
+                    row-height: root.heading-height;
+                    text: @tr("New worktree");
+                }
+                for choice[index] in TerminalBridge.agent-choices: AgentMenuRow {
+                    choice: choice;
+                    action: @tr("New worktree");
+                    clicked => {
+                        popup.close();
+                        TerminalBridge.launch-agent(index, AgentLaunchMode.worktree);
+                    }
+                }
+                Rectangle { }
+            }
+        }
+    }
+}

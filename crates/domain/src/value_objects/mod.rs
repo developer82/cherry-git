@@ -1,5 +1,6 @@
 //! Immutable value objects that enforce their own invariants.
 
+pub mod agent_run;
 pub mod ai_agent;
 pub mod app_version;
 pub mod auto_fetch_interval;

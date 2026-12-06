@@ -1829,6 +1829,18 @@ pub(crate) mod tests {
             )
         }
 
+        fn add_worktree_on_new_branch(
+            &self,
+            _: &Path,
+            branch: &str,
+            destination: &Path,
+        ) -> Result<(), GitError> {
+            self.record(
+                "worktree-branch",
+                format!("worktree-branch {branch} {}", destination.display()),
+            )
+        }
+
         fn remove_worktree(&self, _: &Path, path: &Path) -> Result<(), GitError> {
             self.record(
                 "remove-worktree",

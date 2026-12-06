@@ -6,9 +6,18 @@
 use std::process::ExitCode;
 
 use cherry_git::{bootstrap, lifecycle};
-use cherry_git_infrastructure::askpass;
+use cherry_git_infrastructure::{agents, askpass};
 
 fn main() -> ExitCode {
+    // Started by an agent's hook to report its progress: forward the event
+    // to the running app and exit, before any logging or UI.
+    let arguments: Vec<String> = std::env::args_os()
+        .skip(1)
+        .map(|argument| argument.to_string_lossy().into_owned())
+        .collect();
+    if let Some(event) = agents::reports::is_report_invocation(&arguments) {
+        return agents::reports::run(event);
+    }
     // Started by git or ssh to ask for credentials: forward the prompt to
     // the running app and exit, before any logging or UI.
     if askpass::is_askpass_invocation() {
@@ -19,6 +28,7 @@ fn main() -> ExitCode {
     let mut services = bootstrap::build_services(log_folder);
     // Kept alive until the window closes.
     let askpass_server = services.askpass.take();
+    let agent_report_server = services.agent_reports.take();
     // A tiny synchronous read: the saved theme must apply before the first
     // frame to avoid flashing the wrong color scheme.
     let settings = bootstrap::initial_settings(&services.load_settings);
@@ -41,5 +51,6 @@ fn main() -> ExitCode {
         bootstrap::window_placement_source(backend.displays, window_state),
     );
     drop(askpass_server);
+    drop(agent_report_server);
     lifecycle::exit_code(lifecycle::finish_run(result, || install_update.relaunch()))
 }

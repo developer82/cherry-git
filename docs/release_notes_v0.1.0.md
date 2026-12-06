@@ -469,3 +469,20 @@
   return. Sessions last until Cherry Git quits. A new setting, **Keep
   terminal sessions** (Settings → General → Terminal, on by default), turns
   this off.
+- **AI agents in terminal tabs**: a new **Agent** button next to + starts
+  your AI coding agent (Claude Code, Codex, Gemini CLI, Copilot CLI,
+  OpenCode, …) in its own terminal tab; its menu lists every installed
+  agent with its logo, in three columns: a new session, the last
+  conversation, or a new worktree on its own `agent/…` branch. Each agent tab shows whether the
+  agent is working, needs your input, or has finished (Claude Code and
+  Codex report this themselves; other agents are followed from their
+  terminal output). The repository menu and the status bar show agents
+  busy in other repositories, and a desktop notification tells you when an
+  agent finishes or needs you while you are looking elsewhere; clicking it
+  takes you to the agent (setting: **Notify about agents**, Settings →
+  General → Terminal).
+- **Closing terminal tabs**: Terminal and agent tabs now have a close
+  button. Cherry Git asks before closing an agent that is working or
+  waiting for you, before switching repositories would stop agents (when
+  terminal sessions are not kept), and before quitting while agents are
+  working.

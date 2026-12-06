@@ -1,10 +1,31 @@
-//! Wire format between the askpass helper and the server: length-prefixed
+//! Wire format between helper processes (askpass, agent reports) and
+//! their servers in the app: length-prefixed
 //! UTF-8 frames (4-byte big-endian length, then the bytes).
 //!
 //! Request: token frame, prompt frame. Response: one byte (1 = answered,
 //! 0 = cancelled or refused), then an answer frame.
 
 use std::io::{self, Read, Write};
+
+/// Bytes of randomness in a token.
+pub(crate) const TOKEN_BYTES: usize = 32;
+
+/// A random token as hex.
+pub(crate) fn new_token() -> io::Result<String> {
+    let mut bytes = [0; TOKEN_BYTES];
+    getrandom::fill(&mut bytes).map_err(|error| io::Error::other(error.to_string()))?;
+    Ok(bytes.iter().map(|byte| format!("{byte:02x}")).collect())
+}
+
+/// Compares in time independent of where the texts differ.
+pub(crate) fn same_token(expected: &str, actual: &str) -> bool {
+    expected.len() == actual.len()
+        && expected
+            .bytes()
+            .zip(actual.bytes())
+            .fold(0, |difference, (a, b)| difference | (a ^ b))
+            == 0
+}
 
 /// Largest frame accepted (prompts and answers are short).
 pub(crate) const MAX_FRAME_BYTES: u32 = 8 * 1024;

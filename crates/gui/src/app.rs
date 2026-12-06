@@ -31,13 +31,14 @@ use thiserror::Error;
 
 use crate::about_controller::{AboutController, AboutServices, wire_about};
 use crate::agent_detection::AgentDetection;
+use crate::agent_notifications::{AgentNotificationParts, AgentNotifications};
 use crate::auto_fetch_controller::{AutoFetchController, FetchClock, system_fetch_clock};
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
-    agent_choice_from_slint, apply_app_version, apply_credential, apply_font_family,
-    apply_font_list, apply_language, apply_menu_bar_placement, apply_mono_font_family,
-    apply_panel_sizes, apply_settings, apply_title_bar, apply_toolbar, apply_window_frame,
-    apply_window_geometry, branch_layout_from_slint, cache_kind_from_slint,
+    agent_choice_from_slint, agent_launch_mode_from_slint, apply_agent_counts, apply_app_version,
+    apply_credential, apply_font_family, apply_font_list, apply_language, apply_menu_bar_placement,
+    apply_mono_font_family, apply_panel_sizes, apply_settings, apply_title_bar, apply_toolbar,
+    apply_window_frame, apply_window_geometry, branch_layout_from_slint, cache_kind_from_slint,
     commit_action_from_slint, history_filter, hunk_choice_from_slint, language_choice_from_slint,
     layout_from_slint, merge_mode_from_slint, panel_sizes, perform_window_action,
     repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
@@ -193,6 +194,16 @@ pub struct GuiServices {
     /// The About dialog: system details, release notes, licenses, and
     /// support actions (run on the repository worker).
     pub about: AboutServices,
+    /// Desktop notifications about agents in terminal tabs.
+    pub notifications: NotificationServices,
+}
+
+/// Desktop notifications and bringing the window forward for them.
+pub struct NotificationServices {
+    /// Shows notifications (on its own threads).
+    pub notifier: std::sync::Arc<dyn cherry_git_application::SystemNotifier>,
+    /// Brings the window to the front with keyboard focus (UI thread).
+    pub bring_to_front: Box<dyn Fn(&slint::Window)>,
 }
 
 /// How the application should end once the window has closed.
@@ -320,6 +331,7 @@ pub fn run(
         avatars: Rc::clone(&avatars),
     });
     wire_repository(&window, &controller);
+    wire_agent_guards(&window, &terminal, &controller);
     let toasts = ToastController::new(&window);
     let updates = UpdateController::new(
         window.as_weak(),
@@ -452,6 +464,7 @@ pub fn run(
     wire_changes(&window, &changes, &dashboard, &readme, &controller);
     wire_dashboard(&window, &dashboard, &controller);
     let agent_toolbar = Rc::clone(&toolbar);
+    let notification_toolbar = Rc::clone(&toolbar);
     let operations = OperationController::new(OperationParts {
         window: window.as_weak(),
         services: services.operations,
@@ -475,6 +488,22 @@ pub fn run(
     wire_branch_switch(&window, &branch_switch, &operations);
     wire_operations(&window, &operations, &confirmations);
     wire_commit_actions(&window, &operations, &controller);
+    let notifications = wire_agent_notifications(
+        &window,
+        &ui_settings,
+        &terminal,
+        &controller,
+        &notification_toolbar,
+        services.notifications,
+        Rc::clone(&spawn),
+        &settings,
+    );
+    let worktree_operations = Rc::downgrade(&operations);
+    terminal.set_worktree_maker(Box::new(move |root, agent, created| {
+        if let Some(operations) = worktree_operations.upgrade() {
+            operations.create_agent_worktree(root.to_owned(), agent, created);
+        }
+    }));
     let follow_up = Rc::downgrade(&operations);
     changes.set_follow_up(Rc::new(move |kind| {
         if let Some(operations) = follow_up.upgrade() {
@@ -604,7 +633,16 @@ pub fn run(
             // Remotes may have changed while the window was in the background.
             auto_fetch.window_focused();
         },
-        move |activity| train.on_activity(activity),
+        {
+            let terminal = Rc::clone(&terminal);
+            move |activity| {
+                if let WindowActivity::Focused(focused) = activity {
+                    terminal.set_window_focused(focused);
+                    notifications.set_window_focused(focused);
+                }
+                train.on_activity(activity);
+            }
+        },
     );
 
     let result = window.run();
@@ -1333,6 +1371,14 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Shows the agent-notifications choice in the settings dialog and
+    /// saves it in the background.
+    fn set_agent_notifications(&self, window: &MainWindow, enabled: bool) {
+        self.update_dialog(window, |dialog| dialog.agent_notifications = enabled);
+        self.update(|settings| settings.with_agent_notifications(enabled));
+        self.saved();
+    }
+
     /// Shows the keep-terminal-sessions choice in the settings dialog and
     /// saves it in the background.
     fn set_keep_terminal_sessions(&self, window: &MainWindow, enabled: bool) {
@@ -1530,7 +1576,6 @@ fn wire_title_bar(window: &MainWindow, state: &Rc<UiSettings>) {
         }
     });
 
-    window.on_close_requested(window_action_handler(window, WindowAction::Close));
     window.on_minimize_requested(window_action_handler(window, WindowAction::Minimize));
     window
         .on_toggle_maximize_requested(window_action_handler(window, WindowAction::ToggleMaximize));
@@ -2157,6 +2202,22 @@ fn wire_terminal(window: &MainWindow, terminal: &Rc<TerminalController>) {
     let controller = Rc::clone(terminal);
     bridge.on_clear(move || controller.clear());
     let controller = Rc::clone(terminal);
+    bridge.on_close_session(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.close_session(index);
+        }
+    });
+    let controller = Rc::clone(terminal);
+    bridge.on_launch_agent(move |index, mode| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.launch_agent(index, agent_launch_mode_from_slint(mode));
+        }
+    });
+    let controller = Rc::clone(terminal);
+    bridge.on_stop_confirmed(move || controller.stop_confirmed());
+    let controller = Rc::clone(terminal);
+    bridge.on_stop_cancelled(move || controller.stop_cancelled());
+    let controller = Rc::clone(terminal);
     bridge.on_assist_run(move || controller.assist_run());
     let controller = Rc::clone(terminal);
     bridge.on_assist_run_anyway(move || controller.assist_run_anyway());
@@ -2232,6 +2293,116 @@ fn wire_terminal_assist(
             terminal.set_keep_sessions(settings.keep_terminal_sessions);
         }
     }));
+}
+
+/// Asks before busy agents stop: when the window closes (the title bar's
+/// close button, ⌘Q, the OS closing the window, or an update relaunching
+/// the app) and when another repository opens while terminal sessions are
+/// not kept.
+fn wire_agent_guards(
+    window: &MainWindow,
+    terminal: &Rc<TerminalController>,
+    repository: &Rc<RepositoryController>,
+) {
+    let guard_terminal = Rc::clone(terminal);
+    repository.set_leave_guard(Rc::new(move |then| {
+        guard_terminal.guard_repository_switch(then);
+    }));
+
+    let weak = window.as_weak();
+    let close_terminal = Rc::clone(terminal);
+    window.on_close_requested(move || {
+        let weak = weak.clone();
+        close_terminal.guard_quit(Box::new(move || {
+            if let Some(window) = weak.upgrade() {
+                perform_window_action(&window, WindowAction::Close);
+            }
+        }));
+    });
+
+    // The OS asks to close the window (e.g. Alt+F4): ask first, through
+    // the same path as the title bar's close button.
+    let weak = window.as_weak();
+    window.window().on_close_requested(move || {
+        let Some(window) = weak.upgrade() else {
+            return slint::CloseRequestResponse::HideWindow;
+        };
+        window.invoke_close_requested();
+        slint::CloseRequestResponse::KeepWindowShown
+    });
+}
+
+/// Shows desktop notifications when agents finish or need the user, as
+/// the settings allow; clicking one shows the agent's tab.
+#[allow(clippy::too_many_arguments)]
+fn wire_agent_notifications(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    terminal: &Rc<TerminalController>,
+    repository: &Rc<RepositoryController>,
+    toolbar: &Rc<RefCell<ToolbarViewModel>>,
+    services: NotificationServices,
+    spawn: LocalSpawner,
+    settings: &UserSettings,
+) -> Rc<AgentNotifications> {
+    let opener = Rc::downgrade(repository);
+    let notifications = AgentNotifications::new(
+        AgentNotificationParts {
+            window: window.as_weak(),
+            notifier: services.notifier,
+            terminal: Rc::clone(terminal),
+            open_repository: Box::new(move |root| {
+                if let Some(repository) = opener.upgrade() {
+                    repository.open(root);
+                }
+            }),
+            show_terminal: panel_opener(window, toolbar, PanelKind::Terminal),
+            bring_to_front: services.bring_to_front,
+            spawn,
+        },
+        settings.agent_notifications,
+    );
+
+    // The status bar's summary and the repository menu's badges follow
+    // the agents of every repository.
+    let weak = window.as_weak();
+    let summary_terminal = Rc::downgrade(terminal);
+    let badges = Rc::downgrade(repository);
+    terminal.add_agent_summary_listener(Box::new(move || {
+        let Some(terminal) = summary_terminal.upgrade() else {
+            return;
+        };
+        if let Some(window) = weak.upgrade() {
+            let (working, attention) = terminal.agent_counts();
+            apply_agent_counts(&window, working, attention);
+        }
+        if let Some(repository) = badges.upgrade() {
+            repository.set_agent_badges(terminal.repository_agent_states());
+        }
+    }));
+    let shower = Rc::downgrade(&notifications);
+    window
+        .global::<TerminalBridge>()
+        .on_show_agent_requested(move || {
+            if let Some(notifications) = shower.upgrade() {
+                notifications.show_most_urgent();
+            }
+        });
+
+    let weak = window.as_weak();
+    let settings_state = Rc::clone(state);
+    window.on_agent_notifications_toggled(move |enabled| {
+        if let Some(window) = weak.upgrade() {
+            settings_state.set_agent_notifications(&window, enabled);
+        }
+    });
+    let follower = Rc::downgrade(&notifications);
+    state.changed.borrow_mut().push(Box::new(move |settings| {
+        if let Some(notifications) = follower.upgrade() {
+            notifications.set_enabled(settings.agent_notifications);
+        }
+    }));
+    notifications
 }
 
 /// Mirrors OS window activation into the UI (inactive windows show grayed
@@ -2756,11 +2927,33 @@ mod tests {
         assert!(window.window().is_minimized());
     }
 
+    /// A window whose closing is guarded by a (fake) terminal's agents.
+    fn guarded_window() -> (MainWindow, Rc<TerminalController>) {
+        i_slint_backend_testing::init_no_event_loop();
+        let window = MainWindow::new().unwrap();
+        let (writer, _) = recording_writer();
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::new(writer));
+        let repository = wire_fixture_repository(&window, &ui_settings);
+        let (terminal, _) = crate::terminal_controller::tests::fake_terminal(&window);
+        wire_agent_guards(&window, &terminal, &repository);
+        (window, terminal)
+    }
+
     #[test]
     fn close_control_hides_window() {
-        let window = test_window();
+        let (window, _) = guarded_window();
         window.show().unwrap();
         window.invoke_close_requested();
+        assert!(!window.window().is_visible());
+    }
+
+    #[test]
+    fn the_os_closing_the_window_goes_through_the_close_control() {
+        let (window, _) = guarded_window();
+        window.show().unwrap();
+        window
+            .window()
+            .dispatch_event(slint::platform::WindowEvent::CloseRequested);
         assert!(!window.window().is_visible());
     }
 
@@ -3741,6 +3934,91 @@ mod tests {
     }
 
     #[test]
+    fn agent_button_shows_the_default_logo_and_a_three_column_menu() {
+        use crate::ui::AgentLaunchMode as SlintLaunchMode;
+        use crate::view_models::{AgentChoiceView, AgentLauncherView, AgentUnavailableView};
+        use cherry_git_domain::AiAgent;
+
+        let window = shown_window(FRAMELESS);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_repo_name("orbit-api".into());
+        let launched = Rc::new(RefCell::new(Vec::new()));
+        let record = Rc::clone(&launched);
+        bridge.on_launch_agent(move |index, mode| record.borrow_mut().push((index, mode)));
+        let choice = |agent, name: &str, is_default, can_resume| AgentChoiceView {
+            agent,
+            name: name.to_owned(),
+            is_default,
+            can_resume,
+        };
+        crate::bindings::apply_agent_launcher(
+            &window,
+            &AgentLauncherView {
+                choices: vec![
+                    choice(AiAgent::Claude, "Claude", true, true),
+                    choice(AiAgent::Amp, "Amp", false, false),
+                ],
+                default: Some(0),
+                unavailable: AgentUnavailableView::None,
+            },
+        );
+        settle(&window);
+
+        // The main part shows only the logo; its name is for assistive
+        // technology.
+        let button = center_of(&window, "Start Claude");
+        assert!(
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Claude")
+                .next()
+                .is_none(),
+            "no name shown in the toolbar"
+        );
+        click_at(&window, button);
+        assert_eq!(*launched.borrow(), vec![(0, SlintLaunchMode::NewSession)]);
+
+        // Without room under the button the menu opens above it.
+        // (Positions inside the popup are relative to it, so the test reads
+        // the decision.)
+        let window_height = bridge.get_window_height();
+        bridge.set_window_height(button.y + 20.0);
+        click_at(&window, center_of(&window, "More agents"));
+        settle(&window);
+        assert!(!bridge.get_agent_menu_below());
+        let new = center_of(&window, "New session: Claude, Default");
+        let resume = center_of(&window, "Continue conversation: Claude");
+        let worktree = center_of(&window, "New worktree: Claude");
+        assert!(new.x < resume.x && resume.x < worktree.x, "three columns");
+        assert!((new.y - resume.y).abs() < 1.0 && (resume.y - worktree.y).abs() < 1.0);
+        assert!(
+            center_of(&window, "New worktree: Amp").y > worktree.y,
+            "agents listed down each column"
+        );
+        // Amp cannot continue a conversation.
+        let resume_amp = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "Continue conversation: Amp, Not supported",
+        )
+        .next()
+        .unwrap();
+        assert_eq!(resume_amp.accessible_enabled(), Some(false));
+        // (The testing backend does not route pointer events to popups.)
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(
+            &window,
+            "New worktree: Amp",
+        )
+        .next()
+        .unwrap()
+        .invoke_accessible_default_action();
+        assert_eq!(launched.borrow()[1], (1, SlintLaunchMode::Worktree));
+
+        // With room, it opens below.
+        bridge.set_window_height(window_height);
+        click_at(&window, center_of(&window, "More agents"));
+        settle(&window);
+        assert!(bridge.get_agent_menu_below());
+    }
+
+    #[test]
     fn new_terminal_button_asks_for_a_session_and_tabs_follow_the_sessions() {
         let window = shown_window(FRAMELESS);
         let bridge = window.global::<TerminalBridge>();
@@ -3763,7 +4041,11 @@ mod tests {
         click_at(&window, center_of(&window, "New terminal"));
         assert_eq!(asked.get(), 1);
 
-        crate::bindings::apply_terminal_sessions(&window, &[1, 2], 1);
+        let shell = |number| crate::view_models::SessionTabView {
+            number,
+            ..Default::default()
+        };
+        crate::bindings::apply_terminal_sessions(&window, &[shell(1), shell(2)], 1);
         settle(&window);
         let first = center_of(&window, "zsh — orbit-api").x;
         let second = center_of(&window, "zsh — orbit-api (2)").x;
@@ -3777,7 +4059,7 @@ mod tests {
 
         // Rows are updated in place.
         let model = bridge.get_sessions();
-        crate::bindings::apply_terminal_sessions(&window, &[1], 0);
+        crate::bindings::apply_terminal_sessions(&window, &[shell(1)], 0);
         assert_eq!(model.row_count(), 1);
         assert_eq!(bridge.get_active_session(), 0);
     }
@@ -7362,11 +7644,22 @@ mod tests {
         open_dialog(&window);
         search_settings(&window, "terminal");
         for label in [
+            "Keep terminal sessions",
+            "Notify about agents",
             "Ask the agent from the terminal",
             "Trigger character",
-            "Hide secrets",
         ] {
             assert!(shown(&window, label), "{label} shown");
+        }
+        // Hide secrets matches too (below the visible part of the list).
+        for (category, matches) in [("General", 3), ("AI", 4)] {
+            assert_eq!(
+                category_tab(&window, category)
+                    .accessible_description()
+                    .as_deref(),
+                Some(format!("Matching settings: {matches}").as_str()),
+                "{category}"
+            );
         }
         assert!(!shown(&window, "AI agent"));
 

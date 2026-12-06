@@ -28,6 +28,7 @@ pub fn settings_view_model(settings: &UserSettings) -> SettingsViewModel {
         idle_train: settings.idle_train,
         auto_stage: settings.auto_stage,
         keep_terminal_sessions: settings.keep_terminal_sessions,
+        agent_notifications: settings.agent_notifications,
         beta_updates: settings.beta_updates,
         show_repository_size: settings.status_repository_size,
         show_directory_size: settings.status_directory_size,
@@ -255,6 +256,11 @@ mod tests {
         assert!(
             !settings_view_model(&UserSettings::default().with_keep_terminal_sessions(false))
                 .keep_terminal_sessions
+        );
+        assert!(view_model.agent_notifications);
+        assert!(
+            !settings_view_model(&UserSettings::default().with_agent_notifications(false))
+                .agent_notifications
         );
         assert!(!view_model.beta_updates);
         assert!(settings_view_model(&UserSettings::default().with_beta_updates(true)).beta_updates);

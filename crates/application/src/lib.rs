@@ -97,8 +97,10 @@ pub use ports::repository_watcher::{
 };
 pub use ports::save_file_picker::{PickSaveFuture, SaveFilePicker, SaveFilter};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
+pub use ports::system_notifier::{NotificationClickListener, SystemNotification, SystemNotifier};
 pub use ports::terminal::{
-    TerminalChangeListener, TerminalError, TerminalLaunch, TerminalLauncher, TerminalSession,
+    AgentLaunch, TerminalActivity, TerminalChangeListener, TerminalError, TerminalLaunch,
+    TerminalLauncher, TerminalProgram, TerminalSession,
 };
 pub use ports::terminal_assistant::{
     AgentActivity, AgentError, AgentQuestion, AgentSandbox, TerminalAssistant, ToolAccess,
@@ -143,6 +145,9 @@ pub use queries::repository_size::{LoadRepositorySize, RepositorySize, SizeMetri
 pub use queries::resolve_avatar::ResolveAvatar;
 pub use queries::window_state::LoadWindowState;
 pub use queries::working_copy::LoadWorkingCopy;
+pub use state::agent_hooks::{
+    AgentHookFeed, AgentHookListener, AgentReport, MAX_PENDING_AGENT_REPORTS,
+};
 pub use state::git_activity::{
     DEFAULT_GIT_ACTIVITY_CAPACITY, GitActivityFeed, GitActivityListener,
 };

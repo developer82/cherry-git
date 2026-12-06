@@ -25,8 +25,9 @@ use crate::presenters::{
     present_sidebar, present_status_bar, present_tag_tree, select_row, starts_expanded,
 };
 use crate::view_models::{
-    CommitDetailViewModel, CommitRowKind, HistoryFilter, HistoryViewModel, RepositoryErrorKind,
-    RepositoryErrorView, SidebarSectionKind, SidebarViewModel, StatusBarViewModel, WorkspaceKind,
+    AgentTabStateView, CommitDetailViewModel, CommitRowKind, HistoryFilter, HistoryViewModel,
+    RepositoryErrorKind, RepositoryErrorView, SidebarSectionKind, SidebarViewModel,
+    StatusBarViewModel, WorkspaceKind,
 };
 
 /// A request to load the details (and one file's diff) of a history row.
@@ -159,6 +160,9 @@ pub(crate) struct RepositoryState {
     /// Which commits the history lists (presentation state; kept when the
     /// open repository refreshes, reset when another one opens).
     history_filter: HistoryFilter,
+    /// What the agents of each repository are doing (repository menu
+    /// badges; presentation state).
+    agent_badges: Vec<(PathBuf, AgentTabStateView)>,
 }
 
 impl RepositoryState {
@@ -811,6 +815,14 @@ impl RepositoryState {
         self.branch_layout = layout;
     }
 
+    /// What the agents of each repository are doing, for the repository
+    /// menu's badges. Returns whether that changed.
+    pub fn set_agent_badges(&mut self, badges: Vec<(PathBuf, AgentTabStateView)>) -> bool {
+        let changed = self.agent_badges != badges;
+        self.agent_badges = badges;
+        changed
+    }
+
     /// Shows or hides the contents of branch folder `path` (e.g.
     /// `feature/ui`).
     pub fn toggle_branch_folder(&mut self, path: &str) {
@@ -940,25 +952,31 @@ impl RepositoryState {
     /// View models for everything the state affects, at time `now`.
     pub fn views(&self, now: SystemTime) -> RepositoryViews {
         let snapshot = self.snapshot.as_ref();
+        let mut sidebar = present_sidebar(&SidebarInput {
+            snapshot,
+            recent: &self.recent,
+            recent_branches: &self.recent_branches,
+            opening: self.opening.as_deref(),
+            error: self.error.as_ref(),
+            now,
+            expanded: &self.expanded_sections,
+            picked: self.picked.as_ref(),
+            tag_folders: &self.tag_folders,
+            expanded_folders: &self.expanded_folders,
+            active_view: self.active_view,
+            readme: self.readme,
+            branch_layout: self.branch_layout,
+            expanded_branch_folders: &self.expanded_branch_folders,
+            expanded_remote_folders: &self.expanded_remote_folders,
+            bookmarks: &self.bookmarks,
+        });
+        for (item, path) in sidebar.recent.iter_mut().zip(self.recent.iter()) {
+            if let Some((_, badge)) = self.agent_badges.iter().find(|(root, _)| root == path) {
+                item.agent = *badge;
+            }
+        }
         RepositoryViews {
-            sidebar: present_sidebar(&SidebarInput {
-                snapshot,
-                recent: &self.recent,
-                recent_branches: &self.recent_branches,
-                opening: self.opening.as_deref(),
-                error: self.error.as_ref(),
-                now,
-                expanded: &self.expanded_sections,
-                picked: self.picked.as_ref(),
-                tag_folders: &self.tag_folders,
-                expanded_folders: &self.expanded_folders,
-                active_view: self.active_view,
-                readme: self.readme,
-                branch_layout: self.branch_layout,
-                expanded_branch_folders: &self.expanded_branch_folders,
-                expanded_remote_folders: &self.expanded_remote_folders,
-                bookmarks: &self.bookmarks,
-            }),
+            sidebar,
             history: self.history.clone(),
             commit_detail: self
                 .details

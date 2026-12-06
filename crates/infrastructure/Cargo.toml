@@ -20,6 +20,7 @@ fontdb.workspace = true
 getrandom.workspace = true
 image.workspace = true
 notify.workspace = true
+notify-rust.workspace = true
 portable-pty.workspace = true
 rfd.workspace = true
 serde.workspace = true

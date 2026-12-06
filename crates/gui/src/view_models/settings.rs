@@ -186,6 +186,8 @@ pub struct SettingsViewModel {
     pub auto_stage: bool,
     /// Whether switching repositories keeps their terminal sessions.
     pub keep_terminal_sessions: bool,
+    /// Whether agent tabs show desktop notifications.
+    pub agent_notifications: bool,
     /// Whether update checks also offer prerelease (beta) versions.
     pub beta_updates: bool,
     /// Whether the status bar shows the repository (git directory) size.

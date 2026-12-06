@@ -17,8 +17,10 @@
 //! `terminal-assist` worker; its results come back to the UI thread the
 //! same way, through a future run with the local spawner.
 
+mod agents;
 mod assist;
 
+pub(crate) use agents::{AgentNotice, AgentTab};
 pub(crate) use assist::operating_system_name;
 
 use std::cell::RefCell;
@@ -31,12 +33,12 @@ use std::sync::{Arc, Mutex, PoisonError};
 use std::task::{Context, Poll, Waker};
 
 use cherry_git_application::{
-    AskTerminalAssist, CancellationToken, Clipboard, GitActivityFeed, OpenTerminal,
-    TerminalChangeListener, TerminalError, TerminalLaunch, TerminalSession,
+    AgentHookFeed, AskTerminalAssist, CancellationToken, Clipboard, GitActivityFeed, OpenTerminal,
+    TerminalChangeListener, TerminalError, TerminalLaunch, TerminalProgram, TerminalSession,
 };
 use cherry_git_domain::{
-    KeyModifiers, PromptState, ShellKind, TerminalKey, TerminalScreen, TerminalSize, encode_key,
-    encode_paste, repository_display_name,
+    AgentSignal, KeyModifiers, PromptState, ShellKind, TerminalKey, TerminalScreen, TerminalSize,
+    encode_key, encode_paste, repository_display_name,
 };
 
 use crate::bindings::{
@@ -49,7 +51,8 @@ use crate::repository_worker::RepositoryWorker;
 use crate::terminal_assist::AssistFlow;
 use crate::ui::MainWindow;
 use crate::view_models::{
-    AssistCardView, AssistHintView, TerminalScreenViewModel, TerminalStatusView, TerminalTabView,
+    AssistCardView, AssistHintView, SessionTabView, TerminalScreenViewModel, TerminalStatusView,
+    TerminalTabView,
 };
 
 /// Most arrow-key presses one wheel movement sends to a full-screen program.
@@ -66,6 +69,8 @@ pub struct TerminalServices {
     pub git_activity: Arc<GitActivityFeed>,
     /// Asks the AI agent about terminal requests (run on a worker).
     pub ask_assist: AskTerminalAssist,
+    /// Progress reports of agents running in terminal tabs.
+    pub agent_reports: Arc<AgentHookFeed>,
 }
 
 /// Terminal modes that affect input, from the latest snapshot.
@@ -117,6 +122,13 @@ struct State {
     keep_sessions: bool,
     /// Sessions of repositories that are not open, by repository root.
     kept: HashMap<PathBuf, RepositorySessions>,
+    /// The window has keyboard focus (the user may be looking at it).
+    window_focused: bool,
+    /// Agents waiting for the user's confirmation before they stop.
+    stop: Option<agents::PendingStop>,
+    /// A tab to show once its repository opens (after a notification
+    /// was clicked): the repository root and the tab id.
+    pending_focus: Option<(PathBuf, u64)>,
 }
 
 /// The terminal tabs of a repository that is not open (`shell` was shown).
@@ -132,13 +144,21 @@ impl RepositorySessions {
 }
 
 impl State {
-    /// A new session tab numbered after the existing ones.
+    /// A new shell tab numbered after the existing shell tabs.
     fn new_shell(&mut self) -> Shell {
+        self.new_tab(None)
+    }
+
+    /// A new tab running `agent` (`None`: the shell), numbered after the
+    /// existing tabs of the same kind.
+    fn new_tab(&mut self, agent: Option<AgentTab>) -> Shell {
         self.next_id += 1;
+        let kind = agent.as_ref().map(|tab| tab.agent);
         let number = self
             .parked
             .iter()
             .chain(std::iter::once(&self.shell))
+            .filter(|shell| shell.agent.as_ref().map(|tab| tab.agent) == kind)
             .map(|shell| shell.number)
             .max()
             .unwrap_or(0)
@@ -146,6 +166,7 @@ impl State {
         Shell {
             id: self.next_id,
             number,
+            agent,
             ..Shell::default()
         }
     }
@@ -214,6 +235,8 @@ struct Shell {
     /// A command from the agent chat running in the shell: `prompts_shown`
     /// when it was sent, and who to tell its exit code.
     agent_run: Option<(u64, AgentRunFinished)>,
+    /// The AI agent the tab runs (`None`: the user's shell).
+    agent: Option<AgentTab>,
 }
 
 impl Shell {
@@ -278,6 +301,11 @@ pub(crate) struct TerminalController {
     /// Describes the open repository for the agent.
     describe_repository: RefCell<Option<assist::RepositoryDescriber>>,
     state: RefCell<State>,
+    /// Agent tabs: the clock, quiet-period checks, and who is told about
+    /// state changes.
+    agents: agents::AgentRuntime,
+    /// The controller itself, for timer callbacks.
+    weak_self: RefCell<Weak<Self>>,
 }
 
 impl TerminalController {
@@ -302,14 +330,22 @@ impl TerminalController {
             shell_kind,
             describe_repository: RefCell::new(None),
             state: RefCell::default(),
+            agents: agents::AgentRuntime::default(),
+            weak_self: RefCell::new(Weak::new()),
         });
+        *controller.weak_self.borrow_mut() = Rc::downgrade(&controller);
         controller
             .services
             .git_activity
             .set_listener(controller.signal.notifier());
+        controller
+            .services
+            .agent_reports
+            .set_listener(controller.signal.notifier());
         {
             let mut state = controller.state.borrow_mut();
             state.keep_sessions = true;
+            state.window_focused = true;
             state.shell = state.new_shell();
         }
         controller.listen();
@@ -330,6 +366,7 @@ impl TerminalController {
                 let Some(controller) = weak.upgrade() else {
                     break;
                 };
+                controller.poll_agents();
                 controller.refresh();
                 controller.refresh_git_output();
             }
@@ -349,6 +386,7 @@ impl TerminalController {
         self.state.borrow_mut().panel_open = open;
         if open {
             self.ensure_session();
+            self.mark_shown_agent_seen();
         }
     }
 
@@ -398,6 +436,9 @@ impl TerminalController {
         self.show_header();
         self.show_sessions();
         self.ensure_session();
+        self.show_agent_launcher();
+        self.focus_pending_tab();
+        self.agents_changed();
     }
 
     /// Whether switching repositories keeps the sessions of the repository
@@ -440,10 +481,19 @@ impl TerminalController {
             let generation = state.generation;
             state.shell.starting = Some(generation);
             state.shell.status = TerminalStatusView::Starting;
+            let id = state.shell.id;
+            let (working_directory, program) = match &mut state.shell.agent {
+                Some(tab) => (
+                    tab.worktree.clone().unwrap_or(root),
+                    TerminalProgram::Agent(tab.launch(id)),
+                ),
+                None => (root, TerminalProgram::Shell),
+            };
             (
                 TerminalLaunch {
-                    working_directory: root,
+                    working_directory,
                     size: state.size,
+                    program,
                 },
                 generation,
             )
@@ -482,6 +532,9 @@ impl TerminalController {
                 }
                 shell.session = Some(session);
                 shell.status = TerminalStatusView::Running;
+                if let Some(tab) = shell.agent.as_mut() {
+                    tab.tracker.signal(AgentSignal::Started, self.agents.now());
+                }
             }
             Some(Err(error)) => {
                 tracing::warn!(%error, "could not start the terminal");
@@ -495,6 +548,7 @@ impl TerminalController {
         let running = shell.status == TerminalStatusView::Running;
         let shown = state.shell.id == shown;
         drop(state);
+        self.show_sessions();
         if !shown {
             return;
         }
@@ -511,6 +565,9 @@ impl TerminalController {
         let old_session = {
             let mut state = self.state.borrow_mut();
             state.shell.status = TerminalStatusView::Idle;
+            if let Some(tab) = state.shell.agent.as_mut() {
+                tab.restart();
+            }
             state.shell.session.take()
         };
         if let Some(mut session) = old_session {
@@ -638,6 +695,10 @@ impl TerminalController {
         if key == TerminalKey::Enter {
             let mut state = self.state.borrow_mut();
             state.shell.awaiting_prompt = Some(state.shell.prompt.prompts_shown);
+            if state.shell.agent.is_some() {
+                drop(state);
+                self.agent_signal_shown(AgentSignal::Submitted);
+            }
         }
     }
 
@@ -732,6 +793,7 @@ impl TerminalController {
             apply_terminal_autofocus(&window);
             apply_terminal_tab(&window, tab);
         }
+        self.mark_shown_agent_seen();
     }
 
     /// The user picked the terminal session tab at `index` (in tab order).
@@ -794,7 +856,7 @@ impl TerminalController {
     /// tells `finished` its exit code when the shell's next prompt appears
     /// (at once, as unknown, when the shell reports no prompts). The panel
     /// must be shown by the caller.
-    pub(crate) fn run_for_agent(&self, command: &str, finished: AgentRunFinished) {
+    pub(crate) fn run_for_agent(self: &Rc<Self>, command: &str, finished: AgentRunFinished) {
         self.queue_agent_input(AgentInput {
             command: command.to_owned(),
             finished: Some(finished),
@@ -803,14 +865,15 @@ impl TerminalController {
 
     /// Types `command` from the agent chat at the shell prompt without
     /// running it.
-    pub(crate) fn insert_for_agent(&self, command: &str) {
+    pub(crate) fn insert_for_agent(self: &Rc<Self>, command: &str) {
         self.queue_agent_input(AgentInput {
             command: command.to_owned(),
             finished: None,
         });
     }
 
-    fn queue_agent_input(&self, input: AgentInput) {
+    fn queue_agent_input(self: &Rc<Self>, input: AgentInput) {
+        self.show_a_shell_tab();
         let replaced = self.state.borrow_mut().shell.agent_input.replace(input);
         if let Some(AgentInput {
             finished: Some(finished),
@@ -915,18 +978,18 @@ impl TerminalController {
 
     /// Shows the session tabs.
     fn show_sessions(&self) {
-        let (numbers, active) = {
+        let (tabs, active) = {
             let state = self.state.borrow();
             let tabs = state.tabs();
-            let numbers: Vec<u32> = tabs.iter().map(|shell| shell.number).collect();
+            let views: Vec<SessionTabView> = tabs.iter().map(|shell| shell.tab_view()).collect();
             let active = tabs
                 .iter()
                 .position(|shell| shell.id == state.shell.id)
                 .unwrap_or(0);
-            (numbers, active)
+            (views, active)
         };
         if let Some(window) = self.window.upgrade() {
-            apply_terminal_sessions(&window, &numbers, active);
+            apply_terminal_sessions(&window, &tabs, active);
         }
     }
 
@@ -1016,7 +1079,7 @@ fn terminal_key(text: &str) -> Option<TerminalKey> {
 /// change. Reports made before the future waits are not lost; several
 /// reports wake it once.
 #[derive(Clone, Default)]
-struct ChangeSignal {
+pub(crate) struct ChangeSignal {
     inner: Arc<Mutex<SignalState>>,
 }
 
@@ -1028,7 +1091,7 @@ struct SignalState {
 
 impl ChangeSignal {
     /// A function that reports a change (callable from any thread).
-    fn notifier(&self) -> TerminalChangeListener {
+    pub(crate) fn notifier(&self) -> TerminalChangeListener {
         let inner = Arc::clone(&self.inner);
         Arc::new(move || {
             let waker = {
@@ -1043,14 +1106,14 @@ impl ChangeSignal {
     }
 
     /// Resolves once a change was reported since the last time it resolved.
-    fn changed(&self) -> Changed {
+    pub(crate) fn changed(&self) -> Changed {
         Changed {
             inner: Arc::clone(&self.inner),
         }
     }
 }
 
-struct Changed {
+pub(crate) struct Changed {
     inner: Arc<Mutex<SignalState>>,
 }
 
@@ -1071,6 +1134,8 @@ impl Future for Changed {
 
 #[cfg(test)]
 pub(crate) mod tests {
+    mod agent_tabs;
+
     use std::sync::atomic::{AtomicUsize, Ordering};
 
     use cherry_git_application::{
@@ -1094,6 +1159,8 @@ pub(crate) mod tests {
         clears: usize,
         terminated: bool,
         screen: TerminalScreen,
+        /// Reported (and cleared) by `take_activity`.
+        activity: cherry_git_application::TerminalActivity,
     }
 
     struct FakeSession(Arc<Mutex<SessionLog>>);
@@ -1121,6 +1188,9 @@ pub(crate) mod tests {
         }
         fn terminate(&mut self) {
             self.0.lock().unwrap().terminated = true;
+        }
+        fn take_activity(&mut self) -> cherry_git_application::TerminalActivity {
+            std::mem::take(&mut self.0.lock().unwrap().activity)
         }
     }
 
@@ -1240,6 +1310,7 @@ pub(crate) mod tests {
         assistant: Arc<FakeAssistant>,
         controller: Rc<TerminalController>,
         repository: tempfile::TempDir,
+        reports: Arc<cherry_git_application::AgentHookFeed>,
     }
 
     fn fixture_with_clipboard(clipboard: Result<Option<String>, String>) -> Fixture {
@@ -1249,6 +1320,7 @@ pub(crate) mod tests {
         let feed = Arc::new(GitActivityFeed::default());
         let spawner = PollingSpawner::default();
         let assistant = Arc::new(FakeAssistant::default());
+        let reports = Arc::new(cherry_git_application::AgentHookFeed::new());
         let controller = TerminalController::new(
             window.as_weak(),
             TerminalServices {
@@ -1256,6 +1328,7 @@ pub(crate) mod tests {
                 clipboard: Arc::new(FakeClipboard(clipboard)),
                 git_activity: Arc::clone(&feed),
                 ask_assist: AskTerminalAssist::new(Arc::clone(&assistant) as _),
+                agent_reports: Arc::clone(&reports),
             },
             Rc::new(RepositoryWorker::inline()),
             Rc::new(RepositoryWorker::inline()),
@@ -1269,6 +1342,7 @@ pub(crate) mod tests {
             assistant,
             controller,
             repository: tempfile::tempdir().unwrap(),
+            reports,
         }
     }
 
@@ -1289,6 +1363,7 @@ pub(crate) mod tests {
                 clipboard: Arc::new(FakeClipboard(Ok(None))),
                 git_activity: Arc::default(),
                 ask_assist: AskTerminalAssist::new(Arc::new(FakeAssistant::default())),
+                agent_reports: Arc::new(cherry_git_application::AgentHookFeed::new()),
             },
             Rc::new(RepositoryWorker::inline()),
             Rc::new(RepositoryWorker::inline()),
@@ -2184,8 +2259,13 @@ pub(crate) mod tests {
                 .unwrap_or_default()
         }
 
+        /// The tab numbers shown.
         fn sessions(&self) -> Vec<i32> {
-            self.bridge().get_sessions().iter().collect()
+            self.bridge()
+                .get_sessions()
+                .iter()
+                .map(|session| session.number)
+                .collect()
         }
     }
 

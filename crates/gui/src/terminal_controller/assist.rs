@@ -29,9 +29,9 @@ pub(crate) type RepositoryDescriber = Box<dyn Fn() -> Option<String>>;
 #[derive(Debug, Clone, Default)]
 pub(super) struct AssistConfig {
     /// The agent chosen in the settings.
-    agent: Option<AiAgent>,
+    pub(super) agent: Option<AiAgent>,
     /// Installed agents, once detection has finished.
-    installed: Option<BTreeSet<AiAgent>>,
+    pub(super) installed: Option<BTreeSet<AiAgent>>,
     settings: TerminalAssistSettings,
 }
 
@@ -58,12 +58,14 @@ impl TerminalController {
             state.assist_config.settings = settings;
         }
         self.refresh_hint();
+        self.show_agent_launcher();
     }
 
     /// Agent detection finished with `installed`.
     pub(crate) fn set_installed_agents(&self, installed: &BTreeSet<AiAgent>) {
         self.state.borrow_mut().assist_config.installed = Some(installed.clone());
         self.refresh_hint();
+        self.show_agent_launcher();
     }
 
     /// Sets how the open repository is described to the agent.
@@ -76,7 +78,9 @@ impl TerminalController {
     fn assist_available(&self) -> bool {
         let state = self.state.borrow();
         let config = &state.assist_config;
-        config.settings.enabled
+        // Agent tabs take every key themselves.
+        state.shell.agent.is_none()
+            && config.settings.enabled
             && self.shell_kind.supports_integration()
             && config.agent.is_some_and(|agent| {
                 config

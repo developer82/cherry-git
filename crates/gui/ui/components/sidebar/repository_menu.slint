@@ -1,12 +1,14 @@
 import { Theme } from "../../themes/theme.slint";
-import { RecentRepositoryData } from "../../models.slint";
+import { RecentRepositoryData, AgentTabState } from "../../models.slint";
+import { AgentTabTexts } from "../agent_tab_texts.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { MenuRow } from "../menu_row.slint";
 import { Locale } from "../../themes/locale.slint";
 
 // Contents of the repository menu: recent repositories (the pinned ones
 // first, marked with a pin, then the others, most recently used first; the
-// open one checked, with their branch), then Manage History…, Open
+// open one checked, with their branch, and what their AI agent tabs are
+// doing when that needs mentioning), then Manage History…, Open
 // repository…, and Clone….
 export component RepositoryMenu inherits Rectangle {
     in property <[RecentRepositoryData]> recent;
@@ -74,7 +76,8 @@ export component RepositoryMenu inherits Rectangle {
             accent-icon: repo.current;
             label: repo.name;
             meta: repo.branch;
-            note: repo.pinned ? @tr("Pinned") : "";
+            note: repo.agent != AgentTabState.none ? @tr("Agent: {}", AgentTabTexts.state(repo.agent))
+                : repo.pinned ? @tr("Pinned") : "";
             checkable: true;
             checked: repo.current;
             clicked => { root.recent-selected(index); }

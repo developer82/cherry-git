@@ -485,6 +485,37 @@ impl OperationController {
         });
     }
 
+    /// Adds a worktree for `agent` beside the open repository `root` on a
+    /// new branch (see [`cherry_git_application::CreateWorktree::execute_for_agent`]),
+    /// reports it, reloads the repository (so the sidebar lists it), and
+    /// then tells `created` where it is. Failures are reported in a toast.
+    pub(crate) fn create_agent_worktree(
+        self: &Rc<Self>,
+        root: PathBuf,
+        agent: cherry_git_domain::AiAgent,
+        created: Box<dyn FnOnce(PathBuf)>,
+    ) {
+        let command = self.parts.services.create_worktree.clone();
+        let job_root = root.clone();
+        let folder = format!("{}.worktrees", repository_display_name(&root));
+        self.run(
+            ToolbarAction::CommitAction,
+            root,
+            None,
+            Box::new(move |_| command.execute_for_agent(&job_root, agent)),
+            Box::new(move |result| match result {
+                Ok(path) => {
+                    let label = display_name(&path);
+                    Next::Report(
+                        Report::new(ToastMessage::WorktreeCreated, label, ToastIcon::Success)
+                            .then(Some(Box::new(move || created(path)))),
+                    )
+                }
+                Err(error) => failure(&error, ToastMessage::WorktreeFailed, folder, None),
+            }),
+        );
+    }
+
     /// Asks where to add a worktree (beside the repository, named after it
     /// and the commit), then adds it with the commit checked out.
     fn create_worktree(self: &Rc<Self>, target: Target) {
@@ -992,6 +1023,49 @@ mod tests {
             .operations
             .commit_action(CommitAction::CreateWorktree, 0);
         assert_eq!(harness.save_picker.requests.borrow().len(), 3);
+    }
+
+    #[test]
+    fn agent_worktrees_are_added_beside_the_repository_then_reported() {
+        let harness = harness();
+        let parent = tempfile::tempdir().unwrap();
+        let root = parent.path().join("orbit");
+        let created = Rc::new(std::cell::RefCell::new(Vec::new()));
+        let sink = Rc::clone(&created);
+        harness.operations.create_agent_worktree(
+            root.clone(),
+            cherry_git_domain::AiAgent::Codex,
+            Box::new(move |path| sink.borrow_mut().push(path)),
+        );
+        let expected = parent.path().join("orbit.worktrees").join("codex-1");
+        assert_eq!(*created.borrow(), vec![expected.clone()]);
+        assert_eq!(
+            toast(&harness),
+            (ToastMessage::WorktreeCreated, "codex-1".to_owned())
+        );
+        assert_eq!(
+            harness.fake.calls(),
+            [format!(
+                "worktree-branch agent/codex-1 {}",
+                expected.display()
+            )]
+        );
+
+        // Failures (git refuses every number tried) are reported; no tab
+        // opens.
+        for _ in 0..5 {
+            harness.fake.fail("worktree-branch", GitError::GitNotFound);
+        }
+        harness.operations.create_agent_worktree(
+            root,
+            cherry_git_domain::AiAgent::Codex,
+            Box::new(|_| panic!("no worktree was made")),
+        );
+        let (message, arg, _) = last_toast(&harness);
+        assert_eq!(
+            (message, arg),
+            (ToastMessage::WorktreeFailed, "orbit.worktrees".to_owned())
+        );
     }
 
     #[test]

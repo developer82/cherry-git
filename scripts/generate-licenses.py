@@ -16,7 +16,8 @@ repository or homepage, and the license texts that apply:
   from crates/infrastructure/licenses/spdx/ (SPDX license list).
 
 Shipped code and assets that are not crates (Skia, built in through
-skia-bindings; the Material Symbols icons) are listed in EXTRA_COMPONENTS.
+skia-bindings; the Material Symbols icons; the AI agent logos) are listed in
+EXTRA_COMPONENTS.
 
 Texts are stored once and shared. Nothing is guessed: a license identifier
 without a bundled standard text is reported as an error.
@@ -65,6 +66,20 @@ EXTRA_COMPONENTS = [
         "license": "Apache-2.0",
         "homepage": "https://github.com/google/material-design-icons",
         "spdx": ["Apache-2.0"],
+    },
+    {
+        "name": "Simple Icons (AI agent logos)",
+        "version": "16.39.0",
+        "license": "CC0-1.0",
+        "homepage": "https://simpleicons.org",
+        "spdx": ["CC0-1.0"],
+    },
+    {
+        "name": "GitHub Copilot logo (Octicons, via Simple Icons)",
+        "version": "Simple Icons 16.39.0",
+        "license": "MIT",
+        "homepage": "https://github.com/primer/octicons",
+        "spdx": ["MIT"],
     },
 ]
 

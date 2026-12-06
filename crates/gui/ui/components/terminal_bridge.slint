@@ -1,5 +1,7 @@
 import {
-    AssistCardData, TerminalLineData, TerminalRowData, TerminalStatus, TerminalTab,
+    AgentChoiceData, AgentLaunchMode, AgentStopKind, AgentStopRowData, AgentTabState,
+    AgentUnavailable, AssistCardData, TerminalLineData, TerminalRowData, TerminalSessionData,
+    TerminalStatus, TerminalTab,
 } from "../models.slint";
 
 // State and intents of the bottom panel's terminal, shared between Rust
@@ -10,9 +12,8 @@ export global TerminalBridge {
     in property <string> shell;
     in property <string> repo-name;
     in property <TerminalTab> active-tab: TerminalTab.shell;
-    // One entry per terminal session tab, in tab order: the number shown
-    // after the label (1: none shown, e.g. the first session).
-    in property <[int]> sessions: [1];
+    // One entry per terminal session tab, in tab order.
+    in property <[TerminalSessionData]> sessions: [{ number: 1 }];
     // Index in `sessions` of the session shown in the terminal.
     in property <int> active-session;
     in property <TerminalStatus> status: TerminalStatus.idle;
@@ -57,6 +58,38 @@ export global TerminalBridge {
     callback new-session();
     // Clear the active tab (terminal screen and history, or Git output).
     callback clear();
+    // Close the session tab at `index` in `sessions` (asks first when an
+    // agent there is busy).
+    callback close-session(index: int);
+
+    // The agents the Agent button offers (installed ones, in display
+    // order), and the index of the one it starts (-1: none).
+    in property <[AgentChoiceData]> agent-choices;
+    in property <int> agent-default: -1;
+    in property <AgentUnavailable> agent-unavailable: AgentUnavailable.no-agents;
+    // Start agent `index` of `agent-choices` in a new tab.
+    callback launch-agent(index: int, mode: AgentLaunchMode);
+
+    // Asks before stopping busy agents (closing a tab, switching
+    // repositories with kept sessions off, quitting).
+    in property <bool> stop-open;
+    in property <AgentStopKind> stop-kind;
+    in property <[AgentStopRowData]> stop-agents;
+    callback stop-confirmed();
+    callback stop-cancelled();
+
+    // AI agents in every repository working, and waiting for the user
+    // (status bar summary).
+    in property <int> agents-working;
+    in property <int> agents-attention;
+    // The user asked to see the agent that needs them most.
+    callback show-agent-requested();
+
+    // The window's height (set by `MainWindow`), so the Agent menu can open
+    // below its button when there is room.
+    in-out property <length> window-height;
+    // Whether the Agent menu last opened below its button (else above).
+    in-out property <bool> agent-menu-below;
 
     // Terminal AI assist card (kind `hidden`: none).
     in property <AssistCardData> assist;

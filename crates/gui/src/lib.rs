@@ -5,6 +5,7 @@
 
 mod about_controller;
 mod agent_detection;
+mod agent_notifications;
 mod app;
 mod auto_fetch_controller;
 mod avatar_loader;
@@ -46,8 +47,8 @@ mod watch_controller;
 
 pub use about_controller::AboutServices;
 pub use app::{
-    ActivationListener, ActivationSource, GuiError, GuiServices, PlacementListener,
-    PlacementSource, RunOutcome, run,
+    ActivationListener, ActivationSource, GuiError, GuiServices, NotificationServices,
+    PlacementListener, PlacementSource, RunOutcome, run,
 };
 pub use changes_controller::ChangesServices;
 pub use conflict_controller::ConflictServices;

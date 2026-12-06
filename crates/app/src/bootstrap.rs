@@ -4,6 +4,7 @@ use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 
+use cherry_git_application::AgentHookFeed;
 use cherry_git_application::{
     AbortOperation, AddRemote, ApplyStash, AskSideAgent, AskTerminalAssist, BackgroundFetch,
     BranchCheckout, BuildDashboard, ChatHistory, ChatStore, ClearCache, Clipboard,
@@ -49,11 +50,12 @@ use cherry_git_domain::{
 };
 use cherry_git_gui::{
     AboutServices, ActivationSource, ChangesServices, ConflictServices, DashboardServices,
-    GreetingServices, GuiCredentialPrompt, GuiServices, MenuBarPlacement, OperationServices,
-    PlacementListener, PlacementSource, ReadmeServices, RecentHistoryServices, RepoIconServices,
-    RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices, TerminalServices,
-    UpdateServices, WindowFrame,
+    GreetingServices, GuiCredentialPrompt, GuiServices, MenuBarPlacement, NotificationServices,
+    OperationServices, PlacementListener, PlacementSource, ReadmeServices, RecentHistoryServices,
+    RepoIconServices, RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices,
+    TerminalServices, UpdateServices, WindowFrame,
 };
+use cherry_git_infrastructure::agents::{AgentReportEnvironment, AgentReportServer};
 use cherry_git_infrastructure::filesystem::{
     bookmarks_file_path, cache_dir_path, chats_dir_path, recent_repositories_file_path,
     settings_file_path, window_state_file_path,
@@ -146,6 +148,10 @@ pub struct Services {
     /// while the window is open. `None` if it could not start (git then
     /// relies on credential helpers and ssh-agent only).
     pub askpass: Option<AskpassServer>,
+    /// Receives progress reports of agents running in terminal tabs; must
+    /// stay alive while the window is open. `None` if it could not start
+    /// (agent states are then guessed from their terminals).
+    pub agent_reports: Option<AgentReportServer>,
 }
 
 impl Services {
@@ -181,6 +187,10 @@ impl Services {
             open_folder: self.open_folder,
             updates: self.updates,
             about: self.about,
+            notifications: NotificationServices {
+                notifier: Arc::new(cherry_git_infrastructure::DesktopNotifier::new()),
+                bring_to_front: Box::new(platform::bring_window_to_front),
+            },
         }
     }
 }
@@ -194,6 +204,8 @@ pub fn build_services(log_folder: Option<PathBuf>) -> Services {
     let git_activity = Arc::new(GitActivityFeed::default());
     let credential_prompt = GuiCredentialPrompt::new();
     let (askpass, askpass_environment) = start_askpass(&credential_prompt);
+    let agent_feed = Arc::new(AgentHookFeed::new());
+    let (agent_reports, agent_report_environment) = start_agent_reports(&agent_feed);
     let git_cli = || {
         let git = GitCli::new().with_activity(Arc::clone(&git_activity) as _);
         match &askpass_environment {
@@ -233,6 +245,10 @@ pub fn build_services(log_folder: Option<PathBuf>) -> Services {
             Arc::clone(&git_activity),
             Arc::clone(&clipboard),
             shell_integration,
+            AgentReports {
+                feed: agent_feed,
+                environment: agent_report_environment,
+            },
         ),
         detect_agents: DetectInstalledAgents::new(Arc::new(CliAgentDetector::new())),
         list_fonts: ListFonts::new(Arc::new(SystemFontCatalog::new())),
@@ -272,6 +288,7 @@ pub fn build_services(log_folder: Option<PathBuf>) -> Services {
         about: about_services(log_folder, Arc::clone(&clipboard)),
         credential_prompt,
         askpass,
+        agent_reports,
     }
 }
 
@@ -372,6 +389,34 @@ fn start_askpass(
             (None, None)
         }
     }
+}
+
+/// Starts the server receiving agent progress reports into `feed`, with
+/// this executable as the helper the agents' hooks run. Failing is not
+/// fatal: agent states are then guessed from their terminals.
+fn start_agent_reports(
+    feed: &Arc<AgentHookFeed>,
+) -> (Option<AgentReportServer>, Option<AgentReportEnvironment>) {
+    let started = std::env::current_exe()
+        .and_then(|program| AgentReportServer::start(Arc::clone(feed), program));
+    match started {
+        Ok((server, environment)) => (Some(server), Some(environment)),
+        Err(error) => {
+            tracing::warn!(
+                error = &error as &dyn std::error::Error,
+                "agent progress reports unavailable"
+            );
+            (None, None)
+        }
+    }
+}
+
+/// Where agents in terminal tabs report their progress.
+pub struct AgentReports {
+    /// Reports go here.
+    pub feed: Arc<AgentHookFeed>,
+    /// How agents reach the report server (`None`: it is not running).
+    pub environment: Option<AgentReportEnvironment>,
 }
 
 /// The toolbar's and the commit menu's operations backed by `remote` and
@@ -618,20 +663,26 @@ pub fn storage_services(cache: AppCacheDirectory) -> StorageServices {
 const SHELL_INTEGRATION_DIR: &str = "shell-integration";
 
 /// The user's shell in pseudo-terminals with shell integration (scripts in
-/// `shell_integration`), `clipboard`, the Git output feed `git_activity`,
-/// and terminal AI assist through the agents' command-line programs.
+/// `shell_integration`), AI agents in terminal tabs reporting to
+/// `agent_reports`, `clipboard`, the Git output feed `git_activity`, and
+/// terminal AI assist through the agents' command-line programs.
 #[must_use]
 pub fn terminal_services(
     git_activity: Arc<GitActivityFeed>,
     clipboard: Arc<dyn Clipboard>,
     shell_integration: PathBuf,
+    agent_reports: AgentReports,
 ) -> TerminalServices {
-    let launcher = PtyTerminalLauncher::new().with_shell_integration(shell_integration);
+    let mut launcher = PtyTerminalLauncher::new().with_shell_integration(shell_integration);
+    if let Some(environment) = agent_reports.environment {
+        launcher = launcher.with_agent_reports(environment);
+    }
     TerminalServices {
         open_terminal: OpenTerminal::new(Arc::new(launcher)),
         clipboard,
         git_activity,
         ask_assist: AskTerminalAssist::new(Arc::new(CliTerminalAssistant::new())),
+        agent_reports: agent_reports.feed,
     }
 }
 
@@ -1275,11 +1326,17 @@ mod tests {
         let feed = Arc::new(GitActivityFeed::default());
         let clipboard: Arc<dyn Clipboard> = Arc::new(SystemClipboard::new());
         let scripts = tempfile::tempdir().unwrap();
+        let reports = Arc::new(AgentHookFeed::new());
         let terminal = terminal_services(
             Arc::clone(&feed),
             Arc::clone(&clipboard),
             scripts.path().to_owned(),
+            AgentReports {
+                feed: Arc::clone(&reports),
+                environment: None,
+            },
         );
+        assert!(Arc::ptr_eq(&terminal.agent_reports, &reports));
         assert!(Arc::ptr_eq(&terminal.git_activity, &feed));
         assert!(Arc::ptr_eq(&terminal.clipboard, &clipboard));
         assert!(!terminal.open_terminal.shell_name().is_empty());

@@ -21,6 +21,11 @@ const LOGIN_SHELL_TIMEOUT: Duration = Duration::from_secs(5);
 /// print first is skipped.
 const ENV_MARKER: &str = "__CHERRY_GIT_ENV__";
 
+/// A pseudo-terminal command running `program`.
+pub(super) fn terminal_program_command(program: &Path) -> portable_pty::CommandBuilder {
+    portable_pty::CommandBuilder::new(program)
+}
+
 /// Adds the arguments that make the shell `name` run `command_line` and
 /// exit: `-l -c` (a login shell, so the profile's `PATH` applies).
 pub(super) fn add_command_line(command: &mut Command, _name: &str, command_line: &str) {

@@ -143,6 +143,9 @@ export component SettingsDialog inherits Rectangle {
     in-out property <bool> auto-stage;
     // Whether switching repositories keeps their terminal sessions running.
     in-out property <bool> keep-terminal-sessions;
+    // Whether a desktop notification says when an agent tab finishes or
+    // needs the user.
+    in-out property <bool> agent-notifications;
     // Whether update checks also offer beta versions.
     in-out property <bool> beta-updates;
 
@@ -203,6 +206,8 @@ export component SettingsDialog inherits Rectangle {
     callback auto-stage-toggled(enabled: bool);
     // Emitted when the user turns keeping terminal sessions on or off.
     callback keep-terminal-sessions-toggled(enabled: bool);
+    // Emitted when the user turns agent notifications on or off.
+    callback agent-notifications-toggled(enabled: bool);
     callback beta-updates-toggled(enabled: bool);
     // Emitted when the user shows or hides a status bar size.
     callback status-repository-size-toggled(shown: bool);
@@ -427,6 +432,9 @@ export component SettingsDialog inherits Rectangle {
             panel.welcome-label + "\n" + panel.latest-label);
         property <bool> hit-auto-stage: panel.hit(panel.general-name, panel.commits-title, panel.auto-stage-name, panel.auto-stage-caption, "");
         property <bool> hit-keep-terminal: panel.hit(panel.general-name, panel.terminal-sessions-title, panel.keep-terminal-name, panel.keep-terminal-caption, "");
+        property <string> agent-notifications-name: @tr("Notify about agents");
+        property <string> agent-notifications-caption: @tr("Show a desktop notification when an AI agent in a terminal tab finishes or needs your input while you are not looking at it. Clicking it opens the agent's tab.");
+        property <bool> hit-agent-notifications: panel.hit(panel.general-name, panel.terminal-sessions-title, panel.agent-notifications-name, panel.agent-notifications-caption, "");
         property <bool> hit-beta-updates: panel.hit(panel.general-name, panel.updates-title, panel.beta-updates-name, panel.beta-updates-caption, "");
         property <bool> hit-agent: panel.hit(panel.ai-name, panel.agent-title, panel.agent-name, panel.agent-caption, panel.agent-products);
         property <bool> hit-assist: panel.hit(panel.ai-name, panel.terminal-title, panel.assist-name, panel.assist-caption, "");
@@ -453,6 +461,7 @@ export component SettingsDialog inherits Rectangle {
         // Matching settings per category.
         property <int> general-hits: (panel.hit-theme ? 1 : 0) + (panel.hit-layout ? 1 : 0) + (panel.hit-language ? 1 : 0) + (panel.hit-font ? 1 : 0)
             + (panel.hit-startup ? 1 : 0) + (panel.hit-auto-stage ? 1 : 0) + (panel.hit-keep-terminal ? 1 : 0)
+            + (panel.hit-agent-notifications ? 1 : 0)
             + (panel.hit-beta-updates ? 1 : 0);
         property <int> ai-hits: (panel.hit-agent ? 1 : 0) + (panel.hit-assist ? 1 : 0) + (panel.hit-trigger ? 1 : 0)
             + (panel.hit-access ? 1 : 0) + (panel.hit-redact ? 1 : 0);
@@ -750,10 +759,10 @@ export component SettingsDialog inherits Rectangle {
                                         }
                                     }
 
-                                    if panel.shows(0, panel.hit-keep-terminal): SettingsSection {
+                                    if panel.shows(0, panel.hit-keep-terminal || panel.hit-agent-notifications): SettingsSection {
                                         title: panel.terminal-sessions-title;
 
-                                        SettingRow {
+                                        if panel.shows(0, panel.hit-keep-terminal): SettingRow {
                                             title: panel.keep-terminal-name;
                                             caption: panel.keep-terminal-caption;
 
@@ -762,6 +771,19 @@ export component SettingsDialog inherits Rectangle {
                                                     accessible-label: panel.keep-terminal-name;
                                                     checked <=> root.keep-terminal-sessions;
                                                     toggled => { root.keep-terminal-sessions-toggled(self.checked); }
+                                                }
+                                            }
+                                        }
+
+                                        if panel.shows(0, panel.hit-agent-notifications): SettingRow {
+                                            title: panel.agent-notifications-name;
+                                            caption: panel.agent-notifications-caption;
+
+                                            SettingEndAligned {
+                                                Switch {
+                                                    accessible-label: panel.agent-notifications-name;
+                                                    checked <=> root.agent-notifications;
+                                                    toggled => { root.agent-notifications-toggled(self.checked); }
                                                 }
                                             }
                                         }

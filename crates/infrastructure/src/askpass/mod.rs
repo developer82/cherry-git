@@ -14,7 +14,7 @@
 //! the app receive (in their environment). Answers are never logged.
 
 pub mod client;
-mod protocol;
+pub(crate) mod protocol;
 mod server;
 
 use std::ffi::OsString;
