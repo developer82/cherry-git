@@ -520,8 +520,8 @@ export component MainWindow inherits Window {
             }
             MenuSeparator { }
             MenuItem {
-                title: @tr("Dark theme");
-                checked: Theme.dark;
+                // Names the theme the item switches to.
+                title: Theme.dark ? @tr("Light mode") : @tr("Dark mode");
                 activated => { root.toggle-theme-requested(); }
             }
             MenuSeparator { }

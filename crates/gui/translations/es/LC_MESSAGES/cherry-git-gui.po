@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 10:08+0000\n"
+"POT-Creation-Date: 2026-12-06 10:30+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -62,10 +62,17 @@ msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "Pantalla de bienvenida"
 
-#: ui/app.slint:523
+#. Names the theme the item switches to.
+#: ui/app.slint:524
 msgctxt "MainWindow"
-msgid "Dark theme"
-msgstr "Tema oscuro"
+msgid "Light mode"
+msgstr "Modo claro"
+
+#. Names the theme the item switches to.
+#: ui/app.slint:524
+msgctxt "MainWindow"
+msgid "Dark mode"
+msgstr "Modo oscuro"
 
 #: ui/app.slint:529
 msgctxt "MainWindow"

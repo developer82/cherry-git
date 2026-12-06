@@ -92,8 +92,9 @@ The other menus hold the actions the window already offers:
   [creates a new repository](#initializing-a-new-repository) like the
   Welcome screen's link.
 - **View** — Welcome screen (shows the [Welcome screen](#welcome-screen) in
-  the main view, also while a repository is open), Dark theme (checked while the dark theme is on; choosing it
-  switches themes like the title bar toggle), Terminal, and Agent (checked
+  the main view, also while a repository is open), Dark mode / Light mode (names the theme it
+  switches to: Light mode while the dark theme is on, Dark mode otherwise;
+  choosing it switches themes like the title bar toggle), Terminal, and Agent (checked
   while their panel is open; choosing one shows or hides it).
 - **Repository** — Fetch, Pull, Push, Stash…, and Pop stash.
 - **Branch** — New branch…, Merge…, and Rebase….
