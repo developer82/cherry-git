@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 08:43+0000\n"
+"POT-Creation-Date: 2026-12-06 10:08+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -764,47 +764,57 @@ msgctxt "AgentTabTexts"
 msgid "In {}"
 msgstr "位于 {}"
 
-#: ui/components/bottom_panel.slint:107
+#: ui/components/bottom_panel.slint:108
 msgctxt "PanelTab"
 msgid "Close {}"
 msgstr "关闭 {}"
 
-#: ui/components/bottom_panel.slint:129
+#: ui/components/bottom_panel.slint:130
 msgctxt "GitOutputView"
 msgid "Git output"
 msgstr "Git 输出"
 
-#: ui/components/bottom_panel.slint:132
+#: ui/components/bottom_panel.slint:133
 msgctxt "GitOutputView"
 msgid "No git commands yet."
 msgstr "尚无 git 命令。"
 
-#: ui/components/bottom_panel.slint:193
+#: ui/components/bottom_panel.slint:194
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "终端面板"
 
-#: ui/components/bottom_panel.slint:213
+#: ui/components/bottom_panel.slint:214
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "Git 输出"
 
-#: ui/components/bottom_panel.slint:238
+#: ui/components/bottom_panel.slint:239
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "新建终端"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Restore terminal panel"
+msgstr "还原终端面板"
+
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Maximize terminal"
+msgstr "最大化终端"
+
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "清空终端"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear Git output"
 msgstr "清除 Git 输出"
 
-#: ui/components/bottom_panel.slint:267
+#: ui/components/bottom_panel.slint:283
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "关闭终端"
@@ -2508,12 +2518,12 @@ msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "无法启动 shell：{0}。按 Enter 重试。"
 
-#: ui/components/terminal_view.slint:70
+#: ui/components/terminal_view.slint:75
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "终端屏幕"
 
-#: ui/components/terminal_view.slint:171
+#: ui/components/terminal_view.slint:195
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "输入 {0} 以启用你的 AI 智能体"
@@ -7247,17 +7257,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "清除"
 
-#: ui/screens/main_screen.slint:113
+#: ui/screens/main_screen.slint:135
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "调整终端面板大小"
 
-#: ui/screens/main_screen.slint:314
+#: ui/screens/main_screen.slint:336
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "调整侧边栏大小"
 
-#: ui/screens/main_screen.slint:331
+#: ui/screens/main_screen.slint:353
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "调整检查器大小"

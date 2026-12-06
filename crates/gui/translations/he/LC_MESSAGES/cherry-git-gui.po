@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 08:43+0000\n"
+"POT-Creation-Date: 2026-12-06 10:08+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -771,47 +771,57 @@ msgctxt "AgentTabTexts"
 msgid "In {}"
 msgstr "ב-{}"
 
-#: ui/components/bottom_panel.slint:107
+#: ui/components/bottom_panel.slint:108
 msgctxt "PanelTab"
 msgid "Close {}"
 msgstr "סגור את {}"
 
-#: ui/components/bottom_panel.slint:129
+#: ui/components/bottom_panel.slint:130
 msgctxt "GitOutputView"
 msgid "Git output"
 msgstr "פלט Git"
 
-#: ui/components/bottom_panel.slint:132
+#: ui/components/bottom_panel.slint:133
 msgctxt "GitOutputView"
 msgid "No git commands yet."
 msgstr "עדיין אין פקודות git."
 
-#: ui/components/bottom_panel.slint:193
+#: ui/components/bottom_panel.slint:194
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "לוח מסוף"
 
-#: ui/components/bottom_panel.slint:213
+#: ui/components/bottom_panel.slint:214
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "פלט Git"
 
-#: ui/components/bottom_panel.slint:238
+#: ui/components/bottom_panel.slint:239
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "מסוף חדש"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Restore terminal panel"
+msgstr "שחזור לוח המסוף"
+
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Maximize terminal"
+msgstr "הגדלת המסוף"
+
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "ניקוי המסוף"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear Git output"
 msgstr "ניקוי פלט Git"
 
-#: ui/components/bottom_panel.slint:267
+#: ui/components/bottom_panel.slint:283
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "סגירת המסוף"
@@ -2531,12 +2541,12 @@ msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "לא ניתן להפעיל את המעטפת: {0}. יש ללחוץ Enter כדי לנסות שוב."
 
-#: ui/components/terminal_view.slint:70
+#: ui/components/terminal_view.slint:75
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "מסך המסוף"
 
-#: ui/components/terminal_view.slint:171
+#: ui/components/terminal_view.slint:195
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "הקלד {0} כדי להפעיל את סוכן הבינה המלאכותית"
@@ -7284,17 +7294,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "נקה"
 
-#: ui/screens/main_screen.slint:113
+#: ui/screens/main_screen.slint:135
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:314
+#: ui/screens/main_screen.slint:336
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:331
+#: ui/screens/main_screen.slint:353
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"

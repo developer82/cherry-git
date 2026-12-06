@@ -3859,6 +3859,94 @@ mod tests {
     }
 
     #[test]
+    fn maximize_button_sits_left_of_clear() {
+        let window = shown_window(FRAMELESS);
+        let maximize = center_of(&window, "Maximize terminal").x;
+        let clear = center_of(&window, "Clear terminal").x;
+        let git_output = center_of(&window, "Git output").x;
+        assert!(
+            git_output < maximize && maximize < clear,
+            "order: {git_output} {maximize} {clear}"
+        );
+    }
+
+    #[test]
+    fn maximize_button_fills_main_column_and_restores() {
+        let window = shown_window(FRAMELESS);
+        let open_history_height = bounds(&window, "Commit history").3;
+
+        click_at(&window, center_of(&window, "Maximize terminal"));
+        settle(&window);
+        assert!(window.global::<PanelLayout>().get_bottom_panel_maximized());
+        let (_, terminal_y, _, terminal_height) = bounds(&window, "Terminal panel");
+        assert_eq!(terminal_y, BODY_TOP);
+        assert_eq!(terminal_height, BODY_HEIGHT);
+        assert!(find(&window, "Commit history").is_none(), "history covered");
+        assert!(find(&window, "Maximize terminal").is_none());
+
+        click_at(&window, center_of(&window, "Restore terminal panel"));
+        settle(&window);
+        assert!(!window.global::<PanelLayout>().get_bottom_panel_maximized());
+        assert_eq!(bounds(&window, "Terminal panel").3, 220.0);
+        assert_eq!(bounds(&window, "Commit history").3, open_history_height);
+        assert!(find(&window, "Maximize terminal").is_some());
+    }
+
+    #[test]
+    fn maximized_terminal_grows_gradually() {
+        let window = shown_window(FRAMELESS);
+        window
+            .global::<PanelLayout>()
+            .set_bottom_panel_maximized(true);
+        start_slide(&window);
+        advance(&window, 110);
+        let growing = bounds(&window, "Terminal panel").3;
+        assert!(
+            growing > 220.0 && growing < BODY_HEIGHT,
+            "partly grown: {growing}"
+        );
+        assert!(
+            find(&window, "Commit history").is_some(),
+            "kept while growing"
+        );
+        settle(&window);
+        assert_eq!(bounds(&window, "Terminal panel").3, BODY_HEIGHT);
+    }
+
+    #[test]
+    fn closing_maximized_terminal_restores_panel_mode() {
+        let window = shown_window(FRAMELESS);
+        let layout = window.global::<PanelLayout>();
+        layout.set_bottom_panel_maximized(true);
+        settle(&window);
+
+        click_at(&window, center_of(&window, "Close terminal"));
+        settle(&window);
+        assert!(!layout.get_bottom_panel_maximized());
+        assert!(find(&window, "Terminal panel").is_none());
+
+        window.invoke_toggle_terminal_requested();
+        settle(&window);
+        assert_eq!(bounds(&window, "Terminal panel").3, 220.0);
+    }
+
+    #[test]
+    fn terminal_splitter_hidden_while_maximized() {
+        let window = shown_window(FRAMELESS);
+        assert!(find(&window, "Resize terminal panel").is_some());
+        window
+            .global::<PanelLayout>()
+            .set_bottom_panel_maximized(true);
+        settle(&window);
+        assert!(find(&window, "Resize terminal panel").is_none());
+        window
+            .global::<PanelLayout>()
+            .set_bottom_panel_maximized(false);
+        settle(&window);
+        assert!(find(&window, "Resize terminal panel").is_some());
+    }
+
+    #[test]
     fn inspector_slides_out_and_back_in() {
         let window = shown_window(FRAMELESS);
         // Only the agent keeps the inspector open.

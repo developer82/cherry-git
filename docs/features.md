@@ -1377,8 +1377,18 @@ default; [resizable](#resizable-panes)). ⌘J (Ctrl+J on Windows and Linux)
 turns the Terminal toggle on or off from anywhere in the window (on macOS it
 is also shown next to **View → Terminal**). It has a Git output tab, one or
 more Terminal tabs (the first is selected by default), a "New terminal"
-button (+), an [Agent button](#agent-tabs), a Clear button, and a Close
-button (which turns the Terminal toggle off).
+button (+), an [Agent button](#agent-tabs), a Maximize / Restore button, a
+Clear button, and a Close button (which turns the Terminal toggle off).
+
+**Maximize terminal** — the button left of Clear makes the panel fill the
+whole main content column: it grows upward over the history (or Changes,
+Dashboard, or Readme) with a short animation, while the sidebar and the
+inspector stay. Its icon and name change to **Restore terminal panel**,
+which shrinks the panel back to its normal height. While maximized, the
+panel's resize splitter and the floating agent card (Floating layout) are
+hidden; they come back on restore. Closing the panel ends maximized mode, so
+it reopens at its normal height. The setting lasts only while Cherry Git
+runs and is not remembered after a restart.
 
 **New terminal** (+) — opens another Terminal tab after the existing ones,
 with its own shell session in the repository folder, and shows it. Each tab

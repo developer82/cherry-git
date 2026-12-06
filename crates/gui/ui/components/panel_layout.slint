@@ -13,6 +13,10 @@ export global PanelLayout {
     // Bottom panel (terminal).
     in-out property <bool> bottom-panel-resized;
     in-out property <length> bottom-panel-height;
+    // The bottom panel fills the main content column instead of sitting
+    // under the history. Kept for this session only (never saved); turned
+    // off when the panel closes.
+    in-out property <bool> bottom-panel-maximized;
     // The Changes screen's file list.
     in-out property <bool> changes-list-resized;
     in-out property <length> changes-list-width;

@@ -112,6 +112,8 @@
 - Git output tab: see every git command Cherry Git runs for you, with error
   output for failed commands.
 - Clear button for the terminal and the Git output.
+- Maximize the terminal panel to fill the main column, and restore it to a
+  panel, with the button next to Clear.
 - Open several terminals side by side as tabs with the **+** button in the
   bottom panel; each keeps running while you look at another.
 - Right-click a commit in the history for a context menu; **Copy** puts the

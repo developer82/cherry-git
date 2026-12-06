@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 08:43+0000\n"
+"POT-Creation-Date: 2026-12-06 10:08+0000\n"
 "Language-Team: Russian\n"
 "Language: ru\n"
 "MIME-Version: 1.0\n"
@@ -778,47 +778,57 @@ msgctxt "AgentTabTexts"
 msgid "In {}"
 msgstr "В {}"
 
-#: ui/components/bottom_panel.slint:107
+#: ui/components/bottom_panel.slint:108
 msgctxt "PanelTab"
 msgid "Close {}"
 msgstr "Закрыть {}"
 
-#: ui/components/bottom_panel.slint:129
+#: ui/components/bottom_panel.slint:130
 msgctxt "GitOutputView"
 msgid "Git output"
 msgstr "Вывод Git"
 
-#: ui/components/bottom_panel.slint:132
+#: ui/components/bottom_panel.slint:133
 msgctxt "GitOutputView"
 msgid "No git commands yet."
 msgstr "Команд git пока нет."
 
-#: ui/components/bottom_panel.slint:193
+#: ui/components/bottom_panel.slint:194
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "Панель терминала"
 
-#: ui/components/bottom_panel.slint:213
+#: ui/components/bottom_panel.slint:214
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "Вывод Git"
 
-#: ui/components/bottom_panel.slint:238
+#: ui/components/bottom_panel.slint:239
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "Новый терминал"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Restore terminal panel"
+msgstr "Восстановить панель терминала"
+
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Maximize terminal"
+msgstr "Развернуть терминал"
+
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "Очистить терминал"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear Git output"
 msgstr "Очистить вывод Git"
 
-#: ui/components/bottom_panel.slint:267
+#: ui/components/bottom_panel.slint:283
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "Закрыть терминал"
@@ -2554,12 +2564,12 @@ msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "Не удалось запустить оболочку: {0}. Нажмите Enter, чтобы повторить попытку."
 
-#: ui/components/terminal_view.slint:70
+#: ui/components/terminal_view.slint:75
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "Экран терминала"
 
-#: ui/components/terminal_view.slint:171
+#: ui/components/terminal_view.slint:195
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "Введите {0}, чтобы вызвать ИИ-агента"
@@ -7321,17 +7331,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "Очистить"
 
-#: ui/screens/main_screen.slint:113
+#: ui/screens/main_screen.slint:135
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Изменить размер панели терминала"
 
-#: ui/screens/main_screen.slint:314
+#: ui/screens/main_screen.slint:336
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Изменить размер боковой панели"
 
-#: ui/screens/main_screen.slint:331
+#: ui/screens/main_screen.slint:353
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Изменить размер инспектора"

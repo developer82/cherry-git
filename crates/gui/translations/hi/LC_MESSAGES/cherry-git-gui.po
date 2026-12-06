@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 08:43+0000\n"
+"POT-Creation-Date: 2026-12-06 10:08+0000\n"
 "Language-Team: Hindi\n"
 "Language: hi\n"
 "MIME-Version: 1.0\n"
@@ -771,47 +771,57 @@ msgctxt "AgentTabTexts"
 msgid "In {}"
 msgstr "{} में"
 
-#: ui/components/bottom_panel.slint:107
+#: ui/components/bottom_panel.slint:108
 msgctxt "PanelTab"
 msgid "Close {}"
 msgstr "{} बंद करें"
 
-#: ui/components/bottom_panel.slint:129
+#: ui/components/bottom_panel.slint:130
 msgctxt "GitOutputView"
 msgid "Git output"
 msgstr "Git आउटपुट"
 
-#: ui/components/bottom_panel.slint:132
+#: ui/components/bottom_panel.slint:133
 msgctxt "GitOutputView"
 msgid "No git commands yet."
 msgstr "अभी तक कोई git कमांड नहीं।"
 
-#: ui/components/bottom_panel.slint:193
+#: ui/components/bottom_panel.slint:194
 msgctxt "BottomPanel"
 msgid "Terminal panel"
 msgstr "टर्मिनल पैनल"
 
-#: ui/components/bottom_panel.slint:213
+#: ui/components/bottom_panel.slint:214
 msgctxt "BottomPanel"
 msgid "Git output"
 msgstr "Git आउटपुट"
 
-#: ui/components/bottom_panel.slint:238
+#: ui/components/bottom_panel.slint:239
 msgctxt "BottomPanel"
 msgid "New terminal"
 msgstr "नया टर्मिनल"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Restore terminal panel"
+msgstr "टर्मिनल पैनल पुनर्स्थापित करें"
+
+#: ui/components/bottom_panel.slint:262
+msgctxt "BottomPanel"
+msgid "Maximize terminal"
+msgstr "टर्मिनल बड़ा करें"
+
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear terminal"
 msgstr "टर्मिनल साफ़ करें"
 
-#: ui/components/bottom_panel.slint:257
+#: ui/components/bottom_panel.slint:273
 msgctxt "BottomPanel"
 msgid "Clear Git output"
 msgstr "Git आउटपुट साफ़ करें"
 
-#: ui/components/bottom_panel.slint:267
+#: ui/components/bottom_panel.slint:283
 msgctxt "BottomPanel"
 msgid "Close terminal"
 msgstr "टर्मिनल बंद करें"
@@ -2531,12 +2541,12 @@ msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "शेल शुरू नहीं हो सका: {0}। फिर से कोशिश करने के लिए Enter दबाएँ।"
 
-#: ui/components/terminal_view.slint:70
+#: ui/components/terminal_view.slint:75
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "टर्मिनल स्क्रीन"
 
-#: ui/components/terminal_view.slint:171
+#: ui/components/terminal_view.slint:195
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "अपने AI एजेंट को सक्रिय करने के लिए {0} लिखें"
@@ -7284,17 +7294,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "साफ़ करें"
 
-#: ui/screens/main_screen.slint:113
+#: ui/screens/main_screen.slint:135
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "टर्मिनल पैनल का आकार बदलें"
 
-#: ui/screens/main_screen.slint:314
+#: ui/screens/main_screen.slint:336
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "साइडबार का आकार बदलें"
 
-#: ui/screens/main_screen.slint:331
+#: ui/screens/main_screen.slint:353
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "इंस्पेक्टर का आकार बदलें"

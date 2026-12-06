@@ -9,6 +9,7 @@ import { Locale } from "../themes/locale.slint";
 import { Spinner } from "spinner.slint";
 import { AgentLaunchButton } from "agent_launch_button.slint";
 import { AgentTabTexts } from "agent_tab_texts.slint";
+import { PanelLayout } from "panel_layout.slint";
 
 // Tab in the bottom panel's tab strip. Session tabs can be closed (×,
 // shown on hover and on the active tab); agent tabs show what the agent is
@@ -247,6 +248,21 @@ export component BottomPanel inherits Rectangle {
                 }
                 Rectangle {
                     horizontal-stretch: 1;
+                }
+                // Makes the panel fill the main content column, or puts it
+                // back under the history.
+                IconButton {
+                    cross-axis-self-alignment: center;
+                    width: 24px;
+                    height: 24px;
+                    icon: PanelLayout.bottom-panel-maximized
+                        ? @image-url("../resources/icons/close_fullscreen.svg")
+                        : @image-url("../resources/icons/open_in_full.svg");
+                    label: PanelLayout.bottom-panel-maximized
+                        ? @tr("Restore terminal panel") : @tr("Maximize terminal");
+                    icon-size: 16px;
+                    icon-color: Theme.fg3;
+                    clicked => { PanelLayout.bottom-panel-maximized = !PanelLayout.bottom-panel-maximized; }
                 }
                 IconButton {
                     cross-axis-self-alignment: center;

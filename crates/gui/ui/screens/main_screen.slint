@@ -42,7 +42,24 @@ component MainContent inherits Rectangle {
     // How far the bottom panel has slid in: 0 (hidden) to 1 (fully shown).
     private property <float> bottom-panel-reveal: root.terminal-open ? 1 : 0;
     animate bottom-panel-reveal { duration: Theme.panel-slide-duration; easing: ease-in-out; }
-    private property <length> bottom-panel-shown-height: root.bottom-panel-height * root.bottom-panel-reveal;
+    // How far the bottom panel has grown to fill the column (maximized,
+    // `PanelLayout.bottom-panel-maximized`): 0 (normal height) to 1 (full).
+    private property <float> bottom-panel-fill: root.terminal-open && PanelLayout.bottom-panel-maximized ? 1 : 0;
+    animate bottom-panel-fill { duration: Theme.panel-slide-duration; easing: ease-in-out; }
+    // The panel is maximized or growing / shrinking (the history is
+    // covered or partly covered).
+    out property <bool> bottom-panel-full: root.bottom-panel-fill > 0;
+    // Panel height, from its normal height to the column's full height.
+    private property <length> bottom-panel-full-height: root.bottom-panel-height
+        + (root.height - root.bottom-panel-height) * root.bottom-panel-fill;
+    private property <length> bottom-panel-shown-height: root.bottom-panel-full-height * root.bottom-panel-reveal;
+
+    // Closing the panel ends full mode (it shrinks while it slides out).
+    changed terminal-open => {
+        if !self.terminal-open {
+            PanelLayout.bottom-panel-maximized = false;
+        }
+    }
 
     background: Theme.bg;
 
@@ -68,7 +85,11 @@ component MainContent inherits Rectangle {
     VerticalLayout {
         Rectangle {
             vertical-stretch: 1;
-            min-height: Theme.history-min-height;
+            // Gives way to the maximized bottom panel; hidden (out of the
+            // accessibility tree, the history keeping its scroll position)
+            // once fully covered.
+            min-height: Theme.history-min-height * (1 - root.bottom-panel-fill);
+            visible: root.bottom-panel-fill < 1;
 
             // The history stays (keeping its scroll position) while hidden.
             history := HistoryView {
@@ -102,13 +123,14 @@ component MainContent inherits Rectangle {
 
             BottomPanel {
                 y: 0px;
-                height: root.bottom-panel-height;
+                height: root.bottom-panel-full-height;
                 close => { root.close-bottom-panel(); }
             }
         }
     }
 
-    if root.terminal-open: Splitter {
+    // No resizing while the panel is maximized.
+    if root.terminal-open && root.bottom-panel-fill == 0: Splitter {
         orientation: Orientation.vertical;
         label: @tr("Resize terminal panel");
         y: root.height - root.bottom-panel-shown-height - self.height / 2;
@@ -346,7 +368,9 @@ export component MainScreen inherits Rectangle {
 
     // Floating layout: the agent is a card over the history, above the
     // bottom panel when it is open.
-    if root.layout-mode == LayoutMode.floating && root.agent-open && !root.welcome: Rectangle {
+    // Hidden while the terminal is maximized (no history area to float over).
+    if root.layout-mode == LayoutMode.floating && root.agent-open && !root.welcome
+        && !content.bottom-panel-full: Rectangle {
         private property <length> margin: Theme.floating-agent-margin;
 
         width: min(Theme.floating-agent-width, content.width - 2 * self.margin);
