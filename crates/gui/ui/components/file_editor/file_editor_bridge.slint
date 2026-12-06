@@ -1,0 +1,126 @@
+// State and intents of the quick editor dialog (files opened from the
+// sidebar's file tree or anywhere else a file is shown), shared between Rust and
+// the dialog so they need not be threaded through the window.
+
+// What a run of code is, for coloring.
+export enum SyntaxStyleKind {
+    plain, keyword, string, comment, number, constant, type, function, operator, punctuation,
+    attribute, tag, heading, invalid,
+}
+
+// A line's characters of one style, up to the style's last character;
+// every other character is a blank of the same width (tabs are kept), so
+// the run lines up exactly with the text being edited.
+export struct CodeRunData {
+    style: SyntaxStyleKind,
+    text: string,
+}
+
+// A slot for one line in view. Rust reuses slots as the view scrolls, so
+// only lines that change are drawn again.
+export struct CodeLineData {
+    // The line (0-based); -1 for an unused slot.
+    line: int,
+    runs: [CodeRunData],
+}
+
+// An open file.
+export struct EditorTabData {
+    // File name (with its folder when two open files share a name).
+    title: string,
+    path: string,
+    // It has unsaved changes.
+    dirty: bool,
+}
+
+// What the active tab shows.
+export enum EditorLoad {
+    loading,
+    ready,
+    // The file does not exist in the working tree.
+    missing,
+    too-large,
+    binary,
+    // Not UTF-8 text.
+    not-text,
+    // Reading failed.
+    failed,
+}
+
+// A question shown above the editor.
+export enum EditorPrompt {
+    none,
+    // Closing a tab with unsaved changes.
+    discard-tab,
+    // Closing the editor with unsaved changes in some tabs.
+    discard-all,
+    // Saving a file that changed on disk since it was opened.
+    changed-on-disk,
+}
+
+// Why saving failed (shown under the tabs).
+export enum EditorSaveProblem { none, failed }
+
+export global FileEditorBridge {
+    in property <bool> open;
+    in property <[EditorTabData]> tabs;
+    in property <int> active-tab: -1;
+    in property <EditorLoad> load;
+    // The lines of the active file around the view, from line
+    // `window-first-line`; edited by the user. Rust keeps the whole file
+    // and moves this window as the view scrolls.
+    in-out property <string> text;
+    in property <int> window-first-line;
+    // Whether cursor moves scroll the view to the cursor. Rust turns it off
+    // before it moves the window (scrolling put the view there, and the
+    // view stays); the next key press turns it on again.
+    in-out property <bool> follow-cursor: true;
+    // Bumped when Rust replaces `text` (another tab, a reload): the view
+    // scrolls back to the top.
+    in property <int> text-serial;
+    // The widest line's width in columns (the scrollable width).
+    in property <int> content-columns;
+    // The colored lines around the view, in no particular order.
+    in property <[CodeLineData]> lines;
+    in property <int> line-count: 1;
+    // The file's language (e.g. "Rust"), or empty; its line ending ("LF").
+    in property <string> language;
+    in property <string> line-ending;
+    in property <bool> saving;
+    in property <EditorSaveProblem> save-problem;
+    in property <EditorPrompt> prompt;
+    // File named by a prompt; files with unsaved changes (discard-all).
+    in property <string> prompt-file;
+    in property <int> prompt-count;
+    // Selection Rust asks for (after inserting an indent, or moving the
+    // window), applied when `selection-serial` changes.
+    in property <int> selection-anchor;
+    in property <int> selection-focus;
+    in property <int> selection-serial;
+
+    // Opens the working-tree file at repository path `path` (double-click
+    // on a file anywhere in the app).
+    callback open-path(path: string);
+    // The user changed `text`.
+    callback edited();
+    // Lines `first` to `first + count` are in view; the text input's
+    // selection is `anchor..cursor` (byte offsets in `text`).
+    callback visible-lines(first: int, count: int, anchor: int, cursor: int);
+    callback tab-selected(index: int);
+    callback tab-closed(index: int);
+    callback save();
+    // Escape, the close button, or a click outside.
+    callback close-requested();
+    // Tab pressed: insert an indent replacing the selection (UTF-8 byte
+    // offsets of its two ends).
+    callback indent(anchor: int, focus: int);
+    // Ctrl+Tab / Ctrl+Shift+Tab.
+    callback cycle-tab(forward: bool);
+    // The prompt's main action (discard, discard and close, overwrite).
+    callback prompt-confirmed();
+    // Changed on disk: load the file from disk instead.
+    callback prompt-reload();
+    callback prompt-cancelled();
+    // Read the active file again after a failure.
+    callback retry();
+}

@@ -44,16 +44,20 @@ use cherry_git_application::{
 };
 use cherry_git_application::{FindReadme, LoadReadme, OpenFolder, OpenLink, UrlOpener};
 use cherry_git_application::{InitializeRepository, RepositoryInitializer};
+use cherry_git_application::{
+    LoadFileTree, OpenFile, RepositoryListing, SaveFile, SyntaxHighlighter,
+};
 use cherry_git_domain::{
     AppMetadata, AppVersion, BuildInfo, Display, ProjectLinks, RecentRepositories, ShellKind,
     UserSettings, initial_window_geometry,
 };
 use cherry_git_gui::{
     AboutServices, ActivationSource, ChangesServices, ConflictServices, DashboardServices,
-    GreetingServices, GuiCredentialPrompt, GuiServices, MenuBarPlacement, NotificationServices,
-    OperationServices, PlacementListener, PlacementSource, ReadmeServices, RecentHistoryServices,
-    RepoIconServices, RepoSettingsServices, RepositoryServices, SideAgentServices, StorageServices,
-    TerminalServices, UpdateServices, WindowFrame,
+    FileEditorServices, FilesServices, GreetingServices, GuiCredentialPrompt, GuiServices,
+    MenuBarPlacement, NotificationServices, OperationServices, PlacementListener, PlacementSource,
+    ReadmeServices, RecentHistoryServices, RepoIconServices, RepoSettingsServices,
+    RepositoryServices, SideAgentServices, StorageServices, TerminalServices, UpdateServices,
+    WindowFrame,
 };
 use cherry_git_infrastructure::agents::{AgentReportEnvironment, AgentReportServer};
 use cherry_git_infrastructure::filesystem::{
@@ -68,10 +72,10 @@ use cherry_git_infrastructure::{
     FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryBookmarkStore,
     InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
     InMemoryWindowStateStore, JsonChatStore, NotifyRepositoryWatcher, PtyTerminalLauncher,
-    RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker, ShellCommandRunner, SystemClipboard,
-    SystemFolderOpener, SystemFontCatalog, SystemLocalClock, SystemUrlOpener, SystemUserIdentity,
-    SystemWallClock, TomlBookmarkStore, TomlRecentRepositoriesStore, TomlSettingsStore,
-    TomlWindowStateStore, UreqHttpClient, avatar_providers,
+    RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker, ShellCommandRunner, SyntectHighlighter,
+    SystemClipboard, SystemFolderOpener, SystemFontCatalog, SystemLocalClock, SystemUrlOpener,
+    SystemUserIdentity, SystemWallClock, TomlBookmarkStore, TomlRecentRepositoriesStore,
+    TomlSettingsStore, TomlWindowStateStore, UreqHttpClient, avatar_providers,
 };
 use cherry_git_infrastructure::{
     BundledLicenseCatalog, BundledReleaseNotes, FileLogLocation, RotatingLogFile, SystemInfoAdapter,
@@ -136,6 +140,8 @@ pub struct Services {
     pub dashboard: DashboardServices,
     /// The Readme screen.
     pub readme: ReadmeServices,
+    /// The sidebar's file tree and the quick editor.
+    pub files: FilesServices,
     /// Shows the repository folder in the system file manager.
     pub open_folder: OpenFolder,
     /// The in-app credential prompt (answered in the window).
@@ -184,6 +190,7 @@ impl Services {
             save_picker: Rc::new(RfdSaveFilePicker),
             dashboard: self.dashboard,
             readme: self.readme,
+            files: self.files,
             open_folder: self.open_folder,
             updates: self.updates,
             about: self.about,
@@ -283,6 +290,12 @@ pub fn build_services(log_folder: Option<PathBuf>) -> Services {
             Arc::new(FsRepositoryFiles::new()),
             Arc::new(SystemUrlOpener::new()),
         ),
+        files: files_services(
+            Arc::new(git_cli()),
+            Arc::new(git_cli()),
+            Arc::new(FsRepositoryFiles::new()),
+            Arc::new(SyntectHighlighter::new()),
+        ),
         open_folder: OpenFolder::new(Arc::new(SystemFolderOpener::new())),
         updates,
         about: about_services(log_folder, Arc::clone(&clipboard)),
@@ -314,6 +327,26 @@ pub fn readme_services(
         find: FindReadme::new(Arc::clone(&files)),
         load: LoadReadme::new(files),
         open_link: OpenLink::new(opener),
+    }
+}
+
+/// The sidebar's file tree (listing through `listing` and `working_copy`) and the
+/// quick editor (reading and saving through `files`, coloring with
+/// `highlighter`).
+#[must_use]
+pub fn files_services(
+    listing: Arc<dyn RepositoryListing>,
+    working_copy: Arc<dyn WorkingCopy>,
+    files: Arc<dyn RepositoryFiles>,
+    highlighter: Arc<dyn SyntaxHighlighter>,
+) -> FilesServices {
+    FilesServices {
+        tree: LoadFileTree::new(listing, working_copy),
+        editor: FileEditorServices {
+            open: OpenFile::new(Arc::clone(&files)),
+            save: SaveFile::new(files),
+            highlighter,
+        },
     }
 }
 

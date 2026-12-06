@@ -54,6 +54,14 @@ import { ChangesBridge } from "components/changes/changes_bridge.slint";
 import { DashboardBridge } from "components/dashboard/dashboard_bridge.slint";
 import { DashboardTexts } from "components/dashboard/dashboard_texts.slint";
 import { ReadmeBridge } from "components/readme/readme_bridge.slint";
+import {
+    FileExplorerBridge, FileTreeChangeKind, FileTreeLoad, FileTreeRowData,
+} from "components/file_explorer/file_explorer_bridge.slint";
+import {
+    FileEditorBridge, SyntaxStyleKind, CodeRunData, CodeLineData, EditorTabData, EditorLoad, EditorPrompt,
+    EditorSaveProblem,
+} from "components/file_editor/file_editor_bridge.slint";
+import { FileEditorDialog } from "dialogs/file_editor_dialog.slint";
 import { ChatTexts } from "components/agent/composer.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -91,6 +99,9 @@ export {
     CommitDialogBridge, CommitDialogKind, CommitNameProblem,
     TrainBridge, TrainCarData, SteamPuffData, PanelLayout,
     AboutBridge, AboutLinkKind, AboutLinkData, AboutUpdateState, LicenseRowData,
+    FileExplorerBridge, FileTreeChangeKind, FileTreeLoad, FileTreeRowData,
+    FileEditorBridge, SyntaxStyleKind, CodeRunData, CodeLineData, EditorTabData, EditorLoad, EditorPrompt,
+    EditorSaveProblem,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -1007,6 +1018,13 @@ export component MainWindow inherits Window {
         }
 
         LicensesDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        FileEditorDialog {
             x: 0px;
             y: Theme.title-bar-height;
             width: parent.width;

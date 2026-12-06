@@ -51,6 +51,7 @@ pub use commands::repository_settings::{
     EnableSharedSettings, SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied,
     SharedSettingsPorts,
 };
+pub use commands::save_file::SaveFile;
 pub use commands::save_settings::SaveSettings;
 pub use commands::stash::{ApplyStash, DropStash, PopStash, StashChanges};
 pub use commands::switch_branch::{SwitchBranch, SwitchOutcome};
@@ -91,12 +92,14 @@ pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, S
 pub use ports::repository_files::{RepositoryFileError, RepositoryFiles};
 pub use ports::repository_initializer::RepositoryInitializer;
 pub use ports::repository_insights::RepositoryInsightsSource;
+pub use ports::repository_listing::RepositoryListing;
 pub use ports::repository_operations::{BranchDeletion, IntegrationResult, RepositoryOperations};
 pub use ports::repository_watcher::{
     RepositoryWatcher, WatchError, WatchEvent, WatchGuard, WatchSink,
 };
 pub use ports::save_file_picker::{PickSaveFuture, SaveFilePicker, SaveFilter};
 pub use ports::settings_store::{SettingsStore, SettingsStoreError};
+pub use ports::syntax_highlighter::SyntaxHighlighter;
 pub use ports::system_notifier::{NotificationClickListener, SystemNotification, SystemNotifier};
 pub use ports::terminal::{
     AgentLaunch, TerminalActivity, TerminalChangeListener, TerminalError, TerminalLaunch,
@@ -122,6 +125,7 @@ pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
 pub use queries::description_links::{DescriptionLinksSnapshot, LoadDescriptionLinks};
+pub use queries::file_tree::LoadFileTree;
 pub use queries::greeting::{CurrentDayPeriod, LoadUserDisplayName};
 pub use queries::insights::{
     BuildDashboard, INSIGHT_COMMIT_LIMIT, LoadCodeOwnership, LoadInsightData, OWNERSHIP_FILE_LIMIT,
@@ -129,6 +133,7 @@ pub use queries::insights::{
 pub use queries::installed_agents::DetectInstalledAgents;
 pub use queries::list_fonts::{FontCatalogSnapshot, ListFonts};
 pub use queries::load_settings::LoadSettings;
+pub use queries::open_file::{FileEditError, OpenFile};
 pub use queries::prepare_branch_deletion::PrepareBranchDeletion;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
 pub use queries::readme::{FindReadme, LoadReadme};

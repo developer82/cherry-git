@@ -1,0 +1,246 @@
+import { Theme } from "../../themes/theme.slint";
+import { FileEditorBridge, SyntaxStyleKind, EditorLoad } from "file_editor_bridge.slint";
+
+// Text editor with live syntax colors. A `TextInput` with transparent text
+// handles editing, selection, and the clipboard; under it, each line in
+// view is drawn as one `Text` per syntax style it uses, in that style's
+// color. A run keeps the other characters before it as blanks of the same
+// width and tabs as they are, so it lines up exactly with the input. The
+// input's own cursor has the text's (transparent) color, so the cursor is
+// drawn here.
+//
+// Code always reads left to right, also in right-to-left languages, so
+// nothing here mirrors.
+export component CodeEditor inherits Rectangle {
+    callback save();
+    callback close-tab();
+    callback escape();
+
+    // Gives the text keyboard focus.
+    public function focus-text() {
+        input.focus();
+    }
+
+    private property <length> pad: 8px;
+    // Height of one line of code, measured from the same font.
+    // Measured over a hundred lines: sizes are rounded, and a line's height
+    // is often a fraction of a pixel.
+    private property <length> line-height: max(1px, (many-lines.preferred-height - one-line.preferred-height) / 100);
+    private property <length> gutter-width: max(Theme.editor-gutter-min-width, digits.preferred-width + 20px);
+    // Width of one column of the monospace font.
+    private property <length> column-width: one-line.preferred-width;
+    // Top of the text input's window of lines, in the scrolled content.
+    private property <length> window-top: root.pad + FileEditorBridge.window-first-line * root.line-height;
+    private property <int> first-visible: max(0, floor((-flick.content-y - root.pad) / root.line-height));
+    private property <int> visible-count: ceil(flick.height / root.line-height) + 2;
+    // Caret (top-left of the cursor, in the input's coordinates).
+    private property <Point> caret;
+    private property <bool> caret-on: true;
+
+    background: Theme.inset;
+    clip: true;
+
+    function report() {
+        FileEditorBridge.visible-lines(root.first-visible, root.visible-count,
+            input.anchor-position-byte-offset, input.cursor-position-byte-offset);
+    }
+    changed first-visible => { root.report(); }
+    changed visible-count => { root.report(); }
+    init => { root.report(); }
+
+    changed text-serial => {
+        flick.content-x = 0px;
+        flick.content-y = 0px;
+        input.set-selection-offsets(0, 0);
+        root.report();
+    }
+    private property <int> text-serial: FileEditorBridge.text-serial;
+
+    changed selection-serial => {
+        input.set-selection-offsets(FileEditorBridge.selection-anchor, FileEditorBridge.selection-focus);
+    }
+    private property <int> selection-serial: FileEditorBridge.selection-serial;
+
+    function color-of(style: SyntaxStyleKind) -> color {
+        style == SyntaxStyleKind.keyword ? Theme.syntax-keyword
+            : style == SyntaxStyleKind.string ? Theme.syntax-string
+            : style == SyntaxStyleKind.comment ? Theme.syntax-comment
+            : style == SyntaxStyleKind.number || style == SyntaxStyleKind.constant ? Theme.syntax-number
+            : style == SyntaxStyleKind.type ? Theme.syntax-type
+            : style == SyntaxStyleKind.function || style == SyntaxStyleKind.heading ? Theme.syntax-function
+            : style == SyntaxStyleKind.operator ? Theme.syntax-operator
+            : style == SyntaxStyleKind.punctuation ? Theme.syntax-punctuation
+            : style == SyntaxStyleKind.attribute ? Theme.syntax-attribute
+            : style == SyntaxStyleKind.tag ? Theme.syntax-tag
+            : style == SyntaxStyleKind.invalid ? Theme.red : Theme.fg
+    }
+
+    // Hidden text inputs measuring the line height (laid out like the
+    // editor's) and the width of a column.
+    one-line := TextInput {
+        visible: false;
+        enabled: false;
+        single-line: false;
+        text: "X";
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-editor;
+    }
+    many-lines := TextInput {
+        visible: false;
+        enabled: false;
+        single-line: false;
+        text: "X\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX\nX";
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-editor;
+    }
+    digits := Text {
+        visible: false;
+        text: FileEditorBridge.line-count;
+        font-family: Theme.font-family-mono;
+        font-size: Theme.font-size-editor;
+    }
+
+    // Line numbers, scrolled with the text.
+    Rectangle {
+        x: 0px;
+        width: root.gutter-width;
+        background: Theme.bg1;
+        clip: true;
+
+        for slot in FileEditorBridge.lines: Text {
+            visible: slot.line >= 0;
+            x: 0px;
+            width: parent.width - 12px;
+            y: root.pad + flick.content-y + slot.line * root.line-height;
+            text: slot.line + 1;
+            horizontal-alignment: right;
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-editor;
+            color: Theme.fg4;
+            accessible-role: none;
+        }
+        Rectangle {
+            x: parent.width - 1px;
+            width: 1px;
+            background: Theme.line;
+        }
+    }
+
+    flick := Flickable {
+        x: root.gutter-width;
+        width: root.width - root.gutter-width;
+        // From the whole file's size, not the text input's (it holds only
+        // the lines around the view).
+        content-width: max(self.width, FileEditorBridge.content-columns * root.column-width + 2 * root.pad + 40px);
+        content-height: max(self.height, FileEditorBridge.line-count * root.line-height + 2 * root.pad + self.height / 3);
+
+        for slot in FileEditorBridge.lines: Rectangle {
+            visible: slot.line >= 0;
+            x: root.pad;
+            y: root.pad + slot.line * root.line-height;
+            height: root.line-height;
+
+            for run in slot.runs: Text {
+                x: 0px;
+                y: 0px;
+                text: run.text;
+                color: root.color-of(run.style);
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-editor;
+                wrap: no-wrap;
+                accessible-role: none;
+            }
+        }
+
+        // Cursor (the input's own is transparent like its text).
+        if input.has-focus && !input.has-selection: Rectangle {
+            x: root.pad + root.caret.x;
+            y: root.window-top + root.caret.y;
+            width: 2px;
+            height: root.line-height;
+            background: Theme.acc;
+            opacity: root.caret-on ? 1 : 0;
+        }
+
+        input := TextInput {
+            x: root.pad;
+            y: root.window-top;
+            width: max(self.preferred-width, flick.content-width - 2 * root.pad);
+            height: self.preferred-height;
+            text <=> FileEditorBridge.text;
+            single-line: false;
+            wrap: no-wrap;
+            read-only: FileEditorBridge.load != EditorLoad.ready;
+            color: transparent;
+            selection-foreground-color: transparent;
+            selection-background-color: Theme.acc.with-alpha(0.3);
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-editor;
+            page-height: flick.height;
+            accessible-label: @tr("File content");
+
+            edited => {
+                root.caret-on = true;
+                FileEditorBridge.edited();
+            }
+
+            cursor-position-changed(position) => {
+                root.caret = position;
+                root.caret-on = true;
+                if !FileEditorBridge.follow-cursor {
+                    return;
+                }
+                // Keeps the cursor in view.
+                let top = root.window-top + position.y;
+                if position.x + root.pad + flick.content-x < 0px {
+                    flick.content-x = min(0px, -(position.x + root.pad) + 20px);
+                } else if position.x + root.pad + flick.content-x > flick.width - 20px {
+                    flick.content-x = max(flick.width - flick.content-width, flick.width - 20px - position.x - root.pad);
+                }
+                if top + flick.content-y < 0px {
+                    flick.content-y = min(0px, -top);
+                } else if top + root.line-height + flick.content-y > flick.height {
+                    flick.content-y = max(flick.height - flick.content-height, flick.height - top - root.line-height);
+                }
+            }
+
+            key-pressed(event) => {
+                FileEditorBridge.follow-cursor = true;
+                if event.modifiers.control && !event.modifiers.alt && (event.text == "s" || event.text == "S") {
+                    root.save();
+                    return accept;
+                }
+                if event.modifiers.control && !event.modifiers.alt && (event.text == "w" || event.text == "W") {
+                    root.close-tab();
+                    return accept;
+                }
+                if event.text == Key.Tab && event.modifiers.control {
+                    FileEditorBridge.cycle-tab(!event.modifiers.shift);
+                    return accept;
+                }
+                if event.text == Key.Backtab && event.modifiers.control {
+                    FileEditorBridge.cycle-tab(false);
+                    return accept;
+                }
+                if event.text == Key.Tab && !event.modifiers.shift && !event.modifiers.alt && !event.modifiers.meta {
+                    if !self.read-only {
+                        FileEditorBridge.indent(self.anchor-position-byte-offset, self.cursor-position-byte-offset);
+                    }
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    root.escape();
+                    return accept;
+                }
+                reject
+            }
+        }
+    }
+
+    // Blinks the caret while the text has focus.
+    Timer {
+        interval: Theme.editor-caret-blink;
+        running: input.has-focus;
+        triggered => { root.caret-on = !root.caret-on; }
+    }
+}

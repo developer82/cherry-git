@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-06 10:30+0000\n"
+"POT-Creation-Date: 2026-12-06 14:34+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,135 +11,135 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:464
+#: ui/app.slint:475
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/app.slint:484
+#: ui/app.slint:495
 msgctxt "MainWindow"
 msgid "File"
 msgstr "文件"
 
-#: ui/app.slint:486
+#: ui/app.slint:497
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "打开仓库…"
 
-#: ui/app.slint:490
+#: ui/app.slint:501
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr "克隆仓库…"
 
-#: ui/app.slint:494
+#: ui/app.slint:505
 msgctxt "MainWindow"
 msgid "Initialize a new repository…"
 msgstr "初始化新仓库…"
 
-#: ui/app.slint:498
+#: ui/app.slint:509
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr "关于 Cherry Git"
 
-#: ui/app.slint:503
+#: ui/app.slint:514
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "设置…"
 
 #. ⌘Q: asks first while agents are working.
-#: ui/app.slint:509
+#: ui/app.slint:520
 msgctxt "MainWindow"
 msgid "Quit Cherry Git"
 msgstr "退出 Cherry Git"
 
-#: ui/app.slint:516
+#: ui/app.slint:527
 msgctxt "MainWindow"
 msgid "View"
 msgstr "视图"
 
-#: ui/app.slint:518
+#: ui/app.slint:529
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "欢迎屏幕"
 
 #. Names the theme the item switches to.
-#: ui/app.slint:524
+#: ui/app.slint:535
 msgctxt "MainWindow"
 msgid "Light mode"
 msgstr "浅色模式"
 
 #. Names the theme the item switches to.
-#: ui/app.slint:524
+#: ui/app.slint:535
 msgctxt "MainWindow"
 msgid "Dark mode"
 msgstr "深色模式"
 
-#: ui/app.slint:529
+#: ui/app.slint:540
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "终端"
 
-#: ui/app.slint:536
+#: ui/app.slint:547
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/app.slint:543
+#: ui/app.slint:554
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/app.slint:545
+#: ui/app.slint:556
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "获取"
 
-#: ui/app.slint:550
+#: ui/app.slint:561
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/app.slint:555
+#: ui/app.slint:566
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "推送"
 
-#: ui/app.slint:561
+#: ui/app.slint:572
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "贮藏…"
 
-#: ui/app.slint:566
+#: ui/app.slint:577
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/app.slint:573
+#: ui/app.slint:584
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/app.slint:575
+#: ui/app.slint:586
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "新建分支…"
 
-#: ui/app.slint:580
+#: ui/app.slint:591
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "合并…"
 
-#: ui/app.slint:585
+#: ui/app.slint:596
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "变基…"
 
-#: ui/app.slint:592
+#: ui/app.slint:603
 msgctxt "MainWindow"
 msgid "Help"
 msgstr "帮助"
 
-#: ui/app.slint:594
+#: ui/app.slint:605
 msgctxt "MainWindow"
 msgid "Check for updates…"
 msgstr "检查更新…"
@@ -323,6 +323,106 @@ msgstr "构建配置"
 msgctxt "SystemInfoSection"
 msgid "Language"
 msgstr "语言"
+
+#: ui/components/agent_launch_button.slint:162
+msgctxt "AgentLaunchButton"
+msgid "Agent"
+msgstr "智能体"
+
+#: ui/components/agent_launch_button.slint:164
+msgctxt "AgentLaunchButton"
+msgid "Open a repository to start an agent"
+msgstr "打开仓库以启动智能体"
+
+#: ui/components/agent_launch_button.slint:166
+msgctxt "AgentLaunchButton"
+msgid "No AI agent is installed"
+msgstr "未安装 AI 智能体"
+
+#: ui/components/agent_launch_button.slint:204
+msgctxt "AgentLaunchButton"
+msgid "Start {}"
+msgstr "启动 {}"
+
+#: ui/components/agent_launch_button.slint:225
+msgctxt "AgentLaunchButton"
+msgid "More agents"
+msgstr "更多智能体"
+
+#: ui/components/agent_launch_button.slint:272
+msgctxt "AgentLaunchButton"
+msgid "Start an agent"
+msgstr "启动智能体"
+
+#: ui/components/agent_launch_button.slint:285
+msgctxt "AgentLaunchButton"
+msgid "New session"
+msgstr "新会话"
+
+#: ui/components/agent_launch_button.slint:290
+msgctxt "AgentLaunchButton"
+msgid "Default"
+msgstr "默认"
+
+#: ui/components/agent_launch_button.slint:307
+msgctxt "AgentLaunchButton"
+msgid "Continue conversation"
+msgstr "继续对话"
+
+#: ui/components/agent_launch_button.slint:313
+msgctxt "AgentLaunchButton"
+msgid "Not supported"
+msgstr "不支持"
+
+#: ui/components/agent_launch_button.slint:330
+msgctxt "AgentLaunchButton"
+msgid "New worktree"
+msgstr "新工作树"
+
+#: ui/components/agent_tab_texts.slint:9
+msgctxt "AgentTabTexts"
+msgid "Starting"
+msgstr "正在启动"
+
+#: ui/components/agent_tab_texts.slint:12
+msgctxt "AgentTabTexts"
+msgid "Ready"
+msgstr "就绪"
+
+#: ui/components/agent_tab_texts.slint:15
+msgctxt "AgentTabTexts"
+msgid "Working"
+msgstr "工作中"
+
+#: ui/components/agent_tab_texts.slint:18
+msgctxt "AgentTabTexts"
+msgid "Needs your input"
+msgstr "需要你的输入"
+
+#: ui/components/agent_tab_texts.slint:21
+msgctxt "AgentTabTexts"
+msgid "Finished"
+msgstr "已完成"
+
+#: ui/components/agent_tab_texts.slint:24
+msgctxt "AgentTabTexts"
+msgid "Exited"
+msgstr "已退出"
+
+#: ui/components/agent_tab_texts.slint:33
+msgctxt "AgentTabTexts"
+msgid "{} needs your input"
+msgstr "{} 需要你的输入"
+
+#: ui/components/agent_tab_texts.slint:35
+msgctxt "AgentTabTexts"
+msgid "{} finished"
+msgstr "{} 已完成"
+
+#: ui/components/agent_tab_texts.slint:40
+msgctxt "AgentTabTexts"
+msgid "In {}"
+msgstr "位于 {}"
 
 #: ui/components/agent/chat_history_menu.slint:13
 msgctxt "ChatAgeTexts"
@@ -670,106 +770,6 @@ msgctxt "DragBubble"
 msgid "{n} Commit"
 msgid_plural "{n} Commits"
 msgstr[0] "{n} 个提交"
-
-#: ui/components/agent_launch_button.slint:162
-msgctxt "AgentLaunchButton"
-msgid "Agent"
-msgstr "智能体"
-
-#: ui/components/agent_launch_button.slint:164
-msgctxt "AgentLaunchButton"
-msgid "Open a repository to start an agent"
-msgstr "打开仓库以启动智能体"
-
-#: ui/components/agent_launch_button.slint:166
-msgctxt "AgentLaunchButton"
-msgid "No AI agent is installed"
-msgstr "未安装 AI 智能体"
-
-#: ui/components/agent_launch_button.slint:204
-msgctxt "AgentLaunchButton"
-msgid "Start {}"
-msgstr "启动 {}"
-
-#: ui/components/agent_launch_button.slint:225
-msgctxt "AgentLaunchButton"
-msgid "More agents"
-msgstr "更多智能体"
-
-#: ui/components/agent_launch_button.slint:272
-msgctxt "AgentLaunchButton"
-msgid "Start an agent"
-msgstr "启动智能体"
-
-#: ui/components/agent_launch_button.slint:285
-msgctxt "AgentLaunchButton"
-msgid "New session"
-msgstr "新会话"
-
-#: ui/components/agent_launch_button.slint:290
-msgctxt "AgentLaunchButton"
-msgid "Default"
-msgstr "默认"
-
-#: ui/components/agent_launch_button.slint:307
-msgctxt "AgentLaunchButton"
-msgid "Continue conversation"
-msgstr "继续对话"
-
-#: ui/components/agent_launch_button.slint:313
-msgctxt "AgentLaunchButton"
-msgid "Not supported"
-msgstr "不支持"
-
-#: ui/components/agent_launch_button.slint:330
-msgctxt "AgentLaunchButton"
-msgid "New worktree"
-msgstr "新工作树"
-
-#: ui/components/agent_tab_texts.slint:9
-msgctxt "AgentTabTexts"
-msgid "Starting"
-msgstr "正在启动"
-
-#: ui/components/agent_tab_texts.slint:12
-msgctxt "AgentTabTexts"
-msgid "Ready"
-msgstr "就绪"
-
-#: ui/components/agent_tab_texts.slint:15
-msgctxt "AgentTabTexts"
-msgid "Working"
-msgstr "工作中"
-
-#: ui/components/agent_tab_texts.slint:18
-msgctxt "AgentTabTexts"
-msgid "Needs your input"
-msgstr "需要你的输入"
-
-#: ui/components/agent_tab_texts.slint:21
-msgctxt "AgentTabTexts"
-msgid "Finished"
-msgstr "已完成"
-
-#: ui/components/agent_tab_texts.slint:24
-msgctxt "AgentTabTexts"
-msgid "Exited"
-msgstr "已退出"
-
-#: ui/components/agent_tab_texts.slint:33
-msgctxt "AgentTabTexts"
-msgid "{} needs your input"
-msgstr "{} 需要你的输入"
-
-#: ui/components/agent_tab_texts.slint:35
-msgctxt "AgentTabTexts"
-msgid "{} finished"
-msgstr "{} 已完成"
-
-#: ui/components/agent_tab_texts.slint:40
-msgctxt "AgentTabTexts"
-msgid "In {}"
-msgstr "位于 {}"
 
 #: ui/components/bottom_panel.slint:108
 msgctxt "PanelTab"
@@ -1156,6 +1156,11 @@ msgctxt "DiffView"
 msgid "Unstage hunk"
 msgstr "取消暂存区块"
 
+#: ui/components/file_editor/code_editor.slint:157
+msgctxt "CodeEditor"
+msgid "File content"
+msgstr "文件内容"
+
 #: ui/components/help_menu.slint:28
 msgctxt "HelpMenu"
 msgid "Help"
@@ -1372,143 +1377,143 @@ msgid "Add {n} commit to the chat"
 msgid_plural "Add {n} commits to the chat"
 msgstr[0] "将 {n} 个提交添加到对话"
 
-#: ui/components/inspector/commit_details.slint:22
+#: ui/components/inspector/commit_details.slint:23
 msgctxt "FileRow"
 msgid "added"
 msgstr "已添加"
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:24
 msgctxt "FileRow"
 msgid "deleted"
 msgstr "已删除"
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:24
 msgctxt "FileRow"
 msgid "modified"
 msgstr "已修改"
 
-#: ui/components/inspector/commit_details.slint:108
+#: ui/components/inspector/commit_details.slint:115
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr "未提交的更改"
 
-#: ui/components/inspector/commit_details.slint:113
+#: ui/components/inspector/commit_details.slint:120
 msgctxt "CommitDetails"
 msgid "Stash details"
 msgstr "贮藏详情"
 
-#: ui/components/inspector/commit_details.slint:114
+#: ui/components/inspector/commit_details.slint:121
 msgctxt "CommitDetails"
 msgid "Working directory compared with commit"
 msgstr "工作目录与提交的比较"
 
-#: ui/components/inspector/commit_details.slint:115
+#: ui/components/inspector/commit_details.slint:122
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr "提交详情"
 
-#: ui/components/inspector/commit_details.slint:148
+#: ui/components/inspector/commit_details.slint:155
 msgctxt "CommitDetails"
 msgid "Close inspector"
 msgstr "关闭检查器"
 
-#: ui/components/inspector/commit_details.slint:196
+#: ui/components/inspector/commit_details.slint:203
 msgctxt "CommitDetails"
 msgid "{} · compared with working directory"
 msgstr "{} · 与工作目录比较"
 
-#: ui/components/inspector/commit_details.slint:197
+#: ui/components/inspector/commit_details.slint:204
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr "合并"
 
-#: ui/components/inspector/commit_details.slint:198
+#: ui/components/inspector/commit_details.slint:205
 msgctxt "CommitDetails"
 msgid "stash"
 msgstr "贮藏"
 
-#: ui/components/inspector/commit_details.slint:238
+#: ui/components/inspector/commit_details.slint:245
 msgctxt "CommitDetails"
 msgid "Pop"
 msgstr "弹出"
 
-#: ui/components/inspector/commit_details.slint:245
+#: ui/components/inspector/commit_details.slint:252
 msgctxt "CommitDetails"
 msgid "Apply"
 msgstr "应用"
 
-#: ui/components/inspector/commit_details.slint:249
+#: ui/components/inspector/commit_details.slint:256
 msgctxt "CommitDetails"
 msgid "Delete…"
 msgstr "删除…"
 
-#: ui/components/inspector/commit_details.slint:260
+#: ui/components/inspector/commit_details.slint:267
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr "解释"
 
-#: ui/components/inspector/commit_details.slint:264
+#: ui/components/inspector/commit_details.slint:271
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr "解释这个提交"
 
-#: ui/components/inspector/commit_details.slint:267
+#: ui/components/inspector/commit_details.slint:274
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr "审查"
 
-#: ui/components/inspector/commit_details.slint:271
+#: ui/components/inspector/commit_details.slint:278
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr "审查这个提交"
 
-#: ui/components/inspector/commit_details.slint:274
+#: ui/components/inspector/commit_details.slint:281
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr "拣选"
 
-#: ui/components/inspector/commit_details.slint:277
+#: ui/components/inspector/commit_details.slint:284
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr "还原"
 
-#: ui/components/inspector/commit_details.slint:290
+#: ui/components/inspector/commit_details.slint:297
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr "更多操作"
 
-#: ui/components/inspector/commit_details.slint:307
+#: ui/components/inspector/commit_details.slint:314
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/components/inspector/commit_details.slint:318
+#: ui/components/inspector/commit_details.slint:325
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] "{n} 个文件已更改"
 
-#: ui/components/inspector/commit_details.slint:381
+#: ui/components/inspector/commit_details.slint:393
 msgctxt "CommitDetails"
 msgid "Unified"
 msgstr "统一视图"
 
-#: ui/components/inspector/commit_details.slint:403
+#: ui/components/inspector/commit_details.slint:415
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr "EditorConfig 提示"
 
-#: ui/components/inspector/commit_details.slint:418
+#: ui/components/inspector/commit_details.slint:430
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr "换行符与 .editorconfig 不一致。"
 
-#: ui/components/inspector/commit_details.slint:419
+#: ui/components/inspector/commit_details.slint:431
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr "文件未以换行符结尾。"
 
-#: ui/components/inspector/commit_details.slint:420
+#: ui/components/inspector/commit_details.slint:432
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr "字节顺序标记与字符集不匹配。"
@@ -1924,6 +1929,94 @@ msgctxt "SettingsNav"
 msgid "Matching settings: {0}"
 msgstr "匹配的设置：{0}"
 
+#: ui/components/sidebar/file_tree_panel.slint:28
+msgctxt "FileChangeLook"
+msgid "added"
+msgstr "已添加"
+
+#: ui/components/sidebar/file_tree_panel.slint:29
+msgctxt "FileChangeLook"
+msgid "modified"
+msgstr "已修改"
+
+#: ui/components/sidebar/file_tree_panel.slint:30
+msgctxt "FileChangeLook"
+msgid "deleted"
+msgstr "已删除"
+
+#: ui/components/sidebar/file_tree_panel.slint:31
+msgctxt "FileChangeLook"
+msgid "renamed"
+msgstr "已重命名"
+
+#: ui/components/sidebar/file_tree_panel.slint:32
+msgctxt "FileChangeLook"
+msgid "untracked"
+msgstr "未跟踪"
+
+#: ui/components/sidebar/file_tree_panel.slint:33
+msgctxt "FileChangeLook"
+msgid "conflicted"
+msgstr "有冲突"
+
+#: ui/components/sidebar/file_tree_panel.slint:52
+msgctxt "FileTreeRow"
+msgid "Folder {0}"
+msgstr "文件夹 {0}"
+
+#: ui/components/sidebar/file_tree_panel.slint:52
+msgctxt "FileTreeRow"
+msgid "{n} changed file"
+msgid_plural "{n} changed files"
+msgstr[0] "{n} 个已更改的文件"
+
+#: ui/components/sidebar/file_tree_panel.slint:167
+msgctxt "FilesMessage"
+msgid "Try again"
+msgstr "重试"
+
+#: ui/components/sidebar/file_tree_panel.slint:180
+msgctxt "FileTreePanel"
+msgid "Files"
+msgstr "文件"
+
+#: ui/components/sidebar/file_tree_panel.slint:228
+msgctxt "FileTreePanel"
+msgid "{n} file"
+msgid_plural "{n} files"
+msgstr[0] "{n} 个文件"
+
+#: ui/components/sidebar/file_tree_panel.slint:229
+msgctxt "FileTreePanel"
+msgid "{n} changed"
+msgid_plural "{n} changed"
+msgstr[0] "{n} 个已更改"
+
+#: ui/components/sidebar/file_tree_panel.slint:239
+msgctxt "FileTreePanel"
+msgid "Refresh files"
+msgstr "刷新文件"
+
+#: ui/components/sidebar/file_tree_panel.slint:246
+msgctxt "FileTreePanel"
+msgid "Close files"
+msgstr "关闭文件"
+
+#: ui/components/sidebar/file_tree_panel.slint:256
+msgctxt "FileTreePanel"
+msgid "Listing files…"
+msgstr "正在列出文件…"
+
+#: ui/components/sidebar/file_tree_panel.slint:259
+msgctxt "FileTreePanel"
+msgid "This repository has no files yet."
+msgstr "此仓库还没有文件。"
+
+#: ui/components/sidebar/file_tree_panel.slint:262
+msgctxt "FileTreePanel"
+msgid "The files could not be listed."
+msgstr "无法列出文件。"
+
 #: ui/components/sidebar/repository_menu.slint:33
 msgctxt "RepositoryMenu"
 msgid "Repository menu"
@@ -1964,272 +2057,277 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "克隆…"
 
-#: ui/components/sidebar/sidebar.slint:31
-msgctxt "RepoCard"
-msgid "No repository"
-msgstr "没有仓库"
-
-#: ui/components/sidebar/sidebar.slint:32
-msgctxt "RepoCard"
-msgid "Opening…"
-msgstr "正在打开…"
-
-#: ui/components/sidebar/sidebar.slint:33
-msgctxt "RepoCard"
-msgid "Open a repository to start"
-msgstr "打开一个仓库以开始"
-
-#: ui/components/sidebar/sidebar.slint:43
-msgctxt "RepoCard"
-msgid "Repository: {}"
-msgstr "仓库：{}"
-
-#: ui/components/sidebar/sidebar.slint:159
-msgctxt "RepositoryErrorNote"
-msgid "Git was not found. Install Git and make sure it is on the PATH."
-msgstr "未找到 Git。请安装 Git 并确保它在 PATH 中。"
-
-#: ui/components/sidebar/sidebar.slint:160
-msgctxt "RepositoryErrorNote"
-msgid "Folder not found: {}"
-msgstr "未找到文件夹：{}"
-
-#: ui/components/sidebar/sidebar.slint:161
-msgctxt "RepositoryErrorNote"
-msgid "Not a Git repository: {}"
-msgstr "不是 Git 仓库：{}"
-
-#: ui/components/sidebar/sidebar.slint:162
-msgctxt "RepositoryErrorNote"
-msgid "Could not open the repository: {}"
-msgstr "无法打开仓库：{}"
-
-#: ui/components/sidebar/sidebar.slint:228
-msgctxt "Sidebar"
-msgid "Sidebar"
-msgstr "侧边栏"
-
-#: ui/components/sidebar/sidebar.slint:257
-msgctxt "Sidebar"
-msgid "Repository Settings…"
-msgstr "仓库设置…"
-
-#: ui/components/sidebar/sidebar.slint:362
-msgctxt "Sidebar"
-msgid "Synced {n} min ago"
-msgid_plural "Synced {n} min ago"
-msgstr[0] "{n} 分钟前已同步"
-
-#: ui/components/sidebar/sidebar.slint:364
-msgctxt "Sidebar"
-msgid "Synced {n} hour ago"
-msgid_plural "Synced {n} hours ago"
-msgstr[0] "{n} 小时前已同步"
-
-#: ui/components/sidebar/sidebar.slint:366
-msgctxt "Sidebar"
-msgid "Synced {n} day ago"
-msgid_plural "Synced {n} days ago"
-msgstr[0] "{n} 天前已同步"
-
-#: ui/components/sidebar/sidebar.slint:367
-msgctxt "Sidebar"
-msgid "Never synced"
-msgstr "从未同步"
-
-#: ui/components/sidebar/sidebar_rows.slint:23
+#: ui/components/sidebar/sidebar_rows.slint:24
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
 msgstr "仪表板"
 
-#: ui/components/sidebar/sidebar_rows.slint:24
+#: ui/components/sidebar/sidebar_rows.slint:25
 msgctxt "WorkspaceRow"
 msgid "Readme"
 msgstr "自述文件"
 
-#: ui/components/sidebar/sidebar_rows.slint:25
+#: ui/components/sidebar/sidebar_rows.slint:26
 msgctxt "WorkspaceRow"
 msgid "Changes"
 msgstr "更改"
 
-#: ui/components/sidebar/sidebar_rows.slint:25
+#: ui/components/sidebar/sidebar_rows.slint:27
+msgctxt "WorkspaceRow"
+msgid "Files"
+msgstr "文件"
+
+#: ui/components/sidebar/sidebar_rows.slint:27
 msgctxt "WorkspaceRow"
 msgid "History"
 msgstr "历史"
 
-#: ui/components/sidebar/sidebar_rows.slint:139
+#: ui/components/sidebar/sidebar_rows.slint:148
 msgctxt "SidebarItemRow"
 msgid "{n} min ago"
 msgid_plural "{n} min ago"
 msgstr[0] "{n} 分钟前"
 
-#: ui/components/sidebar/sidebar_rows.slint:141
+#: ui/components/sidebar/sidebar_rows.slint:150
 msgctxt "SidebarItemRow"
 msgid "{n} hour ago"
 msgid_plural "{n} hours ago"
 msgstr[0] "{n} 小时前"
 
-#: ui/components/sidebar/sidebar_rows.slint:143
+#: ui/components/sidebar/sidebar_rows.slint:152
 msgctxt "SidebarItemRow"
 msgid "{n} day ago"
 msgid_plural "{n} days ago"
 msgstr[0] "{n} 天前"
 
 #. Branch folders (local or remote) count branches; tag folders tags.
-#: ui/components/sidebar/sidebar_rows.slint:181
+#: ui/components/sidebar/sidebar_rows.slint:190
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} branches"
 msgstr "文件夹 {0}，{1} 个分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:182
+#: ui/components/sidebar/sidebar_rows.slint:191
 msgctxt "SidebarItemRow"
 msgid "Folder {0}, {1} tags"
 msgstr "文件夹 {0}，{1} 个标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:345
+#: ui/components/sidebar/sidebar_rows.slint:354
 msgctxt "SidebarItemRow"
 msgid "Checkout"
 msgstr "检出"
 
-#: ui/components/sidebar/sidebar_rows.slint:351
+#: ui/components/sidebar/sidebar_rows.slint:360
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into the current branch"
 msgstr "将 {0} 合并到当前分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:352
+#: ui/components/sidebar/sidebar_rows.slint:361
 msgctxt "SidebarItemRow"
 msgid "Merge {0} into {1}"
 msgstr "将 {0} 合并到 {1}"
 
-#: ui/components/sidebar/sidebar_rows.slint:358
+#: ui/components/sidebar/sidebar_rows.slint:367
 msgctxt "SidebarItemRow"
 msgid "Reveal in Finder"
 msgstr "在 Finder 中显示"
 
-#: ui/components/sidebar/sidebar_rows.slint:359
+#: ui/components/sidebar/sidebar_rows.slint:368
 msgctxt "SidebarItemRow"
 msgid "Reveal in Explorer"
 msgstr "在资源管理器中显示"
 
-#: ui/components/sidebar/sidebar_rows.slint:364
+#: ui/components/sidebar/sidebar_rows.slint:373
 msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "删除 {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:386
+#: ui/components/sidebar/sidebar_rows.slint:395
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "应用贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:390
+#: ui/components/sidebar/sidebar_rows.slint:399
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:394
+#: ui/components/sidebar/sidebar_rows.slint:403
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "删除贮藏…"
 
-#: ui/components/sidebar/sidebar_rows.slint:404
+#: ui/components/sidebar/sidebar_rows.slint:413
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "移除书签"
 
-#: ui/components/sidebar/sidebar_rows.slint:415
+#: ui/components/sidebar/sidebar_rows.slint:424
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "删除工作树…"
 
-#: ui/components/sidebar/sidebar_rows.slint:427
+#: ui/components/sidebar/sidebar_rows.slint:436
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "新建子文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:431
+#: ui/components/sidebar/sidebar_rows.slint:440
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "重命名文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:435
+#: ui/components/sidebar/sidebar_rows.slint:444
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "设置模式…"
 
-#: ui/components/sidebar/sidebar_rows.slint:439
+#: ui/components/sidebar/sidebar_rows.slint:448
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "移动到"
 
-#: ui/components/sidebar/sidebar_rows.slint:442
+#: ui/components/sidebar/sidebar_rows.slint:451
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "顶层"
 
-#: ui/components/sidebar/sidebar_rows.slint:451
+#: ui/components/sidebar/sidebar_rows.slint:460
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "清理缺失的标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:455
+#: ui/components/sidebar/sidebar_rows.slint:464
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "删除文件夹"
 
-#: ui/components/sidebar/sidebar_rows.slint:487
+#: ui/components/sidebar/sidebar_rows.slint:496
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "分支"
 
-#: ui/components/sidebar/sidebar_rows.slint:488
+#: ui/components/sidebar/sidebar_rows.slint:497
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "远程仓库"
 
-#: ui/components/sidebar/sidebar_rows.slint:489
+#: ui/components/sidebar/sidebar_rows.slint:498
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "拉取请求"
 
-#: ui/components/sidebar/sidebar_rows.slint:490
+#: ui/components/sidebar/sidebar_rows.slint:499
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "标签"
 
-#: ui/components/sidebar/sidebar_rows.slint:491
+#: ui/components/sidebar/sidebar_rows.slint:500
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "贮藏"
 
-#: ui/components/sidebar/sidebar_rows.slint:492
+#: ui/components/sidebar/sidebar_rows.slint:501
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "子模块"
 
-#: ui/components/sidebar/sidebar_rows.slint:493
+#: ui/components/sidebar/sidebar_rows.slint:502
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "书签"
 
-#: ui/components/sidebar/sidebar_rows.slint:494
+#: ui/components/sidebar/sidebar_rows.slint:503
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "工作树"
 
-#: ui/components/sidebar/sidebar_rows.slint:575
+#: ui/components/sidebar/sidebar_rows.slint:584
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "新建文件夹…"
 
-#: ui/components/sidebar/sidebar_rows.slint:657
+#: ui/components/sidebar/sidebar_rows.slint:666
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "此仓库尚未设置远程仓库。"
 
-#: ui/components/sidebar/sidebar_rows.slint:666
+#: ui/components/sidebar/sidebar_rows.slint:675
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "添加远程仓库…"
+
+#: ui/components/sidebar/sidebar.slint:34
+msgctxt "RepoCard"
+msgid "No repository"
+msgstr "没有仓库"
+
+#: ui/components/sidebar/sidebar.slint:35
+msgctxt "RepoCard"
+msgid "Opening…"
+msgstr "正在打开…"
+
+#: ui/components/sidebar/sidebar.slint:36
+msgctxt "RepoCard"
+msgid "Open a repository to start"
+msgstr "打开一个仓库以开始"
+
+#: ui/components/sidebar/sidebar.slint:46
+msgctxt "RepoCard"
+msgid "Repository: {}"
+msgstr "仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:162
+msgctxt "RepositoryErrorNote"
+msgid "Git was not found. Install Git and make sure it is on the PATH."
+msgstr "未找到 Git。请安装 Git 并确保它在 PATH 中。"
+
+#: ui/components/sidebar/sidebar.slint:163
+msgctxt "RepositoryErrorNote"
+msgid "Folder not found: {}"
+msgstr "未找到文件夹：{}"
+
+#: ui/components/sidebar/sidebar.slint:164
+msgctxt "RepositoryErrorNote"
+msgid "Not a Git repository: {}"
+msgstr "不是 Git 仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:165
+msgctxt "RepositoryErrorNote"
+msgid "Could not open the repository: {}"
+msgstr "无法打开仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:241
+msgctxt "Sidebar"
+msgid "Sidebar"
+msgstr "侧边栏"
+
+#: ui/components/sidebar/sidebar.slint:270
+msgctxt "Sidebar"
+msgid "Repository Settings…"
+msgstr "仓库设置…"
+
+#: ui/components/sidebar/sidebar.slint:414
+msgctxt "Sidebar"
+msgid "Synced {n} min ago"
+msgid_plural "Synced {n} min ago"
+msgstr[0] "{n} 分钟前已同步"
+
+#: ui/components/sidebar/sidebar.slint:416
+msgctxt "Sidebar"
+msgid "Synced {n} hour ago"
+msgid_plural "Synced {n} hours ago"
+msgstr[0] "{n} 小时前已同步"
+
+#: ui/components/sidebar/sidebar.slint:418
+msgctxt "Sidebar"
+msgid "Synced {n} day ago"
+msgid_plural "Synced {n} days ago"
+msgstr[0] "{n} 天前已同步"
+
+#: ui/components/sidebar/sidebar.slint:419
+msgctxt "Sidebar"
+msgid "Never synced"
+msgstr "从未同步"
 
 #: ui/components/sidebar/working_tree_stats.slint:9
 msgctxt "WorkingTreeStatsTexts"
@@ -2574,11 +2672,6 @@ msgstr "切换主题"
 msgctxt "TitleBar"
 msgid "Settings"
 msgstr "设置"
-
-#: ui/components/toast.slint:166
-msgctxt "Toast"
-msgid "Close notification"
-msgstr "关闭通知"
 
 #: ui/components/toast_texts.slint:8
 msgctxt "ToastTexts"
@@ -3429,6 +3522,11 @@ msgstr "撤销"
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "关闭"
+
+#: ui/components/toast.slint:166
+msgctxt "Toast"
+msgid "Close notification"
+msgstr "关闭通知"
 
 #: ui/components/toolbar.slint:135
 msgctxt "Toolbar"
@@ -4358,6 +4456,117 @@ msgstr "信任"
 msgctxt "CredentialDialog"
 msgid "Continue"
 msgstr "继续"
+
+#: ui/dialogs/file_editor_dialog.slint:27
+msgctxt "EditorTab"
+msgid "{0}, unsaved changes"
+msgstr "{0}，有未保存的更改"
+
+#: ui/dialogs/file_editor_dialog.slint:87
+msgctxt "EditorTab"
+msgid "Close {0}"
+msgstr "关闭 {0}"
+
+#: ui/dialogs/file_editor_dialog.slint:127
+msgctxt "PromptBar"
+msgid "{0} has unsaved changes."
+msgstr "{0} 有未保存的更改。"
+
+#: ui/dialogs/file_editor_dialog.slint:129
+msgctxt "PromptBar"
+msgid "{n} file has unsaved changes."
+msgid_plural "{n} files have unsaved changes."
+msgstr[0] "{n} 个文件有未保存的更改。"
+
+#: ui/dialogs/file_editor_dialog.slint:130
+msgctxt "PromptBar"
+msgid "{0} changed on disk since it was opened."
+msgstr "{0} 在打开后已在磁盘上被修改。"
+
+#: ui/dialogs/file_editor_dialog.slint:135
+msgctxt "PromptBar"
+msgid "Discard changes"
+msgstr "放弃更改"
+
+#: ui/dialogs/file_editor_dialog.slint:136
+msgctxt "PromptBar"
+msgid "Discard and close"
+msgstr "放弃并关闭"
+
+#: ui/dialogs/file_editor_dialog.slint:137
+msgctxt "PromptBar"
+msgid "Overwrite"
+msgstr "覆盖"
+
+#: ui/dialogs/file_editor_dialog.slint:142
+msgctxt "PromptBar"
+msgid "Reload from disk"
+msgstr "从磁盘重新加载"
+
+#: ui/dialogs/file_editor_dialog.slint:147
+msgctxt "PromptBar"
+msgid "Cancel"
+msgstr "取消"
+
+#: ui/dialogs/file_editor_dialog.slint:157
+msgctxt "FileEditorDialog"
+msgid "File editor"
+msgstr "文件编辑器"
+
+#: ui/dialogs/file_editor_dialog.slint:170
+msgctxt "FileEditorDialog"
+msgid "Opening file…"
+msgstr "正在打开文件…"
+
+#: ui/dialogs/file_editor_dialog.slint:171
+msgctxt "FileEditorDialog"
+msgid "This file is not in the working tree."
+msgstr "此文件不在工作区中。"
+
+#: ui/dialogs/file_editor_dialog.slint:172
+msgctxt "FileEditorDialog"
+msgid "This file is too large to edit here."
+msgstr "此文件太大，无法在此编辑。"
+
+#: ui/dialogs/file_editor_dialog.slint:173
+msgctxt "FileEditorDialog"
+msgid "This file is binary and cannot be edited here."
+msgstr "此文件为二进制文件，无法在此编辑。"
+
+#: ui/dialogs/file_editor_dialog.slint:174
+msgctxt "FileEditorDialog"
+msgid "This file is not UTF-8 text and cannot be edited here."
+msgstr "此文件不是 UTF-8 文本，无法在此编辑。"
+
+#: ui/dialogs/file_editor_dialog.slint:175
+msgctxt "FileEditorDialog"
+msgid "The file could not be read."
+msgstr "无法读取文件。"
+
+#: ui/dialogs/file_editor_dialog.slint:209
+msgctxt "FileEditorDialog"
+msgid "Close editor"
+msgstr "关闭编辑器"
+
+#: ui/dialogs/file_editor_dialog.slint:253
+msgctxt "FileEditorDialog"
+msgid "Try again"
+msgstr "重试"
+
+#: ui/dialogs/file_editor_dialog.slint:294
+msgctxt "FileEditorDialog"
+msgid "The file could not be saved."
+msgstr "无法保存文件。"
+
+#: ui/dialogs/file_editor_dialog.slint:315
+msgctxt "FileEditorDialog"
+msgid "Saving…"
+msgstr "正在保存…"
+
+#: ui/dialogs/file_editor_dialog.slint:315
+msgctxt "FileEditorDialog"
+msgid "Save"
+msgstr "保存"
 
 #: ui/dialogs/integrate_dialog.slint:30 ui/dialogs/integrate_dialog.slint:111
 msgctxt "IntegrateDialog"
@@ -5882,455 +6091,460 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr "保存"
 
-#: ui/screens/changes_view.slint:72
+#: ui/screens/changes_view.slint:75
 msgctxt "ChangeRow"
 msgid "added"
 msgstr "已添加"
 
-#: ui/screens/changes_view.slint:73
+#: ui/screens/changes_view.slint:76
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr "已删除"
 
-#: ui/screens/changes_view.slint:74
+#: ui/screens/changes_view.slint:77
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr "已重命名"
 
-#: ui/screens/changes_view.slint:75
+#: ui/screens/changes_view.slint:78
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr "类型已更改"
 
-#: ui/screens/changes_view.slint:76
+#: ui/screens/changes_view.slint:79
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr "未跟踪"
 
-#: ui/screens/changes_view.slint:77
+#: ui/screens/changes_view.slint:80
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr "有冲突"
 
-#: ui/screens/changes_view.slint:77
+#: ui/screens/changes_view.slint:80
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr "已修改"
 
-#: ui/screens/changes_view.slint:88
+#: ui/screens/changes_view.slint:91
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr "从 {} 重命名"
 
-#: ui/screens/changes_view.slint:110
+#: ui/screens/changes_view.slint:113
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr "取消暂存 {}"
 
-#: ui/screens/changes_view.slint:110
+#: ui/screens/changes_view.slint:113
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr "暂存 {}"
 
-#: ui/screens/changes_view.slint:151
+#: ui/screens/changes_view.slint:154
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr "暂存"
 
-#: ui/screens/changes_view.slint:155
+#: ui/screens/changes_view.slint:158
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr "取消暂存"
 
-#: ui/screens/changes_view.slint:159
+#: ui/screens/changes_view.slint:162
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr "丢弃更改…"
 
-#: ui/screens/changes_view.slint:163
+#: ui/screens/changes_view.slint:166
+msgctxt "ChangeRow"
+msgid "Edit"
+msgstr "编辑"
+
+#: ui/screens/changes_view.slint:170
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr "复制路径"
 
 #. Why the AI button is disabled.
-#: ui/screens/changes_view.slint:223
+#: ui/screens/changes_view.slint:230
 msgctxt "CommitBox"
 msgid "Choose an AI agent in Settings to write commit messages"
 msgstr "在设置中选择一个 AI 智能体来撰写提交信息"
 
-#: ui/screens/changes_view.slint:224
+#: ui/screens/changes_view.slint:231
 msgctxt "CommitBox"
 msgid "There are no changes to describe"
 msgstr "没有可描述的更改"
 
 #. Why committing is disabled; an empty message needs no explanation.
-#: ui/screens/changes_view.slint:227
+#: ui/screens/changes_view.slint:234
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr "暂存要提交的文件"
 
-#: ui/screens/changes_view.slint:228
+#: ui/screens/changes_view.slint:235
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr "请先解决冲突"
 
-#: ui/screens/changes_view.slint:238 ui/screens/changes_view.slint:361
+#: ui/screens/changes_view.slint:245 ui/screens/changes_view.slint:368
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr "提交"
 
-#: ui/screens/changes_view.slint:265
+#: ui/screens/changes_view.slint:272
 msgctxt "CommitBox"
 msgid "The AI agent is writing a commit message…"
 msgstr "AI 智能体正在撰写提交信息…"
 
-#: ui/screens/changes_view.slint:265
+#: ui/screens/changes_view.slint:272
 msgctxt "CommitBox"
 msgid "Describe your change…"
 msgstr "描述你的更改…"
 
-#: ui/screens/changes_view.slint:289
+#: ui/screens/changes_view.slint:296
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr "提交信息"
 
-#: ui/screens/changes_view.slint:329
+#: ui/screens/changes_view.slint:336
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr "摘要有 {} 个字符，超过 {}"
 
-#: ui/screens/changes_view.slint:330
+#: ui/screens/changes_view.slint:337
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr "摘要有 {} 个字符"
 
-#: ui/screens/changes_view.slint:353
+#: ui/screens/changes_view.slint:360
 msgctxt "CommitBox"
 msgid "Stop writing the commit message"
 msgstr "停止撰写提交信息"
 
-#: ui/screens/changes_view.slint:353
+#: ui/screens/changes_view.slint:360
 msgctxt "CommitBox"
 msgid "Write commit message with AI"
 msgstr "使用 AI 撰写提交信息"
 
-#: ui/screens/changes_view.slint:361
+#: ui/screens/changes_view.slint:368
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr "处理中…"
 
-#: ui/screens/changes_view.slint:413
+#: ui/screens/changes_view.slint:420
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr "更改"
 
-#: ui/screens/changes_view.slint:428
+#: ui/screens/changes_view.slint:435
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr "已更改的文件"
 
-#: ui/screens/changes_view.slint:456
+#: ui/screens/changes_view.slint:463
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr "正在读取更改…"
 
-#: ui/screens/changes_view.slint:465
+#: ui/screens/changes_view.slint:472
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr "无法读取更改。"
 
-#: ui/screens/changes_view.slint:484
+#: ui/screens/changes_view.slint:491
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr "没有更改"
 
-#: ui/screens/changes_view.slint:490
+#: ui/screens/changes_view.slint:497
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr "编辑过的文件会显示在这里。"
 
-#: ui/screens/changes_view.slint:506
+#: ui/screens/changes_view.slint:513
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr "冲突"
 
-#: ui/screens/changes_view.slint:509 ui/screens/changes_view.slint:668
+#: ui/screens/changes_view.slint:516 ui/screens/changes_view.slint:683
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr "解决…"
 
-#: ui/screens/changes_view.slint:523
+#: ui/screens/changes_view.slint:531
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr "未暂存"
 
-#: ui/screens/changes_view.slint:527
+#: ui/screens/changes_view.slint:535
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr "全部暂存"
 
-#: ui/screens/changes_view.slint:529
+#: ui/screens/changes_view.slint:537
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr "全部丢弃…"
 
-#: ui/screens/changes_view.slint:555
+#: ui/screens/changes_view.slint:564
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr "已暂存"
 
-#: ui/screens/changes_view.slint:559
+#: ui/screens/changes_view.slint:568
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr "全部取消暂存"
 
-#: ui/screens/changes_view.slint:599
+#: ui/screens/changes_view.slint:609
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr "选择一个文件以查看其更改"
 
-#: ui/screens/changes_view.slint:636
+#: ui/screens/changes_view.slint:651
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr "已暂存的更改"
 
-#: ui/screens/changes_view.slint:637
+#: ui/screens/changes_view.slint:652
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr "有冲突"
 
-#: ui/screens/changes_view.slint:638
+#: ui/screens/changes_view.slint:653
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr "未暂存的更改"
 
-#: ui/screens/changes_view.slint:662
+#: ui/screens/changes_view.slint:677
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr "此文件有未解决的冲突。请在冲突解决器中解决。"
 
-#: ui/screens/changes_view.slint:684
+#: ui/screens/changes_view.slint:699
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr "没有可显示的文本更改（二进制文件或文件模式更改）。"
 
-#: ui/screens/changes_view.slint:685
+#: ui/screens/changes_view.slint:700
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "此文件将整体暂存。"
 
-#: ui/screens/changes_view.slint:706
+#: ui/screens/changes_view.slint:721
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "调整文件列表大小"
 
-#: ui/screens/conflict_resolver.slint:73 ui/screens/conflict_resolver.slint:95
+#: ui/screens/conflict_resolver.slint:74 ui/screens/conflict_resolver.slint:96
 msgctxt "HunkCard"
 msgid "Conflict {}"
 msgstr "冲突 {}"
 
-#: ui/screens/conflict_resolver.slint:104
+#: ui/screens/conflict_resolver.slint:105
 msgctxt "HunkCard"
 msgid "Keeping current"
 msgstr "保留当前"
 
-#: ui/screens/conflict_resolver.slint:105
+#: ui/screens/conflict_resolver.slint:106
 msgctxt "HunkCard"
 msgid "Keeping incoming"
 msgstr "保留传入"
 
-#: ui/screens/conflict_resolver.slint:106
+#: ui/screens/conflict_resolver.slint:107
 msgctxt "HunkCard"
 msgid "Keeping both, current first"
 msgstr "两者都保留，当前在前"
 
-#: ui/screens/conflict_resolver.slint:107
+#: ui/screens/conflict_resolver.slint:108
 msgctxt "HunkCard"
 msgid "Keeping both, incoming first"
 msgstr "两者都保留，传入在前"
 
-#: ui/screens/conflict_resolver.slint:108
+#: ui/screens/conflict_resolver.slint:109
 msgctxt "HunkCard"
 msgid "Not resolved"
 msgstr "未解决"
 
-#: ui/screens/conflict_resolver.slint:121
+#: ui/screens/conflict_resolver.slint:122
 msgctxt "HunkCard"
 msgid "Current: {}"
 msgstr "当前：{}"
 
-#: ui/screens/conflict_resolver.slint:129
+#: ui/screens/conflict_resolver.slint:130
 msgctxt "HunkCard"
 msgid "Incoming: {}"
 msgstr "传入：{}"
 
-#: ui/screens/conflict_resolver.slint:140
+#: ui/screens/conflict_resolver.slint:141
 msgctxt "HunkCard"
 msgid "Current"
 msgstr "当前"
 
-#: ui/screens/conflict_resolver.slint:146
+#: ui/screens/conflict_resolver.slint:147
 msgctxt "HunkCard"
 msgid "Incoming"
 msgstr "传入"
 
-#: ui/screens/conflict_resolver.slint:152
+#: ui/screens/conflict_resolver.slint:153
 msgctxt "HunkCard"
 msgid "Both, current first"
 msgstr "两者，当前在前"
 
-#: ui/screens/conflict_resolver.slint:158
+#: ui/screens/conflict_resolver.slint:159
 msgctxt "HunkCard"
 msgid "Both, incoming first"
 msgstr "两者，传入在前"
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Resolved"
 msgstr "已解决"
 
-#: ui/screens/conflict_resolver.slint:180
+#: ui/screens/conflict_resolver.slint:181
 msgctxt "FileRow"
 msgid "Conflicted"
 msgstr "有冲突"
 
-#: ui/screens/conflict_resolver.slint:218
+#: ui/screens/conflict_resolver.slint:219
 msgctxt "FileRow"
 msgid "Deleted in current, changed in incoming"
 msgstr "当前中已删除，传入中已更改"
 
-#: ui/screens/conflict_resolver.slint:219
+#: ui/screens/conflict_resolver.slint:220
 msgctxt "FileRow"
 msgid "Changed in current, deleted in incoming"
 msgstr "当前中已更改，传入中已删除"
 
-#: ui/screens/conflict_resolver.slint:220
+#: ui/screens/conflict_resolver.slint:221
 msgctxt "FileRow"
 msgid "Binary or large file"
 msgstr "二进制或大文件"
 
-#: ui/screens/conflict_resolver.slint:221
+#: ui/screens/conflict_resolver.slint:222
 msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr "两边都有更改"
 
-#: ui/screens/conflict_resolver.slint:265
+#: ui/screens/conflict_resolver.slint:267
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr "解决冲突"
 
-#: ui/screens/conflict_resolver.slint:290
+#: ui/screens/conflict_resolver.slint:292
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr "已解决 {}/{} 个文件"
 
-#: ui/screens/conflict_resolver.slint:298
+#: ui/screens/conflict_resolver.slint:300
 msgctxt "ConflictResolver"
 msgid "Ask agent"
 msgstr "询问智能体"
 
-#: ui/screens/conflict_resolver.slint:305
+#: ui/screens/conflict_resolver.slint:307
 msgctxt "ConflictResolver"
 msgid "Help me resolve the conflicts"
 msgstr "帮我解决冲突"
 
-#: ui/screens/conflict_resolver.slint:310
+#: ui/screens/conflict_resolver.slint:312
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr "返回历史记录"
 
-#: ui/screens/conflict_resolver.slint:315
+#: ui/screens/conflict_resolver.slint:317
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr "中止"
 
-#: ui/screens/conflict_resolver.slint:321
+#: ui/screens/conflict_resolver.slint:323
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr "继续"
 
-#: ui/screens/conflict_resolver.slint:379
+#: ui/screens/conflict_resolver.slint:381
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr "所有文件均已解决。继续以完成操作。"
 
-#: ui/screens/conflict_resolver.slint:380
+#: ui/screens/conflict_resolver.slint:382
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr "选择一个文件以解决其冲突。"
 
-#: ui/screens/conflict_resolver.slint:387
+#: ui/screens/conflict_resolver.slint:389
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr "正在加载…"
 
-#: ui/screens/conflict_resolver.slint:396
+#: ui/screens/conflict_resolver.slint:398
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
 msgstr[0] "{n} 个冲突"
 
-#: ui/screens/conflict_resolver.slint:404
+#: ui/screens/conflict_resolver.slint:406
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr "全部当前"
 
-#: ui/screens/conflict_resolver.slint:410
+#: ui/screens/conflict_resolver.slint:412
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr "全部传入"
 
-#: ui/screens/conflict_resolver.slint:441
+#: ui/screens/conflict_resolver.slint:443
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr "结果（手动编辑）"
 
-#: ui/screens/conflict_resolver.slint:441
+#: ui/screens/conflict_resolver.slint:443
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr "结果"
 
-#: ui/screens/conflict_resolver.slint:445
+#: ui/screens/conflict_resolver.slint:447
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr "重置为所选内容"
 
-#: ui/screens/conflict_resolver.slint:463
+#: ui/screens/conflict_resolver.slint:465
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr "结果中仍包含冲突标记。"
 
-#: ui/screens/conflict_resolver.slint:473
+#: ui/screens/conflict_resolver.slint:475
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr "当前方删除了此文件，传入方更改了它。请保留传入版本或删除该文件。"
 
-#: ui/screens/conflict_resolver.slint:474
+#: ui/screens/conflict_resolver.slint:476
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr "传入方删除了此文件，当前方更改了它。请保留当前版本或删除该文件。"
 
-#: ui/screens/conflict_resolver.slint:475
+#: ui/screens/conflict_resolver.slint:477
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr "此文件无法以文本显示。请选择要保留的版本。"
 
-#: ui/screens/conflict_resolver.slint:486
+#: ui/screens/conflict_resolver.slint:488
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr "保留当前文件"
 
-#: ui/screens/conflict_resolver.slint:491
+#: ui/screens/conflict_resolver.slint:493
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr "保留传入文件"
 
-#: ui/screens/conflict_resolver.slint:496
+#: ui/screens/conflict_resolver.slint:498
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr "删除文件"
 
-#: ui/screens/conflict_resolver.slint:501
+#: ui/screens/conflict_resolver.slint:503
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "标记为已解决"

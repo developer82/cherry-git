@@ -57,6 +57,8 @@ Workspace-internal crates (`cherry-git-*`) are not listed.
 | `notify-rust` | `~4.18` (default features: pure-Rust `zbus` D-Bus on Linux) | 4.18.2 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-12-06 | — | Desktop notifications when an AI agent in a terminal tab finishes or needs the user, with click reports to show its tab: `NSUserNotificationCenter` (via `mac-notification-sys`) on macOS, toasts (via `tauri-winrt-notification`) on Windows, the freedesktop notification service on Linux. `~4.18` keeps the `zbus` 5 already in the graph (4.19 pulls `zbus` 6). [github.com/hoodie/notify-rust](https://github.com/hoodie/notify-rust) | Keep notices. |
 | `pulldown-cmark` | `0.13` (no default features) | 0.13.6 | MIT | runtime | domain | 2026-11-28 | — | Parses README Markdown into blocks for the Readme screen. [github.com/raphlinus/pulldown-cmark](https://github.com/raphlinus/pulldown-cmark) | Keep notices. |
 | `regex` | `1` (features `std`, `perf`, `unicode-perl`, `unicode-case`) | 1.13.2 | MIT OR Apache-2.0 | runtime | domain | 2026-11-30 | — | Description-link patterns in commit messages; linear-time matching. [github.com/rust-lang/regex](https://github.com/rust-lang/regex) | Keep notices. |
+| `syntect` | `5.3` (no default features; `parsing`, `dump-load`, `regex-fancy`) | 5.3.0 | MIT | runtime | infrastructure | 2026-12-06 | — | Syntax highlighting in the quick file editor: parses text with Sublime Text grammars into TextMate scopes, which Cherry Git maps to its own theme colors (no syntect themes). `regex-fancy` uses the pure-Rust `fancy-regex` engine instead of the Oniguruma C library. [github.com/trishume/syntect](https://github.com/trishume/syntect) | Keep notices. |
+| `two-face` | `0.5` (no default features; `syntect-fancy`) | 0.5.3+bat-0.27.0 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-12-06 | — | The grammar set from `bat` (many more languages than syntect's defaults, including TOML, TypeScript, Dockerfile), precompiled for `fancy-regex`. [codeberg.org/CosmicHarper/two-face](https://codeberg.org/CosmicHarper/two-face) | Keep notices. The bundled grammars carry their own licenses (MIT, BSD, Apache-2.0, and others), listed in two-face's `acknowledgements_full.md`; distributions should include that list (follow-up: show it in the About dialog). |
 
 ## Bundled assets
 
@@ -98,15 +100,15 @@ Cherry Git's binary.
 
 ## Transitive dependencies
 
-Summary of all 642 third-party crates in `Cargo.lock` (direct and
+Summary of all 648 third-party crates in `Cargo.lock` (direct and
 transitive, all target platforms) on 2026-12-06, from
 `scripts/oss-summary.sh`. Most come from Slint. They are not tracked one by
 one; refresh this summary whenever `Cargo.lock` changes.
 
 | License expression | Crates |
 | --- | --- |
-| MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 366 |
-| MIT | 143 |
+| MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 369 |
+| MIT | 146 |
 | Unicode-3.0 | 27 |
 | Zlib OR Apache-2.0 OR MIT (any order) | 23 |
 | Apache-2.0 | 16 |

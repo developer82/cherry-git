@@ -2,6 +2,9 @@ import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
 import { SidebarData, SidebarSectionKind, RepositoryError, SyncAgeUnit } from "../../models.slint";
 import { WorkspaceRow, SidebarSectionView } from "sidebar_rows.slint";
+import { FileTreePanel } from "file_tree_panel.slint";
+import { FileExplorerBridge } from "../file_explorer/file_explorer_bridge.slint";
+import { WorkspaceItemData, WorkspaceKind } from "../../models.slint";
 import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepositoryMenu } from "repository_menu.slint";
@@ -196,6 +199,16 @@ component RepositoryErrorNote inherits Rectangle {
 // Left sidebar: repository card, workspace views, repository object
 // sections (scrollable), and the sync status footer.
 export component Sidebar inherits Rectangle {
+    // The Files entry (not a screen: it shows the file tree in place of
+    // the sections).
+    private property <WorkspaceItemData> files-item: {
+        kind: WorkspaceKind.files,
+        count: "",
+        selected: FileExplorerBridge.shown,
+    };
+    private property <float> files-reveal: FileExplorerBridge.shown && root.data.has-repository ? 1 : 0;
+    animate files-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
+
     in property <SidebarData> data;
 
     // User picked the recent repository at `index` in the repository menu.
@@ -293,42 +306,81 @@ export component Sidebar inherits Rectangle {
             }
         }
 
-        scroll := ScrollView {
+        // The workspace entries, then either the sections or (while Files
+        // is picked) the file tree; the two cross-fade.
+        Rectangle {
             vertical-stretch: 1;
-            content-height: list.preferred-height;
 
-            list := VerticalLayout {
-                width: scroll.visible-width;
+            if root.files-reveal < 1: scroll := ScrollView {
+                width: parent.width;
+                height: parent.height;
+                opacity: 1 - root.files-reveal;
+                content-height: list.preferred-height;
+
+                list := VerticalLayout {
+                    width: scroll.visible-width;
+                    padding-top: 8px;
+                    padding-left: 8px;
+                    padding-right: 8px;
+                    padding-bottom: 10px;
+                    spacing: 12px;
+
+                    VerticalLayout {
+                        spacing: 1px;
+                        for item in root.data.workspace: WorkspaceRow {
+                            item: item;
+                        }
+                        if root.data.workspace.length > 0: WorkspaceRow {
+                            item: root.files-item;
+                        }
+                    }
+
+                    for section in root.data.sections: SidebarSectionView {
+                        section: section;
+                        folder-targets: root.data.folder-targets;
+                        current-branch: root.data.current-branch;
+                        toggled => { root.section-toggled(section.kind); }
+                        item-clicked(index) => { root.item-selected(section.kind, index); }
+                        item-checkout-requested(index) => { root.branch-checkout-requested(index); }
+                        item-merge-requested(index) => { root.branch-merge-requested(index); }
+                        item-delete-requested(index) => {
+                            if section.kind == SidebarSectionKind.remotes {
+                                root.remote-branch-delete-requested(index);
+                            } else {
+                                root.branch-delete-requested(index);
+                            }
+                        }
+                        item-reveal-requested(index) => { root.branch-reveal-requested(index); }
+                        add-remote-requested => { root.add-remote-requested(); }
+                    }
+                }
+            }
+
+            if root.files-reveal > 0: VerticalLayout {
+                opacity: root.files-reveal;
                 padding-top: 8px;
                 padding-left: 8px;
                 padding-right: 8px;
-                padding-bottom: 10px;
-                spacing: 12px;
+                padding-bottom: 6px;
+                spacing: 8px;
 
                 VerticalLayout {
                     spacing: 1px;
                     for item in root.data.workspace: WorkspaceRow {
                         item: item;
                     }
-                }
-
-                for section in root.data.sections: SidebarSectionView {
-                    section: section;
-                    folder-targets: root.data.folder-targets;
-                    current-branch: root.data.current-branch;
-                    toggled => { root.section-toggled(section.kind); }
-                    item-clicked(index) => { root.item-selected(section.kind, index); }
-                    item-checkout-requested(index) => { root.branch-checkout-requested(index); }
-                    item-merge-requested(index) => { root.branch-merge-requested(index); }
-                    item-delete-requested(index) => {
-                        if section.kind == SidebarSectionKind.remotes {
-                            root.remote-branch-delete-requested(index);
-                        } else {
-                            root.branch-delete-requested(index);
-                        }
+                    WorkspaceRow {
+                        item: root.files-item;
                     }
-                    item-reveal-requested(index) => { root.branch-reveal-requested(index); }
-                    add-remote-requested => { root.add-remote-requested(); }
+                }
+                Rectangle {
+                    min-height: 1px;
+                    max-height: 1px;
+                    background: Theme.line;
+                }
+                tree := FileTreePanel {
+                    vertical-stretch: 1;
+                    init => { self.focus-tree(); }
                 }
             }
         }

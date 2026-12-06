@@ -6,7 +6,7 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use cherry_git_application::{CommitOptions, GitError, WorkingCopy};
+use cherry_git_application::{CommitOptions, GitError, RepositoryListing, WorkingCopy};
 use cherry_git_domain::{
     ChangeSide, CommitMessage, DiffLineKind, EntryState, HunkAction, LineCounts, WorkingTreeEntry,
 };
@@ -453,4 +453,19 @@ fn recent_messages_are_newest_first_without_merges() {
     );
     assert_eq!(cli.recent_messages(&root, 1).unwrap(), vec!["Main change"]);
     assert!(cli.recent_messages(&root, 0).unwrap().is_empty());
+}
+
+#[test]
+fn listing_has_tracked_and_untracked_files_but_not_ignored_ones() {
+    let (_dir, root) = repo();
+    write(&root, ".gitignore", "target/\n");
+    write(&root, "target/out.bin", "x");
+    write(&root, "src/new.rs", "fn a() {}\n");
+    fs::remove_file(root.join("b.txt")).unwrap();
+    let files = GitCli::new().list_files(&root).unwrap();
+    assert_eq!(
+        files,
+        vec![".gitignore", "a.txt", "b.txt", "src/new.rs"],
+        "deleted but tracked files stay listed until the deletion is staged"
+    );
 }

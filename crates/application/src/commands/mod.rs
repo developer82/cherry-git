@@ -21,6 +21,7 @@ pub mod open_terminal;
 pub mod remote_operations;
 pub mod repository_icon;
 pub mod repository_settings;
+pub mod save_file;
 pub mod save_settings;
 pub mod stash;
 pub mod switch_branch;

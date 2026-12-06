@@ -100,7 +100,15 @@ pulldown-cmark = { version = "0.13", default-features = false }
 # on Windows, D-Bus (zbus, already in the dependency graph) on Linux. Click
 # reports bring the agent's tab to the front.
 notify-rust = "~4.18"
-tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+# Syntax highlighting in the quick file editor (infrastructure only).
+# Pure-Rust regex engine (fancy-regex): no Oniguruma C library to build on
+# each OS. Only parsing and loading the bundled grammar dump are needed: no
+# themes (colors come from the app theme), HTML, or grammar compiling.
+syntect = { version = "5.3", default-features = false, features = ["parsing", "dump-load", "regex-fancy"] }
+# More grammars for syntect (TypeScript, TOML, Dockerfile, Kotlin, Swift…),
+# the set the `bat` tool ships.
+two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+tracing-subscriber ={ version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

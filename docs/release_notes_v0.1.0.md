@@ -492,3 +492,13 @@
   waiting for you, before switching repositories would stop agents (when
   terminal sessions are not kept), and before quitting while agents are
   working.
+- **File tree**: a new **Files** entry in the sidebar shows every file of
+  the repository as a tree in the sidebar, in place of the branches, tags,
+  and other sections, with uncommitted changes marked (status letter on
+  files, a count on folders). Ignored files are left out.
+- **Quick file editor**: double-click a file in the file tree, a commit's
+  file list, a diff header, or the conflict resolver (or choose **Edit** in
+  the Changes list's context menu) to make a small change without leaving
+  Cherry Git. Files open in tabs with syntax highlighting for some 200
+  languages, in the app's light or dark colors. Saving keeps the file's
+  line endings and permissions, and asks first if the file changed on disk. Typing stays quick in large files, and their colors show up first where you are looking.

@@ -1,0 +1,330 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { ModalFrame } from "../components/modal_frame.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { CodeEditor } from "../components/file_editor/code_editor.slint";
+import {
+    FileEditorBridge, EditorLoad, EditorPrompt, EditorSaveProblem, EditorTabData,
+} from "../components/file_editor/file_editor_bridge.slint";
+
+// One open file in the tab strip: its name, an unsaved-changes dot (which
+// turns into a close button on hover), and a close button.
+component EditorTab inherits Rectangle {
+    in property <EditorTabData> tab;
+    in property <bool> active;
+
+    callback selected();
+    callback closed();
+
+    min-width: 90px;
+    max-width: Theme.editor-tab-max-width;
+    horizontal-stretch: 1;
+    background: root.active ? Theme.inset : touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: AccessibleRole.tab;
+    accessible-label: root.tab.dirty ? @tr("{0}, unsaved changes", root.tab.title) : root.tab.title;
+    accessible-item-selected: root.active;
+    accessible-action-default => { root.selected(); }
+
+    touch := TouchArea {
+        clicked => { root.selected(); }
+        pointer-event(event) => {
+            if event.button == PointerEventButton.middle && event.kind == PointerEventKind.up {
+                root.closed();
+            }
+        }
+    }
+
+    // The active tab's accent edge.
+    Rectangle {
+        y: 0px;
+        height: 2px;
+        background: Theme.acc;
+        opacity: root.active ? 1 : 0;
+        animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+    }
+
+    DirectionalRow {
+        padding-start: 12px;
+        padding-end: 4px;
+        spacing: 4px;
+
+        Text {
+            cross-axis-self-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            text: root.tab.title;
+            font-size: Theme.font-size-control;
+            color: root.active ? Theme.fg : Theme.fg2;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Rectangle {
+            cross-axis-self-alignment: center;
+            min-width: 22px;
+            max-width: 22px;
+            min-height: 22px;
+            max-height: 22px;
+
+            if root.tab.dirty && !touch.has-hover && !close.has-hover: Rectangle {
+                width: 8px;
+                height: 8px;
+                border-radius: 4px;
+                background: Theme.fg2;
+            }
+            close := IconButton {
+                opacity: !root.tab.dirty || touch.has-hover || self.has-hover ? 1 : 0;
+                min-width: 22px;
+                max-width: 22px;
+                min-height: 22px;
+                max-height: 22px;
+                icon: @image-url("../resources/icons/close.svg");
+                icon-size: 14px;
+                label: @tr("Close {0}", root.tab.title);
+                clicked => { root.closed(); }
+            }
+        }
+    }
+}
+
+// A question above the editor, with its buttons.
+component PromptBar inherits Rectangle {
+    background: Theme.amber.with-alpha(0.12);
+    accessible-role: groupbox;
+    accessible-label: message.text;
+
+    DirectionalRow {
+        padding-start: 14px;
+        padding-end: 10px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: 8px;
+
+        Image {
+            cross-axis-self-alignment: center;
+            min-width: 16px;
+            max-width: 16px;
+            min-height: 16px;
+            max-height: 16px;
+            source: @image-url("../resources/icons/warning.svg");
+            colorize: Theme.amber;
+            accessible-role: none;
+        }
+        message := Text {
+            cross-axis-self-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            wrap: word-wrap;
+            font-size: Theme.font-size-control;
+            color: Theme.fg;
+            text: FileEditorBridge.prompt == EditorPrompt.discard-tab
+                ? @tr("{0} has unsaved changes.", FileEditorBridge.prompt-file)
+                : FileEditorBridge.prompt == EditorPrompt.discard-all
+                ? @tr("{n} file has unsaved changes." | "{n} files have unsaved changes." % FileEditorBridge.prompt-count)
+                : @tr("{0} changed on disk since it was opened.", FileEditorBridge.prompt-file);
+        }
+        PillButton {
+            cross-axis-self-alignment: center;
+            variant: PillVariant.solid;
+            label: FileEditorBridge.prompt == EditorPrompt.discard-tab ? @tr("Discard changes")
+                : FileEditorBridge.prompt == EditorPrompt.discard-all ? @tr("Discard and close")
+                : @tr("Overwrite");
+            clicked => { FileEditorBridge.prompt-confirmed(); }
+        }
+        if FileEditorBridge.prompt == EditorPrompt.changed-on-disk: PillButton {
+            cross-axis-self-alignment: center;
+            label: @tr("Reload from disk");
+            clicked => { FileEditorBridge.prompt-reload(); }
+        }
+        PillButton {
+            cross-axis-self-alignment: center;
+            label: @tr("Cancel");
+            clicked => { FileEditorBridge.prompt-cancelled(); }
+        }
+    }
+}
+
+// The quick editor: open files in tabs, each edited with syntax colors and
+// saved back to the working tree.
+export component FileEditorDialog inherits ModalFrame {
+    open: FileEditorBridge.open;
+    label: @tr("File editor");
+    card-width: Theme.editor-dialog-width;
+    card-height: Theme.editor-dialog-height;
+    content-padding: 0px;
+    content-spacing: 0px;
+
+    cancel => { FileEditorBridge.close-requested(); }
+    opened => { editor.focus-text(); }
+
+    // A new active tab gets the keyboard focus, and so does a file once it
+    // has loaded (the editor is hidden while it loads, so focusing it when
+    // the dialog opened did nothing).
+    changed active-tab => { editor.focus-text(); }
+    private property <int> active-tab: FileEditorBridge.active-tab;
+    changed load => {
+        if self.load == EditorLoad.ready {
+            editor.focus-text();
+        }
+    }
+    private property <EditorLoad> load: FileEditorBridge.load;
+
+    private property <string> message: FileEditorBridge.load == EditorLoad.loading ? @tr("Opening file…")
+        : FileEditorBridge.load == EditorLoad.missing ? @tr("This file is not in the working tree.")
+        : FileEditorBridge.load == EditorLoad.too-large ? @tr("This file is too large to edit here.")
+        : FileEditorBridge.load == EditorLoad.binary ? @tr("This file is binary and cannot be edited here.")
+        : FileEditorBridge.load == EditorLoad.not-text ? @tr("This file is not UTF-8 text and cannot be edited here.")
+        : FileEditorBridge.load == EditorLoad.failed ? @tr("The file could not be read.") : "";
+
+    // Tab strip.
+    Rectangle {
+        min-height: Theme.editor-tab-height;
+        max-height: Theme.editor-tab-height;
+        background: Theme.bg1;
+        accessible-role: AccessibleRole.tab-list;
+
+        DirectionalRow {
+            padding-end: 6px;
+            spacing: 0px;
+
+            DirectionalRow {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                spacing: 1px;
+
+                for tab[index] in FileEditorBridge.tabs: EditorTab {
+                    tab: tab;
+                    active: index == FileEditorBridge.active-tab;
+                    selected => { FileEditorBridge.tab-selected(index); }
+                    closed => { FileEditorBridge.tab-closed(index); }
+                }
+                // Keeps tabs at their natural width.
+                Rectangle {
+                    horizontal-stretch: 100;
+                    min-width: 0px;
+                }
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                icon: @image-url("../resources/icons/close.svg");
+                icon-size: 16px;
+                label: @tr("Close editor");
+                clicked => { FileEditorBridge.close-requested(); }
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
+    if FileEditorBridge.prompt != EditorPrompt.none: PromptBar { }
+
+    Rectangle {
+        vertical-stretch: 1;
+
+        editor := CodeEditor {
+            visible: FileEditorBridge.load == EditorLoad.ready;
+            save => { FileEditorBridge.save(); }
+            close-tab => {
+                if FileEditorBridge.active-tab >= 0 {
+                    FileEditorBridge.tab-closed(FileEditorBridge.active-tab);
+                }
+            }
+            escape => { FileEditorBridge.close-requested(); }
+        }
+
+        if FileEditorBridge.load != EditorLoad.ready: VerticalLayout {
+            alignment: center;
+            spacing: 10px;
+            accessible-role: AccessibleRole.text;
+            accessible-label: root.message;
+
+            Text {
+                horizontal-alignment: center;
+                text: root.message;
+                font-size: Theme.font-size-body;
+                color: Theme.fg2;
+                wrap: word-wrap;
+                accessible-role: none;
+            }
+            if FileEditorBridge.load == EditorLoad.failed: HorizontalLayout {
+                alignment: center;
+                PillButton {
+                    label: @tr("Try again");
+                    variant: PillVariant.solid;
+                    clicked => { FileEditorBridge.retry(); }
+                }
+            }
+        }
+    }
+
+    // Status bar: path, language, line ending, and Save.
+    Rectangle {
+        min-height: 40px;
+        max-height: 40px;
+        background: Theme.bg1;
+
+        Rectangle {
+            y: 0px;
+            height: 1px;
+            background: Theme.line;
+        }
+
+        DirectionalRow {
+            padding-start: 14px;
+            padding-end: 10px;
+            spacing: 12px;
+
+            // Paths read left to right.
+            Text {
+                cross-axis-self-alignment: center;
+                horizontal-stretch: 1;
+                min-width: 0px;
+                horizontal-alignment: Locale.text-start;
+                vertical-alignment: center;
+                text: FileEditorBridge.active-tab >= 0 ? FileEditorBridge.tabs[FileEditorBridge.active-tab].path : "";
+                font-family: Theme.font-family-mono;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+            }
+            if FileEditorBridge.save-problem == EditorSaveProblem.failed: Text {
+                cross-axis-self-alignment: center;
+                vertical-alignment: center;
+                text: @tr("The file could not be saved.");
+                font-size: Theme.font-size-caption;
+                color: Theme.red;
+            }
+            if FileEditorBridge.language != "": Text {
+                cross-axis-self-alignment: center;
+                vertical-alignment: center;
+                text: FileEditorBridge.language;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
+            if FileEditorBridge.load == EditorLoad.ready: Text {
+                cross-axis-self-alignment: center;
+                vertical-alignment: center;
+                text: FileEditorBridge.line-ending;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+            }
+            PillButton {
+                cross-axis-self-alignment: center;
+                variant: PillVariant.solid;
+                label: FileEditorBridge.saving ? @tr("Saving…") : @tr("Save");
+                enabled: !FileEditorBridge.saving && FileEditorBridge.load == EditorLoad.ready
+                    && FileEditorBridge.active-tab >= 0 && FileEditorBridge.tabs[FileEditorBridge.active-tab].dirty;
+                clicked => { FileEditorBridge.save(); }
+            }
+        }
+    }
+}

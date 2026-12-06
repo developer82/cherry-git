@@ -543,4 +543,30 @@ export global Theme {
     out property <length> control-item-height: 40px;
     out property <length> control-radius: 3px;
     out property <duration> control-border-duration: 200ms;
+
+    // ── Files screen and quick editor ─────────────────────────────────
+    // Code colors by syntax style (dark, light).
+    out property <color> syntax-keyword: themed(#d79bf0, #8e3fb0);
+    out property <color> syntax-string: themed(#a7d98b, #2f7d32);
+    out property <color> syntax-comment: themed(#71767e, #8a8f98);
+    out property <color> syntax-number: themed(#f2a86b, #b35a00);
+    out property <color> syntax-type: themed(#ebc773, #8a5b00);
+    out property <color> syntax-function: themed(#7fb6f5, #1f5fbf);
+    out property <color> syntax-operator: themed(#8fd4dc, #0b7a83);
+    out property <color> syntax-punctuation: themed(#9a9ea6, #5c6068);
+    out property <color> syntax-attribute: themed(#7dcfb6, #08786a);
+    out property <color> syntax-tag: themed(#f08d84, #b8322c);
+    // Height of a row in the Files tree.
+    out property <length> file-tree-row-height: 26px;
+    // Font size of code in the quick editor.
+    out property <length> font-size-editor: 12.5px;
+    // Narrowest line-number gutter.
+    out property <length> editor-gutter-min-width: 44px;
+    // Largest editor dialog (it shrinks to fit the window).
+    out property <length> editor-dialog-width: 1400px;
+    out property <length> editor-dialog-height: 1000px;
+    out property <length> editor-tab-height: 34px;
+    out property <length> editor-tab-max-width: 220px;
+    // Caret blink half-period (non-macOS; macOS draws its own caret).
+    out property <duration> editor-caret-blink: 530ms;
 }

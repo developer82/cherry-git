@@ -1,0 +1,323 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { PillButton, PillVariant } from "../pill_button.slint";
+import { IconButton } from "../icon_button.slint";
+import {
+    FileExplorerBridge, FileTreeChangeKind, FileTreeLoad, FileTreeRowData,
+} from "../file_explorer/file_explorer_bridge.slint";
+
+// Status letter and color of a file change (letter too, so the change is
+// not shown by color alone).
+export global FileChangeLook {
+    pure public function letter(change: FileTreeChangeKind) -> string {
+        change == FileTreeChangeKind.added ? "A"
+            : change == FileTreeChangeKind.modified ? "M"
+            : change == FileTreeChangeKind.deleted ? "D"
+            : change == FileTreeChangeKind.renamed ? "R"
+            : change == FileTreeChangeKind.untracked ? "U"
+            : change == FileTreeChangeKind.conflicted ? "!" : ""
+    }
+    pure public function tint(change: FileTreeChangeKind) -> color {
+        change == FileTreeChangeKind.added || change == FileTreeChangeKind.untracked ? Theme.green
+            : change == FileTreeChangeKind.deleted || change == FileTreeChangeKind.conflicted ? Theme.red
+            : Theme.amber
+    }
+    pure public function spoken(change: FileTreeChangeKind) -> string {
+        change == FileTreeChangeKind.added ? @tr("added")
+            : change == FileTreeChangeKind.modified ? @tr("modified")
+            : change == FileTreeChangeKind.deleted ? @tr("deleted")
+            : change == FileTreeChangeKind.renamed ? @tr("renamed")
+            : change == FileTreeChangeKind.untracked ? @tr("untracked")
+            : change == FileTreeChangeKind.conflicted ? @tr("conflicted") : ""
+    }
+}
+
+// One folder or file of the tree.
+component FileTreeRow inherits Rectangle {
+    in property <FileTreeRowData> entry;
+
+    callback clicked();
+    callback activated();
+
+    private property <bool> changed: root.entry.change != FileTreeChangeKind.none;
+
+    border-radius: Theme.radius-medium;
+    background: root.entry.selected ? Theme.acc-soft : touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: list-item;
+    accessible-label: root.entry.folder
+        ? (root.entry.changed-inside > 0
+            ? @tr("Folder {0}", root.entry.name) + ", " + @tr("{n} changed file" | "{n} changed files" % root.entry.changed-inside)
+            : @tr("Folder {0}", root.entry.name))
+        : root.changed ? root.entry.name + ", " + FileChangeLook.spoken(root.entry.change) : root.entry.name;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.entry.selected;
+    accessible-expandable: root.entry.folder;
+    accessible-expanded: root.entry.expanded;
+    accessible-action-default => { root.activated(); }
+
+    DirectionalRow {
+        padding-start: 4px + root.entry.depth * Theme.sidebar-indent;
+        padding-end: 6px;
+        spacing: 4px;
+
+        // Chevron column; empty for files so names line up.
+        Rectangle {
+            cross-axis-self-alignment: center;
+            min-width: 15px;
+            max-width: 15px;
+            min-height: 15px;
+            max-height: 15px;
+
+            if root.entry.folder: Image {
+                width: 15px;
+                height: 15px;
+                source: @image-url("../../resources/icons/chevron_right.svg");
+                transform-rotation: root.entry.expanded ? 90deg : Locale.icon-rotation;
+                animate transform-rotation { duration: Theme.disclosure-duration; easing: ease-in-out; }
+                colorize: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+        Image {
+            cross-axis-self-alignment: center;
+            width: 15px;
+            height: 15px;
+            source: root.entry.folder ? @image-url("../../resources/icons/folder_open.svg")
+                : @image-url("../../resources/icons/description.svg");
+            colorize: root.changed ? FileChangeLook.tint(root.entry.change) : Theme.fg3;
+            accessible-role: none;
+        }
+        Text {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            text: root.entry.name;
+            font-size: Theme.font-size-control;
+            color: root.changed ? FileChangeLook.tint(root.entry.change) : root.entry.selected ? Theme.fg : Theme.fg2;
+            overflow: elide;
+            accessible-role: none;
+        }
+        // A folder with changes inside: a dot and their count.
+        if root.entry.folder && root.entry.changed-inside > 0: DirectionalRow {
+            cross-axis-self-alignment: center;
+            spacing: 4px;
+
+            Rectangle {
+                cross-axis-self-alignment: center;
+                min-width: 6px;
+                max-width: 6px;
+                min-height: 6px;
+                max-height: 6px;
+                border-radius: 3px;
+                background: Theme.amber;
+            }
+            Text {
+                text: root.entry.changed-inside;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                vertical-alignment: center;
+                accessible-role: none;
+            }
+        }
+        if root.changed: Text {
+            min-width: 14px;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: FileChangeLook.letter(root.entry.change);
+            font-family: Theme.font-family-mono;
+            font-size: Theme.font-size-caption;
+            font-weight: 600;
+            color: FileChangeLook.tint(root.entry.change);
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+        double-clicked => { root.activated(); }
+    }
+}
+
+// A centered message with an optional "Try again" button.
+component FilesMessage inherits VerticalLayout {
+    in property <string> text;
+    in property <bool> retry;
+
+    alignment: center;
+    padding: 12px;
+    spacing: 10px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    Text {
+        horizontal-alignment: center;
+        text: root.text;
+        font-size: Theme.font-size-control;
+        color: Theme.fg2;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    if root.retry: HorizontalLayout {
+        alignment: center;
+        PillButton {
+            label: @tr("Try again");
+            variant: PillVariant.solid;
+            clicked => { FileExplorerBridge.refresh(); }
+        }
+    }
+}
+
+// The sidebar's file tree, shown in place of its sections while Files is
+// picked: every file of the working tree (tracked and untracked, not
+// ignored); files with uncommitted changes are colored and marked.
+// Double-clicking a file opens it in the quick editor.
+export component FileTreePanel inherits Rectangle {
+    accessible-role: groupbox;
+    accessible-label: @tr("Files");
+
+    // Moves keyboard focus to the tree.
+    public function focus-tree() {
+        keys.focus();
+    }
+
+    // Keeps the selected row in view when it moves with the keyboard.
+    changed selected-row => {
+        if self.selected-row < 0 {
+            return;
+        }
+        let top = self.selected-row * Theme.file-tree-row-height;
+        if top < -list.content-y {
+            list.content-y = -top;
+        } else if top + Theme.file-tree-row-height > -list.content-y + list.visible-height {
+            list.content-y = -(top + Theme.file-tree-row-height - list.visible-height);
+        }
+    }
+    private property <int> selected-row: FileExplorerBridge.selected-index;
+
+    VerticalLayout {
+        // Header: title, counts, refresh, close.
+        Rectangle {
+            min-height: Theme.sidebar-row-height + 4px;
+            max-height: Theme.sidebar-row-height + 4px;
+
+            DirectionalRow {
+                padding-start: 8px;
+                padding-end: 2px;
+                spacing: 6px;
+
+                Text {
+                    cross-axis-self-alignment: center;
+                    text: @tr("Files");
+                    font-size: Theme.font-size-caption;
+                    font-weight: 600;
+                    color: Theme.fg3;
+                    vertical-alignment: center;
+                }
+                Text {
+                    cross-axis-self-alignment: center;
+                    horizontal-stretch: 1;
+                    min-width: 0px;
+                    horizontal-alignment: Locale.text-start;
+                    vertical-alignment: center;
+                    text: FileExplorerBridge.load != FileTreeLoad.ready ? ""
+                        : FileExplorerBridge.changed-count > 0
+                        ? @tr("{n} file" | "{n} files" % FileExplorerBridge.file-count) + " · "
+                            + @tr("{n} changed" | "{n} changed" % FileExplorerBridge.changed-count)
+                        : @tr("{n} file" | "{n} files" % FileExplorerBridge.file-count);
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                    overflow: elide;
+                }
+                IconButton {
+                    cross-axis-self-alignment: center;
+                    icon: @image-url("../../resources/icons/sync.svg");
+                    icon-size: 15px;
+                    label: @tr("Refresh files");
+                    clicked => { FileExplorerBridge.refresh(); }
+                }
+                IconButton {
+                    cross-axis-self-alignment: center;
+                    icon: @image-url("../../resources/icons/close.svg");
+                    icon-size: 15px;
+                    label: @tr("Close files");
+                    clicked => { FileExplorerBridge.show-requested(false); }
+                }
+            }
+        }
+
+        Rectangle {
+            vertical-stretch: 1;
+
+            if FileExplorerBridge.load == FileTreeLoad.loading && FileExplorerBridge.rows.length == 0: FilesMessage {
+                text: @tr("Listing files…");
+            }
+            if FileExplorerBridge.load == FileTreeLoad.empty: FilesMessage {
+                text: @tr("This repository has no files yet.");
+            }
+            if FileExplorerBridge.load == FileTreeLoad.failed: FilesMessage {
+                text: @tr("The files could not be listed.");
+                retry: true;
+            }
+
+            keys := FocusScope {
+                visible: FileExplorerBridge.rows.length > 0;
+                key-pressed(event) => {
+                    if event.text == Key.UpArrow {
+                        FileExplorerBridge.move-selection(-1);
+                        return accept;
+                    }
+                    if event.text == Key.DownArrow {
+                        FileExplorerBridge.move-selection(1);
+                        return accept;
+                    }
+                    if event.text == Key.RightArrow {
+                        FileExplorerBridge.expand-selected(!Locale.rtl);
+                        return accept;
+                    }
+                    if event.text == Key.LeftArrow {
+                        FileExplorerBridge.expand-selected(Locale.rtl);
+                        return accept;
+                    }
+                    if event.text == Key.Return && FileExplorerBridge.selected-index >= 0 {
+                        FileExplorerBridge.row-activated(FileExplorerBridge.selected-index);
+                        return accept;
+                    }
+                    reject
+                }
+
+                list := ListView {
+                    for row[index] in FileExplorerBridge.rows: row-clip := Rectangle {
+                        // Rows inside a collapsing folder close up, then
+                        // Rust removes them.
+                        height: row.hidden ? 0px : Theme.file-tree-row-height;
+                        animate height { duration: Theme.disclosure-duration; easing: ease-in-out; }
+                        clip: true;
+                        visible: !row.hidden || row-clip.height > 0px;
+                        opacity: row.hidden ? 0 : 1;
+                        animate opacity { duration: Theme.disclosure-duration; easing: ease-in-out; }
+
+                        FileTreeRow {
+                            x: 0px;
+                            y: 0px;
+                            width: parent.width;
+                            height: Theme.file-tree-row-height;
+                            entry: row;
+                            clicked => {
+                                keys.focus();
+                                FileExplorerBridge.row-clicked(index);
+                            }
+                            activated => {
+                                keys.focus();
+                                FileExplorerBridge.row-activated(index);
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

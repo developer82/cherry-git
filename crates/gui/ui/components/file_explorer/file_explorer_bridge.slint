@@ -1,0 +1,54 @@
+// State and intents of the Files screen (the repository's file tree).
+// Rust sets the `in` properties and handles the callbacks.
+
+// Uncommitted change of a file in the tree.
+export enum FileTreeChangeKind { none, added, modified, deleted, renamed, untracked, conflicted }
+
+// Where the Files screen is in listing the files.
+export enum FileTreeLoad { idle, loading, ready, empty, failed }
+
+// One row of the tree: a folder or a file.
+export struct FileTreeRowData {
+    name: string,
+    // Repository path with `/` separators (folders: without a trailing `/`).
+    path: string,
+    // Nesting level; 0 at the repository root.
+    depth: int,
+    folder: bool,
+    expanded: bool,
+    // Inside a folder that is collapsing: the row closes up, then Rust
+    // removes it.
+    hidden: bool,
+    // The file's change (`none` for folders and unchanged files).
+    change: FileTreeChangeKind,
+    // Changed files anywhere inside a folder.
+    changed-inside: int,
+    selected: bool,
+}
+
+export global FileExplorerBridge {
+    // Whether the sidebar shows the file tree instead of its sections.
+    in property <bool> shown;
+    in property <FileTreeLoad> load;
+    in property <[FileTreeRowData]> rows;
+    // Files in the repository, and how many have uncommitted changes.
+    in property <int> file-count;
+    in property <int> changed-count;
+    // Row to keep in view (the selected one), or -1.
+    in property <int> selected-index: -1;
+
+    // A row was clicked: selects it (a folder also opens or closes).
+    callback row-clicked(index: int);
+    // A row was double-clicked or Enter pressed: opens a file in the
+    // editor, or opens or closes a folder.
+    callback row-activated(index: int);
+    // Arrow keys: moves the selection by `delta` rows.
+    callback move-selection(delta: int);
+    // Right / Left on the selected row: opens (true) or closes a folder,
+    // or moves into or out of it.
+    callback expand-selected(expand: bool);
+    // List the files again.
+    callback refresh();
+    // Files in the sidebar was picked (`show`), or the tree closed.
+    callback show-requested(show: bool);
+}

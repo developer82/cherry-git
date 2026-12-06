@@ -51,6 +51,12 @@ use crate::clone_controller::{CloneController, CloneParts};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
 use crate::credential_prompt::GuiCredentialPrompt;
 use crate::dashboard_controller::{DashboardController, DashboardServices};
+use crate::file_editor_controller::{
+    FileEditorController, FileEditorParts, HIGHLIGHT_DELAY, wire_file_editor,
+};
+use crate::file_explorer_controller::{
+    COLLAPSE_DELAY, FileExplorerController, FileExplorerParts, FilesServices, wire_file_explorer,
+};
 use crate::folder_reveal_controller::{FolderRevealController, FolderRevealParts};
 use crate::font_controller::FontController;
 use crate::greeting::{GreetingServices, wire_greeting};
@@ -181,6 +187,9 @@ pub struct GuiServices {
     pub dashboard: DashboardServices,
     /// The Readme screen (run on the repository worker).
     pub readme: ReadmeServices,
+    /// The sidebar's file tree and the quick editor (repository worker; syntax
+    /// highlighting on its own worker thread).
+    pub files: FilesServices,
     /// Shows the repository folder in the file manager (run on the
     /// repository worker).
     pub open_folder: cherry_git_application::OpenFolder,
@@ -282,6 +291,9 @@ pub fn run(
     // everything else.
     let update_worker =
         Rc::new(RepositoryWorker::spawn_pool("update-worker", 1).map_err(GuiError::Worker)?);
+    // Highlighting a large file takes a while; it runs apart from git work.
+    let highlight_worker =
+        Rc::new(RepositoryWorker::spawn_pool("syntax-highlight", 1).map_err(GuiError::Worker)?);
     let window = MainWindow::new()?;
     apply_window_frame(&window, frame);
     apply_menu_bar_placement(&window, menu_bar);
@@ -461,7 +473,38 @@ pub fn run(
     });
     wire_show_readme(&window, &ui_settings, &readme);
     wire_auto_stage(&window, &ui_settings);
-    wire_changes(&window, &changes, &dashboard, &readme, &controller);
+    let editor = FileEditorController::new(FileEditorParts {
+        window: window.as_weak(),
+        services: services.files.editor,
+        worker: Rc::clone(&worker),
+        highlight_worker: Rc::clone(&highlight_worker),
+        spawn: Rc::clone(&spawn),
+        repository: Rc::clone(&controller),
+        highlight_delay: HIGHLIGHT_DELAY,
+    });
+    wire_file_editor(&window, &editor, &controller);
+    let open_editor = Rc::clone(&editor);
+    let explorer = FileExplorerController::new(FileExplorerParts {
+        window: window.as_weak(),
+        load: services.files.tree,
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        repository: Rc::clone(&controller),
+        open_in_editor: Rc::new(move |path| open_editor.open(path)),
+        collapse_delay: COLLAPSE_DELAY,
+    });
+    wire_file_explorer(&window, &explorer, &controller);
+    wire_changes(
+        &window,
+        &changes,
+        &ChangesPeers {
+            dashboard: &dashboard,
+            readme: &readme,
+            explorer: &explorer,
+            editor: &editor,
+        },
+        &controller,
+    );
     wire_dashboard(&window, &dashboard, &controller);
     let agent_toolbar = Rc::clone(&toolbar);
     let notification_toolbar = Rc::clone(&toolbar);
@@ -657,6 +700,7 @@ pub fn run(
     // unused result is dropped.
     terminal.finish();
     worker.finish();
+    highlight_worker.detach();
     // A size measurement stops soon after it is cancelled.
     repository_sizes.finish();
     size_worker.finish();
@@ -1092,11 +1136,19 @@ fn wire_credentials(window: &MainWindow, prompt: &std::sync::Arc<GuiCredentialPr
 /// Connects the banner and the conflict resolver.
 /// Connects the Changes screen (and the sidebar's workspace entries) to
 /// `changes`, and keeps it following the repository `repository` opens.
+/// Controllers that follow the Changes screen's view switching and file
+/// events.
+struct ChangesPeers<'a> {
+    dashboard: &'a Rc<DashboardController>,
+    readme: &'a Rc<ReadmeController>,
+    explorer: &'a Rc<FileExplorerController>,
+    editor: &'a Rc<FileEditorController>,
+}
+
 fn wire_changes(
     window: &MainWindow,
     changes: &Rc<ChangesController>,
-    dashboard: &Rc<DashboardController>,
-    readme: &Rc<ReadmeController>,
+    peers: &ChangesPeers<'_>,
     repository: &Rc<RepositoryController>,
 ) {
     use crate::bindings::{
@@ -1105,13 +1157,16 @@ fn wire_changes(
     };
     let bridge = window.global::<ChangesBridge>();
     let controller = Rc::clone(changes);
-    let shown = Rc::clone(dashboard);
-    let readme = Rc::clone(readme);
+    let shown = Rc::clone(peers.dashboard);
+    let readme = Rc::clone(peers.readme);
+    let explorer = Rc::clone(peers.explorer);
     bridge.on_view_selected(move |view| {
         let view = active_view_from_slint(view);
         controller.show_view(view);
         shown.view_shown(view);
         readme.view_shown(view);
+        // Picking a screen leaves the file tree for the sections.
+        explorer.set_shown(false);
     });
     let controller = Rc::clone(changes);
     bridge.on_row_selected(move |list, index| {
@@ -1168,7 +1223,22 @@ fn wire_changes(
     let controller = Rc::clone(changes);
     bridge.on_draft_message(move || controller.draft_message());
     let controller = Rc::clone(changes);
-    bridge.on_files_changed(move |repository| controller.files_changed(repository));
+    let explorer = Rc::clone(peers.explorer);
+    bridge.on_files_changed(move |repository| {
+        controller.files_changed(repository);
+        if !repository {
+            explorer.files_changed();
+        }
+    });
+    let controller = Rc::clone(changes);
+    let editor = Rc::clone(peers.editor);
+    bridge.on_edit_file(move |list, index| {
+        if let Ok(index) = usize::try_from(index)
+            && let Some(path) = controller.row_path(change_list_from_slint(list), index)
+        {
+            editor.open(&path);
+        }
+    });
     let controller = Rc::downgrade(changes);
     repository.add_opened_listener(Box::new(move || {
         if let Some(controller) = controller.upgrade() {

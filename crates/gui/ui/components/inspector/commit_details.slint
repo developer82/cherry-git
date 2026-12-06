@@ -10,6 +10,7 @@ import { DirectionalRow } from "../directional_row.slint";
 import { Locale } from "../../themes/locale.slint";
 import { StashAction, StashBridge } from "../stash_bridge.slint";
 import { HistoryBridge } from "../history_bridge.slint";
+import { FileEditorBridge } from "../file_editor/file_editor_bridge.slint";
 
 // Changed file: status letter, directory and name, added/deleted counts.
 component FileRow inherits Rectangle {
@@ -88,6 +89,12 @@ component FileRow inherits Rectangle {
 
     touch := TouchArea {
         clicked => { root.clicked(); }
+        // Opens the file as it is in the working tree.
+        double-clicked => {
+            if root.file.status != FileStatus.deleted {
+                FileEditorBridge.open-path(root.file.dir + root.file.name);
+            }
+        }
     }
 }
 
@@ -375,6 +382,11 @@ export component CommitDetails inherits Rectangle {
                     font-size: Theme.font-size-small;
                     color: Theme.fg2;
                     overflow: elide;
+
+                    // Double-click opens the file in the quick editor.
+                    TouchArea {
+                        double-clicked => { FileEditorBridge.open-path(root.detail.diff-path); }
+                    }
                 }
                 Text {
                     horizontal-alignment: Locale.text-start;

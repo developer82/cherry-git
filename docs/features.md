@@ -601,6 +601,11 @@ Every border between panes in the body can be dragged to resize them:
   it and use its default action) to show that screen in the main content;
   the screen shown is highlighted. They cross-fade (160 ms). History is shown when the app
   starts; the choice is kept when another repository opens.
+- **Files** — below the workspace entries; shows the
+  [file tree](#file-tree) in place of the sections. It is not a screen: the
+  main content keeps what it shows. While the tree is shown only **Files**
+  is highlighted; picking another entry shows its screen and the sections
+  again.
 - **Sections** — Branches, Remotes, Tags, Stashes, Submodules, and
   Worktrees, each with an item count; sections with no items are not shown,
   except Remotes in a repository with no remotes (see below).
@@ -1206,6 +1211,94 @@ deleted (or the setting is turned off) while the screen is shown, the
 Dashboard is shown instead. The screen fades in and out like the other
 screens (160 ms).
 
+### File tree
+
+Picking **Files** in the sidebar shows the file tree in the sidebar, below
+the workspace entries and in place of the sections (Branches, Remotes,
+Tags, …); the two cross-fade (160 ms). The main content keeps showing its
+screen. Picking **Files** again, or the close button in the tree's header,
+shows the sections again. The tree stays shown when another repository
+opens. It lists every file of the working tree: tracked files and
+untracked files that are not ignored (`git ls-files --cached --others
+--exclude-standard`). Deleted files with uncommitted changes stay listed.
+Folders come first, then files, each sorted by name ignoring case. The
+tree scrolls on its own. Its header shows the number of files and of
+changed files, a refresh button, and a close button.
+
+- **Changed files** — a file with uncommitted changes shows a status letter
+  in its color: A added, M modified, D deleted, R renamed, U untracked, !
+  conflicted (the letter, not just the color, tells them apart, and screen
+  readers read the status). A folder with changes inside shows a dot and
+  how many changed files it holds.
+- **Opening folders** — click a folder (or press Right / Left with it
+  selected) to open or close it; the chevron turns and the rows slide open
+  or closed (`Theme.disclosure-duration`). Left on a file selects its
+  folder. Open folders are kept while the list refreshes, and reset when
+  another repository opens.
+- **Keyboard** — Up and Down move the selection (the list scrolls to keep
+  it in view); Return opens the selected file or toggles the folder.
+- **Opening files** — double-click a file (or press Return) to open it in
+  the [quick editor](#quick-file-editor).
+- **Updates** — the files are listed in the background each time the tree
+  is shown, and again while it is shown when files change on disk or the
+  repository is read again. While they are listed the first time the tree
+  says "Listing files…"; an empty repository says it has no files yet; if
+  git fails the tree says so and offers **Try again**.
+
+### Quick file editor
+
+A dialog for small edits without leaving Cherry Git. It is not a full
+editor: it opens, edits, and saves files, nothing more (no find and
+replace, no undo across tab switches, no line and column display).
+
+- **Opening files** — double-click a file in the [file tree](#file-tree),
+  in a commit's file list or above its diff in the inspector (the file as
+  it is now in the working tree, not as it was in the commit), above the
+  diff in the Changes view, or in the conflict resolver's file list; or
+  choose **Edit** in a Changes row's context menu. Opening a file that is
+  already open shows its tab.
+- **Tabs** — each file has a tab with its name (and its folder when two
+  open files share a name), a dot when it has unsaved changes, and a close
+  button (middle-click also closes). Ctrl+Tab and Ctrl+Shift+Tab switch
+  tabs; Cmd+W (macOS) or Ctrl+W closes the current tab.
+- **Syntax highlighting** — colors follow the language, picked from the
+  file name or extension (or the first line, such as `#!/bin/sh`), for the
+  ~200 languages in the `bat` grammar set (Rust, C and C++, C#, Java,
+  Kotlin, Swift, Go, Python, Ruby, PHP, JavaScript and TypeScript, HTML,
+  CSS, JSON, YAML, TOML, Markdown, shell scripts, SQL, Dockerfile, and
+  more). Colors come from the app theme, light and dark. While you type
+  the colors follow at once for unchanged lines and are refreshed for the
+  edited ones a moment later (150 ms after typing stops, in the
+  background). In large files the lines up to the view are colored first
+  and the rest of the file after. The status bar names the language and
+  the line ending.
+- **Editing** — the code font, line numbers, a blinking cursor, and
+  horizontal and vertical scrolling. The text has keyboard focus as soon as
+  the file has loaded. Tab inserts the file's indent (a tab character when the file
+  indents with tabs, otherwise spaces, matched to the file). Only the lines
+  near the visible ones are colored, and typing redraws only the edited
+  line. The text field holds only the lines around the view (some 200 above
+  and below) and moves them along as you scroll, so typing is as quick in a
+  large file as in a small one. As a result, select all, copying, and a
+  mouse or keyboard selection cover only those lines, and undo history
+  starts over when they move (after scrolling far). When they move while
+  the cursor is out of view, the cursor moves to the first line in view
+  (where the next key press types), so the view stays where you scrolled.
+- **Saving** — Cmd+S (macOS), Ctrl+S, or the Save button. The file keeps
+  its line endings (LF or CRLF), its byte order mark, its permissions (an
+  executable script stays executable), and a link inside the repository
+  stays a link. If the file changed on disk since it was opened, saving
+  asks first: **Overwrite**, **Reload from disk** (dropping your edits), or
+  **Cancel**. A failed save says so in the status bar.
+- **Closing** — closing a tab with unsaved changes asks first (**Discard
+  changes** or **Cancel**); closing the editor (Escape or the close button)
+  asks once for all unsaved tabs (**Discard and close**). Opening another
+  repository closes the editor.
+- **Limits** — files up to 2 MB of UTF-8 text. Larger files, binary files
+  (a NUL byte in the first 8 KB), and other encodings are not opened; the
+  dialog says why. A file that is not in the working tree (for example
+  deleted since) says so and offers **Try again**.
+
 ### Changes view
 
 Shown in place of the history when **Changes** is picked in the sidebar. It
@@ -1252,8 +1345,10 @@ languages.
   are deleted. Staged changes and ignored files are never touched. It can't
   be undone.
 - **Context menu** — right-click a row for Stage or Unstage, Discard
-  changes… (unstaged rows), and Copy path (the path from the repository
-  root).
+  changes… (unstaged rows), Edit (opens the file in the
+  [quick editor](#quick-file-editor); not offered for deleted files), and
+  Copy path (the path from the repository root). Double-clicking the file
+  path above the diff also opens the quick editor.
 - **Commit box** — at the top of the side panel: a multi-line message with
   a summary length hint in its bottom corner at the reading end (characters
   in the first line out of 72, red when longer), and the Commit button right

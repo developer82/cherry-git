@@ -111,9 +111,17 @@ impl RepositoryFiles for FsRepositoryFiles {
         relative: &str,
         bytes: &[u8],
     ) -> Result<(), RepositoryFileError> {
-        let path = resolve(root, relative)?;
+        let mut path = resolve(root, relative)?;
         if let Some(parent) = path.parent() {
             ensure_inside(root, parent, relative)?;
+        }
+        // A symbolic link to a file inside the repository: write the file
+        // it points to, so the link stays a link.
+        if fs::symlink_metadata(&path).is_ok_and(|metadata| metadata.file_type().is_symlink()) {
+            ensure_inside(root, &path, relative)?;
+            if let Ok(target) = fs::canonicalize(&path) {
+                path = target;
+            }
         }
         write_atomically(&path, bytes).map_err(|source| io_error(relative, source))
     }
@@ -272,6 +280,46 @@ mod tests {
             Err(RepositoryFileError::OutsideRepository(_))
         ));
         assert!(outside.path().join("secret").exists());
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writing_through_a_link_inside_the_repository_keeps_the_link() {
+        let dir = TempDir::new().expect("temp dir");
+        fs::create_dir(dir.path().join("docs")).expect("mkdir");
+        fs::write(dir.path().join("docs/guide.md"), "old").expect("write");
+        std::os::unix::fs::symlink("docs/guide.md", dir.path().join("GUIDE.md")).expect("symlink");
+        FsRepositoryFiles
+            .write_text(dir.path(), "GUIDE.md", "new")
+            .expect("write through link");
+        assert!(
+            fs::symlink_metadata(dir.path().join("GUIDE.md"))
+                .expect("metadata")
+                .file_type()
+                .is_symlink()
+        );
+        assert_eq!(
+            fs::read_to_string(dir.path().join("docs/guide.md")).expect("read"),
+            "new"
+        );
+    }
+
+    #[cfg(unix)]
+    #[test]
+    fn writing_through_a_link_out_of_the_repository_is_refused() {
+        let outside = TempDir::new().expect("temp dir");
+        fs::write(outside.path().join("secret"), "s").expect("write");
+        let dir = TempDir::new().expect("temp dir");
+        std::os::unix::fs::symlink(outside.path().join("secret"), dir.path().join("link"))
+            .expect("symlink");
+        assert!(matches!(
+            FsRepositoryFiles.write_text(dir.path(), "link", "x"),
+            Err(RepositoryFileError::OutsideRepository(_))
+        ));
+        assert_eq!(
+            fs::read_to_string(outside.path().join("secret")).expect("read"),
+            "s"
+        );
     }
 
     #[cfg(unix)]

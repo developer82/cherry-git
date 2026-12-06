@@ -637,6 +637,14 @@ impl ChangesController {
     }
 
     /// Copies the path of row `index` of `list`.
+    /// The repository path of row `index` in `list`.
+    pub(crate) fn row_path(&self, list: ChangeList, index: usize) -> Option<String> {
+        self.state
+            .borrow()
+            .entry(list, index)
+            .map(|entry| entry.path.clone())
+    }
+
     pub(crate) fn copy_path(&self, list: ChangeList, index: usize) {
         let Some(path) = self
             .state

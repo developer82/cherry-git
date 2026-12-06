@@ -13,30 +13,43 @@ import { StashAction, StashBridge } from "../stash_bridge.slint";
 import { HistoryBridge } from "../history_bridge.slint";
 import { ChangesBridge } from "../changes/changes_bridge.slint";
 import { ActiveView } from "../../models.slint";
+import { FileExplorerBridge } from "../file_explorer/file_explorer_bridge.slint";
 import { WelcomeLink } from "../welcome_link.slint";
 
-// Workspace entry (Dashboard / Readme / Changes / History): icon, label, optional
+// Workspace entry (Dashboard / Readme / Changes / History / Files): icon, label, optional
 // count.
 export component WorkspaceRow inherits Rectangle {
     in property <WorkspaceItemData> item;
 
     private property <string> label: root.item.kind == WorkspaceKind.dashboard ? @tr("Dashboard")
         : root.item.kind == WorkspaceKind.readme ? @tr("Readme")
-        : root.item.kind == WorkspaceKind.changes ? @tr("Changes") : @tr("History");
+        : root.item.kind == WorkspaceKind.changes ? @tr("Changes")
+        : root.item.kind == WorkspaceKind.files ? @tr("Files") : @tr("History");
+
+    // One entry is highlighted: Files while the file tree is shown,
+    // otherwise the entry of the screen shown.
+    private property <bool> highlighted: root.item.kind == WorkspaceKind.files
+        ? root.item.selected : root.item.selected && !FileExplorerBridge.shown;
 
     // Fixed height as constraints (also honored by flexbox rows).
     min-height: 30px;
     max-height: 30px;
     border-radius: Theme.radius-medium;
-    background: root.item.selected || touch.has-hover ? Theme.hover : transparent;
+    background: root.highlighted || touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
     accessible-role: list-item;
     accessible-label: root.item.count == "" ? root.label : root.label + " (" + root.item.count + ")";
     accessible-item-selectable: true;
-    accessible-item-selected: root.item.selected;
+    accessible-item-selected: root.highlighted;
     accessible-action-default => { root.pick(); }
 
-    // Shows this entry's screen.
+    // Shows this entry's screen (and the sections again, if the file tree
+    // was shown); Files shows or hides the sidebar's file tree instead.
     function pick() {
+        if root.item.kind == WorkspaceKind.files {
+            FileExplorerBridge.show-requested(!root.item.selected);
+            return;
+        }
         ChangesBridge.view-selected(root.item.kind == WorkspaceKind.dashboard ? ActiveView.dashboard
             : root.item.kind == WorkspaceKind.readme ? ActiveView.readme
             : root.item.kind == WorkspaceKind.changes ? ActiveView.changes : ActiveView.history);
@@ -57,6 +70,8 @@ export component WorkspaceRow inherits Rectangle {
                 ? @image-url("../../resources/icons/description.svg")
                 : root.item.kind == WorkspaceKind.changes
                 ? @image-url("../../resources/icons/edit_note.svg")
+                : root.item.kind == WorkspaceKind.files
+                ? @image-url("../../resources/icons/folder_open.svg")
                 : @image-url("../../resources/icons/history.svg");
             colorize: Theme.fg3;
             accessible-role: none;
@@ -66,7 +81,7 @@ export component WorkspaceRow inherits Rectangle {
             horizontal-stretch: 1;
             text: root.label;
             font-size: Theme.font-size-control;
-            color: root.item.selected ? Theme.fg : Theme.fg2;
+            color: root.highlighted ? Theme.fg : Theme.fg2;
             vertical-alignment: center;
             accessible-role: none;
         }

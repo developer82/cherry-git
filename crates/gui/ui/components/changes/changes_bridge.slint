@@ -33,6 +33,8 @@ export global ChangesBridge {
     callback discard-all();
     // Copy the path of row `index` of `list`.
     callback copy-path(list: ChangeListKind, index: int);
+    // Open the file of row `index` of `list` in the quick editor.
+    callback edit-file(list: ChangeListKind, index: int);
     // Keyboard: move the selection by `delta` rows across the lists, and
     // stage/unstage or discard the selected row.
     callback move-selection(delta: int);

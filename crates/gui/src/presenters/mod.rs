@@ -8,11 +8,14 @@ pub mod branch_tree;
 pub mod cell_glyphs;
 pub mod changes;
 pub mod chat_sessions;
+pub mod code_layers;
 pub mod commit_detail;
 pub mod conflicts;
 pub mod dashboard;
 pub(crate) mod description_links;
 pub mod diff_rules;
+pub mod edit_window;
+pub mod file_tree;
 #[cfg(test)]
 pub mod fixtures;
 pub mod font;
@@ -47,6 +50,9 @@ pub use branch_tree::{
     present_remote_tree,
 };
 pub use changes::{ChangesInput, present_changes};
+pub use code_layers::{
+    HighlightCache, LAYER_STYLES, indent_unit, insert_indent, present_code, tab_titles,
+};
 pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;
 pub use conflicts::{conflict_file_kind, hunk_choice, hunk_choice_view};
@@ -55,6 +61,8 @@ pub use description_links::{
     present_link_draft,
 };
 pub use diff_rules::{apply_editor_rules, expand_tabs};
+pub use edit_window::{EditWindow, line_count, line_of, max_columns, window_lines};
+pub use file_tree::{FileTreeInput, ancestor_folders, parent_folder, present_file_tree};
 pub use font::{
     FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,
     monospace_font_family,

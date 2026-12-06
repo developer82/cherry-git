@@ -12,6 +12,7 @@ mod conflicts;
 mod init;
 mod insights;
 mod insights_parse;
+mod listing;
 mod operations;
 mod parse;
 mod remote;

@@ -14,6 +14,7 @@ pub mod filesystem;
 pub mod folder_opener;
 pub mod fonts;
 pub mod git;
+pub mod highlighting;
 pub mod identity;
 pub mod images;
 pub mod logging;
@@ -37,6 +38,7 @@ pub use filesystem::{FsRepositoryDiskUsage, FsRepositoryFiles, NotifyRepositoryW
 pub use folder_opener::SystemFolderOpener;
 pub use fonts::SystemFontCatalog;
 pub use git::GitCli;
+pub use highlighting::SyntectHighlighter;
 pub use identity::{SystemLocalClock, SystemUserIdentity, SystemWallClock};
 pub use images::ImageIconImages;
 pub use logging::RotatingLogFile;

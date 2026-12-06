@@ -8,6 +8,7 @@ import {
 import { IconButton } from "../components/icon_button.slint";
 import { Tooltip } from "../components/tooltip.slint";
 import { AgentRibbon } from "../components/agent_ribbon.slint";
+import { FileEditorBridge } from "../components/file_editor/file_editor_bridge.slint";
 import { ChangesBridge } from "../components/changes/changes_bridge.slint";
 import { CommitButton } from "../components/changes/commit_button.slint";
 import { DiffView, MonoText } from "../components/diff/diff_view.slint";
@@ -62,6 +63,8 @@ component ChangeRow inherits Rectangle {
     callback toggled();
     callback discard();
     callback copy-path();
+    // Open the file in the quick editor.
+    callback edit();
 
     private property <string> letter: root.file.status == ChangeStatus.added ? "A"
         : root.file.status == ChangeStatus.deleted ? "D"
@@ -158,6 +161,10 @@ component ChangeRow inherits Rectangle {
             if root.list == ChangeListKind.unstaged: MenuItem {
                 title: @tr("Discard changes…");
                 activated => { root.discard(); }
+            }
+            if root.file.status != ChangeStatus.deleted: MenuItem {
+                title: @tr("Edit");
+                activated => { root.edit(); }
             }
             MenuItem {
                 title: @tr("Copy path");
@@ -517,6 +524,7 @@ export component ChangesView inherits Rectangle {
                                 ChangesBridge.row-selected(ChangeListKind.conflicts, index);
                             }
                             copy-path => { ChangesBridge.copy-path(ChangeListKind.conflicts, index); }
+                            edit => { ChangesBridge.edit-file(ChangeListKind.conflicts, index); }
                         }
 
                         ListHeader {
@@ -547,6 +555,7 @@ export component ChangesView inherits Rectangle {
                                 }
                             }
                             copy-path => { ChangesBridge.copy-path(ChangeListKind.unstaged, index); }
+                            edit => { ChangesBridge.edit-file(ChangeListKind.unstaged, index); }
                         }
 
                         Rectangle { height: 6px; }
@@ -572,6 +581,7 @@ export component ChangesView inherits Rectangle {
                                 }
                             }
                             copy-path => { ChangesBridge.copy-path(ChangeListKind.staged, index); }
+                            edit => { ChangesBridge.edit-file(ChangeListKind.staged, index); }
                         }
                     }
                 }
@@ -630,6 +640,11 @@ export component ChangesView inherits Rectangle {
                         font-size: Theme.font-size-small;
                         color: Theme.fg2;
                         overflow: elide;
+
+                        // Double-click opens the file in the quick editor.
+                        TouchArea {
+                            double-clicked => { FileEditorBridge.open-path(ChangesBridge.data.diff-path); }
+                        }
                     }
                     Text {
                         horizontal-alignment: Locale.text-start;

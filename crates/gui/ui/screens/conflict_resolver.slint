@@ -1,4 +1,5 @@
 import { ScrollView, TextEdit } from "std-widgets.slint";
+import { FileEditorBridge } from "../components/file_editor/file_editor_bridge.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
@@ -231,6 +232,7 @@ component FileRow inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: pointer;
         clicked => { root.clicked(); }
+        double-clicked => { FileEditorBridge.open-path(root.file.path); }
     }
 }
 

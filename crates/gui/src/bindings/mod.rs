@@ -6,6 +6,8 @@ mod agent;
 mod branch_menu;
 mod changes;
 mod dashboard;
+mod file_editor;
+mod file_explorer;
 mod locale;
 mod main_area;
 mod operations;
@@ -42,6 +44,11 @@ pub(crate) use changes::{
 #[cfg(test)]
 pub(crate) use dashboard::habit_choice_count;
 pub(crate) use dashboard::{apply_dashboard, range_from_slint};
+pub(crate) use file_editor::{
+    apply_code_view, apply_file_editor, clear_code_view, replace_editor_text, set_content_columns,
+    set_editor_text_and_selection, show_window_text,
+};
+pub(crate) use file_explorer::apply_file_explorer;
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{
     apply_author_photo, apply_repository_views, history_filter, reveal_commit,

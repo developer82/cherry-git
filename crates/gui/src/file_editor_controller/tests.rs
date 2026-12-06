@@ -1,0 +1,531 @@
+//! Tests for the quick editor controller.
+
+use std::collections::BTreeMap;
+use std::path::Path;
+use std::sync::{Arc, Mutex};
+
+use cherry_git_application::{
+    CancellationToken, OpenFile, RepositoryFileError, RepositoryFiles, SaveFile, SyntaxHighlighter,
+};
+use cherry_git_domain::{HighlightedLine, RecentRepositories, SyntaxStyle};
+use slint::{ComponentHandle, Model};
+
+use super::*;
+use crate::presenters::edit_window::WINDOW_MARGIN;
+use crate::presenters::fixtures::fixture_snapshot;
+use crate::repository_controller::tests::{FakePicker, controller, immediate_spawner};
+use crate::ui::{
+    EditorLoad as SlintLoad, EditorPrompt as SlintPrompt, EditorSaveProblem, SyntaxStyleKind,
+};
+
+/// Files by path; writes fail while `fail_writes` is set.
+#[derive(Default)]
+struct Files {
+    files: Mutex<BTreeMap<String, Vec<u8>>>,
+    fail_writes: Mutex<bool>,
+}
+
+impl Files {
+    fn set(&self, path: &str, bytes: &[u8]) {
+        self.files
+            .lock()
+            .unwrap()
+            .insert(path.to_owned(), bytes.to_vec());
+    }
+
+    fn get(&self, path: &str) -> Option<Vec<u8>> {
+        self.files.lock().unwrap().get(path).cloned()
+    }
+}
+
+impl RepositoryFiles for Files {
+    fn read_text(&self, _: &Path, _: &str) -> Result<Option<String>, RepositoryFileError> {
+        Ok(None)
+    }
+    fn write_text(&self, root: &Path, path: &str, text: &str) -> Result<(), RepositoryFileError> {
+        self.write_bytes(root, path, text.as_bytes())
+    }
+    fn read_bytes(&self, _: &Path, path: &str) -> Result<Option<Vec<u8>>, RepositoryFileError> {
+        Ok(self.get(path))
+    }
+    fn write_bytes(&self, _: &Path, path: &str, bytes: &[u8]) -> Result<(), RepositoryFileError> {
+        if *self.fail_writes.lock().unwrap() {
+            return Err(RepositoryFileError::OutsideRepository(path.to_owned()));
+        }
+        self.set(path, bytes);
+        Ok(())
+    }
+    fn find_root_file(&self, _: &Path, _: &[&str]) -> Result<Option<String>, RepositoryFileError> {
+        Ok(None)
+    }
+    fn remove(&self, _: &Path, _: &str) -> Result<(), RepositoryFileError> {
+        Ok(())
+    }
+}
+
+/// Marks the word `fn` as a keyword; records the length of each text.
+#[derive(Default)]
+struct Highlighter(Arc<Mutex<Vec<usize>>>);
+
+impl SyntaxHighlighter for Highlighter {
+    fn highlight(
+        &self,
+        _: &str,
+        text: &str,
+        _: &CancellationToken,
+    ) -> Option<Vec<HighlightedLine>> {
+        self.0.lock().unwrap().push(text.len());
+        Some(
+            text.split('\n')
+                .map(|line| {
+                    let mut highlighted = HighlightedLine::default();
+                    if let Some(start) = line.find("fn") {
+                        highlighted.push(start, start + 2, SyntaxStyle::Keyword);
+                    }
+                    highlighted
+                })
+                .collect(),
+        )
+    }
+}
+
+struct Setup {
+    window: MainWindow,
+    files: Arc<Files>,
+    repository: Rc<RepositoryController>,
+    editor: Rc<FileEditorController>,
+    /// Length of each text highlighted.
+    highlighted: Arc<Mutex<Vec<usize>>>,
+}
+
+impl Setup {
+    fn bridge(&self) -> FileEditorBridge<'_> {
+        self.window.global::<FileEditorBridge>()
+    }
+
+    fn type_text(&self, text: &str) {
+        self.bridge().set_text(text.into());
+        self.bridge().invoke_edited();
+    }
+
+    fn titles(&self) -> Vec<(String, bool)> {
+        self.bridge()
+            .get_tabs()
+            .iter()
+            .map(|tab| (tab.title.to_string(), tab.dirty))
+            .collect()
+    }
+
+    /// The run of `style` on line `line`, or "" when it has none.
+    fn run(&self, line: i32, style: SyntaxStyleKind) -> String {
+        self.bridge()
+            .get_lines()
+            .iter()
+            .find(|slot| slot.line == line)
+            .and_then(|slot| slot.runs.iter().find(|run| run.style == style))
+            .map(|run| run.text.to_string())
+            .unwrap_or_default()
+    }
+
+    /// The lines drawn, in order.
+    fn drawn(&self) -> Vec<i32> {
+        let mut lines: Vec<i32> = self
+            .bridge()
+            .get_lines()
+            .iter()
+            .map(|slot| slot.line)
+            .filter(|line| *line >= 0)
+            .collect();
+        lines.sort_unstable();
+        lines
+    }
+}
+
+fn setup() -> Setup {
+    i_slint_backend_testing::init_no_event_loop();
+    let window = MainWindow::new().unwrap();
+    let files = Arc::new(Files::default());
+    files.set("src/main.rs", b"fn main() {}\n");
+    files.set("src/lib.rs", b"pub fn lib() {}\r\n");
+    files.set("image.png", b"\x89PNG\0\0");
+    let repository = controller(
+        &window,
+        Rc::new(FakePicker::default()),
+        RecentRepositories::default(),
+    );
+    let highlighted = Arc::new(Mutex::new(Vec::new()));
+    let editor = FileEditorController::new(FileEditorParts {
+        window: window.as_weak(),
+        services: FileEditorServices {
+            open: OpenFile::new(Arc::clone(&files) as _),
+            save: SaveFile::new(Arc::clone(&files) as _),
+            highlighter: Arc::new(Highlighter(Arc::clone(&highlighted))),
+        },
+        worker: Rc::new(RepositoryWorker::inline()),
+        highlight_worker: Rc::new(RepositoryWorker::inline()),
+        spawn: immediate_spawner(),
+        repository: Rc::clone(&repository),
+        highlight_delay: Duration::ZERO,
+    });
+    wire_file_editor(&window, &editor, &repository);
+    repository.open(fixture_snapshot().root);
+    Setup {
+        window,
+        files,
+        repository,
+        editor,
+        highlighted,
+    }
+}
+
+#[test]
+fn opening_a_file_shows_it_highlighted() {
+    let setup = setup();
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    let bridge = setup.bridge();
+    assert!(bridge.get_open());
+    assert_eq!(bridge.get_load(), SlintLoad::Ready);
+    assert_eq!(bridge.get_text(), "fn main() {}\n");
+    assert_eq!(bridge.get_language(), "Rust");
+    assert_eq!(bridge.get_line_ending(), "LF");
+    assert_eq!(setup.run(0, SyntaxStyleKind::Keyword), "fn");
+    assert_eq!(setup.run(0, SyntaxStyleKind::Plain), "   main() {}");
+    assert_eq!(setup.drawn(), [0, 1]);
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), false)]);
+}
+
+#[test]
+fn empty_paths_are_ignored() {
+    let setup = setup();
+    setup.editor.open("");
+    assert!(!setup.bridge().get_open());
+}
+
+#[test]
+fn opening_an_open_file_shows_its_tab() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.editor.open("src/lib.rs");
+    assert_eq!(setup.bridge().get_active_tab(), 1);
+    assert_eq!(setup.bridge().get_line_ending(), "CRLF");
+    setup.editor.open("src/main.rs");
+    assert_eq!(setup.bridge().get_active_tab(), 0);
+    assert_eq!(setup.titles().len(), 2);
+    setup.bridge().invoke_cycle_tab(true);
+    assert_eq!(setup.bridge().get_active_tab(), 1);
+    setup.bridge().invoke_cycle_tab(false);
+    assert_eq!(setup.bridge().get_active_tab(), 0);
+}
+
+#[test]
+fn files_that_cannot_be_edited_say_why() {
+    let setup = setup();
+    setup.editor.open("image.png");
+    assert_eq!(setup.bridge().get_load(), SlintLoad::Binary);
+    setup.editor.open("missing.txt");
+    assert_eq!(setup.bridge().get_load(), SlintLoad::Missing);
+    // It appears on disk: Try again reads it.
+    setup.files.set("missing.txt", b"now here");
+    setup.bridge().invoke_retry();
+    assert_eq!(setup.bridge().get_load(), SlintLoad::Ready);
+    assert_eq!(setup.bridge().get_text(), "now here");
+}
+
+#[test]
+fn edits_mark_the_tab_and_saving_writes_the_file() {
+    let setup = setup();
+    setup.editor.open("src/lib.rs");
+    setup.type_text("pub fn lib() { 1 }\n");
+    assert_eq!(setup.titles(), vec![("lib.rs".to_owned(), true)]);
+    setup.bridge().invoke_save();
+    assert_eq!(
+        setup.files.get("src/lib.rs").unwrap(),
+        b"pub fn lib() { 1 }\r\n"
+    );
+    assert_eq!(setup.titles(), vec![("lib.rs".to_owned(), false)]);
+    // Typing it back to the saved text is not a change.
+    setup.type_text("pub fn lib() { 2 }\n");
+    setup.type_text("pub fn lib() { 1 }\n");
+    assert!(!setup.titles()[0].1);
+}
+
+#[test]
+fn edits_are_highlighted_again() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.type_text("let x;\nfn b() {}\n");
+    assert_eq!(setup.run(0, SyntaxStyleKind::Keyword), "");
+    assert_eq!(setup.run(1, SyntaxStyleKind::Keyword), "fn");
+}
+
+#[test]
+fn saving_a_file_changed_on_disk_asks_first() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.type_text("fn mine() {}\n");
+    setup.files.set("src/main.rs", b"fn theirs() {}\n");
+    setup.bridge().invoke_save();
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::ChangedOnDisk);
+    assert_eq!(setup.bridge().get_prompt_file(), "main.rs");
+    assert_eq!(setup.files.get("src/main.rs").unwrap(), b"fn theirs() {}\n");
+    setup.bridge().invoke_prompt_confirmed();
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::None);
+    assert_eq!(setup.files.get("src/main.rs").unwrap(), b"fn mine() {}\n");
+}
+
+#[test]
+fn reloading_a_file_changed_on_disk_drops_the_edits() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.type_text("fn mine() {}\n");
+    setup.files.set("src/main.rs", b"fn theirs() {}\n");
+    setup.bridge().invoke_save();
+    setup.bridge().invoke_prompt_reload();
+    assert_eq!(setup.bridge().get_text(), "fn theirs() {}\n");
+    assert!(!setup.titles()[0].1);
+}
+
+#[test]
+fn failed_saves_are_reported() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.type_text("x");
+    *setup.files.fail_writes.lock().unwrap() = true;
+    setup.bridge().invoke_save();
+    assert_eq!(setup.bridge().get_save_problem(), EditorSaveProblem::Failed);
+    assert!(!setup.bridge().get_saving());
+    // The next edit clears the message.
+    setup.type_text("xy");
+    assert_eq!(setup.bridge().get_save_problem(), EditorSaveProblem::None);
+}
+
+#[test]
+fn closing_a_changed_tab_asks_first() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.editor.open("src/lib.rs");
+    setup.type_text("changed");
+    setup.bridge().invoke_tab_closed(1);
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::DiscardTab);
+    setup.bridge().invoke_prompt_cancelled();
+    assert_eq!(setup.titles().len(), 2);
+    setup.bridge().invoke_tab_closed(1);
+    setup.bridge().invoke_prompt_confirmed();
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), false)]);
+    assert_eq!(setup.bridge().get_active_tab(), 0);
+    // An unchanged tab closes at once; the last one closes the editor.
+    setup.bridge().invoke_tab_closed(0);
+    assert!(!setup.bridge().get_open());
+}
+
+#[test]
+fn closing_the_editor_with_changes_asks_first() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.type_text("changed");
+    setup.bridge().invoke_close_requested();
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::DiscardAll);
+    assert_eq!(setup.bridge().get_prompt_count(), 1);
+    // Escape again answers Cancel.
+    setup.bridge().invoke_close_requested();
+    assert_eq!(setup.bridge().get_prompt(), SlintPrompt::None);
+    assert!(setup.bridge().get_open());
+    setup.bridge().invoke_close_requested();
+    setup.bridge().invoke_prompt_confirmed();
+    assert!(!setup.bridge().get_open());
+    assert_eq!(setup.bridge().get_tabs().row_count(), 0);
+}
+
+#[test]
+fn tab_inserts_the_files_indent() {
+    let setup = setup();
+    setup.files.set("tabs.c", b"int a;\n\tint b;\n");
+    setup.editor.open("tabs.c");
+    setup.bridge().invoke_indent(0, 0);
+    assert_eq!(setup.bridge().get_text(), "\tint a;\n\tint b;\n");
+    assert_eq!(setup.bridge().get_selection_focus(), 1);
+    assert!(setup.titles()[0].1);
+}
+
+#[test]
+fn only_lines_near_the_view_are_drawn() {
+    let setup = setup();
+    let text: String = (0..500).map(|line| format!("line {line}\n")).collect();
+    setup.files.set("long.txt", text.as_bytes());
+    setup.editor.open("long.txt");
+    setup.bridge().invoke_visible_lines(300, 20, 0, 0);
+    let first = i32::try_from(300 - LINE_MARGIN).unwrap();
+    let last = i32::try_from(320 + LINE_MARGIN).unwrap();
+    assert_eq!(setup.drawn(), (first..last).collect::<Vec<_>>());
+    assert_eq!(setup.run(300, SyntaxStyleKind::Plain), "line 300");
+    assert_eq!(setup.bridge().get_line_count(), 501);
+}
+
+#[test]
+fn edits_and_scrolling_redraw_only_changed_lines() {
+    let setup = setup();
+    let text: String = (0..500).map(|line| format!("line {line}\n")).collect();
+    setup.files.set("long.txt", text.as_bytes());
+    setup.editor.open("long.txt");
+    setup.bridge().invoke_visible_lines(100, 20, 0, 0);
+    let lines = setup.bridge().get_lines();
+    let slot = |line: i32| lines.iter().position(|slot| slot.line == line).unwrap();
+    let kept = lines.row_data(slot(110)).unwrap().runs;
+    // Scrolled past the drawn lines: line 110 keeps its slot and runs.
+    setup.bridge().invoke_visible_lines(130, 20, 0, 0);
+    let after = lines.row_data(slot(110)).unwrap().runs;
+    assert!(kept == after, "line 110 was drawn again");
+    assert_eq!(setup.drawn().first(), Some(&110));
+    // An edit on line 112 redraws that line only.
+    let edited = setup
+        .bridge()
+        .get_text()
+        .replacen("line 112", "line 112!", 1);
+    setup.type_text(&edited);
+    let after = lines.row_data(slot(110)).unwrap().runs;
+    assert!(kept == after, "line 110 was drawn again");
+    assert_eq!(setup.run(112, SyntaxStyleKind::Plain), "line 112!");
+}
+
+#[test]
+fn opening_another_repository_closes_the_editor() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    let mut other = fixture_snapshot().root;
+    other.push("elsewhere");
+    setup.editor.state.borrow_mut().root = Some(other);
+    setup.repository.reload();
+    assert!(!setup.bridge().get_open());
+}
+
+fn press(window: &MainWindow, text: &str) {
+    use slint::platform::WindowEvent;
+    let text: slint::SharedString = text.into();
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+    window
+        .window()
+        .dispatch_event(WindowEvent::KeyReleased { text });
+}
+
+#[test]
+fn typing_after_opening_edits_the_file() {
+    let setup = setup();
+    setup
+        .window
+        .window()
+        .set_size(slint::LogicalSize::new(1200.0, 900.0));
+    setup.window.show().unwrap();
+    setup.editor.open("src/main.rs");
+    i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(500));
+    press(&setup.window, "z");
+    assert_eq!(setup.bridge().get_text(), "zfn main() {}\n");
+    assert!(setup.titles()[0].1);
+}
+
+/// A file of `lines` lines "line 0" to "line {lines - 1}".
+fn long_file(setup: &Setup, lines: usize) -> String {
+    let text: String = (0..lines).map(|line| format!("line {line}\n")).collect();
+    setup.files.set("long.txt", text.as_bytes());
+    setup.editor.open("long.txt");
+    text
+}
+
+#[test]
+fn the_text_input_holds_only_the_lines_around_the_view() {
+    let setup = setup();
+    long_file(&setup, 5000);
+    let text = setup.bridge().get_text();
+    assert!(text.starts_with("line 0\n"));
+    assert_eq!(text.lines().count(), 80 + WINDOW_MARGIN);
+    assert_eq!(setup.bridge().get_window_first_line(), 0);
+    assert_eq!(setup.bridge().get_line_count(), 5001);
+    assert_eq!(setup.bridge().get_content_columns(), 9);
+}
+
+#[test]
+fn edits_in_the_window_go_into_the_file() {
+    let setup = setup();
+    let text = long_file(&setup, 5000);
+    let window = setup.bridge().get_text();
+    setup.type_text(&window.replacen("line 3\n", "line 3\nadded\n", 1));
+    assert!(setup.titles()[0].1);
+    setup.bridge().invoke_save();
+    let saved = String::from_utf8(setup.files.get("long.txt").unwrap()).unwrap();
+    assert_eq!(saved, text.replacen("line 3\n", "line 3\nadded\n", 1));
+    assert_eq!(setup.bridge().get_line_count(), 5002);
+}
+
+#[test]
+fn scrolling_far_moves_the_window_and_parks_the_cursor() {
+    let setup = setup();
+    let text = long_file(&setup, 5000);
+    setup.bridge().invoke_visible_lines(3000, 40, 0, 0);
+    assert_eq!(
+        setup.bridge().get_window_first_line(),
+        i32::try_from(3000 - WINDOW_MARGIN).unwrap()
+    );
+    let window = setup.bridge().get_text();
+    assert!(window.starts_with("line 2800\n"), "{window}");
+    // The view stays where scrolling put it.
+    assert!(!setup.bridge().get_follow_cursor());
+    // The cursor was at line 0, out of view: it moves to the first whole
+    // line in view.
+    let parked = usize::try_from(setup.bridge().get_selection_focus()).unwrap();
+    assert!(window[parked..].starts_with("line 3001"));
+    // Editing there changes the right line of the file.
+    setup.type_text(&window.replacen("line 3001\n", "line 3001!\n", 1));
+    setup.bridge().invoke_save();
+    let saved = String::from_utf8(setup.files.get("long.txt").unwrap()).unwrap();
+    assert_eq!(saved, text.replacen("line 3001\n", "line 3001!\n", 1));
+    // Scrolling a little keeps the window.
+    setup.bridge().invoke_visible_lines(3010, 40, 0, 0);
+    assert_eq!(setup.bridge().get_window_first_line(), 2800);
+}
+
+#[test]
+fn a_selection_ending_in_view_stays_when_the_window_moves() {
+    let setup = setup();
+    long_file(&setup, 5000);
+    let window = setup.bridge().get_text();
+    let anchor = i32::try_from(window.find("line 100\n").unwrap()).unwrap();
+    let cursor = i32::try_from(window.find("line 260\n").unwrap()).unwrap();
+    setup.bridge().invoke_visible_lines(250, 40, anchor, cursor);
+    assert_eq!(setup.bridge().get_window_first_line(), 50);
+    let moved = setup.bridge().get_text();
+    let anchor = usize::try_from(setup.bridge().get_selection_anchor()).unwrap();
+    let focus = usize::try_from(setup.bridge().get_selection_focus()).unwrap();
+    assert!(moved[anchor..].starts_with("line 100\n"));
+    assert!(moved[focus..].starts_with("line 260\n"));
+}
+
+#[test]
+fn a_cursor_out_of_view_moves_into_it_when_the_window_moves() {
+    // The text input scrolls to its cursor when the cursor is set; a
+    // cursor left out of view would pull the view back (regression).
+    let setup = setup();
+    long_file(&setup, 5000);
+    let window = setup.bridge().get_text();
+    let cursor = i32::try_from(window.find("line 270\n").unwrap()).unwrap();
+    setup.bridge().invoke_visible_lines(300, 40, cursor, cursor);
+    let moved = setup.bridge().get_text();
+    let anchor = usize::try_from(setup.bridge().get_selection_anchor()).unwrap();
+    let focus = usize::try_from(setup.bridge().get_selection_focus()).unwrap();
+    assert_eq!(anchor, focus);
+    assert!(moved[focus..].starts_with("line 301\n"));
+}
+
+#[test]
+fn large_files_are_colored_up_to_the_view_first() {
+    let setup = setup();
+    let text: String = (0..3000).map(|_| "fn x\n").collect();
+    setup.files.set("big.rs", text.as_bytes());
+    let calls = Arc::clone(&setup.highlighted);
+    setup.editor.open("big.rs");
+    let lengths = calls.lock().unwrap().clone();
+    assert_eq!(lengths.len(), 2, "{lengths:?}");
+    assert!(lengths[0] < lengths[1]);
+    assert_eq!(lengths[1], text.len());
+    assert_eq!(setup.run(10, SyntaxStyleKind::Keyword), "fn");
+}

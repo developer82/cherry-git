@@ -35,6 +35,8 @@ whoami.workspace = true
 # Window-backend integration (winit window attributes per OS). Features
 # (including `unstable-winit-030`) are set on the workspace dependency.
 slint.workspace = true
+syntect.workspace = true
+two-face.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

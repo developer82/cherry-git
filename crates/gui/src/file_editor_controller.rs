@@ -1,0 +1,945 @@
+//! The quick editor: files opened in tabs from the sidebar's file tree or anywhere
+//! else a file is shown, edited with live syntax colors, and saved back to
+//! the working tree.
+//!
+//! Thread ownership: the [`FileEditorController`] lives on the UI thread and
+//! is only used from Slint callbacks, timers, and futures run with the
+//! injected local spawner. Reading and saving run on the repository worker;
+//! highlighting runs on its own worker (it can take a while on large
+//! files) and is cancelled when the text changes again. Results come back
+//! as futures; a result for an older read, save, or highlight is ignored.
+//!
+//! The active tab holds the whole text; the dialog's text input holds only
+//! the lines around the view (an [`EditWindow`]), because it lays out all
+//! its text on every key press. Each edit of the window is put back into
+//! the tab's text, the colored lines in view are redrawn (unchanged lines
+//! keep their last colors), and highlighting is scheduled after a short
+//! pause in typing. When the view scrolls near the window's edge, the
+//! window moves, keeping the cursor and selection where it can.
+//!
+//! Highlighting a large file first colors the lines up to the view, then
+//! the whole file.
+
+use std::cell::RefCell;
+use std::path::PathBuf;
+use std::rc::Rc;
+use std::time::Duration;
+
+use cherry_git_application::{
+    CancellationToken, FileEditError, OpenFile, SaveFile, SyntaxHighlighter,
+};
+use cherry_git_domain::{LineEnding, TextDocument, TextDocumentError, language_for_path};
+use slint::ComponentHandle;
+
+use crate::bindings::{
+    apply_code_view, apply_file_editor, clear_code_view, replace_editor_text, set_content_columns,
+    set_editor_text_and_selection, show_window_text,
+};
+use crate::presenters::{
+    EditWindow, HighlightCache, indent_unit, insert_indent, line_count, line_of, max_columns,
+    present_code, tab_titles, window_lines,
+};
+use crate::repository_controller::{LocalSpawner, RepositoryController};
+use crate::repository_worker::RepositoryWorker;
+use crate::ui::{FileEditorBridge, MainWindow};
+use crate::view_models::{CodeLine, EditorLoad, EditorPrompt, EditorTabView, FileEditorViewModel};
+
+/// Pause in typing before the text is highlighted again.
+pub(crate) const HIGHLIGHT_DELAY: Duration = Duration::from_millis(150);
+
+/// Lines drawn above and below the ones in view, so scrolling a little
+/// needs no redraw.
+const LINE_MARGIN: usize = 20;
+
+/// Files with this many more lines than reach the view are highlighted in
+/// two passes: up to the view first, then the whole file.
+const TWO_PASS_LINES: usize = 500;
+
+/// Application use cases behind the editor.
+#[derive(Clone)]
+pub struct FileEditorServices {
+    /// Reads a file as editable text (repository worker).
+    pub open: OpenFile,
+    /// Saves edited text (repository worker).
+    pub save: SaveFile,
+    /// Colors code (highlight worker).
+    pub highlighter: std::sync::Arc<dyn SyntaxHighlighter>,
+}
+
+/// One open file.
+#[derive(Default)]
+struct Tab {
+    path: String,
+    load: EditorLoad,
+    /// The file as opened or last saved.
+    document: TextDocument,
+    /// The text being edited.
+    text: String,
+    highlight: HighlightCache,
+    save_failed: bool,
+    /// Generation of the read in flight.
+    read_generation: u64,
+}
+
+impl Tab {
+    fn dirty(&self) -> bool {
+        self.load == EditorLoad::Ready && self.text != self.document.text
+    }
+}
+
+#[derive(Default)]
+struct State {
+    root: Option<PathBuf>,
+    open: bool,
+    tabs: Vec<Tab>,
+    active: Option<usize>,
+    prompt: EditorPrompt,
+    saving: bool,
+    /// Lines drawn: first and count.
+    drawn: (usize, usize),
+    /// Lines in view: first and count.
+    visible: (usize, usize),
+    /// The lines of the active tab the text input holds.
+    window: EditWindow,
+    /// Lines in the active tab.
+    line_count: usize,
+    generation: u64,
+    highlight_generation: u64,
+    highlight_cancel: Option<CancellationToken>,
+}
+
+/// Construction parameters for [`FileEditorController`].
+pub(crate) struct FileEditorParts {
+    pub window: slint::Weak<MainWindow>,
+    pub services: FileEditorServices,
+    pub worker: Rc<RepositoryWorker>,
+    pub highlight_worker: Rc<RepositoryWorker>,
+    pub spawn: LocalSpawner,
+    pub repository: Rc<RepositoryController>,
+    /// Pause before highlighting; zero highlights at once (tests).
+    pub highlight_delay: Duration,
+}
+
+/// UI-thread handle of the quick editor; see the module documentation.
+pub(crate) struct FileEditorController {
+    window: slint::Weak<MainWindow>,
+    services: FileEditorServices,
+    worker: Rc<RepositoryWorker>,
+    highlight_worker: Rc<RepositoryWorker>,
+    spawn: LocalSpawner,
+    repository: Rc<RepositoryController>,
+    highlight_delay: Duration,
+    highlight_timer: slint::Timer,
+    state: RefCell<State>,
+    /// What each line slot of the view shows (see `apply_code_view`).
+    shown_lines: RefCell<Vec<Option<CodeLine>>>,
+}
+
+impl FileEditorController {
+    pub(crate) fn new(parts: FileEditorParts) -> Rc<Self> {
+        Rc::new(Self {
+            window: parts.window,
+            services: parts.services,
+            worker: parts.worker,
+            highlight_worker: parts.highlight_worker,
+            spawn: parts.spawn,
+            repository: parts.repository,
+            highlight_delay: parts.highlight_delay,
+            highlight_timer: slint::Timer::default(),
+            state: RefCell::new(State {
+                visible: (0, 80),
+                ..State::default()
+            }),
+            shown_lines: RefCell::new(Vec::new()),
+        })
+    }
+
+    /// Opens the working-tree file at repository path `path` in a tab (or
+    /// shows its tab), and shows the editor.
+    pub(crate) fn open(self: &Rc<Self>, path: &str) {
+        let Some(root) = self.repository.repository_root() else {
+            return;
+        };
+        if path.is_empty() {
+            return;
+        }
+        let index = {
+            let mut state = self.state.borrow_mut();
+            if state.root.as_ref() != Some(&root) {
+                state.tabs.clear();
+                state.active = None;
+                state.prompt = EditorPrompt::None;
+                state.root = Some(root);
+            }
+            state.open = true;
+            match state.tabs.iter().position(|tab| tab.path == path) {
+                Some(index) => index,
+                None => {
+                    state.tabs.push(Tab {
+                        path: path.to_owned(),
+                        ..Tab::default()
+                    });
+                    state.tabs.len() - 1
+                }
+            }
+        };
+        let new = self.state.borrow().tabs[index].load == EditorLoad::Loading
+            && self.state.borrow().tabs[index].read_generation == 0;
+        self.activate(index);
+        if new {
+            self.read(index);
+        }
+    }
+
+    /// Shows tab `index`.
+    pub(crate) fn tab_selected(self: &Rc<Self>, index: usize) {
+        if index < self.state.borrow().tabs.len() {
+            self.activate(index);
+        }
+    }
+
+    /// Shows the next (or previous) tab.
+    pub(crate) fn cycle_tab(self: &Rc<Self>, forward: bool) {
+        let next = {
+            let state = self.state.borrow();
+            let count = state.tabs.len();
+            let Some(active) = state.active else { return };
+            if count < 2 {
+                return;
+            }
+            if forward {
+                (active + 1) % count
+            } else {
+                (active + count - 1) % count
+            }
+        };
+        self.activate(next);
+    }
+
+    /// Closes tab `index`, asking first when it has unsaved changes.
+    pub(crate) fn tab_closed(self: &Rc<Self>, index: usize) {
+        let dirty = {
+            let state = self.state.borrow();
+            let Some(tab) = state.tabs.get(index) else {
+                return;
+            };
+            tab.dirty()
+        };
+        if dirty {
+            self.activate(index);
+            self.state.borrow_mut().prompt = EditorPrompt::DiscardTab(index);
+            self.render();
+        } else {
+            self.remove_tab(index);
+        }
+    }
+
+    /// Escape, the close button, or a click outside: answers an open
+    /// question with Cancel, asks before losing unsaved changes, or closes.
+    pub(crate) fn close_requested(self: &Rc<Self>) {
+        let dirty = {
+            let state = self.state.borrow();
+            if state.prompt != EditorPrompt::None {
+                drop(state);
+                self.prompt_cancelled();
+                return;
+            }
+            state.tabs.iter().filter(|tab| tab.dirty()).count()
+        };
+        if dirty > 0 {
+            self.state.borrow_mut().prompt = EditorPrompt::DiscardAll;
+            self.render();
+        } else {
+            self.close();
+        }
+    }
+
+    /// The prompt's main action.
+    pub(crate) fn prompt_confirmed(self: &Rc<Self>) {
+        let prompt = std::mem::take(&mut self.state.borrow_mut().prompt);
+        match prompt {
+            EditorPrompt::None => {}
+            EditorPrompt::DiscardTab(index) => self.remove_tab(index),
+            EditorPrompt::DiscardAll => self.close(),
+            EditorPrompt::ChangedOnDisk => self.save_with(true),
+        }
+    }
+
+    /// Changed on disk: drops the edits and reads the file again.
+    pub(crate) fn prompt_reload(self: &Rc<Self>) {
+        self.state.borrow_mut().prompt = EditorPrompt::None;
+        self.retry();
+    }
+
+    /// Dismisses the prompt.
+    pub(crate) fn prompt_cancelled(&self) {
+        self.state.borrow_mut().prompt = EditorPrompt::None;
+        self.render();
+    }
+
+    /// Reads the active file again.
+    pub(crate) fn retry(self: &Rc<Self>) {
+        let Some(active) = self.state.borrow().active else {
+            return;
+        };
+        {
+            let mut state = self.state.borrow_mut();
+            let tab = &mut state.tabs[active];
+            tab.load = EditorLoad::Loading;
+            tab.save_failed = false;
+        }
+        self.render();
+        self.read(active);
+    }
+
+    /// Saves the active file.
+    pub(crate) fn save(self: &Rc<Self>) {
+        self.save_with(false);
+    }
+
+    /// The user changed the text input's text (the window).
+    pub(crate) fn edited(self: &Rc<Self>) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        let text = window.global::<FileEditorBridge>().get_text();
+        self.window_edited(text.as_str());
+    }
+
+    /// Tab pressed with `anchor..focus` (window offsets) selected: replaces
+    /// the selection with the file's indent.
+    pub(crate) fn indent(self: &Rc<Self>, anchor: usize, focus: usize) {
+        let Some(window) = self.window.upgrade() else {
+            return;
+        };
+        let unit = {
+            let state = self.state.borrow();
+            let Some(active) = state.active else { return };
+            indent_unit(&state.tabs[active].text)
+        };
+        let text = window.global::<FileEditorBridge>().get_text();
+        let (edited, cursor) = insert_indent(&text, anchor, focus, unit);
+        set_editor_text_and_selection(&window, &edited, cursor, cursor);
+        self.window_edited(&edited);
+    }
+
+    /// Lines `first..first + count` came into view; the text input's
+    /// selection is `anchor..cursor` (window offsets). Moves the window when
+    /// the view nears its edge, and redraws when it leaves the drawn lines.
+    pub(crate) fn visible_lines(&self, first: usize, count: usize, anchor: usize, cursor: usize) {
+        let moved = {
+            let mut state = self.state.borrow_mut();
+            state.visible = (first, count);
+            let line_count = state.line_count;
+            let current = state.window;
+            match state.active.map(|active| &state.tabs[active]) {
+                Some(tab)
+                    if tab.load == EditorLoad::Ready
+                        && !current.covers(first, count, line_count) =>
+                {
+                    let moved = move_window(&tab.text, current, (first, count), (anchor, cursor));
+                    state.window = moved.0;
+                    Some(moved)
+                }
+                _ => None,
+            }
+        };
+        if let Some((moved, (anchor, focus))) = moved
+            && let Some(window) = self.window.upgrade()
+        {
+            let text = {
+                let state = self.state.borrow();
+                state
+                    .active
+                    .map(|active| moved.slice(&state.tabs[active].text).to_owned())
+                    .unwrap_or_default()
+            };
+            show_window_text(&window, &text, moved.first_line, anchor, focus);
+        }
+        let redraw = {
+            let state = self.state.borrow();
+            let (drawn_first, drawn_count) = state.drawn;
+            first < drawn_first || first + count > drawn_first + drawn_count
+        };
+        if redraw {
+            self.render_code();
+        }
+    }
+
+    /// The open repository changed: closes the editor (its files belong to
+    /// the previous one).
+    pub(crate) fn repository_opened(&self) {
+        let root = self.repository.repository_root();
+        let changed = self.state.borrow().root != root;
+        if changed {
+            {
+                let mut state = self.state.borrow_mut();
+                state.root = root;
+            }
+            if !self.state.borrow().tabs.is_empty() || self.state.borrow().open {
+                self.close();
+            }
+        }
+    }
+
+    /// Puts the edited window text back into the active tab's text.
+    fn window_edited(self: &Rc<Self>, edited: &str) {
+        let changed = {
+            let mut state = self.state.borrow_mut();
+            let Some(active) = state.active else { return };
+            let mut window = state.window;
+            let tab = &mut state.tabs[active];
+            if tab.load != EditorLoad::Ready || window.slice(&tab.text) == edited {
+                return;
+            }
+            let was = (tab.dirty(), tab.save_failed);
+            window.splice(&mut tab.text, edited);
+            tab.save_failed = false;
+            let lines = line_count(&tab.text);
+            let columns = max_columns(&tab.text);
+            state.window = window;
+            state.line_count = lines;
+            (was, columns)
+        };
+        let ((was_dirty, had_save_problem), columns) = changed;
+        if let Some(window) = self.window.upgrade() {
+            set_content_columns(&window, columns);
+        }
+        let is_dirty = self.active_tab_dirty();
+        if was_dirty != is_dirty || had_save_problem {
+            self.render();
+        }
+        self.render_code();
+        self.schedule_highlight();
+    }
+
+    fn active_tab_dirty(&self) -> bool {
+        let state = self.state.borrow();
+        state
+            .active
+            .is_some_and(|active| state.tabs[active].dirty())
+    }
+
+    fn activate(self: &Rc<Self>, index: usize) {
+        {
+            let mut state = self.state.borrow_mut();
+            state.active = Some(index);
+            state.prompt = match state.prompt {
+                EditorPrompt::DiscardAll => EditorPrompt::DiscardAll,
+                _ => EditorPrompt::None,
+            };
+            state.drawn = (0, 0);
+            state.visible.0 = 0;
+            let count = state.visible.1;
+            let text = &state.tabs[index].text;
+            let lines = line_count(text);
+            let (first, end) = window_lines(0, count, lines);
+            state.window = EditWindow::of(text, first, end);
+            state.line_count = lines;
+        }
+        let (text, columns) = {
+            let state = self.state.borrow();
+            let tab = &state.tabs[index];
+            (
+                state.window.slice(&tab.text).to_owned(),
+                max_columns(&tab.text),
+            )
+        };
+        if let Some(window) = self.window.upgrade() {
+            replace_editor_text(&window, &text);
+            set_content_columns(&window, columns);
+        }
+        self.render();
+        self.render_code();
+        let needs_highlight = {
+            let state = self.state.borrow();
+            let tab = &state.tabs[index];
+            tab.load == EditorLoad::Ready
+                && !tab
+                    .highlight
+                    .matches(&tab.text.split('\n').collect::<Vec<_>>())
+        };
+        if needs_highlight {
+            self.highlight_now();
+        }
+    }
+
+    fn remove_tab(self: &Rc<Self>, index: usize) {
+        let next = {
+            let mut state = self.state.borrow_mut();
+            if index >= state.tabs.len() {
+                return;
+            }
+            state.tabs.remove(index);
+            state.prompt = EditorPrompt::None;
+            if state.tabs.is_empty() {
+                None
+            } else {
+                let active = state.active.unwrap_or(0);
+                Some(if active > index || active >= state.tabs.len() {
+                    active.saturating_sub(1).min(state.tabs.len() - 1)
+                } else {
+                    active
+                })
+            }
+        };
+        match next {
+            Some(next) => self.activate(next),
+            None => self.close(),
+        }
+    }
+
+    fn close(&self) {
+        {
+            let mut state = self.state.borrow_mut();
+            state.open = false;
+            state.tabs.clear();
+            state.active = None;
+            state.prompt = EditorPrompt::None;
+            state.saving = false;
+            state.generation += 1;
+            if let Some(cancel) = state.highlight_cancel.take() {
+                cancel.cancel();
+            }
+        }
+        self.highlight_timer.stop();
+        if let Some(window) = self.window.upgrade() {
+            replace_editor_text(&window, "");
+            clear_code_view(&window);
+            self.shown_lines.borrow_mut().clear();
+        }
+        self.render();
+    }
+
+    /// Reads tab `index` from disk.
+    fn read(self: &Rc<Self>, index: usize) {
+        let (root, path, generation) = {
+            let mut state = self.state.borrow_mut();
+            let Some(root) = state.root.clone() else {
+                return;
+            };
+            state.generation += 1;
+            let generation = state.generation;
+            let tab = &mut state.tabs[index];
+            tab.read_generation = generation;
+            (root, tab.path.clone(), generation)
+        };
+        let open = self.services.open.clone();
+        let job_path = path.clone();
+        let result = self.worker.run(move || open.execute(&root, &job_path));
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            let Some(result) = result.await else {
+                return;
+            };
+            let active = {
+                let mut state = this.state.borrow_mut();
+                let Some(position) = state
+                    .tabs
+                    .iter()
+                    .position(|tab| tab.path == path && tab.read_generation == generation)
+                else {
+                    return;
+                };
+                let tab = &mut state.tabs[position];
+                match result {
+                    Ok(document) => {
+                        tab.text.clone_from(&document.text);
+                        tab.document = document;
+                        tab.load = EditorLoad::Ready;
+                        tab.highlight = HighlightCache::default();
+                    }
+                    Err(error) => {
+                        tab.load = load_problem(&error);
+                        if tab.load == EditorLoad::Failed {
+                            tracing::warn!(
+                                error = &error as &dyn std::error::Error,
+                                "could not open a file in the editor"
+                            );
+                        }
+                    }
+                }
+                state.active == Some(position)
+            };
+            if active {
+                let index = this.state.borrow().active;
+                if let Some(index) = index {
+                    this.activate(index);
+                }
+            }
+        }));
+    }
+
+    fn save_with(self: &Rc<Self>, overwrite: bool) {
+        let (root, path, document, text, generation) = {
+            let mut state = self.state.borrow_mut();
+            let Some(root) = state.root.clone() else {
+                return;
+            };
+            let Some(active) = state.active else { return };
+            if state.saving || state.tabs[active].load != EditorLoad::Ready {
+                return;
+            }
+            state.saving = true;
+            state.generation += 1;
+            let generation = state.generation;
+            let tab = &state.tabs[active];
+            (
+                root,
+                tab.path.clone(),
+                tab.document.clone(),
+                tab.text.clone(),
+                generation,
+            )
+        };
+        self.render();
+        let save = self.services.save.clone();
+        let job_path = path.clone();
+        let result = self
+            .worker
+            .run(move || save.execute(&root, &job_path, &document, &text, overwrite));
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            let result = result.await;
+            {
+                let mut state = this.state.borrow_mut();
+                if state.generation != generation {
+                    return;
+                }
+                state.saving = false;
+                let position = state.tabs.iter().position(|tab| tab.path == path);
+                let active = state.active;
+                match (result, position) {
+                    (Some(Ok(saved)), Some(position)) => {
+                        state.tabs[position].document = saved;
+                        state.tabs[position].save_failed = false;
+                    }
+                    (Some(Err(FileEditError::ChangedOnDisk)), Some(position))
+                        if active == Some(position) =>
+                    {
+                        state.prompt = EditorPrompt::ChangedOnDisk;
+                    }
+                    (Some(Err(error)), Some(position)) => {
+                        tracing::warn!(
+                            error = &error as &dyn std::error::Error,
+                            "could not save a file from the editor"
+                        );
+                        state.tabs[position].save_failed = true;
+                    }
+                    (None, Some(position)) => state.tabs[position].save_failed = true,
+                    (_, None) => {}
+                }
+            }
+            this.render();
+        }));
+    }
+
+    fn schedule_highlight(self: &Rc<Self>) {
+        if self.highlight_delay.is_zero() {
+            self.highlight_now();
+            return;
+        }
+        let weak = Rc::downgrade(self);
+        self.highlight_timer.start(
+            slint::TimerMode::SingleShot,
+            self.highlight_delay,
+            move || {
+                if let Some(this) = weak.upgrade() {
+                    this.highlight_now();
+                }
+            },
+        );
+    }
+
+    /// Highlights the active tab's text on the highlight worker: a large
+    /// file first up to the lines drawn, then whole.
+    fn highlight_now(self: &Rc<Self>) {
+        let (path, text, generation, cancel, first_pass) = {
+            let mut state = self.state.borrow_mut();
+            let Some(active) = state.active else { return };
+            if state.tabs[active].load != EditorLoad::Ready {
+                return;
+            }
+            if let Some(previous) = state.highlight_cancel.take() {
+                previous.cancel();
+            }
+            let cancel = CancellationToken::new();
+            state.highlight_cancel = Some(cancel.clone());
+            state.highlight_generation += 1;
+            let drawn_end = state.drawn.0 + state.drawn.1.max(state.visible.1);
+            let tab = &state.tabs[active];
+            let first_pass = (state.line_count > drawn_end + TWO_PASS_LINES)
+                .then(|| EditWindow::of(&tab.text, 0, drawn_end).end);
+            (
+                tab.path.clone(),
+                std::sync::Arc::<str>::from(tab.text.as_str()),
+                state.highlight_generation,
+                cancel,
+                first_pass,
+            )
+        };
+        if let Some(prefix_end) = first_pass {
+            let highlighter = std::sync::Arc::clone(&self.services.highlighter);
+            let (job_path, job_text, job_cancel) =
+                (path.clone(), std::sync::Arc::clone(&text), cancel.clone());
+            let result = self.highlight_worker.run(move || {
+                let lines =
+                    highlighter.highlight(&job_path, &job_text[..prefix_end], &job_cancel)?;
+                Some(HighlightCache::partial(&job_text, lines))
+            });
+            self.apply_highlight(result, path.clone(), generation, false);
+        }
+        let highlighter = std::sync::Arc::clone(&self.services.highlighter);
+        let job_path = path.clone();
+        let result = self.highlight_worker.run(move || {
+            let lines = highlighter.highlight(&job_path, &text, &cancel)?;
+            Some(HighlightCache::new(&text, lines))
+        });
+        self.apply_highlight(result, path, generation, true);
+    }
+
+    /// Shows a highlighting result when it is still current. A partial one
+    /// never replaces a complete one for the same text.
+    fn apply_highlight(
+        self: &Rc<Self>,
+        result: impl std::future::Future<Output = Option<Option<HighlightCache>>> + 'static,
+        path: String,
+        generation: u64,
+        complete: bool,
+    ) {
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            let Some(Some(cache)) = result.await else {
+                return;
+            };
+            {
+                let mut state = this.state.borrow_mut();
+                if state.highlight_generation != generation {
+                    return;
+                }
+                if complete {
+                    state.highlight_cancel = None;
+                }
+                let Some(tab) = state.tabs.iter_mut().find(|tab| tab.path == path) else {
+                    return;
+                };
+                if !complete
+                    && tab
+                        .highlight
+                        .matches(&tab.text.split('\n').collect::<Vec<_>>())
+                {
+                    return;
+                }
+                tab.highlight = cache;
+            }
+            this.render_code();
+        }));
+    }
+
+    fn render(&self) {
+        let view = self.view();
+        if let Some(window) = self.window.upgrade() {
+            apply_file_editor(&window, &view);
+        }
+    }
+
+    fn view(&self) -> FileEditorViewModel {
+        let state = self.state.borrow();
+        let paths: Vec<&str> = state.tabs.iter().map(|tab| tab.path.as_str()).collect();
+        let titles = tab_titles(&paths);
+        let tabs = state
+            .tabs
+            .iter()
+            .zip(titles)
+            .map(|(tab, title)| EditorTabView {
+                title,
+                path: tab.path.clone(),
+                dirty: tab.dirty(),
+            })
+            .collect();
+        let active = state.active.and_then(|active| state.tabs.get(active));
+        let prompt_file = match state.prompt {
+            EditorPrompt::DiscardTab(index) => state.tabs.get(index),
+            EditorPrompt::ChangedOnDisk => active,
+            _ => None,
+        }
+        .map(|tab| file_name(&tab.path).to_owned())
+        .unwrap_or_default();
+        FileEditorViewModel {
+            open: state.open,
+            tabs,
+            active: state.active,
+            load: active.map_or(EditorLoad::Loading, |tab| tab.load),
+            language: active
+                .and_then(|tab| language_for_path(&tab.path))
+                .unwrap_or_default()
+                .to_owned(),
+            line_ending: active
+                .map(|tab| match tab.document.line_ending {
+                    LineEnding::Lf => "LF",
+                    LineEnding::CrLf => "CRLF",
+                })
+                .unwrap_or_default()
+                .to_owned(),
+            saving: state.saving,
+            save_failed: active.is_some_and(|tab| tab.save_failed),
+            prompt: state.prompt,
+            prompt_file,
+            prompt_count: state.tabs.iter().filter(|tab| tab.dirty()).count(),
+        }
+    }
+
+    /// Redraws the colored lines around the ones in view.
+    fn render_code(&self) {
+        let view = {
+            let mut state = self.state.borrow_mut();
+            let Some(active) = state.active else { return };
+            let (first, count) = state.visible;
+            let drawn_first = first.saturating_sub(LINE_MARGIN);
+            let drawn_count = count + 2 * LINE_MARGIN;
+            state.drawn = (drawn_first, drawn_count);
+            let tab = &state.tabs[active];
+            if tab.load != EditorLoad::Ready {
+                return;
+            }
+            (
+                present_code(&tab.text, &tab.highlight, drawn_first, drawn_count),
+                drawn_count,
+            )
+        };
+        let (view, capacity) = view;
+        if let Some(window) = self.window.upgrade() {
+            apply_code_view(&window, &view, capacity, &mut self.shown_lines.borrow_mut());
+        }
+    }
+}
+
+fn file_name(path: &str) -> &str {
+    path.rsplit('/').next().unwrap_or(path)
+}
+
+/// The window to hold for the view at `visible` (first line, count) in
+/// place of `current`, and the selection in it.
+///
+/// The text input scrolls its view to the cursor whenever the cursor is
+/// set, so the cursor must end up in view, or moving the window would
+/// undo the scrolling that moved it. The text input's selection
+/// `anchor..cursor` (offsets in `current`) is kept when the cursor is in
+/// view (the anchor only where the new window holds it); otherwise the
+/// cursor moves to the first whole line in view.
+fn move_window(
+    text: &str,
+    current: EditWindow,
+    visible: (usize, usize),
+    (anchor, cursor): (usize, usize),
+) -> (EditWindow, (usize, usize)) {
+    let (first, count) = visible;
+    let lines = line_count(text);
+    let anchor = current.to_text(anchor);
+    let cursor = current.to_text(cursor);
+    let (start, end) = window_lines(first, count, lines);
+    let moved = EditWindow::of(text, start, end);
+    let in_view = whole_lines_in_view(first, count, lines);
+    let selection = match moved.to_window(cursor) {
+        Some(kept) if in_view.contains(&line_of(text, cursor)) => {
+            (moved.to_window(anchor).unwrap_or(kept), kept)
+        }
+        _ => {
+            let parked = moved
+                .to_window(EditWindow::of(text, in_view.start, in_view.start + 1).start)
+                .unwrap_or_default();
+            (parked, parked)
+        }
+    };
+    (moved, selection)
+}
+
+/// The lines shown whole for the view at lines `first..first + count`
+/// (the editor counts the line cut off at the top and two lines extra
+/// below; see `code_editor.slint`).
+fn whole_lines_in_view(first: usize, count: usize, lines: usize) -> std::ops::Range<usize> {
+    let start = if first == 0 { 0 } else { first + 1 };
+    let start = start.min(lines.saturating_sub(1));
+    let end = (first + count)
+        .saturating_sub(3)
+        .clamp(start + 1, lines.max(start + 1));
+    start..end
+}
+
+/// What a failed read shows.
+fn load_problem(error: &FileEditError) -> EditorLoad {
+    match error {
+        FileEditError::Missing => EditorLoad::Missing,
+        FileEditError::NotText(TextDocumentError::TooLarge(_)) => EditorLoad::TooLarge,
+        FileEditError::NotText(TextDocumentError::Binary) => EditorLoad::Binary,
+        FileEditError::NotText(TextDocumentError::NotUtf8) => EditorLoad::NotText,
+        FileEditError::ChangedOnDisk | FileEditError::File(_) => EditorLoad::Failed,
+    }
+}
+
+/// Connects the editor dialog's intents to `editor`, and closes it when
+/// `repository` opens another repository.
+pub(crate) fn wire_file_editor(
+    window: &MainWindow,
+    editor: &Rc<FileEditorController>,
+    repository: &Rc<RepositoryController>,
+) {
+    let opened = Rc::downgrade(editor);
+    repository.add_opened_listener(Box::new(move || {
+        if let Some(editor) = opened.upgrade() {
+            editor.repository_opened();
+        }
+    }));
+    let bridge = window.global::<FileEditorBridge>();
+    let index = |value: i32| usize::try_from(value).ok();
+    let controller = Rc::clone(editor);
+    bridge.on_open_path(move |path| controller.open(&path));
+    let controller = Rc::clone(editor);
+    bridge.on_edited(move || controller.edited());
+    let controller = Rc::clone(editor);
+    bridge.on_visible_lines(move |first, count, anchor, cursor| {
+        if let (Some(first), Some(count)) = (index(first), index(count)) {
+            controller.visible_lines(
+                first,
+                count,
+                index(anchor).unwrap_or_default(),
+                index(cursor).unwrap_or_default(),
+            );
+        }
+    });
+    let controller = Rc::clone(editor);
+    bridge.on_tab_selected(move |tab| {
+        if let Some(tab) = index(tab) {
+            controller.tab_selected(tab);
+        }
+    });
+    let controller = Rc::clone(editor);
+    bridge.on_tab_closed(move |tab| {
+        if let Some(tab) = index(tab) {
+            controller.tab_closed(tab);
+        }
+    });
+    let controller = Rc::clone(editor);
+    bridge.on_save(move || controller.save());
+    let controller = Rc::clone(editor);
+    bridge.on_close_requested(move || controller.close_requested());
+    let controller = Rc::clone(editor);
+    bridge.on_indent(move |anchor, focus| {
+        if let (Some(anchor), Some(focus)) = (index(anchor), index(focus)) {
+            controller.indent(anchor, focus);
+        }
+    });
+    let controller = Rc::clone(editor);
+    bridge.on_cycle_tab(move |forward| controller.cycle_tab(forward));
+    let controller = Rc::clone(editor);
+    bridge.on_prompt_confirmed(move || controller.prompt_confirmed());
+    let controller = Rc::clone(editor);
+    bridge.on_prompt_reload(move || controller.prompt_reload());
+    let controller = Rc::clone(editor);
+    bridge.on_prompt_cancelled(move || controller.prompt_cancelled());
+    let controller = Rc::clone(editor);
+    bridge.on_retry(move || controller.retry());
+}
+
+#[cfg(test)]
+mod tests;

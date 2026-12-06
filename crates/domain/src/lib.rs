@@ -27,6 +27,7 @@ pub use entities::description_links::{
     DescriptionLinks, LINK_VALUE_PLACEHOLDER, LinkSpan, MAX_LINK_NAME_CHARS,
     MAX_LINK_PATTERN_CHARS, MAX_LINK_URL_CHARS, MAX_LINKS_PER_TEXT,
 };
+pub use entities::file_tree::{FileTreeChange, FileTreeEntry, annotate_files};
 pub use entities::insights::{
     BlameRecord, BlobRecord, BranchRecord, CommitRecord, FileStat, Identity, InsightData,
     LatestTag, ObjectStats, SignatureState, TagRecord, TrackedFile,
@@ -146,6 +147,7 @@ pub use value_objects::shared_git_setting::{
 };
 pub use value_objects::shell_kind::ShellKind;
 pub use value_objects::startup_view::StartupView;
+pub use value_objects::syntax::{HighlightedLine, SyntaxSpan, SyntaxStyle};
 pub use value_objects::tag_name::TagName;
 pub use value_objects::terminal_assist::{
     AssistTrigger, AssistTriggerError, RepoAccess, TerminalAssistSettings,
@@ -155,6 +157,9 @@ pub use value_objects::terminal_screen::{
     TerminalScreen,
 };
 pub use value_objects::terminal_size::TerminalSize;
+pub use value_objects::text_document::{
+    LineEnding, MAX_EDITABLE_BYTES, TextDocument, TextDocumentError,
+};
 pub use value_objects::theme_preference::ThemePreference;
 pub use value_objects::window_geometry::{
     Display, ScreenPoint, ScreenRect, WindowGeometry, WindowObservation,
