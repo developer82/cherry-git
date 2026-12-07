@@ -50,9 +50,13 @@ pub struct UserSettings {
     pub font: FontPreference,
     /// How the sidebar lists local branches.
     pub branch_layout: BranchLayout,
+    /// Whether the sidebar offers the Dashboard screen.
+    pub show_dashboard: bool,
     /// Whether the sidebar offers the Readme screen when the open
     /// repository has a README.
     pub show_readme: bool,
+    /// Whether the sidebar offers the Files entry (the file tree).
+    pub show_files: bool,
     /// Whether a little steam train drives up the commit graph when the
     /// app sits idle in view.
     pub idle_train: bool,
@@ -92,7 +96,9 @@ impl Default for UserSettings {
             agent_notifications: true,
             font: FontPreference::Default,
             branch_layout: BranchLayout::default(),
+            show_dashboard: true,
             show_readme: true,
+            show_files: true,
             idle_train: true,
             auto_fetch: true,
             auto_fetch_interval: AutoFetchInterval::default(),
@@ -202,6 +208,22 @@ impl UserSettings {
     #[must_use]
     pub fn with_show_readme(mut self, shown: bool) -> Self {
         self.show_readme = shown;
+        self
+    }
+
+    /// Returns a copy of these settings with the sidebar's Dashboard entry
+    /// shown or hidden.
+    #[must_use]
+    pub fn with_show_dashboard(mut self, shown: bool) -> Self {
+        self.show_dashboard = shown;
+        self
+    }
+
+    /// Returns a copy of these settings with the sidebar's Files entry
+    /// shown or hidden.
+    #[must_use]
+    pub fn with_show_files(mut self, shown: bool) -> Self {
+        self.show_files = shown;
         self
     }
 
@@ -369,6 +391,21 @@ mod tests {
         assert!(!settings.show_readme);
         assert!(!settings.author_photos);
         assert!(settings.with_show_readme(true).show_readme);
+    }
+
+    #[test]
+    fn dashboard_and_files_entries_are_shown_by_default_and_can_be_hidden() {
+        let defaults = UserSettings::default();
+        assert!(defaults.show_dashboard);
+        assert!(defaults.show_files);
+        let settings = defaults.with_show_dashboard(false).with_show_files(false);
+        assert!(!settings.show_dashboard);
+        assert!(!settings.show_files);
+        assert!(settings.show_readme);
+        let settings = settings.with_show_dashboard(true);
+        assert!(settings.show_dashboard);
+        assert!(!settings.show_files);
+        assert!(settings.with_show_files(true).show_files);
     }
 
     #[test]

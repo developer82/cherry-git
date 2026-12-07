@@ -206,6 +206,7 @@ pub(crate) fn sidebar_data(view_model: &SidebarViewModel) -> SidebarData {
     };
     SidebarData {
         has_repository: view_model.has_repository,
+        show_files: view_model.files,
         loading: view_model.loading,
         repo_name: view_model.repo_name.as_str().into(),
         repo_path: view_model.repo_path.as_str().into(),
@@ -585,6 +586,7 @@ mod tests {
     fn sidebar_maps_kinds_counts_and_tints() {
         let view_model = SidebarViewModel {
             has_repository: true,
+            files: true,
             loading: false,
             open_worktree: None,
             recent: vec![RecentRepositoryItem {
@@ -651,6 +653,7 @@ mod tests {
         let data = sidebar_data(&view_model);
         assert_eq!(data.current_branch, "main");
         assert!(data.has_repository);
+        assert!(data.show_files);
         assert!(!data.loading);
         assert_eq!(data.repo_name, "repo");
         assert_eq!(data.repo_path, "~/repo");

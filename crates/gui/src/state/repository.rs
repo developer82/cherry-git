@@ -164,6 +164,10 @@ pub(crate) struct RepositoryState {
     /// Whether the sidebar offers the Readme screen (set by the Readme
     /// controller: the repository has a README and the setting shows it).
     readme: bool,
+    /// Whether the user's setting hides the sidebar's Dashboard entry.
+    dashboard_hidden: bool,
+    /// Whether the user's setting hides the sidebar's Files entry.
+    files_hidden: bool,
     /// Which commits the history lists (presentation state; kept when the
     /// open repository refreshes, reset when another one opens).
     history_filter: HistoryFilter,
@@ -980,6 +984,21 @@ impl RepositoryState {
         self.readme = offered;
     }
 
+    /// Offers or withdraws the sidebar's Dashboard entry.
+    pub fn set_dashboard_offered(&mut self, offered: bool) {
+        self.dashboard_hidden = !offered;
+    }
+
+    /// Whether the sidebar offers the Dashboard entry.
+    pub fn dashboard_offered(&self) -> bool {
+        !self.dashboard_hidden
+    }
+
+    /// Offers or withdraws the sidebar's Files entry.
+    pub fn set_files_offered(&mut self, offered: bool) {
+        self.files_hidden = !offered;
+    }
+
     /// View models for everything the state affects, at time `now`.
     pub fn views(&self, now: SystemTime) -> RepositoryViews {
         let snapshot = self.snapshot.as_ref();
@@ -996,6 +1015,8 @@ impl RepositoryState {
             expanded_folders: &self.expanded_folders,
             active_view: self.active_view,
             readme: self.readme,
+            dashboard: !self.dashboard_hidden,
+            files: !self.files_hidden,
             branch_layout: self.branch_layout,
             expanded_branch_folders: &self.expanded_branch_folders,
             expanded_remote_folders: &self.expanded_remote_folders,

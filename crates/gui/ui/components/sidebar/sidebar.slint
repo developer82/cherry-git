@@ -206,7 +206,7 @@ export component Sidebar inherits Rectangle {
         count: "",
         selected: FileExplorerBridge.shown,
     };
-    private property <float> files-reveal: FileExplorerBridge.shown && root.data.has-repository ? 1 : 0;
+    private property <float> files-reveal: FileExplorerBridge.shown && root.data.has-repository && root.data.show-files ? 1 : 0;
     animate files-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
 
     in property <SidebarData> data;
@@ -330,7 +330,7 @@ export component Sidebar inherits Rectangle {
                         for item in root.data.workspace: WorkspaceRow {
                             item: item;
                         }
-                        if root.data.workspace.length > 0: WorkspaceRow {
+                        if root.data.workspace.length > 0 && root.data.show-files: WorkspaceRow {
                             item: root.files-item;
                         }
                     }

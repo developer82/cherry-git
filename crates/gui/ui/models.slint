@@ -114,6 +114,8 @@ export struct GreetingData {
 export struct SidebarData {
     // Whether a repository is open (otherwise the Welcome screen shows).
     has-repository: bool,
+    // Whether the Files entry (the file tree) is offered.
+    show-files: bool,
     // Whether a repository is being opened.
     loading: bool,
     repo-name: string,

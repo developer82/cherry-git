@@ -227,6 +227,8 @@ pub enum SyncAge {
 pub struct SidebarViewModel {
     /// Whether a repository is open.
     pub has_repository: bool,
+    /// Whether the Files entry (the file tree) is offered.
+    pub files: bool,
     /// Whether a repository is being opened.
     pub loading: bool,
     /// Name of the open repository (or the one being opened); empty if none.

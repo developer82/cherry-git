@@ -1076,6 +1076,8 @@ A table of commits, newest first, with columns **Graph**, **Description**,
 ### Dashboard view
 
 Shown in place of the history when **Dashboard** is picked in the sidebar.
+The entry can be hidden with **Settings → Display → Sidebar → Show
+Dashboard**.
 It summarizes the open repository as a grid of cards. The grid has three
 columns in wide windows and falls back to two, then one, as the window
 narrows. The repository is read in the background only while the Dashboard
@@ -1217,7 +1219,8 @@ Picking **Files** in the sidebar shows the file tree in the sidebar, below
 the workspace entries and in place of the sections (Branches, Remotes,
 Tags, …); the two cross-fade (160 ms). The main content keeps showing its
 screen. Picking **Files** again, or the close button in the tree's header,
-shows the sections again. The tree stays shown when another repository
+shows the sections again. The **Files** entry can be hidden with
+**Settings → Display → Sidebar → Show Files**. The tree stays shown when another repository
 opens. It lists every file of the working tree: tracked files and
 untracked files that are not ignored (`git ls-files --cached --others
 --exclude-standard`). Deleted files with uncommitted changes stay listed.
@@ -2608,7 +2611,7 @@ under its description.
 | -------- | -------- |
 | **General** | Appearance → Theme, Language → Language, Font → Interface font, Startup → On startup, Commits → Auto stage, Terminal → Keep terminal sessions, Terminal → Notify about agents, Updates → Include beta versions |
 | **AI** | AI agent → AI agent; Terminal AI → its four settings |
-| **Display** | Sidebar → Branch layout, Show Readme; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
+| **Display** | Sidebar → Branch layout, Show Dashboard, Show Readme, Show Files; Author photos → Show author photos; History → Idle train; Status bar → Show repository size, Show directory size |
 | **Storage** | Cached data sizes, Clear, Clear all |
 | **Repository** | Repository settings → Open repository settings |
 | **History** | Pinned repositories, Recent repositories, Clear history (see [Managing the repository history](#managing-the-repository-history)) |
@@ -2729,7 +2732,15 @@ under its description.
 - **Sidebar → Show Readme** — a switch, on by default: offers the
   [Readme view](#readme-view) under **Dashboard** in the sidebar when the
   repository has a README. Off hides the entry (and leaves the screen for
-  the Dashboard if it is shown). Saved immediately.
+  the Dashboard if it is shown, or History when the Dashboard is hidden
+  too). Saved immediately.
+- **Sidebar → Show Dashboard** — a switch, on by default: offers the
+  [Dashboard view](#dashboard-view) in the sidebar. Off hides the entry
+  (and shows History if the Dashboard is shown). Saved immediately.
+- **Sidebar → Show Files** — a switch, on by default: offers the
+  [file tree](#file-tree) entry in the sidebar. Off hides the entry (and,
+  if the tree is shown, shows the sections again and closes the file
+  view). Saved immediately.
 - **Author photos → Show author photos** — a switch, on by default. Off
   shows initials only and stops all photo lookups; on looks the open
   repository's authors up again. Saved immediately. See
@@ -2867,6 +2878,8 @@ Preferences are remembered between sessions. Currently saved:
 - **Branch layout** — `branch_layout = "flat"` (the default) or
   `"folders"`; unknown values load as `flat`.
 - **Readme entry** — `show_readme = true` (the default) or `false`.
+- **Dashboard entry** — `show_dashboard = true` (the default) or `false`.
+- **Files entry** — `show_files = true` (the default) or `false`.
 - **Keep terminal sessions** — `keep_terminal_sessions = true` (the
   default) or `false` (see [Bottom panel](#bottom-panel-terminal)). The
   sessions themselves are never saved.

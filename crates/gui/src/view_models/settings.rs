@@ -180,6 +180,10 @@ pub struct SettingsViewModel {
     pub author_photos: bool,
     /// Whether the sidebar offers the Readme screen.
     pub show_readme: bool,
+    /// Whether the sidebar offers the Dashboard screen.
+    pub show_dashboard: bool,
+    /// Whether the sidebar offers the Files entry.
+    pub show_files: bool,
     /// Whether the idle train drives up the commit graph.
     pub idle_train: bool,
     /// Whether committing with nothing staged stages every change first.

@@ -273,6 +273,10 @@ export component MainWindow inherits Window {
     in-out property <bool> author-photos: true;
     // Settings dialog: whether the sidebar offers the Readme screen.
     in-out property <bool> show-readme: true;
+    // Settings dialog: whether the sidebar offers the Dashboard screen.
+    in-out property <bool> show-dashboard: true;
+    // Settings dialog: whether the sidebar offers the Files entry.
+    in-out property <bool> show-files: true;
     // Settings dialog: whether the idle train drives up the commit graph.
     in-out property <bool> idle-train: true;
     // Settings dialog: whether committing with nothing staged stages
@@ -390,6 +394,8 @@ export component MainWindow inherits Window {
     callback branch-layout-choice-selected(choice: BranchLayoutChoice);
     callback author-photos-toggled(enabled: bool);
     callback show-readme-toggled(shown: bool);
+    callback show-dashboard-toggled(shown: bool);
+    callback show-files-toggled(shown: bool);
     callback idle-train-toggled(enabled: bool);
     callback auto-stage-toggled(enabled: bool);
     callback keep-terminal-sessions-toggled(enabled: bool);
@@ -843,6 +849,10 @@ export component MainWindow inherits Window {
             author-photos-toggled(enabled) => { root.author-photos-toggled(enabled); }
             show-readme <=> root.show-readme;
             show-readme-toggled(shown) => { root.show-readme-toggled(shown); }
+            show-dashboard <=> root.show-dashboard;
+            show-dashboard-toggled(shown) => { root.show-dashboard-toggled(shown); }
+            show-files <=> root.show-files;
+            show-files-toggled(shown) => { root.show-files-toggled(shown); }
             idle-train <=> root.idle-train;
             idle-train-toggled(enabled) => { root.idle-train-toggled(enabled); }
             auto-stage <=> root.auto-stage;

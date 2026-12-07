@@ -92,6 +92,10 @@ pub struct SidebarInput<'a> {
     /// Whether the Readme entry is offered (the repository has a README
     /// and the user's setting shows it).
     pub readme: bool,
+    /// Whether the user's setting shows the Dashboard entry.
+    pub dashboard: bool,
+    /// Whether the user's setting shows the Files entry.
+    pub files: bool,
     /// How local and remote-tracking branches are listed.
     pub branch_layout: BranchLayout,
     /// Branch folders (full paths) that show their contents.
@@ -147,7 +151,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
 
     let (workspace, sections, sync) = match input.snapshot {
         Some(snapshot) => (
-            workspace(snapshot, input.active_view, input.readme),
+            workspace(snapshot, input),
             sections(snapshot, input),
             sync_age(snapshot.last_fetch, input.now),
         ),
@@ -156,6 +160,7 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
 
     SidebarViewModel {
         has_repository: input.snapshot.is_some(),
+        files: input.files && input.snapshot.is_some(),
         // Reading the shown repository again (a refresh after a fetch or a
         // file change) is not opening: the card keeps its path.
         loading: input
@@ -190,23 +195,21 @@ pub fn present_sidebar(input: &SidebarInput<'_>) -> SidebarViewModel {
     }
 }
 
-fn workspace(
-    snapshot: &RepositorySnapshot,
-    active: WorkspaceKind,
-    readme: bool,
-) -> Vec<WorkspaceItem> {
+fn workspace(snapshot: &RepositorySnapshot, input: &SidebarInput<'_>) -> Vec<WorkspaceItem> {
+    let active = input.active_view;
     let changed = snapshot.working_tree.changed;
-    let readme = readme.then_some(WorkspaceItem {
+    let readme = input.readme.then_some(WorkspaceItem {
         kind: WorkspaceKind::Readme,
         count: None,
         selected: active == WorkspaceKind::Readme,
     });
+    let dashboard = input.dashboard.then_some(WorkspaceItem {
+        kind: WorkspaceKind::Dashboard,
+        count: None,
+        selected: active == WorkspaceKind::Dashboard,
+    });
     [
-        Some(WorkspaceItem {
-            kind: WorkspaceKind::Dashboard,
-            count: None,
-            selected: active == WorkspaceKind::Dashboard,
-        }),
+        dashboard,
         readme,
         Some(WorkspaceItem {
             kind: WorkspaceKind::Changes,
@@ -428,6 +431,8 @@ mod tests {
             expanded_folders: Box::leak(Box::default()),
             active_view: WorkspaceKind::History,
             readme: false,
+            dashboard: true,
+            files: true,
             branch_layout: BranchLayout::Flat,
             expanded_branch_folders: Box::leak(Box::default()),
             expanded_remote_folders: Box::leak(Box::default()),
@@ -487,6 +492,32 @@ mod tests {
                 .iter()
                 .all(|item| item.kind != WorkspaceKind::Readme)
         );
+    }
+
+    #[test]
+    fn hidden_dashboard_and_files_entries_are_not_offered() {
+        let snapshot = fixture_snapshot();
+        let recent = RecentRepositories::default();
+        let shown = present_sidebar(&input(Some(&snapshot), &recent));
+        assert!(shown.files);
+        assert_eq!(shown.workspace[0].kind, WorkspaceKind::Dashboard);
+        let hidden = present_sidebar(&SidebarInput {
+            dashboard: false,
+            files: false,
+            readme: true,
+            ..input(Some(&snapshot), &recent)
+        });
+        assert!(!hidden.files);
+        let kinds: Vec<_> = hidden.workspace.iter().map(|item| item.kind).collect();
+        assert_eq!(
+            kinds,
+            [
+                WorkspaceKind::Readme,
+                WorkspaceKind::Changes,
+                WorkspaceKind::History
+            ]
+        );
+        assert!(!present_sidebar(&input(None, &recent)).files);
     }
 
     #[test]

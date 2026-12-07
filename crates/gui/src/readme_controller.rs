@@ -221,13 +221,17 @@ impl ReadmeController {
         }
     }
 
-    /// Shows the Dashboard instead of the Readme screen (through the same
-    /// path as a click in the sidebar, so every screen follows).
+    /// Shows the Dashboard (or History, when the Dashboard is hidden)
+    /// instead of the Readme screen (through the same path as a click in
+    /// the sidebar, so every screen follows).
     fn leave(&self) {
+        let view = if self.repository.dashboard_offered() {
+            ActiveView::Dashboard
+        } else {
+            ActiveView::History
+        };
         if let Some(window) = self.window.upgrade() {
-            window
-                .global::<ChangesBridge>()
-                .invoke_view_selected(ActiveView::Dashboard);
+            window.global::<ChangesBridge>().invoke_view_selected(view);
         }
     }
 

@@ -312,6 +312,16 @@ fn turning_the_setting_off_leaves_the_screen_for_the_dashboard() {
 }
 
 #[test]
+fn turning_the_setting_off_shows_history_when_the_dashboard_is_hidden() {
+    let setup = setup(Some(("README.md", TEXT)), true);
+    setup.open();
+    setup.repository.set_dashboard_offered(false);
+    setup.select(ActiveView::Readme);
+    setup.readme.set_enabled(false);
+    assert_eq!(setup.repository.active_view(), WorkspaceKind::History);
+}
+
+#[test]
 fn turning_the_setting_off_elsewhere_keeps_the_screen() {
     let setup = setup(Some(("README.md", TEXT)), true);
     setup.open();

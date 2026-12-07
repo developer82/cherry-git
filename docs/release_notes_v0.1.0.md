@@ -526,3 +526,7 @@
   Remotely ▸** (open a file or folder on its remote branch, on a branch or
   tag you pick, or as a permanent link to the checked-out commit). Renames
   are followed, and the chosen view and period are remembered.
+- **Hide sidebar entries**: **Settings → Display → Sidebar** gains **Show
+  Dashboard** and **Show Files** switches (next to **Show Readme**), all on
+  by default. Hiding the entry of the screen that is shown switches to
+  History.

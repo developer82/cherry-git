@@ -700,6 +700,23 @@ impl RepositoryController {
         self.render();
     }
 
+    /// Offers or withdraws the sidebar's Dashboard entry.
+    pub(crate) fn set_dashboard_offered(&self, offered: bool) {
+        self.state.borrow_mut().set_dashboard_offered(offered);
+        self.render();
+    }
+
+    /// Whether the sidebar offers the Dashboard entry.
+    pub(crate) fn dashboard_offered(&self) -> bool {
+        self.state.borrow().dashboard_offered()
+    }
+
+    /// Offers or withdraws the sidebar's Files entry.
+    pub(crate) fn set_files_offered(&self, offered: bool) {
+        self.state.borrow_mut().set_files_offered(offered);
+        self.render();
+    }
+
     /// The workspace screen shown in the main content.
     pub(crate) fn active_view(&self) -> crate::view_models::WorkspaceKind {
         self.state.borrow().active_view()

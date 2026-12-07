@@ -155,6 +155,8 @@ pub(crate) fn apply_settings(window: &MainWindow, view_model: &SettingsViewModel
     window.set_font_index(i32::try_from(view_model.font.selected).unwrap_or(0));
     window.set_author_photos(view_model.author_photos);
     window.set_show_readme(view_model.show_readme);
+    window.set_show_dashboard(view_model.show_dashboard);
+    window.set_show_files(view_model.show_files);
     window.set_idle_train(view_model.idle_train);
     window.set_auto_stage(view_model.auto_stage);
     window.set_keep_terminal_sessions(view_model.keep_terminal_sessions);

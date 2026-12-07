@@ -99,8 +99,9 @@ use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
     AboutBridge, AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge,
-    DiffOptionsBridge, HistoryBridge, MainWindow, PanelLayout, RepoSettingsBridge, SettingsSearch,
-    StashAction, StashBridge, TerminalBridge, Theme, TrainBridge, WorktreeBridge,
+    DiffOptionsBridge, FileExplorerBridge, HistoryBridge, MainWindow, PanelLayout,
+    RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
+    TrainBridge, WorktreeBridge,
 };
 use crate::update_controller::{
     CHECK_INTERVAL, FIRST_CHECK_DELAY, UpdateController, UpdateServices,
@@ -475,6 +476,8 @@ pub fn run(
         }
     });
     wire_show_readme(&window, &ui_settings, &readme);
+    controller.set_dashboard_offered(settings.show_dashboard);
+    wire_show_dashboard(&window, &ui_settings, &controller);
     wire_auto_stage(&window, &ui_settings);
     let editor = FileEditorController::new(FileEditorParts {
         window: window.as_weak(),
@@ -537,6 +540,13 @@ pub fn run(
         }),
     });
     wire_file_view(&window, &file_view, &controller);
+    controller.set_files_offered(settings.show_files);
+    let hidden_explorer = Rc::clone(&explorer);
+    let hidden_view = Rc::clone(&file_view);
+    wire_show_files(&window, &ui_settings, &controller, move || {
+        hidden_explorer.set_shown(false);
+        hidden_view.close();
+    });
     let requested_view = Rc::downgrade(&file_view);
     explorer.set_file_view(Rc::new(move |request| {
         if let Some(view) = requested_view.upgrade() {
@@ -1562,6 +1572,22 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Shows the Dashboard choice in the settings dialog and saves it in
+    /// the background.
+    fn set_show_dashboard(&self, window: &MainWindow, shown: bool) {
+        self.update_dialog(window, |dialog| dialog.show_dashboard = shown);
+        self.update(|settings| settings.with_show_dashboard(shown));
+        self.saved();
+    }
+
+    /// Shows the Files choice in the settings dialog and saves it in the
+    /// background.
+    fn set_show_files(&self, window: &MainWindow, shown: bool) {
+        self.update_dialog(window, |dialog| dialog.show_files = shown);
+        self.update(|settings| settings.with_show_files(shown));
+        self.saved();
+    }
+
     /// Shows the author photos choice in the settings dialog and saves it
     /// in the background.
     fn set_author_photos(&self, window: &MainWindow, enabled: bool) {
@@ -1893,6 +1919,52 @@ fn wire_about_updates(window: &MainWindow, updates: &Rc<UpdateController>) {
     bridge.on_download_update(move || download.download());
     let install = Rc::clone(updates);
     bridge.on_install_update(move || install.install());
+}
+
+/// Connects the Dashboard switch: saves the choice and offers or withdraws
+/// the sidebar's Dashboard entry. Hiding it while the Dashboard is shown
+/// shows History instead (through the same path as a click in the sidebar,
+/// so every screen follows).
+fn wire_show_dashboard(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    repository: &Rc<RepositoryController>,
+) {
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    let repository = Rc::clone(repository);
+    window.on_show_dashboard_toggled(move |shown| {
+        let Some(window) = weak.upgrade() else { return };
+        state.set_show_dashboard(&window, shown);
+        repository.set_dashboard_offered(shown);
+        if !shown && repository.active_view() == crate::view_models::WorkspaceKind::Dashboard {
+            window
+                .global::<ChangesBridge>()
+                .invoke_view_selected(crate::ui::ActiveView::History);
+        }
+    });
+}
+
+/// Connects the Files switch: saves the choice and offers or withdraws the
+/// sidebar's Files entry. Hiding it while the file tree is shown calls
+/// `hide_tree` (which shows the sections again and closes the file view).
+fn wire_show_files(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    repository: &Rc<RepositoryController>,
+    hide_tree: impl Fn() + 'static,
+) {
+    let weak = window.as_weak();
+    let state = Rc::clone(state);
+    let repository = Rc::clone(repository);
+    window.on_show_files_toggled(move |shown| {
+        let Some(window) = weak.upgrade() else { return };
+        state.set_show_files(&window, shown);
+        repository.set_files_offered(shown);
+        if !shown && window.global::<FileExplorerBridge>().get_shown() {
+            hide_tree();
+        }
+    });
 }
 
 /// Connects the Readme switch: saves the choice and offers or withdraws the
@@ -6276,6 +6348,93 @@ mod tests {
         );
     }
 
+    /// A repository controller for the switch tests (no repository open).
+    fn switch_controller(
+        window: &MainWindow,
+        ui_settings: &UiSettings,
+    ) -> Rc<RepositoryController> {
+        RepositoryController::new(ControllerParts {
+            window: window.as_weak(),
+            services: services(Arc::new(FixtureGit::default())),
+            worker: Rc::new(RepositoryWorker::inline()),
+            folder_picker: Rc::new(FakePicker::default()),
+            spawn: immediate_spawner(),
+            clock: Rc::new(|| SystemTime::UNIX_EPOCH),
+            state: RepositoryState::default(),
+            toolbar: wire_toolbar(window, |_| {}),
+            title_bar: Rc::clone(&ui_settings.title_bar),
+            avatars: no_avatars(),
+        })
+    }
+
+    #[test]
+    fn dashboard_switch_saves_the_choice_and_leaves_the_dashboard() {
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let controller = switch_controller(&window, &ui_settings);
+        let views = Rc::clone(&controller);
+        window
+            .global::<ChangesBridge>()
+            .on_view_selected(move |view| {
+                views.set_active_view(crate::bindings::active_view_from_slint(view));
+            });
+        wire_show_dashboard(&window, &ui_settings, &controller);
+        assert!(window.get_show_dashboard());
+        assert!(controller.dashboard_offered());
+
+        controller.set_active_view(crate::view_models::WorkspaceKind::Dashboard);
+        window.set_show_dashboard(false);
+        window.invoke_show_dashboard_toggled(false);
+        assert!(!ui_settings.settings.borrow().show_dashboard);
+        assert!(!window.get_show_dashboard());
+        assert!(!controller.dashboard_offered());
+        assert_eq!(
+            controller.active_view(),
+            crate::view_models::WorkspaceKind::History
+        );
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.show_dashboard),
+            Some(false)
+        );
+
+        controller.set_active_view(crate::view_models::WorkspaceKind::Changes);
+        window.invoke_show_dashboard_toggled(true);
+        assert!(controller.dashboard_offered());
+        assert_eq!(
+            controller.active_view(),
+            crate::view_models::WorkspaceKind::Changes
+        );
+    }
+
+    #[test]
+    fn files_switch_saves_the_choice_and_closes_the_open_tree() {
+        let (window, writer, store) = settings_window(UserSettings::default());
+        let ui_settings = wire_settings(&window, UserSettings::default(), Rc::clone(&writer));
+        let controller = switch_controller(&window, &ui_settings);
+        let hidden = Rc::new(Cell::new(0));
+        let count = Rc::clone(&hidden);
+        wire_show_files(&window, &ui_settings, &controller, move || {
+            count.set(count.get() + 1);
+        });
+        assert!(window.get_show_files());
+
+        // The tree is not shown: nothing to close.
+        window.invoke_show_files_toggled(false);
+        assert_eq!(hidden.get(), 0);
+        assert!(!ui_settings.settings.borrow().show_files);
+        assert_eq!(
+            last_saved(&writer, &store).map(|settings| settings.show_files),
+            Some(false)
+        );
+
+        window.invoke_show_files_toggled(true);
+        assert!(ui_settings.settings.borrow().show_files);
+        window.global::<FileExplorerBridge>().set_shown(true);
+        window.invoke_show_files_toggled(false);
+        assert_eq!(hidden.get(), 1);
+        assert!(!window.get_show_files());
+    }
+
     #[test]
     fn readme_switch_saves_the_choice() {
         use crate::repository_controller::tests::NoFiles;
@@ -7374,9 +7533,10 @@ mod tests {
 
         open_category(&window, "Display");
         for label in [
+            "Show Dashboard",
+            "Show Readme",
+            "Show Files",
             "Show author photos",
-            "Show repository size",
-            "Show directory size",
         ] {
             assert!(shown(&window, label), "{label} shown");
         }
@@ -7392,17 +7552,15 @@ mod tests {
         let (window, _, _) = settings_window(UserSettings::default());
         let toggled = Rc::new(Cell::new(None));
         let recorded = Rc::clone(&toggled);
-        window.on_show_directory_size_toggled(move |shown| recorded.set(Some(shown)));
+        window.on_show_files_toggled(move |shown| recorded.set(Some(shown)));
         open_dialog(&window);
         open_category(&window, "Display");
-        let switch = i_slint_backend_testing::ElementHandle::find_by_accessible_label(
-            &window,
-            "Show directory size",
-        )
-        .find(|element| element.accessible_checkable() == Some(true))
-        .expect("directory size switch");
+        let switch =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "Show Files")
+                .find(|element| element.accessible_checkable() == Some(true))
+                .expect("files switch");
         click_element(&window, &switch);
-        assert!(!window.get_show_directory_size());
+        assert!(!window.get_show_files());
         assert_eq!(toggled.get(), Some(false));
     }
 
@@ -7858,9 +8016,10 @@ mod tests {
         assert_at_column_end(
             window,
             &[
+                "Show Dashboard",
+                "Show Readme",
+                "Show Files",
                 "Show author photos",
-                "Show repository size",
-                "Show directory size",
             ],
             column_end,
             mirrored,

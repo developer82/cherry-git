@@ -25,6 +25,8 @@ pub fn settings_view_model(settings: &UserSettings) -> SettingsViewModel {
         font: FontChoices::default(),
         author_photos: settings.author_photos,
         show_readme: settings.show_readme,
+        show_dashboard: settings.show_dashboard,
+        show_files: settings.show_files,
         idle_train: settings.idle_train,
         auto_stage: settings.auto_stage,
         keep_terminal_sessions: settings.keep_terminal_sessions,
@@ -248,6 +250,13 @@ mod tests {
         assert!(view_model.author_photos);
         assert!(view_model.show_readme);
         assert!(!settings_view_model(&UserSettings::default().with_show_readme(false)).show_readme);
+        assert!(view_model.show_dashboard);
+        assert!(
+            !settings_view_model(&UserSettings::default().with_show_dashboard(false))
+                .show_dashboard
+        );
+        assert!(view_model.show_files);
+        assert!(!settings_view_model(&UserSettings::default().with_show_files(false)).show_files);
         assert!(view_model.idle_train);
         assert!(!settings_view_model(&UserSettings::default().with_idle_train(false)).idle_train);
         assert!(!view_model.auto_stage);

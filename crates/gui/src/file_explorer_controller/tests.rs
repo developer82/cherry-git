@@ -593,6 +593,30 @@ fn only_files_is_highlighted_while_the_tree_is_shown() {
 }
 
 #[test]
+fn hidden_entries_leave_the_sidebar() {
+    use i_slint_backend_testing::ElementHandle;
+
+    let setup = opened(&["notes.md"]);
+    setup.window.show().unwrap();
+    let rows = |label: &str| {
+        ElementHandle::find_by_accessible_label(&setup.window, label)
+            .filter(|element| element.accessible_item_selected().is_some())
+            .count()
+    };
+    assert_eq!(rows("Files"), 1);
+    assert_eq!(rows("Dashboard"), 1);
+    setup.repository.set_files_offered(false);
+    setup.repository.set_dashboard_offered(false);
+    assert_eq!(rows("Files"), 0);
+    assert_eq!(rows("Dashboard"), 0);
+    assert_eq!(rows("History"), 1);
+    setup.repository.set_files_offered(true);
+    setup.repository.set_dashboard_offered(true);
+    assert_eq!(rows("Files"), 1);
+    assert_eq!(rows("Dashboard"), 1);
+}
+
+#[test]
 fn picking_a_screen_shows_the_sections_again() {
     let setup = opened(&["a"]);
     setup.show();

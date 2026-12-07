@@ -17,7 +17,9 @@
 //! agent_notifications = true     # notify when an agent in a terminal tab finishes or needs you
 //! font = "Fira Code"      # interface font family; absent or "" = platform default
 //! branch_layout = "flat"  # sidebar branches: "flat" | "folders"
+//! show_dashboard = true   # sidebar offers the Dashboard screen
 //! show_readme = true      # sidebar offers the Readme screen
+//! show_files = true       # sidebar offers the Files entry (file tree)
 //! idle_train = true       # a train drives up the commit graph when idle
 //! auto_fetch = true       # fetch the open repository's remotes on its own
 //! auto_fetch_interval = "1m"  # "1m" | "5m" | "15m" | "30m"
@@ -62,7 +64,7 @@
 //! `auto_fetch_interval` (default and unknown values: `"1m"`), and
 //! `auto_stage` (default `false`), and `beta_updates` (default `false`),
 //! and `keep_terminal_sessions` and `agent_notifications` (both default
-//! `true`).
+//! `true`), and `show_dashboard` and `show_files` (both default `true`).
 //! The `[diff]` table was added the same way; each key is optional
 //! (`full_file` default `false`; `layout` default and unknown values:
 //! `"unified"`), and the table is not written while both are defaults.
@@ -123,7 +125,11 @@ struct SettingsFile {
     #[serde(default)]
     branch_layout: BranchLayoutEntry,
     #[serde(default = "default_shown")]
+    show_dashboard: bool,
+    #[serde(default = "default_shown")]
     show_readme: bool,
+    #[serde(default = "default_shown")]
+    show_files: bool,
     #[serde(default = "default_shown")]
     idle_train: bool,
     #[serde(default = "default_shown")]
@@ -674,7 +680,9 @@ impl From<&UserSettings> for SettingsFile {
                 .map(|family| family.as_str().to_owned())
                 .unwrap_or_default(),
             branch_layout: settings.branch_layout.into(),
+            show_dashboard: settings.show_dashboard,
             show_readme: settings.show_readme,
+            show_files: settings.show_files,
             idle_train: settings.idle_train,
             auto_fetch: settings.auto_fetch,
             auto_fetch_interval: settings.auto_fetch_interval.into(),
@@ -710,7 +718,9 @@ impl From<SettingsFile> for UserSettings {
             font: FontFamilyName::parse(&file.font)
                 .map_or(FontPreference::Default, FontPreference::Family),
             branch_layout: file.branch_layout.into(),
+            show_dashboard: file.show_dashboard,
             show_readme: file.show_readme,
+            show_files: file.show_files,
             idle_train: file.idle_train,
             auto_fetch: file.auto_fetch,
             auto_fetch_interval: file.auto_fetch_interval.into(),
@@ -1160,6 +1170,23 @@ mod tests {
         );
         assert_eq!(store.load().unwrap(), Some(hidden));
         assert!(load_text("version = 1\n").unwrap().unwrap().show_readme);
+    }
+
+    #[test]
+    fn dashboard_and_files_choices_round_trip_and_default_to_shown() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        let hidden = UserSettings::default()
+            .with_show_dashboard(false)
+            .with_show_files(false);
+        store.save(&hidden).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("show_dashboard = false"));
+        assert!(text.contains("show_files = false"));
+        assert_eq!(store.load().unwrap(), Some(hidden));
+        let defaults = load_text("version = 1\n").unwrap().unwrap();
+        assert!(defaults.show_dashboard);
+        assert!(defaults.show_files);
     }
 
     #[test]
