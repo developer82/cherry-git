@@ -893,3 +893,50 @@ fn initialize_repository_in_a_missing_folder_fails() {
 fn read_file(dir: &Path, name: &str) -> String {
     fs::read_to_string(dir.join(name)).unwrap()
 }
+
+#[test]
+fn file_at_head_reads_the_committed_version() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    let git = GitCli::new();
+    write(&root, "src/a.txt", "one\n");
+    // No commits yet: nothing is in HEAD.
+    assert_eq!(git.file_at_head(&root, "src/a.txt").unwrap(), None);
+
+    commit_all(&root, "Add a");
+    write(&root, "src/a.txt", "one\ntwo\n");
+    write(&root, "new file.txt", "new\n");
+    assert_eq!(
+        git.file_at_head(&root, "src/a.txt").unwrap().as_deref(),
+        Some(&b"one\n"[..])
+    );
+    // Untracked and missing files are not in HEAD.
+    assert_eq!(git.file_at_head(&root, "new file.txt").unwrap(), None);
+    assert_eq!(git.file_at_head(&root, "gone.txt").unwrap(), None);
+}
+
+#[test]
+fn file_at_head_is_relative_to_the_given_directory() {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    write(&root, "sub/b.txt", "bee\n");
+    commit_all(&root, "Add b");
+    let git = GitCli::new();
+    assert_eq!(
+        git.file_at_head(&root.join("sub"), "b.txt")
+            .unwrap()
+            .as_deref(),
+        Some(&b"bee\n"[..])
+    );
+}
+
+#[test]
+fn file_at_head_is_none_outside_a_repository() {
+    let dir = TempDir::new().unwrap();
+    let git = GitCli::new();
+    // `rev-parse` fails quietly, so a folder that is not a repository reads
+    // as "not in HEAD" rather than an error.
+    assert_eq!(git.file_at_head(dir.path(), "a.txt").unwrap(), None);
+}

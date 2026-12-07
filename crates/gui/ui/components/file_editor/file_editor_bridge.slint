@@ -16,12 +16,21 @@ export struct CodeRunData {
     text: string,
 }
 
+// How a line differs from the file in the last commit.
+export enum LineChangeKind { none, added, modified }
+
 // A slot for one line in view. Rust reuses slots as the view scrolls, so
 // only lines that change are drawn again.
 export struct CodeLineData {
     // The line (0-based); -1 for an unused slot.
     line: int,
     runs: [CodeRunData],
+    // The change marker beside the line's number.
+    change: LineChangeKind,
+    // Committed lines were deleted just above (or, for the last line,
+    // below) the line.
+    deleted-above: bool,
+    deleted-below: bool,
 }
 
 // An open file.

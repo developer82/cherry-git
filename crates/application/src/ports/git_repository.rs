@@ -129,4 +129,13 @@ pub trait GitRepository: Send + Sync {
         target: &ChangeTarget,
         path: &str,
     ) -> Result<Vec<DiffLine>, GitError>;
+
+    /// Contents of the file at `path` (relative to `root`) in the `HEAD`
+    /// commit, or `None` when `HEAD` has no such file (it is new, or there
+    /// are no commits yet).
+    ///
+    /// # Errors
+    ///
+    /// Returns a [`GitError`] if git fails.
+    fn file_at_head(&self, root: &Path, path: &str) -> Result<Option<Vec<u8>>, GitError>;
 }

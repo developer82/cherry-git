@@ -91,6 +91,7 @@ pub use services::file_entries::{
 };
 pub use services::insights::calendar::{CivilDate, LocalTime, civil_from_days};
 pub use services::insights::{DashboardReport, ReportWindow, build_report};
+pub use services::line_changes::{LineChanges, LineMark, line_changes};
 pub use services::readme::{
     MAX_README_BYTES, README_FILE_NAMES, ReadmeBlock, ReadmeDocument, ReadmeInline, ReadmeSpan,
     ReadmeSpanStyle, is_web_link, parse_readme,

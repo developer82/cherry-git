@@ -7,6 +7,7 @@ pub mod conflicts;
 pub mod description_links;
 pub mod file_tree;
 pub mod greeting;
+pub mod head_file;
 pub mod insights;
 pub mod installed_agents;
 pub mod list_fonts;

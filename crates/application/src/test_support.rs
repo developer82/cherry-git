@@ -62,6 +62,8 @@ pub(crate) struct FakeGit {
     pub snapshot_limits: Mutex<Vec<usize>>,
     /// When set, every call fails as if git were missing.
     pub missing: bool,
+    /// Path → contents in `HEAD` (missing = not in `HEAD`).
+    pub head_files: HashMap<String, Vec<u8>>,
 }
 
 impl FakeGit {
@@ -155,6 +157,11 @@ impl GitRepository for FakeGit {
             crlf: false,
             missing_newline: false,
         }])
+    }
+
+    fn file_at_head(&self, _root: &Path, path: &str) -> Result<Option<Vec<u8>>, GitError> {
+        self.check()?;
+        Ok(self.head_files.get(path).cloned())
     }
 }
 

@@ -82,6 +82,19 @@ pub struct CodeRun {
     pub text: String,
 }
 
+/// How a line differs from the file in the last commit (the change marker
+/// beside its number).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum LineChangeMark {
+    /// Unchanged (or not known).
+    #[default]
+    None,
+    /// A new line.
+    Added,
+    /// A line that replaces committed lines.
+    Modified,
+}
+
 /// One line in view.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub struct CodeLine {
@@ -89,6 +102,13 @@ pub struct CodeLine {
     pub index: usize,
     /// One run per style the line uses.
     pub runs: Vec<CodeRun>,
+    /// How the line differs from the last commit.
+    pub mark: LineChangeMark,
+    /// Whether committed lines were deleted just above the line.
+    pub deleted_above: bool,
+    /// Whether committed lines were deleted just below the line (only the
+    /// last line: deletions elsewhere show above the next line).
+    pub deleted_below: bool,
 }
 
 /// The colored text of the lines in view.

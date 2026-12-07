@@ -78,6 +78,10 @@ serde_json = "1"
 # Linear-time matching, so a pattern from a shared file cannot hang the UI;
 # already in the dependency graph through tracing-subscriber.
 regex = { version = "1", default-features = false, features = ["std", "perf", "unicode-perl", "unicode-case"] }
+# Line diffs for the quick file editor's change markers (domain). Myers
+# diff with a deadline; no default `text` feature (lines are split by the
+# domain).
+similar = { version = "3.2", default-features = false, features = ["std"] }
 # Embedded terminal (infrastructure only): pseudo-terminals (openpty on
 # Unix, ConPTY on Windows) and the VT/xterm screen emulator.
 portable-pty = "0.9"

@@ -570,4 +570,15 @@ export global Theme {
     out property <length> editor-tab-max-width: 220px;
     // Caret blink half-period (non-macOS; macOS draws its own caret).
     out property <duration> editor-caret-blink: 530ms;
+    // Change markers in the editor's gutter (lines differing from the last
+    // commit): added lines (solid bar), modified lines (dashed bar), and
+    // deleted lines (a wedge between lines). Shape tells them apart too.
+    out property <color> editor-mark-added: green;
+    out property <color> editor-mark-modified: amber;
+    out property <color> editor-mark-deleted: red;
+    // Width of the bar and the wedge's size, and the fade as markers
+    // appear and go.
+    out property <length> editor-mark-width: 3px;
+    out property <length> editor-mark-wedge: 6px;
+    out property <duration> editor-mark-fade-duration: 150ms;
 }

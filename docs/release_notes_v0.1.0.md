@@ -501,7 +501,7 @@
   the Changes list's context menu) to make a small change without leaving
   Cherry Git. Files open in tabs with syntax highlighting for some 200
   languages, in the app's light or dark colors. Saving keeps the file's
-  line endings and permissions, and asks first if the file changed on disk. Each repository keeps its open files while you switch between repositories. A toolbar saves, undoes and redoes, cuts, copies, pastes, and discards unsaved changes. Typing stays quick in large files, and their colors show up first where you are looking.
+  line endings and permissions, and asks first if the file changed on disk. Each repository keeps its open files while you switch between repositories. A toolbar saves, undoes and redoes, cuts, copies, pastes, and discards unsaved changes. Typing stays quick in large files, and their colors show up first where you are looking. Change markers beside the line numbers show, as in VS Code, which lines you added, modified, or deleted since the last commit, and follow your edits as you type.
 - **File tree context menu**: right-click a file or folder in the file tree
   to open, cut, copy, and paste it (copy and move within the repository),
   copy its full or relative path or its web address on a remote branch

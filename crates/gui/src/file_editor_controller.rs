@@ -20,6 +20,12 @@
 //! Highlighting a large file first colors the lines up to the view, then
 //! the whole file.
 //!
+//! Change markers beside the line numbers compare the edited text with the
+//! file in the `HEAD` commit, read on the repository worker when a tab is
+//! first shown and again after the repository reloads (a commit or a
+//! checkout may have moved `HEAD`). The comparison runs on the highlight
+//! worker with the same pause in typing, so markers follow unsaved edits.
+//!
 //! Each repository keeps its own tabs while the app runs: opening another
 //! repository hides the editor and puts the tabs aside (unsaved changes
 //! included), and those of the repository opened come back. A read or save
@@ -30,12 +36,15 @@ use std::cell::RefCell;
 use std::collections::HashMap;
 use std::path::{Path, PathBuf};
 use std::rc::Rc;
-use std::time::Duration;
+use std::sync::Arc;
+use std::time::{Duration, Instant};
 
 use cherry_git_application::{
-    CancellationToken, FileEditError, OpenFile, SaveFile, SyntaxHighlighter,
+    CancellationToken, FileEditError, HeadFile, OpenFile, SaveFile, SyntaxHighlighter,
 };
-use cherry_git_domain::{LineEnding, TextDocument, TextDocumentError, language_for_path};
+use cherry_git_domain::{
+    LineChanges, LineEnding, TextDocument, TextDocumentError, language_for_path, line_changes,
+};
 use slint::ComponentHandle;
 
 use crate::bindings::{
@@ -43,8 +52,8 @@ use crate::bindings::{
     set_editor_text_and_selection, show_window_text,
 };
 use crate::presenters::{
-    EditWindow, HighlightCache, indent_unit, insert_indent, line_count, line_of, max_columns,
-    present_code, tab_titles, window_lines,
+    EditWindow, HighlightCache, indent_unit, insert_indent, line_count, line_of, mark_changes,
+    max_columns, present_code, tab_titles, window_lines,
 };
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
@@ -58,6 +67,10 @@ pub(crate) const HIGHLIGHT_DELAY: Duration = Duration::from_millis(150);
 /// needs no redraw.
 const LINE_MARGIN: usize = 20;
 
+/// Longest a comparison with the committed file may take before it settles
+/// for coarser markers (very different large files).
+const CHANGES_DEADLINE: Duration = Duration::from_millis(500);
+
 /// Files with this many more lines than reach the view are highlighted in
 /// two passes: up to the view first, then the whole file.
 const TWO_PASS_LINES: usize = 500;
@@ -69,6 +82,9 @@ pub struct FileEditorServices {
     pub open: OpenFile,
     /// Saves edited text (repository worker).
     pub save: SaveFile,
+    /// Reads the file in the last commit, for change markers (repository
+    /// worker).
+    pub head: HeadFile,
     /// Colors code (highlight worker).
     pub highlighter: std::sync::Arc<dyn SyntaxHighlighter>,
 }
@@ -86,6 +102,27 @@ struct Tab {
     save_failed: bool,
     /// Generation of the read in flight.
     read_generation: u64,
+    /// The file in the last commit, compared for change markers.
+    base: Base,
+    /// Whether `base` was read (or is being read) since `HEAD` last may
+    /// have moved.
+    base_read: bool,
+    /// Generation of the `HEAD` read in flight.
+    base_generation: u64,
+    /// The lines that differ from `base` (as of the last comparison).
+    changes: LineChanges,
+}
+
+/// The file in the last commit.
+#[derive(Default, Clone)]
+enum Base {
+    /// Not known (not read yet, or it could not be read): no markers.
+    #[default]
+    Unknown,
+    /// Not in the last commit: every line is new.
+    New,
+    /// The committed text.
+    Text(Arc<str>),
 }
 
 impl Tab {
@@ -126,6 +163,8 @@ struct State {
     generation: u64,
     highlight_generation: u64,
     highlight_cancel: Option<CancellationToken>,
+    /// Generation of the change comparison in flight.
+    changes_generation: u64,
 }
 
 impl State {
@@ -422,6 +461,8 @@ impl FileEditorController {
                     tab.path = format!("{to}{}", &tab.path[from.len()..]);
                     // The language may differ: color it again.
                     tab.highlight = HighlightCache::default();
+                    // The committed file is at the old path.
+                    tab.base_read = false;
                     changed = true;
                 }
             }
@@ -431,6 +472,7 @@ impl FileEditorController {
             self.render();
             if self.state.borrow().open {
                 self.highlight_now();
+                self.refresh_changes();
             }
         }
     }
@@ -457,9 +499,24 @@ impl FileEditorController {
     }
 
     /// The open repository changed: closes the editor (its files belong to
-    /// the previous one).
-    pub(crate) fn repository_opened(&self) {
-        self.switch_root(self.repository.repository_root());
+    /// the previous one). The same one read again: `HEAD` may have moved
+    /// (a commit, a checkout), so change markers compare again.
+    pub(crate) fn repository_opened(self: &Rc<Self>) {
+        let root = self.repository.repository_root();
+        if root.is_some() && self.state.borrow().root == root {
+            let open = {
+                let mut state = self.state.borrow_mut();
+                for tab in &mut state.tabs {
+                    tab.base_read = false;
+                }
+                state.open
+            };
+            if open {
+                self.refresh_changes();
+            }
+        } else {
+            self.switch_root(root);
+        }
     }
 
     /// Makes `root` the repository whose tabs are shown: the tabs of the
@@ -483,12 +540,17 @@ impl FileEditorController {
             if let Some(kept) = root.and_then(|root| state.kept.remove(&root)) {
                 state.tabs = kept.tabs;
                 state.active = kept.active;
+                // `HEAD` may have moved while the repository was away.
+                for tab in &mut state.tabs {
+                    tab.base_read = false;
+                }
             }
             state.open = false;
             state.prompt = EditorPrompt::None;
             state.saving = false;
             // Highlighting in flight was for the repository left.
             state.highlight_generation += 1;
+            state.changes_generation += 1;
             if let Some(cancel) = state.highlight_cancel.take() {
                 cancel.cancel();
             }
@@ -579,6 +641,7 @@ impl FileEditorController {
         if needs_highlight {
             self.highlight_now();
         }
+        self.refresh_changes();
     }
 
     fn remove_tab(self: &Rc<Self>, index: usize) {
@@ -772,9 +835,12 @@ impl FileEditorController {
         }));
     }
 
+    /// Highlights the text and compares it with the committed file after a
+    /// pause in typing.
     fn schedule_highlight(self: &Rc<Self>) {
         if self.highlight_delay.is_zero() {
             self.highlight_now();
+            self.compare_changes();
             return;
         }
         let weak = Rc::downgrade(self);
@@ -784,9 +850,127 @@ impl FileEditorController {
             move || {
                 if let Some(this) = weak.upgrade() {
                     this.highlight_now();
+                    this.compare_changes();
                 }
             },
         );
+    }
+
+    /// Change markers of the active tab: reads the committed file when it
+    /// is not read yet (the comparison follows), otherwise compares again.
+    fn refresh_changes(self: &Rc<Self>) {
+        let read = {
+            let state = self.state.borrow();
+            let Some(active) = state.active else { return };
+            let tab = &state.tabs[active];
+            if tab.load != EditorLoad::Ready {
+                return;
+            }
+            (!tab.base_read).then_some(active)
+        };
+        match read {
+            Some(index) => self.read_base(index),
+            None => self.compare_changes(),
+        }
+    }
+
+    /// Reads tab `index`'s file in the last commit, then compares.
+    fn read_base(self: &Rc<Self>, index: usize) {
+        let (root, path, generation) = {
+            let mut state = self.state.borrow_mut();
+            let Some(root) = state.root.clone() else {
+                return;
+            };
+            state.generation += 1;
+            let generation = state.generation;
+            let tab = &mut state.tabs[index];
+            tab.base_read = true;
+            tab.base_generation = generation;
+            (root, tab.path.clone(), generation)
+        };
+        let head = self.services.head.clone();
+        let (job_root, job_path) = (root.clone(), path.clone());
+        let result = self.worker.run(move || head.execute(&job_root, &job_path));
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            let Some(result) = result.await else {
+                return;
+            };
+            let active = {
+                let mut state = this.state.borrow_mut();
+                // The tab may belong to a repository left since (kept).
+                let current = state.root.as_ref() == Some(&root);
+                let active_path = state
+                    .active
+                    .and_then(|active| state.tabs.get(active))
+                    .map(|tab| tab.path.clone());
+                let Some(tab) = state.tabs_of(&root).and_then(|tabs| {
+                    tabs.iter_mut()
+                        .find(|tab| tab.path == path && tab.base_generation == generation)
+                }) else {
+                    return;
+                };
+                tab.base = match result {
+                    Ok(Some(text)) => Base::Text(Arc::from(text)),
+                    Ok(None) => Base::New,
+                    Err(error) => {
+                        // No markers; the file itself is still editable.
+                        tracing::debug!(
+                            error = &error as &dyn std::error::Error,
+                            "no change markers: could not read the committed file"
+                        );
+                        Base::Unknown
+                    }
+                };
+                current && active_path.as_deref() == Some(path.as_str())
+            };
+            if active {
+                this.compare_changes();
+            }
+        }));
+    }
+
+    /// Compares the active tab's text with its committed file on the
+    /// highlight worker, and shows the markers.
+    fn compare_changes(self: &Rc<Self>) {
+        let (path, base, text, generation) = {
+            let mut state = self.state.borrow_mut();
+            let Some(active) = state.active else { return };
+            if state.tabs[active].load != EditorLoad::Ready {
+                return;
+            }
+            state.changes_generation += 1;
+            let generation = state.changes_generation;
+            let tab = &state.tabs[active];
+            (
+                tab.path.clone(),
+                tab.base.clone(),
+                Arc::<str>::from(tab.text.as_str()),
+                generation,
+            )
+        };
+        let result = self.highlight_worker.run(move || match base {
+            Base::Unknown => LineChanges::default(),
+            Base::New => LineChanges::all_added(&text),
+            Base::Text(base) => line_changes(&base, &text, Some(Instant::now() + CHANGES_DEADLINE)),
+        });
+        let this = Rc::clone(self);
+        (self.spawn)(Box::pin(async move {
+            let Some(changes) = result.await else {
+                return;
+            };
+            {
+                let mut state = this.state.borrow_mut();
+                if state.changes_generation != generation {
+                    return;
+                }
+                let Some(tab) = state.tabs.iter_mut().find(|tab| tab.path == path) else {
+                    return;
+                };
+                tab.changes = changes;
+            }
+            this.render_code();
+        }));
     }
 
     /// Highlights the active tab's text on the highlight worker: a large
@@ -939,10 +1123,9 @@ impl FileEditorController {
             if tab.load != EditorLoad::Ready {
                 return;
             }
-            (
-                present_code(&tab.text, &tab.highlight, drawn_first, drawn_count),
-                drawn_count,
-            )
+            let mut view = present_code(&tab.text, &tab.highlight, drawn_first, drawn_count);
+            mark_changes(&mut view, &tab.changes);
+            (view, drawn_count)
         };
         let (view, capacity) = view;
         if let Some(window) = self.window.upgrade() {

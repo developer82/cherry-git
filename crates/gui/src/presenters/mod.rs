@@ -51,7 +51,8 @@ pub use branch_tree::{
 };
 pub use changes::{ChangesInput, present_changes};
 pub use code_layers::{
-    HighlightCache, LAYER_STYLES, indent_unit, insert_indent, present_code, tab_titles,
+    HighlightCache, LAYER_STYLES, indent_unit, insert_indent, mark_changes, present_code,
+    tab_titles,
 };
 pub use commit_detail::present_change_details;
 pub(crate) use conflicts::present_resolver;

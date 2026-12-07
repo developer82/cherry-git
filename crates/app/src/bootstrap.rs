@@ -44,10 +44,10 @@ use cherry_git_application::{
     OpenProjectLink,
 };
 use cherry_git_application::{FindReadme, LoadReadme, OpenFolder, OpenLink, UrlOpener};
-use cherry_git_application::{InitializeRepository, RepositoryInitializer};
 use cherry_git_application::{
-    LoadFileTree, OpenFile, RepositoryListing, SaveFile, SyntaxHighlighter,
+    HeadFile, LoadFileTree, OpenFile, RepositoryListing, SaveFile, SyntaxHighlighter,
 };
+use cherry_git_application::{InitializeRepository, RepositoryInitializer};
 use cherry_git_domain::{
     AppMetadata, AppVersion, BuildInfo, Display, ProjectLinks, RecentRepositories, ShellKind,
     UserSettings, initial_window_geometry,
@@ -338,7 +338,8 @@ pub fn readme_services(
 /// addresses through `git`; its context menu changing files through
 /// `entries`, copying paths and web addresses to `clipboard`, and revealing
 /// them with `opener`) and the quick editor (reading and saving through
-/// `files`, coloring with `highlighter`).
+/// `files`, coloring with `highlighter`, and reading committed files for
+/// change markers through `git`).
 #[must_use]
 pub fn files_services<G>(
     git: &Arc<G>,
@@ -349,13 +350,14 @@ pub fn files_services<G>(
     opener: Arc<dyn FolderOpener>,
 ) -> FilesServices
 where
-    G: RepositoryListing + WorkingCopy + RemoteLocator + 'static,
+    G: RepositoryListing + WorkingCopy + RemoteLocator + GitRepository + 'static,
 {
     FilesServices {
         tree: LoadFileTree::new(Arc::clone(git) as _, Arc::clone(git) as _),
         editor: FileEditorServices {
             open: OpenFile::new(Arc::clone(&files)),
             save: SaveFile::new(files),
+            head: HeadFile::new(Arc::clone(git) as _),
             highlighter,
         },
         entries: ManageFileEntries::new(entries),

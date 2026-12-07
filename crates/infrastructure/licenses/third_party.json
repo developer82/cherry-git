@@ -3003,6 +3003,15 @@
    "version": "0.3.10"
   },
   {
+   "homepage": "https://github.com/mitsuhiko/similar",
+   "license": "Apache-2.0",
+   "name": "similar",
+   "texts": [
+    "file:143368af9701a24e"
+   ],
+   "version": "3.2.1"
+  },
+  {
    "homepage": "https://simpleicons.org",
    "license": "CC0-1.0",
    "name": "Simple Icons (AI agent logos)",

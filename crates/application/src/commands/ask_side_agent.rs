@@ -426,6 +426,9 @@ mod tests {
                 missing_newline: false,
             }])
         }
+        fn file_at_head(&self, _root: &Path, _path: &str) -> Result<Option<Vec<u8>>, GitError> {
+            Ok(None)
+        }
     }
 
     fn request() -> SideAgentRequest {

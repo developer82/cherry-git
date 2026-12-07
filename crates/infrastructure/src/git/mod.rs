@@ -802,6 +802,23 @@ impl GitRepository for GitCli {
         };
         Ok(parse::parse_unified_diff(&output))
     }
+
+    fn file_at_head(&self, root: &Path, path: &str) -> Result<Option<Vec<u8>>, GitError> {
+        // `./` makes the path relative to `root`, not to the top of the
+        // repository. `rev-parse` fails quietly when `HEAD` or the file in it
+        // does not exist.
+        let object = format!("HEAD:./{path}");
+        let found = self
+            .runner
+            .run_raw(root, ["rev-parse", "--verify", "--quiet", object.as_str()])?;
+        if !found.success() {
+            return Ok(None);
+        }
+        let id = found.text();
+        let id = id.trim();
+        let blob = self.runner.run(root, ["cat-file", "blob", id])?;
+        Ok(Some(blob.stdout))
+    }
 }
 
 impl GitCli {

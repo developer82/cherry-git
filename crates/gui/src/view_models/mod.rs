@@ -56,6 +56,7 @@ pub use dashboard::{
 pub use description_links::{DescriptionLinkRow, LinkDraftView, LinkPreview};
 pub use file_editor::{
     CodeLine, CodeRun, CodeView, EditorLoad, EditorPrompt, EditorTabView, FileEditorViewModel,
+    LineChangeMark,
 };
 pub use file_explorer::{
     FileExplorerViewModel, FileTreeAction, FileTreeLoad, FileTreeRow, RemoteUrlDialog,

@@ -130,6 +130,7 @@ pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflict
 pub use queries::description_links::{DescriptionLinksSnapshot, LoadDescriptionLinks};
 pub use queries::file_tree::LoadFileTree;
 pub use queries::greeting::{CurrentDayPeriod, LoadUserDisplayName};
+pub use queries::head_file::{HeadFile, HeadFileError};
 pub use queries::insights::{
     BuildDashboard, INSIGHT_COMMIT_LIMIT, LoadCodeOwnership, LoadInsightData, OWNERSHIP_FILE_LIMIT,
 };

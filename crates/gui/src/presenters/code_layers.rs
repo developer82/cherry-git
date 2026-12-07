@@ -1,5 +1,5 @@
 //! The quick editor's presentation: colored runs of the lines in view,
-//! tab titles, and indenting.
+//! their change markers, tab titles, and indenting.
 //!
 //! The editor draws each line in view as one text run per syntax style it
 //! uses, under a transparent text input. In a run, characters of other
@@ -8,9 +8,9 @@
 //! edited text. Lines are drawn separately so an edit redraws only the
 //! lines it changes.
 
-use cherry_git_domain::{HighlightedLine, SyntaxStyle};
+use cherry_git_domain::{HighlightedLine, LineChanges, LineMark, SyntaxStyle};
 
-use crate::view_models::{CodeLine, CodeRun, CodeView};
+use crate::view_models::{CodeLine, CodeRun, CodeView, LineChangeMark};
 
 /// Every style, in drawing order.
 pub const LAYER_STYLES: [SyntaxStyle; 14] = [
@@ -136,6 +136,9 @@ pub fn present_code(text: &str, cache: &HighlightCache, first: usize, count: usi
             CodeLine {
                 index,
                 runs: line_runs(line, highlight),
+                mark: LineChangeMark::None,
+                deleted_above: false,
+                deleted_below: false,
             }
         })
         .collect();
@@ -143,6 +146,20 @@ pub fn present_code(text: &str, cache: &HighlightCache, first: usize, count: usi
         first_line: first,
         lines,
         line_count,
+    }
+}
+
+/// Puts the change markers of `changes` on the lines of `view`.
+pub fn mark_changes(view: &mut CodeView, changes: &LineChanges) {
+    let last = view.line_count.saturating_sub(1);
+    for line in &mut view.lines {
+        line.mark = match changes.mark(line.index) {
+            Some(LineMark::Added) => LineChangeMark::Added,
+            Some(LineMark::Modified) => LineChangeMark::Modified,
+            None => LineChangeMark::None,
+        };
+        line.deleted_above = changes.deleted_above(line.index);
+        line.deleted_below = line.index == last && changes.deleted_above(view.line_count);
     }
 }
 
@@ -299,6 +316,59 @@ mod tests {
             .find(|line| line.index == index)
             .and_then(|line| line.runs.iter().find(|run| run.style == style))
             .map_or("", |run| run.text.as_str())
+    }
+
+    #[test]
+    fn change_markers_follow_the_lines_in_view() {
+        let base = "a\nb\nc\nd\ne";
+        let text = "a\nB\nnew\nd";
+        let changes = cherry_git_domain::line_changes(base, text, None);
+        let mut view = present_code(text, &HighlightCache::default(), 1, 10);
+        mark_changes(&mut view, &changes);
+        let marks: Vec<_> = view
+            .lines
+            .iter()
+            .map(|line| {
+                (
+                    line.index,
+                    line.mark,
+                    line.deleted_above,
+                    line.deleted_below,
+                )
+            })
+            .collect();
+        assert_eq!(
+            marks,
+            [
+                (1, LineChangeMark::Modified, false, false),
+                (2, LineChangeMark::Modified, false, false),
+                // `e` deleted after the last line.
+                (3, LineChangeMark::None, false, true),
+            ]
+        );
+    }
+
+    #[test]
+    fn deletions_above_a_line_are_marked_on_it() {
+        let changes = cherry_git_domain::line_changes("a\nx\nb", "a\nb", None);
+        let mut view = present_code("a\nb", &HighlightCache::default(), 0, 10);
+        mark_changes(&mut view, &changes);
+        assert!(!view.lines[0].deleted_above);
+        assert!(view.lines[1].deleted_above);
+        assert!(!view.lines[1].deleted_below);
+        assert_eq!(view.lines[1].mark, LineChangeMark::None);
+    }
+
+    #[test]
+    fn new_files_mark_every_line_added() {
+        let text = "a\nb";
+        let mut view = present_code(text, &HighlightCache::default(), 0, 10);
+        mark_changes(&mut view, &LineChanges::all_added(text));
+        assert!(
+            view.lines
+                .iter()
+                .all(|line| line.mark == LineChangeMark::Added)
+        );
     }
 
     #[test]

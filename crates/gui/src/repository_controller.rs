@@ -1019,6 +1019,10 @@ pub(crate) mod tests {
         pub diffs_requested: Mutex<Vec<String>>,
         /// Returned by `snapshot` instead of the fixture when set.
         pub snapshot: Mutex<Option<RepositorySnapshot>>,
+        /// Path → contents in `HEAD` (missing = not in `HEAD`).
+        pub head_files: Mutex<std::collections::HashMap<String, Vec<u8>>>,
+        /// When set, `file_at_head` fails.
+        pub head_fails: std::sync::atomic::AtomicBool,
     }
 
     impl GitRepository for FixtureGit {
@@ -1073,6 +1077,13 @@ pub(crate) mod tests {
         ) -> Result<Vec<DiffLine>, GitError> {
             self.diffs_requested.lock().unwrap().push(path.to_owned());
             Ok(fixture_diff())
+        }
+
+        fn file_at_head(&self, _: &Path, path: &str) -> Result<Option<Vec<u8>>, GitError> {
+            if self.head_fails.load(std::sync::atomic::Ordering::SeqCst) {
+                return Err(GitError::GitNotFound);
+            }
+            Ok(self.head_files.lock().unwrap().get(path).cloned())
         }
     }
 

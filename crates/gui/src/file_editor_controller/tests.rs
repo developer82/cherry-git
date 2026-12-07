@@ -5,7 +5,8 @@ use std::path::Path;
 use std::sync::{Arc, Mutex};
 
 use cherry_git_application::{
-    CancellationToken, OpenFile, RepositoryFileError, RepositoryFiles, SaveFile, SyntaxHighlighter,
+    CancellationToken, HeadFile, OpenFile, RepositoryFileError, RepositoryFiles, SaveFile,
+    SyntaxHighlighter,
 };
 use cherry_git_domain::{HighlightedLine, RecentRepositories, SyntaxStyle};
 use slint::{ComponentHandle, Model};
@@ -13,9 +14,10 @@ use slint::{ComponentHandle, Model};
 use super::*;
 use crate::presenters::edit_window::WINDOW_MARGIN;
 use crate::presenters::fixtures::fixture_snapshot;
-use crate::repository_controller::tests::{FakePicker, controller, immediate_spawner};
+use crate::repository_controller::tests::{FakePicker, FixtureGit, controller, immediate_spawner};
 use crate::ui::{
-    EditorLoad as SlintLoad, EditorPrompt as SlintPrompt, EditorSaveProblem, SyntaxStyleKind,
+    EditorLoad as SlintLoad, EditorPrompt as SlintPrompt, EditorSaveProblem, LineChangeKind,
+    SyntaxStyleKind,
 };
 
 /// Files by path; writes fail while `fail_writes` is set.
@@ -96,6 +98,8 @@ struct Setup {
     editor: Rc<FileEditorController>,
     /// Length of each text highlighted.
     highlighted: Arc<Mutex<Vec<usize>>>,
+    /// The files in `HEAD`, for change markers.
+    git: Arc<FixtureGit>,
 }
 
 impl Setup {
@@ -125,6 +129,36 @@ impl Setup {
             .and_then(|slot| slot.runs.iter().find(|run| run.style == style))
             .map(|run| run.text.to_string())
             .unwrap_or_default()
+    }
+
+    /// The change markers of the lines drawn, in order: line, kind,
+    /// deleted above, deleted below.
+    fn marks(&self) -> Vec<(i32, LineChangeKind, bool, bool)> {
+        let mut marks: Vec<_> = self
+            .bridge()
+            .get_lines()
+            .iter()
+            .filter(|slot| slot.line >= 0)
+            .map(|slot| {
+                (
+                    slot.line,
+                    slot.change,
+                    slot.deleted_above,
+                    slot.deleted_below,
+                )
+            })
+            .collect();
+        marks.sort_unstable_by_key(|mark| mark.0);
+        marks
+    }
+
+    /// Sets the contents of `path` in `HEAD`.
+    fn commit(&self, path: &str, bytes: &[u8]) {
+        self.git
+            .head_files
+            .lock()
+            .unwrap()
+            .insert(path.to_owned(), bytes.to_vec());
     }
 
     /// The lines drawn, in order.
@@ -176,11 +210,19 @@ fn setup_with(spawn: LocalSpawner) -> Setup {
         RecentRepositories::default(),
     );
     let highlighted = Arc::new(Mutex::new(Vec::new()));
+    let git = Arc::new(FixtureGit::default());
+    // Committed as they are on disk (no changes) unless a test says
+    // otherwise.
+    git.head_files.lock().unwrap().extend([
+        ("src/main.rs".to_owned(), b"fn main() {}\n".to_vec()),
+        ("src/lib.rs".to_owned(), b"pub fn lib() {}\r\n".to_vec()),
+    ]);
     let editor = FileEditorController::new(FileEditorParts {
         window: window.as_weak(),
         services: FileEditorServices {
             open: OpenFile::new(Arc::clone(&files) as _),
             save: SaveFile::new(Arc::clone(&files) as _),
+            head: HeadFile::new(Arc::clone(&git) as _),
             highlighter: Arc::new(Highlighter(Arc::clone(&highlighted))),
         },
         worker: Rc::new(RepositoryWorker::inline()),
@@ -197,6 +239,7 @@ fn setup_with(spawn: LocalSpawner) -> Setup {
         repository,
         editor,
         highlighted,
+        git,
     }
 }
 
@@ -757,4 +800,133 @@ fn trashed_entries_close_their_tabs_unless_they_have_unsaved_changes() {
     );
     setup.editor.paths_removed("README.md");
     assert_eq!(setup.titles(), vec![("main.rs".to_owned(), true)]);
+}
+
+const NONE: LineChangeKind = LineChangeKind::None;
+const ADDED: LineChangeKind = LineChangeKind::Added;
+const MODIFIED: LineChangeKind = LineChangeKind::Modified;
+
+#[test]
+fn a_committed_file_has_no_change_markers() {
+    let setup = setup();
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    assert_eq!(
+        setup.marks(),
+        [(0, NONE, false, false), (1, NONE, false, false)]
+    );
+}
+
+#[test]
+fn change_markers_compare_with_the_committed_file() {
+    let setup = setup();
+    setup.commit("src/main.rs", b"// old\nfn main() {}\nlet a;\nlet b;\n");
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    // Disk: "fn main() {}\n": the comment and two lines were deleted.
+    assert_eq!(
+        setup.marks(),
+        [(0, NONE, true, false), (1, NONE, true, false)]
+    );
+}
+
+#[test]
+fn change_markers_follow_unsaved_edits() {
+    let setup = setup();
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    setup.type_text("fn main() { run(); }\nfn run() {}\n");
+    assert_eq!(
+        setup.marks(),
+        [
+            (0, MODIFIED, false, false),
+            (1, ADDED, false, false),
+            (2, NONE, false, false),
+        ]
+    );
+    // Back as committed: no markers.
+    setup.type_text("fn main() {}\n");
+    assert_eq!(
+        setup.marks(),
+        [(0, NONE, false, false), (1, NONE, false, false)]
+    );
+}
+
+#[test]
+fn lines_deleted_at_the_end_are_marked_below_the_last_line() {
+    let setup = setup();
+    setup.commit("src/main.rs", b"fn main() {}\n");
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    setup.type_text("fn main() {}");
+    assert_eq!(setup.marks(), [(0, NONE, false, true)]);
+}
+
+#[test]
+fn a_file_not_in_the_last_commit_is_all_added() {
+    let setup = setup();
+    setup.git.head_files.lock().unwrap().clear();
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    assert_eq!(
+        setup.marks(),
+        [(0, ADDED, false, false), (1, ADDED, false, false)]
+    );
+}
+
+#[test]
+fn no_change_markers_when_the_committed_file_cannot_be_read() {
+    let setup = setup();
+    setup
+        .git
+        .head_fails
+        .store(true, std::sync::atomic::Ordering::SeqCst);
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    setup.type_text("changed\n");
+    assert_eq!(setup.bridge().get_load(), SlintLoad::Ready);
+    assert_eq!(
+        setup.marks(),
+        [(0, NONE, false, false), (1, NONE, false, false)]
+    );
+}
+
+#[test]
+fn change_markers_compare_again_after_the_repository_reloads() {
+    let setup = setup();
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    setup.type_text("fn main() {}\nfn more() {}\n");
+    assert_eq!(setup.marks()[1], (1, ADDED, false, false));
+    // Saved and committed: the reload reads the new `HEAD`.
+    setup.bridge().invoke_save();
+    setup.commit("src/main.rs", b"fn main() {}\nfn more() {}\n");
+    setup.repository.reload();
+    assert!(
+        setup
+            .marks()
+            .iter()
+            .all(|mark| *mark == (mark.0, NONE, false, false))
+    );
+}
+
+#[test]
+fn each_tab_compares_with_its_own_committed_file() {
+    let setup = setup();
+    setup.commit("src/lib.rs", b"pub fn old() {}\r\n");
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    setup.bridge().invoke_open_path("src/lib.rs".into());
+    assert_eq!(setup.marks()[0], (0, MODIFIED, false, false));
+    setup.bridge().invoke_tab_selected(0);
+    assert_eq!(setup.marks()[0], (0, NONE, false, false));
+}
+
+#[test]
+fn a_comparison_finishing_after_another_edit_is_ignored() {
+    let (spawn, held) = holding_spawner();
+    let setup = setup_with(spawn);
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    run_held(&held);
+    run_held(&held);
+    run_held(&held);
+    setup.type_text("fn main() {}\nx\n");
+    setup.type_text("fn main() {}\n");
+    run_held(&held);
+    assert_eq!(
+        setup.marks(),
+        [(0, NONE, false, false), (1, NONE, false, false)]
+    );
 }

@@ -9,6 +9,7 @@ pub mod default_font;
 pub mod file_entries;
 pub(crate) mod gitconfig_text;
 pub mod insights;
+pub mod line_changes;
 pub mod readme;
 pub mod system_report;
 pub mod terminal_assist;

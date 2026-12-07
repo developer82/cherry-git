@@ -1,5 +1,5 @@
 import { Theme } from "../../themes/theme.slint";
-import { FileEditorBridge, SyntaxStyleKind, EditorLoad } from "file_editor_bridge.slint";
+import { FileEditorBridge, SyntaxStyleKind, EditorLoad, LineChangeKind } from "file_editor_bridge.slint";
 
 // Text editor with live syntax colors. A `TextInput` with transparent text
 // handles editing, selection, and the clipboard; under it, each line in
@@ -143,6 +143,45 @@ export component CodeEditor inherits Rectangle {
             font-size: Theme.font-size-editor;
             color: Theme.fg4;
             accessible-role: none;
+        }
+        // Change markers: lines that differ from the last commit, in the
+        // space between the numbers and the divider. Shapes tell them apart
+        // as well as colors: added lines get a solid bar, modified lines a
+        // hollow one, and deleted lines a wedge where they were.
+        for slot in FileEditorBridge.lines: Rectangle {
+            visible: slot.line >= 0;
+            x: parent.width - 9px;
+            y: root.pad + flick.content-y + slot.line * root.line-height;
+            width: Theme.editor-mark-wedge;
+            height: root.line-height;
+
+            Rectangle {
+                x: 0px;
+                width: Theme.editor-mark-width;
+                opacity: slot.change == LineChangeKind.none ? 0 : 1;
+                background: slot.change == LineChangeKind.added ? Theme.editor-mark-added : transparent;
+                border-width: slot.change == LineChangeKind.modified ? 1px : 0px;
+                border-color: Theme.editor-mark-modified;
+                animate opacity, background {
+                    duration: Theme.editor-mark-fade-duration;
+                    easing: ease-in-out;
+                }
+            }
+            for below in [false, true]: Path {
+                x: 0px;
+                y: (below ? parent.height : 0px) - Theme.editor-mark-wedge / 2;
+                width: Theme.editor-mark-wedge;
+                height: Theme.editor-mark-wedge;
+                viewbox-width: 2;
+                viewbox-height: 2;
+                commands: "M 0 0 L 2 1 L 0 2 Z";
+                fill: Theme.editor-mark-deleted;
+                opacity: (below ? slot.deleted-below : slot.deleted-above) ? 1 : 0;
+                animate opacity {
+                    duration: Theme.editor-mark-fade-duration;
+                    easing: ease-in-out;
+                }
+            }
         }
         Rectangle {
             x: parent.width - 1px;

@@ -6,9 +6,12 @@ use slint::{ComponentHandle, Model, ModelRc, VecModel};
 use super::main_area::{model, slint_int, sync_in_place};
 use crate::ui::{
     CodeLineData, CodeRunData, EditorLoad as SlintLoad, EditorPrompt as SlintPrompt,
-    EditorSaveProblem, EditorTabData, FileEditorBridge, MainWindow, SyntaxStyleKind,
+    EditorSaveProblem, EditorTabData, FileEditorBridge, LineChangeKind, MainWindow,
+    SyntaxStyleKind,
 };
-use crate::view_models::{CodeLine, CodeView, EditorLoad, EditorPrompt, FileEditorViewModel};
+use crate::view_models::{
+    CodeLine, CodeView, EditorLoad, EditorPrompt, FileEditorViewModel, LineChangeMark,
+};
 
 /// Shows the dialog's chrome. Must be called on the Slint event loop
 /// thread.
@@ -85,6 +88,9 @@ fn empty_slot() -> CodeLineData {
     CodeLineData {
         line: -1,
         runs: ModelRc::default(),
+        change: LineChangeKind::None,
+        deleted_above: false,
+        deleted_below: false,
     }
 }
 
@@ -95,6 +101,13 @@ fn line_data(line: &CodeLine) -> CodeLineData {
             style: style_to_slint(run.style),
             text: run.text.as_str().into(),
         }),
+        change: match line.mark {
+            LineChangeMark::None => LineChangeKind::None,
+            LineChangeMark::Added => LineChangeKind::Added,
+            LineChangeMark::Modified => LineChangeKind::Modified,
+        },
+        deleted_above: line.deleted_above,
+        deleted_below: line.deleted_below,
     }
 }
 

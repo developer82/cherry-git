@@ -1351,6 +1351,25 @@ replace, no undo across tab switches, no line and column display).
   starts over when they move (after scrolling far). When they move while
   the cursor is out of view, the cursor moves to the first line in view
   (where the next key press types), so the view stays where you scrolled.
+- **Change markers** — beside the line numbers, as in VS Code, marks
+  show how the text differs from the file in the last commit (`HEAD`): a
+  green solid bar for an added line, an amber hollow bar for a modified
+  line (one that replaces committed lines), and a red wedge between two
+  lines where committed lines were deleted (below the last line when they
+  were at the end). The shapes differ as well as the colors. Markers
+  follow your unsaved edits: they are compared again in the background
+  after a pause in typing (with the syntax colors), so they lag behind for
+  a moment while you type. Markers fade in and out. A file that is not in
+  the last commit (untracked, newly staged, or in a repository without
+  commits) shows every line as added. The committed file is read again
+  when the repository reloads (after a commit, checkout, or other change
+  to `HEAD`, also made outside the app), and when a moved or renamed file's
+  tab is next shown (then it counts as new). Line endings do not count
+  (a CRLF file opened as LF is unchanged). No markers show when the
+  committed version cannot be read as text (binary, over 2 MB, not UTF-8)
+  or git fails. Very different large files are compared for at most half
+  a second, after which the markers are coarser. Markers are not read
+  out by screen readers (the line numbers are not either).
 - **Toolbar** — above the tabs: **Save**; **Undo** and **Redo** (the
   undo history starts over when you switch tabs or scroll far, see
   below); **Cut**, **Copy**, and
