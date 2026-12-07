@@ -5,7 +5,7 @@ use std::path::Path;
 
 use cherry_git_application::{CommitOptions, GitError, WorkingCopy};
 use cherry_git_domain::{
-    ChangeSide, CommitMessage, HunkAction, HunkId, WorkingDiff, WorkingTreeChanges,
+    ChangeSide, CommitMessage, DiffContext, HunkAction, HunkId, WorkingDiff, WorkingTreeChanges,
 };
 
 use super::runner::{GitOutput, RunOptions};
@@ -13,15 +13,20 @@ use super::{GitCli, parse};
 
 impl GitCli {
     /// Raw diff of one side of the tracked file `path` (with `old_path`
-    /// for a staged rename).
+    /// for a staged rename), with full context for
+    /// [`DiffContext::FullFile`].
     fn side_diff(
         &self,
         root: &Path,
         side: ChangeSide,
         path: &str,
         old_path: Option<&str>,
+        context: DiffContext,
     ) -> Result<String, GitError> {
         let mut args = vec!["diff", "--no-ext-diff", "--no-color"];
+        if context == DiffContext::FullFile {
+            args.push(parse::FULL_FILE_CONTEXT);
+        }
         if side == ChangeSide::Staged {
             // Before the first commit this compares with the empty tree.
             args.extend(["--cached", "-M"]);
@@ -91,7 +96,13 @@ impl WorkingCopy for GitCli {
         Ok(self.status(root)?.changes)
     }
 
-    fn diff(&self, root: &Path, side: ChangeSide, path: &str) -> Result<WorkingDiff, GitError> {
+    fn diff(
+        &self,
+        root: &Path,
+        side: ChangeSide,
+        path: &str,
+        context: DiffContext,
+    ) -> Result<WorkingDiff, GitError> {
         if side == ChangeSide::Unstaged && !self.untracked_files(root, Some(path))?.is_empty() {
             // git has no diff for untracked files; they are staged whole.
             let content = std::fs::read(root.join(path)).map_err(GitError::Io)?;
@@ -104,7 +115,11 @@ impl WorkingCopy for GitCli {
             ChangeSide::Staged => self.staged_old_path(root, path)?,
             ChangeSide::Unstaged => None,
         };
-        let output = self.side_diff(root, side, path, old_path.as_deref())?;
+        let output = self.side_diff(root, side, path, old_path.as_deref(), DiffContext::Changes)?;
+        if context == DiffContext::FullFile {
+            let full = self.side_diff(root, side, path, old_path.as_deref(), context)?;
+            return Ok(parse::full_file_diff(&output, &full));
+        }
         Ok(WorkingDiff {
             lines: parse::parse_unified_diff(&output),
             hunks: parse::complete_hunks(&parse::split_hunks(&output)),
@@ -157,7 +172,13 @@ impl WorkingCopy for GitCli {
             ChangeSide::Staged => self.staged_old_path(root, path)?,
             ChangeSide::Unstaged => None,
         };
-        let diff = parse::split_hunks(&self.side_diff(root, side, path, old_path.as_deref())?);
+        let diff = parse::split_hunks(&self.side_diff(
+            root,
+            side,
+            path,
+            old_path.as_deref(),
+            DiffContext::Changes,
+        )?);
         let current = diff
             .hunks
             .iter()

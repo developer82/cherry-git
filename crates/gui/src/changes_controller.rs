@@ -20,8 +20,8 @@ use cherry_git_application::{
     DraftRequest, FileAction, GitError, LoadWorkingCopy,
 };
 use cherry_git_domain::{
-    AiAgent, COMMIT_HISTORY_LIMIT, COMMIT_SUMMARY_SOFT_LIMIT, Head, HunkAction, MAX_STYLE_SUBJECTS,
-    TerminalAssistSettings,
+    AiAgent, COMMIT_HISTORY_LIMIT, COMMIT_SUMMARY_SOFT_LIMIT, DiffViewPreference, Head, HunkAction,
+    MAX_STYLE_SUBJECTS, TerminalAssistSettings,
 };
 
 use crate::bindings::{apply_active_view, apply_changes, apply_commit_message};
@@ -122,6 +122,16 @@ impl ChangesController {
     pub(crate) fn set_auto_stage(&self, enabled: bool) {
         self.state.borrow_mut().set_auto_stage(enabled);
         self.render();
+    }
+
+    /// How diffs are shown changed (a setting): reads the shown diff again
+    /// when other lines are to be shown.
+    pub(crate) fn set_diff_view(self: &Rc<Self>, diff_view: DiffViewPreference) {
+        let request = self.state.borrow_mut().set_diff_view(diff_view);
+        self.render();
+        if let Some(request) = request {
+            self.load_diff(request);
+        }
     }
 
     /// The AI agent chosen in the settings changed (`None`: none chosen).
@@ -323,8 +333,12 @@ impl ChangesController {
             generation,
             side,
             path,
+            context,
         } = request;
-        let result = self.parts.worker.run(move || load.diff(&root, side, &path));
+        let result = self
+            .parts
+            .worker
+            .run(move || load.diff(&root, side, &path, context));
         let this = Rc::clone(self);
         (self.parts.spawn)(Box::pin(async move {
             let diff = match result.await {

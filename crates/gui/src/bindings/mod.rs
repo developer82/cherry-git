@@ -6,6 +6,7 @@ mod agent;
 mod branch_menu;
 mod changes;
 mod dashboard;
+mod diff_options;
 mod file_editor;
 mod file_explorer;
 mod locale;
@@ -44,6 +45,7 @@ pub(crate) use changes::{
 #[cfg(test)]
 pub(crate) use dashboard::habit_choice_count;
 pub(crate) use dashboard::{apply_dashboard, range_from_slint};
+pub(crate) use diff_options::{apply_diff_view, with_full_file, with_layout};
 pub(crate) use file_editor::{
     apply_code_view, apply_file_editor, clear_code_view, replace_editor_text, set_content_columns,
     set_editor_text_and_selection, show_window_text,

@@ -737,6 +737,16 @@ impl RepositoryController {
         self.render();
     }
 
+    /// How diffs are shown changed (a setting): reads the shown diff again
+    /// when other lines are to be shown.
+    pub(crate) fn set_diff_view(self: &Rc<Self>, diff_view: cherry_git_domain::DiffViewPreference) {
+        let request = self.state.borrow_mut().set_diff_view(diff_view);
+        self.render();
+        if let Some(request) = request {
+            self.load_diff(request);
+        }
+    }
+
     /// Selects changed file `index` and loads its diff.
     pub(crate) fn select_file(self: &Rc<Self>, index: usize) {
         let request = self.state.borrow_mut().select_file(index);
@@ -752,6 +762,7 @@ impl RepositoryController {
             root,
             target,
             file,
+            context,
         } = request;
         self.latest_details.store(generation, Ordering::SeqCst);
         let latest = Arc::clone(&self.latest_details);
@@ -767,16 +778,15 @@ impl RepositoryController {
                     file.as_deref(),
                 );
                 let lines = match shown.and_then(|index| details.files.get(index)) {
-                    Some(file) => {
-                        diff.execute(&root, &target, &file.path)
-                            .unwrap_or_else(|error| {
-                                tracing::warn!(
-                                    error = &error as &dyn std::error::Error,
-                                    "could not load diff"
-                                );
-                                Vec::new()
-                            })
-                    }
+                    Some(file) => diff
+                        .execute(&root, &target, &file.path, context)
+                        .unwrap_or_else(|error| {
+                            tracing::warn!(
+                                error = &error as &dyn std::error::Error,
+                                "could not load diff"
+                            );
+                            Vec::new()
+                        }),
                     None => Vec::new(),
                 };
                 (details, lines)
@@ -798,13 +808,14 @@ impl RepositoryController {
             root,
             target,
             path,
+            context,
         } = request;
         self.latest_details.store(generation, Ordering::SeqCst);
         let latest = Arc::clone(&self.latest_details);
         let diff = self.services.load_file_diff.clone();
         let result = self.worker.run(move || {
             (latest.load(Ordering::SeqCst) == generation)
-                .then(|| diff.execute(&root, &target, &path))
+                .then(|| diff.execute(&root, &target, &path, context))
         });
         let this = Rc::clone(self);
         (self.spawn)(Box::pin(async move {
@@ -1074,6 +1085,7 @@ pub(crate) mod tests {
             _: &Path,
             _: &ChangeTarget,
             path: &str,
+            _: cherry_git_domain::DiffContext,
         ) -> Result<Vec<DiffLine>, GitError> {
             self.diffs_requested.lock().unwrap().push(path.to_owned());
             Ok(fixture_diff())

@@ -48,7 +48,13 @@ impl WorkingCopy for Changes {
     fn changes(&self, _: &Path) -> Result<WorkingTreeChanges, GitError> {
         Ok(WorkingTreeChanges::new(self.0.lock().unwrap().clone()))
     }
-    fn diff(&self, _: &Path, _: ChangeSide, _: &str) -> Result<WorkingDiff, GitError> {
+    fn diff(
+        &self,
+        _: &Path,
+        _: ChangeSide,
+        _: &str,
+        _: cherry_git_domain::DiffContext,
+    ) -> Result<WorkingDiff, GitError> {
         Ok(WorkingDiff::default())
     }
     fn stage(&self, _: &Path, _: &[String]) -> Result<(), GitError> {

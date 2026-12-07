@@ -1,5 +1,7 @@
 import { ScrollView } from "std-widgets.slint";
-import { DiffView, MonoText } from "../diff/diff_view.slint";
+import { MonoText } from "../diff/diff_view.slint";
+import { DiffBody } from "../diff/diff_body.slint";
+import { DiffOptions } from "../diff/diff_options.slint";
 import { Theme } from "../../themes/theme.slint";
 import { CommitDetailData, FileChangeData, FileStatus } from "../../models.slint";
 import { Avatar } from "../avatar.slint";
@@ -376,6 +378,7 @@ export component CommitDetails inherits Rectangle {
                 }
                 MonoText {
                     horizontal-stretch: 1;
+                    min-width: 0px;
                     // Next to the icon, at the reading start.
                     horizontal-alignment: Locale.text-start;
                     text: root.detail.diff-path;
@@ -388,12 +391,8 @@ export component CommitDetails inherits Rectangle {
                         double-clicked => { FileEditorBridge.open-path(root.detail.diff-path); }
                     }
                 }
-                Text {
-                    horizontal-alignment: Locale.text-start;
-                    text: @tr("Unified");
-                    font-size: Theme.font-size-status;
-                    color: Theme.fg3;
-                    vertical-alignment: center;
+                DiffOptions {
+                    cross-axis-self-alignment: center;
                 }
             }
 
@@ -437,11 +436,12 @@ export component CommitDetails inherits Rectangle {
             }
         }
 
-        DiffView {
+        DiffBody {
             vertical-stretch: 1;
             // Gives way first when the inspector is short (stacked layout).
             min-height: 0px;
             lines: root.detail.diff;
+            split-rows: root.detail.split-diff;
             guide-column: root.detail.guide-column;
         }
     }

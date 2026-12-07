@@ -52,6 +52,7 @@ import { TrainBridge, TrainCarData, SteamPuffData } from "components/train_bridg
 import { PanelLayout } from "components/panel_layout.slint";
 import { AgentBridge } from "components/agent/agent_bridge.slint";
 import { ChangesBridge } from "components/changes/changes_bridge.slint";
+import { DiffOptionsBridge } from "components/diff/diff_options.slint";
 import { DashboardBridge } from "components/dashboard/dashboard_bridge.slint";
 import { DashboardTexts } from "components/dashboard/dashboard_texts.slint";
 import { ReadmeBridge } from "components/readme/readme_bridge.slint";
@@ -68,7 +69,7 @@ import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
-    DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
+    DiffLineKind, DiffLayoutChoice, SplitDiffRowData, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
     TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, TerminalSessionData,
     AgentTabState, AgentChoiceData, AgentLaunchMode, AgentUnavailable, AgentStopKind,
     AgentStopRowData, AgentKind,
@@ -92,7 +93,7 @@ import {
 export {
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, BranchLayoutChoice,
-    TerminalBridge, AgentTabTexts, Theme, ThemeChoice, ChangesBridge, DashboardBridge, DashboardTexts, ReadmeBridge,
+    TerminalBridge, AgentTabTexts, Theme, ThemeChoice, ChangesBridge, DiffOptionsBridge, DashboardBridge, DashboardTexts, ReadmeBridge,
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
@@ -108,7 +109,7 @@ export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
     SidebarItemData, SidebarItemKind, SidebarTint, CommitRowData, RefBadgeData, RefKind,
     GraphStrokeData, GraphNodeStyle, CommitDetailData, FileChangeData, FileStatus, DiffLineData,
-    DiffLineKind, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
+    DiffLineKind, DiffLayoutChoice, SplitDiffRowData, TerminalLineData, TerminalLineKind, TerminalColorKind, TerminalColorData,
     TerminalRunData, TerminalRowData, TerminalTab, TerminalStatus, TerminalSessionData,
     AgentTabState, AgentChoiceData, AgentLaunchMode, AgentUnavailable, AgentStopKind,
     AgentStopRowData, AgentKind,

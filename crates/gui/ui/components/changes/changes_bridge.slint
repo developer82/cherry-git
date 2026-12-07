@@ -1,6 +1,6 @@
 import {
     ActiveView, ChangeListKind, ChangeRowData, ChangesData, CommitKind, DiffLineData,
-    HunkActionKind,
+    HunkActionKind, SplitDiffRowData,
 } from "../../models.slint";
 
 // State and intents of the Changes screen (and which screen the main
@@ -16,6 +16,8 @@ export global ChangesBridge {
     in property <[ChangeRowData]> conflicts;
     // Diff of the selected file.
     in property <[DiffLineData]> diff;
+    // The same diff side by side (empty unless diffs are shown side by side).
+    in property <[SplitDiffRowData]> split-diff;
     // The commit message being written (kept while switching screens).
     in-out property <string> message;
 

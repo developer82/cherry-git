@@ -5,7 +5,7 @@
 use std::path::Path;
 
 use cherry_git_domain::{
-    ChangeSide, CommitMessage, HunkAction, HunkId, WorkingDiff, WorkingTreeChanges,
+    ChangeSide, CommitMessage, DiffContext, HunkAction, HunkId, WorkingDiff, WorkingTreeChanges,
 };
 
 use crate::ports::git_repository::GitError;
@@ -30,12 +30,21 @@ pub trait WorkingCopy: Send + Sync {
     /// Returns a [`GitError`] if git fails or its output is not understood.
     fn changes(&self, root: &Path) -> Result<WorkingTreeChanges, GitError>;
 
-    /// Diff of the file at `path` on `side`, with its hunks.
+    /// Diff of the file at `path` on `side`, with its hunks. With
+    /// [`DiffContext::FullFile`] the lines are the whole file, each hunk
+    /// header still placed before the change it covers, and the hunks are
+    /// the same as with [`DiffContext::Changes`].
     ///
     /// # Errors
     ///
     /// Returns a [`GitError`] if git fails.
-    fn diff(&self, root: &Path, side: ChangeSide, path: &str) -> Result<WorkingDiff, GitError>;
+    fn diff(
+        &self,
+        root: &Path,
+        side: ChangeSide,
+        path: &str,
+        context: DiffContext,
+    ) -> Result<WorkingDiff, GitError>;
 
     /// Stages all changes of `paths`, including deletions and untracked
     /// files.

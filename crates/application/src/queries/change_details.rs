@@ -3,7 +3,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use cherry_git_domain::{ChangeDetails, ChangeTarget, DiffLine};
+use cherry_git_domain::{ChangeDetails, ChangeTarget, DiffContext, DiffLine};
 
 use crate::errors::ApplicationError;
 use crate::ports::git_repository::GitRepository;
@@ -52,7 +52,8 @@ impl LoadFileDiff {
         Self { git }
     }
 
-    /// Executes the query for the file at `path` within `target`.
+    /// Executes the query for the file at `path` within `target`, showing
+    /// `context`.
     ///
     /// # Errors
     ///
@@ -62,8 +63,9 @@ impl LoadFileDiff {
         root: &Path,
         target: &ChangeTarget,
         path: &str,
+        context: DiffContext,
     ) -> Result<Vec<DiffLine>, ApplicationError> {
-        Ok(self.git.file_diff(root, target, path)?)
+        Ok(self.git.file_diff(root, target, path, context)?)
     }
 }
 
@@ -100,7 +102,12 @@ mod tests {
     #[test]
     fn diff_is_read_for_the_requested_file() {
         let diff = LoadFileDiff::new(Arc::new(FakeGit::default()))
-            .execute(Path::new("repo"), &ChangeTarget::WorkingTree, "src/a.rs")
+            .execute(
+                Path::new("repo"),
+                &ChangeTarget::WorkingTree,
+                "src/a.rs",
+                DiffContext::FullFile,
+            )
             .unwrap();
         assert_eq!(diff[0].text, "src/a.rs");
     }
@@ -108,7 +115,12 @@ mod tests {
     #[test]
     fn diff_failures_carry_the_git_error() {
         let error = LoadFileDiff::new(missing_git())
-            .execute(Path::new("repo"), &ChangeTarget::WorkingTree, "a")
+            .execute(
+                Path::new("repo"),
+                &ChangeTarget::WorkingTree,
+                "a",
+                DiffContext::Changes,
+            )
             .unwrap_err();
         assert!(matches!(error.git_error(), Some(GitError::GitNotFound)));
     }

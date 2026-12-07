@@ -1434,7 +1434,8 @@ languages.
   the staged diff compares the index with `HEAD` (or with nothing before the
   first commit). Untracked files show their whole content; binary files and
   mode changes show a note instead of lines. Diffs longer than 5,000 lines
-  are cut off.
+  are cut off. The [diff options](#diff-options) in the diff header show
+  the whole file and lay the diff out side by side.
 - **Hunks** — each hunk header in a diff has buttons: **Discard** and
   **Stage hunk** in an unstaged diff, **Unstage hunk** in a staged diff.
   The buttons stay at the visible edge while the diff scrolls sideways.
@@ -1546,6 +1547,27 @@ languages.
 - **Keeping up to date** — the files are read again when the screen is
   shown, after every change made in the app, when the window is activated,
   and when files change on disk (see below).
+
+#### Diff options
+
+The header of every diff (the Changes screen and the commit details in
+the inspector) has two options, shared by both and remembered between
+sessions (in the `[diff]` table of the settings file):
+
+- **Full file** — shows the whole file with its changes marked, instead
+  of only the changed parts with three unchanged lines around each. Off
+  by default. Each hunk header still sits right above the change it
+  covers, so its **Discard**, **Stage hunk**, and **Unstage hunk**
+  buttons work as usual. The 5,000-line limit counts the whole file:
+  in a longer file, the hunks past the limit have no buttons.
+- **Unified | Side by side** — **Unified** (the default) shows one
+  column, deleted lines above the added lines that replace them. **Side
+  by side** shows the old file on the left and the new file on the right
+  (also in right-to-left languages, as code is never mirrored), scrolled
+  together: deleted lines sit next to the added lines that replace them,
+  and a side with no counterpart line is shaded. Hunk buttons sit at the
+  visible end of each hunk header, and the line-length guide is drawn on
+  the new side. The new layout fades in.
 
 #### Files changed outside the app
 
@@ -1900,7 +1922,9 @@ selecting a row or a branch or tag opens the inspector again.
   in); the uncommitted changes are compared with `HEAD` and include
   untracked files. Binary files show no diff, and diffs longer than 5,000
   lines are cut off. The file list scrolls when there are many files; the
-  diff scrolls in both directions.
+  diff scrolls in both directions. The [diff options](#diff-options) in the
+  diff header (in place of the former "Unified" label) show the whole file
+  and lay the diff out side by side.
 - **Stash details** — for a stash picked in the sidebar: its message (for
   example "On main: wip"), author, date, and abbreviated id marked "stash";
   **Pop** (apply and remove), **Apply** (apply and keep), and **Delete…**

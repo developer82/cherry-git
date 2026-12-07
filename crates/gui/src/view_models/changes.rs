@@ -1,7 +1,7 @@
 //! View model for the Changes screen: unstaged, staged, and conflicted
 //! files, the diff of the selected file, and the commit box.
 
-use super::commit_detail::DiffLine;
+use super::commit_detail::{DiffLine, SplitDiffRow};
 
 /// A list on the Changes screen.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Hash)]
@@ -102,6 +102,8 @@ pub struct DiffPane {
     pub whole_file: bool,
     /// The diff is being read (the lines are the previous file's or empty).
     pub loading: bool,
+    /// The lines side by side; empty unless diffs are shown side by side.
+    pub split: Vec<SplitDiffRow>,
 }
 
 /// Everything the Changes screen shows.

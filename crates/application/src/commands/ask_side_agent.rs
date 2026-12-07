@@ -243,7 +243,12 @@ impl AskSideAgent {
             .take(MAX_DIFF_FILES)
             .filter_map(|file| {
                 self.git
-                    .file_diff(root, target, &file.path)
+                    .file_diff(
+                        root,
+                        target,
+                        &file.path,
+                        cherry_git_domain::DiffContext::Changes,
+                    )
                     .ok()
                     .map(|lines| FileDiff {
                         path: file.path.clone(),
@@ -416,6 +421,7 @@ mod tests {
             _root: &Path,
             _target: &ChangeTarget,
             _path: &str,
+            _context: cherry_git_domain::DiffContext,
         ) -> Result<Vec<DiffLine>, GitError> {
             Ok(vec![DiffLine {
                 kind: cherry_git_domain::DiffLineKind::Added,

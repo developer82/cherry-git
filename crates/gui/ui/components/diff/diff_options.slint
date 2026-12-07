@@ -1,0 +1,117 @@
+import { Theme } from "../../themes/theme.slint";
+import { DiffLayoutChoice } from "../../models.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { SegmentedControl } from "../segmented_control.slint";
+
+// How every diff pane shows changes (a user setting), shared by the
+// Changes screen and the commit details. Rust sets the properties and
+// handles the callbacks (saving the setting and reading diffs again).
+export global DiffOptionsBridge {
+    // Show the whole file, not only the changed parts.
+    in property <bool> full-file;
+    in property <DiffLayoutChoice> layout: DiffLayoutChoice.unified;
+
+    // The user turned "Full file" on or off.
+    callback full-file-toggled(on: bool);
+    // The user picked a layout.
+    callback layout-selected(layout: DiffLayoutChoice);
+}
+
+// Toggle chip: accent fill and a check mark while on.
+component ToggleChip inherits Rectangle {
+    in property <bool> checked;
+    in property <string> label;
+    in property <image> icon;
+    // What the chip does, for screen readers.
+    in property <string> description;
+
+    callback toggled();
+
+    private property <bool> highlighted: touch.has-hover || focus.has-focus;
+    private property <color> foreground: root.checked ? Theme.acc-text : Theme.fg2;
+
+    // Fixed size as constraints (honored by flexbox rows).
+    min-height: 22px;
+    max-height: 22px;
+    min-width: content.preferred-width;
+    max-width: content.preferred-width;
+    border-radius: Theme.radius-small;
+    border-width: 1px;
+    border-color: root.checked ? Theme.acc-line : root.highlighted ? Theme.fg4 : Theme.line2;
+    background: root.checked ? Theme.acc-soft : root.highlighted ? Theme.hover : transparent;
+    animate background, border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-description: root.description;
+    accessible-checkable: true;
+    accessible-checked: root.checked;
+    accessible-action-default => { root.toggled(); }
+
+    content := DirectionalRow {
+        cross-axis-alignment: center;
+        padding-start: 6px;
+        padding-end: 8px;
+        spacing: 4px;
+
+        Image {
+            source: root.checked ? @image-url("../../resources/icons/check.svg") : root.icon;
+            width: 12px;
+            height: 12px;
+            colorize: root.foreground;
+            animate colorize { duration: Theme.hover-duration; easing: ease-in-out; }
+            accessible-role: none;
+        }
+        Text {
+            text: root.label;
+            font-size: Theme.font-size-caption;
+            color: root.foreground;
+            animate color { duration: Theme.hover-duration; easing: ease-in-out; }
+            vertical-alignment: center;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: pointer;
+        clicked => { root.toggled(); }
+    }
+
+    focus := FocusScope {
+        // Keyboard focus only; see `IconButton`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.toggled();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// The diff pane's view options: "Full file" and Unified | Side by side.
+export component DiffOptions inherits DirectionalRow {
+    private property <[DiffLayoutChoice]> layouts: [DiffLayoutChoice.unified, DiffLayoutChoice.side-by-side];
+
+    spacing: 8px;
+    cross-axis-alignment: center;
+
+    ToggleChip {
+        label: @tr("Full file");
+        description: @tr("Show the whole file, not only the changed parts");
+        icon: @image-url("../../resources/icons/unfold_more.svg");
+        checked: DiffOptionsBridge.full-file;
+        toggled => { DiffOptionsBridge.full-file-toggled(!DiffOptionsBridge.full-file); }
+    }
+    SegmentedControl {
+        min-height: 26px;
+        max-height: 26px;
+        label: @tr("Diff layout");
+        items: [
+            { key: "", label: @tr("Unified"), description: @tr("Old and new lines in one column") },
+            { key: "", label: @tr("Side by side"), description: @tr("The old file next to the new file") },
+        ];
+        selected-index: DiffOptionsBridge.layout == DiffLayoutChoice.side-by-side ? 1 : 0;
+        selected(index) => { DiffOptionsBridge.layout-selected(root.layouts[index]); }
+    }
+}

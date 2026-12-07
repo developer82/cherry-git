@@ -45,6 +45,7 @@ pub use changes::{
 };
 pub use commit_detail::{
     CommitDetailViewModel, DiffEditorNotes, DiffLine, DiffLineKind, FileChange, FileStatus,
+    SplitDiffCell, SplitDiffRow,
 };
 pub use conflicts::{
     ConflictFileKind, ConflictFileRow, ConflictHunkView, ConflictResolverViewModel, HunkChoiceView,

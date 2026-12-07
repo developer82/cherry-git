@@ -31,7 +31,7 @@ use cherry_git_application::{
     RepositoryOperations,
 };
 use cherry_git_domain::{
-    ChangeDetails, ChangeKind, ChangeTarget, DiffLine, FileChange, Head, LineCounts,
+    ChangeDetails, ChangeKind, ChangeTarget, DiffContext, DiffLine, FileChange, Head, LineCounts,
     RepositorySnapshot, Submodule, WorkingTreeChanges,
 };
 
@@ -741,7 +741,13 @@ impl GitRepository for GitCli {
         root: &Path,
         target: &ChangeTarget,
         path: &str,
+        context: DiffContext,
     ) -> Result<Vec<DiffLine>, GitError> {
+        // Full context shows the whole file.
+        let context_args: &[&str] = match context {
+            DiffContext::Changes => &[],
+            DiffContext::FullFile => &[parse::FULL_FILE_CONTEXT],
+        };
         // Include the old path of a renamed file so git can pair them.
         let old_path = self
             .change_details_old_path(root, target, path)
@@ -757,6 +763,7 @@ impl GitRepository for GitCli {
                     return Ok(parse::added_file_diff(&content));
                 }
                 let mut args = vec!["diff", "-M", "--no-ext-diff"];
+                args.extend(context_args);
                 match target {
                     ChangeTarget::Comparison(id) => args.push(id),
                     _ => args.extend(self.working_tree_base(root)?),
@@ -767,34 +774,34 @@ impl GitRepository for GitCli {
             ChangeTarget::Stash(id) => {
                 let parents = self.parents(root, id)?;
                 let base = parents.first().map_or("HEAD", String::as_str);
-                let mut args = vec!["diff", "-M", "--no-ext-diff", base, id];
+                let mut args = vec!["diff", "-M", "--no-ext-diff"];
+                args.extend(context_args);
+                args.extend([base, id]);
                 args.extend(pathspec.iter().copied());
                 let output = self.text(root, &args)?;
                 match parents.get(2) {
                     // Not a tracked change: an untracked file the stash saved.
-                    Some(untracked) if output.trim().is_empty() => self.text(
-                        root,
-                        &[
-                            "diff-tree",
-                            "-p",
-                            "--root",
-                            "--no-commit-id",
-                            untracked,
-                            "--",
-                            path,
-                        ],
-                    )?,
+                    Some(untracked) if output.trim().is_empty() => {
+                        let mut args = vec!["diff-tree", "-p", "--root", "--no-commit-id"];
+                        args.extend(context_args);
+                        args.extend([untracked.as_str(), "--", path]);
+                        self.text(root, &args)?
+                    }
                     _ => output,
                 }
             }
             ChangeTarget::Commit(id) => match self.first_parent(root, id)? {
                 Some(parent) => {
-                    let mut args = vec!["diff", "-M", "--no-ext-diff", parent.as_str(), id];
+                    let mut args = vec!["diff", "-M", "--no-ext-diff"];
+                    args.extend(context_args);
+                    args.extend([parent.as_str(), id]);
                     args.extend(pathspec);
                     self.text(root, &args)?
                 }
                 None => {
-                    let mut args = vec!["diff-tree", "-p", "--root", "-M", "--no-commit-id", id];
+                    let mut args = vec!["diff-tree", "-p", "--root", "-M", "--no-commit-id"];
+                    args.extend(context_args);
+                    args.push(id);
                     args.extend(pathspec);
                     self.text(root, &args)?
                 }

@@ -11,6 +11,7 @@ pub mod branch_target;
 pub mod clone_directory;
 pub mod code_language;
 pub mod day_period;
+pub mod diff_view;
 pub mod editor_config;
 pub mod font_preference;
 pub mod glob;

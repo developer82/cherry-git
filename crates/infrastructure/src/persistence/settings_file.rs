@@ -30,6 +30,10 @@
 //! repo_access = "ask"     # "ask" | "always-read" | "never"
 //! redact_secrets = true   # mask likely secrets in terminal output sent
 //!
+//! [diff]                    # how diff panes show changes
+//! full_file = false         # the whole file, not only the changed parts
+//! layout = "unified"        # "unified" | "side-by-side"
+//!
 //! [panels]                  # sizes the user dragged panels to, in logical pixels
 //! sidebar_width = 260       # each key absent = automatic (never resized or reset)
 //! inspector_width = 420
@@ -55,6 +59,9 @@
 //! `auto_stage` (default `false`), and `beta_updates` (default `false`),
 //! and `keep_terminal_sessions` and `agent_notifications` (both default
 //! `true`).
+//! The `[diff]` table was added the same way; each key is optional
+//! (`full_file` default `false`; `layout` default and unknown values:
+//! `"unified"`), and the table is not written while both are defaults.
 //! The `[panels]` table was added the same way; each key is optional, and
 //! zero, negative, or larger-than-[`cherry_git_domain::MAX_PANEL_SIZE`]
 //! sizes, and shares outside 1–999, load as automatic.
@@ -66,9 +73,9 @@ use std::sync::Mutex;
 
 use cherry_git_application::{SettingsStore, SettingsStoreError};
 use cherry_git_domain::{
-    AiAgent, AssistTrigger, AutoFetchInterval, BranchLayout, FontFamilyName, FontPreference,
-    Language, PanelSizes, RepoAccess, StartupView, TerminalAssistSettings, ThemePreference,
-    UserSettings,
+    AiAgent, AssistTrigger, AutoFetchInterval, BranchLayout, DiffContext, DiffLayout,
+    DiffViewPreference, FontFamilyName, FontPreference, Language, PanelSizes, RepoAccess,
+    StartupView, TerminalAssistSettings, ThemePreference, UserSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -122,9 +129,66 @@ struct SettingsFile {
     /// A table, so it must come after the plain values.
     #[serde(default)]
     terminal_assist: TerminalAssistEntry,
+    /// How diffs are shown; left out while it is the default.
+    #[serde(default, skip_serializing_if = "DiffEntry::is_default")]
+    diff: DiffEntry,
     /// Panel sizes; left out while every panel has its automatic size.
     #[serde(default, skip_serializing_if = "PanelsEntry::is_empty")]
     panels: PanelsEntry,
+}
+
+/// On-disk diff view preference.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct DiffEntry {
+    #[serde(default)]
+    full_file: bool,
+    #[serde(default)]
+    layout: DiffLayoutEntry,
+}
+
+impl DiffEntry {
+    fn is_default(&self) -> bool {
+        !self.full_file && matches!(self.layout, DiffLayoutEntry::Unified)
+    }
+}
+
+/// On-disk diff layout value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum DiffLayoutEntry {
+    SideBySide,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(other)]
+    Unified,
+}
+
+impl From<DiffViewPreference> for DiffEntry {
+    fn from(preference: DiffViewPreference) -> Self {
+        Self {
+            full_file: preference.context == DiffContext::FullFile,
+            layout: match preference.layout {
+                DiffLayout::Unified => DiffLayoutEntry::Unified,
+                DiffLayout::SideBySide => DiffLayoutEntry::SideBySide,
+            },
+        }
+    }
+}
+
+impl From<DiffEntry> for DiffViewPreference {
+    fn from(entry: DiffEntry) -> Self {
+        Self {
+            context: if entry.full_file {
+                DiffContext::FullFile
+            } else {
+                DiffContext::Changes
+            },
+            layout: match entry.layout {
+                DiffLayoutEntry::Unified => DiffLayout::Unified,
+                DiffLayoutEntry::SideBySide => DiffLayout::SideBySide,
+            },
+        }
+    }
 }
 
 /// On-disk panel sizes in logical pixels; absent keys are automatic.
@@ -526,6 +590,7 @@ impl From<&UserSettings> for SettingsFile {
             auto_stage: settings.auto_stage,
             beta_updates: settings.beta_updates,
             terminal_assist: (&settings.terminal_assist).into(),
+            diff: settings.diff_view.into(),
             panels: settings.panel_sizes.into(),
         }
     }
@@ -560,6 +625,7 @@ impl From<SettingsFile> for UserSettings {
             auto_stage: file.auto_stage,
             beta_updates: file.beta_updates,
             panel_sizes: file.panels.into(),
+            diff_view: file.diff.into(),
         }
     }
 }
@@ -653,6 +719,40 @@ mod tests {
         let store = TomlSettingsStore::new(dir.path().join("settings.toml"));
         fs::write(store.path(), text).unwrap();
         store.load()
+    }
+
+    #[test]
+    fn diff_view_round_trips_and_the_default_is_not_written() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store.save(&UserSettings::default()).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(!text.contains("[diff]"), "{text}");
+
+        let settings = UserSettings::default().with_diff_view(DiffViewPreference {
+            context: DiffContext::FullFile,
+            layout: DiffLayout::SideBySide,
+        });
+        store.save(&settings).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(text.contains("[diff]"), "{text}");
+        assert!(text.contains("layout = \"side-by-side\""), "{text}");
+        assert_eq!(store.load().unwrap(), Some(settings));
+    }
+
+    #[test]
+    fn unknown_diff_layout_loads_as_unified() {
+        let loaded = load_text("version = 1\n[diff]\nfull_file = true\nlayout = \"triple\"\n")
+            .unwrap()
+            .unwrap()
+            .diff_view;
+        assert_eq!(
+            loaded,
+            DiffViewPreference {
+                context: DiffContext::FullFile,
+                layout: DiffLayout::Unified,
+            }
+        );
     }
 
     #[test]

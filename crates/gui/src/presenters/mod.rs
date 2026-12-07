@@ -30,6 +30,7 @@ pub mod repository_settings;
 pub mod settings;
 pub mod settings_search;
 pub mod sidebar;
+pub mod split_diff;
 pub mod status_bar;
 pub mod storage;
 pub mod tag_tree;
@@ -93,6 +94,7 @@ pub use settings::{
 };
 pub use settings_search::{is_search_active, matches_query};
 pub use sidebar::{ExpandedSections, PickedRef, SidebarInput, present_sidebar, starts_expanded};
+pub use split_diff::side_by_side;
 pub use status_bar::{
     present_status_bar, sizes_calculating, sizes_failed, sizes_for_new_repository, sizes_measured,
 };

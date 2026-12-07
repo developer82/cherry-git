@@ -147,6 +147,7 @@ impl GitRepository for FakeGit {
         _root: &Path,
         _target: &ChangeTarget,
         path: &str,
+        _context: cherry_git_domain::DiffContext,
     ) -> Result<Vec<DiffLine>, GitError> {
         self.check()?;
         Ok(vec![DiffLine {
@@ -773,6 +774,7 @@ impl crate::ports::working_copy::WorkingCopy for FakeWorkingCopy {
         _root: &Path,
         _side: cherry_git_domain::ChangeSide,
         _path: &str,
+        _context: cherry_git_domain::DiffContext,
     ) -> Result<cherry_git_domain::WorkingDiff, GitError> {
         self.check()?;
         Ok(cherry_git_domain::WorkingDiff::default())

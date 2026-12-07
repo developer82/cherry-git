@@ -1,0 +1,44 @@
+import { Theme } from "../../themes/theme.slint";
+import {
+    DiffLayoutChoice, DiffLineData, HunkActionKind, HunkActionSet, SplitDiffRowData,
+} from "../../models.slint";
+import { DiffView } from "diff_view.slint";
+import { SplitDiffView } from "split_diff_view.slint";
+import { DiffOptionsBridge } from "diff_options.slint";
+
+// A diff in the layout picked in the diff options (`DiffOptionsBridge`):
+// unified or side by side. The layout picked fades in; the other one is
+// given no lines, so it holds no rows while hidden.
+export component DiffBody inherits Rectangle {
+    // The diff as unified lines, and (when shown side by side) as rows.
+    in property <[DiffLineData]> lines;
+    in property <[SplitDiffRowData]> split-rows;
+    // Column of the .editorconfig max_line_length guide; 0 draws none.
+    in property <int> guide-column;
+    // Which hunk buttons to show (none: a read-only diff).
+    in property <HunkActionSet> hunk-actions: HunkActionSet.none;
+
+    // A hunk button was clicked: `hunk` is the header's `hunk-index`.
+    callback hunk-action(hunk: int, action: HunkActionKind);
+
+    private property <bool> split: DiffOptionsBridge.layout == DiffLayoutChoice.side-by-side;
+
+    unified := DiffView {
+        opacity: root.split ? 0 : 1;
+        animate opacity { duration: Theme.diff-layout-fade-duration; easing: ease-in-out; }
+        visible: self.opacity > 0;
+        lines: root.split ? [] : root.lines;
+        guide-column: root.guide-column;
+        hunk-actions: root.hunk-actions;
+        hunk-action(hunk, action) => { root.hunk-action(hunk, action); }
+    }
+    side-by-side := SplitDiffView {
+        opacity: root.split ? 1 : 0;
+        animate opacity { duration: Theme.diff-layout-fade-duration; easing: ease-in-out; }
+        visible: self.opacity > 0;
+        rows: root.split-rows;
+        guide-column: root.guide-column;
+        hunk-actions: root.hunk-actions;
+        hunk-action(hunk, action) => { root.hunk-action(hunk, action); }
+    }
+}

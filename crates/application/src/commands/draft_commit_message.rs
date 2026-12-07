@@ -115,17 +115,18 @@ impl DraftCommitMessage {
             .iter()
             .enumerate()
             .map(|(index, entry)| {
-                let lines = if index < MAX_DRAFT_DIFF_FILES && !cancel.is_cancelled() {
-                    self.working_copy
-                        .diff(root, side, &entry.path)
+                let lines =
+                    if index < MAX_DRAFT_DIFF_FILES && !cancel.is_cancelled() {
+                        self.working_copy
+                        .diff(root, side, &entry.path, cherry_git_domain::DiffContext::Changes)
                         .map(|diff| diff.lines)
                         .inspect_err(|error| {
                             tracing::warn!(%error, "could not read a diff for the commit message");
                         })
                         .unwrap_or_default()
-                } else {
-                    Vec::new()
-                };
+                    } else {
+                        Vec::new()
+                    };
                 DraftFile::new(entry, source, lines)
             })
             .collect();

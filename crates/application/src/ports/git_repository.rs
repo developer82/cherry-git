@@ -3,7 +3,7 @@
 use std::path::{Path, PathBuf};
 use std::time::SystemTime;
 
-use cherry_git_domain::{ChangeDetails, ChangeTarget, DiffLine, RepositorySnapshot};
+use cherry_git_domain::{ChangeDetails, ChangeTarget, DiffContext, DiffLine, RepositorySnapshot};
 use thiserror::Error;
 
 /// Failures reading a repository through git.
@@ -118,7 +118,8 @@ pub trait GitRepository: Send + Sync {
     fn commit_message(&self, root: &Path, id: &str) -> Result<String, GitError>;
 
     /// Unified diff of the file at `path` (as reported in
-    /// [`ChangeDetails::files`]) within `target`.
+    /// [`ChangeDetails::files`]) within `target`: only the changed parts,
+    /// or the whole file with [`DiffContext::FullFile`].
     ///
     /// # Errors
     ///
@@ -128,6 +129,7 @@ pub trait GitRepository: Send + Sync {
         root: &Path,
         target: &ChangeTarget,
         path: &str,
+        context: DiffContext,
     ) -> Result<Vec<DiffLine>, GitError>;
 
     /// Contents of the file at `path` (relative to `root`) in the `HEAD`

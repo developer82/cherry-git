@@ -236,6 +236,32 @@ export struct DiffLineData {
     hunk-index: int,
 }
 
+// How diffs are laid out: one column, or the old and new file side by side.
+export enum DiffLayoutChoice { unified, side-by-side }
+
+// One row of a side-by-side diff: a hunk header across both sides, or a
+// line of the old file (left) next to a line of the new file (right).
+export struct SplitDiffRowData {
+    // A hunk header: `hunk-text` across both sides, and which hunk it is
+    // (for hunk buttons; -1 when it cannot be applied on its own).
+    hunk: bool,
+    hunk-text: string,
+    hunk-index: int,
+    // Each side: whether it has a line here, and the line's kind
+    // (context, deleted on the old side, added on the new side), number,
+    // and text.
+    has-old: bool,
+    old-kind: DiffLineKind,
+    old-line: string,
+    old-text: string,
+    has-new: bool,
+    new-kind: DiffLineKind,
+    new-line: string,
+    new-text: string,
+    // Added line ending in whitespace that .editorconfig asks to trim.
+    new-trailing-whitespace: bool,
+}
+
 // Which hunk buttons a diff shows.
 export enum HunkActionSet { none, unstaged, staged }
 
@@ -270,6 +296,8 @@ export struct CommitDetailData {
     deletions: int,
     diff-path: string,
     diff: [DiffLineData],
+    // The diff side by side (empty unless diffs are shown side by side).
+    split-diff: [SplitDiffRowData],
     // .editorconfig notes on the diff: the max_line_length guide column
     // (0: none), and problems in the change.
     guide-column: int,

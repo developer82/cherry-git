@@ -14,15 +14,16 @@ use std::collections::{BTreeSet, HashMap};
 
 use cherry_git_domain::{
     Bookmark, Bookmarks, BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DescriptionLinks,
-    DiffLine, EditorRules, FolderPath, RecentRepositories, RepositorySnapshot, TagFolderTree,
-    WorkingTreeStatus,
+    DiffContext, DiffLayout, DiffLine, DiffViewPreference, EditorRules, FolderPath,
+    RecentRepositories, RepositorySnapshot, TagFolderTree, WorkingTreeStatus,
 };
 
 use crate::presenters::{
     BranchRow, BranchTreeInput, ExpandedSections, PickedRef, RemoteTreeInput, SidebarInput, TagRow,
     apply_editor_rules, branch_folders, commit_link, default_selection, message_parts,
     present_branch_tree, present_change_details, present_remote_tree, present_repository_history,
-    present_sidebar, present_status_bar, present_tag_tree, select_row, starts_expanded,
+    present_sidebar, present_status_bar, present_tag_tree, select_row, side_by_side,
+    starts_expanded,
 };
 use crate::view_models::{
     AgentTabStateView, CommitDetailViewModel, CommitRowKind, HistoryFilter, HistoryViewModel,
@@ -39,6 +40,8 @@ pub(crate) struct DetailsRequest {
     /// The file whose diff to load when it is still changed (the one shown
     /// when the same details are read again); otherwise the first file.
     pub file: Option<String>,
+    /// Which lines of that diff to read.
+    pub context: DiffContext,
 }
 
 /// Index of the file among `paths` whose diff is shown with newly read
@@ -60,6 +63,8 @@ pub(crate) struct DiffRequest {
     pub root: PathBuf,
     pub target: ChangeTarget,
     pub path: String,
+    /// Which lines to read.
+    pub context: DiffContext,
 }
 
 /// Result of picking a branch or tag in the sidebar.
@@ -141,6 +146,8 @@ pub(crate) struct RepositoryState {
     expanded_folders: BTreeSet<FolderPath>,
     /// How the sidebar lists local branches (the user's setting).
     branch_layout: BranchLayout,
+    /// How diffs are shown (the user's setting).
+    diff_view: DiffViewPreference,
     /// Branch folders (full paths) showing their contents (presentation
     /// state). On opening another repository only the folders holding the
     /// checked-out branch are open.
@@ -610,6 +617,7 @@ impl RepositoryState {
             root,
             target,
             file,
+            context: self.diff_view.context,
         }
     }
 
@@ -659,6 +667,29 @@ impl RepositoryState {
             root,
             target,
             path,
+            context: self.diff_view.context,
+        })
+    }
+
+    /// Sets how diffs are shown. Returns the shown file's diff to read
+    /// again when other lines are to be shown; the shown diff stays until
+    /// it is read.
+    pub fn set_diff_view(&mut self, diff_view: DiffViewPreference) -> Option<DiffRequest> {
+        let reread = diff_view.context != self.diff_view.context;
+        self.diff_view = diff_view;
+        if !reread {
+            return None;
+        }
+        let path = self.diff_path()?;
+        let target = self.details.as_ref()?.target.clone();
+        let root = self.snapshot.as_ref()?.root.clone();
+        self.details_generation += 1;
+        Some(DiffRequest {
+            generation: self.details_generation,
+            root,
+            target,
+            path,
+            context: diff_view.context,
         })
     }
 
@@ -992,6 +1023,9 @@ impl RepositoryState {
                         && *path == view.diff_path
                     {
                         apply_editor_rules(&mut view, &self.diff, rules);
+                    }
+                    if self.diff_view.layout == DiffLayout::SideBySide {
+                        view.split_diff = side_by_side(&view.diff);
                     }
                     view
                 })

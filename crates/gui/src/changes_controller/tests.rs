@@ -11,8 +11,8 @@ use cherry_git_application::{
     AgentQuestion, AgentSandbox, CommitOptions, TerminalAssistant, ToolAccess, WorkingCopy,
 };
 use cherry_git_domain::{
-    ChangeSide, CommitMessage, DiffLine, DiffLineKind, EntryState, HunkId, WorkingDiff,
-    WorkingTreeChanges, WorkingTreeEntry,
+    ChangeSide, CommitMessage, DiffContext, DiffLayout, DiffLine, DiffLineKind, EntryState, HunkId,
+    WorkingDiff, WorkingTreeChanges, WorkingTreeEntry,
 };
 use slint::{ComponentHandle, Model};
 
@@ -123,13 +123,29 @@ impl WorkingCopy for FixtureWorkingCopy {
         ))
     }
 
-    fn diff(&self, _root: &Path, _side: ChangeSide, _path: &str) -> Result<WorkingDiff, GitError> {
+    fn diff(
+        &self,
+        _root: &Path,
+        _side: ChangeSide,
+        _path: &str,
+        context: DiffContext,
+    ) -> Result<WorkingDiff, GitError> {
+        let mut lines = vec![
+            DiffLine::new(DiffLineKind::Hunk, None, None, "@@ -1 +1 @@"),
+            DiffLine::new(DiffLineKind::Deleted, Some(1), None, "old"),
+            DiffLine::new(DiffLineKind::Added, None, Some(1), "new"),
+        ];
+        if context == DiffContext::FullFile {
+            // The rest of the file.
+            lines.push(DiffLine::new(
+                DiffLineKind::Context,
+                Some(2),
+                Some(2),
+                "rest",
+            ));
+        }
         Ok(WorkingDiff {
-            lines: vec![
-                DiffLine::new(DiffLineKind::Hunk, None, None, "@@ -1 +1 @@"),
-                DiffLine::new(DiffLineKind::Deleted, Some(1), None, "old"),
-                DiffLine::new(DiffLineKind::Added, None, Some(1), "new"),
-            ],
+            lines,
             hunks: vec![hunk_id()],
         })
     }
@@ -406,6 +422,93 @@ fn showing_the_screen_lists_the_files_and_selects_the_first() {
 
     setup.changes.show_view(WorkspaceKind::History);
     assert_eq!(bridge.get_active_view(), ActiveView::History);
+}
+
+#[test]
+fn diff_options_read_the_whole_file_and_lay_it_out_side_by_side() {
+    let setup = shown(vec![modified("a.rs")]);
+    let bridge = bridge(&setup);
+    assert_eq!(bridge.get_diff().row_count(), 3);
+    assert_eq!(bridge.get_split_diff().row_count(), 0, "unified");
+
+    let full = DiffViewPreference {
+        context: DiffContext::FullFile,
+        layout: DiffLayout::Unified,
+    };
+    setup.changes.set_diff_view(full);
+    assert_eq!(bridge.get_diff().row_count(), 4, "the rest of the file");
+
+    setup.changes.set_diff_view(DiffViewPreference {
+        layout: DiffLayout::SideBySide,
+        ..full
+    });
+    let rows: Vec<_> = bridge.get_split_diff().iter().collect();
+    assert_eq!(rows.len(), 3, "header, old next to new, and the rest");
+    assert!(rows[0].hunk);
+    assert_eq!(rows[0].hunk_index, 0, "its hunk can be staged");
+    assert_eq!(
+        (rows[1].old_text.as_str(), rows[1].new_text.as_str()),
+        ("old", "new")
+    );
+    assert_eq!(
+        bridge.get_diff().row_count(),
+        4,
+        "kept for the unified layout"
+    );
+}
+
+#[test]
+fn the_diff_options_and_side_by_side_hunk_buttons_reach_rust() {
+    use i_slint_backend_testing::ElementHandle;
+    let setup = shown(vec![modified("a.rs")]);
+    let window = &setup.harness.window;
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    let settle = || {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1000));
+        slint::platform::update_timers_and_animations();
+    };
+    settle();
+    let options = window.global::<crate::ui::DiffOptionsBridge>();
+    let toggled = Rc::new(RefCell::new(Vec::new()));
+    let recorded = Rc::clone(&toggled);
+    options.on_full_file_toggled(move |on| recorded.borrow_mut().push(on));
+    let actions = Rc::new(RefCell::new(Vec::new()));
+    let recorded = Rc::clone(&actions);
+    bridge(&setup).on_hunk_action(move |hunk, action| recorded.borrow_mut().push((hunk, action)));
+
+    let chip = ElementHandle::find_by_accessible_label(window, "Full file")
+        .next()
+        .expect("Full file chip in the diff header");
+    assert_eq!(chip.accessible_checked(), Some(false));
+    chip.invoke_accessible_default_action();
+    assert_eq!(*toggled.borrow(), [true], "Rust decides; the chip asks");
+    crate::bindings::apply_diff_view(
+        window,
+        DiffViewPreference {
+            context: DiffContext::FullFile,
+            layout: DiffLayout::SideBySide,
+        },
+    );
+    assert_eq!(chip.accessible_checked(), Some(true));
+    // The side-by-side view fades in.
+    settle();
+
+    setup.changes.set_diff_view(DiffViewPreference {
+        context: DiffContext::Changes,
+        layout: DiffLayout::SideBySide,
+    });
+    assert!(
+        ElementHandle::find_by_accessible_label(window, "Side-by-side diff")
+            .next()
+            .is_some()
+    );
+    let stage: Vec<_> = ElementHandle::find_by_accessible_label(window, "Stage hunk").collect();
+    assert_eq!(stage.len(), 1, "only the side-by-side view has rows");
+    stage[0].invoke_accessible_default_action();
+    assert_eq!(*actions.borrow(), [(0, crate::ui::HunkActionKind::Stage)]);
 }
 
 #[test]

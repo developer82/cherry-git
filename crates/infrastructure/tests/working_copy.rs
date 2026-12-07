@@ -8,7 +8,8 @@ use std::process::Command;
 
 use cherry_git_application::{CommitOptions, GitError, RepositoryListing, WorkingCopy};
 use cherry_git_domain::{
-    ChangeSide, CommitMessage, DiffLineKind, EntryState, HunkAction, LineCounts, WorkingTreeEntry,
+    ChangeSide, CommitMessage, DiffContext, DiffLineKind, EntryState, HunkAction, LineCounts,
+    WorkingTreeEntry,
 };
 use cherry_git_infrastructure::GitCli;
 use tempfile::TempDir;
@@ -198,7 +199,9 @@ fn unstaging_a_rename_unstages_both_paths() {
     let moved = changes.entry("moved.txt").unwrap();
     assert_eq!(moved.staged, EntryState::Renamed);
     assert_eq!(moved.old_path.as_deref(), Some("a.txt"));
-    let diff = cli.diff(&root, ChangeSide::Staged, "moved.txt").unwrap();
+    let diff = cli
+        .diff(&root, ChangeSide::Staged, "moved.txt", DiffContext::Changes)
+        .unwrap();
     assert!(diff.lines.is_empty(), "a pure rename has no content diff");
     cli.unstage(&root, &paths(&["moved.txt"])).unwrap();
     let changes = cli.changes(&root).unwrap();
@@ -216,7 +219,9 @@ fn files_in_a_repository_without_commits_can_be_staged_and_unstaged() {
     write(&root, "first.txt", "hello\n");
     let cli = cli();
     cli.stage(&root, &paths(&["first.txt"])).unwrap();
-    let staged = cli.diff(&root, ChangeSide::Staged, "first.txt").unwrap();
+    let staged = cli
+        .diff(&root, ChangeSide::Staged, "first.txt", DiffContext::Changes)
+        .unwrap();
     assert_eq!(staged.hunks.len(), 1);
     assert_eq!(staged.lines[1].text, "hello");
     cli.unstage(&root, &paths(&["first.txt"])).unwrap();
@@ -261,7 +266,9 @@ fn unstaged_diffs_compare_with_the_index_and_list_hunks() {
     lines[0] = "first changed".into();
     lines[9] = "last changed".into();
     write(&root, "a.txt", &(lines.join("\n") + "\n"));
-    let diff = cli().diff(&root, ChangeSide::Unstaged, "a.txt").unwrap();
+    let diff = cli()
+        .diff(&root, ChangeSide::Unstaged, "a.txt", DiffContext::Changes)
+        .unwrap();
     assert_eq!(diff.hunks.len(), 2, "the changes are far apart");
     let headers = diff
         .lines
@@ -271,7 +278,9 @@ fn unstaged_diffs_compare_with_the_index_and_list_hunks() {
     assert_eq!(headers, 2);
     let untracked = {
         write(&root, "u.txt", "u\n");
-        cli().diff(&root, ChangeSide::Unstaged, "u.txt").unwrap()
+        cli()
+            .diff(&root, ChangeSide::Unstaged, "u.txt", DiffContext::Changes)
+            .unwrap()
     };
     assert!(
         untracked.hunks.is_empty(),
@@ -293,20 +302,26 @@ fn single_hunks_are_staged_unstaged_and_discarded() {
     let (_dir, root) = repo();
     two_hunks(&root);
     let cli = cli();
-    let diff = cli.diff(&root, ChangeSide::Unstaged, "a.txt").unwrap();
+    let diff = cli
+        .diff(&root, ChangeSide::Unstaged, "a.txt", DiffContext::Changes)
+        .unwrap();
     cli.apply_hunk(&root, "a.txt", HunkAction::Stage, &diff.hunks[1])
         .unwrap();
     let staged = git(&root, &["show", ":a.txt"]);
     assert!(staged.ends_with("last changed"));
     assert!(staged.starts_with("line 1\n"), "first hunk is not staged");
 
-    let staged_diff = cli.diff(&root, ChangeSide::Staged, "a.txt").unwrap();
+    let staged_diff = cli
+        .diff(&root, ChangeSide::Staged, "a.txt", DiffContext::Changes)
+        .unwrap();
     assert_eq!(staged_diff.hunks.len(), 1);
     cli.apply_hunk(&root, "a.txt", HunkAction::Unstage, &staged_diff.hunks[0])
         .unwrap();
     assert_eq!(git(&root, &["diff", "--cached", "--name-only"]), "");
 
-    let diff = cli.diff(&root, ChangeSide::Unstaged, "a.txt").unwrap();
+    let diff = cli
+        .diff(&root, ChangeSide::Unstaged, "a.txt", DiffContext::Changes)
+        .unwrap();
     cli.apply_hunk(&root, "a.txt", HunkAction::Discard, &diff.hunks[0])
         .unwrap();
     let content = read(&root, "a.txt");
@@ -315,11 +330,62 @@ fn single_hunks_are_staged_unstaged_and_discarded() {
 }
 
 #[test]
+fn full_file_diffs_show_every_line_and_stage_single_hunks() {
+    let (_dir, root) = repo();
+    two_hunks(&root);
+    let cli = cli();
+    let diff = cli
+        .diff(&root, ChangeSide::Unstaged, "a.txt", DiffContext::FullFile)
+        .unwrap();
+    let changes = cli
+        .diff(&root, ChangeSide::Unstaged, "a.txt", DiffContext::Changes)
+        .unwrap();
+    assert_eq!(diff.hunks, changes.hunks, "hunks apply as usual");
+    let headers = headers_of(&diff);
+    assert_eq!(headers.len(), 2);
+    let new_lines: Vec<u32> = diff.lines.iter().filter_map(|line| line.new_line).collect();
+    assert_eq!(new_lines, (1..=10).collect::<Vec<_>>(), "every line shown");
+    // The second header comes right before the lines its hunk covers.
+    let after = &diff.lines[headers[1] + 1];
+    assert_eq!(
+        after.new_line,
+        changes.lines[headers_of(&changes)[1] + 1].new_line
+    );
+
+    cli.apply_hunk(&root, "a.txt", HunkAction::Stage, &diff.hunks[1])
+        .unwrap();
+    let staged = git(&root, &["show", ":a.txt"]);
+    assert!(staged.ends_with("last changed"));
+    assert!(staged.starts_with("line 1\n"), "first hunk is not staged");
+    let staged_diff = cli
+        .diff(&root, ChangeSide::Staged, "a.txt", DiffContext::FullFile)
+        .unwrap();
+    assert_eq!(staged_diff.hunks.len(), 1);
+    assert_eq!(
+        staged_diff.lines.len(),
+        12,
+        "header, 10 lines, and the old one"
+    );
+}
+
+/// Indexes of the hunk headers in `diff`.
+fn headers_of(diff: &cherry_git_domain::WorkingDiff) -> Vec<usize> {
+    diff.lines
+        .iter()
+        .enumerate()
+        .filter(|(_, line)| line.kind == DiffLineKind::Hunk)
+        .map(|(index, _)| index)
+        .collect()
+}
+
+#[test]
 fn stale_hunks_are_rejected() {
     let (_dir, root) = repo();
     two_hunks(&root);
     let cli = cli();
-    let diff = cli.diff(&root, ChangeSide::Unstaged, "a.txt").unwrap();
+    let diff = cli
+        .diff(&root, ChangeSide::Unstaged, "a.txt", DiffContext::Changes)
+        .unwrap();
     write(&root, "a.txt", "rewritten\n");
     let error = cli
         .apply_hunk(&root, "a.txt", HunkAction::Stage, &diff.hunks[0])
@@ -339,7 +405,9 @@ fn hunks_keep_crlf_endings_and_missing_final_newlines() {
     write(&root, "tail.txt", "END");
     let cli = cli();
     for path in ["crlf.txt", "tail.txt"] {
-        let diff = cli.diff(&root, ChangeSide::Unstaged, path).unwrap();
+        let diff = cli
+            .diff(&root, ChangeSide::Unstaged, path, DiffContext::Changes)
+            .unwrap();
         cli.apply_hunk(&root, path, HunkAction::Stage, &diff.hunks[0])
             .unwrap();
     }

@@ -3,6 +3,7 @@
 use crate::value_objects::ai_agent::AiAgent;
 use crate::value_objects::auto_fetch_interval::AutoFetchInterval;
 use crate::value_objects::branch_layout::BranchLayout;
+use crate::value_objects::diff_view::DiffViewPreference;
 use crate::value_objects::font_preference::FontPreference;
 use crate::value_objects::language::Language;
 use crate::value_objects::panel_sizes::PanelSizes;
@@ -66,6 +67,9 @@ pub struct UserSettings {
     pub beta_updates: bool,
     /// Sizes the user dragged the main window's panels to.
     pub panel_sizes: PanelSizes,
+    /// How diff panes show changes: only the changed parts or the whole
+    /// file, in one column or side by side.
+    pub diff_view: DiffViewPreference,
 }
 
 impl Default for UserSettings {
@@ -91,6 +95,7 @@ impl Default for UserSettings {
             auto_stage: false,
             beta_updates: false,
             panel_sizes: PanelSizes::default(),
+            diff_view: DiffViewPreference::default(),
         }
     }
 }
@@ -176,6 +181,14 @@ impl UserSettings {
     #[must_use]
     pub fn with_branch_layout(mut self, layout: BranchLayout) -> Self {
         self.branch_layout = layout;
+        self
+    }
+
+    /// Returns a copy of these settings with `diff_view` as how diff panes
+    /// show changes.
+    #[must_use]
+    pub fn with_diff_view(mut self, diff_view: DiffViewPreference) -> Self {
+        self.diff_view = diff_view;
         self
     }
 
@@ -486,5 +499,23 @@ mod tests {
             .with_branch_layout(BranchLayout::Folders);
         assert_eq!(settings.branch_layout, BranchLayout::Folders);
         assert_eq!(settings.theme, ThemePreference::Dark);
+    }
+
+    #[test]
+    fn with_diff_view_replaces_only_the_diff_view() {
+        use crate::value_objects::diff_view::{DiffContext, DiffLayout};
+        let preference = DiffViewPreference {
+            context: DiffContext::FullFile,
+            layout: DiffLayout::SideBySide,
+        };
+        let settings = UserSettings::default()
+            .with_theme(ThemePreference::Dark)
+            .with_diff_view(preference);
+        assert_eq!(settings.diff_view, preference);
+        assert_eq!(settings.theme, ThemePreference::Dark);
+        assert_eq!(
+            UserSettings::default().diff_view,
+            DiffViewPreference::default()
+        );
     }
 }

@@ -8,8 +8,8 @@ use std::time::{Duration, UNIX_EPOCH};
 
 use cherry_git_domain::{
     AheadBehind, ChangeKind, Commit, DiffLine, DiffLineKind, EntryState, FileChange, Head, HunkId,
-    LineCounts, LocalBranch, RemoteBranch, Stash, Tag, UpstreamState, WorkingTreeChanges,
-    WorkingTreeEntry, WorkingTreeStatus, Worktree,
+    LineCounts, LocalBranch, RemoteBranch, Stash, Tag, UpstreamState, WorkingDiff,
+    WorkingTreeChanges, WorkingTreeEntry, WorkingTreeStatus, Worktree,
 };
 
 /// Field separator used in `--format` strings (`%x1f` / `%1f`).
@@ -17,6 +17,10 @@ pub(crate) const FIELD_SEPARATOR: char = '\u{1f}';
 
 /// Most diff lines kept for one file; longer diffs are cut off.
 pub(crate) const MAX_DIFF_LINES: usize = 5000;
+
+/// Unchanged lines git shows around each change to show the whole file:
+/// more than any diff keeps ([`MAX_DIFF_LINES`] cuts it off first).
+pub(crate) const FULL_FILE_CONTEXT: &str = "--unified=1000000";
 
 /// A parse failure: what was wrong with the output.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -467,12 +471,17 @@ pub(crate) fn apply_numstat(files: &mut [FileChange], stats: &HashMap<String, (u
 /// first hunk. Binary diffs give no lines. At most [`MAX_DIFF_LINES`] lines
 /// are kept.
 pub(crate) fn parse_unified_diff(output: &str) -> Vec<DiffLine> {
+    parse_diff_lines(output, MAX_DIFF_LINES)
+}
+
+/// [`parse_unified_diff`] keeping at most `limit` lines.
+fn parse_diff_lines(output: &str, limit: usize) -> Vec<DiffLine> {
     let mut lines: Vec<DiffLine> = Vec::new();
     let mut old_line = 0u32;
     let mut new_line = 0u32;
     let mut in_hunk = false;
     for (line, crlf) in split_lines(output) {
-        if lines.len() == MAX_DIFF_LINES {
+        if lines.len() == limit {
             break;
         }
         if line.starts_with('\\') {
@@ -576,6 +585,95 @@ pub(crate) fn complete_hunks(diff: &RawDiff) -> Vec<HunkId> {
         complete.push(hunk.clone());
     }
     complete
+}
+
+/// The whole file with its changes: `full` is the file's diff with full
+/// context (see [`FULL_FILE_CONTEXT`]) and `changes` its usual diff. The
+/// lines are those of `full`, with its single hunk header replaced by the
+/// headers of `changes`, each placed before the lines its hunk covers; the
+/// hunks are those of `changes` shown completely, so they apply one by one
+/// as usual. If the two diffs do not line up, the usual diff is returned.
+pub(crate) fn full_file_diff(changes: &str, full: &str) -> WorkingDiff {
+    let raw = split_hunks(changes);
+    let mut starts = raw
+        .hunks
+        .iter()
+        .map(|hunk| hunk_position(&hunk.header))
+        .peekable();
+    let mut headers: Vec<&HunkId> = raw.hunks.iter().collect();
+    headers.reverse();
+    let mut lines = Vec::new();
+    let mut header_at = Vec::with_capacity(raw.hunks.len());
+    let (mut old, mut new) = (0u32, 0u32);
+    let body = parse_diff_lines(full, usize::MAX)
+        .into_iter()
+        .filter(|line| line.kind != DiffLineKind::Hunk);
+    for line in body {
+        while starts.next_if_eq(&(old, new)).is_some() {
+            if let Some(hunk) = headers.pop() {
+                header_at.push(lines.len());
+                lines.push(diff_line(DiffLineKind::Hunk, None, None, &hunk.header));
+            }
+        }
+        match line.kind {
+            DiffLineKind::Deleted => old += 1,
+            DiffLineKind::Added => new += 1,
+            _ => {
+                old += 1;
+                new += 1;
+            }
+        }
+        lines.push(line);
+    }
+    if header_at.len() != raw.hunks.len() {
+        return WorkingDiff {
+            lines: parse_unified_diff(changes),
+            hunks: complete_hunks(&raw),
+        };
+    }
+    lines.truncate(MAX_DIFF_LINES);
+    // A hunk is complete when its header and every line of its body fit.
+    let hunks = raw
+        .hunks
+        .iter()
+        .zip(header_at)
+        .take_while(|(hunk, at)| {
+            let body = hunk
+                .body
+                .split_inclusive('\n')
+                .filter(|line| !line.starts_with('\\'))
+                .count();
+            at + body < MAX_DIFF_LINES
+        })
+        .map(|(hunk, _)| hunk.clone())
+        .collect();
+    WorkingDiff { lines, hunks }
+}
+
+/// Old and new lines that come before the first line of a hunk, from its
+/// header `@@ -a,b +c,d @@` (a range with no lines, `b` or `d` 0, names the
+/// line before it; an omitted count is 1).
+fn hunk_position(header: &str) -> (u32, u32) {
+    let mut old = 0;
+    let mut new = 0;
+    for part in header.split_whitespace().skip(1).take(2) {
+        let lines_before = |range: &str| {
+            let mut numbers = range.split(',').map(|number| number.parse::<u32>().ok());
+            let start = numbers.next().flatten().unwrap_or(0);
+            let count = numbers.next().flatten().unwrap_or(1);
+            if count == 0 {
+                start
+            } else {
+                start.saturating_sub(1)
+            }
+        };
+        if let Some(range) = part.strip_prefix('-') {
+            old = lines_before(range);
+        } else if let Some(range) = part.strip_prefix('+') {
+            new = lines_before(range);
+        }
+    }
+    (old, new)
 }
 
 /// The lines of `output` like [`str::lines`], with whether each ended in
@@ -1108,6 +1206,84 @@ mod tests {
     fn long_diffs_are_cut_off() {
         let output = format!("@@ -1 +1 @@\n{}", "+x\n".repeat(MAX_DIFF_LINES * 2));
         assert_eq!(parse_unified_diff(&output).len(), MAX_DIFF_LINES);
+    }
+
+    /// Summary of diff lines: kind, line numbers, and text.
+    fn summary(lines: &[DiffLine]) -> Vec<(DiffLineKind, Option<u32>, Option<u32>, &str)> {
+        lines
+            .iter()
+            .map(|l| (l.kind, l.old_line, l.new_line, l.text.as_str()))
+            .collect()
+    }
+
+    #[test]
+    fn full_file_diff_places_each_hunk_header_before_its_change() {
+        // 8 lines; line 2 changed, line 7 deleted (1 line of context).
+        let changes = "--- a/f\n+++ b/f\n@@ -1,3 +1,3 @@\n 1\n-2\n+two\n 3\n\
+                       @@ -6,3 +6,2 @@ fn x\n 6\n-7\n 8\n";
+        let full = "--- a/f\n+++ b/f\n@@ -1,8 +1,7 @@\n 1\n-2\n+two\n 3\n 4\n 5\n 6\n-7\n 8\n";
+        let diff = full_file_diff(changes, full);
+        use DiffLineKind::{Added, Context, Deleted, Hunk};
+        assert_eq!(
+            summary(&diff.lines),
+            [
+                (Hunk, None, None, "@@ -1,3 +1,3 @@"),
+                (Context, Some(1), Some(1), "1"),
+                (Deleted, Some(2), None, "2"),
+                (Added, None, Some(2), "two"),
+                (Context, Some(3), Some(3), "3"),
+                (Context, Some(4), Some(4), "4"),
+                (Context, Some(5), Some(5), "5"),
+                (Hunk, None, None, "@@ -6,3 +6,2 @@ fn x"),
+                (Context, Some(6), Some(6), "6"),
+                (Deleted, Some(7), None, "7"),
+                (Context, Some(8), Some(7), "8"),
+            ]
+        );
+        assert_eq!(diff.hunks, split_hunks(changes).hunks);
+    }
+
+    #[test]
+    fn full_file_diff_places_pure_insertions_and_deletions() {
+        // Line inserted after line 2 of 3 with no context, then the last
+        // line deleted: `-2,0` and `+3,0` name the line before.
+        let changes = "@@ -2,0 +3 @@\n+new\n@@ -3 +3,0 @@\n-c\n\\ No newline at end of file\n";
+        let full = "@@ -1,3 +1,3 @@\n a\n b\n+new\n-c\n\\ No newline at end of file\n";
+        let diff = full_file_diff(changes, full);
+        let kinds: Vec<_> = diff.lines.iter().map(|line| line.kind).collect();
+        use DiffLineKind::{Added, Context, Deleted, Hunk};
+        assert_eq!(kinds, [Context, Context, Hunk, Added, Hunk, Deleted]);
+        assert!(diff.lines[5].missing_newline);
+        assert_eq!(diff.hunks.len(), 2);
+    }
+
+    #[test]
+    fn full_file_diff_falls_back_when_the_diffs_do_not_line_up() {
+        let changes = "@@ -40 +40 @@\n-x\n+y\n";
+        let full = "@@ -1,2 +1,2 @@\n-x\n+y\n z\n";
+        let diff = full_file_diff(changes, full);
+        assert_eq!(diff.lines, parse_unified_diff(changes));
+        assert_eq!(diff.hunks.len(), 1);
+    }
+
+    #[test]
+    fn full_file_diff_is_cut_off_with_only_complete_hunks() {
+        let context = " same\n".repeat(MAX_DIFF_LINES);
+        let last = MAX_DIFF_LINES + 2;
+        let changes = format!("@@ -1 +1 @@\n-a\n+b\n@@ -{last} +{last} @@\n-y\n+z\n");
+        let full = format!("@@ -1,9 +1,9 @@\n-a\n+b\n{context}-y\n+z\n");
+        let diff = full_file_diff(&changes, &full);
+        assert_eq!(diff.lines.len(), MAX_DIFF_LINES);
+        assert_eq!(diff.hunks, split_hunks(&changes).hunks[..1]);
+        assert!(full_file_diff("", "").lines.is_empty());
+    }
+
+    #[test]
+    fn hunk_positions_name_the_lines_before_the_hunk() {
+        assert_eq!(hunk_position("@@ -10,3 +12,4 @@ fn x"), (9, 11));
+        assert_eq!(hunk_position("@@ -0,0 +1 @@"), (0, 0));
+        assert_eq!(hunk_position("@@ -5,0 +6,2 @@"), (5, 5));
+        assert_eq!(hunk_position("@@ junk"), (0, 0));
     }
 
     #[test]

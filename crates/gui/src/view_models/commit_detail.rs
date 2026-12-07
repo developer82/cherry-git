@@ -119,4 +119,34 @@ pub struct CommitDetailViewModel {
     pub diff: Vec<DiffLine>,
     /// What `.editorconfig` says about that diff.
     pub editor: DiffEditorNotes,
+    /// That diff side by side; empty unless diffs are shown side by side.
+    pub split_diff: Vec<SplitDiffRow>,
+}
+
+/// One side of a [`SplitDiffRow`]: a line of the old or new file.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct SplitDiffCell {
+    /// [`DiffLineKind::Context`], [`DiffLineKind::Deleted`] (old side), or
+    /// [`DiffLineKind::Added`] (new side).
+    pub kind: DiffLineKind,
+    /// Line number in its file.
+    pub line: Option<u32>,
+    /// Line text.
+    pub text: String,
+    /// See [`DiffLine::trailing_whitespace`].
+    pub trailing_whitespace: bool,
+}
+
+/// One row of a side-by-side diff.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum SplitDiffRow {
+    /// A hunk header across both sides: its text and which hunk header of
+    /// the diff it is (counted from 0).
+    Hunk { text: String, ordinal: usize },
+    /// A line of the old file (left) and of the new file (right); a side is
+    /// `None` where the other side has a line with no counterpart.
+    Lines {
+        old: Option<SplitDiffCell>,
+        new: Option<SplitDiffCell>,
+    },
 }

@@ -72,6 +72,7 @@ pub fn present_change_details(
         diff_path,
         diff: diff.iter().map(present_diff_line).collect(),
         editor: DiffEditorNotes::default(),
+        split_diff: Vec::new(),
     }
 }
 

@@ -1,72 +1,12 @@
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
 import { DiffLineData, DiffLineKind, HunkActionKind, HunkActionSet } from "../../models.slint";
+import { HunkButtons } from "hunk_buttons.slint";
 
 // Mono text used in file and diff rows (code: left aligned, never mirrored).
 export component MonoText inherits Text {
     font-family: Theme.font-family-mono;
     vertical-alignment: center;
-}
-
-// Small text button on a hunk header row.
-component HunkButton inherits Rectangle {
-    in property <string> label;
-    in property <image> icon;
-    // Destructive actions are tinted red.
-    in property <bool> danger;
-
-    callback clicked();
-
-    private property <bool> highlighted: touch.has-hover || focus.has-focus;
-
-    width: row.preferred-width;
-    height: 17px;
-    border-radius: Theme.radius-small;
-    border-width: 1px;
-    border-color: root.highlighted ? (root.danger ? Theme.red : Theme.acc-line) : Theme.line2;
-    background: root.highlighted ? (root.danger ? Theme.del-bg : Theme.acc-soft) : Theme.bg1;
-    animate background, border-color { duration: Theme.hover-duration; }
-    accessible-role: button;
-    accessible-label: root.label;
-    accessible-action-default => { root.clicked(); }
-
-    // Icon and label; part of the diff, so never mirrored.
-    row := HorizontalLayout {
-        padding-left: 5px;
-        padding-right: 6px;
-        spacing: 3px;
-        alignment: center;
-
-        Image {
-            y: (parent.height - self.height) / 2;
-            width: 12px;
-            height: 12px;
-            source: root.icon;
-            colorize: root.danger ? Theme.red : Theme.fg2;
-            accessible-role: none;
-        }
-        Text {
-            text: root.label;
-            font-size: Theme.font-size-caption;
-            color: root.danger ? Theme.red : Theme.fg2;
-            vertical-alignment: center;
-            accessible-role: none;
-        }
-    }
-
-    touch := TouchArea {
-        mouse-cursor: pointer;
-        clicked => { root.clicked(); }
-    }
-    focus := FocusScope {
-        key-pressed(event) => {
-            if event.text == " " || event.text == Key.Return {
-                root.clicked();
-                return accept;
-            }
-            reject
-        }
-    }
 }
 
 // Unified diff: old/new line numbers, sign, and text, tinted by line kind.
@@ -167,28 +107,12 @@ export component DiffView inherits Rectangle {
 
                 // Hunk buttons, kept at the visible end of the row while the
                 // diff scrolls sideways.
-                if diff-row.actionable: HorizontalLayout {
+                if diff-row.actionable: HunkButtons {
                     x: -scroll.content-x + scroll.visible-width - self.width - 8px;
                     y: 1px;
-                    height: 17px;
-                    spacing: 4px;
-
-                    if root.hunk-actions == HunkActionSet.unstaged: HunkButton {
-                        label: @tr("Discard");
-                        icon: @image-url("../../resources/icons/undo.svg");
-                        danger: true;
-                        clicked => { root.hunk-action(line.hunk-index, HunkActionKind.discard); }
-                    }
-                    if root.hunk-actions == HunkActionSet.unstaged: HunkButton {
-                        label: @tr("Stage hunk");
-                        icon: @image-url("../../resources/icons/add.svg");
-                        clicked => { root.hunk-action(line.hunk-index, HunkActionKind.stage); }
-                    }
-                    if root.hunk-actions == HunkActionSet.staged: HunkButton {
-                        label: @tr("Unstage hunk");
-                        icon: @image-url("../../resources/icons/remove.svg");
-                        clicked => { root.hunk-action(line.hunk-index, HunkActionKind.unstage); }
-                    }
+                    actions: root.hunk-actions;
+                    hunk: line.hunk-index;
+                    action(hunk, action) => { root.hunk-action(hunk, action); }
                 }
             }
         }

@@ -2,10 +2,11 @@
 //! box.
 
 use cherry_git_domain::{
-    ChangeSide, EntryState, WorkingDiff, WorkingTreeChanges, WorkingTreeEntry,
+    ChangeSide, DiffLayout, EntryState, WorkingDiff, WorkingTreeChanges, WorkingTreeEntry,
 };
 
 use super::commit_detail::{present_diff_line, split_path};
+use super::split_diff::side_by_side;
 use crate::view_models::{
     ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, DiffPane,
     DraftBlock,
@@ -21,6 +22,8 @@ pub struct ChangesInput<'a> {
     /// The diff shown: its list, path, and content.
     pub diff: Option<(ChangeList, &'a str, &'a WorkingDiff)>,
     pub diff_loading: bool,
+    /// How the diff is laid out.
+    pub diff_layout: DiffLayout,
     pub branch: Option<&'a str>,
     pub commit_block: CommitBlock,
     pub can_amend: bool,
@@ -57,13 +60,20 @@ pub fn present_changes(input: &ChangesInput<'_>) -> ChangesViewModel {
             changes.side(ChangeSide::Staged).collect(),
         ),
         conflicts: rows(ChangeList::Conflicts, changes.conflicted().collect()),
-        diff: input.diff.map(|(list, path, diff)| DiffPane {
-            list,
-            path: path.to_owned(),
-            lines: diff.lines.iter().map(present_diff_line).collect(),
-            hunk_count: diff.hunks.len(),
-            whole_file: list != ChangeList::Conflicts && diff.hunks.is_empty(),
-            loading: input.diff_loading,
+        diff: input.diff.map(|(list, path, diff)| {
+            let lines: Vec<_> = diff.lines.iter().map(present_diff_line).collect();
+            DiffPane {
+                list,
+                path: path.to_owned(),
+                split: match input.diff_layout {
+                    DiffLayout::Unified => Vec::new(),
+                    DiffLayout::SideBySide => side_by_side(&lines),
+                },
+                lines,
+                hunk_count: diff.hunks.len(),
+                whole_file: list != ChangeList::Conflicts && diff.hunks.is_empty(),
+                loading: input.diff_loading,
+            }
         }),
         commit_block: input.commit_block,
         can_amend: input.can_amend,
@@ -125,6 +135,7 @@ mod tests {
             selection: None,
             diff: None,
             diff_loading: false,
+            diff_layout: DiffLayout::Unified,
             branch: Some("main"),
             commit_block: CommitBlock::None,
             can_amend: true,
@@ -213,6 +224,16 @@ mod tests {
         assert_eq!(pane.hunk_count, 1);
         assert!(!pane.whole_file);
         assert!(pane.loading);
+        assert!(
+            pane.split.is_empty(),
+            "laid out side by side only on request"
+        );
+        let view = present_changes(&ChangesInput {
+            diff: Some((ChangeList::Unstaged, "src/new.rs", &diff)),
+            diff_layout: DiffLayout::SideBySide,
+            ..input(&changes)
+        });
+        assert_eq!(view.diff.expect("pane").split.len(), 2);
 
         let untracked = WorkingDiff::default();
         let view = present_changes(&ChangesInput {

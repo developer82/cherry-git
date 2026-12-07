@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use cherry_git_domain::{ChangeSide, WorkingDiff, WorkingTreeChanges};
+use cherry_git_domain::{ChangeSide, DiffContext, WorkingDiff, WorkingTreeChanges};
 
 use crate::errors::ApplicationError;
 use crate::ports::working_copy::WorkingCopy;
@@ -34,7 +34,7 @@ impl LoadWorkingCopy {
         Ok(self.working_copy.changes(root)?)
     }
 
-    /// Diff of `path` on `side`.
+    /// Diff of `path` on `side`, showing `context`.
     ///
     /// # Errors
     ///
@@ -44,8 +44,9 @@ impl LoadWorkingCopy {
         root: &Path,
         side: ChangeSide,
         path: &str,
+        context: DiffContext,
     ) -> Result<WorkingDiff, ApplicationError> {
-        Ok(self.working_copy.diff(root, side, path)?)
+        Ok(self.working_copy.diff(root, side, path, context)?)
     }
 
     /// Message of the `HEAD` commit, or `None` before the first commit.
@@ -89,7 +90,9 @@ mod tests {
         let root = Path::new("/repo");
         assert_eq!(query.changes(root).expect("read").entries.len(), 1);
         assert_eq!(
-            query.diff(root, ChangeSide::Unstaged, "a").expect("read"),
+            query
+                .diff(root, ChangeSide::Unstaged, "a", DiffContext::Changes)
+                .expect("read"),
             WorkingDiff::default()
         );
         assert_eq!(
@@ -118,7 +121,12 @@ mod tests {
         let fake = Arc::new(FakeWorkingCopy::default());
         fake.fail_next(GitError::GitNotFound);
         let error = LoadWorkingCopy::new(fake)
-            .diff(Path::new("/repo"), ChangeSide::Staged, "a")
+            .diff(
+                Path::new("/repo"),
+                ChangeSide::Staged,
+                "a",
+                DiffContext::FullFile,
+            )
             .expect_err("failed");
         assert!(matches!(error.git_error(), Some(GitError::GitNotFound)));
     }

@@ -6,8 +6,8 @@
 //! so a result that arrives after a newer request is dropped.
 
 use cherry_git_domain::{
-    COMMIT_SUMMARY_SOFT_LIMIT, ChangeSide, HunkAction, HunkId, WorkingDiff, WorkingTreeChanges,
-    WorkingTreeEntry, summary_length,
+    COMMIT_SUMMARY_SOFT_LIMIT, ChangeSide, DiffContext, DiffViewPreference, HunkAction, HunkId,
+    WorkingDiff, WorkingTreeChanges, WorkingTreeEntry, summary_length,
 };
 
 use crate::presenters::ChangesInput;
@@ -35,6 +35,8 @@ pub(crate) struct DiffRequest {
     pub generation: u64,
     pub side: ChangeSide,
     pub path: String,
+    /// Which lines to read.
+    pub context: DiffContext,
 }
 
 /// What the commit box needs to know about `HEAD`.
@@ -72,6 +74,8 @@ pub(crate) struct ChangesState {
     /// The request of the AI commit message being written, if one is.
     draft: Option<u64>,
     draft_generation: u64,
+    /// How diffs are shown (a setting).
+    diff_view: DiffViewPreference,
 }
 
 /// The side a list's diff comes from; conflicted files have none.
@@ -91,10 +95,12 @@ impl ChangesState {
             self.diff_generation,
             self.draft_generation,
         );
-        let (agent_ready, auto_stage) = (self.agent_ready, self.auto_stage);
+        let (agent_ready, auto_stage, diff_view) =
+            (self.agent_ready, self.auto_stage, self.diff_view);
         *self = Self::default();
         self.agent_ready = agent_ready;
         self.auto_stage = auto_stage;
+        self.diff_view = diff_view;
         // Results of the old repository's requests must be dropped.
         (
             self.load_generation,
@@ -258,6 +264,7 @@ impl ChangesState {
                     generation: self.diff_generation,
                     side,
                     path: selection.path,
+                    context: self.diff_view.context,
                 })
             }
             None => {
@@ -265,6 +272,19 @@ impl ChangesState {
                 self.diff = Some((selection, WorkingDiff::default()));
                 None
             }
+        }
+    }
+
+    /// How diffs are shown changed (a setting). Returns the selected
+    /// file's diff to read again when other lines are to be shown; the
+    /// diff shown stays until it is read.
+    pub fn set_diff_view(&mut self, diff_view: DiffViewPreference) -> Option<DiffRequest> {
+        let reread = diff_view.context != self.diff_view.context;
+        self.diff_view = diff_view;
+        if reread && self.diff.is_some() {
+            self.request_diff()
+        } else {
+            None
         }
     }
 
@@ -455,6 +475,7 @@ impl ChangesState {
             // do not flicker; hunk actions still wait for it (`hunk`).
             diff_loading: self.diff_loading
                 && self.diff.as_ref().map(|(selection, _)| selection) != self.selection.as_ref(),
+            diff_layout: self.diff_view.layout,
             branch: self.head.branch.as_deref(),
             commit_block: self.commit_block(),
             can_amend: self.can_amend(),
@@ -731,6 +752,51 @@ mod tests {
             ])),
         );
         assert_eq!(state.commit_block(), CommitBlock::Conflicts);
+    }
+
+    #[test]
+    fn showing_other_lines_reads_the_diff_again_but_a_new_layout_does_not() {
+        use cherry_git_domain::DiffLayout;
+        let mut state = ChangesState::default();
+        let full = DiffViewPreference {
+            context: DiffContext::FullFile,
+            layout: DiffLayout::Unified,
+        };
+        assert!(state.set_diff_view(full).is_none(), "no diff shown yet");
+        let (mut state, request) = loaded(vec![modified("a")]);
+        let request = request.expect("diff requested");
+        assert_eq!(request.context, DiffContext::Changes);
+        state.finish_diff(request.generation, Some(hunk_diff()));
+
+        let request = state.set_diff_view(full).expect("read again");
+        assert_eq!(
+            (request.context, request.path.as_str()),
+            (DiffContext::FullFile, "a")
+        );
+        assert!(
+            !state.view().diff.expect("pane").loading,
+            "the shown diff stays"
+        );
+        assert!(
+            state.hunk(0, HunkAction::Stage).is_none(),
+            "until it is read"
+        );
+        state.finish_diff(request.generation, Some(hunk_diff()));
+
+        let side_by_side = DiffViewPreference {
+            layout: DiffLayout::SideBySide,
+            ..full
+        };
+        assert!(state.set_diff_view(side_by_side).is_none());
+        assert_eq!(state.view().diff.expect("pane").split.len(), 1);
+        state.reset();
+        let generation = state.begin_load();
+        let request = state.finish_load(generation, Some(changes(vec![modified("b")])));
+        assert_eq!(
+            request.expect("diff").context,
+            DiffContext::FullFile,
+            "kept on reset"
+        );
     }
 
     #[test]

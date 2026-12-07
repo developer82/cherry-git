@@ -125,6 +125,7 @@ pub use value_objects::branch_target::{BranchTarget, SwitchKind, SwitchMode};
 pub use value_objects::clone_directory::{CloneDirectoryName, CloneDirectoryNameError};
 pub use value_objects::code_language::language_for_path;
 pub use value_objects::day_period::{DayPeriod, first_name, first_usable_name};
+pub use value_objects::diff_view::{DiffContext, DiffLayout, DiffViewPreference};
 pub use value_objects::editor_config::{
     Charset, DEFAULT_EDITOR_CONFIG, DEFAULT_TAB_WIDTH, EDITOR_CONFIG_FILE_NAME, EditorConfigFile,
     EditorProperty, EditorRules, EditorValueError, EndOfLine, IndentStyle, LocatedEditorConfig,

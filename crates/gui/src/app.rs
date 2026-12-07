@@ -23,8 +23,9 @@ use cherry_git_application::{
     ResolveAvatar, SaveSettings, WindowActivity,
 };
 use cherry_git_domain::{
-    AiAgent, BranchLayout, ContextItem, Language, RecentRepositories, StartupView, SwitchMode,
-    TerminalAssistSettings, ThemePreference, UserSettings, WindowGeometry, describe_repository,
+    AiAgent, BranchLayout, ContextItem, DiffViewPreference, Language, RecentRepositories,
+    StartupView, SwitchMode, TerminalAssistSettings, ThemePreference, UserSettings, WindowGeometry,
+    describe_repository,
 };
 use slint::ComponentHandle;
 use thiserror::Error;
@@ -36,14 +37,14 @@ use crate::auto_fetch_controller::{AutoFetchController, FetchClock, system_fetch
 use crate::avatar_loader::{AVATAR_WORKERS, AvatarLoader};
 use crate::bindings::{
     agent_choice_from_slint, agent_launch_mode_from_slint, apply_agent_counts, apply_app_version,
-    apply_credential, apply_font_family, apply_font_list, apply_language, apply_menu_bar_placement,
-    apply_mono_font_family, apply_panel_sizes, apply_settings, apply_title_bar, apply_toolbar,
-    apply_window_frame, apply_window_geometry, branch_layout_from_slint, cache_kind_from_slint,
-    commit_action_from_slint, history_filter, hunk_choice_from_slint, language_choice_from_slint,
-    layout_from_slint, merge_mode_from_slint, panel_sizes, perform_window_action,
-    repo_access_from_slint, run_mode_from_slint, section_kind_from_slint,
-    startup_choice_from_slint, terminal_tab_from_slint, theme_choice_from_slint,
-    toolbar_action_from_slint,
+    apply_credential, apply_diff_view, apply_font_family, apply_font_list, apply_language,
+    apply_menu_bar_placement, apply_mono_font_family, apply_panel_sizes, apply_settings,
+    apply_title_bar, apply_toolbar, apply_window_frame, apply_window_geometry,
+    branch_layout_from_slint, cache_kind_from_slint, commit_action_from_slint, history_filter,
+    hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
+    panel_sizes, perform_window_action, repo_access_from_slint, run_mode_from_slint,
+    section_kind_from_slint, startup_choice_from_slint, terminal_tab_from_slint,
+    theme_choice_from_slint, toolbar_action_from_slint, with_full_file, with_layout,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
@@ -97,8 +98,8 @@ use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
     AboutBridge, AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge,
-    HistoryBridge, MainWindow, PanelLayout, RepoSettingsBridge, SettingsSearch, StashAction,
-    StashBridge, TerminalBridge, Theme, TrainBridge, WorktreeBridge,
+    DiffOptionsBridge, HistoryBridge, MainWindow, PanelLayout, RepoSettingsBridge, SettingsSearch,
+    StashAction, StashBridge, TerminalBridge, Theme, TrainBridge, WorktreeBridge,
 };
 use crate::update_controller::{
     CHECK_INTERVAL, FIRST_CHECK_DELAY, UpdateController, UpdateServices,
@@ -669,6 +670,7 @@ pub fn run(
     wire_author_photos(&window, &ui_settings, &controller, &avatars);
     controller.set_branch_layout(settings.branch_layout);
     wire_branch_layout(&window, &ui_settings, &controller);
+    wire_diff_options(&window, &ui_settings, &controller, &changes);
     let repository_sizes = RepositorySizeController::new(
         window.as_weak(),
         services.load_repository_size,
@@ -1464,6 +1466,17 @@ impl UiSettings {
         self.saved();
     }
 
+    /// Saves how diffs are shown, in the background.
+    fn set_diff_view(&self, diff_view: DiffViewPreference) {
+        self.update(|settings| settings.with_diff_view(diff_view));
+        self.saved();
+    }
+
+    /// How diffs are shown, as last saved.
+    fn diff_view(&self) -> DiffViewPreference {
+        self.settings.borrow().diff_view
+    }
+
     /// Shows the Auto stage choice in the settings dialog and saves it in
     /// the background; listeners pass it on to the commit box.
     fn set_auto_stage(&self, window: &MainWindow, enabled: bool) {
@@ -1756,6 +1769,40 @@ fn wire_branch_layout(
         state.set_branch_layout(&window, layout);
         controller.set_branch_layout(layout);
     });
+}
+
+/// Shows the saved diff options and connects them: a choice is saved,
+/// shown, and passed to both diff panes (which read their diffs again when
+/// other lines are to be shown).
+fn wire_diff_options(
+    window: &MainWindow,
+    state: &Rc<UiSettings>,
+    controller: &Rc<RepositoryController>,
+    changes: &Rc<ChangesController>,
+) {
+    let apply: Rc<dyn Fn(DiffViewPreference)> = {
+        let weak = window.as_weak();
+        let state = Rc::clone(state);
+        let controller = Rc::clone(controller);
+        let changes = Rc::clone(changes);
+        Rc::new(move |diff_view| {
+            state.set_diff_view(diff_view);
+            if let Some(window) = weak.upgrade() {
+                apply_diff_view(&window, diff_view);
+            }
+            controller.set_diff_view(diff_view);
+            changes.set_diff_view(diff_view);
+        })
+    };
+    let initial = state.diff_view();
+    apply_diff_view(window, initial);
+    controller.set_diff_view(initial);
+    changes.set_diff_view(initial);
+    let bridge = window.global::<DiffOptionsBridge>();
+    let (full_state, full_apply) = (Rc::clone(state), Rc::clone(&apply));
+    bridge.on_full_file_toggled(move |on| full_apply(with_full_file(full_state.diff_view(), on)));
+    let layout_state = Rc::clone(state);
+    bridge.on_layout_selected(move |choice| apply(with_layout(layout_state.diff_view(), choice)));
 }
 
 /// Connects the Auto stage switch: saves the choice, which the settings

@@ -511,3 +511,8 @@
   **AI: Add to context** pins a file in the agent chat, and **AI: Explain
   changes** starts a new chat that explains a changed file's uncommitted
   changes. F2, Delete, and ⌘/Ctrl+X, C, V work on the selected row.
+- **Diff options**: every diff (Changes screen and commit details) has a
+  **Full file** option to show the whole file with its changes marked, not
+  only the changed parts, and a **Unified | Side by side** switch to show
+  the old and new file next to each other. Hunk buttons keep working in
+  both, and the choice is remembered.

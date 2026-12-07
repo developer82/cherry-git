@@ -15,14 +15,14 @@ use crate::ui::{
     RepositoryError as SlintRepositoryError, SidebarData, SidebarItemData,
     SidebarItemKind as SlintSidebarItemKind, SidebarSectionData,
     SidebarSectionKind as SlintSidebarSectionKind, SidebarTint as SlintSidebarTint,
-    SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData, WorkspaceKind as SlintWorkspaceKind,
-    WorktreeBridge,
+    SplitDiffRowData, SyncAgeUnit as SlintSyncAgeUnit, WorkspaceItemData,
+    WorkspaceKind as SlintWorkspaceKind, WorktreeBridge,
 };
 use crate::view_models::{
     CommitDetailViewModel, CommitRow, CommitRowKind, DiffLine, DiffLineKind, FileChange,
     FileStatus, GraphNodeStyle, HistoryFilter, HistoryViewModel, RecentRepositoryItem, RefBadge,
     RefKind, RepositoryErrorKind, SidebarItem, SidebarItemKind, SidebarSection, SidebarSectionKind,
-    SidebarTint, SidebarViewModel, SyncAge, WorkspaceItem, WorkspaceKind,
+    SidebarTint, SidebarViewModel, SplitDiffRow, SyncAge, WorkspaceItem, WorkspaceKind,
 };
 
 /// Loaded profile photo of the author with a (normalized) email address.
@@ -487,6 +487,7 @@ pub(crate) fn commit_detail_data(
         deletions: slint_int(view_model.deletions),
         diff_path: view_model.diff_path.as_str().into(),
         diff: model(&view_model.diff, |line| diff_line(line, -1)),
+        split_diff: model(&view_model.split_diff, |row| split_diff_row(row, 0)),
         guide_column: view_model.editor.guide_column.map_or(0, i32::from),
         line_ending_mismatch: view_model.editor.line_ending_mismatch,
         missing_final_newline: view_model.editor.missing_final_newline,
@@ -509,16 +510,58 @@ fn file_change(file: &FileChange) -> FileChangeData {
     }
 }
 
+fn slint_line_kind(kind: DiffLineKind) -> SlintDiffLineKind {
+    match kind {
+        DiffLineKind::Hunk => SlintDiffLineKind::Hunk,
+        DiffLineKind::Context => SlintDiffLineKind::Context,
+        DiffLineKind::Added => SlintDiffLineKind::Added,
+        DiffLineKind::Deleted => SlintDiffLineKind::Deleted,
+    }
+}
+
+/// A side-by-side diff row for Slint. Hunk headers counted below
+/// `hunk_count` get their hunk's index for its buttons (later ones, cut
+/// off by the line limit, and all with `hunk_count` 0 get none).
+pub(super) fn split_diff_row(row: &SplitDiffRow, hunk_count: usize) -> SplitDiffRowData {
+    match row {
+        SplitDiffRow::Hunk { text, ordinal } => SplitDiffRowData {
+            hunk: true,
+            hunk_text: text.as_str().into(),
+            hunk_index: if *ordinal < hunk_count {
+                slint_int(*ordinal)
+            } else {
+                -1
+            },
+            ..SplitDiffRowData::default()
+        },
+        SplitDiffRow::Lines { old, new } => {
+            let mut data = SplitDiffRowData {
+                hunk_index: -1,
+                ..SplitDiffRowData::default()
+            };
+            if let Some(old) = old {
+                data.has_old = true;
+                data.old_kind = slint_line_kind(old.kind);
+                data.old_line = optional_number(old.line);
+                data.old_text = old.text.as_str().into();
+            }
+            if let Some(new) = new {
+                data.has_new = true;
+                data.new_kind = slint_line_kind(new.kind);
+                data.new_line = optional_number(new.line);
+                data.new_text = new.text.as_str().into();
+                data.new_trailing_whitespace = new.trailing_whitespace;
+            }
+            data
+        }
+    }
+}
+
 /// A diff line for Slint; `hunk_index` names the hunk of a header row
 /// that has hunk buttons (-1: none).
 pub(super) fn diff_line(line: &DiffLine, hunk_index: i32) -> DiffLineData {
     DiffLineData {
-        kind: match line.kind {
-            DiffLineKind::Hunk => SlintDiffLineKind::Hunk,
-            DiffLineKind::Context => SlintDiffLineKind::Context,
-            DiffLineKind::Added => SlintDiffLineKind::Added,
-            DiffLineKind::Deleted => SlintDiffLineKind::Deleted,
-        },
+        kind: slint_line_kind(line.kind),
         old_line: optional_number(line.old_line),
         new_line: optional_number(line.new_line),
         text: line.text.as_str().into(),
@@ -1015,8 +1058,10 @@ mod tests {
                 missing_final_newline: false,
                 charset_mismatch: true,
             },
+            split_diff: Vec::new(),
         };
         let data = commit_detail_data(&detail, &|_| None);
+        assert_eq!(data.split_diff.row_count(), 0, "unified");
         assert_eq!(data.guide_column, 80);
         assert!(data.line_ending_mismatch);
         assert!(!data.missing_final_newline);
@@ -1129,6 +1174,60 @@ mod tests {
         });
         assert_eq!(data.count, 2);
         assert_eq!(data.shown, 2);
+    }
+
+    #[test]
+    fn split_rows_map_both_sides_and_number_only_complete_hunks() {
+        use crate::view_models::SplitDiffCell;
+        let cell = |kind, line, text: &str| SplitDiffCell {
+            kind,
+            line: Some(line),
+            text: text.to_owned(),
+            trailing_whitespace: true,
+        };
+        let header = |ordinal| SplitDiffRow::Hunk {
+            text: "@@".to_owned(),
+            ordinal,
+        };
+        assert_eq!(split_diff_row(&header(0), 1).hunk_index, 0);
+        assert_eq!(split_diff_row(&header(1), 1).hunk_index, -1, "cut off");
+        assert!(split_diff_row(&header(0), 0).hunk);
+
+        let replaced = split_diff_row(
+            &SplitDiffRow::Lines {
+                old: Some(cell(DiffLineKind::Deleted, 3, "old")),
+                new: Some(cell(DiffLineKind::Added, 4, "new ")),
+            },
+            1,
+        );
+        assert!(!replaced.hunk && replaced.has_old && replaced.has_new);
+        assert_eq!(replaced.hunk_index, -1);
+        assert_eq!(
+            (
+                replaced.old_kind,
+                replaced.old_line.as_str(),
+                replaced.old_text.as_str()
+            ),
+            (SlintDiffLineKind::Deleted, "3", "old")
+        );
+        assert_eq!(
+            (
+                replaced.new_kind,
+                replaced.new_line.as_str(),
+                replaced.new_text.as_str()
+            ),
+            (SlintDiffLineKind::Added, "4", "new ")
+        );
+        assert!(replaced.new_trailing_whitespace);
+
+        let only_added = split_diff_row(
+            &SplitDiffRow::Lines {
+                old: None,
+                new: Some(cell(DiffLineKind::Added, 1, "x")),
+            },
+            0,
+        );
+        assert!(!only_added.has_old && only_added.old_text.is_empty());
     }
 
     #[test]

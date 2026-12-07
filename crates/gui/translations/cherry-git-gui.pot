@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-07 08:35+0000\n"
+"POT-Creation-Date: 2026-12-07 12:03+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,135 +12,135 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:476
+#: ui/app.slint:477
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr ""
 
-#: ui/app.slint:496
+#: ui/app.slint:497
 msgctxt "MainWindow"
 msgid "File"
 msgstr ""
 
-#: ui/app.slint:498
+#: ui/app.slint:499
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr ""
 
-#: ui/app.slint:502
+#: ui/app.slint:503
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr ""
 
-#: ui/app.slint:506
+#: ui/app.slint:507
 msgctxt "MainWindow"
 msgid "Initialize a new repository…"
 msgstr ""
 
-#: ui/app.slint:510
+#: ui/app.slint:511
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr ""
 
-#: ui/app.slint:515
+#: ui/app.slint:516
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr ""
 
 #. ⌘Q: asks first while agents are working.
-#: ui/app.slint:521
+#: ui/app.slint:522
 msgctxt "MainWindow"
 msgid "Quit Cherry Git"
 msgstr ""
 
-#: ui/app.slint:528
+#: ui/app.slint:529
 msgctxt "MainWindow"
 msgid "View"
 msgstr ""
 
-#: ui/app.slint:530
+#: ui/app.slint:531
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr ""
 
 #. Names the theme the item switches to.
-#: ui/app.slint:536
+#: ui/app.slint:537
 msgctxt "MainWindow"
 msgid "Light mode"
 msgstr ""
 
 #. Names the theme the item switches to.
-#: ui/app.slint:536
+#: ui/app.slint:537
 msgctxt "MainWindow"
 msgid "Dark mode"
 msgstr ""
 
-#: ui/app.slint:541
+#: ui/app.slint:542
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr ""
 
-#: ui/app.slint:548
+#: ui/app.slint:549
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr ""
 
-#: ui/app.slint:555
+#: ui/app.slint:556
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr ""
 
-#: ui/app.slint:557
+#: ui/app.slint:558
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr ""
 
-#: ui/app.slint:562
+#: ui/app.slint:563
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr ""
 
-#: ui/app.slint:567
+#: ui/app.slint:568
 msgctxt "MainWindow"
 msgid "Push"
 msgstr ""
 
-#: ui/app.slint:573
+#: ui/app.slint:574
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr ""
 
-#: ui/app.slint:578
+#: ui/app.slint:579
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr ""
 
-#: ui/app.slint:585
+#: ui/app.slint:586
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr ""
 
-#: ui/app.slint:587
+#: ui/app.slint:588
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr ""
 
-#: ui/app.slint:592
+#: ui/app.slint:593
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr ""
 
-#: ui/app.slint:597
+#: ui/app.slint:598
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr ""
 
-#: ui/app.slint:604
+#: ui/app.slint:605
 msgctxt "MainWindow"
 msgid "Help"
 msgstr ""
 
-#: ui/app.slint:606
+#: ui/app.slint:607
 msgctxt "MainWindow"
 msgid "Check for updates…"
 msgstr ""
@@ -1132,42 +1132,97 @@ msgctxt "PunchCard"
 msgid "Commits by weekday and hour"
 msgstr ""
 
-#: ui/components/diff/diff_view.slint:91
+#: ui/components/diff/diff_options.slint:100
+msgctxt "DiffOptions"
+msgid "Full file"
+msgstr ""
+
+#: ui/components/diff/diff_options.slint:101
+msgctxt "DiffOptions"
+msgid "Show the whole file, not only the changed parts"
+msgstr ""
+
+#: ui/components/diff/diff_options.slint:109
+msgctxt "DiffOptions"
+msgid "Diff layout"
+msgstr ""
+
+#: ui/components/diff/diff_options.slint:111
+msgctxt "DiffOptions"
+msgid "Unified"
+msgstr ""
+
+#: ui/components/diff/diff_options.slint:111
+msgctxt "DiffOptions"
+msgid "Old and new lines in one column"
+msgstr ""
+
+#: ui/components/diff/diff_options.slint:112
+msgctxt "DiffOptions"
+msgid "Side by side"
+msgstr ""
+
+#: ui/components/diff/diff_options.slint:112
+msgctxt "DiffOptions"
+msgid "The old file next to the new file"
+msgstr ""
+
+#: ui/components/diff/diff_view.slint:31
 msgctxt "DiffView"
 msgid "Diff"
 msgstr ""
 
-#: ui/components/diff/diff_view.slint:115
+#: ui/components/diff/diff_view.slint:55
 msgctxt "DiffView"
 msgid "Added: "
 msgstr ""
 
-#: ui/components/diff/diff_view.slint:116
+#: ui/components/diff/diff_view.slint:56
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr ""
 
-#: ui/components/diff/diff_view.slint:117
+#: ui/components/diff/diff_view.slint:57
 msgctxt "DiffView"
 msgid ", trailing whitespace"
 msgstr ""
 
-#: ui/components/diff/diff_view.slint:177
-msgctxt "DiffView"
+#: ui/components/diff/hunk_buttons.slint:79
+msgctxt "HunkButtons"
 msgid "Discard"
 msgstr ""
 
-#: ui/components/diff/diff_view.slint:183
-msgctxt "DiffView"
+#: ui/components/diff/hunk_buttons.slint:85
+msgctxt "HunkButtons"
 msgid "Stage hunk"
 msgstr ""
 
-#: ui/components/diff/diff_view.slint:188
-msgctxt "DiffView"
+#: ui/components/diff/hunk_buttons.slint:90
+msgctxt "HunkButtons"
 msgid "Unstage hunk"
 msgstr ""
 
-#: ui/components/file_editor/code_editor.slint:208
+#: ui/components/diff/split_diff_view.slint:93
+msgctxt "SplitDiffView"
+msgid "Side-by-side diff"
+msgstr ""
+
+#: ui/components/diff/split_diff_view.slint:122
+msgctxt "SplitDiffView"
+msgid "Deleted: "
+msgstr ""
+
+#: ui/components/diff/split_diff_view.slint:124
+msgctxt "SplitDiffView"
+msgid "Added: "
+msgstr ""
+
+#: ui/components/diff/split_diff_view.slint:125
+msgctxt "SplitDiffView"
+msgid ", trailing whitespace"
+msgstr ""
+
+#: ui/components/file_editor/code_editor.slint:247
 msgctxt "CodeEditor"
 msgid "File content"
 msgstr ""
@@ -1389,144 +1444,139 @@ msgid_plural "Add {n} commits to the chat"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/inspector/commit_details.slint:23
+#: ui/components/inspector/commit_details.slint:25
 msgctxt "FileRow"
 msgid "added"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:24
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "deleted"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:24
+#: ui/components/inspector/commit_details.slint:26
 msgctxt "FileRow"
 msgid "modified"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:115
+#: ui/components/inspector/commit_details.slint:117
 msgctxt "CommitDetails"
 msgid "Uncommitted changes"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:120
+#: ui/components/inspector/commit_details.slint:122
 msgctxt "CommitDetails"
 msgid "Stash details"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:121
+#: ui/components/inspector/commit_details.slint:123
 msgctxt "CommitDetails"
 msgid "Working directory compared with commit"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:122
+#: ui/components/inspector/commit_details.slint:124
 msgctxt "CommitDetails"
 msgid "Commit details"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:155
+#: ui/components/inspector/commit_details.slint:157
 msgctxt "CommitDetails"
 msgid "Close inspector"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:203
+#: ui/components/inspector/commit_details.slint:205
 msgctxt "CommitDetails"
 msgid "{} · compared with working directory"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:204
+#: ui/components/inspector/commit_details.slint:206
 msgctxt "CommitDetails"
 msgid "merge"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:205
+#: ui/components/inspector/commit_details.slint:207
 msgctxt "CommitDetails"
 msgid "stash"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:245
+#: ui/components/inspector/commit_details.slint:247
 msgctxt "CommitDetails"
 msgid "Pop"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:252
+#: ui/components/inspector/commit_details.slint:254
 msgctxt "CommitDetails"
 msgid "Apply"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:256
+#: ui/components/inspector/commit_details.slint:258
 msgctxt "CommitDetails"
 msgid "Delete…"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:267
+#: ui/components/inspector/commit_details.slint:269
 msgctxt "CommitDetails"
 msgid "Explain"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:271
+#: ui/components/inspector/commit_details.slint:273
 msgctxt "CommitDetails"
 msgid "Explain this commit"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:274
+#: ui/components/inspector/commit_details.slint:276
 msgctxt "CommitDetails"
 msgid "Review"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:278
+#: ui/components/inspector/commit_details.slint:280
 msgctxt "CommitDetails"
 msgid "Review this commit"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:281
+#: ui/components/inspector/commit_details.slint:283
 msgctxt "CommitDetails"
 msgid "Cherry-pick"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:284
+#: ui/components/inspector/commit_details.slint:286
 msgctxt "CommitDetails"
 msgid "Revert"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:297
+#: ui/components/inspector/commit_details.slint:299
 msgctxt "CommitDetails"
 msgid "More actions"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:314
+#: ui/components/inspector/commit_details.slint:316
 msgctxt "CommitDetails"
 msgid "Changed files"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:325
+#: ui/components/inspector/commit_details.slint:327
 msgctxt "CommitDetails"
 msgid "{n} file changed"
 msgid_plural "{n} files changed"
 msgstr[0] ""
 msgstr[1] ""
 
-#: ui/components/inspector/commit_details.slint:393
-msgctxt "CommitDetails"
-msgid "Unified"
-msgstr ""
-
-#: ui/components/inspector/commit_details.slint:415
+#: ui/components/inspector/commit_details.slint:414
 msgctxt "CommitDetails"
 msgid "EditorConfig notes"
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:430
+#: ui/components/inspector/commit_details.slint:429
 msgctxt "CommitDetails"
 msgid "Line endings differ from .editorconfig. "
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:431
+#: ui/components/inspector/commit_details.slint:430
 msgctxt "CommitDetails"
 msgid "The file doesn't end with a newline. "
 msgstr ""
 
-#: ui/components/inspector/commit_details.slint:432
+#: ui/components/inspector/commit_details.slint:431
 msgctxt "CommitDetails"
 msgid "The byte-order mark doesn't match the charset."
 msgstr ""
@@ -6396,249 +6446,249 @@ msgctxt "TagFolderDialog"
 msgid "Save"
 msgstr ""
 
-#: ui/screens/changes_view.slint:75
+#: ui/screens/changes_view.slint:77
 msgctxt "ChangeRow"
 msgid "added"
 msgstr ""
 
-#: ui/screens/changes_view.slint:76
+#: ui/screens/changes_view.slint:78
 msgctxt "ChangeRow"
 msgid "deleted"
 msgstr ""
 
-#: ui/screens/changes_view.slint:77
+#: ui/screens/changes_view.slint:79
 msgctxt "ChangeRow"
 msgid "renamed"
 msgstr ""
 
-#: ui/screens/changes_view.slint:78
+#: ui/screens/changes_view.slint:80
 msgctxt "ChangeRow"
 msgid "type changed"
 msgstr ""
 
-#: ui/screens/changes_view.slint:79
+#: ui/screens/changes_view.slint:81
 msgctxt "ChangeRow"
 msgid "untracked"
 msgstr ""
 
-#: ui/screens/changes_view.slint:80
+#: ui/screens/changes_view.slint:82
 msgctxt "ChangeRow"
 msgid "conflicted"
 msgstr ""
 
-#: ui/screens/changes_view.slint:80
+#: ui/screens/changes_view.slint:82
 msgctxt "ChangeRow"
 msgid "modified"
 msgstr ""
 
-#: ui/screens/changes_view.slint:91
+#: ui/screens/changes_view.slint:93
 msgctxt "ChangeRow"
 msgid "renamed from {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:113
+#: ui/screens/changes_view.slint:115
 msgctxt "ChangeRow"
 msgid "Unstage {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:113
+#: ui/screens/changes_view.slint:115
 msgctxt "ChangeRow"
 msgid "Stage {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:154
+#: ui/screens/changes_view.slint:156
 msgctxt "ChangeRow"
 msgid "Stage"
 msgstr ""
 
-#: ui/screens/changes_view.slint:158
+#: ui/screens/changes_view.slint:160
 msgctxt "ChangeRow"
 msgid "Unstage"
 msgstr ""
 
-#: ui/screens/changes_view.slint:162
+#: ui/screens/changes_view.slint:164
 msgctxt "ChangeRow"
 msgid "Discard changes…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:166
+#: ui/screens/changes_view.slint:168
 msgctxt "ChangeRow"
 msgid "Edit"
 msgstr ""
 
-#: ui/screens/changes_view.slint:170
+#: ui/screens/changes_view.slint:172
 msgctxt "ChangeRow"
 msgid "Copy path"
 msgstr ""
 
 #. Why the AI button is disabled.
-#: ui/screens/changes_view.slint:230
+#: ui/screens/changes_view.slint:232
 msgctxt "CommitBox"
 msgid "Choose an AI agent in Settings to write commit messages"
 msgstr ""
 
-#: ui/screens/changes_view.slint:231
+#: ui/screens/changes_view.slint:233
 msgctxt "CommitBox"
 msgid "There are no changes to describe"
 msgstr ""
 
 #. Why committing is disabled; an empty message needs no explanation.
-#: ui/screens/changes_view.slint:234
+#: ui/screens/changes_view.slint:236
 msgctxt "CommitBox"
 msgid "Stage files to commit"
 msgstr ""
 
-#: ui/screens/changes_view.slint:235
+#: ui/screens/changes_view.slint:237
 msgctxt "CommitBox"
 msgid "Resolve the conflicts first"
 msgstr ""
 
-#: ui/screens/changes_view.slint:245 ui/screens/changes_view.slint:368
+#: ui/screens/changes_view.slint:247 ui/screens/changes_view.slint:370
 msgctxt "CommitBox"
 msgid "Commit"
 msgstr ""
 
-#: ui/screens/changes_view.slint:272
+#: ui/screens/changes_view.slint:274
 msgctxt "CommitBox"
 msgid "The AI agent is writing a commit message…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:272
+#: ui/screens/changes_view.slint:274
 msgctxt "CommitBox"
 msgid "Describe your change…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:296
+#: ui/screens/changes_view.slint:298
 msgctxt "CommitBox"
 msgid "Commit message"
 msgstr ""
 
-#: ui/screens/changes_view.slint:336
+#: ui/screens/changes_view.slint:338
 msgctxt "CommitBox"
 msgid "Summary is {} characters, longer than {}"
 msgstr ""
 
-#: ui/screens/changes_view.slint:337
+#: ui/screens/changes_view.slint:339
 msgctxt "CommitBox"
 msgid "Summary is {} characters"
 msgstr ""
 
-#: ui/screens/changes_view.slint:360
+#: ui/screens/changes_view.slint:362
 msgctxt "CommitBox"
 msgid "Stop writing the commit message"
 msgstr ""
 
-#: ui/screens/changes_view.slint:360
+#: ui/screens/changes_view.slint:362
 msgctxt "CommitBox"
 msgid "Write commit message with AI"
 msgstr ""
 
-#: ui/screens/changes_view.slint:368
+#: ui/screens/changes_view.slint:370
 msgctxt "CommitBox"
 msgid "Working…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:420
+#: ui/screens/changes_view.slint:422
 msgctxt "ChangesView"
 msgid "Changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:435
+#: ui/screens/changes_view.slint:437
 msgctxt "ChangesView"
 msgid "Changed files"
 msgstr ""
 
-#: ui/screens/changes_view.slint:463
+#: ui/screens/changes_view.slint:465
 msgctxt "ChangesView"
 msgid "Reading changes…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:472
+#: ui/screens/changes_view.slint:474
 msgctxt "ChangesView"
 msgid "The changes could not be read."
 msgstr ""
 
-#: ui/screens/changes_view.slint:491
+#: ui/screens/changes_view.slint:493
 msgctxt "ChangesView"
 msgid "No changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:497
+#: ui/screens/changes_view.slint:499
 msgctxt "ChangesView"
 msgid "Edited files appear here."
 msgstr ""
 
-#: ui/screens/changes_view.slint:513
+#: ui/screens/changes_view.slint:515
 msgctxt "ChangesView"
 msgid "Conflicts"
 msgstr ""
 
-#: ui/screens/changes_view.slint:516 ui/screens/changes_view.slint:683
+#: ui/screens/changes_view.slint:518 ui/screens/changes_view.slint:687
 msgctxt "ChangesView"
 msgid "Resolve…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:531
+#: ui/screens/changes_view.slint:533
 msgctxt "ChangesView"
 msgid "Unstaged"
 msgstr ""
 
-#: ui/screens/changes_view.slint:535
+#: ui/screens/changes_view.slint:537
 msgctxt "ChangesView"
 msgid "Stage all"
 msgstr ""
 
-#: ui/screens/changes_view.slint:537
+#: ui/screens/changes_view.slint:539
 msgctxt "ChangesView"
 msgid "Discard all…"
 msgstr ""
 
-#: ui/screens/changes_view.slint:564
+#: ui/screens/changes_view.slint:566
 msgctxt "ChangesView"
 msgid "Staged"
 msgstr ""
 
-#: ui/screens/changes_view.slint:568
+#: ui/screens/changes_view.slint:570
 msgctxt "ChangesView"
 msgid "Unstage all"
 msgstr ""
 
-#: ui/screens/changes_view.slint:609
+#: ui/screens/changes_view.slint:611
 msgctxt "ChangesView"
 msgid "Select a file to see its changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:651
+#: ui/screens/changes_view.slint:654
 msgctxt "ChangesView"
 msgid "Staged changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:652
+#: ui/screens/changes_view.slint:655
 msgctxt "ChangesView"
 msgid "Conflicted"
 msgstr ""
 
-#: ui/screens/changes_view.slint:653
+#: ui/screens/changes_view.slint:656
 msgctxt "ChangesView"
 msgid "Unstaged changes"
 msgstr ""
 
-#: ui/screens/changes_view.slint:677
+#: ui/screens/changes_view.slint:681
 msgctxt "ChangesView"
 msgid "This file has unresolved conflicts. Resolve them in the conflict resolver."
 msgstr ""
 
-#: ui/screens/changes_view.slint:699
+#: ui/screens/changes_view.slint:703
 msgctxt "ChangesView"
 msgid "No text changes to show (binary file or file mode change)."
 msgstr ""
 
-#: ui/screens/changes_view.slint:700
+#: ui/screens/changes_view.slint:704
 msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr ""
 
-#: ui/screens/changes_view.slint:721
+#: ui/screens/changes_view.slint:726
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr ""

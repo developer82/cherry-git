@@ -3,7 +3,9 @@
 
 use slint::{ComponentHandle, ModelRc, SharedString};
 
-use super::main_area::{diff_line, model, slint_int, sync_in_place, update_in_place};
+use super::main_area::{
+    diff_line, model, slint_int, split_diff_row, sync_in_place, update_in_place,
+};
 use crate::ui::{
     ActiveView, ChangeListKind, ChangeRowData, ChangeStatus as SlintChangeStatus, ChangesBridge,
     ChangesData, ChangesLoad as SlintChangesLoad, CommitBlock as SlintCommitBlock,
@@ -45,6 +47,20 @@ pub(crate) fn apply_changes(window: &MainWindow, view: &ChangesViewModel) {
     bridge.set_diff(sync_in_place(
         bridge.get_diff(),
         ModelRc::from(std::rc::Rc::new(slint::VecModel::from(lines))),
+    ));
+    let split: Vec<_> = view
+        .diff
+        .as_ref()
+        .map(|pane| {
+            pane.split
+                .iter()
+                .map(|row| split_diff_row(row, pane.hunk_count))
+                .collect()
+        })
+        .unwrap_or_default();
+    bridge.set_split_diff(sync_in_place(
+        bridge.get_split_diff(),
+        ModelRc::from(std::rc::Rc::new(slint::VecModel::from(split))),
     ));
 }
 
@@ -246,6 +262,7 @@ mod tests {
                 hunk_count: 0,
                 whole_file: true,
                 loading: false,
+                split: Vec::new(),
             }),
             commit_block: CommitBlock::EmptyMessage,
             summary_limit: 72,

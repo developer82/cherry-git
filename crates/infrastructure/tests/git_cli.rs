@@ -8,7 +8,7 @@ use std::process::Command;
 use cherry_git_application::{
     BranchCheckout, GitError, GitRepository, RemoteLocator, RepositoryInitializer,
 };
-use cherry_git_domain::{ChangeKind, ChangeTarget, DiffLineKind, Head, UpstreamState};
+use cherry_git_domain::{ChangeKind, ChangeTarget, DiffContext, DiffLineKind, Head, UpstreamState};
 use cherry_git_infrastructure::GitCli;
 use tempfile::TempDir;
 
@@ -311,9 +311,37 @@ fn root_commit_details_list_all_files() {
     assert_eq!(details.parent_count, 0);
     assert_eq!(details.files.len(), 1);
     assert_eq!(details.files[0].kind, ChangeKind::Added);
-    let diff = git.file_diff(&fixture.root, &target, "a.txt").unwrap();
+    let diff = git
+        .file_diff(&fixture.root, &target, "a.txt", DiffContext::Changes)
+        .unwrap();
     assert_eq!(diff.last().unwrap().text, "one");
     assert_eq!(diff.last().unwrap().kind, DiffLineKind::Added);
+}
+
+#[test]
+fn full_file_diffs_show_the_whole_file() {
+    let fixture = fixture();
+    let git = GitCli::new();
+    let target = ChangeTarget::Commit(fixture.second.clone());
+    let changes = git
+        .file_diff(&fixture.root, &target, "a.txt", DiffContext::Changes)
+        .unwrap();
+    let full = git
+        .file_diff(&fixture.root, &target, "a.txt", DiffContext::FullFile)
+        .unwrap();
+    let count = |lines: &[cherry_git_domain::DiffLine]| {
+        lines
+            .iter()
+            .filter(|line| line.kind != DiffLineKind::Hunk)
+            .count()
+    };
+    assert!(count(&full) >= count(&changes));
+    let new_lines: Vec<u32> = full.iter().filter_map(|line| line.new_line).collect();
+    assert_eq!(new_lines.first(), Some(&1), "starts at the first line");
+    assert!(
+        new_lines.windows(2).all(|pair| pair[1] == pair[0] + 1),
+        "no lines are left out"
+    );
 }
 
 #[test]
@@ -324,6 +352,7 @@ fn commit_file_diff_has_numbered_lines() {
             &fixture.root,
             &ChangeTarget::Commit(fixture.second.clone()),
             "a.txt",
+            DiffContext::Changes,
         )
         .unwrap();
     let summary: Vec<_> = diff
@@ -360,11 +389,21 @@ fn working_tree_details_include_staged_and_untracked_files() {
         ]
     );
     let staged = git
-        .file_diff(&fixture.root, &ChangeTarget::WorkingTree, "d.txt")
+        .file_diff(
+            &fixture.root,
+            &ChangeTarget::WorkingTree,
+            "d.txt",
+            DiffContext::Changes,
+        )
         .unwrap();
     assert_eq!(staged.last().unwrap().text, "staged");
     let untracked = git
-        .file_diff(&fixture.root, &ChangeTarget::WorkingTree, "c.txt")
+        .file_diff(
+            &fixture.root,
+            &ChangeTarget::WorkingTree,
+            "c.txt",
+            DiffContext::Changes,
+        )
         .unwrap();
     assert_eq!(untracked.len(), 4);
     assert_eq!(untracked[3].new_line, Some(3));
@@ -394,13 +433,17 @@ fn comparison_details_compare_the_working_tree_with_a_commit() {
             ("d.txt", ChangeKind::Added, 1, 0),
         ]
     );
-    let changed = git.file_diff(&fixture.root, &target, "a.txt").unwrap();
+    let changed = git
+        .file_diff(&fixture.root, &target, "a.txt", DiffContext::Changes)
+        .unwrap();
     assert!(
         changed
             .iter()
             .any(|line| line.kind == DiffLineKind::Added && line.text == "two")
     );
-    let untracked = git.file_diff(&fixture.root, &target, "c.txt").unwrap();
+    let untracked = git
+        .file_diff(&fixture.root, &target, "c.txt", DiffContext::Changes)
+        .unwrap();
     assert_eq!(untracked.len(), 4);
     // Against the checked-out commit, only uncommitted changes remain.
     let head = ChangeTarget::Comparison(fixture.merge.clone());
@@ -440,9 +483,13 @@ fn stash_details_compare_with_its_base_and_include_untracked_files() {
             ("c.txt", ChangeKind::Added, 3)
         ]
     );
-    let tracked = cli.file_diff(root, &target, "d.txt").unwrap();
+    let tracked = cli
+        .file_diff(root, &target, "d.txt", DiffContext::Changes)
+        .unwrap();
     assert_eq!(tracked.last().unwrap().text, "staged");
-    let untracked = cli.file_diff(root, &target, "c.txt").unwrap();
+    let untracked = cli
+        .file_diff(root, &target, "c.txt", DiffContext::Changes)
+        .unwrap();
     assert_eq!(untracked.len(), 4);
     assert_eq!(untracked[3].text, "z");
     assert_eq!(untracked[3].new_line, Some(3));
@@ -453,7 +500,9 @@ fn stash_details_compare_with_its_base_and_include_untracked_files() {
     assert_eq!(details.files.len(), 1);
     assert_eq!(details.files[0].path, "a.txt");
     assert_eq!(details.files[0].kind, ChangeKind::Modified);
-    let diff = cli.file_diff(root, &older, "a.txt").unwrap();
+    let diff = cli
+        .file_diff(root, &older, "a.txt", DiffContext::Changes)
+        .unwrap();
     assert!(
         diff.iter()
             .any(|line| line.kind == DiffLineKind::Added && line.text == "stashed")
@@ -476,7 +525,9 @@ fn renamed_file_diff_pairs_old_and_new_paths() {
     assert_eq!(details.files.len(), 1);
     assert_eq!(details.files[0].kind, ChangeKind::Renamed);
     assert_eq!(details.files[0].old_path.as_deref(), Some("old.txt"));
-    let diff = git_cli.file_diff(&root, &target, "new.txt").unwrap();
+    let diff = git_cli
+        .file_diff(&root, &target, "new.txt", DiffContext::Changes)
+        .unwrap();
     let changed: Vec<_> = diff
         .iter()
         .filter(|line| matches!(line.kind, DiffLineKind::Added | DiffLineKind::Deleted))
@@ -502,7 +553,12 @@ fn new_repository_is_unborn_without_history() {
         .unwrap();
     assert_eq!(details.files[0].path, "staged.txt");
     let diff = git_cli
-        .file_diff(&root, &ChangeTarget::WorkingTree, "staged.txt")
+        .file_diff(
+            &root,
+            &ChangeTarget::WorkingTree,
+            "staged.txt",
+            DiffContext::Changes,
+        )
         .unwrap();
     assert_eq!(diff.last().unwrap().text, "s");
 }

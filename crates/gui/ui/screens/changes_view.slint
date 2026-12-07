@@ -11,7 +11,9 @@ import { AgentRibbon } from "../components/agent_ribbon.slint";
 import { FileEditorBridge } from "../components/file_editor/file_editor_bridge.slint";
 import { ChangesBridge } from "../components/changes/changes_bridge.slint";
 import { CommitButton } from "../components/changes/commit_button.slint";
-import { DiffView, MonoText } from "../components/diff/diff_view.slint";
+import { MonoText } from "../components/diff/diff_view.slint";
+import { DiffBody } from "../components/diff/diff_body.slint";
+import { DiffOptions } from "../components/diff/diff_options.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
 import { Splitter } from "../components/splitter.slint";
@@ -635,6 +637,7 @@ export component ChangesView inherits Rectangle {
                     }
                     MonoText {
                         horizontal-stretch: 1;
+                        min-width: 0px;
                         horizontal-alignment: Locale.text-start;
                         text: ChangesBridge.data.diff-path;
                         font-size: Theme.font-size-small;
@@ -654,6 +657,7 @@ export component ChangesView inherits Rectangle {
                         font-size: Theme.font-size-status;
                         color: Theme.fg3;
                     }
+                    DiffOptions { }
                 }
 
                 Rectangle {
@@ -704,10 +708,11 @@ export component ChangesView inherits Rectangle {
                 }
             }
 
-            DiffView {
+            DiffBody {
                 vertical-stretch: 1;
                 min-height: 0px;
                 lines: ChangesBridge.diff;
+                split-rows: ChangesBridge.split-diff;
                 hunk-actions: root.busy || ChangesBridge.data.diff-loading ? HunkActionSet.none
                     : ChangesBridge.data.diff-list == ChangeListKind.unstaged ? HunkActionSet.unstaged
                     : ChangesBridge.data.diff-list == ChangeListKind.staged ? HunkActionSet.staged
