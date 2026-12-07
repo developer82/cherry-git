@@ -101,8 +101,11 @@ component FileTreeRow inherits Rectangle {
             overflow: elide;
             accessible-role: none;
         }
-        // A folder with changes inside: a dot and their count.
+        // A folder with changes inside: a dot and their count, kept at the
+        // row's end (a nested layout stretches by default and would share
+        // the free space with the name).
         if root.entry.folder && root.entry.changed-inside > 0: DirectionalRow {
+            horizontal-stretch: 0;
             cross-axis-self-alignment: center;
             spacing: 4px;
 
@@ -115,7 +118,7 @@ component FileTreeRow inherits Rectangle {
                 border-radius: 3px;
                 background: Theme.amber;
             }
-            Text {
+            changed-inside-count := Text {
                 text: root.entry.changed-inside;
                 font-size: Theme.font-size-caption;
                 color: Theme.fg3;

@@ -244,6 +244,34 @@ fn changed_files_are_marked() {
 }
 
 #[test]
+fn a_folders_change_count_sits_at_the_row_end() {
+    use i_slint_backend_testing::{ElementHandle, mock_elapsed_time};
+
+    let setup = opened(&["src/a.rs", "b.rs"]);
+    *setup.changes.0.lock().unwrap() = vec![WorkingTreeEntry::untracked("src/a.rs")];
+    setup.window.show().unwrap();
+    setup.show();
+    mock_elapsed_time(Duration::from_millis(400));
+    let row = ElementHandle::find_by_element_type_name(&setup.window, "FileTreeRow")
+        .find(|row| {
+            row.accessible_label()
+                .is_some_and(|label| label.starts_with("Folder src"))
+        })
+        .expect("src row");
+    let count: Vec<_> =
+        ElementHandle::find_by_element_id(&setup.window, "FileTreeRow::changed-inside-count")
+            .collect();
+    assert_eq!(count.len(), 1);
+    let row_end = row.absolute_position().x + row.size().width;
+    let count_end = count[0].absolute_position().x + count[0].size().width;
+    // Only the row's end padding lies after the count, not the free space.
+    assert!(
+        row_end - count_end < 12.0,
+        "count ends at {count_end}, row at {row_end}"
+    );
+}
+
+#[test]
 fn keyboard_moves_the_selection_and_opens_folders() {
     let setup = opened(&["src/a.rs", "z.txt"]);
     setup.show();
