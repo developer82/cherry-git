@@ -34,6 +34,10 @@
 //! full_file = false         # the whole file, not only the changed parts
 //! layout = "unified"        # "unified" | "side-by-side"
 //!
+//! [file_history]            # the file history screen's last choices
+//! view = "diff"             # "diff" | "file" | "blame"
+//! timeline_range = "all"    # "1m" | "6m" | "1y" | "all"
+//!
 //! [panels]                  # sizes the user dragged panels to, in logical pixels
 //! sidebar_width = 260       # each key absent = automatic (never resized or reset)
 //! inspector_width = 420
@@ -62,6 +66,9 @@
 //! The `[diff]` table was added the same way; each key is optional
 //! (`full_file` default `false`; `layout` default and unknown values:
 //! `"unified"`), and the table is not written while both are defaults.
+//! The `[file_history]` table was added the same way; each key is
+//! optional (unknown values load as `"diff"` and `"all"`), and the table is
+//! not written while both are defaults.
 //! The `[panels]` table was added the same way; each key is optional, and
 //! zero, negative, or larger-than-[`cherry_git_domain::MAX_PANEL_SIZE`]
 //! sizes, and shares outside 1–999, load as automatic.
@@ -74,8 +81,9 @@ use std::sync::Mutex;
 use cherry_git_application::{SettingsStore, SettingsStoreError};
 use cherry_git_domain::{
     AiAgent, AssistTrigger, AutoFetchInterval, BranchLayout, DiffContext, DiffLayout,
-    DiffViewPreference, FontFamilyName, FontPreference, Language, PanelSizes, RepoAccess,
-    StartupView, TerminalAssistSettings, ThemePreference, UserSettings,
+    DiffViewPreference, FileHistoryPreference, FileHistoryView, FontFamilyName, FontPreference,
+    Language, PanelSizes, RepoAccess, StartupView, TerminalAssistSettings, ThemePreference,
+    TimelineRange, UserSettings,
 };
 use serde::{Deserialize, Serialize};
 
@@ -132,6 +140,10 @@ struct SettingsFile {
     /// How diffs are shown; left out while it is the default.
     #[serde(default, skip_serializing_if = "DiffEntry::is_default")]
     diff: DiffEntry,
+    /// The file history screen's choices; left out while they are the
+    /// defaults.
+    #[serde(default, skip_serializing_if = "FileHistoryEntry::is_default")]
+    file_history: FileHistoryEntry,
     /// Panel sizes; left out while every panel has its automatic size.
     #[serde(default, skip_serializing_if = "PanelsEntry::is_empty")]
     panels: PanelsEntry,
@@ -186,6 +198,85 @@ impl From<DiffEntry> for DiffViewPreference {
             layout: match entry.layout {
                 DiffLayoutEntry::Unified => DiffLayout::Unified,
                 DiffLayoutEntry::SideBySide => DiffLayout::SideBySide,
+            },
+        }
+    }
+}
+
+/// On-disk file history screen choices.
+#[derive(Debug, Default, Serialize, Deserialize)]
+struct FileHistoryEntry {
+    #[serde(default)]
+    view: FileHistoryViewEntry,
+    #[serde(default)]
+    timeline_range: TimelineRangeEntry,
+}
+
+impl FileHistoryEntry {
+    fn is_default(&self) -> bool {
+        matches!(self.view, FileHistoryViewEntry::Diff)
+            && matches!(self.timeline_range, TimelineRangeEntry::All)
+    }
+}
+
+/// On-disk file history view value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+#[serde(rename_all = "kebab-case")]
+enum FileHistoryViewEntry {
+    File,
+    Blame,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(other)]
+    Diff,
+}
+
+/// On-disk timeline range value.
+#[derive(Debug, Default, Serialize, Deserialize)]
+enum TimelineRangeEntry {
+    #[serde(rename = "1m")]
+    Month,
+    #[serde(rename = "6m")]
+    HalfYear,
+    #[serde(rename = "1y")]
+    Year,
+    /// Also catches unknown values (`#[serde(other)]` must be the last variant).
+    #[default]
+    #[serde(rename = "all", other)]
+    All,
+}
+
+impl From<FileHistoryPreference> for FileHistoryEntry {
+    fn from(preference: FileHistoryPreference) -> Self {
+        Self {
+            view: match preference.view {
+                FileHistoryView::Diff => FileHistoryViewEntry::Diff,
+                FileHistoryView::File => FileHistoryViewEntry::File,
+                FileHistoryView::Blame => FileHistoryViewEntry::Blame,
+            },
+            timeline_range: match preference.timeline_range {
+                TimelineRange::Month => TimelineRangeEntry::Month,
+                TimelineRange::HalfYear => TimelineRangeEntry::HalfYear,
+                TimelineRange::Year => TimelineRangeEntry::Year,
+                TimelineRange::All => TimelineRangeEntry::All,
+            },
+        }
+    }
+}
+
+impl From<FileHistoryEntry> for FileHistoryPreference {
+    fn from(entry: FileHistoryEntry) -> Self {
+        Self {
+            view: match entry.view {
+                FileHistoryViewEntry::Diff => FileHistoryView::Diff,
+                FileHistoryViewEntry::File => FileHistoryView::File,
+                FileHistoryViewEntry::Blame => FileHistoryView::Blame,
+            },
+            timeline_range: match entry.timeline_range {
+                TimelineRangeEntry::Month => TimelineRange::Month,
+                TimelineRangeEntry::HalfYear => TimelineRange::HalfYear,
+                TimelineRangeEntry::Year => TimelineRange::Year,
+                TimelineRangeEntry::All => TimelineRange::All,
             },
         }
     }
@@ -591,6 +682,7 @@ impl From<&UserSettings> for SettingsFile {
             beta_updates: settings.beta_updates,
             terminal_assist: (&settings.terminal_assist).into(),
             diff: settings.diff_view.into(),
+            file_history: settings.file_history.into(),
             panels: settings.panel_sizes.into(),
         }
     }
@@ -626,6 +718,7 @@ impl From<SettingsFile> for UserSettings {
             beta_updates: file.beta_updates,
             panel_sizes: file.panels.into(),
             diff_view: file.diff.into(),
+            file_history: file.file_history.into(),
         }
     }
 }
@@ -738,6 +831,41 @@ mod tests {
         assert!(text.contains("[diff]"), "{text}");
         assert!(text.contains("layout = \"side-by-side\""), "{text}");
         assert_eq!(store.load().unwrap(), Some(settings));
+    }
+
+    #[test]
+    fn file_history_choices_round_trip_and_the_default_is_not_written() {
+        let dir = TempDir::new().unwrap();
+        let store = store_in(&dir);
+        store.save(&UserSettings::default()).unwrap();
+        let text = fs::read_to_string(store.path()).unwrap();
+        assert!(!text.contains("[file_history]"), "{text}");
+
+        for (view, range, written) in [
+            (FileHistoryView::Blame, TimelineRange::HalfYear, "\"6m\""),
+            (FileHistoryView::File, TimelineRange::Month, "\"1m\""),
+            (FileHistoryView::Diff, TimelineRange::Year, "\"1y\""),
+        ] {
+            let settings = UserSettings::default().with_file_history(FileHistoryPreference {
+                view,
+                timeline_range: range,
+            });
+            store.save(&settings).unwrap();
+            let text = fs::read_to_string(store.path()).unwrap();
+            assert!(text.contains("[file_history]"), "{text}");
+            assert!(text.contains(written), "{text}");
+            assert_eq!(store.load().unwrap(), Some(settings));
+        }
+    }
+
+    #[test]
+    fn unknown_file_history_choices_load_as_defaults() {
+        let loaded =
+            load_text("version = 1\n[file_history]\nview = \"zoom\"\ntimeline_range = \"10y\"\n")
+                .unwrap()
+                .unwrap()
+                .file_history;
+        assert_eq!(loaded, FileHistoryPreference::default());
     }
 
     #[test]

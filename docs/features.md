@@ -1278,6 +1278,32 @@ changed files, a refresh button, and a close button.
     file is not on that branch yet. Both items are disabled when the
     repository has no remote branches; a remote that is a local path, or
     that git can't read, shows a message instead.
+  - **Open Changes ▸** (files only; needs a commit) — opens the
+    [file view](#file-view) comparing two versions of the file:
+    - **Open Changes with Previous Revision** — a file with uncommitted
+      changes: its last commit against the file on disk; a clean file: its
+      last commit against the version before it (following renames).
+      Disabled for untracked and newly added files.
+    - **Open Changes with Revision…** — picks one of the commits that
+      changed the file (renames followed) and compares it with the file on
+      disk. Disabled for untracked and newly added files.
+    - **Open Changes with Branch/Tag…** — picks a local branch, remote
+      branch, or tag and compares the file there with the file on disk.
+  - **File History** — opens the [file view](#file-view) with the commits
+    that changed the file (or anything inside the folder). Disabled for
+    untracked and newly added files, and without commits.
+  - **Open Timeline** (files only) — opens the file's history as a
+    [timeline chart](#timeline).
+  - **Open Remotely ▸** (needs a remote) — opens the web page of the file
+    or folder in the browser, with the same web address rules as **Copy
+    Remote File URL**:
+    - **Open File on Remote** — on the remote branch the checked-out branch
+      tracks; without one, the picker below opens.
+    - **Open File on Remote From…** — picks a remote branch or a tag.
+    - **Open File on Remote at Commit** — a permanent link to the
+      checked-out commit (tag and commit links use `origin`, else the
+      first remote). If no web address can be made, or the browser can't
+      start, a message says so.
   - **Rename** — the name turns into a text field with the name selected.
     Enter renames, Escape or clicking elsewhere cancels. Names that are
     empty, contain `/` or `\`, are `.` or `..`, or are already taken in the
@@ -1311,6 +1337,64 @@ changed files, a refresh button, and a close button.
   repository is read again. While they are listed the first time the tree
   says "Listing files…"; an empty repository says it has no files yet; if
   git fails the tree says so and offers **Try again**.
+
+### File view
+
+Opened from the file tree's context menu, the file view fades in (160 ms)
+over the history and inspector, with a header holding **Back** (or
+Escape), the file's name and path, and pill buttons to switch between the
+**File history** and the **Timeline** of the same file (only the history for
+folders). Picking a screen in the sidebar, or opening another repository,
+closes it. While it is open it is read again whenever the repository is
+(after a commit, a checkout, or edits on disk), keeping the selected commit.
+
+- **Comparing** — "Open Changes" shows a diff of two versions with a
+  **BEFORE** and an **AFTER** label (a commit's short id and subject, a
+  branch or tag name, **Working file**, or **Nothing** for a file that did
+  not exist yet; a renamed file's other path shows under the title). **Swap
+  sides** shows the comparison the other way round. The diff follows the
+  [diff options](#diff-options) (**Full file**, **Unified | Side by side**).
+  Versions are compared inside the app (not with `git diff`), so git's diff
+  settings such as `diff.algorithm` are not used; a slow comparison stops
+  after half a second and shows the rest as one change. Equal versions say
+  so; a version that is binary, over 2 MB, or not UTF-8 says it can't be
+  shown.
+- **File history** — a list of the commits that changed the file (renames
+  followed, with "renamed from …" shown) or anything inside the folder,
+  newest first, each with its short id, subject, author, date, how it
+  changed the file (A, M, D, R letters), and lines added and removed. When
+  the file (or something in the folder) has uncommitted changes, an
+  **Uncommitted changes** row comes first. 500 commits are read at a time;
+  **Load more** reads the next ones. Picking a row shows, for a file, one of
+  three views (the choice is remembered):
+  - **Diff** — what the commit changed in the file (for the uncommitted
+    row: the last commit against the file on disk);
+  - **File** — the whole file as of the commit, with line numbers;
+  - **Blame** — who last changed each line as of the commit (`git blame`,
+    so `blame.ignoreRevsFile` applies). The gutter names each run of lines
+    with the commit's short id, author, and date, shaded from the oldest
+    to the newest change of the file. Clicking a gutter selects that commit
+    in the list. Lines not committed yet say so.
+
+  For a folder the history lists, for the selected commit, the files it
+  changed inside the folder; picking one shows its diff.
+- <a id="timeline"></a>**Timeline** — the file's commits on a chart: one
+  lane per author (the eight most active; the rest share an **Others**
+  lane), a dot per commit sized by the lines it changed, and bars for
+  lines added (+) and removed (−). **1 month**, **6 months**, **1 year**,
+  and **All** set the period (remembered). Hovering or focusing a dot shows
+  the commit's id, subject, author, date, and line counts; clicking it (or
+  Enter) opens the commit in the file history. Left and Right move between
+  dots. A **now** marker shows at the end while the file has uncommitted
+  changes. The chart mirrors in right-to-left languages.
+- **Picker** — "Open Changes with Revision…", "…with Branch/Tag…", and
+  "Open File on Remote From…" open a dialog listing the file's commits, or
+  the branches and tags under **Branches**, **Remote branches**, and
+  **Tags** headings, with a filter field. Up and Down move the pick,
+  Return confirms, Escape cancels.
+- **States** — while reading, the view says so; if git fails it says so
+  and offers **Try again**; a file with no commits, or a period without
+  commits, says that.
 
 ### Quick file editor
 
@@ -2817,6 +2901,11 @@ Preferences are remembered between sessions. Currently saved:
   optional; an absent key means the automatic size, and the table is left
   out while no panel was resized. Sizes of 0, negative, or above 16384, and
   shares outside 1–999, load as automatic.
+- **File history** — a `[file_history]` table: `view` (`"diff"`, `"file"`,
+  or `"blame"`) and `timeline_range` (`"1m"`, `"6m"`, `"1y"`, or `"all"`),
+  the choices last made in the [file view](#file-view). Each key is
+  optional; unknown values load as the defaults (`"diff"`, `"all"`), and the
+  table is left out while both are the defaults.
 
 Settings are saved in the background as soon as they change, so the app never
 pauses while writing. They are stored in a small, human-readable file:

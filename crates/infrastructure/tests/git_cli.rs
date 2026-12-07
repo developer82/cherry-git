@@ -996,3 +996,172 @@ fn file_at_head_is_none_outside_a_repository() {
     // as "not in HEAD" rather than an error.
     assert_eq!(git.file_at_head(dir.path(), "a.txt").unwrap(), None);
 }
+
+/// A file created, edited, renamed, and edited again; plus a folder.
+struct RenameFixture {
+    _dir: TempDir,
+    root: PathBuf,
+    added: String,
+    edited: String,
+    renamed: String,
+    last: String,
+}
+
+fn rename_fixture() -> RenameFixture {
+    let dir = TempDir::new().unwrap();
+    let root = canonical(&dir);
+    init(&root);
+    write(
+        &root,
+        "src/old name.rs",
+        "one\ntwo\nthree\nfour\nfive\nsix\n",
+    );
+    write(&root, "docs/a.md", "a\n");
+    let added = commit_all(&root, "Add");
+    write(
+        &root,
+        "src/old name.rs",
+        "one\ntwo\nthree\nfour\nfive\nsix\nseven\n",
+    );
+    let edited = commit_all(&root, "Edit");
+    git(&root, &["mv", "src/old name.rs", "src/new*name.rs"]);
+    let renamed = commit_all(&root, "Rename");
+    write(
+        &root,
+        "src/new*name.rs",
+        "ONE\ntwo\nthree\nfour\nfive\nsix\nseven\n",
+    );
+    write(&root, "docs/b.md", "b\nb\n");
+    let last = commit_all(&root, "Shout");
+    git(&root, &["tag", "v1", &edited]);
+    RenameFixture {
+        _dir: dir,
+        root,
+        added,
+        edited,
+        renamed,
+        last,
+    }
+}
+
+#[test]
+fn file_history_follows_renames() {
+    use cherry_git_application::{CancellationToken, FileHistorySource};
+    let fixture = rename_fixture();
+    let cli = GitCli::new();
+    let cancel = CancellationToken::new();
+    let history = cli
+        .file_history(&fixture.root, "src/new*name.rs", false, 0, 10, &cancel)
+        .unwrap();
+    let ids: Vec<&str> = history.iter().map(|entry| entry.id.as_str()).collect();
+    assert_eq!(
+        ids,
+        [
+            fixture.last.as_str(),
+            fixture.renamed.as_str(),
+            fixture.edited.as_str(),
+            fixture.added.as_str()
+        ]
+    );
+    assert_eq!(history[0].path, "src/new*name.rs");
+    assert_eq!((history[0].additions, history[0].deletions), (1, 1));
+    assert_eq!(history[1].change, ChangeKind::Renamed);
+    assert_eq!(history[1].old_path.as_deref(), Some("src/old name.rs"));
+    assert_eq!(history[2].path, "src/old name.rs");
+    assert_eq!(history[3].change, ChangeKind::Added);
+    assert_eq!(history[3].author.name, "Ann Lee");
+    assert_eq!(history[0].subject, "Shout");
+
+    let page = cli
+        .file_history(&fixture.root, "src/new*name.rs", false, 1, 2, &cancel)
+        .unwrap();
+    assert_eq!(page.len(), 2);
+    assert_eq!(page[0].id, fixture.renamed);
+    // The pattern characters are read literally: no other file matches.
+    let none = cli
+        .file_history(&fixture.root, "src/*", false, 0, 10, &cancel)
+        .unwrap();
+    assert!(none.is_empty());
+}
+
+#[test]
+fn folder_history_lists_commits_touching_anything_inside() {
+    use cherry_git_application::{CancellationToken, FileHistorySource};
+    let fixture = rename_fixture();
+    let history = GitCli::new()
+        .file_history(
+            &fixture.root,
+            "docs",
+            true,
+            0,
+            10,
+            &CancellationToken::new(),
+        )
+        .unwrap();
+    let ids: Vec<&str> = history.iter().map(|entry| entry.id.as_str()).collect();
+    assert_eq!(ids, [fixture.last.as_str(), fixture.added.as_str()]);
+    assert_eq!(history[0].path, "docs");
+    assert_eq!(history[0].additions, 2);
+}
+
+#[test]
+fn file_versions_are_read_from_commits_branches_and_tags() {
+    use cherry_git_application::FileHistorySource;
+    let fixture = rename_fixture();
+    let cli = GitCli::new();
+    let tagged = cli.file_at(&fixture.root, "v1", "src/old name.rs").unwrap();
+    assert_eq!(
+        tagged.as_deref(),
+        Some(b"one\ntwo\nthree\nfour\nfive\nsix\nseven\n".as_slice())
+    );
+    // The tag has no file under the later name.
+    assert_eq!(
+        cli.file_at(&fixture.root, "v1", "src/new*name.rs").unwrap(),
+        None
+    );
+    assert!(
+        cli.file_at(&fixture.root, "main", "src/new*name.rs")
+            .unwrap()
+            .is_some()
+    );
+    assert!(cli.file_at(&fixture.root, "no-such-branch", "a").is_err());
+    assert!(cli.file_at(&fixture.root, "--all", "a").is_err());
+}
+
+#[test]
+fn blame_names_the_commit_of_each_line() {
+    use cherry_git_application::{CancellationToken, FileHistorySource};
+    let fixture = rename_fixture();
+    let cli = GitCli::new();
+    let cancel = CancellationToken::new();
+    let lines = cli
+        .blame(
+            &fixture.root,
+            Some(&fixture.last),
+            "src/new*name.rs",
+            &cancel,
+        )
+        .unwrap();
+    assert_eq!(lines.len(), 7);
+    assert_eq!(lines[0].text, "ONE");
+    assert_eq!(lines[0].commit_id.as_deref(), Some(fixture.last.as_str()));
+    assert_eq!(lines[0].summary, "Shout");
+    assert_eq!(lines[1].commit_id.as_deref(), Some(fixture.added.as_str()));
+    assert_eq!(lines[6].commit_id.as_deref(), Some(fixture.edited.as_str()));
+    assert_eq!(lines[6].line, 7);
+
+    write(
+        &fixture.root,
+        "src/new*name.rs",
+        "ONE\ntwo\nthree\nfour\nfive\nsix\nseven\neight\n",
+    );
+    let working = cli
+        .blame(&fixture.root, None, "src/new*name.rs", &cancel)
+        .unwrap();
+    assert_eq!(working.len(), 8);
+    assert_eq!(working[7].commit_id, None);
+    assert!(
+        cli.blame(&fixture.root, Some("-L1"), "src/new*name.rs", &cancel)
+            .is_err()
+    );
+}

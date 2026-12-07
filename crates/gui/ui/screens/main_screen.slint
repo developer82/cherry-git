@@ -14,6 +14,8 @@ import { ReadmeView } from "readme_view.slint";
 import { ChangesBridge } from "../components/changes/changes_bridge.slint";
 import { ActiveView } from "../models.slint";
 import { WelcomeView } from "welcome_view.slint";
+import { FileView } from "file_view.slint";
+import { FileViewBridge } from "../components/file_view/file_view_bridge.slint";
 
 // Main content column: the current view (the commit history, the Changes
 // screen, the Dashboard, or the Readme, picked in the sidebar; they cross-fade) with the optional bottom
@@ -79,8 +81,12 @@ component MainContent inherits Rectangle {
     // tests).
     out property <float> readme-reveal: ChangesBridge.active-view == ActiveView.readme ? 1 : 0;
     animate readme-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
+    // How far the file view (compare, file history, timeline) has faded in
+    // over the current screen: 0 to 1 (read by tests).
+    out property <float> file-reveal: FileViewBridge.open ? 1 : 0;
+    animate file-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
     // How hidden the history is behind the other screens: 0 to 1.
-    private property <float> history-cover: max(root.changes-reveal, root.dashboard-reveal, root.readme-reveal);
+    private property <float> history-cover: max(root.changes-reveal, root.dashboard-reveal, root.readme-reveal, root.file-reveal);
 
     VerticalLayout {
         Rectangle {
@@ -112,6 +118,11 @@ component MainContent inherits Rectangle {
             // Created when shown and removed once faded out, like Changes.
             if root.readme-reveal > 0: ReadmeView {
                 opacity: root.readme-reveal;
+            }
+            // Over every screen; created when shown and removed once faded
+            // out, like Changes.
+            if root.file-reveal > 0: FileView {
+                opacity: root.file-reveal;
             }
         }
 

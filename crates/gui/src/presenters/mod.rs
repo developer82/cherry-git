@@ -16,6 +16,7 @@ pub(crate) mod description_links;
 pub mod diff_rules;
 pub mod edit_window;
 pub mod file_tree;
+pub mod file_view;
 #[cfg(test)]
 pub mod fixtures;
 pub mod font;
@@ -67,6 +68,10 @@ pub use edit_window::{EditWindow, line_count, line_of, max_columns, window_lines
 pub use file_tree::{
     FileTreeInput, ancestor_folders, default_remote_branch, mark_file_tree_rows, parent_folder,
     present_file_tree,
+};
+pub use file_view::{
+    PickerChoice, blame_rows, commit_choices, first_pickable, folder_files, history_row_of,
+    history_rows, inside_folder, numbered_lines, picker_items, side_label, timeline_view,
 };
 pub use font::{
     FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,

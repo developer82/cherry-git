@@ -27,6 +27,9 @@ pub use entities::description_links::{
     DescriptionLinks, LINK_VALUE_PLACEHOLDER, LinkSpan, MAX_LINK_NAME_CHARS,
     MAX_LINK_PATTERN_CHARS, MAX_LINK_URL_CHARS, MAX_LINKS_PER_TEXT,
 };
+pub use entities::file_history::{
+    BlameLine, FileComparison, FileHistoryEntry, FileRevision, FileSide, is_safe_revision,
+};
 pub use entities::file_tree::{FileTreeChange, FileTreeEntry, annotate_files};
 pub use entities::insights::{
     BlameRecord, BlobRecord, BranchRecord, CommitRecord, FileStat, Identity, InsightData,
@@ -79,7 +82,9 @@ pub use services::avatar::{
 pub use services::commit_graph::{
     GraphCommit, GraphEdge, GraphRow, branch_owners, layout_commit_graph, reachable_from,
 };
-pub use services::commit_link::{commit_web_url, file_web_url, split_remote_branch};
+pub use services::commit_link::{
+    WebRef, commit_web_url, file_web_url, file_web_url_at, split_remote_branch,
+};
 pub use services::commit_message_draft::{
     DraftContext, DraftFile, DraftSource, MAX_DRAFT_DIFF_CHARS, MAX_DRAFT_DIFF_FILES,
     MAX_STYLE_SUBJECTS, build_draft_prompt, parse_draft,
@@ -88,6 +93,13 @@ pub use services::default_font::choose_default_font;
 pub use services::file_entries::{
     EntryNameProblem, check_entry_name, copy_destination, copy_name, entry_name, is_same_or_inside,
     join_entry, parent_folder, same_name_ignoring_case,
+};
+pub use services::file_history::{
+    BLAME_AGE_LEVELS, blame_age_level, format_date, previous_revision,
+};
+pub use services::file_timeline::{
+    MAX_TIMELINE_LANES, MIN_DOT_FRACTION, Timeline, TimelineLane, TimelinePoint, TimelineRange,
+    TimelineTick, layout_timeline,
 };
 pub use services::insights::calendar::{CivilDate, LocalTime, civil_from_days};
 pub use services::insights::{DashboardReport, ReportWindow, build_report};
@@ -105,6 +117,9 @@ pub use services::terminal_assist::prompt::{
 pub use services::terminal_assist::redact::{REDACTED, redact_secrets};
 pub use services::terminal_assist::risk::{CommandRisk, DestructiveReason, classify_risk};
 pub use services::terminal_input::{KeyModifiers, TerminalKey, encode_key, encode_paste};
+pub use services::text_diff::{
+    DIFF_CONTEXT_LINES, MAX_TEXT_DIFF_LINES, added_text_diff, text_diff,
+};
 pub use services::update_selection::{
     CHECKSUMS_ASSET_NAME, UpdateArch, UpdateOs, UpdateTarget, asset_name, decode_sha256,
     encode_sha256, parse_sha256sums, select_update,
@@ -131,6 +146,7 @@ pub use value_objects::editor_config::{
     EditorProperty, EditorRules, EditorValueError, EndOfLine, IndentStyle, LocatedEditorConfig,
     resolve_rules,
 };
+pub use value_objects::file_history_view::{FileHistoryPreference, FileHistoryView};
 pub use value_objects::font_preference::{
     FontFamilyName, FontFamilyNameError, FontPreference, MAX_FONT_FAMILY_CHARS,
 };

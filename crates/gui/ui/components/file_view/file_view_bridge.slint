@@ -1,0 +1,196 @@
+// State and intents of the file view: a screen over the history that
+// compares two versions of a file, lists a file's (or folder's) history,
+// or charts it on a timeline. Opened from the file tree's context menu.
+// Rust sets the `in` properties and handles the callbacks.
+
+import { DiffLineData, FileChangeData, SplitDiffRowData } from "../../models.slint";
+
+// What the file view shows.
+export enum FileViewMode { compare, history, timeline }
+
+// Where the file view is in reading what it shows.
+export enum FileViewLoad { idle, loading, ready, empty, failed }
+
+// Why a version of the file cannot be shown.
+export enum FileViewProblem { none, not-text, missing, failed }
+
+// What the history shows for the selected commit.
+export enum FileHistoryViewChoice { diff, file, blame }
+
+// How far back the timeline reaches.
+export enum TimelineRangeChoice { month, half-year, year, all }
+
+// What a picker lists: the file's commits, or branches and tags.
+export enum FilePickerKind { commits, refs, remote }
+
+// A picker's section heading.
+export enum FilePickerSection { none, branches, remote-branches, tags }
+
+// What one side of a comparison is.
+export enum FileSideKind { none, working, commit, reference }
+
+// How a commit changed the file.
+export enum FileHistoryChange { modified, added, deleted, renamed }
+
+// One row of the history: a commit, or the uncommitted changes on top.
+export struct FileHistoryRowData {
+    uncommitted: bool,
+    short-id: string,
+    subject: string,
+    author: string,
+    // `YYYY-MM-DD`.
+    date: string,
+    change: FileHistoryChange,
+    additions: int,
+    deletions: int,
+    // The file's earlier path, when this commit renamed it.
+    renamed-from: string,
+    selected: bool,
+}
+
+// One line of a file shown whole (code: never mirrored).
+export struct FileViewLineData {
+    number: string,
+    text: string,
+}
+
+// One line of a blame.
+export struct BlameLineData {
+    number: string,
+    text: string,
+    // The first line of a run changed by the same commit: shows the
+    // commit, author, and date.
+    first: bool,
+    short-id: string,
+    author: string,
+    date: string,
+    summary: string,
+    // 0 (oldest change of the file) to 4 (newest): the gutter's shade.
+    age: int,
+    uncommitted: bool,
+    // The commit's row in the history list; -1 when not loaded.
+    row: int,
+}
+
+// An author's lane on the timeline.
+export struct TimelineLaneData {
+    // The author's name; empty for the lane of the other authors.
+    author: string,
+    commits: int,
+    others: bool,
+}
+
+// A commit on the timeline. Positions and sizes are fractions (0 to 1).
+export struct TimelinePointData {
+    x: float,
+    lane: int,
+    size: float,
+    added: float,
+    deleted: float,
+    short-id: string,
+    subject: string,
+    author: string,
+    date: string,
+    additions: int,
+    deletions: int,
+    // The commit's row in the history list.
+    row: int,
+}
+
+// A labelled tick on the timeline's time axis.
+export struct TimelineTickData {
+    x: float,
+    label: string,
+}
+
+// One entry of a picker: a section heading, or something to pick.
+export struct FilePickerItemData {
+    // A section heading (`section` names it); not pickable.
+    heading: bool,
+    section: FilePickerSection,
+    label: string,
+    detail: string,
+    // Index to confirm with (-1 for headings).
+    item: int,
+}
+
+export global FileViewBridge {
+    // Whether the view is shown (it fades in over the main screen).
+    in property <bool> open;
+    in property <FileViewMode> mode;
+    // The file or folder (repository path).
+    in property <string> path;
+    in property <bool> folder;
+    // Reading what the mode shows: the comparison, the history list, or
+    // the timeline.
+    in property <FileViewLoad> load;
+    in property <FileViewProblem> problem;
+
+    // Compare: what each side is, its title (a short id and subject, or a
+    // branch or tag), and detail (its path, when the file was renamed).
+    in property <FileSideKind> left-kind;
+    in property <FileSideKind> right-kind;
+    in property <string> left-title;
+    in property <string> left-detail;
+    in property <string> right-title;
+    in property <string> right-detail;
+    // Whether the sides can be swapped (not with an added file).
+    in property <bool> can-swap;
+    // The diff (compare, and the history's Diff view).
+    in property <[DiffLineData]> diff;
+    in property <[SplitDiffRowData]> split-diff;
+
+    // History: commits, newest first; the selected one.
+    in property <[FileHistoryRowData]> history;
+    in property <int> history-selected: -1;
+    // More commits than loaded; loading them.
+    in property <bool> has-more;
+    in property <bool> loading-more;
+    in property <FileHistoryViewChoice> history-view;
+    // Reading the selected commit's diff, file, or blame.
+    in property <FileViewLoad> detail-load;
+    in property <FileViewProblem> detail-problem;
+    // Folder history: the files the selected commit changed inside it.
+    in property <[FileChangeData]> folder-files;
+    in property <[FileViewLineData]> file-lines;
+    in property <[BlameLineData]> blame-lines;
+
+    // Timeline.
+    in property <TimelineRangeChoice> timeline-range;
+    in property <[TimelineLaneData]> lanes;
+    in property <[TimelinePointData]> points;
+    in property <[TimelineTickData]> ticks;
+    // The file has uncommitted changes (a "now" marker at the end).
+    in property <bool> timeline-dirty;
+
+    // Picker dialog ("Open Changes with Revision…", "…with Branch/Tag…",
+    // and "Open File on Remote From…").
+    in property <bool> picker-open;
+    in property <FilePickerKind> picker-kind;
+    in property <bool> picker-loading;
+    in property <[FilePickerItemData]> picker-items;
+    // The picked entry (an index into `picker-items`), or -1.
+    in-out property <int> picker-selected: -1;
+
+    // Back, or Escape.
+    callback close();
+    callback swap();
+    // "Try again" after a failure.
+    callback retry();
+    callback show-history();
+    callback show-timeline();
+    callback history-row-selected(index: int);
+    callback history-view-selected(view: FileHistoryViewChoice);
+    callback load-more();
+    callback folder-file-selected(index: int);
+    // A blame gutter was clicked: selects history row `row`.
+    callback blame-row-selected(row: int);
+    callback timeline-range-selected(range: TimelineRangeChoice);
+    // A timeline dot was activated: shows its commit in the history.
+    callback timeline-point-activated(row: int);
+    // The picker's filter text changed.
+    callback picker-filter(text: string);
+    // The picker's Open (with `item`) or Cancel.
+    callback picker-confirmed(item: int);
+    callback picker-cancelled();
+}

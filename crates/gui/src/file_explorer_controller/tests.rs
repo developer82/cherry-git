@@ -968,3 +968,61 @@ fn remotes_without_web_pages_show_a_toast() {
     assert_eq!(setup.toasts(), [SlintToast::RemoteUrlFailed]);
     assert!(setup.clipboard.0.lock().unwrap().is_empty());
 }
+
+#[test]
+fn history_and_remote_items_go_to_the_file_view() {
+    let setup = shown(&["src/x.rs"]);
+    assert!(setup.bridge().get_has_remote());
+    assert!(setup.bridge().get_has_commits());
+    let requests: Rc<RefCell<Vec<FileViewRequest>>> = Rc::default();
+    let recorded = Rc::clone(&requests);
+    setup
+        .explorer
+        .set_file_view(Rc::new(move |request| recorded.borrow_mut().push(request)));
+    setup.act(Action::FileHistory, "src");
+    setup.act(Action::Open, "src");
+    for action in [
+        Action::OpenChangesPrevious,
+        Action::OpenChangesRevision,
+        Action::OpenChangesRef,
+        Action::Timeline,
+        Action::OpenRemote,
+        Action::OpenRemoteFrom,
+        Action::OpenRemoteCommit,
+    ] {
+        setup.act(action, "src/x.rs");
+    }
+    let requests = requests.borrow();
+    assert_eq!(
+        requests[0],
+        FileViewRequest {
+            action: FileTreeAction::FileHistory,
+            path: "src".to_owned(),
+            folder: true,
+            dirty: false,
+        }
+    );
+    let actions: Vec<_> = requests[1..].iter().map(|request| request.action).collect();
+    assert_eq!(
+        actions,
+        [
+            FileTreeAction::OpenChangesPrevious,
+            FileTreeAction::OpenChangesRevision,
+            FileTreeAction::OpenChangesRef,
+            FileTreeAction::Timeline,
+            FileTreeAction::OpenRemote,
+            FileTreeAction::OpenRemoteFrom,
+            FileTreeAction::OpenRemoteCommit,
+        ]
+    );
+    assert!(
+        requests[1..]
+            .iter()
+            .all(|request| request.path == "src/x.rs" && !request.folder)
+    );
+    // The tree selects the row the item was picked on.
+    assert_eq!(
+        setup.bridge().get_selected_index(),
+        setup.index_of("src/x.rs")
+    );
+}

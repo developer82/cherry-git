@@ -9,6 +9,7 @@ mod checkout;
 mod classify;
 mod config;
 mod conflicts;
+mod file_history;
 mod init;
 mod insights;
 mod insights_parse;

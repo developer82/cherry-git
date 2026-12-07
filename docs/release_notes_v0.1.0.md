@@ -516,3 +516,13 @@
   only the changed parts, and a **Unified | Side by side** switch to show
   the old and new file next to each other. Hunk buttons keep working in
   both, and the choice is remembered.
+- **File history, comparisons, and timeline**: the file tree's context menu
+  gains **Open Changes ▸** (compare a file with its previous version, with
+  any commit that changed it, or with a branch or tag), **File History**
+  (the commits that changed a file or folder, with an **Uncommitted
+  changes** row, and Diff, File, and Blame views of each commit), **Open
+  Timeline** (a chart of a file's commits per author, sized by lines
+  changed, over the last month, six months, year, or all time), and **Open
+  Remotely ▸** (open a file or folder on its remote branch, on a branch or
+  tag you pick, or as a permanent link to the checked-out commit). Renames
+  are followed, and the chosen view and period are remembered.

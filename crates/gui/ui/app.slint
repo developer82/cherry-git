@@ -64,6 +64,12 @@ import {
     EditorSaveProblem,
 } from "components/file_editor/file_editor_bridge.slint";
 import { FileEditorDialog } from "dialogs/file_editor_dialog.slint";
+import {
+    FileViewBridge, FileViewMode, FileViewLoad, FileViewProblem, FileHistoryViewChoice,
+    TimelineRangeChoice, FilePickerKind, FilePickerSection, FileSideKind, FileHistoryChange, FileHistoryRowData, FileViewLineData,
+    BlameLineData, TimelineLaneData, TimelinePointData, TimelineTickData, FilePickerItemData,
+} from "components/file_view/file_view_bridge.slint";
+import { RevisionPickerDialog } from "dialogs/revision_picker_dialog.slint";
 import { ChatTexts } from "components/agent/composer.slint";
 import {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -104,6 +110,9 @@ export {
     FileExplorerBridge, FileTreeChangeKind, FileTreeLoad, FileTreeRowData,
     FileEditorBridge, SyntaxStyleKind, CodeRunData, CodeLineData, LineChangeKind, EditorTabData, EditorLoad, EditorPrompt,
     EditorSaveProblem,
+    FileViewBridge, FileViewMode, FileViewLoad, FileViewProblem, FileHistoryViewChoice,
+    TimelineRangeChoice, FilePickerKind, FilePickerSection, FileSideKind, FileHistoryChange, FileHistoryRowData, FileViewLineData,
+    BlameLineData, TimelineLaneData, TimelinePointData, TimelineTickData, FilePickerItemData,
 }
 export {
     SidebarData, WorkspaceItemData, WorkspaceKind, SidebarSectionData, SidebarSectionKind,
@@ -981,6 +990,13 @@ export component MainWindow inherits Window {
         }
 
         RemoteUrlDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        RevisionPickerDialog {
             x: 0px;
             y: Theme.title-bar-height;
             width: parent.width;

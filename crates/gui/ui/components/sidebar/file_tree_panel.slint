@@ -62,6 +62,9 @@ component FileTreeRow inherits Rectangle {
     callback rename-closed();
 
     private property <bool> changed: root.entry.change != FileTreeChangeKind.none;
+    // Not committed yet (untracked or newly added): it has no history.
+    private property <bool> untracked: root.entry.change == FileTreeChangeKind.untracked
+        || root.entry.change == FileTreeChangeKind.added;
 
     border-radius: Theme.radius-medium;
     background: root.entry.selected ? Theme.acc-soft : touch.has-hover ? Theme.hover : transparent;
@@ -274,6 +277,54 @@ component FileTreeRow inherits Rectangle {
                 title: @tr("Copy Remote File URL From…");
                 enabled: FileExplorerBridge.has-remote-branches;
                 activated => { root.action(FileTreeAction.copy-remote-url-from); }
+            }
+            MenuSeparator {}
+            // A file's past; a folder only has its history.
+            if !root.entry.folder: Menu {
+                title: @tr("Open Changes");
+                enabled: FileExplorerBridge.has-commits;
+                MenuItem {
+                    title: @tr("Open Changes with Previous Revision");
+                    enabled: !root.untracked;
+                    activated => { root.action(FileTreeAction.open-changes-previous); }
+                }
+                MenuItem {
+                    title: @tr("Open Changes with Revision…");
+                    enabled: !root.untracked;
+                    activated => { root.action(FileTreeAction.open-changes-revision); }
+                }
+                MenuItem {
+                    title: @tr("Open Changes with Branch/Tag…");
+                    activated => { root.action(FileTreeAction.open-changes-ref); }
+                }
+            }
+            MenuItem {
+                title: @tr("File History");
+                enabled: FileExplorerBridge.has-commits && !root.untracked;
+                activated => { root.action(FileTreeAction.file-history); }
+            }
+            if !root.entry.folder: MenuItem {
+                title: @tr("Open Timeline");
+                enabled: FileExplorerBridge.has-commits && !root.untracked;
+                activated => { root.action(FileTreeAction.timeline); }
+            }
+            Menu {
+                title: @tr("Open Remotely");
+                enabled: FileExplorerBridge.has-remote;
+                MenuItem {
+                    title: @tr("Open File on Remote");
+                    enabled: FileExplorerBridge.has-remote-branches;
+                    activated => { root.action(FileTreeAction.open-remote); }
+                }
+                MenuItem {
+                    title: @tr("Open File on Remote From…");
+                    activated => { root.action(FileTreeAction.open-remote-from); }
+                }
+                MenuItem {
+                    title: @tr("Open File on Remote at Commit");
+                    enabled: FileExplorerBridge.has-commits;
+                    activated => { root.action(FileTreeAction.open-remote-commit); }
+                }
             }
             MenuSeparator {}
             MenuItem {

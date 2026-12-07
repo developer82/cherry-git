@@ -92,7 +92,7 @@ fn parse_commit(record: &[u8]) -> Result<CommitRecord, ParseError> {
 
 /// The UTC offset in minutes at the end of a `%ai` date
 /// (`2026-11-27 20:25:52 +0200`); 0 when missing.
-fn parse_offset(date: &str) -> i32 {
+pub(crate) fn parse_offset(date: &str) -> i32 {
     let Some(zone) = date.trim().rsplit(' ').next() else {
         return 0;
     };

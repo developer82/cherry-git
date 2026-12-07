@@ -10,6 +10,7 @@ pub mod dashboard;
 pub mod description_links;
 pub mod file_editor;
 pub mod file_explorer;
+pub mod file_view;
 pub mod history;
 pub mod operations;
 pub mod readme;
@@ -61,6 +62,11 @@ pub use file_editor::{
 };
 pub use file_explorer::{
     FileExplorerViewModel, FileTreeAction, FileTreeLoad, FileTreeRow, RemoteUrlDialog,
+};
+pub use file_view::{
+    BlameRowView, FileViewLoad, FileViewMode, FileViewProblem, FileViewViewModel, HistoryRowView,
+    PickerItemView, PickerKind, PickerSection, PickerView, SideKind, SideLabel, TimelineLaneView,
+    TimelinePointView, TimelineTickView,
 };
 pub use history::{
     BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,

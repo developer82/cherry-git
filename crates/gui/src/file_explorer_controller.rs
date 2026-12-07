@@ -73,6 +73,9 @@ pub struct FilesServices {
     /// Builds web addresses of entries on remote branches (repository
     /// worker).
     pub remote_file: LocateRemoteFile,
+    /// Compares versions of files, and reads their history and blame
+    /// (repository worker).
+    pub view: crate::file_view_controller::FileViewServices,
 }
 
 /// Opens a repository file in the quick editor.
@@ -113,6 +116,24 @@ pub(crate) enum FileAgentRequest {
 
 /// Hands file tree requests to the agent chat (set once it exists).
 pub(crate) type FileAgentHook = Rc<dyn Fn(FileAgentRequest)>;
+
+/// A request for the file view from an entry's context menu: `action` (one
+/// of the "Open Changes", history, timeline, or "Open Remotely" items) on
+/// entry `path`.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub(crate) struct FileViewRequest {
+    /// The menu item.
+    pub action: FileTreeAction,
+    /// Repository path.
+    pub path: String,
+    /// Whether the entry is a folder.
+    pub folder: bool,
+    /// Whether the file has uncommitted changes.
+    pub dirty: bool,
+}
+
+/// Hands file tree requests to the file view (set once it exists).
+pub(crate) type FileViewHook = Rc<dyn Fn(FileViewRequest)>;
 
 /// Entries remembered by Cut or Copy, waiting for Paste.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -178,6 +199,7 @@ pub(crate) struct FileExplorerController {
     confirmations: Rc<Confirmations>,
     links: FileTreeLinks,
     agent: RefCell<Option<FileAgentHook>>,
+    file_view: RefCell<Option<FileViewHook>>,
     collapse_delay: Duration,
     collapse_timer: slint::Timer,
     state: RefCell<State>,
@@ -199,6 +221,7 @@ impl FileExplorerController {
             confirmations: parts.confirmations,
             links: parts.links,
             agent: RefCell::new(None),
+            file_view: RefCell::new(None),
             collapse_delay: parts.collapse_delay,
             collapse_timer: slint::Timer::default(),
             state: RefCell::new(State::default()),
@@ -325,6 +348,12 @@ impl FileExplorerController {
         *self.agent.borrow_mut() = Some(hook);
     }
 
+    /// Connects the history, comparison, and "Open Remotely" items to the
+    /// file view (created after the tree).
+    pub(crate) fn set_file_view(&self, hook: FileViewHook) {
+        *self.file_view.borrow_mut() = Some(hook);
+    }
+
     /// Context menu item (or shortcut) `action` on row `index`; the row
     /// becomes the selected one.
     pub(crate) fn row_action(self: &Rc<Self>, action: FileTreeAction, index: usize) {
@@ -358,6 +387,24 @@ impl FileExplorerController {
             FileTreeAction::AddContext => {
                 if !row.folder {
                     self.ask_agent(FileAgentRequest::AddContext(row.path.clone()));
+                }
+            }
+            FileTreeAction::OpenChangesPrevious
+            | FileTreeAction::OpenChangesRevision
+            | FileTreeAction::OpenChangesRef
+            | FileTreeAction::FileHistory
+            | FileTreeAction::Timeline
+            | FileTreeAction::OpenRemote
+            | FileTreeAction::OpenRemoteFrom
+            | FileTreeAction::OpenRemoteCommit => {
+                let hook = self.file_view.borrow().clone();
+                if let Some(hook) = hook {
+                    hook(FileViewRequest {
+                        action,
+                        path: row.path.clone(),
+                        folder: row.folder,
+                        dirty: row.change.is_some() || row.changed_inside > 0,
+                    });
                 }
             }
         }
@@ -918,6 +965,12 @@ impl FileExplorerController {
                 renaming: state.renaming.is_some(),
                 has_remote_branches: self.repository.with_snapshot(|snapshot| {
                     snapshot.is_some_and(|snapshot| !snapshot.remote_branches.is_empty())
+                }),
+                has_remote: self.repository.with_snapshot(|snapshot| {
+                    snapshot.is_some_and(|snapshot| snapshot.remote_url.is_some())
+                }),
+                has_commits: self.repository.with_snapshot(|snapshot| {
+                    snapshot.is_some_and(|snapshot| snapshot.head_commit.is_some())
                 }),
                 remote_url_dialog: state.remote_url_dialog.clone(),
                 rename_problem: state.rename_problem,

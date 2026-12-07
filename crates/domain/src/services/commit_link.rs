@@ -30,6 +30,34 @@ pub fn commit_web_url(remote_url: &str, commit_id: &str) -> Option<String> {
     Some(link)
 }
 
+/// What a web link to a file points at on the hosting site.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WebRef<'a> {
+    /// A branch (without the remote, e.g. `main`): the file as it is now
+    /// on the branch.
+    Branch(&'a str),
+    /// A tag.
+    Tag(&'a str),
+    /// A commit (full hexadecimal id): a permanent link.
+    Commit(&'a str),
+}
+
+impl<'a> WebRef<'a> {
+    fn name(self) -> &'static str {
+        match self {
+            Self::Branch(_) => "GB",
+            Self::Tag(_) => "GT",
+            Self::Commit(_) => "GC",
+        }
+    }
+
+    fn value(self) -> &'a str {
+        match self {
+            Self::Branch(value) | Self::Tag(value) | Self::Commit(value) => value,
+        }
+    }
+}
+
 /// The web page of file or folder `path` (repository-relative, `/`
 /// separators) on branch `branch` (without the remote, e.g. `main`) of the
 /// repository whose remote is at `remote_url`, or `None` when the remote's
@@ -37,25 +65,43 @@ pub fn commit_web_url(remote_url: &str, commit_id: &str) -> Option<String> {
 /// are not safe in a URL are percent-encoded.
 #[must_use]
 pub fn file_web_url(remote_url: &str, branch: &str, path: &str, folder: bool) -> Option<String> {
-    if branch.is_empty() || path.is_empty() {
+    file_web_url_at(remote_url, WebRef::Branch(branch), path, folder)
+}
+
+/// The web page of file or folder `path` at `at` (a branch, a tag, or a
+/// commit) of the repository whose remote is at `remote_url`; see
+/// [`file_web_url`]. `None` also when a commit id is not hexadecimal.
+#[must_use]
+pub fn file_web_url_at(
+    remote_url: &str,
+    at: WebRef<'_>,
+    path: &str,
+    folder: bool,
+) -> Option<String> {
+    let reference = at.value();
+    if reference.is_empty() || path.is_empty() {
+        return None;
+    }
+    if matches!(at, WebRef::Commit(_)) && !reference.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }
     let (host, base) = web_repository(remote_url)?;
-    let branch_part = encode_url_path(branch);
+    let reference_part = encode_url_path(reference);
     let path_part = encode_url_path(path);
     let link = if host == "bitbucket.org" {
-        format!("{base}/src/{branch_part}/{path_part}")
+        format!("{base}/src/{reference_part}/{path_part}")
     } else if is_azure(&host) {
         format!(
-            "{base}?path=/{path_part}&version=GB{}",
-            encode_url_path(branch).replace('/', "%2F")
+            "{base}?path=/{path_part}&version={}{}",
+            at.name(),
+            encode_url_path(reference).replace('/', "%2F")
         )
     } else if host.contains("gitlab") {
         let kind = if folder { "tree" } else { "blob" };
-        format!("{base}/-/{kind}/{branch_part}/{path_part}")
+        format!("{base}/-/{kind}/{reference_part}/{path_part}")
     } else {
         let kind = if folder { "tree" } else { "blob" };
-        format!("{base}/{kind}/{branch_part}/{path_part}")
+        format!("{base}/{kind}/{reference_part}/{path_part}")
     };
     Some(link)
 }
@@ -381,5 +427,52 @@ mod tests {
         assert_eq!(commit_web_url(url, ""), None);
         assert_eq!(commit_web_url(url, "HEAD"), None);
         assert_eq!(commit_web_url(url, "abc/../x"), None);
+    }
+
+    #[test]
+    fn file_links_point_at_tags_and_commits() {
+        let github = "git@github.com:octo/repo.git";
+        assert_eq!(
+            file_web_url_at(github, WebRef::Tag("v1.0"), "src/a.rs", false).as_deref(),
+            Some("https://github.com/octo/repo/blob/v1.0/src/a.rs")
+        );
+        assert_eq!(
+            file_web_url_at(github, WebRef::Commit("abc123"), "docs", true).as_deref(),
+            Some("https://github.com/octo/repo/tree/abc123/docs")
+        );
+        assert_eq!(
+            file_web_url_at(github, WebRef::Commit("main"), "a", false),
+            None
+        );
+        assert_eq!(file_web_url_at(github, WebRef::Tag(""), "a", false), None);
+        let azure = "https://dev.azure.com/org/project/_git/repo";
+        assert_eq!(
+            file_web_url_at(azure, WebRef::Commit("abc123"), "a.rs", false).as_deref(),
+            Some("https://dev.azure.com/org/project/_git/repo?path=/a.rs&version=GCabc123")
+        );
+        assert_eq!(
+            file_web_url_at(azure, WebRef::Tag("release/1"), "a.rs", false).as_deref(),
+            Some("https://dev.azure.com/org/project/_git/repo?path=/a.rs&version=GTrelease%2F1")
+        );
+        assert_eq!(
+            file_web_url_at(
+                "https://gitlab.com/g/r.git",
+                WebRef::Commit("abc"),
+                "a",
+                false
+            )
+            .as_deref(),
+            Some("https://gitlab.com/g/r/-/blob/abc/a")
+        );
+        assert_eq!(
+            file_web_url_at(
+                "https://bitbucket.org/t/r.git",
+                WebRef::Tag("v2"),
+                "a",
+                false
+            )
+            .as_deref(),
+            Some("https://bitbucket.org/t/r/src/v2/a")
+        );
     }
 }

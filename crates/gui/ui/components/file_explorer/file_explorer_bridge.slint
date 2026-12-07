@@ -13,6 +13,8 @@ export enum FileTreeLoad { idle, loading, ready, empty, failed }
 export enum FileTreeAction {
     open, cut, copy, paste, copy-path, copy-relative-path, copy-remote-url, copy-remote-url-from,
     rename, delete, reveal, discard, add-context,
+    open-changes-previous, open-changes-revision, open-changes-ref, file-history, timeline,
+    open-remote, open-remote-from, open-remote-commit,
 }
 
 // Why the name typed while renaming is refused.
@@ -66,6 +68,10 @@ export global FileExplorerBridge {
     in property <bool> can-paste;
     // The repository has remote-tracking branches (web links can be made).
     in property <bool> has-remote-branches;
+    // The repository has a remote (permanent links to commits can be made).
+    in property <bool> has-remote;
+    // The repository has commits (history items are offered).
+    in property <bool> has-commits;
     // "Copy Remote File URL From…": the dialog, the entry's path, and the
     // remote branches to pick from.
     in property <bool> remote-url-open;

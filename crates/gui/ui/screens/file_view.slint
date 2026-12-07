@@ -1,0 +1,1030 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { IconButton } from "../components/icon_button.slint";
+import { SegmentedControl } from "../components/segmented_control.slint";
+import { Spinner } from "../components/spinner.slint";
+import { DiffBody } from "../components/diff/diff_body.slint";
+import { DiffOptions } from "../components/diff/diff_options.slint";
+import { MonoText } from "../components/diff/diff_view.slint";
+import { FileChangeData, FileStatus } from "../models.slint";
+import {
+    BlameLineData, FileHistoryChange, FileHistoryRowData, FileHistoryViewChoice, FileViewBridge,
+    FileSideKind, FileViewLineData, FileViewLoad, FileViewMode, FileViewProblem, TimelineRangeChoice,
+} from "../components/file_view/file_view_bridge.slint";
+
+// A centered message with an optional "Try again" button.
+component FileViewMessage inherits VerticalLayout {
+    in property <string> text;
+    in property <bool> retry;
+    in property <bool> busy;
+
+    alignment: center;
+    spacing: 10px;
+    padding: 16px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.text;
+
+    if root.busy: HorizontalLayout {
+        alignment: center;
+        Spinner { width: 18px; height: 18px; }
+    }
+    Text {
+        horizontal-alignment: center;
+        text: root.text;
+        font-size: Theme.font-size-body;
+        color: Theme.fg2;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+    if root.retry: HorizontalLayout {
+        alignment: center;
+        PillButton {
+            label: @tr("Try again");
+            variant: PillVariant.solid;
+            clicked => { FileViewBridge.retry(); }
+        }
+    }
+}
+
+// The message for a version that cannot be shown, or none.
+component ProblemMessage inherits FileViewMessage {
+    in property <FileViewProblem> problem;
+
+    text: root.problem == FileViewProblem.not-text
+        ? @tr("This version is not text that can be shown (binary, larger than 2 MB, or not UTF-8).")
+        : root.problem == FileViewProblem.missing
+        ? @tr("The file does not exist in either version.")
+        : @tr("This version could not be read.");
+    retry: root.problem == FileViewProblem.failed;
+}
+
+// Status letter of a change, colored (the letter tells changes apart, not
+// the color alone).
+component ChangeLetter inherits MonoText {
+    in property <FileHistoryChange> change;
+
+    text: root.change == FileHistoryChange.added ? "A"
+        : root.change == FileHistoryChange.deleted ? "D"
+        : root.change == FileHistoryChange.renamed ? "R" : "M";
+    font-size: Theme.font-size-caption;
+    font-weight: 600;
+    color: root.change == FileHistoryChange.added ? Theme.green
+        : root.change == FileHistoryChange.deleted ? Theme.red
+        : root.change == FileHistoryChange.renamed ? Theme.acc : Theme.amber;
+}
+
+// One side of a comparison in the header.
+component SideLabel inherits VerticalLayout {
+    in property <string> caption;
+    in property <FileSideKind> kind;
+    in property <string> name;
+    private property <string> title: root.kind == FileSideKind.working ? @tr("Working file")
+        : root.kind == FileSideKind.none ? @tr("Nothing (the file is new)") : root.name;
+    in property <string> detail;
+
+    alignment: center;
+    spacing: 1px;
+    accessible-role: AccessibleRole.text;
+    accessible-label: root.caption + ": " + root.title + (root.detail == "" ? "" : ", " + root.detail);
+
+    Text {
+        horizontal-alignment: Locale.text-start;
+        text: root.caption;
+        font-size: Theme.font-size-overline;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        color: Theme.fg3;
+        accessible-role: none;
+    }
+    Text {
+        horizontal-alignment: Locale.text-start;
+        text: root.title;
+        font-size: Theme.font-size-small;
+        color: Theme.fg;
+        overflow: elide;
+        accessible-role: none;
+    }
+    if root.detail != "": MonoText {
+        horizontal-alignment: Locale.text-start;
+        text: root.detail;
+        font-size: Theme.font-size-caption;
+        color: Theme.fg3;
+        overflow: elide;
+        accessible-role: none;
+    }
+}
+
+// Compare: the two versions and their diff.
+component CompareBody inherits VerticalLayout {
+    Rectangle {
+        min-height: 52px;
+        max-height: 52px;
+
+        DirectionalRow {
+            padding-start: 16px;
+            padding-end: 12px;
+            spacing: 12px;
+
+            SideLabel {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                caption: @tr("BEFORE");
+                kind: FileViewBridge.left-kind;
+                name: FileViewBridge.left-title;
+                detail: FileViewBridge.left-detail;
+            }
+            IconButton {
+                cross-axis-self-alignment: center;
+                min-width: 28px;
+                max-width: 28px;
+                min-height: 28px;
+                max-height: 28px;
+                icon: @image-url("../resources/icons/unfold_more.svg");
+                // Arrows pointing apart sideways.
+                transform-rotation: 90deg;
+                label: @tr("Swap sides");
+                description: @tr("Show the comparison the other way round");
+                enabled: FileViewBridge.can-swap;
+                clicked => { FileViewBridge.swap(); }
+            }
+            SideLabel {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                caption: @tr("AFTER");
+                kind: FileViewBridge.right-kind;
+                name: FileViewBridge.right-title;
+                detail: FileViewBridge.right-detail;
+            }
+            DiffOptions {
+                cross-axis-self-alignment: center;
+            }
+        }
+        Rectangle {
+            y: parent.height - 1px;
+            height: 1px;
+            background: Theme.line;
+        }
+    }
+
+    Rectangle {
+        vertical-stretch: 1;
+
+        if FileViewBridge.load == FileViewLoad.loading: FileViewMessage {
+            text: @tr("Comparing…");
+            busy: true;
+        }
+        if FileViewBridge.load == FileViewLoad.empty: FileViewMessage {
+            text: @tr("The two versions are the same.");
+        }
+        if FileViewBridge.load == FileViewLoad.failed: ProblemMessage {
+            problem: FileViewBridge.problem;
+        }
+        if FileViewBridge.load == FileViewLoad.ready: DiffBody {
+            lines: FileViewBridge.diff;
+            split-rows: FileViewBridge.split-diff;
+        }
+    }
+}
+
+// One commit in the history list.
+component HistoryRow inherits Rectangle {
+    in property <FileHistoryRowData> data;
+
+    callback clicked();
+
+    height: Theme.file-history-row-height;
+    background: root.data.selected ? Theme.acc-soft : touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: list-item;
+    accessible-label: root.data.uncommitted
+        ? @tr("Uncommitted changes")
+        : root.data.subject + ", " + root.data.short-id + ", " + root.data.author + ", " + root.data.date
+            + ", +" + root.data.additions + " −" + root.data.deletions
+            + (root.data.renamed-from == "" ? "" : ", " + @tr("renamed from {0}", root.data.renamed-from));
+    accessible-item-selectable: true;
+    accessible-item-selected: root.data.selected;
+    accessible-action-default => { root.clicked(); }
+
+    // Selection bar at the reading start.
+    if root.data.selected: Rectangle {
+        x: Locale.rtl ? parent.width - self.width : 0px;
+        width: 2px;
+        background: Theme.acc;
+    }
+
+    VerticalLayout {
+        padding-top: 7px;
+        padding-bottom: 7px;
+        padding-left: 14px;
+        padding-right: 12px;
+        spacing: 3px;
+
+        DirectionalRow {
+            spacing: 8px;
+
+            if !root.data.uncommitted: ChangeLetter {
+                min-width: 12px;
+                max-width: 12px;
+                change: root.data.change;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                horizontal-alignment: Locale.text-start;
+                text: root.data.uncommitted ? @tr("Uncommitted changes") : root.data.subject;
+                font-size: Theme.font-size-small;
+                font-weight: root.data.uncommitted ? 600 : 400;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if !root.data.uncommitted: MonoText {
+                text: "+" + root.data.additions;
+                font-size: Theme.font-size-caption;
+                color: Theme.green;
+                accessible-role: none;
+            }
+            if !root.data.uncommitted: MonoText {
+                text: "−" + root.data.deletions;
+                font-size: Theme.font-size-caption;
+                color: Theme.red;
+                accessible-role: none;
+            }
+        }
+        DirectionalRow {
+            spacing: 6px;
+
+            if !root.data.uncommitted: MonoText {
+                text: root.data.short-id;
+                font-size: Theme.font-size-caption;
+                color: Theme.acc-text;
+                accessible-role: none;
+            }
+            Text {
+                horizontal-stretch: 1;
+                min-width: 0px;
+                horizontal-alignment: Locale.text-start;
+                text: root.data.uncommitted ? @tr("Compared with the last commit")
+                    : root.data.renamed-from != "" ? root.data.author + " · " + @tr("renamed from {0}", root.data.renamed-from)
+                    : root.data.author;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if !root.data.uncommitted: Text {
+                text: root.data.date;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+    }
+
+    Rectangle {
+        y: parent.height - 1px;
+        height: 1px;
+        background: Theme.line;
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// A file a folder's commit changed.
+component FolderFileRow inherits Rectangle {
+    in property <FileChangeData> file;
+
+    callback clicked();
+
+    height: 26px;
+    background: root.file.selected ? Theme.acc-soft : touch.has-hover ? Theme.hover : transparent;
+    accessible-role: list-item;
+    accessible-label: root.file.dir + root.file.name + ", +" + root.file.additions + " −" + root.file.deletions;
+    accessible-item-selectable: true;
+    accessible-item-selected: root.file.selected;
+    accessible-action-default => { root.clicked(); }
+
+    DirectionalRow {
+        padding-start: 12px;
+        padding-end: 12px;
+        spacing: 8px;
+
+        MonoText {
+            min-width: 12px;
+            max-width: 12px;
+            text: root.file.status == FileStatus.added ? "A" : root.file.status == FileStatus.deleted ? "D" : "M";
+            font-size: Theme.font-size-caption;
+            font-weight: 600;
+            color: root.file.status == FileStatus.added ? Theme.green
+                : root.file.status == FileStatus.deleted ? Theme.red : Theme.amber;
+            accessible-role: none;
+        }
+        // A path reads left to right, even when mirrored.
+        HorizontalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+
+            MonoText {
+                text: root.file.dir;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+                min-width: 0px;
+                accessible-role: none;
+            }
+            MonoText {
+                horizontal-stretch: 1;
+                text: root.file.name;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+        MonoText {
+            text: "+" + root.file.additions + " −" + root.file.deletions;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// The file as it was after the selected commit (code: never mirrored).
+component FileLines inherits ListView {
+    accessible-role: list;
+    accessible-label: @tr("File content");
+
+    for line in FileViewBridge.file-lines: Rectangle {
+        height: Theme.file-line-height;
+        accessible-role: list-item;
+        accessible-label: line.text;
+
+        HorizontalLayout {
+            spacing: 10px;
+            padding-left: 6px;
+
+            MonoText {
+                width: 44px;
+                text: line.number;
+                font-size: Theme.font-size-code;
+                color: Theme.fg4;
+                horizontal-alignment: right;
+                accessible-role: none;
+            }
+            MonoText {
+                horizontal-stretch: 1;
+                text: line.text;
+                font-size: Theme.font-size-code;
+                color: Theme.fg2;
+                overflow: clip;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// Who last changed each line, as of the selected commit. The gutter names
+// the commit, author, and date at the start of each run of lines from one
+// commit; its shade darkens with age (the date says the same in text).
+// Clicking a gutter selects that commit in the list (code: never mirrored).
+component BlameLines inherits ListView {
+    accessible-role: list;
+    accessible-label: @tr("Blame");
+
+    for line in FileViewBridge.blame-lines: Rectangle {
+        height: Theme.file-line-height;
+        accessible-role: list-item;
+        accessible-label: line.number + ": " + line.text + ", "
+            + (line.uncommitted ? @tr("not committed yet") : line.short-id + ", " + line.author + ", " + line.date);
+
+        HorizontalLayout {
+            gutter := Rectangle {
+                width: Theme.blame-gutter-width;
+                background: line.uncommitted ? Theme.amber.with-alpha(0.12)
+                    : Theme.acc.with-alpha(0.04 + line.age * 0.06);
+                border-width: 0px;
+
+                // Run separator.
+                if line.first: Rectangle {
+                    y: 0px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+                Rectangle {
+                    x: 0px;
+                    width: 3px;
+                    background: line.uncommitted ? Theme.amber : Theme.acc.with-alpha(0.25 + line.age * 0.18);
+                }
+                if line.first: HorizontalLayout {
+                    padding-left: 10px;
+                    padding-right: 8px;
+                    spacing: 8px;
+
+                    MonoText {
+                        width: 58px;
+                        text: line.uncommitted ? "·······" : line.short-id;
+                        font-size: Theme.font-size-caption;
+                        color: Theme.acc-text;
+                        accessible-role: none;
+                    }
+                    Text {
+                        horizontal-stretch: 1;
+                        text: line.uncommitted ? @tr("Not committed yet") : line.author;
+                        font-size: Theme.font-size-caption;
+                        color: Theme.fg2;
+                        vertical-alignment: center;
+                        overflow: elide;
+                        accessible-role: none;
+                    }
+                    MonoText {
+                        text: line.date;
+                        font-size: Theme.font-size-caption;
+                        color: Theme.fg3;
+                        accessible-role: none;
+                    }
+                }
+                gutter-touch := TouchArea {
+                    mouse-cursor: line.row >= 0 ? MouseCursor.pointer : MouseCursor.default;
+                    clicked => {
+                        if line.row >= 0 {
+                            FileViewBridge.blame-row-selected(line.row);
+                        }
+                    }
+                }
+            }
+            MonoText {
+                width: 44px;
+                text: line.number;
+                font-size: Theme.font-size-code;
+                color: Theme.fg4;
+                horizontal-alignment: right;
+                accessible-role: none;
+            }
+            Rectangle { width: 10px; }
+            MonoText {
+                horizontal-stretch: 1;
+                text: line.text;
+                font-size: Theme.font-size-code;
+                color: Theme.fg2;
+                overflow: clip;
+                accessible-role: none;
+            }
+        }
+    }
+}
+
+// History: the commits on one side, the selected one's diff, file, or
+// blame on the other.
+component HistoryBody inherits Rectangle {
+    private property <[FileHistoryViewChoice]> views: [FileHistoryViewChoice.diff, FileHistoryViewChoice.file, FileHistoryViewChoice.blame];
+
+    if FileViewBridge.load == FileViewLoad.loading: FileViewMessage {
+        text: @tr("Reading the history…");
+        busy: true;
+    }
+    if FileViewBridge.load == FileViewLoad.empty: FileViewMessage {
+        text: FileViewBridge.folder ? @tr("No commit changed anything in this folder yet.") : @tr("This file has not been committed yet.");
+    }
+    if FileViewBridge.load == FileViewLoad.failed: FileViewMessage {
+        text: @tr("The history could not be read.");
+        retry: true;
+    }
+
+    if FileViewBridge.load == FileViewLoad.ready: DirectionalRow {
+        // The commits.
+        Rectangle {
+            min-width: Theme.file-history-list-width;
+            max-width: Theme.file-history-list-width;
+            background: Theme.bg1;
+
+            VerticalLayout {
+                ListView {
+                    vertical-stretch: 1;
+                    accessible-role: list;
+                    accessible-label: @tr("Commits");
+
+                    for row[index] in FileViewBridge.history: HistoryRow {
+                        data: row;
+                        clicked => { FileViewBridge.history-row-selected(index); }
+                    }
+                }
+                if FileViewBridge.has-more: Rectangle {
+                    height: 44px;
+
+                    HorizontalLayout {
+                        alignment: center;
+                        padding: 8px;
+
+                        PillButton {
+                            label: FileViewBridge.loading-more ? @tr("Loading…") : @tr("Load more");
+                            enabled: !FileViewBridge.loading-more;
+                            clicked => { FileViewBridge.load-more(); }
+                        }
+                    }
+                }
+            }
+            // Edge towards the detail.
+            Rectangle {
+                x: Locale.rtl ? 0px : parent.width - 1px;
+                width: 1px;
+                background: Theme.line;
+            }
+        }
+
+        // The selected commit.
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+
+            Rectangle {
+                min-height: 42px;
+                max-height: 42px;
+
+                DirectionalRow {
+                    padding-start: 12px;
+                    padding-end: 12px;
+                    spacing: 10px;
+
+                    if !FileViewBridge.folder: SegmentedControl {
+                        cross-axis-self-alignment: center;
+                        min-height: 26px;
+                        max-height: 26px;
+                        min-width: 220px;
+                        max-width: 260px;
+                        label: @tr("Show");
+                        items: [
+                            { key: "", label: @tr("Diff"), description: @tr("What the commit changed in the file") },
+                            { key: "", label: @tr("File"), description: @tr("The whole file after the commit") },
+                            { key: "", label: @tr("Blame"), description: @tr("Who last changed each line, as of the commit") },
+                        ];
+                        selected-index: FileViewBridge.history-view == FileHistoryViewChoice.file ? 1
+                            : FileViewBridge.history-view == FileHistoryViewChoice.blame ? 2 : 0;
+                        selected(index) => { FileViewBridge.history-view-selected(root.views[index]); }
+                    }
+                    Rectangle { horizontal-stretch: 1; }
+                    if FileViewBridge.folder || FileViewBridge.history-view == FileHistoryViewChoice.diff: DiffOptions {
+                        cross-axis-self-alignment: center;
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+            }
+
+            // A folder's changed files in the commit.
+            if FileViewBridge.folder && FileViewBridge.folder-files.length > 0: Rectangle {
+                min-height: min(FileViewBridge.folder-files.length * 26px, 26px * 6) + 9px;
+                max-height: min(FileViewBridge.folder-files.length * 26px, 26px * 6) + 9px;
+
+                ListView {
+                    y: 4px;
+                    height: parent.height - 9px;
+                    accessible-role: list;
+                    accessible-label: @tr("Changed files");
+
+                    for file[index] in FileViewBridge.folder-files: FolderFileRow {
+                        file: file;
+                        clicked => { FileViewBridge.folder-file-selected(index); }
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+
+                if FileViewBridge.detail-load == FileViewLoad.loading: FileViewMessage {
+                    text: @tr("Loading…");
+                    busy: true;
+                }
+                if FileViewBridge.detail-load == FileViewLoad.empty: FileViewMessage {
+                    text: FileViewBridge.history-view == FileHistoryViewChoice.diff || FileViewBridge.folder
+                        ? @tr("No text changes to show.")
+                        : @tr("The file is empty or did not exist in this commit.");
+                }
+                if FileViewBridge.detail-load == FileViewLoad.failed: ProblemMessage {
+                    problem: FileViewBridge.detail-problem;
+                }
+                if FileViewBridge.detail-load == FileViewLoad.ready
+                    && (FileViewBridge.folder || FileViewBridge.history-view == FileHistoryViewChoice.diff): DiffBody {
+                    lines: FileViewBridge.diff;
+                    split-rows: FileViewBridge.split-diff;
+                }
+                if FileViewBridge.detail-load == FileViewLoad.ready && !FileViewBridge.folder
+                    && FileViewBridge.history-view == FileHistoryViewChoice.file: FileLines { }
+                if FileViewBridge.detail-load == FileViewLoad.ready && !FileViewBridge.folder
+                    && FileViewBridge.history-view == FileHistoryViewChoice.blame: BlameLines { }
+            }
+        }
+    }
+}
+
+// Timeline: one lane per author, a dot per commit placed by date and sized
+// by the lines it changed, bars for the lines added (up) and deleted (down)
+// below. Time runs in the reading direction. Hovering a dot shows its
+// commit; clicking it (or Enter on the focused dot) opens it in the
+// history. Left and Right move between dots.
+component TimelineBody inherits Rectangle {
+    private property <[TimelineRangeChoice]> ranges: [TimelineRangeChoice.month, TimelineRangeChoice.half-year, TimelineRangeChoice.year, TimelineRangeChoice.all];
+    private property <[color]> lane-colors: [Theme.acc, Theme.green, Theme.amber, Theme.red, #a78bfa, #2dd4bf, #f472b6, Theme.fg3];
+    // Dot under the pointer, and the dot keyboard focus is on (-1: none).
+    private property <int> hovered: -1;
+    private property <int> focused: -1;
+    private property <int> shown: root.hovered >= 0 ? root.hovered : root.focused;
+    // The chart area (right of the author names).
+    private property <length> chart-x: Locale.rtl ? 12px : Theme.timeline-label-width;
+    private property <length> chart-width: max(root.width - Theme.timeline-label-width - 28px, 40px);
+    private property <length> lanes-top: 54px;
+    private property <length> lanes-height: FileViewBridge.lanes.length * Theme.timeline-lane-height;
+    private property <length> axis-y: root.lanes-top + root.lanes-height;
+    private property <length> bars-y: root.axis-y + 26px;
+
+    // Horizontal position of fraction `x` on the time axis.
+    function at(x: float) -> length {
+        root.chart-x + (Locale.rtl ? 1 - x : x) * root.chart-width
+    }
+
+    if FileViewBridge.load == FileViewLoad.loading: FileViewMessage {
+        text: @tr("Reading the history…");
+        busy: true;
+    }
+    if FileViewBridge.load == FileViewLoad.failed: FileViewMessage {
+        text: @tr("The history could not be read.");
+        retry: true;
+    }
+    if FileViewBridge.load == FileViewLoad.empty || (FileViewBridge.load == FileViewLoad.ready && FileViewBridge.points.length == 0): FileViewMessage {
+        y: root.lanes-top;
+        height: root.height - root.lanes-top;
+        text: @tr("No commits in this period.");
+    }
+
+    // Range picker.
+    DirectionalRow {
+        y: 12px;
+        height: 28px;
+        padding-start: 16px;
+        padding-end: 16px;
+        visible: FileViewBridge.load == FileViewLoad.ready || FileViewBridge.load == FileViewLoad.empty;
+
+        SegmentedControl {
+            min-height: 26px;
+            max-height: 26px;
+            min-width: 260px;
+            max-width: 300px;
+            label: @tr("Period");
+            items: [
+                { key: "", label: @tr("1 month"), description: @tr("The last 30 days") },
+                { key: "", label: @tr("6 months"), description: @tr("The last six months") },
+                { key: "", label: @tr("1 year"), description: @tr("The last year") },
+                { key: "", label: @tr("All"), description: @tr("The whole history") },
+            ];
+            selected-index: FileViewBridge.timeline-range == TimelineRangeChoice.month ? 0
+                : FileViewBridge.timeline-range == TimelineRangeChoice.half-year ? 1
+                : FileViewBridge.timeline-range == TimelineRangeChoice.year ? 2 : 3;
+            selected(index) => {
+                root.focused = -1;
+                FileViewBridge.timeline-range-selected(root.ranges[index]);
+            }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+
+    if FileViewBridge.load == FileViewLoad.ready && FileViewBridge.points.length > 0: Rectangle {
+        // Lanes: author name and a guide line.
+        for lane[index] in FileViewBridge.lanes: Rectangle {
+            y: root.lanes-top + index * Theme.timeline-lane-height;
+            height: Theme.timeline-lane-height;
+            background: Math.mod(index, 2) == 0 ? transparent : Theme.bg1;
+
+            Text {
+                x: Locale.rtl ? parent.width - Theme.timeline-label-width + 8px : 16px;
+                width: Theme.timeline-label-width - 24px;
+                horizontal-alignment: Locale.text-start;
+                vertical-alignment: center;
+                text: lane.others ? @tr("Others") : lane.author;
+                font-size: Theme.font-size-small;
+                color: Theme.fg2;
+                overflow: elide;
+                accessible-role: none;
+            }
+            Rectangle {
+                x: root.chart-x;
+                width: root.chart-width;
+                y: parent.height / 2;
+                height: 1px;
+                background: Theme.line;
+            }
+        }
+
+        // Time axis and ticks.
+        Rectangle {
+            x: root.chart-x;
+            y: root.axis-y;
+            width: root.chart-width;
+            height: 1px;
+            background: Theme.line2;
+        }
+        for tick in FileViewBridge.ticks: Rectangle {
+            x: root.at(tick.x) - 30px;
+            y: root.axis-y;
+            width: 60px;
+            height: 22px;
+
+            Rectangle {
+                x: parent.width / 2;
+                width: 1px;
+                height: 5px;
+                background: Theme.line2;
+            }
+            MonoText {
+                y: 6px;
+                height: 14px;
+                width: parent.width;
+                horizontal-alignment: center;
+                text: tick.label;
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                accessible-role: none;
+            }
+        }
+
+        // "Now" marker when the file has uncommitted changes.
+        if FileViewBridge.timeline-dirty: Rectangle {
+            x: root.at(1) - 1px;
+            y: root.lanes-top;
+            width: 2px;
+            height: root.lanes-height;
+            background: Theme.amber.with-alpha(0.6);
+
+            Text {
+                x: Locale.rtl ? 4px : -self.preferred-width - 4px;
+                y: -16px;
+                text: @tr("Uncommitted");
+                font-size: Theme.font-size-caption;
+                color: Theme.amber;
+                accessible-role: none;
+            }
+        }
+
+        // Lines added (up) and deleted (down) per commit.
+        Rectangle {
+            x: root.chart-x;
+            y: root.bars-y + Theme.timeline-bar-height;
+            width: root.chart-width;
+            height: 1px;
+            background: Theme.line;
+        }
+        for point in FileViewBridge.points: Rectangle {
+            x: root.at(point.x) - 1.5px;
+            y: root.bars-y;
+            width: 3px;
+            height: 2 * Theme.timeline-bar-height;
+
+            Rectangle {
+                y: Theme.timeline-bar-height - self.height;
+                height: max(point.additions > 0 ? 1px : 0px, point.added * Theme.timeline-bar-height);
+                background: Theme.green;
+                border-radius: 1px;
+            }
+            Rectangle {
+                y: Theme.timeline-bar-height + 1px;
+                height: max(point.deletions > 0 ? 1px : 0px, point.deleted * Theme.timeline-bar-height);
+                background: Theme.red;
+                border-radius: 1px;
+            }
+        }
+
+        // Dots.
+        for point[index] in FileViewBridge.points: dot := Rectangle {
+            property <length> size: max(8px, point.size * Theme.timeline-dot-max)
+                * (index == root.shown ? 1.25 : 1);
+            animate size { duration: Theme.timeline-hover-duration; easing: ease-in-out; }
+            x: root.at(point.x) - self.size / 2;
+            y: root.lanes-top + (point.lane + 0.5) * Theme.timeline-lane-height - self.size / 2;
+            width: self.size;
+            height: self.size;
+            border-radius: self.size / 2;
+            background: root.lane-colors[Math.min(point.lane, root.lane-colors.length - 1)].with-alpha(0.75);
+            border-width: index == root.focused ? 2px : 1px;
+            border-color: index == root.focused ? Theme.fg : Theme.bg;
+            accessible-role: button;
+            accessible-label: point.short-id + ", " + point.subject + ", " + point.author + ", " + point.date
+                + ", +" + point.additions + " −" + point.deletions;
+            accessible-action-default => { FileViewBridge.timeline-point-activated(point.row); }
+
+            TouchArea {
+                mouse-cursor: pointer;
+                changed has-hover => {
+                    if self.has-hover {
+                        root.hovered = index;
+                    } else if root.hovered == index {
+                        root.hovered = -1;
+                    }
+                }
+                clicked => { FileViewBridge.timeline-point-activated(point.row); }
+            }
+        }
+
+        // Details of the dot under the pointer (or focused).
+        if root.shown >= 0 && root.shown < FileViewBridge.points.length: card := Rectangle {
+            property <length> anchor: root.at(FileViewBridge.points[root.shown].x);
+            width: 280px;
+            height: card-text.preferred-height + 16px;
+            x: max(8px, min(root.width - self.width - 8px, self.anchor - self.width / 2));
+            y: max(4px, root.lanes-top + FileViewBridge.points[root.shown].lane * Theme.timeline-lane-height - self.height - 4px);
+            background: Theme.raise;
+            border-radius: Theme.radius-large;
+            border-width: 1px;
+            border-color: Theme.line;
+            drop-shadow-blur: 12px;
+            drop-shadow-offset-y: 4px;
+            drop-shadow-color: Theme.shadow;
+            accessible-role: none;
+
+            card-text := VerticalLayout {
+                padding: 8px;
+                spacing: 2px;
+
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    text: FileViewBridge.points[root.shown].subject;
+                    font-size: Theme.font-size-small;
+                    color: Theme.fg;
+                    wrap: word-wrap;
+                }
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    text: FileViewBridge.points[root.shown].short-id + " · " + FileViewBridge.points[root.shown].author
+                        + " · " + FileViewBridge.points[root.shown].date;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg3;
+                }
+                Text {
+                    horizontal-alignment: Locale.text-start;
+                    text: "+" + FileViewBridge.points[root.shown].additions + " −" + FileViewBridge.points[root.shown].deletions;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg2;
+                }
+            }
+        }
+
+        keys := FocusScope {
+            width: 0px;
+            height: 0px;
+            key-pressed(event) => {
+                let count = FileViewBridge.points.length;
+                // Later in time is towards the reading end.
+                if event.text == (Locale.rtl ? Key.LeftArrow : Key.RightArrow) {
+                    root.focused = root.focused < 0 ? count - 1 : Math.min(root.focused + 1, count - 1);
+                    return accept;
+                }
+                if event.text == (Locale.rtl ? Key.RightArrow : Key.LeftArrow) {
+                    root.focused = root.focused < 0 ? count - 1 : Math.max(root.focused - 1, 0);
+                    return accept;
+                }
+                if event.text == Key.Return && root.focused >= 0 && root.focused < count {
+                    FileViewBridge.timeline-point-activated(FileViewBridge.points[root.focused].row);
+                    return accept;
+                }
+                reject
+            }
+        }
+        TouchArea {
+            // Clicking empty chart space gives it keyboard focus.
+            y: root.lanes-top;
+            height: root.lanes-height;
+            clicked => { keys.focus(); }
+        }
+    }
+}
+
+// The file view: compare, history, or timeline of one file (history only
+// for a folder), over the main screen. Back or Escape closes it.
+export component FileView inherits Rectangle {
+    background: Theme.bg;
+    accessible-role: main;
+    accessible-label: root.mode-title + ": " + FileViewBridge.path;
+
+    private property <string> mode-title: FileViewBridge.mode == FileViewMode.compare ? @tr("Changes")
+        : FileViewBridge.mode == FileViewMode.history ? @tr("File history") : @tr("Timeline");
+
+    // Takes keyboard focus when shown, so Escape closes it.
+    init => { view-keys.focus(); }
+
+    // Swallows clicks so they do not reach the screen below.
+    TouchArea { }
+
+    view-keys := FocusScope {
+        key-pressed(event) => {
+            if event.text == Key.Escape && !FileViewBridge.picker-open {
+                FileViewBridge.close();
+                return accept;
+            }
+            reject
+        }
+
+        VerticalLayout {
+            // Header.
+            Rectangle {
+                min-height: 48px;
+                max-height: 48px;
+                background: Theme.bg1;
+
+                DirectionalRow {
+                    padding-start: 8px;
+                    padding-end: 12px;
+                    spacing: 8px;
+
+                    IconButton {
+                        cross-axis-self-alignment: center;
+                        min-width: 28px;
+                        max-width: 28px;
+                        min-height: 28px;
+                        max-height: 28px;
+                        icon: @image-url("../resources/icons/chevron_right.svg");
+                        // Points back, against the reading direction.
+                        transform-rotation: 180deg + Locale.icon-rotation;
+                        label: @tr("Back");
+                        description: @tr("Close this view");
+                        clicked => { FileViewBridge.close(); }
+                    }
+                    Image {
+                        cross-axis-self-alignment: center;
+                        min-width: 16px;
+                        max-width: 16px;
+                        min-height: 16px;
+                        max-height: 16px;
+                        source: FileViewBridge.mode == FileViewMode.timeline ? @image-url("../resources/icons/commit.svg")
+                            : FileViewBridge.mode == FileViewMode.history ? @image-url("../resources/icons/history.svg")
+                            : @image-url("../resources/icons/description.svg");
+                        colorize: Theme.fg3;
+                        accessible-role: none;
+                    }
+                    VerticalLayout {
+                        horizontal-stretch: 1;
+                        min-width: 0px;
+                        alignment: center;
+
+                        Text {
+                            horizontal-alignment: Locale.text-start;
+                            text: root.mode-title;
+                            font-size: Theme.font-size-heading;
+                            font-weight: 600;
+                            color: Theme.fg;
+                            accessible-role: none;
+                        }
+                        // A path reads left to right, even when mirrored.
+                        MonoText {
+                            horizontal-alignment: Locale.text-start;
+                            text: FileViewBridge.path;
+                            font-size: Theme.font-size-caption;
+                            color: Theme.fg3;
+                            overflow: elide;
+                            accessible-role: none;
+                        }
+                    }
+                    if FileViewBridge.mode != FileViewMode.history: PillButton {
+                        cross-axis-self-alignment: center;
+                        label: @tr("File history");
+                        clicked => { FileViewBridge.show-history(); }
+                    }
+                    if FileViewBridge.mode != FileViewMode.timeline && !FileViewBridge.folder: PillButton {
+                        cross-axis-self-alignment: center;
+                        label: @tr("Timeline");
+                        clicked => { FileViewBridge.show-timeline(); }
+                    }
+                }
+                Rectangle {
+                    y: parent.height - 1px;
+                    height: 1px;
+                    background: Theme.line;
+                }
+            }
+
+            Rectangle {
+                vertical-stretch: 1;
+
+                if FileViewBridge.mode == FileViewMode.compare: CompareBody { }
+                if FileViewBridge.mode == FileViewMode.history: HistoryBody { }
+                if FileViewBridge.mode == FileViewMode.timeline: TimelineBody { }
+            }
+        }
+    }
+}

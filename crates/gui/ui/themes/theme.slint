@@ -251,6 +251,26 @@ export global Theme {
     out property <length> dashboard-two-columns-width: 720px;
     // Widest the README text column grows (readable line length).
     out property <length> readme-max-width: 860px;
+    // File view (compare, file history, timeline).
+    // Width of the file history's commit list.
+    out property <length> file-history-list-width: 300px;
+    out property <length> file-history-row-height: 52px;
+    // Height of a line in the file and blame views.
+    out property <length> file-line-height: 19px;
+    // Width of the blame gutter (commit, author, date).
+    out property <length> blame-gutter-width: 260px;
+    // Timeline chart: lane height, width of the author names, largest dot,
+    // height of the added/deleted bars.
+    out property <length> timeline-lane-height: 44px;
+    out property <length> timeline-label-width: 140px;
+    out property <length> timeline-dot-max: 26px;
+    out property <length> timeline-bar-height: 48px;
+    // A timeline dot grows on hover.
+    out property <duration> timeline-hover-duration: 120ms;
+    // Picker dialog for revisions, branches, and tags.
+    out property <length> revision-picker-width: 520px;
+    out property <length> revision-picker-list-height: 300px;
+    out property <length> revision-picker-row-height: 30px;
     // Size of one contribution calendar day, and the gap between days.
     out property <length> dashboard-heat-cell: 11px;
     out property <length> dashboard-heat-gap: 3px;

@@ -122,6 +122,7 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::TrashFailed => SlintToastMessage::TrashFailed,
             ToastMessage::RemoteUrlCopied => SlintToastMessage::RemoteUrlCopied,
             ToastMessage::RemoteUrlFailed => SlintToastMessage::RemoteUrlFailed,
+            ToastMessage::RemoteOpenFailed => SlintToastMessage::RemoteOpenFailed,
             ToastMessage::HistoryChangeFailed => SlintToastMessage::HistoryChangeFailed,
         },
         arg: toast.arg.as_str().into(),
@@ -481,6 +482,10 @@ mod tests {
             (
                 ToastMessage::RemoteUrlFailed,
                 SlintToastMessage::RemoteUrlFailed,
+            ),
+            (
+                ToastMessage::RemoteOpenFailed,
+                SlintToastMessage::RemoteOpenFailed,
             ),
         ];
         for (message, expected) in messages {

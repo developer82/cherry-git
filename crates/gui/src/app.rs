@@ -23,9 +23,9 @@ use cherry_git_application::{
     ResolveAvatar, SaveSettings, WindowActivity,
 };
 use cherry_git_domain::{
-    AiAgent, BranchLayout, ContextItem, DiffViewPreference, Language, RecentRepositories,
-    StartupView, SwitchMode, TerminalAssistSettings, ThemePreference, UserSettings, WindowGeometry,
-    describe_repository,
+    AiAgent, BranchLayout, ContextItem, DiffViewPreference, FileHistoryPreference, Language,
+    RecentRepositories, StartupView, SwitchMode, TerminalAssistSettings, ThemePreference,
+    UserSettings, WindowGeometry, describe_repository,
 };
 use slint::ComponentHandle;
 use thiserror::Error;
@@ -59,6 +59,7 @@ use crate::file_explorer_controller::{
     COLLAPSE_DELAY, FileAgentRequest, FileExplorerController, FileExplorerParts, FileTreeLinks,
     FilesServices, wire_file_explorer,
 };
+use crate::file_view_controller::{FileViewController, FileViewParts, wire_file_view};
 use crate::folder_reveal_controller::{FolderRevealController, FolderRevealParts};
 use crate::font_controller::FontController;
 use crate::greeting::{GreetingServices, wire_greeting};
@@ -522,6 +523,26 @@ pub fn run(
         collapse_delay: COLLAPSE_DELAY,
     });
     wire_file_explorer(&window, &explorer, &controller);
+    let preference_settings = Rc::clone(&ui_settings);
+    let file_view = FileViewController::new(FileViewParts {
+        window: window.as_weak(),
+        services: services.files.view,
+        worker: Rc::clone(&worker),
+        spawn: Rc::clone(&spawn),
+        repository: Rc::clone(&controller),
+        toasts: Rc::clone(&toasts),
+        preference: ui_settings.file_history(),
+        preference_changed: Rc::new(move |preference| {
+            preference_settings.set_file_history(preference);
+        }),
+    });
+    wire_file_view(&window, &file_view, &controller);
+    let requested_view = Rc::downgrade(&file_view);
+    explorer.set_file_view(Rc::new(move |request| {
+        if let Some(view) = requested_view.upgrade() {
+            view.request(request);
+        }
+    }));
     wire_changes(
         &window,
         &changes,
@@ -530,6 +551,7 @@ pub fn run(
             readme: &readme,
             explorer: &explorer,
             editor: &editor,
+            file_view: &file_view,
         },
         &controller,
     );
@@ -670,7 +692,7 @@ pub fn run(
     wire_author_photos(&window, &ui_settings, &controller, &avatars);
     controller.set_branch_layout(settings.branch_layout);
     wire_branch_layout(&window, &ui_settings, &controller);
-    wire_diff_options(&window, &ui_settings, &controller, &changes);
+    wire_diff_options(&window, &ui_settings, &controller, &changes, &file_view);
     let repository_sizes = RepositorySizeController::new(
         window.as_weak(),
         services.load_repository_size,
@@ -1184,6 +1206,7 @@ struct ChangesPeers<'a> {
     readme: &'a Rc<ReadmeController>,
     explorer: &'a Rc<FileExplorerController>,
     editor: &'a Rc<FileEditorController>,
+    file_view: &'a Rc<FileViewController>,
 }
 
 fn wire_changes(
@@ -1201,13 +1224,16 @@ fn wire_changes(
     let shown = Rc::clone(peers.dashboard);
     let readme = Rc::clone(peers.readme);
     let explorer = Rc::clone(peers.explorer);
+    let file_view = Rc::clone(peers.file_view);
     bridge.on_view_selected(move |view| {
         let view = active_view_from_slint(view);
         controller.show_view(view);
         shown.view_shown(view);
         readme.view_shown(view);
-        // Picking a screen leaves the file tree for the sections.
+        // Picking a screen leaves the file tree for the sections, and
+        // closes the file view over it.
         explorer.set_shown(false);
+        file_view.close();
     });
     let controller = Rc::clone(changes);
     bridge.on_row_selected(move |list, index| {
@@ -1475,6 +1501,17 @@ impl UiSettings {
     /// How diffs are shown, as last saved.
     fn diff_view(&self) -> DiffViewPreference {
         self.settings.borrow().diff_view
+    }
+
+    /// Saves the file history's view and timeline range, in the background.
+    fn set_file_history(&self, preference: FileHistoryPreference) {
+        self.update(|settings| settings.with_file_history(preference));
+        self.saved();
+    }
+
+    /// The file history's view and timeline range, as last saved.
+    fn file_history(&self) -> FileHistoryPreference {
+        self.settings.borrow().file_history
     }
 
     /// Shows the Auto stage choice in the settings dialog and saves it in
@@ -1779,12 +1816,14 @@ fn wire_diff_options(
     state: &Rc<UiSettings>,
     controller: &Rc<RepositoryController>,
     changes: &Rc<ChangesController>,
+    file_view: &Rc<FileViewController>,
 ) {
     let apply: Rc<dyn Fn(DiffViewPreference)> = {
         let weak = window.as_weak();
         let state = Rc::clone(state);
         let controller = Rc::clone(controller);
         let changes = Rc::clone(changes);
+        let file_view = Rc::clone(file_view);
         Rc::new(move |diff_view| {
             state.set_diff_view(diff_view);
             if let Some(window) = weak.upgrade() {
@@ -1792,12 +1831,14 @@ fn wire_diff_options(
             }
             controller.set_diff_view(diff_view);
             changes.set_diff_view(diff_view);
+            file_view.set_diff_view(diff_view);
         })
     };
     let initial = state.diff_view();
     apply_diff_view(window, initial);
     controller.set_diff_view(initial);
     changes.set_diff_view(initial);
+    file_view.set_diff_view(initial);
     let bridge = window.global::<DiffOptionsBridge>();
     let (full_state, full_apply) = (Rc::clone(state), Rc::clone(&apply));
     bridge.on_full_file_toggled(move |on| full_apply(with_full_file(full_state.diff_view(), on)));

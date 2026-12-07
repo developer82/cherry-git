@@ -40,6 +40,9 @@ use cherry_git_application::{
     UpdateDownloader, UpdateInstaller,
 };
 use cherry_git_application::{
+    CompareFile, FileHistorySource, LoadFileBlame, LoadFileHistory, ReadFileVersion,
+};
+use cherry_git_application::{
     CopySystemReport, LoadAboutInfo, LoadLicenses, LoadReleaseNotes, LogLocation, OpenLogFolder,
     OpenProjectLink,
 };
@@ -54,9 +57,9 @@ use cherry_git_domain::{
 };
 use cherry_git_gui::{
     AboutServices, ActivationSource, ChangesServices, ConflictServices, DashboardServices,
-    FileEditorServices, FilesServices, GreetingServices, GuiCredentialPrompt, GuiServices,
-    MenuBarPlacement, NotificationServices, OperationServices, PlacementListener, PlacementSource,
-    ReadmeServices, RecentHistoryServices, RepoIconServices, RepoSettingsServices,
+    FileEditorServices, FileViewServices, FilesServices, GreetingServices, GuiCredentialPrompt,
+    GuiServices, MenuBarPlacement, NotificationServices, OperationServices, PlacementListener,
+    PlacementSource, ReadmeServices, RecentHistoryServices, RepoIconServices, RepoSettingsServices,
     RepositoryServices, SideAgentServices, StorageServices, TerminalServices, UpdateServices,
     WindowFrame,
 };
@@ -299,6 +302,7 @@ pub fn build_services(log_folder: Option<PathBuf>) -> Services {
             Arc::new(SyntectHighlighter::new()),
             Arc::clone(&clipboard),
             Arc::new(SystemFolderOpener::new()),
+            Arc::new(SystemUrlOpener::new()),
         ),
         open_folder: OpenFolder::new(Arc::new(SystemFolderOpener::new())),
         updates,
@@ -348,12 +352,29 @@ pub fn files_services<G>(
     highlighter: Arc<dyn SyntaxHighlighter>,
     clipboard: Arc<dyn Clipboard>,
     opener: Arc<dyn FolderOpener>,
+    urls: Arc<dyn UrlOpener>,
 ) -> FilesServices
 where
-    G: RepositoryListing + WorkingCopy + RemoteLocator + GitRepository + 'static,
+    G: RepositoryListing
+        + WorkingCopy
+        + RemoteLocator
+        + GitRepository
+        + FileHistorySource
+        + 'static,
 {
     FilesServices {
         tree: LoadFileTree::new(Arc::clone(git) as _, Arc::clone(git) as _),
+        view: FileViewServices {
+            history: LoadFileHistory::new(Arc::clone(git) as _),
+            compare: CompareFile::new(Arc::clone(git) as _, Arc::clone(&files)),
+            read: ReadFileVersion::new(Arc::clone(git) as _, Arc::clone(&files)),
+            blame: LoadFileBlame::new(Arc::clone(git) as _),
+            details: LoadChangeDetails::new(Arc::clone(git) as _),
+            diff: LoadFileDiff::new(Arc::clone(git) as _),
+            remote_file: LocateRemoteFile::new(Arc::clone(git) as _),
+            open_link: OpenLink::new(urls),
+            clock: Arc::new(SystemWallClock),
+        },
         editor: FileEditorServices {
             open: OpenFile::new(Arc::clone(&files)),
             save: SaveFile::new(files),

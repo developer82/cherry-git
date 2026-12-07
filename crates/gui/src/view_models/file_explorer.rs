@@ -77,6 +77,23 @@ pub enum FileTreeAction {
     Discard,
     /// Pins the file in the agent chat.
     AddContext,
+    /// Compares the file with its previous version (or the disk with its
+    /// last commit).
+    OpenChangesPrevious,
+    /// Asks for one of the file's commits and compares it with the disk.
+    OpenChangesRevision,
+    /// Asks for a branch or tag and compares the file there with the disk.
+    OpenChangesRef,
+    /// Shows the file's (or folder's) history.
+    FileHistory,
+    /// Shows the file's history on a timeline.
+    Timeline,
+    /// Opens the entry's web page on the checked-out branch's upstream.
+    OpenRemote,
+    /// Asks for a remote branch or tag, then opens the entry's web page.
+    OpenRemoteFrom,
+    /// Opens the entry's web page at the checked-out commit.
+    OpenRemoteCommit,
 }
 
 /// What the sidebar's file tree shows.
@@ -102,6 +119,10 @@ pub struct FileExplorerViewModel {
     pub rename_problem: Option<EntryNameProblem>,
     /// The repository has remote-tracking branches (web links can be made).
     pub has_remote_branches: bool,
+    /// The repository has a remote (commit links can be made).
+    pub has_remote: bool,
+    /// The repository has commits (history items are offered).
+    pub has_commits: bool,
     /// The "Copy Remote File URL From…" dialog, when open.
     pub remote_url_dialog: Option<RemoteUrlDialog>,
 }

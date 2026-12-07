@@ -131,6 +131,9 @@ pub enum ToastMessage {
     /// No web address could be made for the file tree entry `arg` (the
     /// remote's host is unknown, or git failed).
     RemoteUrlFailed,
+    /// No web address could be made to open the file tree entry `arg` on
+    /// its remote.
+    RemoteOpenFailed,
     /// Committed as `arg` (abbreviated id).
     Committed,
     /// Amended the last commit, now `arg`.

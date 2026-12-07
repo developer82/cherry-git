@@ -4,7 +4,7 @@
 use std::path::Path;
 use std::sync::Arc;
 
-use cherry_git_domain::{file_web_url, split_remote_branch};
+use cherry_git_domain::{WebRef, file_web_url, file_web_url_at, split_remote_branch};
 use thiserror::Error;
 
 use crate::ports::git_repository::GitError;
@@ -24,6 +24,19 @@ pub enum RemoteFileUrlError {
     /// git failed.
     #[error(transparent)]
     Git(#[from] GitError),
+}
+
+/// Where a web link to a file points.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum RemoteFileTarget {
+    /// The remote branch the checked-out branch tracks.
+    Upstream,
+    /// A remote-tracking branch, e.g. `origin/main`.
+    Branch(String),
+    /// A tag, on the main remote (`origin`, else the first remote).
+    Tag(String),
+    /// A commit (full id), on the main remote: a permanent link.
+    Commit(String),
 }
 
 /// Builds web links to files on remote branches.
@@ -56,9 +69,52 @@ impl LocateRemoteFile {
         folder: bool,
         branch: Option<&str>,
     ) -> Result<String, RemoteFileUrlError> {
-        let branch = match branch {
-            Some(branch) => branch.to_owned(),
-            None => self
+        let target = match branch {
+            Some(branch) => RemoteFileTarget::Branch(branch.to_owned()),
+            None => RemoteFileTarget::Upstream,
+        };
+        self.locate(root, path, folder, &target)
+    }
+
+    /// The web address of `path` (a folder when `folder`) at `target`.
+    ///
+    /// # Errors
+    ///
+    /// No upstream (for [`RemoteFileTarget::Upstream`]), no remote, an
+    /// unknown remote or host, or a git failure.
+    pub fn locate(
+        &self,
+        root: &Path,
+        path: &str,
+        folder: bool,
+        target: &RemoteFileTarget,
+    ) -> Result<String, RemoteFileUrlError> {
+        let (tag, commit) = match target {
+            RemoteFileTarget::Tag(tag) => (Some(tag), None),
+            RemoteFileTarget::Commit(commit) => (None, Some(commit)),
+            RemoteFileTarget::Upstream | RemoteFileTarget::Branch(_) => (None, None),
+        };
+        if let Some(name) = tag.or(commit) {
+            let unsupported = || RemoteFileUrlError::Unsupported(name.clone());
+            let remotes = self.locator.remotes(root)?;
+            let remote = remotes
+                .iter()
+                .find(|remote| *remote == "origin")
+                .or_else(|| remotes.first())
+                .ok_or_else(unsupported)?;
+            let url = self
+                .locator
+                .remote_url(root, remote)?
+                .ok_or_else(unsupported)?;
+            let at = match commit {
+                Some(commit) => WebRef::Commit(commit),
+                None => WebRef::Tag(name),
+            };
+            return file_web_url_at(&url, at, path, folder).ok_or_else(unsupported);
+        }
+        let branch = match target {
+            RemoteFileTarget::Branch(branch) => branch.clone(),
+            _ => self
                 .locator
                 .head_upstream(root)?
                 .ok_or(RemoteFileUrlError::NoUpstream)?,
@@ -158,6 +214,53 @@ mod tests {
         assert!(matches!(
             locate.execute(root(), "a", false, Some("origin/main")),
             Err(RemoteFileUrlError::Git(_))
+        ));
+    }
+
+    #[test]
+    fn tags_and_commits_link_through_the_main_remote() {
+        let locate = locate(None);
+        assert_eq!(
+            locate
+                .locate(root(), "a.rs", false, &RemoteFileTarget::Tag("v1".into()))
+                .unwrap(),
+            "https://github.com/octo/repo/blob/v1/a.rs"
+        );
+        assert_eq!(
+            locate
+                .locate(
+                    root(),
+                    "src",
+                    true,
+                    &RemoteFileTarget::Commit("abc1".into())
+                )
+                .unwrap(),
+            "https://github.com/octo/repo/tree/abc1/src"
+        );
+        assert!(matches!(
+            locate.locate(root(), "a", false, &RemoteFileTarget::Commit("zz".into())),
+            Err(RemoteFileUrlError::Unsupported(_))
+        ));
+    }
+
+    #[test]
+    fn without_remotes_tags_cannot_be_linked() {
+        struct NoRemotes;
+        impl RemoteLocator for NoRemotes {
+            fn remotes(&self, _: &Path) -> Result<Vec<String>, GitError> {
+                Ok(Vec::new())
+            }
+            fn remote_url(&self, _: &Path, _: &str) -> Result<Option<String>, GitError> {
+                Ok(None)
+            }
+            fn head_upstream(&self, _: &Path) -> Result<Option<String>, GitError> {
+                Ok(None)
+            }
+        }
+        let locate = LocateRemoteFile::new(Arc::new(NoRemotes));
+        assert!(matches!(
+            locate.locate(root(), "a", false, &RemoteFileTarget::Tag("v1".into())),
+            Err(RemoteFileUrlError::Unsupported(_))
         ));
     }
 }

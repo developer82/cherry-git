@@ -79,6 +79,7 @@ pub use ports::conflict_resolution::ConflictResolution;
 pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
 pub use ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
 pub use ports::file_entries::FileEntries;
+pub use ports::file_history::FileHistorySource;
 pub use ports::file_picker::{ImageFilePicker, PickFileFuture};
 pub use ports::folder_opener::{FolderOpenError, FolderOpener};
 pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
@@ -128,6 +129,10 @@ pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
 pub use queries::description_links::{DescriptionLinksSnapshot, LoadDescriptionLinks};
+pub use queries::file_history::{
+    COMPARE_DEADLINE, CompareFile, FILE_HISTORY_PAGE, FileHistoryError, LoadFileBlame,
+    LoadFileHistory, ReadFileVersion, ResolvePreviousRevision,
+};
 pub use queries::file_tree::LoadFileTree;
 pub use queries::greeting::{CurrentDayPeriod, LoadUserDisplayName};
 pub use queries::head_file::{HeadFile, HeadFileError};
@@ -145,7 +150,7 @@ pub use queries::recent_repositories::{
     LoadRecentBranches, LoadRecentRepositories, LoadRecentRepositoryDetails,
     RecentRepositoryDetails,
 };
-pub use queries::remote_file_url::{LocateRemoteFile, RemoteFileUrlError};
+pub use queries::remote_file_url::{LocateRemoteFile, RemoteFileTarget, RemoteFileUrlError};
 pub use queries::repository_icon::{LoadRepositoryIcon, PrepareIconSource};
 pub use queries::repository_settings::{
     EditorPropertyState, GitSettingState, LoadEditorRules, LoadRepositorySettings, LoadTagFolders,

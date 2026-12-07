@@ -37,6 +37,8 @@ pub(crate) fn apply_file_explorer(window: &MainWindow, view: &FileExplorerViewMo
     bridge.set_can_paste(view.can_paste);
     bridge.set_renaming(view.renaming);
     bridge.set_has_remote_branches(view.has_remote_branches);
+    bridge.set_has_remote(view.has_remote);
+    bridge.set_has_commits(view.has_commits);
     match &view.remote_url_dialog {
         Some(dialog) => {
             bridge.set_remote_url_file(dialog.path.as_str().into());
@@ -75,6 +77,14 @@ pub(crate) fn file_tree_action(action: SlintAction) -> FileTreeAction {
         SlintAction::Reveal => FileTreeAction::Reveal,
         SlintAction::Discard => FileTreeAction::Discard,
         SlintAction::AddContext => FileTreeAction::AddContext,
+        SlintAction::OpenChangesPrevious => FileTreeAction::OpenChangesPrevious,
+        SlintAction::OpenChangesRevision => FileTreeAction::OpenChangesRevision,
+        SlintAction::OpenChangesRef => FileTreeAction::OpenChangesRef,
+        SlintAction::FileHistory => FileTreeAction::FileHistory,
+        SlintAction::Timeline => FileTreeAction::Timeline,
+        SlintAction::OpenRemote => FileTreeAction::OpenRemote,
+        SlintAction::OpenRemoteFrom => FileTreeAction::OpenRemoteFrom,
+        SlintAction::OpenRemoteCommit => FileTreeAction::OpenRemoteCommit,
     }
 }
 

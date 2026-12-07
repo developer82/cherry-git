@@ -1,0 +1,229 @@
+import { ListView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { SearchField } from "../components/search_field.slint";
+import { ModalFrame, DialogTitle, DialogText } from "../components/modal_frame.slint";
+import { MonoText } from "../components/diff/diff_view.slint";
+import {
+    FilePickerItemData, FilePickerKind, FilePickerSection, FileViewBridge,
+} from "../components/file_view/file_view_bridge.slint";
+
+// One entry of the list: a section heading, or something to pick.
+component PickerRow inherits Rectangle {
+    in property <FilePickerItemData> data;
+    in property <bool> selected;
+
+    callback picked();
+    callback activated();
+
+    height: Theme.revision-picker-row-height;
+    border-radius: Theme.radius-small;
+    background: root.data.heading ? transparent
+        : root.selected ? Theme.acc-soft
+        : touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: list-item;
+    accessible-label: root.data.heading ? (root.data.section == FilePickerSection.branches ? @tr("Branches")
+            : root.data.section == FilePickerSection.remote-branches ? @tr("Remote branches") : @tr("Tags"))
+        : root.data.detail == "" ? root.data.label : root.data.label + ", " + root.data.detail;
+    accessible-item-selectable: !root.data.heading;
+    accessible-item-selected: root.selected;
+    accessible-action-default => { if !root.data.heading { root.activated(); } }
+
+    if root.data.heading: Text {
+        x: Locale.rtl ? 0px : 8px;
+        width: parent.width - 8px;
+        y: parent.height - self.height - 3px;
+        text: root.data.section == FilePickerSection.branches ? @tr("BRANCHES")
+            : root.data.section == FilePickerSection.remote-branches ? @tr("REMOTE BRANCHES")
+            : @tr("TAGS");
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-overline;
+        font-weight: 600;
+        letter-spacing: 0.6px;
+        color: Theme.fg3;
+        accessible-role: none;
+    }
+
+    if !root.data.heading: DirectionalRow {
+        padding-start: 8px;
+        padding-end: 8px;
+        spacing: 10px;
+
+        // Names and ids read left to right, even when mirrored.
+        MonoText {
+            cross-axis-self-alignment: center;
+            min-width: 0px;
+            text: root.data.label;
+            font-size: Theme.font-size-input;
+            color: Theme.fg;
+            overflow: elide;
+            accessible-role: none;
+        }
+        Text {
+            cross-axis-self-alignment: center;
+            horizontal-stretch: 1;
+            min-width: 0px;
+            text: root.data.detail;
+            horizontal-alignment: Locale.text-start;
+            vertical-alignment: center;
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+            overflow: elide;
+            accessible-role: none;
+        }
+    }
+
+    touch := TouchArea {
+        enabled: !root.data.heading;
+        clicked => { root.picked(); }
+        double-clicked => { root.activated(); }
+    }
+}
+
+// Picks a commit of the file, or a branch or tag, to compare the file with
+// or to open the file's web page at. Typing filters the list (in Rust);
+// Up and Down move the pick, Enter opens it.
+export component RevisionPickerDialog inherits ModalFrame {
+    open: FileViewBridge.picker-open;
+    label: root.title;
+    card-width: Theme.revision-picker-width;
+    cancel => { FileViewBridge.picker-cancelled(); }
+    confirm => { root.confirm-selection(); }
+    opened => {
+        search.text = "";
+        search.focus();
+    }
+
+    private property <string> title: FileViewBridge.picker-kind == FilePickerKind.commits
+        ? @tr("Open changes with revision")
+        : FileViewBridge.picker-kind == FilePickerKind.refs
+        ? @tr("Open changes with branch or tag")
+        : @tr("Open file on remote");
+    private property <string> query: search.text;
+    changed query => { FileViewBridge.picker-filter(self.query); }
+
+    function confirm-selection() {
+        if FileViewBridge.picker-selected >= 0 && FileViewBridge.picker-selected < FileViewBridge.picker-items.length {
+            FileViewBridge.picker-confirmed(FileViewBridge.picker-items[FileViewBridge.picker-selected].item);
+        }
+    }
+
+    // Moves the pick by `delta` entries, skipping headings.
+    function move-selection(delta: int) {
+        let count = FileViewBridge.picker-items.length;
+        let next = FileViewBridge.picker-selected + delta;
+        let index = next >= 0 && next < count && FileViewBridge.picker-items[next].heading ? next + delta : next;
+        if index >= 0 && index < count {
+            FileViewBridge.picker-selected = index;
+            // Rows share one height, so the pick's position is known.
+            let top = index * Theme.revision-picker-row-height;
+            if top < -list.content-y {
+                list.content-y = -top;
+            } else if top + Theme.revision-picker-row-height > -list.content-y + list.visible-height {
+                list.content-y = -(top + Theme.revision-picker-row-height - list.visible-height);
+            }
+        }
+    }
+
+    DialogTitle {
+        icon: FileViewBridge.picker-kind == FilePickerKind.remote
+            ? @image-url("../resources/icons/cloud.svg")
+            : @image-url("../resources/icons/history.svg");
+        text: root.title;
+    }
+
+    DialogText {
+        text: FileViewBridge.picker-kind == FilePickerKind.commits
+            ? @tr("Compares the version of {0} in the commit you pick with the file as it is now.", FileViewBridge.path)
+            : FileViewBridge.picker-kind == FilePickerKind.refs
+            ? @tr("Compares {0} on the branch or tag you pick with the file as it is now.", FileViewBridge.path)
+            : @tr("Opens the web page of {0} on the remote branch or tag you pick.", FileViewBridge.path);
+    }
+
+    FocusScope {
+        min-height: Theme.toolbar-control-height;
+        max-height: Theme.toolbar-control-height;
+        key-pressed(event) => {
+            if event.text == Key.DownArrow {
+                root.move-selection(1);
+                return accept;
+            }
+            if event.text == Key.UpArrow {
+                root.move-selection(-1);
+                return accept;
+            }
+            if event.text == Key.Return {
+                root.confirm-selection();
+                return accept;
+            }
+            reject
+        }
+
+        search := SearchField {
+            placeholder: FileViewBridge.picker-kind == FilePickerKind.commits
+                ? @tr("Filter by id, message, or author")
+                : @tr("Filter branches and tags");
+        }
+    }
+
+    Rectangle {
+        height: Theme.revision-picker-list-height;
+        border-radius: Theme.radius-large;
+        border-width: 1px;
+        border-color: Theme.line;
+        clip: true;
+
+        if FileViewBridge.picker-loading: Text {
+            text: @tr("Loading…");
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+        }
+        if !FileViewBridge.picker-loading && FileViewBridge.picker-items.length == 0: Text {
+            text: @tr("Nothing matches.");
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            font-size: Theme.font-size-small;
+            color: Theme.fg3;
+        }
+
+        list := ListView {
+            visible: !FileViewBridge.picker-loading;
+            accessible-role: AccessibleRole.list;
+            accessible-label: root.title;
+
+            for item[index] in FileViewBridge.picker-items: PickerRow {
+                data: item;
+                selected: index == FileViewBridge.picker-selected;
+                picked => { FileViewBridge.picker-selected = index; }
+                activated => {
+                    FileViewBridge.picker-selected = index;
+                    FileViewBridge.picker-confirmed(item.item);
+                }
+            }
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { FileViewBridge.picker-cancelled(); }
+        }
+
+        PillButton {
+            label: FileViewBridge.picker-kind == FilePickerKind.remote ? @tr("Open in browser") : @tr("Compare");
+            variant: PillVariant.solid;
+            enabled: FileViewBridge.picker-selected >= 0;
+            clicked => { root.confirm-selection(); }
+        }
+    }
+}

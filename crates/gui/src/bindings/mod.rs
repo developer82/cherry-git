@@ -9,6 +9,7 @@ mod dashboard;
 mod diff_options;
 mod file_editor;
 mod file_explorer;
+mod file_view;
 mod locale;
 mod main_area;
 mod operations;
@@ -51,6 +52,7 @@ pub(crate) use file_editor::{
     set_editor_text_and_selection, show_window_text,
 };
 pub(crate) use file_explorer::{apply_file_explorer, file_tree_action};
+pub(crate) use file_view::{apply_file_view, history_view_from_slint, timeline_range_from_slint};
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{
     apply_author_photo, apply_repository_views, history_filter, reveal_commit,

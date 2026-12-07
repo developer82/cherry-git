@@ -4,6 +4,7 @@ use crate::value_objects::ai_agent::AiAgent;
 use crate::value_objects::auto_fetch_interval::AutoFetchInterval;
 use crate::value_objects::branch_layout::BranchLayout;
 use crate::value_objects::diff_view::DiffViewPreference;
+use crate::value_objects::file_history_view::FileHistoryPreference;
 use crate::value_objects::font_preference::FontPreference;
 use crate::value_objects::language::Language;
 use crate::value_objects::panel_sizes::PanelSizes;
@@ -70,6 +71,9 @@ pub struct UserSettings {
     /// How diff panes show changes: only the changed parts or the whole
     /// file, in one column or side by side.
     pub diff_view: DiffViewPreference,
+    /// What the file history screen shows for a commit, and how far back
+    /// its timeline reaches.
+    pub file_history: FileHistoryPreference,
 }
 
 impl Default for UserSettings {
@@ -96,6 +100,7 @@ impl Default for UserSettings {
             beta_updates: false,
             panel_sizes: PanelSizes::default(),
             diff_view: DiffViewPreference::default(),
+            file_history: FileHistoryPreference::default(),
         }
     }
 }
@@ -197,6 +202,14 @@ impl UserSettings {
     #[must_use]
     pub fn with_show_readme(mut self, shown: bool) -> Self {
         self.show_readme = shown;
+        self
+    }
+
+    /// Returns a copy of these settings with `preference` as the file
+    /// history screen's choices.
+    #[must_use]
+    pub fn with_file_history(mut self, preference: FileHistoryPreference) -> Self {
+        self.file_history = preference;
         self
     }
 

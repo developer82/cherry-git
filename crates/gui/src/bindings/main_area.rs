@@ -495,7 +495,7 @@ pub(crate) fn commit_detail_data(
     }
 }
 
-fn file_change(file: &FileChange) -> FileChangeData {
+pub(super) fn file_change(file: &FileChange) -> FileChangeData {
     FileChangeData {
         status: match file.status {
             FileStatus::Modified => SlintFileStatus::Modified,
