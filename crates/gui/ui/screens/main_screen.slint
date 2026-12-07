@@ -238,8 +238,10 @@ export component MainScreen inherits Rectangle {
         PanelLayout.sidebar-resized ? PanelLayout.sidebar-width
             : root.width < Theme.body-compact-width ? Theme.sidebar-width-compact : Theme.sidebar-width,
         Theme.sidebar-width-min, root.sidebar-width-max);
+    // The inspector has no fixed maximum: it can grow until the history
+    // reaches its minimum width.
     private property <length> inspector-width-max: max(Theme.inspector-width-min,
-        min(Theme.inspector-width-max, root.width - root.sidebar-width - Theme.history-min-width));
+        root.width - root.sidebar-width - Theme.history-min-width);
     // Width of the inspector when fully shown.
     private property <length> inspector-full-width: clamp(
         PanelLayout.inspector-resized ? PanelLayout.inspector-width

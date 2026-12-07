@@ -6494,6 +6494,15 @@ mod tests {
     }
 
     #[test]
+    fn inspector_splitter_grows_past_default_cap_in_wide_window() {
+        let window = shown_window(FRAMELESS);
+        resize(&window, 2000.0);
+        drag_splitter(&window, "Resize inspector", -2000.0, 0.0);
+        assert_eq!(bounds(&window, "Inspector").2, 2000.0 - 244.0 - 320.0);
+        assert_eq!(bounds(&window, "Commit history").2, 320.0);
+    }
+
+    #[test]
     fn resized_panes_shrink_with_window_to_keep_history() {
         let window = shown_window(FRAMELESS);
         drag_splitter(&window, "Resize inspector", -1000.0, 0.0);

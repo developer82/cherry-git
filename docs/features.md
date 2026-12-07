@@ -556,7 +556,7 @@ Every border between panes in the body can be dragged to resize them:
 | Splitter | Resizes | Limits |
 | --- | --- | --- |
 | Sidebar ⎮ history | Sidebar width | 180–420px |
-| History ⎮ inspector | Inspector width | 320–720px |
+| History ⎮ inspector | Inspector width | at least 320px, up to the history's minimum width |
 | History / terminal | Terminal panel height | at least 100px |
 | Commit details / agent (Stacked layout only) | Agent height | at least 120px for each pane |
 
