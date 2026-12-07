@@ -39,6 +39,7 @@ pub use commands::description_links::{ChangeDescriptionLinks, DescriptionLinkCha
 pub use commands::draft_commit_message::{
     DRAFT_TIMEOUT, DraftCommitMessage, DraftError, DraftOutcome, DraftRequest,
 };
+pub use commands::file_entries::{FileEntryError, ManageFileEntries, PasteMode, PasteSource};
 pub use commands::initialize_repository::InitializeRepository;
 pub use commands::manage_recent_repositories::{ManageRecentRepositories, RecentChange};
 pub use commands::open_folder::OpenFolder;
@@ -77,6 +78,7 @@ pub use ports::command_runner::{CommandExit, CommandRunError, CommandRunner};
 pub use ports::conflict_resolution::ConflictResolution;
 pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
 pub use ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
+pub use ports::file_entries::FileEntries;
 pub use ports::file_picker::{ImageFilePicker, PickFileFuture};
 pub use ports::folder_opener::{FolderOpenError, FolderOpener};
 pub use ports::folder_picker::{FolderPicker, PickFolderFuture};
@@ -86,6 +88,7 @@ pub use ports::git_repository::{GitError, GitRepository};
 pub use ports::icon_images::{IconImageError, IconImages, SourceImage};
 pub use ports::local_clock::LocalClock;
 pub use ports::recent_repositories_store::{RecentRepositoriesStore, RecentRepositoriesStoreError};
+pub use ports::remote_locator::RemoteLocator;
 pub use ports::remote_sync::{PullConfig, PushConfig, PushDestination, RemoteSync};
 pub use ports::repository_cloner::RepositoryCloner;
 pub use ports::repository_config::{ConfigEntry, ConfigScope, RepositoryConfig, ScopedEntry};
@@ -141,6 +144,7 @@ pub use queries::recent_repositories::{
     LoadRecentBranches, LoadRecentRepositories, LoadRecentRepositoryDetails,
     RecentRepositoryDetails,
 };
+pub use queries::remote_file_url::{LocateRemoteFile, RemoteFileUrlError};
 pub use queries::repository_icon::{LoadRepositoryIcon, PrepareIconSource};
 pub use queries::repository_settings::{
     EditorPropertyState, GitSettingState, LoadEditorRules, LoadRepositorySettings, LoadTagFolders,

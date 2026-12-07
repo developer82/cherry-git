@@ -108,6 +108,11 @@ syntect = { version = "5.3", default-features = false, features = ["parsing", "d
 # More grammars for syntect (TypeScript, TOML, Dockerfile, Kotlin, Swift…),
 # the set the `bat` tool ships.
 two-face = { version = "0.5", default-features = false, features = ["syntect-fancy"] }
+# Moves files and folders to the system Trash / Recycle Bin from the file
+# tree (infrastructure only): NSFileManager on macOS, the shell's file
+# operations on Windows, the freedesktop.org Trash spec on Linux. No
+# `jiff` (only used to list trashed items, which the app does not do).
+trash = { version = "5.4", default-features = false, features = ["coinit_apartmentthreaded", "freedesktop"] }
 tracing-subscriber ={ version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]

@@ -205,6 +205,40 @@ pub fn open_folder_command(folder: &Path) -> std::process::Command {
     command
 }
 
+/// The command that shows `path` (a file or folder) selected in the system
+/// file manager: `open -R` (Finder) on macOS and `explorer /select,` on
+/// Windows. Linux has no common way to select an item, so `xdg-open` opens
+/// the folder holding it. The path is one argument; no shell is involved.
+#[must_use]
+pub fn reveal_path_command(path: &Path) -> std::process::Command {
+    let mut command = os::reveal_path_command(path);
+    configure_background_command(&mut command);
+    command
+}
+
+/// Recreates the symbolic link `from` at `to` with the same (unchanged,
+/// possibly relative) target, so copying a folder copies links as links.
+///
+/// # Errors
+///
+/// The link cannot be read or created (on Windows, creating links needs
+/// Developer Mode or the symlink privilege).
+pub fn copy_link(from: &Path, to: &Path) -> std::io::Result<()> {
+    os::copy_link(from, to)
+}
+
+/// Moves `paths` (absolute) to the system Trash: the Trash on macOS (through
+/// `NSFileManager`, which needs no automation permission), the Recycle Bin
+/// on Windows, and the freedesktop.org Trash on Linux. Blocks; call it off
+/// the UI thread.
+///
+/// # Errors
+///
+/// The Trash refused an item (for example, a volume without a Trash).
+pub fn move_to_trash(paths: &[PathBuf]) -> Result<(), trash::Error> {
+    os::trash_context().delete_all(paths)
+}
+
 /// Converts a path printed by a command (without the trailing newline) to a
 /// [`std::path::PathBuf`]; `None` if the bytes are not a valid path on this
 /// OS.

@@ -16,6 +16,7 @@ pub mod prepare_branch_deletion;
 pub mod prepare_branch_switch;
 pub mod readme;
 pub mod recent_repositories;
+pub mod remote_file_url;
 pub mod repository_icon;
 pub mod repository_settings;
 pub mod repository_size;

@@ -472,6 +472,20 @@ fn discarding_asks_first() {
 }
 
 #[test]
+fn discarding_a_path_from_the_file_tree_asks_first() {
+    let setup = shown(vec![modified("dir/a"), modified("b")]);
+    setup.changes.discard_path("dir/a");
+    let window = &setup.harness.window;
+    assert!(window.get_confirm_open());
+    assert_eq!(window.get_confirm().arg, "a");
+    setup.harness.confirmations.cancel();
+    assert!(setup.fixture.calls().is_empty());
+    setup.changes.discard_path("dir/a");
+    setup.harness.confirmations.accept(false);
+    assert_eq!(setup.fixture.calls(), [Call::Discard(vec!["dir/a".into()])]);
+}
+
+#[test]
 fn keyboard_moves_toggles_and_discards_the_selection() {
     let setup = shown(vec![modified("a"), modified("b"), staged("c")]);
     setup.changes.move_selection(1);

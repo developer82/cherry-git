@@ -62,7 +62,10 @@ pub use description_links::{
 };
 pub use diff_rules::{apply_editor_rules, expand_tabs};
 pub use edit_window::{EditWindow, line_count, line_of, max_columns, window_lines};
-pub use file_tree::{FileTreeInput, ancestor_folders, parent_folder, present_file_tree};
+pub use file_tree::{
+    FileTreeInput, ancestor_folders, default_remote_branch, mark_file_tree_rows, parent_folder,
+    present_file_tree,
+};
 pub use font::{
     FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,
     monospace_font_family,

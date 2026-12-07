@@ -79,12 +79,16 @@ pub use services::avatar::{
 pub use services::commit_graph::{
     GraphCommit, GraphEdge, GraphRow, branch_owners, layout_commit_graph, reachable_from,
 };
-pub use services::commit_link::commit_web_url;
+pub use services::commit_link::{commit_web_url, file_web_url, split_remote_branch};
 pub use services::commit_message_draft::{
     DraftContext, DraftFile, DraftSource, MAX_DRAFT_DIFF_CHARS, MAX_DRAFT_DIFF_FILES,
     MAX_STYLE_SUBJECTS, build_draft_prompt, parse_draft,
 };
 pub use services::default_font::choose_default_font;
+pub use services::file_entries::{
+    EntryNameProblem, check_entry_name, copy_destination, copy_name, entry_name, is_same_or_inside,
+    join_entry, parent_folder, same_name_ignoring_case,
+};
 pub use services::insights::calendar::{CivilDate, LocalTime, civil_from_days};
 pub use services::insights::{DashboardReport, ReportWindow, build_report};
 pub use services::readme::{

@@ -124,6 +124,24 @@ pub(super) fn open_folder_command(folder: &std::path::Path) -> std::process::Com
     command
 }
 
+/// `xdg-open PARENT`: there is no file-manager-neutral command that
+/// selects an item, so the folder holding `path` opens (see
+/// [`super::reveal_path_command`]).
+pub(super) fn reveal_path_command(path: &std::path::Path) -> std::process::Command {
+    open_folder_command(path.parent().unwrap_or(path))
+}
+
+/// The freedesktop.org Trash (the desktop's own trash folder).
+pub(super) fn trash_context() -> trash::TrashContext {
+    trash::TrashContext::default()
+}
+
+/// Recreates the symbolic link `from` at `to`, pointing at the same target
+/// (see [`super::copy_link`]).
+pub(super) fn copy_link(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(std::fs::read_link(from)?, to)
+}
+
 /// A path printed by a command: raw bytes on Unix.
 pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     use std::os::unix::ffi::OsStringExt;

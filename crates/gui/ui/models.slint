@@ -684,6 +684,8 @@ export enum ToastMessage {
     resolve-failed,
     repo-settings-enabled, repo-settings-failed, tag-folders-failed,
     repo-icon-saved, repo-icon-failed, repo-icon-unreadable, link-open-failed, folder-open-failed,
+    rename-failed, paste-failed, paste-into-itself, trash-failed, remote-url-copied,
+    remote-url-failed,
     history-change-failed,
     committed, amended, commit-failed, stage-failed, discard-failed, hunk-changed,
     draft-replaced, draft-nothing, draft-no-answer, draft-not-installed, draft-timed-out,
@@ -788,7 +790,7 @@ export struct IntegrateDialogData {
 }
 
 // What a confirmation dialog asks.
-export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, discard-all, discard-hunk, amend-pushed, drop-stash, remove-worktree, delete-branch, force-delete-branch, delete-remote-branch, clear-recent-history }
+export enum ConfirmKind { force-push, pull-with-changes, abort-operation, discard-file, trash-file, trash-folder, discard-all, discard-hunk, amend-pushed, drop-stash, remove-worktree, delete-branch, force-delete-branch, delete-remote-branch, clear-recent-history }
 
 export struct ConfirmData {
     kind: ConfirmKind,

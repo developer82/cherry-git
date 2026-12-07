@@ -55,7 +55,8 @@ use crate::file_editor_controller::{
     FileEditorController, FileEditorParts, HIGHLIGHT_DELAY, wire_file_editor,
 };
 use crate::file_explorer_controller::{
-    COLLAPSE_DELAY, FileExplorerController, FileExplorerParts, FilesServices, wire_file_explorer,
+    COLLAPSE_DELAY, FileAgentRequest, FileExplorerController, FileExplorerParts, FileTreeLinks,
+    FilesServices, wire_file_explorer,
 };
 use crate::folder_reveal_controller::{FolderRevealController, FolderRevealParts};
 use crate::font_controller::FontController;
@@ -484,13 +485,39 @@ pub fn run(
     });
     wire_file_editor(&window, &editor, &controller);
     let open_editor = Rc::clone(&editor);
+    let moved_editor = Rc::downgrade(&editor);
+    let removed_editor = Rc::downgrade(&editor);
+    let discard_changes = Rc::downgrade(&changes);
     let explorer = FileExplorerController::new(FileExplorerParts {
         window: window.as_weak(),
         load: services.files.tree,
         worker: Rc::clone(&worker),
         spawn: Rc::clone(&spawn),
         repository: Rc::clone(&controller),
-        open_in_editor: Rc::new(move |path| open_editor.open(path)),
+        entries: services.files.entries,
+        clipboard: services.files.clipboard,
+        reveal: services.files.reveal,
+        remote_file: services.files.remote_file,
+        toasts: Rc::clone(&toasts),
+        confirmations: Rc::clone(&confirmations),
+        links: FileTreeLinks {
+            open_in_editor: Rc::new(move |path| open_editor.open(path)),
+            moved: Rc::new(move |from, to| {
+                if let Some(editor) = moved_editor.upgrade() {
+                    editor.paths_moved(from, to);
+                }
+            }),
+            removed: Rc::new(move |path| {
+                if let Some(editor) = removed_editor.upgrade() {
+                    editor.paths_removed(path);
+                }
+            }),
+            discard: Rc::new(move |path| {
+                if let Some(changes) = discard_changes.upgrade() {
+                    changes.discard_path(path);
+                }
+            }),
+        },
         collapse_delay: COLLAPSE_DELAY,
     });
     wire_file_explorer(&window, &explorer, &controller);
@@ -585,6 +612,18 @@ pub fn run(
         },
     });
     wire_side_agent(&window, &side_agent, &controller, &operations);
+    let file_agent = Rc::downgrade(&side_agent);
+    explorer.set_agent(Rc::new(move |request| {
+        let Some(agent) = file_agent.upgrade() else {
+            return;
+        };
+        match request {
+            FileAgentRequest::AddContext(path) => agent.add_context(vec![ContextItem::File(path)]),
+            FileAgentRequest::Ask { path, prompt } => {
+                agent.ask_in_new_chat(vec![ContextItem::File(path)], &prompt);
+            }
+        }
+    }));
     side_agent.set_agent(settings.ai_agent, settings.terminal_assist);
     side_agent.set_auto_run(settings.agent_auto_run);
     changes.set_agent(settings.ai_agent, settings.terminal_assist);

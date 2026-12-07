@@ -116,6 +116,12 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::RepoIconUnreadable => SlintToastMessage::RepoIconUnreadable,
             ToastMessage::LinkOpenFailed => SlintToastMessage::LinkOpenFailed,
             ToastMessage::FolderOpenFailed => SlintToastMessage::FolderOpenFailed,
+            ToastMessage::RenameFailed => SlintToastMessage::RenameFailed,
+            ToastMessage::PasteFailed => SlintToastMessage::PasteFailed,
+            ToastMessage::PasteIntoItself => SlintToastMessage::PasteIntoItself,
+            ToastMessage::TrashFailed => SlintToastMessage::TrashFailed,
+            ToastMessage::RemoteUrlCopied => SlintToastMessage::RemoteUrlCopied,
+            ToastMessage::RemoteUrlFailed => SlintToastMessage::RemoteUrlFailed,
             ToastMessage::HistoryChangeFailed => SlintToastMessage::HistoryChangeFailed,
         },
         arg: toast.arg.as_str().into(),
@@ -460,6 +466,21 @@ mod tests {
             (
                 ToastMessage::FolderOpenFailed,
                 SlintToastMessage::FolderOpenFailed,
+            ),
+            (ToastMessage::RenameFailed, SlintToastMessage::RenameFailed),
+            (ToastMessage::PasteFailed, SlintToastMessage::PasteFailed),
+            (
+                ToastMessage::PasteIntoItself,
+                SlintToastMessage::PasteIntoItself,
+            ),
+            (ToastMessage::TrashFailed, SlintToastMessage::TrashFailed),
+            (
+                ToastMessage::RemoteUrlCopied,
+                SlintToastMessage::RemoteUrlCopied,
+            ),
+            (
+                ToastMessage::RemoteUrlFailed,
+                SlintToastMessage::RemoteUrlFailed,
             ),
         ];
         for (message, expected) in messages {

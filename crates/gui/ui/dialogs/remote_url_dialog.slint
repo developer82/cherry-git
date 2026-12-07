@@ -1,0 +1,56 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { Dropdown } from "../components/dropdown.slint";
+import { ModalFrame, DialogTitle, DialogText, FieldLabel } from "../components/modal_frame.slint";
+import { FileExplorerBridge } from "../components/file_explorer/file_explorer_bridge.slint";
+
+// "Copy Remote File URL From…" in the file tree: picks the remote branch
+// whose web page of the file (or folder) is copied.
+export component RemoteUrlDialog inherits ModalFrame {
+    open: FileExplorerBridge.remote-url-open;
+    label: @tr("Copy remote file URL");
+    card-width: Theme.operation-dialog-width;
+    cancel => { FileExplorerBridge.remote-url-cancelled(); }
+    confirm => { FileExplorerBridge.remote-url-confirmed(FileExplorerBridge.remote-url-branch-index); }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/cloud.svg");
+        text: @tr("Copy remote file URL");
+    }
+
+    DialogText {
+        text: @tr("Copies the web address of {0} on the remote branch you pick.", FileExplorerBridge.remote-url-file);
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Remote branch"); }
+
+        Dropdown {
+            label: @tr("Remote branch");
+            items: FileExplorerBridge.remote-url-branches;
+            current-index: FileExplorerBridge.remote-url-branch-index;
+            selected(index) => { FileExplorerBridge.remote-url-branch-index = index; }
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { FileExplorerBridge.remote-url-cancelled(); }
+        }
+
+        PillButton {
+            label: @tr("Copy URL");
+            variant: PillVariant.solid;
+            clicked => { FileExplorerBridge.remote-url-confirmed(FileExplorerBridge.remote-url-branch-index); }
+        }
+    }
+}

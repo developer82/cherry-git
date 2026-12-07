@@ -26,9 +26,12 @@ export component ConfirmDialog inherits ModalFrame {
     opened => { root.option-checked = false; }
     confirm => { root.accepted(root.data.option != "" && root.option-checked); }
 
+    private property <bool> trash: root.data.kind == ConfirmKind.trash-file || root.data.kind == ConfirmKind.trash-folder;
     private property <string> title: root.data.kind == ConfirmKind.force-push ? @tr("Force push {}?", root.data.arg)
         : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Pull with uncommitted changes?")
         : root.data.kind == ConfirmKind.discard-file ? @tr("Discard changes to {}?", root.data.arg)
+        : root.trash && Platform.os == OperatingSystemType.windows ? @tr("Move {} to the Recycle Bin?", root.data.arg)
+        : root.trash ? @tr("Move {} to the Trash?", root.data.arg)
         : root.data.kind == ConfirmKind.discard-all ? @tr("Discard all unstaged changes?")
         : root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard this hunk of {}?", root.data.arg)
         : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend a pushed commit?")
@@ -53,6 +56,14 @@ export component ConfirmDialog inherits ModalFrame {
             ? @tr("Your {} changed files will be stashed before pulling and restored afterwards.", root.data.arg)
             : root.data.kind == ConfirmKind.discard-file
             ? @tr("Its unstaged changes are lost; staged changes are kept. If the file is untracked, it is deleted. This can't be undone.")
+            : root.data.kind == ConfirmKind.trash-file && Platform.os == OperatingSystemType.windows
+            ? @tr("You can restore the file from the Recycle Bin.")
+            : root.data.kind == ConfirmKind.trash-file
+            ? @tr("You can restore the file from the Trash.")
+            : root.data.kind == ConfirmKind.trash-folder && Platform.os == OperatingSystemType.windows
+            ? @tr("The folder and everything in it go to the Recycle Bin, where you can restore them.")
+            : root.data.kind == ConfirmKind.trash-folder
+            ? @tr("The folder and everything in it go to the Trash, where you can restore them.")
             : root.data.kind == ConfirmKind.discard-all
             ? @tr("The unstaged changes of {} files are lost and untracked files are deleted. Staged changes and ignored files are kept. This can't be undone.", root.data.arg)
             : root.data.kind == ConfirmKind.discard-hunk
@@ -95,6 +106,8 @@ export component ConfirmDialog inherits ModalFrame {
                 : root.data.kind == ConfirmKind.pull-with-changes ? @tr("Stash & pull")
                 : root.data.kind == ConfirmKind.discard-file || root.data.kind == ConfirmKind.discard-all
                     || root.data.kind == ConfirmKind.discard-hunk ? @tr("Discard")
+                : root.trash && Platform.os == OperatingSystemType.windows ? @tr("Delete")
+                : root.trash ? @tr("Move to Trash")
                 : root.data.kind == ConfirmKind.amend-pushed ? @tr("Amend")
                 : root.data.kind == ConfirmKind.drop-stash || root.data.kind == ConfirmKind.remove-worktree
                     || root.data.kind == ConfirmKind.delete-branch

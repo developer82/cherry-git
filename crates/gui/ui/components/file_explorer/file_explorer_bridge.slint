@@ -1,11 +1,22 @@
 // State and intents of the Files screen (the repository's file tree).
 // Rust sets the `in` properties and handles the callbacks.
 
+import { DropdownItem } from "../dropdown.slint";
+
 // Uncommitted change of a file in the tree.
 export enum FileTreeChangeKind { none, added, modified, deleted, renamed, untracked, conflicted }
 
 // Where the Files screen is in listing the files.
 export enum FileTreeLoad { idle, loading, ready, empty, failed }
+
+// A command from a row's context menu or keyboard shortcut.
+export enum FileTreeAction {
+    open, cut, copy, paste, copy-path, copy-relative-path, copy-remote-url, copy-remote-url-from,
+    rename, delete, reveal, discard, add-context,
+}
+
+// Why the name typed while renaming is refused.
+export enum FileNameProblem { none, empty, invalid-character, reserved, taken }
 
 // One row of the tree: a folder or a file.
 export struct FileTreeRowData {
@@ -24,6 +35,10 @@ export struct FileTreeRowData {
     // Changed files anywhere inside a folder.
     changed-inside: int,
     selected: bool,
+    // Cut, waiting to be moved by Paste: drawn dimmed.
+    cut: bool,
+    // Being renamed: the name is a text field.
+    renaming: bool,
 }
 
 export global FileExplorerBridge {
@@ -47,6 +62,34 @@ export global FileExplorerBridge {
     // Right / Left on the selected row: opens (true) or closes a folder,
     // or moves into or out of it.
     callback expand-selected(expand: bool);
+    // Cut or Copy remembered entries that Paste can paste.
+    in property <bool> can-paste;
+    // The repository has remote-tracking branches (web links can be made).
+    in property <bool> has-remote-branches;
+    // "Copy Remote File URL From…": the dialog, the entry's path, and the
+    // remote branches to pick from.
+    in property <bool> remote-url-open;
+    in property <string> remote-url-file;
+    in property <[DropdownItem]> remote-url-branches;
+    in-out property <int> remote-url-branch-index;
+    // A row is being renamed (its name is a text field).
+    in property <bool> renaming;
+    // Why the name typed in the row being renamed is refused.
+    in property <FileNameProblem> rename-problem;
+
+    // A context menu item (or shortcut) was chosen for row `index`.
+    callback row-action(action: FileTreeAction, index: int);
+    // "AI: Explain changes" on row `index`: a new agent chat about the
+    // file, asking `prompt`.
+    callback ask-agent(index: int, prompt: string);
+    // The name being typed while renaming changed (checked as you type).
+    callback rename-edited(text: string);
+    // Renaming ended: Enter (`accept`, with the typed `text`), or Escape /
+    // leaving the field (cancelled).
+    callback rename-finished(text: string, accept: bool);
+    // The dialog's Copy (with the picked branch) or Cancel.
+    callback remote-url-confirmed(index: int);
+    callback remote-url-cancelled();
     // List the files again.
     callback refresh();
     // Files in the sidebar was picked (`show`), or the tree closed.

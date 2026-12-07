@@ -5,7 +5,8 @@ import { DirectionalRow } from "../directional_row.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
 import { IconButton } from "../icon_button.slint";
 import {
-    FileExplorerBridge, FileTreeChangeKind, FileTreeLoad, FileTreeRowData,
+    FileExplorerBridge, FileNameProblem, FileTreeAction, FileTreeChangeKind, FileTreeLoad,
+    FileTreeRowData,
 } from "../file_explorer/file_explorer_bridge.slint";
 import { FileEditorBridge } from "../file_editor/file_editor_bridge.slint";
 
@@ -35,12 +36,30 @@ export global FileChangeLook {
     }
 }
 
+// Why a typed file name is refused, as text.
+global FileNameTexts {
+    pure public function problem(problem: FileNameProblem) -> string {
+        problem == FileNameProblem.empty ? @tr("Type a name.")
+            : problem == FileNameProblem.invalid-character ? @tr("A name can't contain / or \\.")
+            : problem == FileNameProblem.reserved ? @tr("\".\" and \"..\" can't be used as names.")
+            : problem == FileNameProblem.taken ? @tr("Something with this name is already here.")
+            : ""
+    }
+}
+
 // One folder or file of the tree.
 component FileTreeRow inherits Rectangle {
     in property <FileTreeRowData> entry;
 
     callback clicked();
     callback activated();
+    // A context menu item was chosen.
+    callback action(action: FileTreeAction);
+    // "AI: Explain changes": asks the agent `prompt` about the file.
+    callback ask(prompt: string);
+    // Renaming ended with Enter or Escape (not by leaving the field): the
+    // tree takes the keyboard focus back.
+    callback rename-closed();
 
     private property <bool> changed: root.entry.change != FileTreeChangeKind.none;
 
@@ -63,6 +82,9 @@ component FileTreeRow inherits Rectangle {
         padding-start: 4px + root.entry.depth * Theme.sidebar-indent;
         padding-end: 6px;
         spacing: 4px;
+        // Cut entries are dimmed until they are pasted.
+        opacity: root.entry.cut ? 0.5 : 1;
+        animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
 
         // Chevron column; empty for files so names line up.
         Rectangle {
@@ -91,7 +113,7 @@ component FileTreeRow inherits Rectangle {
             colorize: root.changed ? FileChangeLook.tint(root.entry.change) : Theme.fg3;
             accessible-role: none;
         }
-        Text {
+        if !root.entry.renaming: Text {
             horizontal-stretch: 1;
             min-width: 0px;
             horizontal-alignment: Locale.text-start;
@@ -101,6 +123,69 @@ component FileTreeRow inherits Rectangle {
             color: root.changed ? FileChangeLook.tint(root.entry.change) : root.entry.selected ? Theme.fg : Theme.fg2;
             overflow: elide;
             accessible-role: none;
+        }
+        // Renaming in place: the name becomes a text field (Enter renames,
+        // Escape or leaving the field cancels).
+        if root.entry.renaming: name-field := Rectangle {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            cross-axis-self-alignment: center;
+            min-height: Theme.file-tree-row-height - 4px;
+            max-height: Theme.file-tree-row-height - 4px;
+            border-radius: Theme.radius-small;
+            border-width: 1px;
+            border-color: FileExplorerBridge.rename-problem != FileNameProblem.none ? Theme.red : Theme.acc-line;
+            animate border-color { duration: Theme.hover-duration; easing: ease-in-out; }
+            background: Theme.bg;
+            opacity: 0;
+            init => { self.opacity = 1; }
+            animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+
+            name-input := TextInput {
+                x: 4px;
+                width: parent.width - 8px;
+                height: parent.height;
+                text: root.entry.name;
+                single-line: true;
+                vertical-alignment: center;
+                horizontal-alignment: Locale.text-start;
+                font-size: Theme.font-size-control;
+                color: Theme.fg;
+                selection-background-color: Theme.acc-soft;
+                selection-foreground-color: Theme.fg;
+                accessible-role: text-input;
+                accessible-label: root.entry.folder ? @tr("New name for folder {0}", root.entry.name) : @tr("New name for {0}", root.entry.name);
+                accessible-description: FileNameTexts.problem(FileExplorerBridge.rename-problem);
+
+                init => {
+                    self.focus();
+                    self.select-all();
+                }
+                edited => { FileExplorerBridge.rename-edited(self.text); }
+                changed has-focus => {
+                    if !self.has-focus {
+                        FileExplorerBridge.rename-finished(self.text, false);
+                    }
+                }
+                key-pressed(event) => {
+                    if event.text == Key.Return {
+                        root.rename-closed();
+                        FileExplorerBridge.rename-finished(self.text, true);
+                        return accept;
+                    }
+                    if event.text == Key.Escape {
+                        root.rename-closed();
+                        FileExplorerBridge.rename-finished(self.text, false);
+                        return accept;
+                    }
+                    // Up and Down stay in the field instead of moving the
+                    // tree's selection.
+                    if event.text == Key.UpArrow || event.text == Key.DownArrow {
+                        return accept;
+                    }
+                    reject
+                }
+            }
         }
         // A folder with changes inside: a dot and their count, kept at the
         // row's end (a nested layout stretches by default and would share
@@ -141,8 +226,88 @@ component FileTreeRow inherits Rectangle {
     }
 
     touch := TouchArea {
+        enabled: !root.entry.renaming;
         clicked => { root.clicked(); }
         double-clicked => { root.activated(); }
+    }
+
+    // Right-click (or the platform's context-menu gesture) on a file or
+    // folder.
+    ContextMenuArea {
+        enabled: !root.entry.renaming;
+
+        Menu {
+            MenuItem {
+                title: !root.entry.folder ? @tr("Open")
+                    : root.entry.expanded ? @tr("Collapse") : @tr("Expand");
+                activated => { root.action(FileTreeAction.open); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: @tr("Cut");
+                activated => { root.action(FileTreeAction.cut); }
+            }
+            MenuItem {
+                title: @tr("Copy");
+                activated => { root.action(FileTreeAction.copy); }
+            }
+            MenuItem {
+                title: @tr("Paste");
+                enabled: FileExplorerBridge.can-paste;
+                activated => { root.action(FileTreeAction.paste); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: @tr("Copy Path");
+                activated => { root.action(FileTreeAction.copy-path); }
+            }
+            MenuItem {
+                title: @tr("Copy Relative Path");
+                activated => { root.action(FileTreeAction.copy-relative-path); }
+            }
+            MenuItem {
+                title: @tr("Copy Remote File URL");
+                enabled: FileExplorerBridge.has-remote-branches;
+                activated => { root.action(FileTreeAction.copy-remote-url); }
+            }
+            MenuItem {
+                title: @tr("Copy Remote File URL From…");
+                enabled: FileExplorerBridge.has-remote-branches;
+                activated => { root.action(FileTreeAction.copy-remote-url-from); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: @tr("Rename");
+                activated => { root.action(FileTreeAction.rename); }
+            }
+            MenuItem {
+                title: @tr("Delete…");
+                activated => { root.action(FileTreeAction.delete); }
+            }
+            MenuSeparator {}
+            MenuItem {
+                title: Platform.os == OperatingSystemType.macos
+                    ? @tr("Reveal in Finder")
+                    : @tr("Reveal in Explorer");
+                activated => { root.action(FileTreeAction.reveal); }
+            }
+            // Conflicts are resolved, not discarded.
+            if !root.entry.folder && root.changed && root.entry.change != FileTreeChangeKind.conflicted: MenuItem {
+                title: @tr("Discard changes…");
+                activated => { root.action(FileTreeAction.discard); }
+            }
+            if !root.entry.folder: MenuSeparator {}
+            if !root.entry.folder: MenuItem {
+                title: @tr("AI: Add to context");
+                activated => { root.action(FileTreeAction.add-context); }
+            }
+            if !root.entry.folder && root.changed: MenuItem {
+                title: @tr("AI: Explain changes");
+                activated => {
+                    root.ask(@tr("Explain the uncommitted changes in this file: what changed and why it matters."));
+                }
+            }
+        }
     }
 }
 
@@ -211,6 +376,26 @@ export component FileTreePanel inherits Rectangle {
         if !self.editor-open && self.refocus-after-editor {
             self.refocus-after-editor = false;
             keys.focus();
+        }
+    }
+
+    // Enter or Escape ended renaming: once the field is gone, the tree
+    // takes the keyboard focus back (not when the user clicked elsewhere).
+    private property <bool> refocus-after-rename;
+    private property <bool> renaming: FileExplorerBridge.renaming;
+    changed renaming => {
+        if !self.renaming && self.refocus-after-rename {
+            self.refocus-after-rename = false;
+            keys.focus();
+        }
+    }
+
+    // Context menu item (or shortcut) `action` on row `index`.
+    function row-action(action: FileTreeAction, index: int) {
+        if action == FileTreeAction.open {
+            root.activate(index);
+        } else {
+            FileExplorerBridge.row-action(action, index);
         }
     }
 
@@ -288,6 +473,36 @@ export component FileTreePanel inherits Rectangle {
             keys := FocusScope {
                 visible: FileExplorerBridge.rows.length > 0;
                 key-pressed(event) => {
+                    // The rename field handles its own keys.
+                    if FileExplorerBridge.renaming {
+                        return reject;
+                    }
+                    let selected = FileExplorerBridge.selected-index;
+                    // F2 renames; Delete or ⌘/Ctrl+Backspace moves to the
+                    // Trash; ⌘/Ctrl+X, C, V cut, copy, and paste.
+                    if selected >= 0 && event.text == Key.F2 {
+                        FileExplorerBridge.row-action(FileTreeAction.rename, selected);
+                        return accept;
+                    }
+                    if selected >= 0 && (event.text == Key.Delete
+                            || (event.text == Key.Backspace && event.modifiers.control)) {
+                        FileExplorerBridge.row-action(FileTreeAction.delete, selected);
+                        return accept;
+                    }
+                    if selected >= 0 && event.modifiers.control && !event.modifiers.shift && !event.modifiers.alt {
+                        if event.text == "x" || event.text == "X" {
+                            FileExplorerBridge.row-action(FileTreeAction.cut, selected);
+                            return accept;
+                        }
+                        if event.text == "c" || event.text == "C" {
+                            FileExplorerBridge.row-action(FileTreeAction.copy, selected);
+                            return accept;
+                        }
+                        if (event.text == "v" || event.text == "V") && FileExplorerBridge.can-paste {
+                            FileExplorerBridge.row-action(FileTreeAction.paste, selected);
+                            return accept;
+                        }
+                    }
                     if event.text == Key.UpArrow {
                         FileExplorerBridge.move-selection(-1);
                         return accept;
@@ -336,9 +551,33 @@ export component FileTreePanel inherits Rectangle {
                                 keys.focus();
                                 root.activate(index);
                             }
+                            action(action) => { root.row-action(action, index); }
+                            ask(prompt) => { FileExplorerBridge.ask-agent(index, prompt); }
+                            rename-closed => { root.refocus-after-rename = true; }
                         }
                     }
                 }
+            }
+        }
+
+        // Why the name typed while renaming is refused.
+        if FileExplorerBridge.renaming && FileExplorerBridge.rename-problem != FileNameProblem.none: Rectangle {
+            min-height: problem-text.preferred-height + 8px;
+            background: Theme.bg;
+            opacity: 0;
+            init => { self.opacity = 1; }
+            animate opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+
+            problem-text := Text {
+                x: 8px;
+                width: parent.width - 16px;
+                text: FileNameTexts.problem(FileExplorerBridge.rename-problem);
+                horizontal-alignment: Locale.text-start;
+                vertical-alignment: center;
+                wrap: word-wrap;
+                font-size: Theme.font-size-caption;
+                color: Theme.red;
+                accessible-role: AccessibleRole.text;
             }
         }
     }

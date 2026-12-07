@@ -92,6 +92,8 @@ fn emit(
             hidden,
             change: None,
             changed_inside: child.changed,
+            cut: false,
+            renaming: false,
         });
         if expanded || collapsing {
             emit(child, &path, depth + 1, hidden || !expanded, input, rows);
@@ -113,8 +115,39 @@ fn emit(
             change: entry.change,
             changed_inside: 0,
             selected: input.selected == Some(entry.path.as_str()),
+            cut: false,
+            renaming: false,
         });
     }
+}
+
+/// Marks the rows that are cut (the entries in `cut` and everything inside
+/// them) and the row being renamed.
+pub fn mark_file_tree_rows(rows: &mut [FileTreeRow], cut: &[String], renaming: Option<&str>) {
+    for row in rows {
+        row.cut = cut
+            .iter()
+            .any(|path| cherry_git_domain::is_same_or_inside(&row.path, path));
+        row.renaming = renaming == Some(row.path.as_str());
+    }
+}
+
+/// The remote branch to offer first for a web link: the one named like
+/// the checked-out branch `head` (e.g. `origin/feature` for `feature`),
+/// else a `main` or `master` branch, else the first.
+#[must_use]
+pub fn default_remote_branch(branches: &[String], head: Option<&str>) -> usize {
+    let named = |wanted: &str| {
+        branches.iter().position(|branch| {
+            branch
+                .split_once('/')
+                .is_some_and(|(_, name)| name == wanted)
+        })
+    };
+    head.and_then(named)
+        .or_else(|| named("main"))
+        .or_else(|| named("master"))
+        .unwrap_or(0)
 }
 
 fn file_name(path: &str) -> &str {
@@ -267,6 +300,40 @@ mod tests {
             selected: None,
         });
         assert!(rows.is_empty());
+    }
+
+    #[test]
+    fn cut_entries_and_their_contents_and_the_renamed_row_are_marked() {
+        let mut rows = present_file_tree(&FileTreeInput {
+            entries: &entries(&[("src/a.rs", None), ("srcs/b.rs", None), ("c.txt", None)]),
+            expanded: &set(&["src", "srcs"]),
+            collapsing: &BTreeSet::new(),
+            selected: None,
+        });
+        mark_file_tree_rows(&mut rows, &["src".to_owned()], Some("c.txt"));
+        let marked = |path: &str| {
+            let row = rows.iter().find(|row| row.path == path).unwrap();
+            (row.cut, row.renaming)
+        };
+        assert_eq!(marked("src"), (true, false));
+        assert_eq!(marked("src/a.rs"), (true, false));
+        assert_eq!(marked("srcs/b.rs"), (false, false));
+        assert_eq!(marked("c.txt"), (false, true));
+        mark_file_tree_rows(&mut rows, &[], None);
+        assert!(rows.iter().all(|row| !row.cut && !row.renaming));
+    }
+
+    #[test]
+    fn the_remote_branch_named_like_the_checked_out_one_is_offered_first() {
+        let branches = set(&["origin/dev", "origin/feature/x", "origin/main", "up/master"])
+            .into_iter()
+            .collect::<Vec<_>>();
+        assert_eq!(default_remote_branch(&branches, Some("feature/x")), 1);
+        assert_eq!(default_remote_branch(&branches, Some("other")), 2);
+        assert_eq!(default_remote_branch(&branches, None), 2);
+        let others = vec!["up/master".to_owned(), "up/dev".to_owned()];
+        assert_eq!(default_remote_branch(&others, None), 0);
+        assert_eq!(default_remote_branch(&["a/b".to_owned()], None), 0);
     }
 
     #[test]

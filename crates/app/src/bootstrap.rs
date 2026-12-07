@@ -19,7 +19,8 @@ use cherry_git_application::{
     WallClock, WindowStateStore,
 };
 use cherry_git_application::{
-    ApplyHunk, ChangeFiles, CommitChanges, DraftCommitMessage, LoadWorkingCopy, RepositoryWatcher,
+    ApplyHunk, ChangeFiles, CommitChanges, DraftCommitMessage, FileEntries, FolderOpener,
+    LoadWorkingCopy, LocateRemoteFile, ManageFileEntries, RemoteLocator, RepositoryWatcher,
     TerminalAssistant, WorkingCopy,
 };
 use cherry_git_application::{
@@ -69,13 +70,14 @@ use cherry_git_infrastructure::platform::{
 };
 use cherry_git_infrastructure::{
     AppCacheDirectory, AskpassEnvironment, AskpassServer, CliAgentDetector, CliTerminalAssistant,
-    FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages, InMemoryBookmarkStore,
-    InMemoryChatStore, InMemoryRecentRepositoriesStore, InMemorySettingsStore,
-    InMemoryWindowStateStore, JsonChatStore, NotifyRepositoryWatcher, PtyTerminalLauncher,
-    RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker, ShellCommandRunner, SyntectHighlighter,
-    SystemClipboard, SystemFolderOpener, SystemFontCatalog, SystemLocalClock, SystemUrlOpener,
-    SystemUserIdentity, SystemWallClock, TomlBookmarkStore, TomlRecentRepositoriesStore,
-    TomlSettingsStore, TomlWindowStateStore, UreqHttpClient, avatar_providers,
+    FsFileEntries, FsRepositoryDiskUsage, FsRepositoryFiles, GitCli, ImageIconImages,
+    InMemoryBookmarkStore, InMemoryChatStore, InMemoryRecentRepositoriesStore,
+    InMemorySettingsStore, InMemoryWindowStateStore, JsonChatStore, NotifyRepositoryWatcher,
+    PtyTerminalLauncher, RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker, ShellCommandRunner,
+    SyntectHighlighter, SystemClipboard, SystemFolderOpener, SystemFontCatalog, SystemLocalClock,
+    SystemUrlOpener, SystemUserIdentity, SystemWallClock, TomlBookmarkStore,
+    TomlRecentRepositoriesStore, TomlSettingsStore, TomlWindowStateStore, UreqHttpClient,
+    avatar_providers,
 };
 use cherry_git_infrastructure::{
     BundledLicenseCatalog, BundledReleaseNotes, FileLogLocation, RotatingLogFile, SystemInfoAdapter,
@@ -291,10 +293,12 @@ pub fn build_services(log_folder: Option<PathBuf>) -> Services {
             Arc::new(SystemUrlOpener::new()),
         ),
         files: files_services(
-            Arc::new(git_cli()),
-            Arc::new(git_cli()),
+            &Arc::new(git_cli()),
             Arc::new(FsRepositoryFiles::new()),
+            Arc::new(FsFileEntries::new()),
             Arc::new(SyntectHighlighter::new()),
+            Arc::clone(&clipboard),
+            Arc::new(SystemFolderOpener::new()),
         ),
         open_folder: OpenFolder::new(Arc::new(SystemFolderOpener::new())),
         updates,
@@ -330,23 +334,34 @@ pub fn readme_services(
     }
 }
 
-/// The sidebar's file tree (listing through `listing` and `working_copy`) and the
-/// quick editor (reading and saving through `files`, coloring with
-/// `highlighter`).
+/// The sidebar's file tree (listing files, their changes, and remote web
+/// addresses through `git`; its context menu changing files through
+/// `entries`, copying paths and web addresses to `clipboard`, and revealing
+/// them with `opener`) and the quick editor (reading and saving through
+/// `files`, coloring with `highlighter`).
 #[must_use]
-pub fn files_services(
-    listing: Arc<dyn RepositoryListing>,
-    working_copy: Arc<dyn WorkingCopy>,
+pub fn files_services<G>(
+    git: &Arc<G>,
     files: Arc<dyn RepositoryFiles>,
+    entries: Arc<dyn FileEntries>,
     highlighter: Arc<dyn SyntaxHighlighter>,
-) -> FilesServices {
+    clipboard: Arc<dyn Clipboard>,
+    opener: Arc<dyn FolderOpener>,
+) -> FilesServices
+where
+    G: RepositoryListing + WorkingCopy + RemoteLocator + 'static,
+{
     FilesServices {
-        tree: LoadFileTree::new(listing, working_copy),
+        tree: LoadFileTree::new(Arc::clone(git) as _, Arc::clone(git) as _),
         editor: FileEditorServices {
             open: OpenFile::new(Arc::clone(&files)),
             save: SaveFile::new(files),
             highlighter,
         },
+        entries: ManageFileEntries::new(entries),
+        clipboard,
+        reveal: OpenFolder::new(opener),
+        remote_file: LocateRemoteFile::new(Arc::clone(git) as _),
     }
 }
 

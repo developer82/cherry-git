@@ -2,14 +2,15 @@
 
 use std::rc::Rc;
 
-use cherry_git_domain::FileTreeChange;
+use cherry_git_domain::{EntryNameProblem, FileTreeChange};
 use slint::{ComponentHandle, Model, ModelRc, VecModel};
 
 use super::main_area::slint_int;
 use crate::ui::{
-    FileExplorerBridge, FileTreeChangeKind, FileTreeLoad as SlintLoad, FileTreeRowData, MainWindow,
+    DropdownItem, FileExplorerBridge, FileNameProblem, FileTreeAction as SlintAction,
+    FileTreeChangeKind, FileTreeLoad as SlintLoad, FileTreeRowData, MainWindow,
 };
-use crate::view_models::{FileExplorerViewModel, FileTreeLoad, FileTreeRow};
+use crate::view_models::{FileExplorerViewModel, FileTreeAction, FileTreeLoad, FileTreeRow};
 
 /// Shows `view` on the sidebar's file tree. Must be called on the Slint event
 /// loop thread.
@@ -33,6 +34,58 @@ pub(crate) fn apply_file_explorer(window: &MainWindow, view: &FileExplorerViewMo
         bridge.set_rows(ModelRc::from(Rc::new(VecModel::from(next))));
     }
     bridge.set_selected_index(view.selected_index.map_or(-1, slint_int));
+    bridge.set_can_paste(view.can_paste);
+    bridge.set_renaming(view.renaming);
+    bridge.set_has_remote_branches(view.has_remote_branches);
+    match &view.remote_url_dialog {
+        Some(dialog) => {
+            bridge.set_remote_url_file(dialog.path.as_str().into());
+            let items: Vec<DropdownItem> = dialog
+                .branches
+                .iter()
+                .map(|branch| DropdownItem {
+                    label: branch.as_str().into(),
+                    enabled: true,
+                })
+                .collect();
+            bridge.set_remote_url_branches(ModelRc::from(Rc::new(VecModel::from(items))));
+            if !bridge.get_remote_url_open() {
+                bridge.set_remote_url_branch_index(slint_int(dialog.selected));
+            }
+            bridge.set_remote_url_open(true);
+        }
+        None => bridge.set_remote_url_open(false),
+    }
+    bridge.set_rename_problem(name_problem(view.rename_problem));
+}
+
+/// The Rust command for a Slint context menu item.
+pub(crate) fn file_tree_action(action: SlintAction) -> FileTreeAction {
+    match action {
+        SlintAction::Open => FileTreeAction::Open,
+        SlintAction::Cut => FileTreeAction::Cut,
+        SlintAction::Copy => FileTreeAction::Copy,
+        SlintAction::Paste => FileTreeAction::Paste,
+        SlintAction::CopyPath => FileTreeAction::CopyPath,
+        SlintAction::CopyRelativePath => FileTreeAction::CopyRelativePath,
+        SlintAction::CopyRemoteUrl => FileTreeAction::CopyRemoteUrl,
+        SlintAction::CopyRemoteUrlFrom => FileTreeAction::CopyRemoteUrlFrom,
+        SlintAction::Rename => FileTreeAction::Rename,
+        SlintAction::Delete => FileTreeAction::Delete,
+        SlintAction::Reveal => FileTreeAction::Reveal,
+        SlintAction::Discard => FileTreeAction::Discard,
+        SlintAction::AddContext => FileTreeAction::AddContext,
+    }
+}
+
+fn name_problem(problem: Option<EntryNameProblem>) -> FileNameProblem {
+    match problem {
+        None => FileNameProblem::None,
+        Some(EntryNameProblem::Empty) => FileNameProblem::Empty,
+        Some(EntryNameProblem::InvalidCharacter) => FileNameProblem::InvalidCharacter,
+        Some(EntryNameProblem::Reserved) => FileNameProblem::Reserved,
+        Some(EntryNameProblem::Taken) => FileNameProblem::Taken,
+    }
 }
 
 /// Updates `rows` to `next` keeping the row views of the unchanged start
@@ -78,6 +131,8 @@ fn row_data(row: &FileTreeRow) -> FileTreeRowData {
         change: change_kind(row.change),
         changed_inside: slint_int(row.changed_inside),
         selected: row.selected,
+        cut: row.cut,
+        renaming: row.renaming,
     }
 }
 
@@ -132,6 +187,49 @@ mod tests {
         assert_eq!(rows.row_count(), 0);
         splice_rows(&rows, &[row("z")]);
         assert_eq!(paths(&rows), ["z"]);
+    }
+
+    #[test]
+    fn every_menu_action_maps_to_a_command() {
+        for (slint, action) in [
+            (SlintAction::Open, FileTreeAction::Open),
+            (SlintAction::Cut, FileTreeAction::Cut),
+            (SlintAction::Copy, FileTreeAction::Copy),
+            (SlintAction::Paste, FileTreeAction::Paste),
+            (SlintAction::CopyPath, FileTreeAction::CopyPath),
+            (
+                SlintAction::CopyRelativePath,
+                FileTreeAction::CopyRelativePath,
+            ),
+            (SlintAction::CopyRemoteUrl, FileTreeAction::CopyRemoteUrl),
+            (
+                SlintAction::CopyRemoteUrlFrom,
+                FileTreeAction::CopyRemoteUrlFrom,
+            ),
+            (SlintAction::Rename, FileTreeAction::Rename),
+            (SlintAction::Delete, FileTreeAction::Delete),
+            (SlintAction::Reveal, FileTreeAction::Reveal),
+            (SlintAction::Discard, FileTreeAction::Discard),
+            (SlintAction::AddContext, FileTreeAction::AddContext),
+        ] {
+            assert_eq!(file_tree_action(slint), action);
+        }
+    }
+
+    #[test]
+    fn every_name_problem_has_a_slint_value() {
+        assert_eq!(name_problem(None), FileNameProblem::None);
+        for (problem, slint) in [
+            (EntryNameProblem::Empty, FileNameProblem::Empty),
+            (
+                EntryNameProblem::InvalidCharacter,
+                FileNameProblem::InvalidCharacter,
+            ),
+            (EntryNameProblem::Reserved, FileNameProblem::Reserved),
+            (EntryNameProblem::Taken, FileNameProblem::Taken),
+        ] {
+            assert_eq!(name_problem(Some(problem)), slint);
+        }
     }
 
     #[test]

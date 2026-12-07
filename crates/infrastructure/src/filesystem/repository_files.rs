@@ -24,7 +24,7 @@ impl FsRepositoryFiles {
 
 /// `root` joined with the `/`-separated `relative`, refusing anything but
 /// plain names.
-fn resolve(root: &Path, relative: &str) -> Result<PathBuf, RepositoryFileError> {
+pub(super) fn resolve(root: &Path, relative: &str) -> Result<PathBuf, RepositoryFileError> {
     let outside = || RepositoryFileError::OutsideRepository(relative.to_owned());
     if relative.is_empty() {
         return Err(outside());
@@ -41,7 +41,11 @@ fn resolve(root: &Path, relative: &str) -> Result<PathBuf, RepositoryFileError> 
 }
 
 /// Refuses a path whose existing target resolves outside `root`.
-fn ensure_inside(root: &Path, path: &Path, relative: &str) -> Result<(), RepositoryFileError> {
+pub(super) fn ensure_inside(
+    root: &Path,
+    path: &Path,
+    relative: &str,
+) -> Result<(), RepositoryFileError> {
     let Ok(target) = fs::canonicalize(path) else {
         return Ok(());
     };
@@ -62,7 +66,7 @@ fn conventional_spelling(name: &str) -> String {
     }
 }
 
-fn io_error(relative: &str, source: io::Error) -> RepositoryFileError {
+pub(super) fn io_error(relative: &str, source: io::Error) -> RepositoryFileError {
     RepositoryFileError::Io {
         path: relative.to_owned(),
         source,

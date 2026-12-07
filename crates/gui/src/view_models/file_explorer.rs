@@ -1,6 +1,6 @@
 //! View model for the sidebar's file tree.
 
-use cherry_git_domain::FileTreeChange;
+use cherry_git_domain::{EntryNameProblem, FileTreeChange};
 
 /// Where the sidebar's file tree is in listing the files.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -39,6 +39,44 @@ pub struct FileTreeRow {
     pub changed_inside: usize,
     /// The selected row.
     pub selected: bool,
+    /// Cut (waiting to be moved by Paste): shown dimmed.
+    pub cut: bool,
+    /// Being renamed: the row shows a text field.
+    pub renaming: bool,
+}
+
+/// A command from a row's context menu (or its keyboard shortcut).
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum FileTreeAction {
+    /// Opens a file in the editor, or opens or closes a folder.
+    Open,
+    /// Remembers the entry to move it with Paste.
+    Cut,
+    /// Remembers the entry to copy it with Paste.
+    Copy,
+    /// Copies or moves the remembered entries into the row's folder (a
+    /// file's own folder).
+    Paste,
+    /// Puts the entry's absolute path on the clipboard.
+    CopyPath,
+    /// Puts the entry's repository-relative path on the clipboard.
+    CopyRelativePath,
+    /// Puts the entry's web address on the remote branch the checked-out
+    /// branch tracks on the clipboard (asks for a branch without one).
+    CopyRemoteUrl,
+    /// Asks for a remote branch, then puts the entry's web address on it
+    /// on the clipboard.
+    CopyRemoteUrlFrom,
+    /// Starts renaming the entry in place.
+    Rename,
+    /// Moves the entry to the system Trash (after asking).
+    Delete,
+    /// Shows the entry in the system file manager.
+    Reveal,
+    /// Discards the file's uncommitted changes (after asking).
+    Discard,
+    /// Pins the file in the agent chat.
+    AddContext,
 }
 
 /// What the sidebar's file tree shows.
@@ -56,4 +94,27 @@ pub struct FileExplorerViewModel {
     pub changed_count: usize,
     /// Index of the selected row in `rows`.
     pub selected_index: Option<usize>,
+    /// Whether Cut or Copy remembered entries that Paste can paste.
+    pub can_paste: bool,
+    /// A row is being renamed.
+    pub renaming: bool,
+    /// Why the name typed in the row being renamed is refused.
+    pub rename_problem: Option<EntryNameProblem>,
+    /// The repository has remote-tracking branches (web links can be made).
+    pub has_remote_branches: bool,
+    /// The "Copy Remote File URL From…" dialog, when open.
+    pub remote_url_dialog: Option<RemoteUrlDialog>,
+}
+
+/// The dialog picking the remote branch for a file's web address.
+#[derive(Debug, Clone, PartialEq, Eq, Default)]
+pub struct RemoteUrlDialog {
+    /// Repository path of the file or folder.
+    pub path: String,
+    /// Whether it is a folder.
+    pub folder: bool,
+    /// Remote-tracking branches to pick from (e.g. `origin/main`).
+    pub branches: Vec<String>,
+    /// Index of the branch picked first.
+    pub selected: usize,
 }

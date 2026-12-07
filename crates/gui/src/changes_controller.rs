@@ -433,6 +433,21 @@ impl ChangesController {
         );
     }
 
+    /// Asks, then discards the uncommitted changes of the file at
+    /// repository path `path` (the file tree's "Discard changes…"): its
+    /// unstaged changes, or deletes it when it is untracked.
+    pub(crate) fn discard_path(self: &Rc<Self>, path: &str) {
+        let path = path.to_owned();
+        let name = file_name(&path);
+        let this = Rc::clone(self);
+        self.parts.confirmations.ask(
+            ConfirmKind::DiscardFile { name },
+            Box::new(move || {
+                this.change_files(FileJob::Files(FileAction::Discard, vec![path]));
+            }),
+        );
+    }
+
     /// Keyboard: discards the selected row when it is unstaged.
     pub(crate) fn discard_selected(self: &Rc<Self>) {
         if let Some((ChangeList::Unstaged, index)) = self.selected_index() {

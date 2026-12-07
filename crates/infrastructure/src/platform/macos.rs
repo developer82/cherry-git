@@ -92,6 +92,29 @@ pub(super) fn open_folder_command(folder: &std::path::Path) -> std::process::Com
     command
 }
 
+/// `open -R PATH`: Finder opens the folder with `path` selected (see
+/// [`super::reveal_path_command`]).
+pub(super) fn reveal_path_command(path: &std::path::Path) -> std::process::Command {
+    let mut command = std::process::Command::new("open");
+    command.arg("-R").arg(path);
+    command
+}
+
+/// The Trash through `NSFileManager`: no Finder automation permission
+/// prompt (Finder's "Put Back" is not offered for these items).
+pub(super) fn trash_context() -> trash::TrashContext {
+    use trash::macos::{DeleteMethod, TrashContextExtMacos};
+    let mut context = trash::TrashContext::default();
+    context.set_delete_method(DeleteMethod::NsFileManager);
+    context
+}
+
+/// Recreates the symbolic link `from` at `to`, pointing at the same target
+/// (see [`super::copy_link`]).
+pub(super) fn copy_link(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    std::os::unix::fs::symlink(std::fs::read_link(from)?, to)
+}
+
 /// A path printed by a command: raw bytes on Unix.
 pub(super) fn path_from_output(bytes: Vec<u8>) -> Option<std::path::PathBuf> {
     use std::os::unix::ffi::OsStringExt;

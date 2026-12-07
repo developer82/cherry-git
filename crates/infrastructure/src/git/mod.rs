@@ -13,6 +13,7 @@ mod init;
 mod insights;
 mod insights_parse;
 mod listing;
+mod locator;
 mod operations;
 mod parse;
 mod remote;

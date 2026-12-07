@@ -502,3 +502,12 @@
   Cherry Git. Files open in tabs with syntax highlighting for some 200
   languages, in the app's light or dark colors. Saving keeps the file's
   line endings and permissions, and asks first if the file changed on disk. Each repository keeps its open files while you switch between repositories. A toolbar saves, undoes and redoes, cuts, copies, pastes, and discards unsaved changes. Typing stays quick in large files, and their colors show up first where you are looking.
+- **File tree context menu**: right-click a file or folder in the file tree
+  to open, cut, copy, and paste it (copy and move within the repository),
+  copy its full or relative path or its web address on a remote branch
+  (**Copy Remote File URL**, or **Copy Remote File URL From…** to pick the
+  branch; GitHub, GitLab, Bitbucket, Azure DevOps), rename it in place, move it to the Trash (Recycle Bin on
+  Windows), reveal it in Finder or Explorer, or discard a file's changes.
+  **AI: Add to context** pins a file in the agent chat, and **AI: Explain
+  changes** starts a new chat that explains a changed file's uncommitted
+  changes. F2, Delete, and ⌘/Ctrl+X, C, V work on the selected row.

@@ -118,6 +118,19 @@ pub enum ToastMessage {
     HistoryChangeFailed,
     /// The file manager could not be started for folder `arg`.
     FolderOpenFailed,
+    /// The file tree entry `arg` could not be renamed.
+    RenameFailed,
+    /// The file tree entry `arg` could not be pasted (copied or moved).
+    PasteFailed,
+    /// Folder `arg` cannot be moved or copied into itself.
+    PasteIntoItself,
+    /// The file tree entry `arg` could not be moved to the Trash.
+    TrashFailed,
+    /// The web address of the file tree entry `arg` was copied.
+    RemoteUrlCopied,
+    /// No web address could be made for the file tree entry `arg` (the
+    /// remote's host is unknown, or git failed).
+    RemoteUrlFailed,
     /// Committed as `arg` (abbreviated id).
     Committed,
     /// Amended the last commit, now `arg`.

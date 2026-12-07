@@ -34,7 +34,9 @@ pub use avatars::avatar_providers;
 pub use cache::{AppCacheDirectory, FileAvatarCache};
 pub use clipboard::SystemClipboard;
 pub use dialogs::{RfdFolderPicker, RfdImagePicker, RfdSaveFilePicker};
-pub use filesystem::{FsRepositoryDiskUsage, FsRepositoryFiles, NotifyRepositoryWatcher};
+pub use filesystem::{
+    FsFileEntries, FsRepositoryDiskUsage, FsRepositoryFiles, NotifyRepositoryWatcher,
+};
 pub use folder_opener::SystemFolderOpener;
 pub use fonts::SystemFontCatalog;
 pub use git::GitCli;

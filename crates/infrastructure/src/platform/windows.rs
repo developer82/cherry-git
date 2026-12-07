@@ -86,6 +86,38 @@ pub(super) fn open_folder_command(folder: &std::path::Path) -> std::process::Com
     command
 }
 
+/// `explorer /select, PATH`: Explorer opens the folder with `path`
+/// selected (see [`super::reveal_path_command`]).
+pub(super) fn reveal_path_command(path: &std::path::Path) -> std::process::Command {
+    let mut command = std::process::Command::new("explorer");
+    command
+        .arg("/select,")
+        .arg(backslash_separators(path.as_os_str()));
+    command
+}
+
+/// Recreates the symbolic link `from` at `to`, pointing at the same target,
+/// as a file or directory link like the original (see
+/// [`super::copy_link`]). Windows allows this only with Developer Mode or
+/// the symlink privilege.
+pub(super) fn copy_link(from: &std::path::Path, to: &std::path::Path) -> std::io::Result<()> {
+    use std::os::windows::fs::FileTypeExt;
+    let target = std::fs::read_link(from)?;
+    if std::fs::symlink_metadata(from)?
+        .file_type()
+        .is_symlink_dir()
+    {
+        std::os::windows::fs::symlink_dir(target, to)
+    } else {
+        std::os::windows::fs::symlink_file(target, to)
+    }
+}
+
+/// The Recycle Bin (through the shell's file operations).
+pub(super) fn trash_context() -> trash::TrashContext {
+    trash::TrashContext::default()
+}
+
 /// `path` with every `/` replaced by `\` (other characters, including
 /// unpaired UTF-16 surrogates, are kept).
 fn backslash_separators(path: &std::ffi::OsStr) -> std::ffi::OsString {

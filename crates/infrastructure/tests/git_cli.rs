@@ -5,7 +5,9 @@ use std::fs;
 use std::path::{Path, PathBuf};
 use std::process::Command;
 
-use cherry_git_application::{BranchCheckout, GitError, GitRepository, RepositoryInitializer};
+use cherry_git_application::{
+    BranchCheckout, GitError, GitRepository, RemoteLocator, RepositoryInitializer,
+};
 use cherry_git_domain::{ChangeKind, ChangeTarget, DiffLineKind, Head, UpstreamState};
 use cherry_git_infrastructure::GitCli;
 use tempfile::TempDir;
@@ -223,6 +225,32 @@ fn main_remote_url_prefers_origin() {
         &["remote", "add", "origin", "git@github.com:o/r.git"],
     );
     assert_eq!(read().as_deref(), Some("git@github.com:o/r.git"));
+}
+
+#[test]
+fn remote_locator_reads_remotes_urls_and_the_upstream() {
+    let fixture = fixture();
+    let cli = GitCli::new();
+    assert!(cli.remotes(&fixture.root).unwrap().is_empty());
+    assert_eq!(cli.head_upstream(&fixture.root).unwrap(), None);
+    assert_eq!(cli.remote_url(&fixture.root, "origin").unwrap(), None);
+
+    // A bare clone as remote, so main can track origin/main.
+    let bare = TempDir::new().unwrap();
+    let bare_root = canonical(&bare);
+    git(&bare_root, &["init", "-q", "--bare"]);
+    let url = bare_root.to_string_lossy().into_owned();
+    git(&fixture.root, &["remote", "add", "origin", &url]);
+    git(&fixture.root, &["push", "-q", "-u", "origin", "main"]);
+    assert_eq!(cli.remotes(&fixture.root).unwrap(), ["origin"]);
+    assert_eq!(
+        cli.remote_url(&fixture.root, "origin").unwrap().as_deref(),
+        Some(url.as_str())
+    );
+    assert_eq!(
+        cli.head_upstream(&fixture.root).unwrap().as_deref(),
+        Some("origin/main")
+    );
 }
 
 #[test]

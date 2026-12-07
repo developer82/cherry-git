@@ -57,7 +57,9 @@ pub use description_links::{DescriptionLinkRow, LinkDraftView, LinkPreview};
 pub use file_editor::{
     CodeLine, CodeRun, CodeView, EditorLoad, EditorPrompt, EditorTabView, FileEditorViewModel,
 };
-pub use file_explorer::{FileExplorerViewModel, FileTreeLoad, FileTreeRow};
+pub use file_explorer::{
+    FileExplorerViewModel, FileTreeAction, FileTreeLoad, FileTreeRow, RemoteUrlDialog,
+};
 pub use history::{
     BranchLabel, CommitRow, CommitRowKind, GraphCell, GraphNodeStyle, GraphStroke, HistoryFilter,
     HistoryViewModel, LaneEdge, MessagePart, RefBadge, RefKind,

@@ -506,6 +506,21 @@ impl ChatFlow {
         }
     }
 
+    /// Pins exactly `items` (unpinning the others).
+    pub(crate) fn replace_context(&mut self, items: Vec<ContextItem>) -> Vec<ChatEffect> {
+        let mut context: Vec<ContextItem> = Vec::with_capacity(items.len());
+        for item in items {
+            if !context.contains(&item) {
+                context.push(item);
+            }
+        }
+        if context == self.context {
+            return Vec::new();
+        }
+        self.context = context;
+        vec![ChatEffect::Save]
+    }
+
     /// Unpins item `index`.
     pub(crate) fn remove_context(&mut self, index: usize) -> Vec<ChatEffect> {
         if index < self.context.len() {
@@ -1132,6 +1147,19 @@ mod tests {
         paused.step_finished((1, 0), result("git status", Some(0)));
         let effects = paused.stop();
         assert_eq!(effects, [ChatEffect::Reload, ChatEffect::Save]);
+    }
+
+    #[test]
+    fn replacing_context_pins_exactly_the_given_items() {
+        let mut flow = ChatFlow::default();
+        flow.add_context(vec![ContextItem::Conflicts]);
+        let file = ContextItem::File("src/main.rs".to_owned());
+        assert_eq!(
+            flow.replace_context(vec![file.clone(), file.clone()]),
+            [ChatEffect::Save]
+        );
+        assert_eq!(flow.context(), std::slice::from_ref(&file));
+        assert!(flow.replace_context(vec![file]).is_empty());
     }
 
     #[test]

@@ -7,7 +7,7 @@ removes a component (rules in `CLAUDE.md` / `AGENTS.md`, section 12,
 "Open-source inventory").
 
 - Cherry Git's own license: MIT (`Cargo.toml`, `[workspace.package]`).
-- Last reviewed: 2026-12-06.
+- Last reviewed: 2026-12-07.
 - Check: `scripts/oss-summary.sh` lists direct crate dependencies with their
   locked version and license, flags any missing from this file, and
   summarizes the licenses of all crates in `Cargo.lock`.
@@ -58,6 +58,7 @@ Workspace-internal crates (`cherry-git-*`) are not listed.
 | `pulldown-cmark` | `0.13` (no default features) | 0.13.6 | MIT | runtime | domain | 2026-11-28 | — | Parses README Markdown into blocks for the Readme screen. [github.com/raphlinus/pulldown-cmark](https://github.com/raphlinus/pulldown-cmark) | Keep notices. |
 | `regex` | `1` (features `std`, `perf`, `unicode-perl`, `unicode-case`) | 1.13.2 | MIT OR Apache-2.0 | runtime | domain | 2026-11-30 | — | Description-link patterns in commit messages; linear-time matching. [github.com/rust-lang/regex](https://github.com/rust-lang/regex) | Keep notices. |
 | `syntect` | `5.3` (no default features; `parsing`, `dump-load`, `regex-fancy`) | 5.3.0 | MIT | runtime | infrastructure | 2026-12-06 | — | Syntax highlighting in the quick file editor: parses text with Sublime Text grammars into TextMate scopes, which Cherry Git maps to its own theme colors (no syntect themes). `regex-fancy` uses the pure-Rust `fancy-regex` engine instead of the Oniguruma C library. [github.com/trishume/syntect](https://github.com/trishume/syntect) | Keep notices. |
+| `trash` | `5.4` (no default features; `coinit_apartmentthreaded`, `freedesktop`) | 5.4.0 | MIT | runtime | infrastructure | 2026-12-07 | — | Moves files and folders to the system Trash from the file tree's **Delete…**: `NSFileManager` on macOS (no Finder automation prompt), the shell's file operations (Recycle Bin) on Windows, the freedesktop.org Trash spec on Linux. Without `jiff`, which only dates listed trash items. [github.com/ArturKovacs/trash](https://github.com/ArturKovacs/trash) | Keep notices. |
 | `two-face` | `0.5` (no default features; `syntect-fancy`) | 0.5.3+bat-0.27.0 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-12-06 | — | The grammar set from `bat` (many more languages than syntect's defaults, including TOML, TypeScript, Dockerfile), precompiled for `fancy-regex`. [codeberg.org/CosmicHarper/two-face](https://codeberg.org/CosmicHarper/two-face) | Keep notices. The bundled grammars carry their own licenses (MIT, BSD, Apache-2.0, and others), listed in two-face's `acknowledgements_full.md`; distributions should include that list (follow-up: show it in the About dialog). |
 
 ## Bundled assets
@@ -100,15 +101,15 @@ Cherry Git's binary.
 
 ## Transitive dependencies
 
-Summary of all 648 third-party crates in `Cargo.lock` (direct and
-transitive, all target platforms) on 2026-12-06, from
+Summary of all 649 third-party crates in `Cargo.lock` (direct and
+transitive, all target platforms) on 2026-12-07, from
 `scripts/oss-summary.sh`. Most come from Slint. They are not tracked one by
 one; refresh this summary whenever `Cargo.lock` changes.
 
 | License expression | Crates |
 | --- | --- |
 | MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 369 |
-| MIT | 146 |
+| MIT | 147 |
 | Unicode-3.0 | 27 |
 | Zlib OR Apache-2.0 OR MIT (any order) | 23 |
 | Apache-2.0 | 16 |

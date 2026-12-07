@@ -718,3 +718,43 @@ fn large_files_are_colored_up_to_the_view_first() {
     assert_eq!(lengths[1], text.len());
     assert_eq!(setup.run(10, SyntaxStyleKind::Keyword), "fn");
 }
+
+#[test]
+fn tabs_follow_entries_renamed_or_moved_in_the_file_tree() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.type_text("changed");
+    setup.editor.open("src/lib.rs");
+    setup.editor.paths_moved("src", "core");
+    setup.editor.paths_moved("core/lib.rs", "core/api.rs");
+    // Unrelated paths are left alone.
+    setup.editor.paths_moved("srcs", "x");
+    assert_eq!(
+        setup.titles(),
+        vec![("main.rs".to_owned(), true), ("api.rs".to_owned(), false)]
+    );
+    // Saving writes the file where it is now.
+    setup.files.set("core/main.rs", b"fn main() {}\n");
+    setup.bridge().invoke_tab_selected(0);
+    setup.bridge().invoke_save();
+    assert_eq!(setup.files.get("core/main.rs").unwrap(), b"changed");
+}
+
+#[test]
+fn trashed_entries_close_their_tabs_unless_they_have_unsaved_changes() {
+    let setup = setup();
+    setup.editor.open("src/main.rs");
+    setup.type_text("changed");
+    setup.editor.open("src/lib.rs");
+    setup.editor.open("README.md");
+    setup.editor.paths_removed("src");
+    assert_eq!(
+        setup.titles(),
+        vec![
+            ("main.rs".to_owned(), true),
+            ("README.md".to_owned(), false)
+        ]
+    );
+    setup.editor.paths_removed("README.md");
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), true)]);
+}

@@ -2,11 +2,13 @@
 //! repositories for changes.
 
 mod disk_usage;
+mod file_entries;
 mod repository_files;
 mod watcher;
 
 pub use disk_usage::FsRepositoryDiskUsage;
 pub(crate) use disk_usage::{WalkError, tree_size};
+pub use file_entries::FsFileEntries;
 pub use repository_files::FsRepositoryFiles;
 pub use watcher::NotifyRepositoryWatcher;
 

@@ -179,6 +179,13 @@ pub enum ConfirmKind {
         /// File name.
         name: String,
     },
+    /// Move the file or folder `name` to the system Trash.
+    TrashEntry {
+        /// File or folder name.
+        name: String,
+        /// Whether it is a folder (with everything inside).
+        folder: bool,
+    },
     /// Discard every unstaged change, deleting `count` files' worth of
     /// changes including untracked files.
     DiscardAll {

@@ -1,4 +1,5 @@
-//! Port for showing a folder in the system file manager.
+//! Port for showing a folder (or a file in its folder) in the system file
+//! manager.
 
 use std::path::Path;
 
@@ -18,4 +19,15 @@ pub trait FolderOpener: Send + Sync {
     ///
     /// [`FolderOpenError`] if the file manager could not be started.
     fn open(&self, folder: &Path) -> Result<(), FolderOpenError>;
+
+    /// Shows `path` (an absolute path to a file or folder) selected in its
+    /// folder where the file manager supports it; by default it opens the
+    /// folder holding `path`.
+    ///
+    /// # Errors
+    ///
+    /// [`FolderOpenError`] if the file manager could not be started.
+    fn reveal(&self, path: &Path) -> Result<(), FolderOpenError> {
+        self.open(path.parent().unwrap_or(path))
+    }
 }

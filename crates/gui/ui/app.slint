@@ -34,6 +34,7 @@ import {
 import { TagDragBubble } from "components/repo_settings/tag_drag_bubble.slint";
 import { SharedSettingsBanner } from "components/repo_settings/shared_settings_banner.slint";
 import { TagFolderDialog } from "dialogs/tag_folder_dialog.slint";
+import { RemoteUrlDialog } from "dialogs/remote_url_dialog.slint";
 import { CommitNameDialog, CommitConfirmDialog } from "dialogs/commit_dialog.slint";
 import { CommitDialogBridge, CommitDialogKind, CommitNameProblem } from "components/commit_dialog_bridge.slint";
 import { RepositorySettingsDialog } from "dialogs/repository_settings_dialog.slint";
@@ -972,6 +973,13 @@ export component MainWindow inherits Window {
         }
 
         TagFolderDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        RemoteUrlDialog {
             x: 0px;
             y: Theme.title-bar-height;
             width: parent.width;

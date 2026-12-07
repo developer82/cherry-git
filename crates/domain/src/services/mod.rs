@@ -6,6 +6,7 @@ pub mod commit_graph;
 pub mod commit_link;
 pub mod commit_message_draft;
 pub mod default_font;
+pub mod file_entries;
 pub(crate) mod gitconfig_text;
 pub mod insights;
 pub mod readme;

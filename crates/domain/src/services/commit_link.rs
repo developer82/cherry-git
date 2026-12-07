@@ -1,6 +1,7 @@
-//! Web links to commits: the page of a commit on the site hosting the
+//! Web links to commits and files: pages on the site hosting the
 //! repository's remote (GitHub, GitLab, Bitbucket, Azure DevOps, and other
-//! hosts that follow GitHub's `/commit/<id>` layout, such as Gitea).
+//! hosts that follow GitHub's `/commit/<id>` and `/blob/<branch>/<path>`
+//! layout, such as Gitea).
 //!
 //! Pure functions over strings; nothing is looked up.
 
@@ -16,6 +17,67 @@ pub fn commit_web_url(remote_url: &str, commit_id: &str) -> Option<String> {
     if commit_id.is_empty() || !commit_id.chars().all(|c| c.is_ascii_hexdigit()) {
         return None;
     }
+    let (host, base) = web_repository(remote_url)?;
+    let link = if host == "bitbucket.org" {
+        format!("{base}/commits/{commit_id}")
+    } else if is_azure(&host) {
+        format!("{base}/commit/{commit_id}")
+    } else if host.contains("gitlab") {
+        format!("{base}/-/commit/{commit_id}")
+    } else {
+        format!("{base}/commit/{commit_id}")
+    };
+    Some(link)
+}
+
+/// The web page of file or folder `path` (repository-relative, `/`
+/// separators) on branch `branch` (without the remote, e.g. `main`) of the
+/// repository whose remote is at `remote_url`, or `None` when the remote's
+/// URL is not understood or `branch` or `path` is empty. Characters that
+/// are not safe in a URL are percent-encoded.
+#[must_use]
+pub fn file_web_url(remote_url: &str, branch: &str, path: &str, folder: bool) -> Option<String> {
+    if branch.is_empty() || path.is_empty() {
+        return None;
+    }
+    let (host, base) = web_repository(remote_url)?;
+    let branch_part = encode_url_path(branch);
+    let path_part = encode_url_path(path);
+    let link = if host == "bitbucket.org" {
+        format!("{base}/src/{branch_part}/{path_part}")
+    } else if is_azure(&host) {
+        format!(
+            "{base}?path=/{path_part}&version=GB{}",
+            encode_url_path(branch).replace('/', "%2F")
+        )
+    } else if host.contains("gitlab") {
+        let kind = if folder { "tree" } else { "blob" };
+        format!("{base}/-/{kind}/{branch_part}/{path_part}")
+    } else {
+        let kind = if folder { "tree" } else { "blob" };
+        format!("{base}/{kind}/{branch_part}/{path_part}")
+    };
+    Some(link)
+}
+
+/// Splits a remote-tracking branch name (`origin/feature/x`) into its
+/// remote and branch (`origin`, `feature/x`), matching the longest of
+/// `remotes` (remote names may contain `/`); `None` when no remote matches.
+#[must_use]
+pub fn split_remote_branch<'a>(name: &'a str, remotes: &[String]) -> Option<(&'a str, &'a str)> {
+    remotes
+        .iter()
+        .filter(|remote| !remote.is_empty())
+        .filter_map(|remote| {
+            let branch = name.strip_prefix(remote.as_str())?.strip_prefix('/')?;
+            (!branch.is_empty()).then(|| (&name[..remote.len()], branch))
+        })
+        .max_by_key(|(remote, _)| remote.len())
+}
+
+/// The lowercase web host and the repository's web address (scheme, host,
+/// port, and path, without a trailing `/`) for `remote_url`.
+fn web_repository(remote_url: &str) -> Option<(String, String)> {
     let remote = WebRemote::parse(remote_url.trim())?;
     let host = remote.host.to_ascii_lowercase();
     let segments: Vec<&str> = remote
@@ -25,18 +87,27 @@ pub fn commit_web_url(remote_url: &str, commit_id: &str) -> Option<String> {
         .collect();
     let path = repository_path(&host, &segments)?;
     let web_host = web_host(&host).unwrap_or(remote.host);
-    let host = web_host.to_ascii_lowercase();
-    let base = format!("{}://{}{}", remote.scheme, web_host, remote.port);
-    let link = if host == "bitbucket.org" {
-        format!("{base}/{path}/commits/{commit_id}")
-    } else if host == "dev.azure.com" || host.ends_with(".visualstudio.com") {
-        format!("{base}/{path}/commit/{commit_id}")
-    } else if host.contains("gitlab") {
-        format!("{base}/{path}/-/commit/{commit_id}")
-    } else {
-        format!("{base}/{path}/commit/{commit_id}")
-    };
-    Some(link)
+    let base = format!("{}://{}{}/{path}", remote.scheme, web_host, remote.port);
+    Some((web_host.to_ascii_lowercase(), base))
+}
+
+fn is_azure(host: &str) -> bool {
+    host == "dev.azure.com" || host.ends_with(".visualstudio.com")
+}
+
+/// `text` percent-encoded for a URL path: unreserved characters and `/`
+/// stay, everything else (spaces, `#`, `?`, `%`, non-ASCII) is encoded as
+/// UTF-8 bytes.
+fn encode_url_path(text: &str) -> String {
+    let mut encoded = String::with_capacity(text.len());
+    for byte in text.bytes() {
+        if byte.is_ascii_alphanumeric() || b"-._~/".contains(&byte) {
+            encoded.push(char::from(byte));
+        } else {
+            encoded.push_str(&format!("%{byte:02X}"));
+        }
+    }
+    encoded
 }
 
 /// The repository's path on its web host, from the remote's path
@@ -211,6 +282,80 @@ mod tests {
             commit_web_url("ssh://git@git.example.com:2222/me/repo.git", ID),
             Some(format!("https://git.example.com/me/repo/commit/{ID}"))
         );
+    }
+
+    #[test]
+    fn file_links_follow_each_hosts_layout() {
+        assert_eq!(
+            file_web_url("git@github.com:octo/repo.git", "main", "src/main.rs", false).as_deref(),
+            Some("https://github.com/octo/repo/blob/main/src/main.rs")
+        );
+        assert_eq!(
+            file_web_url("https://github.com/octo/repo", "feature/x", "docs", true).as_deref(),
+            Some("https://github.com/octo/repo/tree/feature/x/docs")
+        );
+        assert_eq!(
+            file_web_url("https://gitlab.com/group/repo.git", "main", "a.md", false).as_deref(),
+            Some("https://gitlab.com/group/repo/-/blob/main/a.md")
+        );
+        assert_eq!(
+            file_web_url("https://gitlab.com/group/repo.git", "main", "lib", true).as_deref(),
+            Some("https://gitlab.com/group/repo/-/tree/main/lib")
+        );
+        assert_eq!(
+            file_web_url("git@bitbucket.org:team/repo.git", "dev", "a.md", false).as_deref(),
+            Some("https://bitbucket.org/team/repo/src/dev/a.md")
+        );
+        assert_eq!(
+            file_web_url(
+                "https://org@dev.azure.com/org/project/_git/repo",
+                "feature/x",
+                "src/a.rs",
+                false
+            )
+            .as_deref(),
+            Some(
+                "https://dev.azure.com/org/project/_git/repo?path=/src/a.rs&version=GBfeature%2Fx"
+            )
+        );
+    }
+
+    #[test]
+    fn file_links_encode_unsafe_characters() {
+        assert_eq!(
+            file_web_url("https://github.com/o/r", "main", "my notes/#1 ü.md", false).as_deref(),
+            Some("https://github.com/o/r/blob/main/my%20notes/%231%20%C3%BC.md")
+        );
+    }
+
+    #[test]
+    fn file_links_need_a_branch_a_path_and_a_web_remote() {
+        assert_eq!(file_web_url("https://github.com/o/r", "", "a", false), None);
+        assert_eq!(
+            file_web_url("https://github.com/o/r", "main", "", false),
+            None
+        );
+        assert_eq!(file_web_url("/srv/git/repo.git", "main", "a", false), None);
+    }
+
+    #[test]
+    fn remote_branches_split_at_the_longest_matching_remote() {
+        let remotes = vec![
+            "origin".to_owned(),
+            "team".to_owned(),
+            "team/fork".to_owned(),
+        ];
+        assert_eq!(
+            split_remote_branch("origin/feature/x", &remotes),
+            Some(("origin", "feature/x"))
+        );
+        assert_eq!(
+            split_remote_branch("team/fork/main", &remotes),
+            Some(("team/fork", "main"))
+        );
+        assert_eq!(split_remote_branch("other/main", &remotes), None);
+        assert_eq!(split_remote_branch("origin/", &remotes), None);
+        assert_eq!(split_remote_branch("originx/main", &remotes), None);
     }
 
     #[test]

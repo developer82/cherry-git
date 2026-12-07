@@ -12,6 +12,7 @@ pub mod commit_operations;
 pub mod conflicts;
 pub mod description_links;
 pub mod draft_commit_message;
+pub mod file_entries;
 pub mod initialize_repository;
 pub mod manage_recent_repositories;
 pub mod open_folder;

@@ -411,6 +411,51 @@ impl FileEditorController {
         }
     }
 
+    /// The entry `from` was renamed or moved to `to` (file tree): tabs of
+    /// files at or inside it follow, unsaved changes included.
+    pub(crate) fn paths_moved(self: &Rc<Self>, from: &str, to: &str) {
+        let changed = {
+            let mut state = self.state.borrow_mut();
+            let mut changed = false;
+            for tab in &mut state.tabs {
+                if cherry_git_domain::is_same_or_inside(&tab.path, from) {
+                    tab.path = format!("{to}{}", &tab.path[from.len()..]);
+                    // The language may differ: color it again.
+                    tab.highlight = HighlightCache::default();
+                    changed = true;
+                }
+            }
+            changed
+        };
+        if changed {
+            self.render();
+            if self.state.borrow().open {
+                self.highlight_now();
+            }
+        }
+    }
+
+    /// The entry `path` was moved to the Trash (file tree): tabs of files
+    /// at or inside it close, except those with unsaved changes (saving
+    /// writes the file again).
+    pub(crate) fn paths_removed(self: &Rc<Self>, path: &str) {
+        let gone: Vec<usize> = {
+            let state = self.state.borrow();
+            state
+                .tabs
+                .iter()
+                .enumerate()
+                .filter(|(_, tab)| {
+                    cherry_git_domain::is_same_or_inside(&tab.path, path) && !tab.dirty()
+                })
+                .map(|(index, _)| index)
+                .collect()
+        };
+        for index in gone.into_iter().rev() {
+            self.remove_tab(index);
+        }
+    }
+
     /// The open repository changed: closes the editor (its files belong to
     /// the previous one).
     pub(crate) fn repository_opened(&self) {

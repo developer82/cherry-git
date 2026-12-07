@@ -1239,6 +1239,73 @@ changed files, a refresh button, and a close button.
   it in view); Return opens the selected file or toggles the folder.
 - **Opening files** — double-click a file (or press Return) to open it in
   the [quick editor](#quick-file-editor).
+- **Context menu** — right-click a file or folder (or use the platform's
+  context-menu gesture) for:
+  - **Open** — opens a file in the quick editor; on a folder the item reads
+    **Expand** or **Collapse**.
+  - **Cut**, **Copy**, **Paste** — Cut and Copy remember the entry inside
+    the app (not on the system clipboard); a cut entry is drawn dimmed.
+    **Paste** (available once something is remembered) copies or moves it
+    into the folder right-clicked, or into the folder holding the file
+    right-clicked. A copy whose name is taken gets a free one ("notes
+    copy.txt", then "notes copy 2.txt"); a folder is copied with everything
+    in it, and links stay links. A cut entry moves once and is then
+    forgotten; a copied one can be pasted again. Moving onto a name that is
+    taken, or a folder into itself, is refused with a message. The folder
+    pasted into opens and the pasted entry is selected.
+  - **Copy Path** — puts the entry's full path on the clipboard, as the
+    operating system writes it (for example `C:\repo\src\main.rs` on
+    Windows).
+  - **Copy Relative Path** — puts the entry's path from the repository root
+    (`src/main.rs`, always with `/`) on the clipboard.
+  - **Copy Remote File URL** — puts the web address of the file or folder
+    on the remote branch that the checked-out branch tracks (for example
+    `https://github.com/owner/repo/blob/main/src/main.rs`) on the clipboard.
+    When the checked-out branch tracks no remote branch (or `HEAD` is
+    detached), the branch picker below opens instead.
+  - **Copy Remote File URL From…** — opens a dialog listing the remote
+    branches; the one named like the checked-out branch (else `main` or
+    `master`) is picked first. **Copy URL** copies the web address of the
+    entry on the chosen branch.
+
+    Web addresses follow each host's layout: GitHub and similar hosts
+    (Gitea, Forgejo, self-hosted) `/blob/<branch>/<path>` (`/tree/` for
+    folders), GitLab `/-/blob/` and `/-/tree/`, Bitbucket
+    `/src/<branch>/<path>`, Azure DevOps `?path=/<path>&version=GB<branch>`.
+    HTTPS, SSH, and `git@host:path` remote URLs work; credentials in the URL
+    are never copied. Spaces and other unsafe characters are
+    percent-encoded. The address is made from the branch name even if the
+    file is not on that branch yet. Both items are disabled when the
+    repository has no remote branches; a remote that is a local path, or
+    that git can't read, shows a message instead.
+  - **Rename** — the name turns into a text field with the name selected.
+    Enter renames, Escape or clicking elsewhere cancels. Names that are
+    empty, contain `/` or `\`, are `.` or `..`, or are already taken in the
+    folder are refused with a message under the tree, and the field stays
+    open. Changing only the letter case is allowed.
+  - **Delete…** — after a confirmation, moves the entry to the Trash
+    (macOS, Linux) or the Recycle Bin (Windows), so it can be restored.
+  - **Reveal in Finder** (macOS) / **Reveal in Explorer** (Windows, Linux)
+    — shows the entry selected in the file manager. Linux has no common
+    way to select an item, so the folder holding it opens instead.
+  - **Discard changes…** — on a file with uncommitted changes (not a
+    conflicted one), after a confirmation, throws away its unstaged
+    changes, or deletes it when it is untracked, as in the Changes view.
+  - **AI: Add to context** — on a file, pins it in the
+    [agent chat](#agent-chat) and focuses the message box.
+  - **AI: Explain changes** — on a changed file, starts a new agent chat
+    with only that file pinned and asks the agent to explain its
+    uncommitted changes.
+
+  Every item selects the row it was chosen on. File changes run in the
+  background, one at a time; the tree is then listed again and the Changes
+  view, status bar, and counts follow. Editor tabs follow a renamed or
+  moved file (unsaved changes included); a trashed file's tab closes unless
+  it has unsaved changes. If the file system refuses a change (for example,
+  no permission) a message says so.
+- **Keyboard shortcuts** — with a row selected: F2 renames; Delete (or
+  ⌘⌫ / Ctrl+Backspace) moves to the Trash; ⌘X / ⌘C / ⌘V (Ctrl on Windows
+  and Linux) cut, copy, and paste.
 - **Updates** — the files are listed in the background each time the tree
   is shown, and again while it is shown when files change on disk or the
   repository is read again. While they are listed the first time the tree

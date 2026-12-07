@@ -498,6 +498,16 @@ impl SideAgentController {
         self.send(prompt);
     }
 
+    /// Starts a new conversation with only `items` pinned, shows the
+    /// panel, and sends `prompt` ("AI: Explain changes" in the file tree).
+    pub(crate) fn ask_in_new_chat(self: &Rc<Self>, items: Vec<ContextItem>, prompt: &str) {
+        self.new_chat();
+        let effects = self.state.borrow_mut().flow.replace_context(items);
+        self.perform(effects);
+        (self.parts.show_panel)();
+        self.send(prompt);
+    }
+
     /// Shows the panel and focuses the message box (⌘I / Ctrl+I).
     pub(crate) fn focus(&self) {
         (self.parts.show_panel)();

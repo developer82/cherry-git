@@ -279,6 +279,16 @@ pub(crate) fn confirm_data(kind: &ConfirmKind) -> ConfirmData {
             operation: OperationKindData::None,
             ..ConfirmData::default()
         },
+        ConfirmKind::TrashEntry { name, folder } => ConfirmData {
+            kind: if *folder {
+                SlintConfirmKind::TrashFolder
+            } else {
+                SlintConfirmKind::TrashFile
+            },
+            arg: name.as_str().into(),
+            operation: OperationKindData::None,
+            ..ConfirmData::default()
+        },
         ConfirmKind::DiscardAll { count } => ConfirmData {
             kind: SlintConfirmKind::DiscardAll,
             arg: count.to_string().into(),
