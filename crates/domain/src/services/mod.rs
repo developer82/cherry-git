@@ -5,6 +5,7 @@ pub mod avatar;
 pub mod commit_graph;
 pub mod commit_link;
 pub mod commit_message_draft;
+pub mod contrast;
 pub mod default_font;
 pub mod file_entries;
 pub mod file_history;

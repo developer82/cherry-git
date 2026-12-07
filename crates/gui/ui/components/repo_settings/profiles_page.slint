@@ -1,0 +1,328 @@
+import { LineEdit, CheckBox } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { IconButton } from "../icon_button.slint";
+import { PillButton, PillVariant } from "../pill_button.slint";
+import { Dropdown } from "../dropdown.slint";
+import { SettingsSection } from "../settings/settings_section.slint";
+import { ProfileBadge } from "../profiles/profile_badge.slint";
+import { ProfileIconPicker, ProfileColorPicker } from "../profiles/profile_pickers.slint";
+import { RepoSettingsBridge, ProfileProblemData, ProfileRowData } from "repo_settings_bridge.slint";
+
+// Translated explanation of a profile problem.
+global ProfileProblemTexts {
+    public pure function text(problem: ProfileProblemData) -> string {
+        return problem == ProfileProblemData.empty-branch ? @tr("Choose a branch.")
+            : problem == ProfileProblemData.empty-name ? @tr("Enter a name.")
+            : problem == ProfileProblemData.name-too-long ? @tr("The name is too long.")
+            : problem == ProfileProblemData.subject-too-long ? @tr("The subject is too long.")
+            : problem == ProfileProblemData.invalid-color ? @tr("Enter a color as #rrggbb, such as #d32f2f.")
+            : problem == ProfileProblemData.duplicate-branch ? @tr("This branch already has a profile.")
+            : "";
+    }
+}
+
+// Small caption with an icon (text, so nothing is told by color alone).
+component RowNote inherits DirectionalRow {
+    in property <image> icon;
+    in property <string> text;
+    in property <color> color: Theme.fg3;
+
+    spacing: 4px;
+
+    Image {
+        cross-axis-self-alignment: center;
+        min-width: 12px;
+        max-width: 12px;
+        min-height: 12px;
+        max-height: 12px;
+        source: root.icon;
+        colorize: root.color;
+        accessible-role: none;
+    }
+    Text {
+        horizontal-stretch: 1;
+        text: root.text;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        color: root.color;
+        wrap: word-wrap;
+        accessible-role: none;
+    }
+}
+
+// One saved profile: how it looks, its branch, whether it asks before
+// pushing, and a button to delete it.
+component ProfileRow inherits Rectangle {
+    in property <ProfileRowData> profile;
+    in property <bool> enabled;
+
+    border-radius: Theme.radius-medium;
+    background: touch.has-hover ? Theme.hover : transparent;
+    animate background { duration: Theme.hover-duration; }
+    accessible-role: list-item;
+    accessible-label: @tr("{0} on branch {1}", root.profile.badge.name, root.profile.branch);
+    accessible-description: root.profile.confirm-push ? @tr("Asks before pushing") : "";
+
+    touch := TouchArea { }
+
+    DirectionalRow {
+        padding-start: 6px;
+        padding-end: 4px;
+        padding-top: 6px;
+        padding-bottom: 6px;
+        spacing: Theme.spacing-small + 2px;
+
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            spacing: 4px;
+
+            ProfileBadge {
+                compact: true;
+                data: root.profile.badge;
+            }
+            // Branch names are code: left to right.
+            HorizontalLayout {
+                alignment: Locale.rtl ? end : start;
+                spacing: 4px;
+
+                Image {
+                    y: (parent.height - self.height) / 2;
+                    width: 12px;
+                    height: 12px;
+                    source: @image-url("../../resources/icons/call_split.svg");
+                    colorize: Theme.fg3;
+                    accessible-role: none;
+                }
+                Text {
+                    text: root.profile.branch;
+                    font-family: Theme.font-family-mono;
+                    font-size: Theme.font-size-caption;
+                    color: Theme.fg2;
+                    overflow: elide;
+                }
+            }
+            if root.profile.confirm-push: RowNote {
+                icon: @image-url("../../resources/icons/arrow_upward.svg");
+                text: @tr("Asks before pushing");
+            }
+            if root.profile.branch-missing: RowNote {
+                icon: @image-url("../../resources/icons/warning.svg");
+                text: @tr("No local branch has this name.");
+                color: Theme.amber;
+            }
+        }
+        IconButton {
+            cross-axis-self-alignment: start;
+            icon: @image-url("../../resources/icons/close.svg");
+            label: @tr("Delete profile {0}", root.profile.badge.name);
+            icon-size: 15px;
+            enabled: root.enabled;
+            clicked => { RepoSettingsBridge.profile-removed(root.profile.branch); }
+        }
+    }
+}
+
+// A labeled editor field.
+component ProfileField inherits VerticalLayout {
+    in property <string> label;
+
+    spacing: 4px;
+
+    Text {
+        text: root.label;
+        horizontal-alignment: Locale.text-start;
+        font-size: Theme.font-size-caption;
+        font-weight: 500;
+        color: Theme.fg2;
+        accessible-role: none;
+    }
+    @children
+}
+
+// Editor for a new profile, with a live preview. Fades in when it opens.
+component ProfileEditor inherits Rectangle {
+    in property <bool> enabled;
+
+    private property <bool> shown;
+    init => { root.shown = true; }
+
+    opacity: root.shown ? 1 : 0;
+    animate opacity { duration: Theme.disclosure-duration; easing: ease-in-out; }
+    border-radius: Theme.radius-medium;
+    border-width: 1px;
+    border-color: Theme.line;
+    background: Theme.inset;
+    accessible-role: groupbox;
+    accessible-label: @tr("New branch profile");
+
+    VerticalLayout {
+        padding: Theme.spacing-medium;
+        spacing: Theme.spacing-medium;
+
+        ProfileField {
+            label: @tr("Branch");
+
+            Dropdown {
+                label: @tr("Branch");
+                items: RepoSettingsBridge.profile-branches;
+                current-index: RepoSettingsBridge.profile-branch;
+                enabled: root.enabled;
+                selected(index) => {
+                    RepoSettingsBridge.profile-branch = index;
+                    RepoSettingsBridge.profile-edited();
+                }
+            }
+        }
+        ProfileField {
+            label: @tr("Name");
+
+            LineEdit {
+                text <=> RepoSettingsBridge.profile-name;
+                placeholder-text: @tr("Production");
+                font-size: Theme.font-size-control;
+                horizontal-alignment: Locale.text-start;
+                accessible-label: @tr("Name");
+                edited => { RepoSettingsBridge.profile-edited(); }
+            }
+        }
+        ProfileField {
+            label: @tr("Subject (optional)");
+
+            LineEdit {
+                text <=> RepoSettingsBridge.profile-subject;
+                placeholder-text: @tr("Pushing deploys to customers");
+                font-size: Theme.font-size-control;
+                horizontal-alignment: Locale.text-start;
+                accessible-label: @tr("Subject (optional)");
+                edited => { RepoSettingsBridge.profile-edited(); }
+            }
+        }
+        ProfileField {
+            label: @tr("Icon");
+
+            ProfileIconPicker {
+                selected: RepoSettingsBridge.profile-icon;
+                enabled: root.enabled;
+                chosen(index) => {
+                    RepoSettingsBridge.profile-icon = index;
+                    RepoSettingsBridge.profile-edited();
+                }
+            }
+        }
+        ProfileField {
+            label: @tr("Color");
+
+            ProfileColorPicker {
+                swatches: RepoSettingsBridge.profile-swatches;
+                hex: RepoSettingsBridge.profile-color;
+                enabled: root.enabled;
+                edited(hex) => {
+                    RepoSettingsBridge.profile-color = hex;
+                    RepoSettingsBridge.profile-edited();
+                }
+            }
+        }
+        CheckBox {
+            text: @tr("Ask for confirmation before pushing this branch");
+            checked <=> RepoSettingsBridge.profile-confirm-push;
+            enabled: root.enabled;
+        }
+        ProfileField {
+            label: @tr("Preview");
+
+            ProfileBadge {
+                data: RepoSettingsBridge.profile-preview;
+            }
+        }
+        if RepoSettingsBridge.profile-problem != ProfileProblemData.none: Text {
+            text: ProfileProblemTexts.text(RepoSettingsBridge.profile-problem);
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.red;
+            wrap: word-wrap;
+            accessible-role: text;
+        }
+        DirectionalRow {
+            spacing: Theme.spacing-small;
+            alignment: end;
+
+            PillButton {
+                label: @tr("Cancel");
+                clicked => { RepoSettingsBridge.profile-editor-open = false; }
+            }
+            PillButton {
+                label: @tr("Add");
+                variant: PillVariant.solid;
+                enabled: root.enabled && RepoSettingsBridge.profile-problem == ProfileProblemData.none;
+                clicked => { RepoSettingsBridge.profile-added(); }
+            }
+        }
+    }
+}
+
+// Profiles page: give local branches a name, color, icon and subject shown
+// while they are checked out, and optionally ask before pushing them.
+export component ProfilesPage inherits VerticalLayout {
+    private property <bool> can-change: RepoSettingsBridge.enabled && !RepoSettingsBridge.busy;
+
+    spacing: Theme.spacing-medium + 4px;
+
+    SettingsSection {
+        title: @tr("BRANCH PROFILES");
+
+        Text {
+            text: @tr("Mark important branches: the profile of the checked-out branch is shown above the main view, and it can ask for confirmation before the branch is pushed. Cherry Git saves the profiles in .gitconfig and stages it; commit it to share them with everyone.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg2;
+            wrap: word-wrap;
+        }
+        if !RepoSettingsBridge.enabled: Text {
+            text: @tr("Turn on repository settings on the Overview page to change these.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            wrap: word-wrap;
+        }
+        if RepoSettingsBridge.enabled && RepoSettingsBridge.profiles.length == 0 && !RepoSettingsBridge.profile-editor-open: Text {
+            text: @tr("No branch profiles yet.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+        }
+        VerticalLayout {
+            spacing: 2px;
+            accessible-role: list;
+            accessible-label: @tr("Branch profiles");
+
+            for profile in RepoSettingsBridge.profiles: ProfileRow {
+                profile: profile;
+                enabled: root.can-change;
+            }
+        }
+        if RepoSettingsBridge.profile-editor-open: ProfileEditor {
+            enabled: root.can-change;
+        }
+        if RepoSettingsBridge.enabled && !RepoSettingsBridge.profile-editor-open: DirectionalRow {
+            alignment: start;
+
+            PillButton {
+                label: @tr("Add profile");
+                icon: @image-url("../../resources/icons/add.svg");
+                has-icon: true;
+                enabled: root.can-change && RepoSettingsBridge.profile-branches.length > 0;
+                clicked => { RepoSettingsBridge.profile-editor-requested(); }
+            }
+        }
+        if RepoSettingsBridge.enabled && !RepoSettingsBridge.profile-editor-open && RepoSettingsBridge.profile-branches.length == 0: Text {
+            text: @tr("Every local branch already has a profile.");
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-caption;
+            color: Theme.fg3;
+            wrap: word-wrap;
+        }
+    }
+}

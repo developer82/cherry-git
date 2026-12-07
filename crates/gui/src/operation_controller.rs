@@ -36,18 +36,19 @@ use cherry_git_application::{
     StashChanges,
 };
 use cherry_git_domain::{
-    BranchName, MergeMode, PullStrategy, RemoteName, RemoteUrl, UpstreamState,
+    BranchName, BranchProfile, MergeMode, PullStrategy, RemoteName, RemoteUrl, UpstreamState,
 };
 
 use crate::bindings::{
     apply_add_remote, apply_branch_name_problem, apply_commit_dialog, apply_confirm,
-    apply_create_branch, apply_integrate_dialog, apply_remote_problem, apply_stash_dialog,
-    apply_toolbar,
+    apply_create_branch, apply_integrate_dialog, apply_push_confirm, apply_remote_problem,
+    apply_stash_dialog, apply_toolbar,
 };
 use crate::conflict_controller::ConflictController;
 use crate::presenters::{
     action_states, branch_name_problem, checked_out_branch, present_add_remote,
-    present_create_branch, present_integrate_dialog, present_stash_dialog, remote_problem,
+    present_create_branch, present_integrate_dialog, present_stash_dialog, profile_badge,
+    remote_problem,
 };
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
@@ -291,7 +292,14 @@ pub(crate) struct OperationController {
     ask_agent: RefCell<Option<AskAgent>>,
     /// Told each time a fetch the user started succeeds.
     fetched: RefCell<Option<Rc<dyn Fn()>>>,
+    /// Finds a branch's profile (before pushing).
+    profile_lookup: RefCell<Option<ProfileLookup>>,
+    /// The push waiting for the user to confirm it.
+    pending_push: RefCell<Option<Box<dyn FnOnce()>>>,
 }
+
+/// Finds the profile of a branch, if it has one.
+pub(crate) type ProfileLookup = Rc<dyn Fn(&str) -> Option<BranchProfile>>;
 
 /// What a background fetch reports when it ends (`None` when the worker
 /// stopped before running it).
@@ -319,6 +327,8 @@ impl OperationController {
             dialog: RefCell::default(),
             ask_agent: RefCell::default(),
             fetched: RefCell::default(),
+            profile_lookup: RefCell::default(),
+            pending_push: RefCell::default(),
         })
     }
 
@@ -1031,14 +1041,64 @@ impl OperationController {
         );
     }
 
+    /// Pushes `branch`, first asking for confirmation when its profile
+    /// requires it.
     fn push(self: &Rc<Self>, root: PathBuf, branch: String, force: bool) {
+        let profile = self
+            .profile_lookup
+            .borrow()
+            .as_ref()
+            .and_then(|lookup| lookup(&branch))
+            .filter(BranchProfile::confirm_push);
+        let Some(profile) = profile else {
+            self.push_now(root, branch, force);
+            return;
+        };
+        let Some(window) = self.parts.window.upgrade() else {
+            return;
+        };
+        apply_push_confirm(&window, Some((&branch, &profile_badge(&profile))));
+        let this = Rc::clone(self);
+        *self.pending_push.borrow_mut() =
+            Some(Box::new(move || this.push_now(root, branch, force)));
+    }
+
+    /// The push confirmation was accepted: pushes.
+    pub(crate) fn push_confirmed(&self) {
+        let push = self.pending_push.borrow_mut().take();
+        self.close_push_confirm();
+        if let Some(push) = push {
+            push();
+        }
+    }
+
+    /// The push confirmation was cancelled: nothing is pushed.
+    pub(crate) fn push_cancelled(&self) {
+        self.pending_push.borrow_mut().take();
+        self.close_push_confirm();
+    }
+
+    fn close_push_confirm(&self) {
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_push_confirm(&window, None);
+        }
+    }
+
+    /// Looks up a branch's profile before each push (set once repository
+    /// settings exist).
+    pub(crate) fn set_profile_lookup(&self, lookup: ProfileLookup) {
+        *self.profile_lookup.borrow_mut() = Some(lookup);
+    }
+
+    /// Pushes `branch` without asking (already confirmed, or a retry).
+    fn push_now(self: &Rc<Self>, root: PathBuf, branch: String, force: bool) {
         let command = self.parts.services.push.clone();
         let job_root = root.clone();
         let job_branch = branch.clone();
         let weak = Rc::downgrade(self);
         let (retry_root, retry_branch) = (root.clone(), branch.clone());
         let retry = self.retry(root.clone(), move |this, _| {
-            this.push(retry_root.clone(), retry_branch.clone(), force);
+            this.push_now(retry_root.clone(), retry_branch.clone(), force);
         });
         let label = branch.clone();
         self.run(
@@ -2193,6 +2253,87 @@ pub(crate) mod tests {
         assert_eq!(harness.fake.calls(), vec!["push main false"]);
         let (message, branch, _) = last_toast(&harness);
         assert_eq!((message, branch.as_str()), (ToastMessage::Pushed, "main"));
+    }
+
+    /// Gives `main` a profile that asks (or not) before pushing.
+    fn profile_main(harness: &Harness, confirm_push: bool) {
+        harness
+            .operations
+            .set_profile_lookup(Rc::new(move |branch| {
+                (branch == "main").then(|| {
+                    BranchProfile::new(
+                        "main",
+                        "Production",
+                        "#d32f2f",
+                        cherry_git_domain::ProfileIcon::Warning,
+                        "Live",
+                        confirm_push,
+                    )
+                    .expect("valid profile")
+                })
+            }));
+    }
+
+    fn push_confirm_open(harness: &Harness) -> bool {
+        slint::ComponentHandle::global::<crate::ui::ProfileBridge>(&harness.window)
+            .get_push_confirm_open()
+    }
+
+    #[test]
+    fn a_profile_requiring_confirmation_asks_before_pushing() {
+        let harness = harness();
+        profile_main(&harness, true);
+        harness.operations.action(ToolbarAction::Push);
+        assert!(harness.fake.calls().is_empty(), "nothing pushed yet");
+        assert!(push_confirm_open(&harness));
+        let bridge = slint::ComponentHandle::global::<crate::ui::ProfileBridge>(&harness.window);
+        assert_eq!(bridge.get_push_branch(), "main");
+        assert_eq!(bridge.get_push_profile().name, "Production");
+        assert_eq!(bridge.get_push_profile().subject, "Live");
+
+        harness.operations.push_confirmed();
+        assert!(!push_confirm_open(&harness));
+        assert_eq!(harness.fake.calls(), vec!["push main false"]);
+        assert_eq!(last_toast(&harness).0, ToastMessage::Pushed);
+    }
+
+    #[test]
+    fn cancelling_the_push_confirmation_pushes_nothing() {
+        let harness = harness();
+        profile_main(&harness, true);
+        harness.operations.after_commit(CommitKind::Push);
+        assert!(push_confirm_open(&harness));
+        harness.operations.push_cancelled();
+        assert!(!push_confirm_open(&harness));
+        // A late confirmation does nothing.
+        harness.operations.push_confirmed();
+        assert!(harness.fake.calls().is_empty());
+    }
+
+    #[test]
+    fn profiles_without_confirmation_or_no_profile_push_at_once() {
+        let harness = harness();
+        harness.operations.action(ToolbarAction::Push);
+        profile_main(&harness, false);
+        harness.operations.action(ToolbarAction::Push);
+        assert!(!push_confirm_open(&harness));
+        assert_eq!(
+            harness.fake.calls(),
+            vec!["push main false", "push main false"]
+        );
+    }
+
+    #[test]
+    fn retrying_a_confirmed_push_does_not_ask_again() {
+        let harness = harness_with(Some(clean_snapshot()));
+        profile_main(&harness, true);
+        harness.fake.fail("push", GitError::GitNotFound);
+        harness.operations.action(ToolbarAction::Push);
+        harness.operations.push_confirmed();
+        assert_eq!(last_toast(&harness).0, ToastMessage::PushFailed);
+        pick(&harness, ToastActionKind::Retry);
+        assert!(!push_confirm_open(&harness));
+        assert_eq!(last_toast(&harness).0, ToastMessage::Pushed);
     }
 
     #[test]

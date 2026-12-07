@@ -1,0 +1,43 @@
+import { Theme } from "../../themes/theme.slint";
+import { ProfileBadge } from "profile_badge.slint";
+import { ProfileBridge, ProfileBadgeData } from "profile_bridge.slint";
+
+// The checked-out branch's profile above the main content (every screen).
+// Slides open and closed; removed once closed so it leaves the
+// accessibility tree.
+export component ProfileBanner inherits Rectangle {
+    private property <bool> shown: ProfileBridge.banner-shown;
+    // Keeps the last profile while the banner closes.
+    private property <ProfileBadgeData> last: ProfileBridge.banner;
+    changed shown => {
+        if self.shown {
+            self.last = ProfileBridge.banner;
+        }
+    }
+    // Follows profile changes while shown.
+    private property <ProfileBadgeData> live: ProfileBridge.banner;
+    changed live => {
+        if self.shown {
+            self.last = self.live;
+        }
+    }
+
+    // How far the banner has opened: 0 to 1 (read by tests).
+    out property <float> progress: root.shown ? 1 : 0;
+    animate progress { duration: Theme.profile-banner-duration; easing: ease-in-out; }
+    private property <length> full-height: Theme.profile-banner-padding * 2
+        + (root.last.subject == "" ? Theme.profile-banner-height : Theme.profile-banner-height-subject);
+
+    min-height: root.full-height * root.progress;
+    max-height: root.full-height * root.progress;
+    clip: true;
+
+    if root.progress > 0: ProfileBadge {
+        x: Theme.profile-banner-padding;
+        y: root.height - root.full-height + Theme.profile-banner-padding;
+        width: root.width - 2 * Theme.profile-banner-padding;
+        height: root.full-height - 2 * Theme.profile-banner-padding;
+        opacity: root.progress;
+        data: root.last;
+    }
+}

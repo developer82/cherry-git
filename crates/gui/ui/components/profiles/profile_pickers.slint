@@ -1,0 +1,162 @@
+import { LineEdit } from "std-widgets.slint";
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { ProfileIcons } from "profile_bridge.slint";
+
+// A preset profile color: `hex` is what is saved, `color` what is shown.
+export struct ProfileSwatchData {
+    hex: string,
+    color: color,
+}
+
+// One choice in a picker grid: a square that is either a color or an
+// icon, ringed when chosen. Space or Return chooses it.
+component ChoiceTile inherits Rectangle {
+    in property <bool> selected;
+    in property <string> label;
+    in property <color> fill: transparent;
+    in property <image> icon;
+    in property <bool> has-icon;
+    in property <bool> enabled: true;
+
+    callback chosen();
+
+    min-width: Theme.profile-tile-size;
+    max-width: Theme.profile-tile-size;
+    min-height: Theme.profile-tile-size;
+    max-height: Theme.profile-tile-size;
+    border-radius: Theme.radius-medium;
+    border-width: root.selected ? 2px : (keys.has-focus ? 2px : 1px);
+    border-color: root.selected ? Theme.acc : (keys.has-focus ? Theme.acc-line : Theme.line);
+    background: root.has-icon
+        ? (root.selected ? Theme.acc-soft : (touch.has-hover ? Theme.hover : transparent))
+        : root.fill;
+    opacity: root.enabled ? 1 : 0.4;
+    animate border-color, background { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: radio-button;
+    accessible-label: root.label;
+    accessible-checked: root.selected;
+    accessible-enabled: root.enabled;
+    accessible-action-default => {
+        if root.enabled {
+            root.chosen();
+        }
+    }
+
+    if root.has-icon: Image {
+        width: 18px;
+        height: 18px;
+        source: root.icon;
+        colorize: root.selected ? Theme.acc-text : Theme.fg2;
+        accessible-role: none;
+    }
+    // Chosen color: a check mark inside the swatch, so the choice is not
+    // shown by the ring color alone.
+    if !root.has-icon && root.selected: Rectangle {
+        width: 10px;
+        height: 10px;
+        border-radius: 5px;
+        background: Theme.raise;
+        border-width: 1px;
+        border-color: Theme.line;
+    }
+
+    touch := TouchArea {
+        mouse-cursor: root.enabled ? pointer : default;
+        clicked => {
+            if root.enabled {
+                keys.focus();
+                root.chosen();
+            }
+        }
+    }
+
+    keys := FocusScope {
+        enabled: root.enabled;
+        key-pressed(event) => {
+            if event.text == " " || event.text == Key.Return {
+                root.chosen();
+                return accept;
+            }
+            reject
+        }
+    }
+}
+
+// Grid of the profile icons; emits `chosen(index)` (index in
+// `ProfileIcons.icons`).
+export component ProfileIconPicker inherits FlexboxLayout {
+    in property <int> selected;
+    in property <bool> enabled: true;
+
+    callback chosen(index: int);
+
+    flex-direction: Locale.rtl ? FlexboxLayoutDirection.row-reverse : FlexboxLayoutDirection.row;
+    flex-wrap: FlexboxLayoutWrap.wrap;
+    spacing: 4px;
+    accessible-role: groupbox;
+    accessible-label: @tr("Icon");
+
+    for icon[index] in ProfileIcons.icons: ChoiceTile {
+        has-icon: true;
+        icon: icon;
+        label: ProfileIcons.name(index);
+        selected: index == root.selected;
+        enabled: root.enabled;
+        chosen => { root.chosen(index); }
+    }
+}
+
+// Preset color swatches and a field for any `#rrggbb` color. Emits
+// `edited(hex)` when a swatch is picked or the field changes.
+export component ProfileColorPicker inherits VerticalLayout {
+    in property <[ProfileSwatchData]> swatches;
+    // The color as typed (`#rrggbb`).
+    in property <string> hex;
+    in property <bool> enabled: true;
+
+    callback edited(hex: string);
+
+    spacing: Theme.spacing-small;
+
+    FlexboxLayout {
+        flex-direction: Locale.rtl ? FlexboxLayoutDirection.row-reverse : FlexboxLayoutDirection.row;
+        flex-wrap: FlexboxLayoutWrap.wrap;
+        spacing: 4px;
+        accessible-role: groupbox;
+        accessible-label: @tr("Preset colors");
+
+        for swatch in root.swatches: ChoiceTile {
+            fill: swatch.color;
+            // The hex value is code: not translated.
+            label: swatch.hex;
+            selected: swatch.hex == root.hex.to-lowercase();
+            enabled: root.enabled;
+            chosen => { root.edited(swatch.hex); }
+        }
+    }
+    DirectionalRow {
+        spacing: Theme.spacing-small;
+
+        Text {
+            cross-axis-self-alignment: center;
+            text: @tr("Custom");
+            font-size: Theme.font-size-caption;
+            color: Theme.fg2;
+        }
+        // Color codes stay left to right.
+        LineEdit {
+            min-width: 110px;
+            max-width: 110px;
+            text: root.hex;
+            enabled: root.enabled;
+            placeholder-text: "#rrggbb";
+            font-size: Theme.font-size-control;
+            horizontal-alignment: left;
+            accessible-label: @tr("Custom color (#rrggbb)");
+            edited(text) => { root.edited(text); }
+        }
+        Rectangle { horizontal-stretch: 1; }
+    }
+}

@@ -2,6 +2,7 @@
 
 pub mod about;
 pub mod bookmarks;
+pub mod branch_profiles;
 pub mod change_details;
 pub mod conflict;
 pub mod description_links;

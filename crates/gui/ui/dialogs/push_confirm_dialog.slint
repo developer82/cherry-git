@@ -1,0 +1,51 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { ModalFrame, DialogTitle, DialogText } from "../components/modal_frame.slint";
+import { ProfileBadge } from "../components/profiles/profile_badge.slint";
+import { ProfileBridge } from "../components/profiles/profile_bridge.slint";
+
+// Asks before pushing a branch whose profile requires confirmation: shows
+// the profile (icon, name, subject) and the branch. Return pushes, Escape
+// cancels.
+export component PushConfirmDialog inherits ModalFrame {
+    open: ProfileBridge.push-confirm-open;
+    label: root.title;
+    card-width: Theme.operation-dialog-width;
+    confirm => { ProfileBridge.push-confirmed(); }
+    cancel => { ProfileBridge.push-cancelled(); }
+
+    private property <string> title: @tr("Push {0}?", ProfileBridge.push-branch);
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/arrow_upward.svg");
+        icon-color: Theme.amber;
+        text: root.title;
+    }
+
+    ProfileBadge {
+        data: ProfileBridge.push-profile;
+    }
+
+    DialogText {
+        text: @tr("This branch's profile asks for confirmation before each push. Do you want to push {0} now?", ProfileBridge.push-branch);
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { ProfileBridge.push-cancelled(); }
+        }
+
+        PillButton {
+            label: @tr("Push");
+            variant: PillVariant.solid;
+            clicked => { ProfileBridge.push-confirmed(); }
+        }
+    }
+}

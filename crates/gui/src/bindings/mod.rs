@@ -4,6 +4,7 @@
 mod about;
 mod agent;
 mod branch_menu;
+mod branch_profiles;
 mod changes;
 mod dashboard;
 mod diff_options;
@@ -39,6 +40,10 @@ pub(crate) use agent::{
     apply_mentions, focus_composer, run_mode_from_slint,
 };
 pub(crate) use branch_menu::{SwitchPrompt, apply_branch_menu, apply_switch_prompt};
+pub(crate) use branch_profiles::{
+    apply_profile_banner, apply_profile_draft, apply_profile_rows, apply_push_confirm,
+    close_profile_editor, open_profile_editor,
+};
 pub(crate) use changes::{
     active_view_from_slint, apply_active_view, apply_changes, apply_commit_message,
     change_list_from_slint, commit_kind_from_slint, hunk_action_from_slint,

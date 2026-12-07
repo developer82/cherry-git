@@ -99,7 +99,7 @@ use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
     AboutBridge, AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge,
-    DiffOptionsBridge, FileExplorerBridge, HistoryBridge, MainWindow, PanelLayout,
+    DiffOptionsBridge, FileExplorerBridge, HistoryBridge, MainWindow, PanelLayout, ProfileBridge,
     RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
     TrainBridge, WorktreeBridge,
 };
@@ -590,6 +590,7 @@ pub fn run(
     );
     wire_branch_switch(&window, &branch_switch, &operations);
     wire_operations(&window, &operations, &confirmations);
+    wire_push_confirmation(&window, &operations, &repo_settings);
     wire_commit_actions(&window, &operations, &controller);
     let notifications = wire_agent_notifications(
         &window,
@@ -896,6 +897,14 @@ fn wire_repo_settings(
             moved.link_moved(from, to);
         }
     });
+    let requested = Rc::clone(settings);
+    bridge.on_profile_editor_requested(move || requested.profile_editor_requested());
+    let edited = Rc::clone(settings);
+    bridge.on_profile_edited(move || edited.profile_edited());
+    let added = Rc::clone(settings);
+    bridge.on_profile_added(move || added.profile_added());
+    let removed = Rc::clone(settings);
+    bridge.on_profile_removed(move |branch| removed.profile_removed(&branch));
 }
 
 /// Connects the clone dialog.
@@ -1075,6 +1084,27 @@ fn stash_command_from_slint(action: StashAction) -> StashCommand {
 }
 
 /// Connects the operation dialogs and confirmations.
+/// Asks before pushing a branch whose profile requires it: the lookup
+/// reads the profiles repository settings loaded, and the dialog's answer
+/// goes back to the operations.
+fn wire_push_confirmation(
+    window: &MainWindow,
+    operations: &Rc<OperationController>,
+    settings: &Rc<RepoSettingsController>,
+) {
+    let profiles = Rc::downgrade(settings);
+    operations.set_profile_lookup(Rc::new(move |branch| {
+        profiles
+            .upgrade()
+            .and_then(|settings| settings.profile_for(branch))
+    }));
+    let bridge = window.global::<ProfileBridge>();
+    let confirmed = Rc::clone(operations);
+    bridge.on_push_confirmed(move || confirmed.push_confirmed());
+    let cancelled = Rc::clone(operations);
+    bridge.on_push_cancelled(move || cancelled.push_cancelled());
+}
+
 fn wire_operations(
     window: &MainWindow,
     operations: &Rc<OperationController>,

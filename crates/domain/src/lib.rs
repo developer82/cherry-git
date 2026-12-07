@@ -15,6 +15,10 @@ pub use entities::about::{
 pub use entities::bookmarks::{
     Bookmark, BookmarkNameProblem, Bookmarks, MAX_BOOKMARK_NAME_CHARS, bookmark_name,
 };
+pub use entities::branch_profiles::{
+    BRANCH_PROFILE_SECTION, BranchProfile, BranchProfileError, BranchProfileProblem,
+    BranchProfiles, MAX_PROFILE_NAME_CHARS, MAX_PROFILE_SUBJECT_CHARS, ProfileColor, ProfileIcon,
+};
 pub use entities::change_details::{
     ChangeDetails, ChangeKind, ChangeTarget, DiffLine, DiffLineKind, FileChange,
 };
@@ -89,6 +93,7 @@ pub use services::commit_message_draft::{
     DraftContext, DraftFile, DraftSource, MAX_DRAFT_DIFF_CHARS, MAX_DRAFT_DIFF_FILES,
     MAX_STYLE_SUBJECTS, build_draft_prompt, parse_draft,
 };
+pub use services::contrast::{TextTone, contrast_ratio, readable_text_tone, relative_luminance};
 pub use services::default_font::choose_default_font;
 pub use services::file_entries::{
     EntryNameProblem, check_entry_name, copy_destination, copy_name, entry_name, is_same_or_inside,

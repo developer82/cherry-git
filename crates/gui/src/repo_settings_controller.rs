@@ -14,12 +14,12 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    ApplicationError, ChangeDescriptionLinks, ChangeTagFolders, EnableSharedSettings,
-    LoadDescriptionLinks, LoadRepositorySettings, LoadTagFolders, RepositorySettingsSnapshot,
-    SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied, TagFolderChange,
-    TagFoldersSnapshot,
+    ApplicationError, ChangeBranchProfiles, ChangeDescriptionLinks, ChangeTagFolders,
+    EnableSharedSettings, LoadBranchProfiles, LoadDescriptionLinks, LoadRepositorySettings,
+    LoadTagFolders, RepositorySettingsSnapshot, SetEditorProperty, SetSharedGitSetting,
+    SetSharedSettingsApplied, TagFolderChange, TagFoldersSnapshot,
 };
-use cherry_git_domain::{FolderPath, repository_display_name};
+use cherry_git_domain::{BranchProfiles, FolderPath, repository_display_name};
 
 use crate::bindings::{
     DialogStatus, FolderDialogView, apply_folder_dialog, apply_folder_name_problem,
@@ -60,6 +60,10 @@ pub struct RepoSettingsServices {
     pub load_description_links: LoadDescriptionLinks,
     /// Changes the description links.
     pub change_description_links: ChangeDescriptionLinks,
+    /// Reads the branch profiles.
+    pub load_branch_profiles: LoadBranchProfiles,
+    /// Changes the branch profiles.
+    pub change_branch_profiles: ChangeBranchProfiles,
 }
 
 /// What the open tag folder dialog will do on confirm.
@@ -86,6 +90,8 @@ struct State {
     status: DialogStatus,
     dialog_open: bool,
     folder_dialog: Option<FolderDialog>,
+    /// The open repository's branch profiles.
+    profiles: BranchProfiles,
 }
 
 /// UI-thread handle for repository settings; see the module documentation.
@@ -132,6 +138,11 @@ impl RepoSettingsController {
             if self.state.borrow().dialog_open {
                 self.close();
             }
+            self.clear_branch_profiles();
+        } else {
+            // The checked-out branch may have changed: show its profile now,
+            // before the profiles are read again.
+            self.show_profiles();
         }
         let Some(root) = root else {
             {
@@ -141,6 +152,7 @@ impl RepoSettingsController {
                 state.view = RepositorySettingsView::default();
             }
             self.clear_description_links();
+            self.clear_branch_profiles();
             self.show_dialog();
             self.show_banner();
             return;
@@ -148,17 +160,19 @@ impl RepoSettingsController {
         let folders = self.services.load_tag_folders.clone();
         let settings = self.services.load_settings.clone();
         let links = self.services.load_description_links.clone();
+        let profiles = self.services.load_branch_profiles.clone();
         let result = self.worker.run(move || {
             (
                 folders.execute(&root),
                 settings.execute(&root),
                 links.execute(&root),
+                profiles.execute(&root),
             )
         });
         let this = Rc::clone(self);
         let expected = self.state.borrow().root.clone();
         (self.spawn)(Box::pin(async move {
-            let Some((folders, settings, links)) = result.await else {
+            let Some((folders, settings, links, profiles)) = result.await else {
                 return;
             };
             if this.state.borrow().root != expected {
@@ -166,6 +180,7 @@ impl RepoSettingsController {
             }
             this.show_folders(folders);
             this.show_description_links(links);
+            this.show_branch_profiles(profiles);
             this.show_settings(settings);
         }));
     }
@@ -693,6 +708,7 @@ impl RepoSettingsController {
     }
 }
 
+mod branch_profiles;
 mod description_links;
 
 /// "Parent / Child".
@@ -714,11 +730,12 @@ mod tests {
     use slint::{ComponentHandle, Model};
 
     use super::*;
+    use crate::presenters::PROFILE_SWATCHES;
     use crate::presenters::fixtures::fixture_snapshot;
     use crate::repository_controller::tests::{FakePicker, controller, immediate_spawner};
     use crate::ui::{
-        DescriptionLinkProblemData, FolderDialogMode, FolderNameProblemData, RepoBannerKind,
-        RepoSettingsBridge,
+        DescriptionLinkProblemData, FolderDialogMode, FolderNameProblemData, ProfileBridge,
+        ProfileProblemData, RepoBannerKind, RepoSettingsBridge,
     };
 
     /// Working tree files, shared by the fake config (which reads the
@@ -919,7 +936,12 @@ mod tests {
                 Arc::clone(&config) as _,
                 Arc::clone(&store) as _,
             ),
-            change_description_links: ChangeDescriptionLinks::new(ports),
+            change_description_links: ChangeDescriptionLinks::new(ports.clone()),
+            load_branch_profiles: LoadBranchProfiles::new(
+                Arc::clone(&config) as _,
+                Arc::clone(&store) as _,
+            ),
+            change_branch_profiles: ChangeBranchProfiles::new(ports),
         };
         let settings = RepoSettingsController::new(RepoSettingsParts {
             window: window.as_weak(),
@@ -1244,6 +1266,7 @@ mod tests {
             (1, "PULL, PUSH & FETCH", "Rebase when pulling"),
             (2, "MERGE & REBASE", "Fast-forward merges"),
             (5, "EDITORCONFIG ([*] SECTION)", "Indent with"),
+            (8, "BRANCH PROFILES", PROFILES_INTRO),
         ];
         for (page, title, first) in pages {
             s.settings.open(Some(page));
@@ -1422,5 +1445,201 @@ mod tests {
         assert!(s.files.text(".gitconfig").is_none());
         assert_eq!(bridge(&s.window).get_link_editor(), -1);
         assert!(link_names(&s.window).is_empty());
+    }
+
+    const PROFILES_INTRO: &str = "Mark important branches: the profile of the checked-out branch is shown above the main view, and it can ask for confirmation before the branch is pushed. Cherry Git saves the profiles in .gitconfig and stages it; commit it to share them with everyone.";
+
+    fn profile_branches(window: &MainWindow) -> Vec<String> {
+        bridge(window)
+            .get_profile_branches()
+            .iter()
+            .map(|item| item.label.to_string())
+            .collect()
+    }
+
+    fn profile_rows(window: &MainWindow) -> Vec<(String, String, bool, bool)> {
+        bridge(window)
+            .get_profiles()
+            .iter()
+            .map(|row| {
+                (
+                    row.branch.to_string(),
+                    row.badge.name.to_string(),
+                    row.confirm_push,
+                    row.branch_missing,
+                )
+            })
+            .collect()
+    }
+
+    /// Opens the editor and fills it in for the branch `branch`.
+    fn edit_profile(
+        window: &MainWindow,
+        settings: &RepoSettingsController,
+        branch: &str,
+        color: &str,
+    ) {
+        settings.profile_editor_requested();
+        let bridge = bridge(window);
+        let index = profile_branches(window)
+            .iter()
+            .position(|name| name == branch)
+            .and_then(|index| i32::try_from(index).ok())
+            .unwrap_or(-1);
+        bridge.set_profile_branch(index);
+        bridge.set_profile_name("Production".into());
+        bridge.set_profile_subject("Deploys on push".into());
+        bridge.set_profile_color(color.into());
+        bridge.set_profile_icon(2);
+        bridge.set_profile_confirm_push(true);
+        settings.profile_edited();
+    }
+
+    #[test]
+    fn the_profile_editor_opens_reset_with_branches_without_a_profile() {
+        let s = setup(&[(
+            ".gitconfig",
+            "[cherrygit-profile \"release/2.4\"]\n\tname = \"Release\"\n\tcolor = \"#1976d2\"\n",
+        )]);
+        s.settings.profile_editor_requested();
+        let bridge = bridge(&s.window);
+        assert!(bridge.get_profile_editor_open());
+        assert_eq!(
+            profile_branches(&s.window),
+            ["feature/agent-panel", "fix/rebase-conflict", "main"]
+        );
+        assert_eq!(bridge.get_profile_branch(), 0);
+        assert_eq!(bridge.get_profile_name(), "");
+        assert_eq!(bridge.get_profile_color(), PROFILE_SWATCHES[0]);
+        assert_eq!(
+            bridge.get_profile_swatches().row_count(),
+            PROFILE_SWATCHES.len()
+        );
+        assert!(!bridge.get_profile_confirm_push());
+        assert_eq!(bridge.get_profile_problem(), ProfileProblemData::EmptyName);
+        // The preview shows the branch name until a name is typed.
+        assert_eq!(bridge.get_profile_preview().name, "feature/agent-panel");
+    }
+
+    #[test]
+    fn profile_problems_show_in_the_editor() {
+        let s = setup(&[(".editorconfig", "root = true\n")]);
+        edit_profile(&s.window, &s.settings, "main", "red");
+        let bridge = bridge(&s.window);
+        assert_eq!(
+            bridge.get_profile_problem(),
+            ProfileProblemData::InvalidColor
+        );
+        bridge.set_profile_branch(-1);
+        s.settings.profile_edited();
+        assert_eq!(
+            bridge.get_profile_problem(),
+            ProfileProblemData::EmptyBranch
+        );
+
+        // Adding anyway is rejected and keeps the editor open.
+        bridge.set_profile_branch(0);
+        s.settings.profile_added();
+        assert!(bridge.get_profile_editor_open());
+        assert_eq!(
+            bridge.get_profile_problem(),
+            ProfileProblemData::InvalidColor
+        );
+        assert!(profile_rows(&s.window).is_empty());
+        assert!(!bridge.get_busy());
+    }
+
+    #[test]
+    fn profiles_are_added_shown_for_the_checked_out_branch_and_deleted() {
+        let s = setup(&[(".editorconfig", "root = true\n")]);
+        let profiles = s.window.global::<ProfileBridge>();
+        assert!(!profiles.get_banner_shown());
+
+        edit_profile(&s.window, &s.settings, "main", "#FBC02D");
+        let bridge = bridge(&s.window);
+        assert_eq!(bridge.get_profile_problem(), ProfileProblemData::None);
+        let preview = bridge.get_profile_preview();
+        assert_eq!(preview.name, "Production");
+        assert_eq!(preview.icon, 2);
+        assert_eq!(
+            preview.background,
+            slint::Color::from_rgb_u8(0xfb, 0xc0, 0x2d)
+        );
+
+        s.settings.profile_added();
+        assert!(!bridge.get_profile_editor_open());
+        assert_eq!(
+            profile_rows(&s.window),
+            [("main".to_owned(), "Production".to_owned(), true, false)]
+        );
+        let text = s.files.text(".gitconfig").unwrap();
+        assert!(text.contains("[cherrygit-profile \"main\"]"), "{text}");
+        assert!(text.contains("confirm-push = true"), "{text}");
+        assert!(!profile_branches(&s.window).contains(&"main".to_owned()));
+
+        // "main" is checked out: its profile is shown and looked up.
+        assert!(profiles.get_banner_shown());
+        assert_eq!(profiles.get_banner().name, "Production");
+        assert_eq!(profiles.get_banner().subject, "Deploys on push");
+        let profile = s.settings.profile_for("main").expect("profile");
+        assert!(profile.confirm_push());
+        assert!(s.settings.profile_for("release/2.4").is_none());
+
+        s.settings.profile_removed("main");
+        assert!(profile_rows(&s.window).is_empty());
+        assert!(!profiles.get_banner_shown());
+        assert!(s.settings.profile_for("main").is_none());
+        assert!(
+            !s.files
+                .text(".gitconfig")
+                .unwrap()
+                .contains("cherrygit-profile")
+        );
+    }
+
+    #[test]
+    fn profiles_of_other_or_missing_branches_show_no_banner() {
+        let s = setup(&[(
+            ".gitconfig",
+            "[cherrygit-profile \"gone\"]\n\tname = \"Old\"\n\tcolor = \"#000000\"\n\
+             [cherrygit-profile \"release/2.4\"]\n\tname = \"Release\"\n\tcolor = \"#ffffff\"\n",
+        )]);
+        assert_eq!(
+            profile_rows(&s.window),
+            [
+                ("gone".to_owned(), "Old".to_owned(), false, true),
+                ("release/2.4".to_owned(), "Release".to_owned(), false, false),
+            ]
+        );
+        assert!(!s.window.global::<ProfileBridge>().get_banner_shown());
+    }
+
+    #[test]
+    fn the_banner_slides_in_above_the_history_and_leaves_once_closed() {
+        let s = setup(&[(
+            ".gitconfig",
+            "[cherrygit-profile \"main\"]\n\tname = \"Production\"\n\tcolor = \"#d32f2f\"\n\
+             \tsubject = \"Live\"\n",
+        )]);
+        s.window.show().unwrap();
+        s.window
+            .window()
+            .set_size(slint::LogicalSize::new(1240.0, 760.0));
+        let label = "Branch profile: Production. Live";
+        advance(&s.window, 60);
+        assert!(row_shown(&s.window, label), "opening slides the banner in");
+        advance(&s.window, 1000);
+        let (_, banner_bottom) = vertical_bounds(&s.window, label);
+        let (header_top, _) = vertical_bounds(&s.window, "DESCRIPTION");
+        assert!(
+            banner_bottom <= header_top,
+            "banner above the history header"
+        );
+
+        s.settings.profile_removed("main");
+        advance(&s.window, 60);
+        assert!(row_shown(&s.window, label), "kept while it slides closed");
+        advance(&s.window, 1000);
+        assert!(!row_shown(&s.window, label), "removed once closed");
     }
 }

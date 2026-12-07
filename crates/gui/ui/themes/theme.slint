@@ -206,6 +206,15 @@ export global Theme {
     // Inspector and bottom panel sliding in when shown and out when hidden.
     out property <duration> panel-slide-duration: 220ms;
     out property <length> banner-height: 40px;
+    // Branch profile banner above the main content: its box's height (with
+    // and without a subject), the space around it, and how long it takes
+    // to slide open or closed.
+    out property <length> profile-banner-height: 36px;
+    out property <length> profile-banner-height-subject: 48px;
+    out property <length> profile-banner-padding: 8px;
+    out property <duration> profile-banner-duration: 200ms;
+    // Side of an icon or color choice in the profile editor.
+    out property <length> profile-tile-size: 28px;
     // Conflict resolver.
     out property <length> resolver-file-list-width: 260px;
     // Changes screen: default and minimum width of the file lists column,

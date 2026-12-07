@@ -4,6 +4,7 @@ pub mod about;
 pub mod agent;
 pub mod agent_tabs;
 pub mod branch_menu;
+pub(crate) mod branch_profiles;
 pub mod branch_tree;
 pub mod cell_glyphs;
 pub mod changes;
@@ -47,6 +48,10 @@ pub use about::{
 };
 pub use agent_tabs::{launcher_agent, present_agent_launcher, present_agent_state};
 pub use branch_menu::present_branch_menu;
+pub use branch_profiles::{
+    PROFILE_SWATCHES, ProfileDraft, present_profile_draft, present_profile_rows, profile_badge,
+    profile_banner, profile_branch_choices, profile_swatches,
+};
 pub use branch_tree::{
     BranchRow, BranchTree, BranchTreeInput, RemoteTreeInput, branch_folders, present_branch_tree,
     present_remote_tree,

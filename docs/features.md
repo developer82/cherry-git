@@ -2440,7 +2440,8 @@ Settings committed with the repository, so every clone shares them. Open
 them with ⌘⇧, (Ctrl+Shift+, on Windows and Linux), from the repository
 card's context menu, or from **Settings → Repository → Open repository
 settings**. The dialog has a page list (Overview, Pull & push, Merge &
-rebase, Diff & blame, Commit & other, Editor, Description links, Icon) and
+rebase, Diff & blame, Commit & other, Editor, Description links, Icon,
+Profiles) and
 closes with Escape,
 the close button, or a click outside it.
 
@@ -2566,6 +2567,43 @@ does not need repository settings to be turned on.
   shows up after a refresh. New icons fade in over the initials (200 ms).
 - An `icon.gitcherry.png` placed by hand may have any size up to 2048
   pixels; Cherry Git shows its centered square.
+
+### Branch profiles
+
+Profiles on the **Profiles** page of the repository settings mark important
+local branches. They are saved in the shared `.gitconfig`, so they need
+repository settings turned on, and everyone who clones the repository gets
+them once the file is committed.
+
+- **A profile** belongs to one local branch and has a **Name**, an optional
+  **Subject**, an **Icon** (16 to choose from), a **Color** (12 preset
+  swatches, or any color typed as `#rrggbb`), and **Ask for confirmation
+  before pushing this branch**. A branch has at most one profile.
+- **Adding** — **Add profile** opens an editor: choose a branch (only
+  branches without a profile are offered), fill in the fields, and check
+  the live preview. Problems (no branch, empty or too long name, too long
+  subject, a color that is not `#rrggbb`) are shown under the preview and
+  keep **Add** disabled. Icons and swatches work with the keyboard (Tab,
+  then Space or Return).
+- **Deleting** — each profile in the list has a delete button. A profile
+  whose branch no longer exists locally is marked **No local branch has
+  this name.**
+- **Banner** — while a branch with a profile is checked out, a box in the
+  profile's color is shown above the main content (above the history's
+  column titles and every other screen), with the icon, the name in bold,
+  and the subject. The text is black or white, whichever is easier to read
+  on the color. It slides in and out (200 ms) when you switch branches or
+  change the profile, and is hidden when HEAD is detached.
+- **Push confirmation** — when the profile asks for confirmation, every
+  push of that branch (Push in the toolbar or menu, Commit & Push, Commit &
+  Sync after its pull, and force push) first shows a dialog with the
+  profile's icon, name, and subject, asking whether to push the branch.
+  **Push** (or Return) pushes; **Cancel** (or Escape) pushes nothing.
+  Retrying a failed push does not ask again.
+- **Saving** — every change rewrites only the `[cherrygit-profile
+  "<branch>"]` sections of `.gitconfig` (other content is kept) and stages
+  the file. Failures show a notification. A color or icon in the file that
+  Cherry Git cannot read falls back to a default.
 
 ### EditorConfig in the diff view
 

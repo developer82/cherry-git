@@ -1,4 +1,6 @@
 import { DropdownItem } from "../dropdown.slint";
+import { ProfileBadgeData } from "../profiles/profile_bridge.slint";
+import { ProfileSwatchData } from "../profiles/profile_pickers.slint";
 
 // What a tag folder dialog asks for.
 export enum FolderDialogMode {
@@ -103,6 +105,23 @@ export struct LinkPreviewData {
     url: string,
 }
 
+// Why a branch profile cannot be added (mirrors `BranchProfileProblem` in
+// Rust).
+export enum ProfileProblemData {
+    none, empty-branch, empty-name, name-too-long, subject-too-long, invalid-color, duplicate-branch,
+}
+
+// One saved branch profile.
+export struct ProfileRowData {
+    // The branch name (code; not translated).
+    branch: string,
+    badge: ProfileBadgeData,
+    // Pushing the branch asks for confirmation.
+    confirm-push: bool,
+    // No local branch has this name (renamed or deleted).
+    branch-missing: bool,
+}
+
 // Banner offered under the toolbar about the shared settings.
 export enum RepoBannerKind {
     none,
@@ -196,6 +215,35 @@ export global RepoSettingsBridge {
     callback link-removed(index: int);
     // Move rule `from` to position `to`.
     callback link-moved(from: int, to: int);
+
+    // ── Profiles page ──
+    in property <[ProfileRowData]> profiles;
+    // Local branches without a profile: the new profile's branch choices.
+    in property <[DropdownItem]> profile-branches;
+    in property <[ProfileSwatchData]> profile-swatches;
+    // The new-profile editor is open.
+    in-out property <bool> profile-editor-open;
+    // Position of the chosen branch in `profile-branches` (-1 none).
+    in-out property <int> profile-branch: -1;
+    in-out property <string> profile-name;
+    in-out property <string> profile-subject;
+    // `#rrggbb` as typed.
+    in-out property <string> profile-color;
+    // Position in `ProfileIcons.icons`.
+    in-out property <int> profile-icon;
+    in-out property <bool> profile-confirm-push;
+    // Why the new profile cannot be added.
+    in property <ProfileProblemData> profile-problem;
+    // The new profile as it will look.
+    in property <ProfileBadgeData> profile-preview;
+    // "Add profile" was clicked: Rust resets and opens the editor.
+    callback profile-editor-requested();
+    // An editor field changed: check the profile and update the preview.
+    callback profile-edited();
+    // Add the edited profile.
+    callback profile-added();
+    // Delete the profile of `branch`.
+    callback profile-removed(branch: string);
 
     // ── Banner ──
     in property <RepoBannerKind> banner;

@@ -27,6 +27,7 @@ pub use commands::bookmarks::ManageBookmarks;
 pub use commands::branch_operations::{
     CreateBranch, DeleteBranch, DeleteRemoteBranch, Merge, Rebase, RemoteBranchRef,
 };
+pub use commands::branch_profiles::{BranchProfileChange, ChangeBranchProfiles, NewBranchProfile};
 pub use commands::clear_cache::{CacheScope, ClearCache};
 pub use commands::clone_repository::CloneRepository;
 pub use commands::commit_operations::{
@@ -125,6 +126,7 @@ pub use ports::working_copy::{CommitOptions, WorkingCopy};
 pub use queries::about::{
     AboutInfo, LicenseOverview, LoadAboutInfo, LoadLicenses, LoadReleaseNotes,
 };
+pub use queries::branch_profiles::{BranchProfilesSnapshot, LoadBranchProfiles};
 pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};

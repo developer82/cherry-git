@@ -8,11 +8,12 @@ use std::process::Command;
 use std::sync::Arc;
 
 use cherry_git_application::{
-    ChangeTagFolders, ConfigScope, EnableSharedSettings, LoadRepositorySettings, LoadTagFolders,
-    RepositoryConfig, SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied,
-    SharedSettingsPorts, TagFolderChange,
+    BranchProfileChange, ChangeBranchProfiles, ChangeTagFolders, ConfigScope, EnableSharedSettings,
+    LoadBranchProfiles, LoadRepositorySettings, LoadTagFolders, NewBranchProfile, RepositoryConfig,
+    SetEditorProperty, SetSharedGitSetting, SetSharedSettingsApplied, SharedSettingsPorts,
+    TagFolderChange,
 };
-use cherry_git_domain::{EditorProperty, FolderPath, SharedGitSetting};
+use cherry_git_domain::{EditorProperty, FolderPath, ProfileIcon, SharedGitSetting};
 use cherry_git_infrastructure::{FsRepositoryFiles, GitCli};
 use tempfile::TempDir;
 
@@ -228,6 +229,53 @@ fn tag_folders_round_trip_and_keep_other_content() {
     assert_eq!(folder.pattern.as_deref(), Some("v*"));
     let text = std::fs::read_to_string(root.join(".gitconfig")).expect("read");
     assert!(text.starts_with("# Shared Git settings"), "{text}");
+    assert_eq!(git(root, &["config", "--get", "fetch.prune"]), "true");
+    let staged = git(root, &["diff", "--cached", "--name-only"]);
+    assert!(staged.contains(".gitconfig"));
+}
+
+#[test]
+fn branch_profiles_round_trip_and_keep_other_content() {
+    let dir = repository();
+    let root = dir.path();
+    EnableSharedSettings::new(ports())
+        .execute(root)
+        .expect("enable");
+    SetSharedGitSetting::new(ports())
+        .execute(root, SharedGitSetting::FetchPrune, Some("true"))
+        .expect("set");
+    let change = ChangeBranchProfiles::new(ports());
+    for branch in ["release/1.0", "feature.x\"y"] {
+        change
+            .execute(
+                root,
+                &BranchProfileChange::Add(NewBranchProfile {
+                    branch: branch.to_owned(),
+                    name: "Ship \"it\"; #1".to_owned(),
+                    color: "#D32F2F".to_owned(),
+                    icon: ProfileIcon::Release,
+                    subject: "Deploys \\ on push".to_owned(),
+                    confirm_push: true,
+                }),
+            )
+            .expect("add");
+    }
+    change
+        .execute(root, &BranchProfileChange::Remove("release/1.0".to_owned()))
+        .expect("remove");
+
+    let loaded =
+        LoadBranchProfiles::new(Arc::new(GitCli::new()), Arc::new(FsRepositoryFiles::new()))
+            .execute(root)
+            .expect("load");
+    assert!(loaded.enabled);
+    assert_eq!(loaded.profiles.profiles().len(), 1);
+    let profile = loaded.profiles.for_branch("feature.x\"y").expect("profile");
+    assert_eq!(profile.name(), "Ship \"it\"; #1");
+    assert_eq!(profile.subject(), "Deploys \\ on push");
+    assert_eq!(profile.color().to_string(), "#d32f2f");
+    assert_eq!(profile.icon(), ProfileIcon::Release);
+    assert!(profile.confirm_push());
     assert_eq!(git(root, &["config", "--get", "fetch.prune"]), "true");
     let staged = git(root, &["diff", "--cached", "--name-only"]);
     assert!(staged.contains(".gitconfig"));

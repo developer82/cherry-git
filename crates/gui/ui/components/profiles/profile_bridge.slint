@@ -1,0 +1,71 @@
+// A branch profile as shown: colors and texts Rust prepares (the text
+// color is picked in Rust to read well on the background).
+export struct ProfileBadgeData {
+    name: string,
+    // Empty when the profile has no subject.
+    subject: string,
+    // Position in `ProfileIcons.icons` (mirrors `ProfileIcon::ALL`).
+    icon: int,
+    background: color,
+    foreground: color,
+}
+
+// The icons a profile can show, in the order of `ProfileIcon::ALL` in
+// Rust.
+export global ProfileIcons {
+    out property <[image]> icons: [
+        @image-url("../../resources/icons/warning.svg"),
+        @image-url("../../resources/icons/block.svg"),
+        @image-url("../../resources/icons/cloud.svg"),
+        @image-url("../../resources/icons/deployed_code.svg"),
+        @image-url("../../resources/icons/new_releases.svg"),
+        @image-url("../../resources/icons/bug_report.svg"),
+        @image-url("../../resources/icons/lightbulb.svg"),
+        @image-url("../../resources/icons/bookmark.svg"),
+        @image-url("../../resources/icons/sell.svg"),
+        @image-url("../../resources/icons/code.svg"),
+        @image-url("../../resources/icons/terminal.svg"),
+        @image-url("../../resources/icons/language.svg"),
+        @image-url("../../resources/icons/inventory_2.svg"),
+        @image-url("../../resources/icons/account_tree.svg"),
+        @image-url("../../resources/icons/check_circle.svg"),
+        @image-url("../../resources/icons/keep.svg"),
+    ];
+
+    // Translated name of icon `index`, for screen readers.
+    public pure function name(index: int) -> string {
+        return index == 0 ? @tr("Warning")
+            : index == 1 ? @tr("No entry")
+            : index == 2 ? @tr("Cloud")
+            : index == 3 ? @tr("Package")
+            : index == 4 ? @tr("Release")
+            : index == 5 ? @tr("Bug")
+            : index == 6 ? @tr("Idea")
+            : index == 7 ? @tr("Bookmark")
+            : index == 8 ? @tr("Tag")
+            : index == 9 ? @tr("Code")
+            : index == 10 ? @tr("Terminal")
+            : index == 11 ? @tr("Globe")
+            : index == 12 ? @tr("Box")
+            : index == 13 ? @tr("Tree")
+            : index == 14 ? @tr("Check mark")
+            : @tr("Pin");
+    }
+}
+
+// The profile of the checked-out branch, and the confirmation asked before
+// pushing a branch whose profile requires it. Set by Rust; intents handled
+// in Rust.
+export global ProfileBridge {
+    // The checked-out branch has a profile: show `banner` above the main
+    // content.
+    in property <bool> banner-shown;
+    in property <ProfileBadgeData> banner;
+
+    // ── Push confirmation ──
+    in property <bool> push-confirm-open;
+    in property <ProfileBadgeData> push-profile;
+    in property <string> push-branch;
+    callback push-confirmed();
+    callback push-cancelled();
+}

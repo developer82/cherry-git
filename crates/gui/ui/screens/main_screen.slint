@@ -16,6 +16,7 @@ import { ActiveView } from "../models.slint";
 import { WelcomeView } from "welcome_view.slint";
 import { FileView } from "file_view.slint";
 import { FileViewBridge } from "../components/file_view/file_view_bridge.slint";
+import { ProfileBanner } from "../components/profiles/profile_banner.slint";
 
 // Main content column: the current view (the commit history, the Changes
 // screen, the Dashboard, or the Readme, picked in the sidebar; they cross-fade) with the optional bottom
@@ -89,6 +90,9 @@ component MainContent inherits Rectangle {
     private property <float> history-cover: max(root.changes-reveal, root.dashboard-reveal, root.readme-reveal, root.file-reveal);
 
     VerticalLayout {
+        // The checked-out branch's profile, above every screen.
+        ProfileBanner { }
+
         Rectangle {
             vertical-stretch: 1;
             // Gives way to the maximized bottom panel; hidden (out of the

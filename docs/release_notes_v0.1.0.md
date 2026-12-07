@@ -409,6 +409,12 @@
   commit messages, such as Jira ticket ids, into links that open in the
   browser, in the history list and the commit details. The rules are shared through the committed `.gitconfig`, and the
   commit details now show the whole commit message, not only its subject.
+- **Branch profiles**: a new **Profiles** page in the repository settings
+  gives local branches a name, color, icon, and optional subject. While a
+  branch with a profile is checked out, its profile is shown in its color
+  above the main view, and a profile can ask for confirmation before the
+  branch is pushed. Profiles are shared through the committed
+  `.gitconfig`.
 - **Ahead / behind pills in the sidebar**: each local branch out of sync with
   its upstream shows a green `↑ n` pill (commits to push) and / or an amber
   `↓ n` pill (commits to pull) at the end of its row; branches level with

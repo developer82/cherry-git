@@ -1,0 +1,66 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+import { DirectionalRow } from "../directional_row.slint";
+import { ProfileBadgeData, ProfileIcons } from "profile_bridge.slint";
+
+// A branch profile: a box in the profile's color with its icon, its name in
+// bold, and its subject, in a text color that reads well on the color.
+// Holds no logic.
+export component ProfileBadge inherits Rectangle {
+    in property <ProfileBadgeData> data;
+    // Smaller padding and icon (lists).
+    in property <bool> compact;
+
+    private property <length> icon-size: root.compact ? 16px : 20px;
+
+    background: root.data.background;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+    border-radius: Theme.radius-large;
+    accessible-role: text;
+    accessible-label: root.data.subject == ""
+        ? @tr("Branch profile: {0}", root.data.name)
+        : @tr("Branch profile: {0}. {1}", root.data.name, root.data.subject);
+
+    DirectionalRow {
+        padding-start: root.compact ? Theme.spacing-small + 2px : Theme.spacing-medium;
+        padding-end: root.compact ? Theme.spacing-small + 2px : Theme.spacing-medium;
+        padding-top: root.compact ? 5px : Theme.spacing-small + 2px;
+        padding-bottom: root.compact ? 5px : Theme.spacing-small + 2px;
+        spacing: Theme.spacing-small + 2px;
+
+        Image {
+            cross-axis-self-alignment: center;
+            min-width: root.icon-size;
+            max-width: root.icon-size;
+            min-height: root.icon-size;
+            max-height: root.icon-size;
+            source: ProfileIcons.icons[root.data.icon];
+            colorize: root.data.foreground;
+            accessible-role: none;
+        }
+        VerticalLayout {
+            horizontal-stretch: 1;
+            min-width: 0px;
+            alignment: center;
+            spacing: 1px;
+
+            Text {
+                text: root.data.name;
+                horizontal-alignment: Locale.text-start;
+                font-size: root.compact ? Theme.font-size-control : Theme.font-size-body;
+                font-weight: 700;
+                color: root.data.foreground;
+                overflow: elide;
+                accessible-role: none;
+            }
+            if root.data.subject != "": Text {
+                text: root.data.subject;
+                horizontal-alignment: Locale.text-start;
+                font-size: root.compact ? Theme.font-size-caption : Theme.font-size-small;
+                color: root.data.foreground;
+                overflow: elide;
+                accessible-role: none;
+            }
+        }
+    }
+}

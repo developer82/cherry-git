@@ -17,6 +17,9 @@ import { CloneBridge, CloneProblem } from "components/clone_bridge.slint";
 import { StashDialog } from "dialogs/stash_dialog.slint";
 import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
 import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
+import { PushConfirmDialog } from "dialogs/push_confirm_dialog.slint";
+import { ProfileBridge, ProfileIcons, ProfileBadgeData } from "components/profiles/profile_bridge.slint";
+import { ProfileSwatchData } from "components/profiles/profile_pickers.slint";
 import { AgentStopDialog } from "dialogs/agent_stop_dialog.slint";
 import { AboutDialog } from "dialogs/about_dialog.slint";
 import { ChangelogDialog } from "dialogs/changelog_dialog.slint";
@@ -30,6 +33,7 @@ import { DragBubble } from "components/agent/drag_bubble.slint";
 import {
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
+    ProfileProblemData, ProfileRowData,
 } from "components/repo_settings/repo_settings_bridge.slint";
 import { TagDragBubble } from "components/repo_settings/tag_drag_bubble.slint";
 import { SharedSettingsBanner } from "components/repo_settings/shared_settings_banner.slint";
@@ -97,12 +101,14 @@ import {
 } from "models.slint";
 
 export {
+    ProfileBridge, ProfileIcons, ProfileBadgeData, ProfileSwatchData,
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, BranchLayoutChoice,
     TerminalBridge, AgentTabTexts, Theme, ThemeChoice, ChangesBridge, DiffOptionsBridge, DashboardBridge, DashboardTexts, ReadmeBridge,
     ToolbarAction,
     RepoSettingsBridge, RepoSettingsTexts, FolderDialogMode, FolderNameProblemData, TagMenuAction,
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
+    ProfileProblemData, ProfileRowData,
     RepoIconBridge, RecentHistoryBridge, StashAction, StashBridge, WorktreeBridge, CloneBridge, CloneProblem, HistoryBridge, HistoryFilterKind, CommitAction,
     CommitDialogBridge, CommitDialogKind, CommitNameProblem,
     TrainBridge, TrainCarData, SteamPuffData, PanelLayout,
@@ -969,6 +975,13 @@ export component MainWindow inherits Window {
             data: root.confirm;
             accepted(option) => { root.confirm-accepted(option); }
             cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        PushConfirmDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
         }
 
         AgentStopDialog {

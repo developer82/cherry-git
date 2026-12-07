@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-07 18:16+0000\n"
+"POT-Creation-Date: 2026-12-07 19:25+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,135 +12,135 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:492
+#: ui/app.slint:498
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr ""
 
-#: ui/app.slint:512
+#: ui/app.slint:518
 msgctxt "MainWindow"
 msgid "File"
 msgstr ""
 
-#: ui/app.slint:514
+#: ui/app.slint:520
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr ""
 
-#: ui/app.slint:518
+#: ui/app.slint:524
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr ""
 
-#: ui/app.slint:522
+#: ui/app.slint:528
 msgctxt "MainWindow"
 msgid "Initialize a new repository…"
 msgstr ""
 
-#: ui/app.slint:526
+#: ui/app.slint:532
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr ""
 
-#: ui/app.slint:531
+#: ui/app.slint:537
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr ""
 
 #. ⌘Q: asks first while agents are working.
-#: ui/app.slint:537
+#: ui/app.slint:543
 msgctxt "MainWindow"
 msgid "Quit Cherry Git"
 msgstr ""
 
-#: ui/app.slint:544
+#: ui/app.slint:550
 msgctxt "MainWindow"
 msgid "View"
 msgstr ""
 
-#: ui/app.slint:546
+#: ui/app.slint:552
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr ""
 
 #. Names the theme the item switches to.
-#: ui/app.slint:552
+#: ui/app.slint:558
 msgctxt "MainWindow"
 msgid "Light mode"
 msgstr ""
 
 #. Names the theme the item switches to.
-#: ui/app.slint:552
+#: ui/app.slint:558
 msgctxt "MainWindow"
 msgid "Dark mode"
 msgstr ""
 
-#: ui/app.slint:557
+#: ui/app.slint:563
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr ""
 
-#: ui/app.slint:564
+#: ui/app.slint:570
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr ""
 
-#: ui/app.slint:571
+#: ui/app.slint:577
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr ""
 
-#: ui/app.slint:573
+#: ui/app.slint:579
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr ""
 
-#: ui/app.slint:578
+#: ui/app.slint:584
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr ""
 
-#: ui/app.slint:583
+#: ui/app.slint:589
 msgctxt "MainWindow"
 msgid "Push"
 msgstr ""
 
-#: ui/app.slint:589
+#: ui/app.slint:595
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr ""
 
-#: ui/app.slint:594
+#: ui/app.slint:600
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr ""
 
-#: ui/app.slint:601
+#: ui/app.slint:607
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr ""
 
-#: ui/app.slint:603
+#: ui/app.slint:609
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr ""
 
-#: ui/app.slint:608
+#: ui/app.slint:614
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr ""
 
-#: ui/app.slint:613
+#: ui/app.slint:619
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr ""
 
-#: ui/app.slint:620
+#: ui/app.slint:626
 msgctxt "MainWindow"
 msgid "Help"
 msgstr ""
 
-#: ui/app.slint:622
+#: ui/app.slint:628
 msgctxt "MainWindow"
 msgid "Check for updates…"
 msgstr ""
@@ -1698,6 +1698,116 @@ msgctxt "OperationBanner"
 msgid "Continue"
 msgstr ""
 
+#: ui/components/profiles/profile_badge.slint:21
+msgctxt "ProfileBadge"
+msgid "Branch profile: {0}"
+msgstr ""
+
+#: ui/components/profiles/profile_badge.slint:22
+msgctxt "ProfileBadge"
+msgid "Branch profile: {0}. {1}"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:37
+msgctxt "ProfileIcons"
+msgid "Warning"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:38
+msgctxt "ProfileIcons"
+msgid "No entry"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:39
+msgctxt "ProfileIcons"
+msgid "Cloud"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:40
+msgctxt "ProfileIcons"
+msgid "Package"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:41
+msgctxt "ProfileIcons"
+msgid "Release"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:42
+msgctxt "ProfileIcons"
+msgid "Bug"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:43
+msgctxt "ProfileIcons"
+msgid "Idea"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:44
+msgctxt "ProfileIcons"
+msgid "Bookmark"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:45
+msgctxt "ProfileIcons"
+msgid "Tag"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:46
+msgctxt "ProfileIcons"
+msgid "Code"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:47
+msgctxt "ProfileIcons"
+msgid "Terminal"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:48
+msgctxt "ProfileIcons"
+msgid "Globe"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:49
+msgctxt "ProfileIcons"
+msgid "Box"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:50
+msgctxt "ProfileIcons"
+msgid "Tree"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:51
+msgctxt "ProfileIcons"
+msgid "Check mark"
+msgstr ""
+
+#: ui/components/profiles/profile_bridge.slint:52
+msgctxt "ProfileIcons"
+msgid "Pin"
+msgstr ""
+
+#: ui/components/profiles/profile_pickers.slint:99
+msgctxt "ProfileIconPicker"
+msgid "Icon"
+msgstr ""
+
+#: ui/components/profiles/profile_pickers.slint:128
+msgctxt "ProfileColorPicker"
+msgid "Preset colors"
+msgstr ""
+
+#: ui/components/profiles/profile_pickers.slint:144
+msgctxt "ProfileColorPicker"
+msgid "Custom"
+msgstr ""
+
+#: ui/components/profiles/profile_pickers.slint:157
+msgctxt "ProfileColorPicker"
+msgid "Custom color (#rrggbb)"
+msgstr ""
+
 #: ui/components/readme/readme_blocks.slint:31
 msgctxt "ReadmeCode"
 msgid "Code: {}"
@@ -1883,12 +1993,157 @@ msgctxt "DescriptionLinksPage"
 msgid "Add link"
 msgstr ""
 
-#: ui/components/repo_settings/repo_settings_bridge.slint:211
+#: ui/components/repo_settings/profiles_page.slint:16
+msgctxt "ProfileProblemTexts"
+msgid "Choose a branch."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:17
+msgctxt "ProfileProblemTexts"
+msgid "Enter a name."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:18
+msgctxt "ProfileProblemTexts"
+msgid "The name is too long."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:19
+msgctxt "ProfileProblemTexts"
+msgid "The subject is too long."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:20
+msgctxt "ProfileProblemTexts"
+msgid "Enter a color as #rrggbb, such as #d32f2f."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:21
+msgctxt "ProfileProblemTexts"
+msgid "This branch already has a profile."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:65
+msgctxt "ProfileRow"
+msgid "{0} on branch {1}"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:66
+msgctxt "ProfileRow"
+msgid "Asks before pushing"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:113
+msgctxt "ProfileRow"
+msgid "No local branch has this name."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:120
+msgctxt "ProfileRow"
+msgid "Delete profile {0}"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:159
+msgctxt "ProfileEditor"
+msgid "New branch profile"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:166
+msgctxt "ProfileEditor"
+msgid "Branch"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:180
+msgctxt "ProfileEditor"
+msgid "Name"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:184
+msgctxt "ProfileEditor"
+msgid "Production"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:192
+msgctxt "ProfileEditor"
+msgid "Subject (optional)"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:196
+msgctxt "ProfileEditor"
+msgid "Pushing deploys to customers"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:204
+msgctxt "ProfileEditor"
+msgid "Icon"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:216
+msgctxt "ProfileEditor"
+msgid "Color"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:229
+msgctxt "ProfileEditor"
+msgid "Ask for confirmation before pushing this branch"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:234
+msgctxt "ProfileEditor"
+msgid "Preview"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:253
+msgctxt "ProfileEditor"
+msgid "Cancel"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:257
+msgctxt "ProfileEditor"
+msgid "Add"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:274
+msgctxt "ProfilesPage"
+msgid "BRANCH PROFILES"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:277
+msgctxt "ProfilesPage"
+msgid "Mark important branches: the profile of the checked-out branch is shown above the main view, and it can ask for confirmation before the branch is pushed. Cherry Git saves the profiles in .gitconfig and stages it; commit it to share them with everyone."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:284
+msgctxt "ProfilesPage"
+msgid "Turn on repository settings on the Overview page to change these."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:291
+msgctxt "ProfilesPage"
+msgid "No branch profiles yet."
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:299
+msgctxt "ProfilesPage"
+msgid "Branch profiles"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:313
+msgctxt "ProfilesPage"
+msgid "Add profile"
+msgstr ""
+
+#: ui/components/repo_settings/profiles_page.slint:321
+msgctxt "ProfilesPage"
+msgid "Every local branch already has a profile."
+msgstr ""
+
+#: ui/components/repo_settings/repo_settings_bridge.slint:259
 msgctxt "RepoSettingsTexts"
 msgid "Not set"
 msgstr ""
 
-#: ui/components/repo_settings/repo_settings_bridge.slint:215
+#: ui/components/repo_settings/repo_settings_bridge.slint:263
 msgctxt "RepoSettingsTexts"
 msgid "{0} (recommended)"
 msgstr ""
@@ -5105,6 +5360,26 @@ msgctxt "LicensesDialog"
 msgid "MIT License"
 msgstr ""
 
+#: ui/dialogs/push_confirm_dialog.slint:18
+msgctxt "PushConfirmDialog"
+msgid "Push {0}?"
+msgstr ""
+
+#: ui/dialogs/push_confirm_dialog.slint:31
+msgctxt "PushConfirmDialog"
+msgid "This branch's profile asks for confirmation before each push. Do you want to push {0} now?"
+msgstr ""
+
+#: ui/dialogs/push_confirm_dialog.slint:41
+msgctxt "PushConfirmDialog"
+msgid "Cancel"
+msgstr ""
+
+#: ui/dialogs/push_confirm_dialog.slint:46
+msgctxt "PushConfirmDialog"
+msgid "Push"
+msgstr ""
+
 #: ui/dialogs/remote_url_dialog.slint:12 ui/dialogs/remote_url_dialog.slint:19
 msgctxt "RemoteUrlDialog"
 msgid "Copy remote file URL"
@@ -5190,527 +5465,537 @@ msgctxt "RepositoryIconDialog"
 msgid "Save icon"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:23
+#: ui/dialogs/repository_settings_dialog.slint:24
 msgctxt "RepoSettingNames"
 msgid "Rebase when pulling"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:24
+#: ui/dialogs/repository_settings_dialog.slint:25
 msgctxt "RepoSettingNames"
 msgid "Fast-forward when pulling"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:25
+#: ui/dialogs/repository_settings_dialog.slint:26
 msgctxt "RepoSettingNames"
 msgid "Prune deleted remote branches"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:26
+#: ui/dialogs/repository_settings_dialog.slint:27
 msgctxt "RepoSettingNames"
 msgid "Prune deleted remote tags"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:27
+#: ui/dialogs/repository_settings_dialog.slint:28
 msgctxt "RepoSettingNames"
 msgid "Set upstream on first push"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:28
+#: ui/dialogs/repository_settings_dialog.slint:29
 msgctxt "RepoSettingNames"
 msgid "Push annotated tags with commits"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:29
+#: ui/dialogs/repository_settings_dialog.slint:30
 msgctxt "RepoSettingNames"
 msgid "Fast-forward merges"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:30
+#: ui/dialogs/repository_settings_dialog.slint:31
 msgctxt "RepoSettingNames"
 msgid "Conflict marker style"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:31
+#: ui/dialogs/repository_settings_dialog.slint:32
 msgctxt "RepoSettingNames"
 msgid "Stash changes around a rebase"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:32
+#: ui/dialogs/repository_settings_dialog.slint:33
 msgctxt "RepoSettingNames"
 msgid "Update stacked branches when rebasing"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:33
+#: ui/dialogs/repository_settings_dialog.slint:34
 msgctxt "RepoSettingNames"
 msgid "Reuse recorded conflict resolutions"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:34
+#: ui/dialogs/repository_settings_dialog.slint:35
 msgctxt "RepoSettingNames"
 msgid "Diff algorithm"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:35
+#: ui/dialogs/repository_settings_dialog.slint:36
 msgctxt "RepoSettingNames"
 msgid "Highlight moved lines"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:36
+#: ui/dialogs/repository_settings_dialog.slint:37
 msgctxt "RepoSettingNames"
 msgid "Commits ignored by blame"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:37
+#: ui/dialogs/repository_settings_dialog.slint:38
 msgctxt "RepoSettingNames"
 msgid "Commit message template"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:38
+#: ui/dialogs/repository_settings_dialog.slint:39
 msgctxt "RepoSettingNames"
 msgid "Update submodules with commands"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:39
+#: ui/dialogs/repository_settings_dialog.slint:40
 msgctxt "RepoSettingNames"
 msgid "Convert line endings"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:40
+#: ui/dialogs/repository_settings_dialog.slint:41
 msgctxt "RepoSettingNames"
 msgid "Indent with"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:41
+#: ui/dialogs/repository_settings_dialog.slint:42
 msgctxt "RepoSettingNames"
 msgid "Indent size"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:42
+#: ui/dialogs/repository_settings_dialog.slint:43
 msgctxt "RepoSettingNames"
 msgid "Tab width"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:43
+#: ui/dialogs/repository_settings_dialog.slint:44
 msgctxt "RepoSettingNames"
 msgid "Line endings"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:44
+#: ui/dialogs/repository_settings_dialog.slint:45
 msgctxt "RepoSettingNames"
 msgid "Character set"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:45
+#: ui/dialogs/repository_settings_dialog.slint:46
 msgctxt "RepoSettingNames"
 msgid "Trim trailing whitespace"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:46
+#: ui/dialogs/repository_settings_dialog.slint:47
 msgctxt "RepoSettingNames"
 msgid "End files with a newline"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:47
+#: ui/dialogs/repository_settings_dialog.slint:48
 msgctxt "RepoSettingNames"
 msgid "Maximum line length"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:52
+#: ui/dialogs/repository_settings_dialog.slint:53
 msgctxt "RepoSettingNames"
 msgid "Replays your commits on top of the pulled ones instead of creating a merge commit."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:53
+#: ui/dialogs/repository_settings_dialog.slint:54
 msgctxt "RepoSettingNames"
 msgid "“only” refuses to pull when the branches have diverged."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:54
+#: ui/dialogs/repository_settings_dialog.slint:55
 msgctxt "RepoSettingNames"
 msgid "Removes remote-tracking branches that no longer exist on the remote."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:55
+#: ui/dialogs/repository_settings_dialog.slint:56
 msgctxt "RepoSettingNames"
 msgid "Also removes local tags deleted on the remote."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:56
+#: ui/dialogs/repository_settings_dialog.slint:57
 msgctxt "RepoSettingNames"
 msgid "A new branch's first push creates and tracks the remote branch."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:57
+#: ui/dialogs/repository_settings_dialog.slint:58
 msgctxt "RepoSettingNames"
 msgid "Pushes annotated tags that point at pushed commits."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:58
+#: ui/dialogs/repository_settings_dialog.slint:59
 msgctxt "RepoSettingNames"
 msgid "“false” always creates a merge commit; “only” refuses merges that need one."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:59
+#: ui/dialogs/repository_settings_dialog.slint:60
 msgctxt "RepoSettingNames"
 msgid "zdiff3 also shows the original text, which makes conflicts easier to resolve."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:60
+#: ui/dialogs/repository_settings_dialog.slint:61
 msgctxt "RepoSettingNames"
 msgid "Stashes uncommitted changes before a rebase and restores them after."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:61
+#: ui/dialogs/repository_settings_dialog.slint:62
 msgctxt "RepoSettingNames"
 msgid "Moves branches that point into the rebased commits along with them."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:62
+#: ui/dialogs/repository_settings_dialog.slint:63
 msgctxt "RepoSettingNames"
 msgid "Remembers how you resolved a conflict and resolves it the same way next time."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:63
+#: ui/dialogs/repository_settings_dialog.slint:64
 msgctxt "RepoSettingNames"
 msgid "histogram usually gives more readable diffs."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:64
+#: ui/dialogs/repository_settings_dialog.slint:65
 msgctxt "RepoSettingNames"
 msgid "Shows moved lines differently from added and deleted lines in the terminal."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:65
+#: ui/dialogs/repository_settings_dialog.slint:66
 msgctxt "RepoSettingNames"
 msgid "File listing commits (such as reformatting) that blame skips."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:66
+#: ui/dialogs/repository_settings_dialog.slint:67
 msgctxt "RepoSettingNames"
 msgid "File whose text starts every new commit message."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:67
+#: ui/dialogs/repository_settings_dialog.slint:68
 msgctxt "RepoSettingNames"
 msgid "Checkout, pull and other commands also update submodules."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:68
+#: ui/dialogs/repository_settings_dialog.slint:69
 msgctxt "RepoSettingNames"
 msgid "Prefer a .gitattributes file for line endings; this setting depends on each person's system."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:69
+#: ui/dialogs/repository_settings_dialog.slint:70
 msgctxt "RepoSettingNames"
 msgid "Tabs or spaces."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:70
+#: ui/dialogs/repository_settings_dialog.slint:71
 msgctxt "RepoSettingNames"
 msgid "Columns per indentation level."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:71
+#: ui/dialogs/repository_settings_dialog.slint:72
 msgctxt "RepoSettingNames"
 msgid "Columns a tab takes. Diffs use it to show tabs."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:72
+#: ui/dialogs/repository_settings_dialog.slint:73
 msgctxt "RepoSettingNames"
 msgid "Diffs flag added lines with other line endings."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:73
+#: ui/dialogs/repository_settings_dialog.slint:74
 msgctxt "RepoSettingNames"
 msgid "Diffs flag a byte-order mark that doesn't match."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:74
+#: ui/dialogs/repository_settings_dialog.slint:75
 msgctxt "RepoSettingNames"
 msgid "Diffs highlight added lines that end with spaces or tabs."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:75
+#: ui/dialogs/repository_settings_dialog.slint:76
 msgctxt "RepoSettingNames"
 msgid "Diffs flag files whose last line has no newline."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:76
+#: ui/dialogs/repository_settings_dialog.slint:77
 msgctxt "RepoSettingNames"
 msgid "Diffs draw a guide at this column."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:81
+#: ui/dialogs/repository_settings_dialog.slint:82
 msgctxt "RepoSettingNames"
 msgid "shared settings"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:82
+#: ui/dialogs/repository_settings_dialog.slint:83
 msgctxt "RepoSettingNames"
 msgid "this clone"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:83
+#: ui/dialogs/repository_settings_dialog.slint:84
 msgctxt "RepoSettingNames"
 msgid "your global settings"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:84
+#: ui/dialogs/repository_settings_dialog.slint:85
 msgctxt "RepoSettingNames"
 msgid "this worktree"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:85
+#: ui/dialogs/repository_settings_dialog.slint:86
 msgctxt "RepoSettingNames"
 msgid "the command line"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:86
+#: ui/dialogs/repository_settings_dialog.slint:87
 msgctxt "RepoSettingNames"
 msgid "the system settings"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:116
+#: ui/dialogs/repository_settings_dialog.slint:117
 msgctxt "RepoSettingRow"
 msgid "Used here: {0} (from {1})"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:136
+#: ui/dialogs/repository_settings_dialog.slint:137
 msgctxt "RepoSettingRow"
 msgid "Overridden: a value set outside the shared settings wins in this clone."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:156
+#: ui/dialogs/repository_settings_dialog.slint:157
 msgctxt "RepoSettingRow"
 msgid "Not set"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:171
+#: ui/dialogs/repository_settings_dialog.slint:172
 msgctxt "OverviewPage"
 msgid "STATUS"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:174
+#: ui/dialogs/repository_settings_dialog.slint:175
 msgctxt "OverviewPage"
 msgid "Repository settings are off"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:175
+#: ui/dialogs/repository_settings_dialog.slint:176
 msgctxt "OverviewPage"
 msgid "Turning them on creates .gitconfig and .editorconfig at the repository root and stages them. Commit them to share the settings with everyone. They can't be turned off once committed."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:181
+#: ui/dialogs/repository_settings_dialog.slint:182
 msgctxt "OverviewPage"
 msgid "Turn on"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:189
+#: ui/dialogs/repository_settings_dialog.slint:190
 msgctxt "OverviewPage"
 msgid "Shared Git settings apply in this clone"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:189
+#: ui/dialogs/repository_settings_dialog.slint:190
 msgctxt "OverviewPage"
 msgid "Shared Git settings don't apply in this clone"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:190
+#: ui/dialogs/repository_settings_dialog.slint:191
 msgctxt "OverviewPage"
 msgid "Git reads the committed .gitconfig only after each clone opts in (include.path). Command-line Git then uses the same settings."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:196
+#: ui/dialogs/repository_settings_dialog.slint:197
 msgctxt "OverviewPage"
 msgid "Stop applying"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:196
+#: ui/dialogs/repository_settings_dialog.slint:197
 msgctxt "OverviewPage"
 msgid "Apply to this clone"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:204
+#: ui/dialogs/repository_settings_dialog.slint:205
 msgctxt "OverviewPage"
 msgid "Only .editorconfig exists. Changing a Git setting creates .gitconfig."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:213
+#: ui/dialogs/repository_settings_dialog.slint:214
 msgctxt "OverviewPage"
 msgid "OTHER KEYS IN .GITCONFIG"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:217
+#: ui/dialogs/repository_settings_dialog.slint:218
 msgctxt "OverviewPage"
 msgid "Some of these keys can make Git run programs. Apply the shared settings only if you trust everyone who can push to this repository."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:218
+#: ui/dialogs/repository_settings_dialog.slint:219
 msgctxt "OverviewPage"
 msgid "Cherry Git doesn't manage these keys. They apply too when the shared settings apply."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:227
+#: ui/dialogs/repository_settings_dialog.slint:228
 msgctxt "OverviewPage"
 msgid "{0}, can run programs"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:250
+#: ui/dialogs/repository_settings_dialog.slint:251
 msgctxt "OverviewPage"
 msgid "Can run programs"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:265
+#: ui/dialogs/repository_settings_dialog.slint:266
 msgctxt "IconPage"
 msgid "REPOSITORY ICON"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:271
+#: ui/dialogs/repository_settings_dialog.slint:272
 msgctxt "IconPage"
 msgid "Repository icon"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:272
+#: ui/dialogs/repository_settings_dialog.slint:273
 msgctxt "IconPage"
 msgid "Shown next to the repository name in the sidebar. Cherry Git saves it as icon.gitcherry.png at the repository root and stages it; commit it to share the icon with everyone."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:286
+#: ui/dialogs/repository_settings_dialog.slint:287
 msgctxt "IconPage"
 msgid "Current repository icon"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:286
+#: ui/dialogs/repository_settings_dialog.slint:287
 msgctxt "IconPage"
 msgid "No icon: the initials show instead"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:311
+#: ui/dialogs/repository_settings_dialog.slint:312
 msgctxt "IconPage"
 msgid "Choose image…"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:322
+#: ui/dialogs/repository_settings_dialog.slint:323
 msgctxt "IconPage"
 msgid "Remove icon"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:343
+#: ui/dialogs/repository_settings_dialog.slint:344
 msgctxt "RepositorySettingsDialog"
 msgid "Overview"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:344
+#: ui/dialogs/repository_settings_dialog.slint:345
 msgctxt "RepositorySettingsDialog"
 msgid "Pull & push"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:345
+#: ui/dialogs/repository_settings_dialog.slint:346
 msgctxt "RepositorySettingsDialog"
 msgid "Merge & rebase"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:346
+#: ui/dialogs/repository_settings_dialog.slint:347
 msgctxt "RepositorySettingsDialog"
 msgid "Diff & blame"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:347
+#: ui/dialogs/repository_settings_dialog.slint:348
 msgctxt "RepositorySettingsDialog"
 msgid "Commit & other"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:348
+#: ui/dialogs/repository_settings_dialog.slint:349
 msgctxt "RepositorySettingsDialog"
 msgid "Editor"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:349
+#: ui/dialogs/repository_settings_dialog.slint:350
 msgctxt "RepositorySettingsDialog"
 msgid "Description links"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:350
+#: ui/dialogs/repository_settings_dialog.slint:351
 msgctxt "RepositorySettingsDialog"
 msgid "Icon"
 msgstr ""
 
 #: ui/dialogs/repository_settings_dialog.slint:352
 msgctxt "RepositorySettingsDialog"
-msgid "STATUS"
-msgstr ""
-
-#: ui/dialogs/repository_settings_dialog.slint:352
-msgctxt "RepositorySettingsDialog"
-msgid "PULL, PUSH & FETCH"
-msgstr ""
-
-#: ui/dialogs/repository_settings_dialog.slint:352
-msgctxt "RepositorySettingsDialog"
-msgid "MERGE & REBASE"
-msgstr ""
-
-#: ui/dialogs/repository_settings_dialog.slint:352
-msgctxt "RepositorySettingsDialog"
-msgid "DIFF & BLAME"
-msgstr ""
-
-#: ui/dialogs/repository_settings_dialog.slint:353
-msgctxt "RepositorySettingsDialog"
-msgid "COMMIT & OTHER"
-msgstr ""
-
-#: ui/dialogs/repository_settings_dialog.slint:353
-msgctxt "RepositorySettingsDialog"
-msgid "EDITORCONFIG ([*] SECTION)"
-msgstr ""
-
-#: ui/dialogs/repository_settings_dialog.slint:353
-msgctxt "RepositorySettingsDialog"
-msgid "DESCRIPTION LINKS"
+msgid "Profiles"
 msgstr ""
 
 #: ui/dialogs/repository_settings_dialog.slint:354
 msgctxt "RepositorySettingsDialog"
+msgid "STATUS"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:354
+msgctxt "RepositorySettingsDialog"
+msgid "PULL, PUSH & FETCH"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:354
+msgctxt "RepositorySettingsDialog"
+msgid "MERGE & REBASE"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:354
+msgctxt "RepositorySettingsDialog"
+msgid "DIFF & BLAME"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:355
+msgctxt "RepositorySettingsDialog"
+msgid "COMMIT & OTHER"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:355
+msgctxt "RepositorySettingsDialog"
+msgid "EDITORCONFIG ([*] SECTION)"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:355
+msgctxt "RepositorySettingsDialog"
+msgid "DESCRIPTION LINKS"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:356
+msgctxt "RepositorySettingsDialog"
 msgid "REPOSITORY ICON"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:395
+#: ui/dialogs/repository_settings_dialog.slint:356
+msgctxt "RepositorySettingsDialog"
+msgid "BRANCH PROFILES"
+msgstr ""
+
+#: ui/dialogs/repository_settings_dialog.slint:397
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings dialog"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:410
+#: ui/dialogs/repository_settings_dialog.slint:412
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings: {0}"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:420
+#: ui/dialogs/repository_settings_dialog.slint:422
 msgctxt "RepositorySettingsDialog"
 msgid "Close repository settings"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:441
+#: ui/dialogs/repository_settings_dialog.slint:443
 msgctxt "RepositorySettingsDialog"
 msgid "Repository settings pages"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:479
+#: ui/dialogs/repository_settings_dialog.slint:482
 msgctxt "RepositorySettingsDialog"
 msgid "Reading the repository settings…"
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:484
+#: ui/dialogs/repository_settings_dialog.slint:487
 msgctxt "RepositorySettingsDialog"
 msgid "The repository settings could not be read."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:496
+#: ui/dialogs/repository_settings_dialog.slint:500
 msgctxt "RepositorySettingsDialog"
 msgid "Turn on repository settings on the Overview page to change these."
 msgstr ""
 
-#: ui/dialogs/repository_settings_dialog.slint:520
+#: ui/dialogs/repository_settings_dialog.slint:524
 msgctxt "RepositorySettingsDialog"
 msgid "The file has {0} more sections for specific files; edit .editorconfig to change them."
 msgstr ""
@@ -8283,17 +8568,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr ""
 
-#: ui/screens/main_screen.slint:146
+#: ui/screens/main_screen.slint:150
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr ""
 
-#: ui/screens/main_screen.slint:349
+#: ui/screens/main_screen.slint:353
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr ""
 
-#: ui/screens/main_screen.slint:366
+#: ui/screens/main_screen.slint:370
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr ""

@@ -3,6 +3,7 @@
 pub mod about;
 pub mod agent;
 pub mod branch_menu;
+pub mod branch_profiles;
 pub mod changes;
 pub mod commit_detail;
 pub mod conflicts;
@@ -40,6 +41,7 @@ pub use agent::{
     SuggestionKind, SuggestionView,
 };
 pub use branch_menu::{BranchMenuRow, BranchMenuRowKind, BranchMenuViewModel};
+pub use branch_profiles::{ProfileBadge, ProfileDraftView, ProfileRow};
 pub use changes::{
     ChangeList, ChangeRow, ChangeStatus, ChangesLoad, ChangesViewModel, CommitBlock, CommitKind,
     DiffPane, DraftBlock,

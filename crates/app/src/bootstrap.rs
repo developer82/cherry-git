@@ -29,11 +29,11 @@ use cherry_git_application::{
     PushTag, RemoveWorktree, ResetBranch, RevertCommit,
 };
 use cherry_git_application::{
-    ChangeDescriptionLinks, ChangeTagFolders, EnableSharedSettings, IconImages,
-    LoadDescriptionLinks, LoadEditorRules, LoadRepositoryIcon, LoadRepositorySettings,
-    LoadTagFolders, PrepareIconSource, RemoveRepositoryIcon, RepositoryConfig, RepositoryFiles,
-    SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting, SetSharedSettingsApplied,
-    SharedSettingsPorts,
+    ChangeBranchProfiles, ChangeDescriptionLinks, ChangeTagFolders, EnableSharedSettings,
+    IconImages, LoadBranchProfiles, LoadDescriptionLinks, LoadEditorRules, LoadRepositoryIcon,
+    LoadRepositorySettings, LoadTagFolders, PrepareIconSource, RemoveRepositoryIcon,
+    RepositoryConfig, RepositoryFiles, SetEditorProperty, SetRepositoryIcon, SetSharedGitSetting,
+    SetSharedSettingsApplied, SharedSettingsPorts,
 };
 use cherry_git_application::{
     CheckForUpdates, DownloadUpdate, InstallUpdate, LoadPendingUpdate, PendingUpdateStore,
@@ -398,13 +398,15 @@ pub fn repo_settings_services(
     RepoSettingsServices {
         load_settings: LoadRepositorySettings::new(Arc::clone(&config), Arc::clone(&files)),
         load_tag_folders: LoadTagFolders::new(Arc::clone(&config), Arc::clone(&files)),
-        load_description_links: LoadDescriptionLinks::new(config, files),
+        load_description_links: LoadDescriptionLinks::new(Arc::clone(&config), Arc::clone(&files)),
+        load_branch_profiles: LoadBranchProfiles::new(config, files),
         enable: EnableSharedSettings::new(ports.clone()),
         set_applied: SetSharedSettingsApplied::new(ports.clone()),
         set_git_setting: SetSharedGitSetting::new(ports.clone()),
         set_editor_property: SetEditorProperty::new(ports.clone()),
         change_tag_folders: ChangeTagFolders::new(ports.clone()),
-        change_description_links: ChangeDescriptionLinks::new(ports),
+        change_description_links: ChangeDescriptionLinks::new(ports.clone()),
+        change_branch_profiles: ChangeBranchProfiles::new(ports),
     }
 }
 
