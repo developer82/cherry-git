@@ -16,7 +16,10 @@ use slint::{ComponentHandle, Model};
 use super::*;
 use crate::presenters::fixtures::fixture_snapshot;
 use crate::repository_controller::tests::{FakePicker, controller, immediate_spawner};
-use crate::ui::{ChangesBridge, FileExplorerBridge, FileTreeChangeKind, FileTreeLoad as SlintLoad};
+use crate::ui::{
+    ChangesBridge, FileEditorBridge, FileExplorerBridge, FileTreeChangeKind,
+    FileTreeLoad as SlintLoad,
+};
 
 /// Files listed by git; fails while `fail` is set.
 #[derive(Default)]
@@ -291,6 +294,37 @@ fn keyboard_moves_the_selection_and_opens_folders() {
     assert_eq!(bridge.get_selected_index(), 1);
     bridge.invoke_move_selection(-9);
     assert_eq!(bridge.get_selected_index(), 0);
+}
+
+#[test]
+fn closing_the_editor_returns_the_keyboard_to_the_tree() {
+    use i_slint_backend_testing::mock_elapsed_time;
+    use slint::platform::WindowEvent;
+
+    let setup = opened(&["a.md", "b.md", "c.md"]);
+    setup.window.show().unwrap();
+    setup.show();
+    mock_elapsed_time(Duration::from_millis(400));
+    let press = |key: slint::SharedString| {
+        let window = setup.window.window();
+        window.dispatch_event(WindowEvent::KeyPressed { text: key.clone() });
+        window.dispatch_event(WindowEvent::KeyReleased { text: key });
+    };
+    press(slint::platform::Key::DownArrow.into());
+    assert_eq!(setup.bridge().get_selected_index(), 0);
+    press(slint::platform::Key::Return.into());
+    assert_eq!(*setup.opened.borrow(), vec!["a.md".to_owned()]);
+
+    // The editor opens over the tree, takes the keyboard, then Escape
+    // closes it.
+    let editor = setup.window.global::<FileEditorBridge>();
+    editor.set_open(true);
+    mock_elapsed_time(Duration::from_millis(400));
+    editor.set_open(false);
+    mock_elapsed_time(Duration::from_millis(400));
+
+    press(slint::platform::Key::DownArrow.into());
+    assert_eq!(setup.bridge().get_selected_index(), 1);
 }
 
 #[test]

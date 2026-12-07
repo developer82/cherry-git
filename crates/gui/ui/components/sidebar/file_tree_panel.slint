@@ -7,6 +7,7 @@ import { IconButton } from "../icon_button.slint";
 import {
     FileExplorerBridge, FileTreeChangeKind, FileTreeLoad, FileTreeRowData,
 } from "../file_explorer/file_explorer_bridge.slint";
+import { FileEditorBridge } from "../file_editor/file_editor_bridge.slint";
 
 // Status letter and color of a file change (letter too, so the change is
 // not shown by color alone).
@@ -201,6 +202,24 @@ export component FileTreePanel inherits Rectangle {
     }
     private property <int> selected-row: FileExplorerBridge.selected-index;
 
+    // The editor dialog takes keyboard focus and drops it when it closes;
+    // a file opened from the tree hands the focus back to the tree, so the
+    // keyboard keeps moving in it.
+    private property <bool> refocus-after-editor;
+    private property <bool> editor-open: FileEditorBridge.open;
+    changed editor-open => {
+        if !self.editor-open && self.refocus-after-editor {
+            self.refocus-after-editor = false;
+            keys.focus();
+        }
+    }
+
+    // Opens the row (a file in the editor, or a folder).
+    function activate(index: int) {
+        root.refocus-after-editor = !FileExplorerBridge.rows[index].folder;
+        FileExplorerBridge.row-activated(index);
+    }
+
     VerticalLayout {
         // Header: title, counts, refresh, close.
         Rectangle {
@@ -286,7 +305,7 @@ export component FileTreePanel inherits Rectangle {
                         return accept;
                     }
                     if event.text == Key.Return && FileExplorerBridge.selected-index >= 0 {
-                        FileExplorerBridge.row-activated(FileExplorerBridge.selected-index);
+                        root.activate(FileExplorerBridge.selected-index);
                         return accept;
                     }
                     reject
@@ -315,7 +334,7 @@ export component FileTreePanel inherits Rectangle {
                             }
                             activated => {
                                 keys.focus();
-                                FileExplorerBridge.row-activated(index);
+                                root.activate(index);
                             }
                         }
                     }
