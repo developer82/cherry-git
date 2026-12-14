@@ -1115,3 +1115,40 @@ export struct RecentHistoryRowData {
     age-unit: ChatAgeUnit,
     age-count: int,
 }
+
+// What an entry of the title bar's menus does (Windows and Linux; macOS
+// shows the menus in its own menu bar).
+export enum TitleMenuAction {
+    open-repository, clone-repository, initialize-repository, quit,
+    copy-commit-id, repository-settings, settings,
+    welcome-screen, toggle-theme, toggle-terminal, toggle-agent,
+    fetch, pull, push, stash, pop-stash,
+    new-branch, merge, rebase,
+    about, check-for-updates,
+}
+
+// One entry of a title bar menu.
+export struct TitleMenuEntry {
+    action: TitleMenuAction,
+    label: string,
+    // Keyboard shortcut shown at the reading end; may be empty.
+    shortcut: string,
+    // Grayed out and ignores input.
+    disabled: bool,
+    // A check mark shows its state (Terminal, Agent).
+    checkable: bool,
+    checked: bool,
+    // A divider line precedes the entry.
+    separator-before: bool,
+}
+
+// One menu of the title bar: its label and entries.
+export struct TitleMenuData {
+    title: string,
+    entries: [TitleMenuEntry],
+}
+
+// Look and place of the window controls: macOS traffic lights at the left
+// edge, or Windows-style caption buttons at the reading-end edge (Windows
+// and Linux).
+export enum WindowControlsStyle { caption-buttons, traffic-lights }

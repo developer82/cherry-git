@@ -98,7 +98,7 @@ import {
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
     DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
-    UpdateIndicator, RecentHistoryRowData,
+    UpdateIndicator, RecentHistoryRowData, TitleMenuAction, TitleMenuData, WindowControlsStyle,
 } from "models.slint";
 
 export {
@@ -144,7 +144,7 @@ export {
     DashboardLoad, InsightRangeChoice, TrendKind, ChartBucketKind, OwnershipStateKind, KpiData,
     GaugeData, ChartPointData, HeatCellData, MonthMarkData, SegmentData, InsightRowData,
     DashboardData, ReadmeLoad, ReadmeBlockKind, ReadmeBlockData, ReadmeTableRowData,
-    UpdateIndicator, RecentHistoryRowData,
+    UpdateIndicator, RecentHistoryRowData, WindowControlsStyle,
 }
 
 // Top-level application window. Holds no logic; Rust presenters set its state.
@@ -171,6 +171,9 @@ export component MainWindow inherits Window {
     // Whether this is the OS's active (focused) window. Inactive windows show
     // grayed window controls, like native macOS windows.
     in property <bool> window-active: true;
+    // Which window controls the title bar draws: macOS traffic lights or
+    // Windows-style caption buttons (Windows and Linux).
+    in property <WindowControlsStyle> window-controls: WindowControlsStyle.caption-buttons;
 
     // Whether a repository is open (repository actions are enabled).
     in property <bool> repository-open;
@@ -473,6 +476,172 @@ export component MainWindow inherits Window {
     private property <bool> history-shown: root.repository-open && !root.resolver-open
         && ChangesBridge.active-view == ActiveView.history;
 
+    // The application menus of the title bar (Windows and Linux). They offer
+    // the same actions as the OS menu bar below on macOS, plus Edit, which
+    // macOS would leave empty.
+    private property <[TitleMenuData]> title-menus: [
+        {
+            title: @tr("File"),
+            entries: [
+                { action: TitleMenuAction.open-repository, label: @tr("Open repository…") },
+                { action: TitleMenuAction.clone-repository, label: @tr("Clone repository…") },
+                { action: TitleMenuAction.initialize-repository, label: @tr("Initialize a new repository…") },
+                { action: TitleMenuAction.quit, label: @tr("Quit Cherry Git"), separator-before: true },
+            ],
+        },
+        {
+            title: @tr("Edit"),
+            entries: [
+                {
+                    action: TitleMenuAction.copy-commit-id,
+                    label: @tr("Copy commit ID"),
+                    shortcut: "Ctrl+C",
+                    disabled: !root.history-shown,
+                },
+                {
+                    action: TitleMenuAction.repository-settings,
+                    label: @tr("Repository settings…"),
+                    shortcut: "Ctrl+Shift+,",
+                    disabled: !root.repository-open,
+                    separator-before: true,
+                },
+                { action: TitleMenuAction.settings, label: @tr("Settings…") },
+            ],
+        },
+        {
+            title: @tr("View"),
+            entries: [
+                { action: TitleMenuAction.welcome-screen, label: @tr("Welcome screen") },
+                {
+                    action: TitleMenuAction.toggle-theme,
+                    // Names the theme the entry switches to.
+                    label: Theme.dark ? @tr("Light mode") : @tr("Dark mode"),
+                    separator-before: true,
+                },
+                {
+                    action: TitleMenuAction.toggle-terminal,
+                    label: @tr("Terminal"),
+                    shortcut: "Ctrl+J",
+                    checkable: true,
+                    checked: root.terminal-open,
+                    separator-before: true,
+                },
+                {
+                    action: TitleMenuAction.toggle-agent,
+                    label: @tr("Agent"),
+                    checkable: true,
+                    checked: root.agent-open,
+                },
+            ],
+        },
+        {
+            title: @tr("Repository"),
+            entries: [
+                {
+                    action: TitleMenuAction.fetch,
+                    label: @tr("Fetch"),
+                    disabled: !root.repository-open || !root.toolbar-actions.fetch,
+                },
+                {
+                    action: TitleMenuAction.pull,
+                    label: @tr("Pull"),
+                    disabled: !root.repository-open || !root.toolbar-actions.pull,
+                },
+                {
+                    action: TitleMenuAction.push,
+                    label: @tr("Push"),
+                    disabled: !root.repository-open || !root.toolbar-actions.push,
+                },
+                {
+                    action: TitleMenuAction.stash,
+                    label: @tr("Stash…"),
+                    disabled: !root.repository-open || !root.toolbar-actions.stash,
+                    separator-before: true,
+                },
+                {
+                    action: TitleMenuAction.pop-stash,
+                    label: @tr("Pop stash"),
+                    disabled: !root.repository-open || !root.toolbar-actions.pop,
+                },
+            ],
+        },
+        {
+            title: @tr("Branch"),
+            entries: [
+                {
+                    action: TitleMenuAction.new-branch,
+                    label: @tr("New branch…"),
+                    disabled: !root.repository-open || !root.toolbar-actions.create-branch,
+                },
+                {
+                    action: TitleMenuAction.merge,
+                    label: @tr("Merge…"),
+                    disabled: !root.repository-open || !root.toolbar-actions.merge,
+                },
+                {
+                    action: TitleMenuAction.rebase,
+                    label: @tr("Rebase…"),
+                    disabled: !root.repository-open || !root.toolbar-actions.rebase,
+                },
+            ],
+        },
+        {
+            title: @tr("Help"),
+            entries: [
+                { action: TitleMenuAction.about, label: @tr("About Cherry Git") },
+                { action: TitleMenuAction.check-for-updates, label: @tr("Check for updates…") },
+            ],
+        },
+    ];
+
+    // Runs a title bar menu entry: the same callbacks the toolbar, the
+    // shortcuts, and the macOS menu bar use.
+    function run-title-menu-action(action: TitleMenuAction) {
+        if action == TitleMenuAction.open-repository {
+            root.open-repository-requested();
+        } else if action == TitleMenuAction.clone-repository {
+            CloneBridge.open-requested();
+        } else if action == TitleMenuAction.initialize-repository {
+            root.initialize-repository-requested();
+        } else if action == TitleMenuAction.quit {
+            root.close-requested();
+        } else if action == TitleMenuAction.copy-commit-id {
+            HistoryBridge.copy-selected();
+        } else if action == TitleMenuAction.repository-settings {
+            RepoSettingsBridge.open-requested();
+        } else if action == TitleMenuAction.settings {
+            root.settings-requested();
+        } else if action == TitleMenuAction.welcome-screen {
+            ChangesBridge.view-selected(ActiveView.welcome);
+        } else if action == TitleMenuAction.toggle-theme {
+            root.toggle-theme-requested();
+        } else if action == TitleMenuAction.toggle-terminal {
+            root.toggle-terminal-requested();
+        } else if action == TitleMenuAction.toggle-agent {
+            root.toggle-agent-requested();
+        } else if action == TitleMenuAction.fetch {
+            root.toolbar-action-requested(ToolbarAction.fetch);
+        } else if action == TitleMenuAction.pull {
+            root.toolbar-action-requested(ToolbarAction.pull);
+        } else if action == TitleMenuAction.push {
+            root.toolbar-action-requested(ToolbarAction.push);
+        } else if action == TitleMenuAction.stash {
+            root.toolbar-action-requested(ToolbarAction.stash);
+        } else if action == TitleMenuAction.pop-stash {
+            root.toolbar-action-requested(ToolbarAction.pop);
+        } else if action == TitleMenuAction.new-branch {
+            root.toolbar-action-requested(ToolbarAction.create-branch);
+        } else if action == TitleMenuAction.merge {
+            root.toolbar-action-requested(ToolbarAction.merge);
+        } else if action == TitleMenuAction.rebase {
+            root.toolbar-action-requested(ToolbarAction.rebase);
+        } else if action == TitleMenuAction.about {
+            root.about-open = true;
+        } else if action == TitleMenuAction.check-for-updates {
+            root.check-for-updates-requested();
+        }
+    }
+
     // Keys go to the window-wide shortcuts until a control takes the focus.
     forward-focus: shortcuts;
 
@@ -712,6 +881,9 @@ export component MainWindow inherits Window {
             dark: Theme.dark;
             os-double-click-height: root.native-title-bar-height;
             window-active: root.window-active;
+            maximized: root.maximized;
+            window-controls: root.window-controls;
+            menus: root.title-menus;
             show-menus: !root.native-menu-bar;
             close => { root.close-requested(); }
             minimize => { root.minimize-requested(); }
@@ -721,8 +893,7 @@ export component MainWindow inherits Window {
             update-indicator: root.update-indicator;
             update-percent: root.update-percent;
             update-version: root.update-version;
-            about => { root.about-open = true; }
-            check-for-updates => { root.check-for-updates-requested(); }
+            menu-action(action) => { root.run-title-menu-action(action); }
             download-update => { root.update-download-requested(); }
             install-update => { root.update-install-requested(); }
         }

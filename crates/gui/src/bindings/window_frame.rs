@@ -1,6 +1,6 @@
 //! Window frame mode and menu bar placement → Slint properties.
 
-use crate::ui::MainWindow;
+use crate::ui::{MainWindow, WindowControlsStyle};
 use crate::view_models::{MenuBarPlacement, WindowFrame};
 
 /// Slint property values derived from a [`WindowFrame`].
@@ -10,6 +10,9 @@ pub(crate) struct WindowFrameProperties {
     pub round_corners: bool,
     /// Logical pixels; 0 when the app handles the whole title bar.
     pub native_title_bar_height: f32,
+    /// macOS traffic lights over the native frame; Windows-style caption
+    /// buttons when the app draws the whole frame (Windows and Linux).
+    pub window_controls: WindowControlsStyle,
 }
 
 impl From<WindowFrame> for WindowFrameProperties {
@@ -21,11 +24,13 @@ impl From<WindowFrame> for WindowFrameProperties {
                 native_frame: true,
                 round_corners: false,
                 native_title_bar_height,
+                window_controls: WindowControlsStyle::TrafficLights,
             },
             WindowFrame::Frameless { round_corners } => Self {
                 native_frame: false,
                 round_corners,
                 native_title_bar_height: 0.0,
+                window_controls: WindowControlsStyle::CaptionButtons,
             },
         }
     }
@@ -38,6 +43,7 @@ pub(crate) fn apply_window_frame(window: &MainWindow, frame: WindowFrame) {
     window.set_native_frame(properties.native_frame);
     window.set_round_corners(properties.round_corners);
     window.set_native_title_bar_height(properties.native_title_bar_height);
+    window.set_window_controls(properties.window_controls);
 }
 
 /// Shows the application menus in the OS menu bar or in the title bar.
@@ -89,6 +95,7 @@ mod tests {
                 native_frame: true,
                 round_corners: false,
                 native_title_bar_height: 28.0,
+                window_controls: WindowControlsStyle::TrafficLights,
             }
         );
     }
@@ -105,6 +112,10 @@ mod tests {
         );
         assert!(!window.get_native_frame());
         assert!(window.get_round_corners());
+        assert_eq!(
+            window.get_window_controls(),
+            WindowControlsStyle::CaptionButtons
+        );
         apply_window_frame(
             &window,
             WindowFrame::NativeOverlay {
@@ -114,6 +125,10 @@ mod tests {
         assert!(window.get_native_frame());
         assert!(!window.get_round_corners());
         assert!((window.get_native_title_bar_height() - 28.0).abs() < f32::EPSILON);
+        assert_eq!(
+            window.get_window_controls(),
+            WindowControlsStyle::TrafficLights
+        );
     }
 
     #[test]
@@ -125,6 +140,7 @@ mod tests {
                     native_frame: false,
                     round_corners,
                     native_title_bar_height: 0.0,
+                    window_controls: WindowControlsStyle::CaptionButtons,
                 }
             );
         }

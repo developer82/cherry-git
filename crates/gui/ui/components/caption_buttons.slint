@@ -1,0 +1,98 @@
+import { Theme } from "../themes/theme.slint";
+import { DirectionalRow } from "directional_row.slint";
+
+// Kind of glyph drawn inside a caption button.
+enum CaptionGlyph { minimize, maximize, restore, close }
+
+// One rectangular caption button (Windows style, also used on Linux): a thin
+// line glyph on a transparent background that fills on hover. Close turns
+// red on hover with a white glyph.
+component CaptionButton inherits Rectangle {
+    in property <CaptionGlyph> glyph;
+    // Whether the window is active; inactive windows dim the glyph.
+    in property <bool> window-active: true;
+    // Accessible name of the action.
+    in property <string> label;
+
+    callback clicked();
+
+    private property <bool> is-close: root.glyph == CaptionGlyph.close;
+    private property <color> glyph-color: root.is-close && touch.has-hover ? Theme.caption-close-glyph
+        : root.window-active || touch.has-hover ? Theme.fg : Theme.fg4;
+
+    min-width: Theme.caption-button-width;
+    max-width: Theme.caption-button-width;
+    min-height: Theme.title-bar-height;
+    max-height: Theme.title-bar-height;
+    background: touch.pressed ? (root.is-close ? Theme.caption-close-pressed : Theme.caption-button-pressed)
+        : touch.has-hover ? (root.is-close ? Theme.caption-close-hover : Theme.caption-button-hover)
+        : transparent;
+    animate background { duration: Theme.hover-duration; easing: ease-in-out; }
+
+    accessible-role: button;
+    accessible-label: root.label;
+    accessible-action-default => { root.clicked(); }
+
+    Path {
+        width: Theme.caption-glyph-size;
+        height: Theme.caption-glyph-size;
+        viewbox-width: 10;
+        viewbox-height: 10;
+        stroke: root.glyph-color;
+        stroke-width: 1px;
+        animate stroke { duration: Theme.hover-duration; easing: ease-in-out; }
+        commands: root.glyph == CaptionGlyph.minimize ? "M 0 5 L 10 5"
+            : root.glyph == CaptionGlyph.maximize ? "M 0.5 0.5 L 9.5 0.5 L 9.5 9.5 L 0.5 9.5 Z"
+            // Restore: a front square with a second one peeking out behind.
+            : root.glyph == CaptionGlyph.restore ? "M 0.5 2.5 L 7.5 2.5 L 7.5 9.5 L 0.5 9.5 Z M 2.5 2.5 L 2.5 0.5 L 9.5 0.5 L 9.5 7.5 L 7.5 7.5"
+            : "M 0 0 L 10 10 M 10 0 L 0 10";
+        accessible-role: none;
+    }
+
+    touch := TouchArea {
+        clicked => { root.clicked(); }
+    }
+}
+
+// Minimize / maximize (restore) / close buttons for the window on Windows
+// and Linux. They span the title bar's full height and sit at its
+// reading-end edge; like Windows, right-to-left languages mirror them
+// (Close at the left edge).
+export component CaptionButtons inherits Rectangle {
+    // Whether the window is active; inactive windows dim the glyphs.
+    in property <bool> window-active: true;
+    // Whether the window is maximized (the middle button restores it).
+    in property <bool> maximized;
+
+    callback close();
+    callback minimize();
+    callback toggle-maximize();
+
+    // Exactly three buttons wide: the title bar must not stretch it.
+    min-width: 3 * Theme.caption-button-width;
+    max-width: 3 * Theme.caption-button-width;
+    horizontal-stretch: 0;
+
+    DirectionalRow {
+        CaptionButton {
+            glyph: CaptionGlyph.minimize;
+            window-active: root.window-active;
+            label: @tr("Minimize window");
+            clicked => { root.minimize(); }
+        }
+
+        CaptionButton {
+            glyph: root.maximized ? CaptionGlyph.restore : CaptionGlyph.maximize;
+            window-active: root.window-active;
+            label: root.maximized ? @tr("Restore window") : @tr("Maximize window");
+            clicked => { root.toggle-maximize(); }
+        }
+
+        CaptionButton {
+            glyph: CaptionGlyph.close;
+            window-active: root.window-active;
+            label: @tr("Close window");
+            clicked => { root.close(); }
+        }
+    }
+}

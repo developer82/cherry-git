@@ -49,9 +49,10 @@ direction or mirroring support.
   - Collapsed chevrons rotate; the commit graph cell is mirrored with
     `transform-scale-x: -100%` (set where the cell is used, since transforms
     on a component's root element are ignored).
-  - Not mirrored: window controls (stay in the OS position), and content that
+  - Not mirrored: macOS window controls (stay in the OS position), and content that
     reads left to right (diff, terminal, proposed commands, file paths) —
-    these keep `HorizontalLayout`.
+    these keep `HorizontalLayout`. Windows-style caption buttons (Windows
+    and Linux) are mirrored, as Windows mirrors them.
 - **Language names are shown in themselves** ("English (US)", "Español",
   "简体中文", "हिन्दी", "Русский", "עברית") and are not translated. They are
   offered in a dropdown list (std `ComboBox`), which scales to more

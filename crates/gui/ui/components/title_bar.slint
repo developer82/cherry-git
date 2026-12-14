@@ -1,22 +1,24 @@
 import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "directional_row.slint";
 import { TrafficLights } from "traffic_lights.slint";
-import { MenuLabel } from "menu_label.slint";
 import { IconButton } from "icon_button.slint";
 import { Locale } from "../themes/locale.slint";
-import { HelpMenu } from "help_menu.slint";
+import { TitleMenu } from "title_menu.slint";
+import { CaptionButtons } from "caption_buttons.slint";
 import { UpdateStatus } from "update_status.slint";
-import { UpdateIndicator } from "../models.slint";
+import { UpdateIndicator, TitleMenuAction, TitleMenuData, WindowControlsStyle } from "../models.slint";
 
-// Custom window chrome for the frameless main window: window controls, menu
-// labels (unless the OS menu bar shows the menus; only Help has a menu so
-// far), the window title, the update status, the theme toggle, and the
-// settings (gear) button.
+// Custom window chrome for the frameless main window: window controls, the
+// application menus (unless the OS menu bar shows them), the window title,
+// the update status, the theme toggle, and the settings (gear) button.
 // Dragging empty space moves the window; double-clicking it toggles maximize.
 //
-// In right-to-left languages everything after the window controls is
-// mirrored (menus at the right edge, theme and settings buttons next to
-// the window controls); the window controls keep their OS position.
+// Window controls follow the OS: macOS traffic lights at the left edge, or
+// Windows-style caption buttons (Windows and Linux) at the right edge.
+// In right-to-left languages everything else is mirrored (menus at the right
+// edge, theme and settings buttons next to the window controls). Traffic
+// lights keep their macOS position; caption buttons move to the left edge,
+// as Windows mirrors them.
 export component TitleBar inherits Rectangle {
     // Name of the open repository, shown after the application name.
     in property <string> repo-name;
@@ -28,7 +30,13 @@ export component TitleBar inherits Rectangle {
     in property <length> os-double-click-height: 0px;
     // Whether the window is active; inactive windows gray the window controls.
     in property <bool> window-active: true;
-    // Whether the menu labels are shown. Off when the OS shows the menus in
+    // Whether the window is maximized (caption buttons offer Restore).
+    in property <bool> maximized;
+    // Which window controls are drawn, and where.
+    in property <WindowControlsStyle> window-controls: WindowControlsStyle.caption-buttons;
+    // The application menus shown when `show-menus` is set.
+    in property <[TitleMenuData]> menus;
+    // Whether the menus are shown. Off when the OS shows the menus in
     // its own menu bar (macOS).
     in property <bool> show-menus: true;
     // Application update state shown before the theme toggle.
@@ -44,12 +52,17 @@ export component TitleBar inherits Rectangle {
     callback toggle-theme();
     // Emitted when the user clicks the settings (gear) button.
     callback open-settings();
-    // Help menu: About Cherry Git and Check for updates.
-    callback about();
-    callback check-for-updates();
+    // An entry of the menus was picked.
+    callback menu-action(action: TitleMenuAction);
     // The Update button (download) and the Update Now button (install).
     callback download-update();
     callback install-update();
+
+    private property <bool> traffic-lights: root.window-controls == WindowControlsStyle.traffic-lights;
+    // Menu the keyboard moved to (Left / Right in an open menu), and a
+    // counter that changes on every move so the same menu can reopen.
+    private property <int> menu-request-index: -1;
+    private property <int> menu-request-serial: 0;
 
     height: Theme.title-bar-height;
     background: Theme.bg0;
@@ -64,16 +77,25 @@ export component TitleBar inherits Rectangle {
             }
         }
 
-        // Not mirrored: the window controls keep their OS position; the row
-        // after them is mirrored instead.
+        // Not mirrored: the window controls are placed by edge (see the
+        // component comment); the row between them is mirrored instead.
+        // Caption buttons touch the window edge; other content is padded.
         HorizontalLayout {
-            padding-left: 14px;
-            padding-right: 12px;
+            padding-left: root.traffic-lights ? 14px : Locale.rtl ? 0px : 12px;
+            padding-right: root.traffic-lights || Locale.rtl ? 12px : 0px;
             spacing: 14px;
 
-            TrafficLights {
+            if root.traffic-lights: TrafficLights {
                 width: 3 * Theme.window-control-size + 2 * Theme.window-control-spacing;
                 window-active: root.window-active;
+                close => { root.close(); }
+                minimize => { root.minimize(); }
+                toggle-maximize => { root.toggle-maximize(); }
+            }
+
+            if !root.traffic-lights && Locale.rtl: CaptionButtons {
+                window-active: root.window-active;
+                maximized: root.maximized;
                 close => { root.close(); }
                 minimize => { root.minimize(); }
                 toggle-maximize => { root.toggle-maximize(); }
@@ -91,14 +113,17 @@ export component TitleBar inherits Rectangle {
                         padding-start: 6px;
                         spacing: 2px;
 
-                        MenuLabel { text: @tr("File"); }
-                        MenuLabel { text: @tr("Edit"); }
-                        MenuLabel { text: @tr("View"); }
-                        MenuLabel { text: @tr("Repository"); }
-                        MenuLabel { text: @tr("Branch"); }
-                        HelpMenu {
-                            about => { root.about(); }
-                            check-for-updates => { root.check-for-updates(); }
+                        for menu[index] in root.menus: TitleMenu {
+                            menu: menu;
+                            open-request: root.menu-request-index == index ? root.menu-request-serial : 0;
+                            activated(action) => { root.menu-action(action); }
+                            // Left / Right follow the visual order, which
+                            // runs right to left in mirrored layouts.
+                            step-menu(delta) => {
+                                root.menu-request-index = Math.mod(
+                                    index + (Locale.rtl ? -delta : delta), root.menus.length);
+                                root.menu-request-serial += 1;
+                            }
                         }
                     }
                 }
@@ -173,6 +198,14 @@ export component TitleBar inherits Rectangle {
                         }
                     }
                 }
+            }
+
+            if !root.traffic-lights && !Locale.rtl: CaptionButtons {
+                window-active: root.window-active;
+                maximized: root.maximized;
+                close => { root.close(); }
+                minimize => { root.minimize(); }
+                toggle-maximize => { root.toggle-maximize(); }
             }
         }
     }

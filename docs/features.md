@@ -39,20 +39,38 @@ If the file is missing or unreadable, the window opens as on first start.
 
 The 38px bar at the top of the window contains, from left to right:
 
-- **Window controls** — close (red), minimize (yellow), and maximize/restore
-  (green), vertically centered in the bar, with a glassy look (gradient,
-  highlight, thin rim). Hovering the group fades in macOS-style symbols (×, −,
-  and two diagonal arrows). While the window is not focused the controls are
-  gray; hovering them fades their colors back in. Closing the window quits
-  the app.
-- **Menus** (Windows and Linux) — File, Edit, View, Repository, Branch, Help.
-  **Help** opens a menu with **About Cherry Git** (the same dialog as on
-  macOS, see [macOS menu bar](#macos-menu-bar)) and **Check for updates…**
-  (see [Updates](#updates)). Click it, or focus it and press Enter, Space,
-  or ↓; in the menu, ↑/↓ move, Enter picks, and Esc closes. The other
-  labels highlight on hover but do not open menus yet. On macOS the title
-  bar leaves the menus out: they are in the
-  [macOS menu bar](#macos-menu-bar) instead.
+- **Window controls (macOS)** — close (red), minimize (yellow), and
+  maximize/restore (green) at the left edge, vertically centered in the
+  bar, with a glassy look (gradient, highlight, thin rim). Hovering the
+  group fades in macOS-style symbols (×, −, and two diagonal arrows). While
+  the window is not focused the controls are gray; hovering them fades
+  their colors back in. Closing the window quits the app.
+- **Window controls (Windows and Linux)** — Windows-style minimize,
+  maximize, and close buttons at the right edge of the bar, as tall as the
+  bar and 46px wide, with thin line symbols. Hovering a button shades it;
+  Close turns red with a white ×. While the window is maximized the middle
+  button shows the restore symbol (two overlapping squares) and restores
+  the window. While the window is not focused the symbols are dimmed.
+  Closing the window quits the app.
+- **Menus** (Windows and Linux) — each label opens a menu with the same
+  actions as the [macOS menu bar](#macos-menu-bar):
+  - **File**: Open repository…, Clone repository…, Initialize a new
+    repository…, Quit Cherry Git.
+  - **Edit**: Copy commit ID (Ctrl+C; the selected commit in the history),
+    Repository settings… (Ctrl+Shift+,; with a repository open), Settings….
+  - **View**: Welcome screen, Light mode / Dark mode, Terminal (Ctrl+J) and
+    Agent, which show a check mark while open.
+  - **Repository**: Fetch, Pull, Push, Stash…, Pop stash.
+  - **Branch**: New branch…, Merge…, Rebase….
+  - **Help**: About Cherry Git and Check for updates… (see
+    [Updates](#updates)).
+
+  Entries are grayed out when they cannot run (no repository open, or the
+  toolbar does not offer the action), and shortcuts are shown at the end of
+  their row. Click a label, or focus it and press Enter, Space, or ↓; in a
+  menu, ↑/↓ move, Enter or Space picks, Esc closes, and ←/→ move to the
+  neighboring menu. On macOS the title bar leaves the menus out: they are
+  in the [macOS menu bar](#macos-menu-bar) instead.
 - **Window title** — "Cherry Git — *repository name*" while a repository is
   open, otherwise just "Cherry Git".
 - **Update status** — at the end of the bar, before the theme toggle: what
@@ -2902,8 +2920,10 @@ applications:
 
 Not mirrored, on purpose:
 
-- The window controls (close, minimize, maximize) stay where the operating
-  system puts them.
+- The macOS window controls (close, minimize, maximize) stay at the left
+  edge, where macOS puts them. On Windows and Linux the caption buttons are
+  mirrored like in Windows itself: they move to the left edge, with Close
+  outermost.
 - Code and machine text stay left to right: the diff, terminal output, Git
   output, proposed git commands, and file paths.
 - Repository content (commit messages, branch names, author names, paths)

@@ -2,7 +2,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-07 19:25+0000\n"
+"POT-Creation-Date: 2026-12-14 19:19+0000\n"
 "PO-Revision-Date: YEAR-MO-DA HO:MI+ZONE\n"
 "Last-Translator: FULL NAME <EMAIL@ADDRESS>\n"
 "Language-Team: LANGUAGE <LL@li.org>\n"
@@ -12,137 +12,152 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:498
-msgctxt "MainWindow"
-msgid "Cherry Git"
-msgstr ""
-
-#: ui/app.slint:518
+#: ui/app.slint:484 ui/app.slint:689
 msgctxt "MainWindow"
 msgid "File"
 msgstr ""
 
-#: ui/app.slint:520
+#: ui/app.slint:486 ui/app.slint:691
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr ""
 
-#: ui/app.slint:524
+#: ui/app.slint:487 ui/app.slint:695
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr ""
 
-#: ui/app.slint:528
+#: ui/app.slint:488 ui/app.slint:699
 msgctxt "MainWindow"
 msgid "Initialize a new repository…"
 msgstr ""
 
-#: ui/app.slint:532
-msgctxt "MainWindow"
-msgid "About Cherry Git"
-msgstr ""
-
-#: ui/app.slint:537
-msgctxt "MainWindow"
-msgid "Settings…"
-msgstr ""
-
 #. ⌘Q: asks first while agents are working.
-#: ui/app.slint:543
+#: ui/app.slint:489 ui/app.slint:714
 msgctxt "MainWindow"
 msgid "Quit Cherry Git"
 msgstr ""
 
-#: ui/app.slint:550
+#: ui/app.slint:493
+msgctxt "MainWindow"
+msgid "Edit"
+msgstr ""
+
+#: ui/app.slint:497
+msgctxt "MainWindow"
+msgid "Copy commit ID"
+msgstr ""
+
+#: ui/app.slint:503
+msgctxt "MainWindow"
+msgid "Repository settings…"
+msgstr ""
+
+#: ui/app.slint:508 ui/app.slint:708
+msgctxt "MainWindow"
+msgid "Settings…"
+msgstr ""
+
+#: ui/app.slint:512 ui/app.slint:721
 msgctxt "MainWindow"
 msgid "View"
 msgstr ""
 
-#: ui/app.slint:552
+#: ui/app.slint:514 ui/app.slint:723
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr ""
 
-#. Names the theme the item switches to.
-#: ui/app.slint:558
+#. Names the theme the entry switches to.
+#: ui/app.slint:518 ui/app.slint:729
 msgctxt "MainWindow"
 msgid "Light mode"
 msgstr ""
 
-#. Names the theme the item switches to.
-#: ui/app.slint:558
+#. Names the theme the entry switches to.
+#: ui/app.slint:518 ui/app.slint:729
 msgctxt "MainWindow"
 msgid "Dark mode"
 msgstr ""
 
-#: ui/app.slint:563
+#: ui/app.slint:523 ui/app.slint:734
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr ""
 
-#: ui/app.slint:570
+#: ui/app.slint:531 ui/app.slint:741
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr ""
 
-#: ui/app.slint:577
+#: ui/app.slint:538 ui/app.slint:748
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr ""
 
-#: ui/app.slint:579
+#: ui/app.slint:542 ui/app.slint:750
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr ""
 
-#: ui/app.slint:584
+#: ui/app.slint:547 ui/app.slint:755
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr ""
 
-#: ui/app.slint:589
+#: ui/app.slint:552 ui/app.slint:760
 msgctxt "MainWindow"
 msgid "Push"
 msgstr ""
 
-#: ui/app.slint:595
+#: ui/app.slint:557 ui/app.slint:766
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr ""
 
-#: ui/app.slint:600
+#: ui/app.slint:563 ui/app.slint:771
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr ""
 
-#: ui/app.slint:607
+#: ui/app.slint:569 ui/app.slint:778
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr ""
 
-#: ui/app.slint:609
+#: ui/app.slint:573 ui/app.slint:780
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr ""
 
-#: ui/app.slint:614
+#: ui/app.slint:578 ui/app.slint:785
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr ""
 
-#: ui/app.slint:619
+#: ui/app.slint:583 ui/app.slint:790
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr ""
 
-#: ui/app.slint:626
+#: ui/app.slint:589 ui/app.slint:797
 msgctxt "MainWindow"
 msgid "Help"
 msgstr ""
 
-#: ui/app.slint:628
+#: ui/app.slint:591 ui/app.slint:703
+msgctxt "MainWindow"
+msgid "About Cherry Git"
+msgstr ""
+
+#: ui/app.slint:592 ui/app.slint:799
 msgctxt "MainWindow"
 msgid "Check for updates…"
+msgstr ""
+
+#: ui/app.slint:669
+msgctxt "MainWindow"
+msgid "Cherry Git"
 msgstr ""
 
 #: ui/components/about/about_parts.slint:164
@@ -323,106 +338,6 @@ msgstr ""
 #: ui/components/about/about_parts.slint:551
 msgctxt "SystemInfoSection"
 msgid "Language"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:162
-msgctxt "AgentLaunchButton"
-msgid "Agent"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:164
-msgctxt "AgentLaunchButton"
-msgid "Open a repository to start an agent"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:166
-msgctxt "AgentLaunchButton"
-msgid "No AI agent is installed"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:204
-msgctxt "AgentLaunchButton"
-msgid "Start {}"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:225
-msgctxt "AgentLaunchButton"
-msgid "More agents"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:272
-msgctxt "AgentLaunchButton"
-msgid "Start an agent"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:285
-msgctxt "AgentLaunchButton"
-msgid "New session"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:290
-msgctxt "AgentLaunchButton"
-msgid "Default"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:307
-msgctxt "AgentLaunchButton"
-msgid "Continue conversation"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:313
-msgctxt "AgentLaunchButton"
-msgid "Not supported"
-msgstr ""
-
-#: ui/components/agent_launch_button.slint:330
-msgctxt "AgentLaunchButton"
-msgid "New worktree"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:9
-msgctxt "AgentTabTexts"
-msgid "Starting"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:12
-msgctxt "AgentTabTexts"
-msgid "Ready"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:15
-msgctxt "AgentTabTexts"
-msgid "Working"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:18
-msgctxt "AgentTabTexts"
-msgid "Needs your input"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:21
-msgctxt "AgentTabTexts"
-msgid "Finished"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:24
-msgctxt "AgentTabTexts"
-msgid "Exited"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:33
-msgctxt "AgentTabTexts"
-msgid "{} needs your input"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:35
-msgctxt "AgentTabTexts"
-msgid "{} finished"
-msgstr ""
-
-#: ui/components/agent_tab_texts.slint:40
-msgctxt "AgentTabTexts"
-msgid "In {}"
 msgstr ""
 
 #: ui/components/agent/chat_history_menu.slint:13
@@ -779,6 +694,106 @@ msgid_plural "{n} Commits"
 msgstr[0] ""
 msgstr[1] ""
 
+#: ui/components/agent_launch_button.slint:162
+msgctxt "AgentLaunchButton"
+msgid "Agent"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:164
+msgctxt "AgentLaunchButton"
+msgid "Open a repository to start an agent"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:166
+msgctxt "AgentLaunchButton"
+msgid "No AI agent is installed"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:204
+msgctxt "AgentLaunchButton"
+msgid "Start {}"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:225
+msgctxt "AgentLaunchButton"
+msgid "More agents"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:272
+msgctxt "AgentLaunchButton"
+msgid "Start an agent"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:285
+msgctxt "AgentLaunchButton"
+msgid "New session"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:290
+msgctxt "AgentLaunchButton"
+msgid "Default"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:307
+msgctxt "AgentLaunchButton"
+msgid "Continue conversation"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:313
+msgctxt "AgentLaunchButton"
+msgid "Not supported"
+msgstr ""
+
+#: ui/components/agent_launch_button.slint:330
+msgctxt "AgentLaunchButton"
+msgid "New worktree"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:9
+msgctxt "AgentTabTexts"
+msgid "Starting"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:12
+msgctxt "AgentTabTexts"
+msgid "Ready"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:15
+msgctxt "AgentTabTexts"
+msgid "Working"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:18
+msgctxt "AgentTabTexts"
+msgid "Needs your input"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:21
+msgctxt "AgentTabTexts"
+msgid "Finished"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:24
+msgctxt "AgentTabTexts"
+msgid "Exited"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:33
+msgctxt "AgentTabTexts"
+msgid "{} needs your input"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:35
+msgctxt "AgentTabTexts"
+msgid "{} finished"
+msgstr ""
+
+#: ui/components/agent_tab_texts.slint:40
+msgctxt "AgentTabTexts"
+msgid "In {}"
+msgstr ""
+
 #: ui/components/bottom_panel.slint:108
 msgctxt "PanelTab"
 msgid "Close {}"
@@ -877,6 +892,26 @@ msgstr ""
 #: ui/components/branch_selector.slint:60
 msgctxt "BranchSelector"
 msgid "BRANCH"
+msgstr ""
+
+#: ui/components/caption_buttons.slint:72
+msgctxt "CaptionButtons"
+msgid "Minimize window"
+msgstr ""
+
+#: ui/components/caption_buttons.slint:79
+msgctxt "CaptionButtons"
+msgid "Restore window"
+msgstr ""
+
+#: ui/components/caption_buttons.slint:79
+msgctxt "CaptionButtons"
+msgid "Maximize window"
+msgstr ""
+
+#: ui/components/caption_buttons.slint:86
+msgctxt "CaptionButtons"
+msgid "Close window"
 msgstr ""
 
 #: ui/components/changes/commit_button.slint:140
@@ -1225,21 +1260,6 @@ msgstr ""
 #: ui/components/file_editor/code_editor.slint:247
 msgctxt "CodeEditor"
 msgid "File content"
-msgstr ""
-
-#: ui/components/help_menu.slint:28
-msgctxt "HelpMenu"
-msgid "Help"
-msgstr ""
-
-#: ui/components/help_menu.slint:92
-msgctxt "HelpMenu"
-msgid "About Cherry Git"
-msgstr ""
-
-#: ui/components/help_menu.slint:98
-msgctxt "HelpMenu"
-msgid "Check for updates…"
 msgstr ""
 
 #: ui/components/inspector/agent_panel.slint:37
@@ -2549,6 +2569,82 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr ""
 
+#: ui/components/sidebar/sidebar.slint:34
+msgctxt "RepoCard"
+msgid "No repository"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:35
+msgctxt "RepoCard"
+msgid "Opening…"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:36
+msgctxt "RepoCard"
+msgid "Open a repository to start"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:46
+msgctxt "RepoCard"
+msgid "Repository: {}"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:162
+msgctxt "RepositoryErrorNote"
+msgid "Git was not found. Install Git and make sure it is on the PATH."
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:163
+msgctxt "RepositoryErrorNote"
+msgid "Folder not found: {}"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:164
+msgctxt "RepositoryErrorNote"
+msgid "Not a Git repository: {}"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:165
+msgctxt "RepositoryErrorNote"
+msgid "Could not open the repository: {}"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:241
+msgctxt "Sidebar"
+msgid "Sidebar"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:270
+msgctxt "Sidebar"
+msgid "Repository Settings…"
+msgstr ""
+
+#: ui/components/sidebar/sidebar.slint:414
+msgctxt "Sidebar"
+msgid "Synced {n} min ago"
+msgid_plural "Synced {n} min ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/sidebar/sidebar.slint:416
+msgctxt "Sidebar"
+msgid "Synced {n} hour ago"
+msgid_plural "Synced {n} hours ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/sidebar/sidebar.slint:418
+msgctxt "Sidebar"
+msgid "Synced {n} day ago"
+msgid_plural "Synced {n} days ago"
+msgstr[0] ""
+msgstr[1] ""
+
+#: ui/components/sidebar/sidebar.slint:419
+msgctxt "Sidebar"
+msgid "Never synced"
+msgstr ""
+
 #: ui/components/sidebar/sidebar_rows.slint:24
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
@@ -2749,82 +2845,6 @@ msgstr ""
 #: ui/components/sidebar/sidebar_rows.slint:681
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:34
-msgctxt "RepoCard"
-msgid "No repository"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:35
-msgctxt "RepoCard"
-msgid "Opening…"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:36
-msgctxt "RepoCard"
-msgid "Open a repository to start"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:46
-msgctxt "RepoCard"
-msgid "Repository: {}"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:162
-msgctxt "RepositoryErrorNote"
-msgid "Git was not found. Install Git and make sure it is on the PATH."
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:163
-msgctxt "RepositoryErrorNote"
-msgid "Folder not found: {}"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:164
-msgctxt "RepositoryErrorNote"
-msgid "Not a Git repository: {}"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:165
-msgctxt "RepositoryErrorNote"
-msgid "Could not open the repository: {}"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:241
-msgctxt "Sidebar"
-msgid "Sidebar"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:270
-msgctxt "Sidebar"
-msgid "Repository Settings…"
-msgstr ""
-
-#: ui/components/sidebar/sidebar.slint:414
-msgctxt "Sidebar"
-msgid "Synced {n} min ago"
-msgid_plural "Synced {n} min ago"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/components/sidebar/sidebar.slint:416
-msgctxt "Sidebar"
-msgid "Synced {n} hour ago"
-msgid_plural "Synced {n} hours ago"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/components/sidebar/sidebar.slint:418
-msgctxt "Sidebar"
-msgid "Synced {n} day ago"
-msgid_plural "Synced {n} days ago"
-msgstr[0] ""
-msgstr[1] ""
-
-#: ui/components/sidebar/sidebar.slint:419
-msgctxt "Sidebar"
-msgid "Never synced"
 msgstr ""
 
 #: ui/components/sidebar/working_tree_stats.slint:9
@@ -3110,69 +3130,54 @@ msgctxt "TerminalAssistCard"
 msgid "Dismiss (Esc)"
 msgstr ""
 
-#: ui/components/terminal_view.slint:37
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr ""
+
+#: ui/components/terminal_view.slint:45
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr ""
 
-#: ui/components/terminal_view.slint:39
+#: ui/components/terminal_view.slint:47
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr ""
 
-#: ui/components/terminal_view.slint:41
+#: ui/components/terminal_view.slint:49
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr ""
 
-#: ui/components/terminal_view.slint:75
+#: ui/components/terminal_view.slint:118
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr ""
 
-#: ui/components/terminal_view.slint:195
+#: ui/components/terminal_view.slint:247
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr ""
 
-#: ui/components/title_bar.slint:94
-msgctxt "TitleBar"
-msgid "File"
-msgstr ""
-
-#: ui/components/title_bar.slint:95
-msgctxt "TitleBar"
-msgid "Edit"
-msgstr ""
-
-#: ui/components/title_bar.slint:96
-msgctxt "TitleBar"
-msgid "View"
-msgstr ""
-
-#: ui/components/title_bar.slint:97
-msgctxt "TitleBar"
-msgid "Repository"
-msgstr ""
-
-#: ui/components/title_bar.slint:98
-msgctxt "TitleBar"
-msgid "Branch"
-msgstr ""
-
-#: ui/components/title_bar.slint:113
+#: ui/components/title_bar.slint:138
 msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr ""
 
-#: ui/components/title_bar.slint:161
+#: ui/components/title_bar.slint:186
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr ""
 
-#: ui/components/title_bar.slint:171
+#: ui/components/title_bar.slint:196
 msgctxt "TitleBar"
 msgid "Settings"
+msgstr ""
+
+#: ui/components/toast.slint:166
+msgctxt "Toast"
+msgid "Close notification"
 msgstr ""
 
 #: ui/components/toast_texts.slint:8
@@ -4088,11 +4093,6 @@ msgstr ""
 #: ui/components/toast_texts.slint:194
 msgctxt "ToastTexts"
 msgid "Dismiss"
-msgstr ""
-
-#: ui/components/toast.slint:166
-msgctxt "Toast"
-msgid "Close notification"
 msgstr ""
 
 #: ui/components/toolbar.slint:135
@@ -8706,9 +8706,4 @@ msgstr ""
 #: ui/screens/welcome_view.slint:187
 msgctxt "WelcomeView"
 msgid "Version {}"
-msgstr ""
-
-#: ui/components/terminal_scrollbar.slint:39
-msgctxt "TerminalScrollbar"
-msgid "Terminal history"
 msgstr ""

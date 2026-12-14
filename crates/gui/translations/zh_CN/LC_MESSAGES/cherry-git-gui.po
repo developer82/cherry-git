@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-07 19:25+0000\n"
+"POT-Creation-Date: 2026-12-14 19:19+0000\n"
 "Language-Team: Chinese (Simplified)\n"
 "Language: zh_CN\n"
 "MIME-Version: 1.0\n"
@@ -11,138 +11,153 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=1; plural=0;\n"
 
-#: ui/app.slint:498
-msgctxt "MainWindow"
-msgid "Cherry Git"
-msgstr "Cherry Git"
-
-#: ui/app.slint:518
+#: ui/app.slint:484 ui/app.slint:689
 msgctxt "MainWindow"
 msgid "File"
 msgstr "文件"
 
-#: ui/app.slint:520
+#: ui/app.slint:486 ui/app.slint:691
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "打开仓库…"
 
-#: ui/app.slint:524
+#: ui/app.slint:487 ui/app.slint:695
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr "克隆仓库…"
 
-#: ui/app.slint:528
+#: ui/app.slint:488 ui/app.slint:699
 msgctxt "MainWindow"
 msgid "Initialize a new repository…"
 msgstr "初始化新仓库…"
 
-#: ui/app.slint:532
-msgctxt "MainWindow"
-msgid "About Cherry Git"
-msgstr "关于 Cherry Git"
-
-#: ui/app.slint:537
-msgctxt "MainWindow"
-msgid "Settings…"
-msgstr "设置…"
-
 #. ⌘Q: asks first while agents are working.
-#: ui/app.slint:543
+#: ui/app.slint:489 ui/app.slint:714
 msgctxt "MainWindow"
 msgid "Quit Cherry Git"
 msgstr "退出 Cherry Git"
 
-#: ui/app.slint:550
+#: ui/app.slint:493
+msgctxt "MainWindow"
+msgid "Edit"
+msgstr "编辑"
+
+#: ui/app.slint:497
+msgctxt "MainWindow"
+msgid "Copy commit ID"
+msgstr "复制提交 ID"
+
+#: ui/app.slint:503
+msgctxt "MainWindow"
+msgid "Repository settings…"
+msgstr "仓库设置…"
+
+#: ui/app.slint:508 ui/app.slint:708
+msgctxt "MainWindow"
+msgid "Settings…"
+msgstr "设置…"
+
+#: ui/app.slint:512 ui/app.slint:721
 msgctxt "MainWindow"
 msgid "View"
 msgstr "视图"
 
-#: ui/app.slint:552
+#: ui/app.slint:514 ui/app.slint:723
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "欢迎屏幕"
 
-#. Names the theme the item switches to.
-#: ui/app.slint:558
+#. Names the theme the entry switches to.
+#: ui/app.slint:518 ui/app.slint:729
 msgctxt "MainWindow"
 msgid "Light mode"
 msgstr "浅色模式"
 
-#. Names the theme the item switches to.
-#: ui/app.slint:558
+#. Names the theme the entry switches to.
+#: ui/app.slint:518 ui/app.slint:729
 msgctxt "MainWindow"
 msgid "Dark mode"
 msgstr "深色模式"
 
-#: ui/app.slint:563
+#: ui/app.slint:523 ui/app.slint:734
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "终端"
 
-#: ui/app.slint:570
+#: ui/app.slint:531 ui/app.slint:741
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "助手"
 
-#: ui/app.slint:577
+#: ui/app.slint:538 ui/app.slint:748
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "仓库"
 
-#: ui/app.slint:579
+#: ui/app.slint:542 ui/app.slint:750
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "获取"
 
-#: ui/app.slint:584
+#: ui/app.slint:547 ui/app.slint:755
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "拉取"
 
-#: ui/app.slint:589
+#: ui/app.slint:552 ui/app.slint:760
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "推送"
 
-#: ui/app.slint:595
+#: ui/app.slint:557 ui/app.slint:766
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "贮藏…"
 
-#: ui/app.slint:600
+#: ui/app.slint:563 ui/app.slint:771
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "弹出贮藏"
 
-#: ui/app.slint:607
+#: ui/app.slint:569 ui/app.slint:778
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "分支"
 
-#: ui/app.slint:609
+#: ui/app.slint:573 ui/app.slint:780
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "新建分支…"
 
-#: ui/app.slint:614
+#: ui/app.slint:578 ui/app.slint:785
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "合并…"
 
-#: ui/app.slint:619
+#: ui/app.slint:583 ui/app.slint:790
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "变基…"
 
-#: ui/app.slint:626
+#: ui/app.slint:589 ui/app.slint:797
 msgctxt "MainWindow"
 msgid "Help"
 msgstr "帮助"
 
-#: ui/app.slint:628
+#: ui/app.slint:591 ui/app.slint:703
+msgctxt "MainWindow"
+msgid "About Cherry Git"
+msgstr "关于 Cherry Git"
+
+#: ui/app.slint:592 ui/app.slint:799
 msgctxt "MainWindow"
 msgid "Check for updates…"
 msgstr "检查更新…"
+
+#: ui/app.slint:669
+msgctxt "MainWindow"
+msgid "Cherry Git"
+msgstr "Cherry Git"
 
 #: ui/components/about/about_parts.slint:164
 msgctxt "AboutLinkRow"
@@ -323,106 +338,6 @@ msgstr "构建配置"
 msgctxt "SystemInfoSection"
 msgid "Language"
 msgstr "语言"
-
-#: ui/components/agent_launch_button.slint:162
-msgctxt "AgentLaunchButton"
-msgid "Agent"
-msgstr "智能体"
-
-#: ui/components/agent_launch_button.slint:164
-msgctxt "AgentLaunchButton"
-msgid "Open a repository to start an agent"
-msgstr "打开仓库以启动智能体"
-
-#: ui/components/agent_launch_button.slint:166
-msgctxt "AgentLaunchButton"
-msgid "No AI agent is installed"
-msgstr "未安装 AI 智能体"
-
-#: ui/components/agent_launch_button.slint:204
-msgctxt "AgentLaunchButton"
-msgid "Start {}"
-msgstr "启动 {}"
-
-#: ui/components/agent_launch_button.slint:225
-msgctxt "AgentLaunchButton"
-msgid "More agents"
-msgstr "更多智能体"
-
-#: ui/components/agent_launch_button.slint:272
-msgctxt "AgentLaunchButton"
-msgid "Start an agent"
-msgstr "启动智能体"
-
-#: ui/components/agent_launch_button.slint:285
-msgctxt "AgentLaunchButton"
-msgid "New session"
-msgstr "新会话"
-
-#: ui/components/agent_launch_button.slint:290
-msgctxt "AgentLaunchButton"
-msgid "Default"
-msgstr "默认"
-
-#: ui/components/agent_launch_button.slint:307
-msgctxt "AgentLaunchButton"
-msgid "Continue conversation"
-msgstr "继续对话"
-
-#: ui/components/agent_launch_button.slint:313
-msgctxt "AgentLaunchButton"
-msgid "Not supported"
-msgstr "不支持"
-
-#: ui/components/agent_launch_button.slint:330
-msgctxt "AgentLaunchButton"
-msgid "New worktree"
-msgstr "新工作树"
-
-#: ui/components/agent_tab_texts.slint:9
-msgctxt "AgentTabTexts"
-msgid "Starting"
-msgstr "正在启动"
-
-#: ui/components/agent_tab_texts.slint:12
-msgctxt "AgentTabTexts"
-msgid "Ready"
-msgstr "就绪"
-
-#: ui/components/agent_tab_texts.slint:15
-msgctxt "AgentTabTexts"
-msgid "Working"
-msgstr "工作中"
-
-#: ui/components/agent_tab_texts.slint:18
-msgctxt "AgentTabTexts"
-msgid "Needs your input"
-msgstr "需要你的输入"
-
-#: ui/components/agent_tab_texts.slint:21
-msgctxt "AgentTabTexts"
-msgid "Finished"
-msgstr "已完成"
-
-#: ui/components/agent_tab_texts.slint:24
-msgctxt "AgentTabTexts"
-msgid "Exited"
-msgstr "已退出"
-
-#: ui/components/agent_tab_texts.slint:33
-msgctxt "AgentTabTexts"
-msgid "{} needs your input"
-msgstr "{} 需要你的输入"
-
-#: ui/components/agent_tab_texts.slint:35
-msgctxt "AgentTabTexts"
-msgid "{} finished"
-msgstr "{} 已完成"
-
-#: ui/components/agent_tab_texts.slint:40
-msgctxt "AgentTabTexts"
-msgid "In {}"
-msgstr "位于 {}"
 
 #: ui/components/agent/chat_history_menu.slint:13
 msgctxt "ChatAgeTexts"
@@ -771,6 +686,106 @@ msgid "{n} Commit"
 msgid_plural "{n} Commits"
 msgstr[0] "{n} 个提交"
 
+#: ui/components/agent_launch_button.slint:162
+msgctxt "AgentLaunchButton"
+msgid "Agent"
+msgstr "智能体"
+
+#: ui/components/agent_launch_button.slint:164
+msgctxt "AgentLaunchButton"
+msgid "Open a repository to start an agent"
+msgstr "打开仓库以启动智能体"
+
+#: ui/components/agent_launch_button.slint:166
+msgctxt "AgentLaunchButton"
+msgid "No AI agent is installed"
+msgstr "未安装 AI 智能体"
+
+#: ui/components/agent_launch_button.slint:204
+msgctxt "AgentLaunchButton"
+msgid "Start {}"
+msgstr "启动 {}"
+
+#: ui/components/agent_launch_button.slint:225
+msgctxt "AgentLaunchButton"
+msgid "More agents"
+msgstr "更多智能体"
+
+#: ui/components/agent_launch_button.slint:272
+msgctxt "AgentLaunchButton"
+msgid "Start an agent"
+msgstr "启动智能体"
+
+#: ui/components/agent_launch_button.slint:285
+msgctxt "AgentLaunchButton"
+msgid "New session"
+msgstr "新会话"
+
+#: ui/components/agent_launch_button.slint:290
+msgctxt "AgentLaunchButton"
+msgid "Default"
+msgstr "默认"
+
+#: ui/components/agent_launch_button.slint:307
+msgctxt "AgentLaunchButton"
+msgid "Continue conversation"
+msgstr "继续对话"
+
+#: ui/components/agent_launch_button.slint:313
+msgctxt "AgentLaunchButton"
+msgid "Not supported"
+msgstr "不支持"
+
+#: ui/components/agent_launch_button.slint:330
+msgctxt "AgentLaunchButton"
+msgid "New worktree"
+msgstr "新工作树"
+
+#: ui/components/agent_tab_texts.slint:9
+msgctxt "AgentTabTexts"
+msgid "Starting"
+msgstr "正在启动"
+
+#: ui/components/agent_tab_texts.slint:12
+msgctxt "AgentTabTexts"
+msgid "Ready"
+msgstr "就绪"
+
+#: ui/components/agent_tab_texts.slint:15
+msgctxt "AgentTabTexts"
+msgid "Working"
+msgstr "工作中"
+
+#: ui/components/agent_tab_texts.slint:18
+msgctxt "AgentTabTexts"
+msgid "Needs your input"
+msgstr "需要你的输入"
+
+#: ui/components/agent_tab_texts.slint:21
+msgctxt "AgentTabTexts"
+msgid "Finished"
+msgstr "已完成"
+
+#: ui/components/agent_tab_texts.slint:24
+msgctxt "AgentTabTexts"
+msgid "Exited"
+msgstr "已退出"
+
+#: ui/components/agent_tab_texts.slint:33
+msgctxt "AgentTabTexts"
+msgid "{} needs your input"
+msgstr "{} 需要你的输入"
+
+#: ui/components/agent_tab_texts.slint:35
+msgctxt "AgentTabTexts"
+msgid "{} finished"
+msgstr "{} 已完成"
+
+#: ui/components/agent_tab_texts.slint:40
+msgctxt "AgentTabTexts"
+msgid "In {}"
+msgstr "位于 {}"
+
 #: ui/components/bottom_panel.slint:108
 msgctxt "PanelTab"
 msgid "Close {}"
@@ -870,6 +885,26 @@ msgstr "正在切换…"
 msgctxt "BranchSelector"
 msgid "BRANCH"
 msgstr "分支"
+
+#: ui/components/caption_buttons.slint:72
+msgctxt "CaptionButtons"
+msgid "Minimize window"
+msgstr "最小化窗口"
+
+#: ui/components/caption_buttons.slint:79
+msgctxt "CaptionButtons"
+msgid "Restore window"
+msgstr "还原窗口"
+
+#: ui/components/caption_buttons.slint:79
+msgctxt "CaptionButtons"
+msgid "Maximize window"
+msgstr "最大化窗口"
+
+#: ui/components/caption_buttons.slint:86
+msgctxt "CaptionButtons"
+msgid "Close window"
+msgstr "关闭窗口"
 
 #: ui/components/changes/commit_button.slint:140
 msgctxt "CommitButton"
@@ -1215,21 +1250,6 @@ msgstr "，行尾有空白"
 msgctxt "CodeEditor"
 msgid "File content"
 msgstr "文件内容"
-
-#: ui/components/help_menu.slint:28
-msgctxt "HelpMenu"
-msgid "Help"
-msgstr "帮助"
-
-#: ui/components/help_menu.slint:92
-msgctxt "HelpMenu"
-msgid "About Cherry Git"
-msgstr "关于 Cherry Git"
-
-#: ui/components/help_menu.slint:98
-msgctxt "HelpMenu"
-msgid "Check for updates…"
-msgstr "检查更新…"
 
 #: ui/components/inspector/agent_panel.slint:37
 msgctxt "WorkingLine"
@@ -2532,6 +2552,79 @@ msgctxt "RepositoryMenu"
 msgid "Clone…"
 msgstr "克隆…"
 
+#: ui/components/sidebar/sidebar.slint:34
+msgctxt "RepoCard"
+msgid "No repository"
+msgstr "没有仓库"
+
+#: ui/components/sidebar/sidebar.slint:35
+msgctxt "RepoCard"
+msgid "Opening…"
+msgstr "正在打开…"
+
+#: ui/components/sidebar/sidebar.slint:36
+msgctxt "RepoCard"
+msgid "Open a repository to start"
+msgstr "打开一个仓库以开始"
+
+#: ui/components/sidebar/sidebar.slint:46
+msgctxt "RepoCard"
+msgid "Repository: {}"
+msgstr "仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:162
+msgctxt "RepositoryErrorNote"
+msgid "Git was not found. Install Git and make sure it is on the PATH."
+msgstr "未找到 Git。请安装 Git 并确保它在 PATH 中。"
+
+#: ui/components/sidebar/sidebar.slint:163
+msgctxt "RepositoryErrorNote"
+msgid "Folder not found: {}"
+msgstr "未找到文件夹：{}"
+
+#: ui/components/sidebar/sidebar.slint:164
+msgctxt "RepositoryErrorNote"
+msgid "Not a Git repository: {}"
+msgstr "不是 Git 仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:165
+msgctxt "RepositoryErrorNote"
+msgid "Could not open the repository: {}"
+msgstr "无法打开仓库：{}"
+
+#: ui/components/sidebar/sidebar.slint:241
+msgctxt "Sidebar"
+msgid "Sidebar"
+msgstr "侧边栏"
+
+#: ui/components/sidebar/sidebar.slint:270
+msgctxt "Sidebar"
+msgid "Repository Settings…"
+msgstr "仓库设置…"
+
+#: ui/components/sidebar/sidebar.slint:414
+msgctxt "Sidebar"
+msgid "Synced {n} min ago"
+msgid_plural "Synced {n} min ago"
+msgstr[0] "{n} 分钟前已同步"
+
+#: ui/components/sidebar/sidebar.slint:416
+msgctxt "Sidebar"
+msgid "Synced {n} hour ago"
+msgid_plural "Synced {n} hours ago"
+msgstr[0] "{n} 小时前已同步"
+
+#: ui/components/sidebar/sidebar.slint:418
+msgctxt "Sidebar"
+msgid "Synced {n} day ago"
+msgid_plural "Synced {n} days ago"
+msgstr[0] "{n} 天前已同步"
+
+#: ui/components/sidebar/sidebar.slint:419
+msgctxt "Sidebar"
+msgid "Never synced"
+msgstr "从未同步"
+
 #: ui/components/sidebar/sidebar_rows.slint:24
 msgctxt "WorkspaceRow"
 msgid "Dashboard"
@@ -2730,79 +2823,6 @@ msgstr "此仓库尚未设置远程仓库。"
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "添加远程仓库…"
-
-#: ui/components/sidebar/sidebar.slint:34
-msgctxt "RepoCard"
-msgid "No repository"
-msgstr "没有仓库"
-
-#: ui/components/sidebar/sidebar.slint:35
-msgctxt "RepoCard"
-msgid "Opening…"
-msgstr "正在打开…"
-
-#: ui/components/sidebar/sidebar.slint:36
-msgctxt "RepoCard"
-msgid "Open a repository to start"
-msgstr "打开一个仓库以开始"
-
-#: ui/components/sidebar/sidebar.slint:46
-msgctxt "RepoCard"
-msgid "Repository: {}"
-msgstr "仓库：{}"
-
-#: ui/components/sidebar/sidebar.slint:162
-msgctxt "RepositoryErrorNote"
-msgid "Git was not found. Install Git and make sure it is on the PATH."
-msgstr "未找到 Git。请安装 Git 并确保它在 PATH 中。"
-
-#: ui/components/sidebar/sidebar.slint:163
-msgctxt "RepositoryErrorNote"
-msgid "Folder not found: {}"
-msgstr "未找到文件夹：{}"
-
-#: ui/components/sidebar/sidebar.slint:164
-msgctxt "RepositoryErrorNote"
-msgid "Not a Git repository: {}"
-msgstr "不是 Git 仓库：{}"
-
-#: ui/components/sidebar/sidebar.slint:165
-msgctxt "RepositoryErrorNote"
-msgid "Could not open the repository: {}"
-msgstr "无法打开仓库：{}"
-
-#: ui/components/sidebar/sidebar.slint:241
-msgctxt "Sidebar"
-msgid "Sidebar"
-msgstr "侧边栏"
-
-#: ui/components/sidebar/sidebar.slint:270
-msgctxt "Sidebar"
-msgid "Repository Settings…"
-msgstr "仓库设置…"
-
-#: ui/components/sidebar/sidebar.slint:414
-msgctxt "Sidebar"
-msgid "Synced {n} min ago"
-msgid_plural "Synced {n} min ago"
-msgstr[0] "{n} 分钟前已同步"
-
-#: ui/components/sidebar/sidebar.slint:416
-msgctxt "Sidebar"
-msgid "Synced {n} hour ago"
-msgid_plural "Synced {n} hours ago"
-msgstr[0] "{n} 小时前已同步"
-
-#: ui/components/sidebar/sidebar.slint:418
-msgctxt "Sidebar"
-msgid "Synced {n} day ago"
-msgid_plural "Synced {n} days ago"
-msgstr[0] "{n} 天前已同步"
-
-#: ui/components/sidebar/sidebar.slint:419
-msgctxt "Sidebar"
-msgid "Never synced"
-msgstr "从未同步"
 
 #: ui/components/sidebar/working_tree_stats.slint:9
 msgctxt "WorkingTreeStatsTexts"
@@ -3083,70 +3103,55 @@ msgctxt "TerminalAssistCard"
 msgid "Dismiss (Esc)"
 msgstr "关闭（Esc）"
 
-#: ui/components/terminal_view.slint:37
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr "终端历史记录"
+
+#: ui/components/terminal_view.slint:45
 msgctxt "TerminalView"
 msgid "Starting shell…"
 msgstr "正在启动 shell…"
 
-#: ui/components/terminal_view.slint:39
+#: ui/components/terminal_view.slint:47
 msgctxt "TerminalView"
 msgid "Process exited with code {0}. Press Enter to restart."
 msgstr "进程已退出，代码 {0}。按 Enter 重新启动。"
 
-#: ui/components/terminal_view.slint:41
+#: ui/components/terminal_view.slint:49
 msgctxt "TerminalView"
 msgid "Could not start the shell: {0}. Press Enter to try again."
 msgstr "无法启动 shell：{0}。按 Enter 重试。"
 
-#: ui/components/terminal_view.slint:75
+#: ui/components/terminal_view.slint:118
 msgctxt "TerminalView"
 msgid "Terminal screen"
 msgstr "终端屏幕"
 
-#: ui/components/terminal_view.slint:195
+#: ui/components/terminal_view.slint:247
 msgctxt "TerminalView"
 msgid "Type {0} to activate your AI agent"
 msgstr "输入 {0} 以启用你的 AI 智能体"
 
-#: ui/components/title_bar.slint:94
-msgctxt "TitleBar"
-msgid "File"
-msgstr "文件"
-
-#: ui/components/title_bar.slint:95
-msgctxt "TitleBar"
-msgid "Edit"
-msgstr "编辑"
-
-#: ui/components/title_bar.slint:96
-msgctxt "TitleBar"
-msgid "View"
-msgstr "视图"
-
-#: ui/components/title_bar.slint:97
-msgctxt "TitleBar"
-msgid "Repository"
-msgstr "仓库"
-
-#: ui/components/title_bar.slint:98
-msgctxt "TitleBar"
-msgid "Branch"
-msgstr "分支"
-
-#: ui/components/title_bar.slint:113
+#: ui/components/title_bar.slint:138
 msgctxt "TitleBar"
 msgid "Cherry Git"
 msgstr "Cherry Git"
 
-#: ui/components/title_bar.slint:161
+#: ui/components/title_bar.slint:186
 msgctxt "TitleBar"
 msgid "Toggle theme"
 msgstr "切换主题"
 
-#: ui/components/title_bar.slint:171
+#: ui/components/title_bar.slint:196
 msgctxt "TitleBar"
 msgid "Settings"
 msgstr "设置"
+
+#: ui/components/toast.slint:166
+msgctxt "Toast"
+msgid "Close notification"
+msgstr "关闭通知"
 
 #: ui/components/toast_texts.slint:8
 msgctxt "ToastTexts"
@@ -4062,11 +4067,6 @@ msgstr "撤销"
 msgctxt "ToastTexts"
 msgid "Dismiss"
 msgstr "关闭"
-
-#: ui/components/toast.slint:166
-msgctxt "Toast"
-msgid "Close notification"
-msgstr "关闭通知"
 
 #: ui/components/toolbar.slint:135
 msgctxt "Toolbar"
@@ -8667,6 +8667,34 @@ msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr "版本 {}"
 
+#~ msgctxt "HelpMenu"
+#~ msgid "Help"
+#~ msgstr "帮助"
+
+#~ msgctxt "HelpMenu"
+#~ msgid "About Cherry Git"
+#~ msgstr "关于 Cherry Git"
+
+#~ msgctxt "HelpMenu"
+#~ msgid "Check for updates…"
+#~ msgstr "检查更新…"
+
+#~ msgctxt "TitleBar"
+#~ msgid "File"
+#~ msgstr "文件"
+
+#~ msgctxt "TitleBar"
+#~ msgid "View"
+#~ msgstr "视图"
+
+#~ msgctxt "TitleBar"
+#~ msgid "Repository"
+#~ msgstr "仓库"
+
+#~ msgctxt "TitleBar"
+#~ msgid "Branch"
+#~ msgstr "分支"
+
 #~ msgctxt "PromptBar"
 #~ msgid "{n} file has unsaved changes."
 #~ msgid_plural "{n} files have unsaved changes."
@@ -8724,8 +8752,3 @@ msgstr "版本 {}"
 #~ msgid "Commit {n} file to {}"
 #~ msgid_plural "Commit {n} files to {}"
 #~ msgstr[0] "向 {} 提交 {n} 个文件"
-
-#: ui/components/terminal_scrollbar.slint:39
-msgctxt "TerminalScrollbar"
-msgid "Terminal history"
-msgstr "终端历史记录"

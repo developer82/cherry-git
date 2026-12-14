@@ -544,3 +544,14 @@
   Dashboard** and **Show Files** switches (next to **Show Readme**), all on
   by default. Hiding the entry of the screen that is shown switches to
   History.
+- **Native-looking window controls on Windows and Linux**: the title bar
+  shows Windows-style minimize, maximize/restore, and close buttons at the
+  right edge (left in Hebrew) instead of the macOS traffic lights, which
+  stay on macOS only.
+- **Title bar menus on Windows and Linux**: File, Edit, View, Repository,
+  Branch, and Help now open menus with the same actions as the macOS menu
+  bar (open, clone, and initialize repositories; copy the commit ID;
+  settings; theme, terminal, and agent; fetch, pull, push, and stash; new
+  branch, merge, and rebase; About and Check for updates). Unavailable
+  entries are grayed out, and the arrow keys move through and between
+  menus.

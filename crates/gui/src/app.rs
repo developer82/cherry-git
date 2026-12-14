@@ -8600,12 +8600,200 @@ mod tests {
     }
 
     #[test]
-    fn hebrew_keeps_window_controls_in_their_os_position() {
-        let window = shown_window(FRAMELESS);
+    fn hebrew_keeps_traffic_lights_in_their_macos_position() {
+        let window = shown_window(WindowFrame::NativeOverlay {
+            native_title_bar_height: 28.0,
+        });
         let close = center_x(&window, "Close window");
+        assert!(close < 100.0, "traffic lights at the left edge: {close}");
         window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
         let close_rtl = center_x(&window, "סגירת החלון");
         assert!((close - close_rtl).abs() < 0.5, "{close} vs {close_rtl}");
+    }
+
+    #[test]
+    fn caption_buttons_sit_at_the_reading_end_edge() {
+        let window = shown_window(FRAMELESS);
+        let width = 1240.0;
+        let half_button = 46.0 / 2.0;
+        let minimize = center_x(&window, "Minimize window");
+        let maximize = center_x(&window, "Maximize window");
+        let close = center_x(&window, "Close window");
+        assert!(minimize < maximize && maximize < close);
+        assert!(
+            (close - (width - half_button)).abs() < 0.5,
+            "close at the right edge: {close}"
+        );
+
+        // Mirrored like Windows: Close at the left edge.
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        settle(&window);
+        let minimize_rtl = center_x(&window, "מזעור החלון");
+        let close_rtl = center_x(&window, "סגירת החלון");
+        assert!(close_rtl < minimize_rtl);
+        assert!(
+            (close_rtl - half_button).abs() < 0.5,
+            "close at the left edge: {close_rtl}"
+        );
+    }
+
+    #[test]
+    fn caption_buttons_run_the_window_actions() {
+        let window = shown_window(FRAMELESS);
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        for (label, name) in [
+            ("Minimize window", "minimize"),
+            ("Maximize window", "maximize"),
+            ("Close window", "close"),
+        ] {
+            let log = Rc::clone(&actions);
+            match name {
+                "minimize" => window.on_minimize_requested(move || log.borrow_mut().push(name)),
+                "maximize" => {
+                    window.on_toggle_maximize_requested(move || log.borrow_mut().push(name));
+                }
+                _ => window.on_close_requested(move || log.borrow_mut().push(name)),
+            }
+            click_at(&window, center_of(&window, label));
+        }
+        assert_eq!(*actions.borrow(), ["minimize", "maximize", "close"]);
+    }
+
+    #[test]
+    fn traffic_lights_replace_caption_buttons_on_macos() {
+        let window = shown_window(WindowFrame::NativeOverlay {
+            native_title_bar_height: 28.0,
+        });
+        let count = |name: &str| {
+            i_slint_backend_testing::ElementHandle::find_by_element_type_name(&window, name).count()
+        };
+        assert_eq!(count("TrafficLights"), 1);
+        assert_eq!(count("CaptionButtons"), 0);
+        apply_window_frame(&window, FRAMELESS);
+        settle(&window);
+        assert_eq!(count("TrafficLights"), 0);
+        assert_eq!(count("CaptionButtons"), 1);
+    }
+
+    /// Opens the title bar menu `title` and picks its entry `entry`
+    /// (the entry's accessible label, which includes its shortcut).
+    fn pick_title_menu_entry(window: &MainWindow, title: &str, entry: &str) {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, title)
+            .find(|label| {
+                label.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+            })
+            .unwrap_or_else(|| panic!("menu {title:?} in the title bar"))
+            .invoke_accessible_default_action();
+        advance(window, 10);
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, entry)
+            .find(|row| {
+                row.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+            })
+            .unwrap_or_else(|| panic!("menu entry {entry:?}"))
+            .invoke_accessible_default_action();
+        advance(window, 10);
+    }
+
+    #[test]
+    fn title_bar_menus_run_their_actions() {
+        let window = shown_window(FRAMELESS);
+        let calls = Rc::new(RefCell::new(Vec::new()));
+        let log = |name: &'static str| {
+            let calls = Rc::clone(&calls);
+            move || calls.borrow_mut().push(name)
+        };
+        window.on_open_repository_requested(log("open"));
+        window.on_initialize_repository_requested(log("init"));
+        window.on_settings_requested(log("settings"));
+        window.on_toggle_theme_requested(log("theme"));
+        window.on_toggle_terminal_requested(log("terminal"));
+        window.on_toggle_agent_requested(log("agent"));
+        window.on_close_requested(log("quit"));
+        window.on_check_for_updates_requested(log("updates"));
+
+        pick_title_menu_entry(&window, "File", "Open repository…");
+        pick_title_menu_entry(&window, "File", "Initialize a new repository…");
+        pick_title_menu_entry(&window, "Edit", "Settings…");
+        pick_title_menu_entry(&window, "View", "Terminal, Ctrl+J");
+        pick_title_menu_entry(&window, "View", "Agent");
+        pick_title_menu_entry(&window, "Help", "Check for updates…");
+        pick_title_menu_entry(&window, "File", "Quit Cherry Git");
+        assert_eq!(
+            *calls.borrow(),
+            [
+                "open", "init", "settings", "terminal", "agent", "updates", "quit"
+            ]
+        );
+
+        pick_title_menu_entry(&window, "Help", "About Cherry Git");
+        assert!(window.get_about_open());
+    }
+
+    #[test]
+    fn title_bar_menu_disables_repository_actions_without_a_repository() {
+        let window = shown_window(FRAMELESS);
+        let actions = Rc::new(RefCell::new(Vec::new()));
+        let log = Rc::clone(&actions);
+        window.on_toolbar_action_requested(move |action| log.borrow_mut().push(action));
+        let all = crate::ui::ToolbarActionsData {
+            fetch: true,
+            pull: true,
+            push: true,
+            create_branch: true,
+            merge: true,
+            rebase: true,
+            stash: true,
+            pop: true,
+        };
+        window.set_toolbar_actions(all);
+
+        window.set_repository_open(false);
+        pick_title_menu_entry(&window, "Repository", "Fetch");
+        assert!(actions.borrow().is_empty(), "disabled without a repository");
+
+        window.set_repository_open(true);
+        pick_title_menu_entry(&window, "Repository", "Fetch");
+        pick_title_menu_entry(&window, "Branch", "Merge…");
+        assert_eq!(
+            *actions.borrow(),
+            [SlintToolbarAction::Fetch, SlintToolbarAction::Merge]
+        );
+    }
+
+    #[test]
+    fn arrow_keys_move_between_title_bar_menus() {
+        use slint::platform::Key;
+        let window = shown_window(FRAMELESS);
+        let checks = Rc::new(Cell::new(0));
+        let counted = Rc::clone(&checks);
+        window.on_check_for_updates_requested(move || counted.set(counted.get() + 1));
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "File")
+            .find(|label| {
+                label.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+            })
+            .expect("File menu")
+            .invoke_accessible_default_action();
+        advance(&window, 10);
+        // Four 30px entries, one 9px divider, and 4px padding at each end.
+        let list =
+            i_slint_backend_testing::ElementHandle::find_by_accessible_label(&window, "File")
+                .find(|element| {
+                    element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::List)
+                })
+                .expect("open File menu");
+        assert!(
+            (list.size().height - 137.0).abs() < 0.5,
+            "{:?}",
+            list.size()
+        );
+        // Left from the first menu wraps to the last one (Help); Down then
+        // Return picks its second entry.
+        press_key(&window, Key::LeftArrow);
+        advance(&window, 10);
+        press_key(&window, Key::DownArrow);
+        press_key(&window, Key::Return);
+        advance(&window, 10);
+        assert_eq!(checks.get(), 1);
     }
 
     #[test]

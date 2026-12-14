@@ -1,0 +1,155 @@
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { MenuLabel } from "menu_label.slint";
+import { MenuRow } from "menu_row.slint";
+import { TitleMenuAction, TitleMenuData } from "../models.slint";
+
+// One menu of the title bar (Windows and Linux; macOS shows the menus in its
+// own menu bar): a label that opens a popup of entries. Entries show a check
+// mark when checked and their keyboard shortcut at the reading end.
+//
+// Keyboard: Up / Down move the highlight (disabled entries are highlighted
+// too, like native Windows menus, but cannot be picked), Return or Space
+// picks, Escape closes, and Left / Right move to the neighboring menu
+// (mirrored in right-to-left languages).
+export component TitleMenu inherits MenuLabel {
+    // The menu's label and entries.
+    in property <TitleMenuData> menu;
+    // Opens the menu when it changes to a value above 0. The title bar
+    // raises it to move here from a neighboring menu.
+    in property <int> open-request;
+
+    // An enabled entry was picked.
+    callback activated(action: TitleMenuAction);
+    // Left / Right asked to open the previous (-1) or next (+1) menu in
+    // visual order from the left.
+    callback step-menu(delta: int);
+
+    // Entry highlighted by the arrow keys (-1: none).
+    private property <int> highlighted: -1;
+    private property <int> entry-count: root.menu.entries.length;
+    private property <length> popup-padding: 4px;
+
+    // Opens the popup with the first entry highlighted.
+    function show-menu() {
+        root.highlighted = 0;
+        popup.show();
+    }
+
+    function pick(index: int) {
+        if index < 0 || index >= root.entry-count || root.menu.entries[index].disabled {
+            return;
+        }
+        popup.close();
+        root.activated(root.menu.entries[index].action);
+    }
+
+    function step(delta: int) {
+        popup.close();
+        root.step-menu(delta);
+    }
+
+    changed open-request => {
+        if root.open-request > 0 {
+            root.show-menu();
+        }
+    }
+
+    text: root.menu.title;
+    interactive: true;
+    accessible-role: button;
+    clicked => { root.show-menu(); }
+
+    popup := PopupWindow {
+        // Below the label, aligned with its reading-start edge.
+        x: Locale.rtl ? root.width - self.width : 0px;
+        y: root.height + 4px;
+        width: 260px;
+        // The rows include their padding.
+        height: rows.preferred-height;
+        // The default policy closes on the press, before a row's `clicked`
+        // (on release) could run.
+        close-policy: close-on-click-outside;
+        forward-focus: keys;
+
+        keys := FocusScope {
+            key-pressed(event) => {
+                if event.text == Key.DownArrow {
+                    root.highlighted = Math.mod(root.highlighted + 1, root.entry-count);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.highlighted = Math.mod(root.highlighted - 1 + root.entry-count, root.entry-count);
+                    return accept;
+                }
+                if event.text == Key.LeftArrow {
+                    root.step(-1);
+                    return accept;
+                }
+                if event.text == Key.RightArrow {
+                    root.step(1);
+                    return accept;
+                }
+                if event.text == Key.Return || event.text == " " {
+                    root.pick(root.highlighted);
+                    return accept;
+                }
+                if event.text == Key.Escape {
+                    popup.close();
+                    return accept;
+                }
+                reject
+            }
+
+            // Recreated each time the menu opens, so it always fades in.
+            Rectangle {
+                private property <float> appear: 0;
+                animate appear { duration: Theme.menu-appear-duration; easing: ease-out; }
+                init => {
+                    self.appear = 1;
+                }
+
+                opacity: self.appear;
+                border-radius: 7px;
+                background: Theme.control-menu-background;
+                border-width: 1px;
+                border-color: Theme.line2;
+                drop-shadow-blur: 16px;
+                drop-shadow-offset-y: 8px;
+                drop-shadow-color: Theme.control-menu-shadow;
+                accessible-role: list;
+                accessible-label: root.text;
+
+                rows := VerticalLayout {
+                    padding: root.popup-padding;
+
+                    for entry[index] in root.menu.entries: VerticalLayout {
+                        if entry.separator-before: Rectangle {
+                            height: 9px;
+                            accessible-role: none;
+
+                            Rectangle {
+                                x: 8px;
+                                width: parent.width - 16px;
+                                height: 1px;
+                                background: Theme.line2;
+                            }
+                        }
+
+                        MenuRow {
+                            icon: @image-url("../resources/icons/check.svg");
+                            show-icon: entry.checked;
+                            label: entry.label;
+                            meta: entry.shortcut;
+                            enabled: !entry.disabled;
+                            checkable: entry.checkable;
+                            checked: entry.checked;
+                            highlighted: root.highlighted == index;
+                            clicked => { root.pick(index); }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

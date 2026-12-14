@@ -110,6 +110,15 @@ export global Theme {
     out property <color> window-close-glyph: #7e0508;
     out property <color> window-minimize-glyph: #985712;
     out property <color> window-maximize-glyph: #0b650d;
+    // Windows / Linux caption buttons: width, glyph size, hover and
+    // pressed fills, and the red Close button with its white glyph.
+    out property <length> caption-button-width: 46px;
+    out property <length> caption-glyph-size: 10px;
+    out property <color> caption-button-hover: themed(#ffffff17, #0000000f);
+    out property <color> caption-button-pressed: themed(#ffffff0f, #00000009);
+    out property <color> caption-close-hover: #c42b1c;
+    out property <color> caption-close-pressed: #c42b1ce6;
+    out property <color> caption-close-glyph: #ffffff;
 
     out property <length> spacing-small: 6px;
     out property <length> spacing-medium: 12px;
