@@ -8766,3 +8766,8 @@ msgstr "גרסה {}"
 #~ msgid_plural "Commit {n} files to {}"
 #~ msgstr[0] "קומיט לקובץ אחד ב-{}"
 #~ msgstr[1] "קומיט ל-{n} קבצים ב-{}"
+
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr "היסטוריית המסוף"

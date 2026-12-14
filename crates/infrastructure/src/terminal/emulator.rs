@@ -5,8 +5,8 @@
 use std::num::NonZeroU16;
 
 use cherry_git_domain::{
-    CellStyle, CursorPosition, MouseEncoding, PromptPhase, PromptState, StyledRun, TerminalColor,
-    TerminalRow, TerminalScreen, TerminalSize,
+    CellStyle, CursorPosition, GridPoint, MouseEncoding, MouseReporting, MouseTracking,
+    PromptPhase, PromptState, StyledRun, TerminalColor, TerminalRow, TerminalScreen, TerminalSize,
 };
 
 /// Rows of history kept above the live screen.
@@ -77,7 +77,7 @@ impl PromptMarks {
                 self.prompts_shown += 1;
             }
             b'B' => {
-                self.update_top_row(screen);
+                let _ = self.update_top_row(screen);
                 let (row, column) = screen.cursor_position();
                 self.phase = MarkPhase::Input(Some((self.top_row + usize::from(row), column)));
             }
@@ -94,8 +94,11 @@ impl PromptMarks {
     }
 
     /// Recomputes the absolute row of the top visible live row.
-    fn update_top_row(&mut self, screen: &mut vt100::Screen) {
-        self.top_row = self.discarded_rows + history_rows(screen);
+    /// Returns the number of history rows.
+    fn update_top_row(&mut self, screen: &mut vt100::Screen) -> usize {
+        let history = history_rows(screen);
+        self.top_row = self.discarded_rows + history;
+        history
     }
 
     /// The domain view, for a screen whose top live row is `top_row` and
@@ -184,6 +187,8 @@ impl vt100::Callbacks for Replies {
 pub(crate) struct Vt100Screen {
     parser: vt100::Parser<Replies>,
     exit_code: Option<u32>,
+    /// Rows of history above the live screen, as of the last change.
+    history_rows: usize,
 }
 
 impl Vt100Screen {
@@ -198,6 +203,7 @@ impl Vt100Screen {
                 Replies::default(),
             ),
             exit_code: None,
+            history_rows: 0,
         }
     }
 
@@ -218,7 +224,7 @@ impl Vt100Screen {
 
     fn update_top_row(&mut self) {
         let (screen, callbacks) = self.parser.screen_and_callbacks_mut();
-        callbacks.marks.update_top_row(screen);
+        self.history_rows = callbacks.marks.update_top_row(screen);
     }
 
     /// Scrolls the view `rows` rows back into history (negative: towards
@@ -234,6 +240,73 @@ impl Vt100Screen {
         };
         // Clamped to the history length by vt100.
         screen.set_scrollback(target);
+    }
+
+    /// Absolute index of the first visible row (see
+    /// `TerminalScreen::first_row`).
+    fn first_visible_row(&self) -> usize {
+        let screen = self.parser.screen();
+        if screen.alternate_screen() {
+            return 0;
+        }
+        self.parser
+            .callbacks()
+            .marks
+            .top_row
+            .saturating_sub(screen.scrollback())
+    }
+
+    /// The text of the cells from `start` to `end` (both included, in
+    /// absolute rows), wherever they are: on the screen or in the history.
+    /// Rows end with a line break unless the text wrapped onto the next
+    /// row; trailing blanks and trailing line breaks are dropped. Rows no
+    /// longer kept are skipped.
+    pub fn text_between(&mut self, start: GridPoint, end: GridPoint) -> String {
+        let alternate = self.parser.screen().alternate_screen();
+        let top_row = self.parser.callbacks().marks.top_row;
+        let screen = self.parser.screen_mut();
+        let (rows, columns) = screen.size();
+        let (rows, columns) = (usize::from(rows.get()), columns.get());
+        let view = screen.scrollback();
+        let mut text = String::new();
+        for row in start.row..=end.row {
+            // The scrollback offset that shows `row`, and its visible index.
+            let (offset, visible) = if alternate || row >= top_row {
+                (0, row - if alternate { 0 } else { top_row })
+            } else {
+                (top_row - row, 0)
+            };
+            screen.set_scrollback(offset);
+            // Clamped to the history length by vt100: the row is gone.
+            if screen.scrollback() != offset || visible >= rows {
+                continue;
+            }
+            let first = if row == start.row { start.column } else { 0 };
+            let last = if row == end.row {
+                end.column.saturating_add(1).min(columns)
+            } else {
+                columns
+            };
+            let line = screen
+                .rows(first, last.saturating_sub(first))
+                .nth(visible)
+                .unwrap_or_default();
+            let visible = u16::try_from(visible).unwrap_or(u16::MAX);
+            let wrapped = screen.row_wrapped(visible) && last == columns;
+            if wrapped {
+                text.push_str(&line);
+            } else {
+                text.push_str(line.trim_end());
+            }
+            if row != end.row && !wrapped {
+                text.push('\n');
+            }
+        }
+        screen.set_scrollback(view);
+        // Blank rows at the end of the selection add nothing.
+        let kept = text.trim_end_matches('\n').len();
+        text.truncate(kept);
+        text
     }
 
     /// Returns the view to the live screen.
@@ -291,8 +364,10 @@ impl Vt100Screen {
             application_cursor: screen.application_cursor(),
             bracketed_paste: screen.bracketed_paste(),
             alternate_screen: screen.alternate_screen(),
-            mouse_reporting: mouse_encoding(screen),
+            mouse_reporting: mouse_reporting(screen),
             scrollback_offset,
+            history_rows: self.history_rows,
+            first_row: self.first_visible_row(),
             exit_code: self.exit_code,
             prompt: self
                 .parser
@@ -303,17 +378,21 @@ impl Vt100Screen {
     }
 }
 
-/// The mouse encoding the program selected, or `None` when it did not ask
-/// for mouse events.
-fn mouse_encoding(screen: &vt100::Screen) -> Option<MouseEncoding> {
-    if screen.mouse_protocol_mode() == vt100::MouseProtocolMode::None {
-        return None;
-    }
-    Some(match screen.mouse_protocol_encoding() {
+/// The mouse events the program asked for, or `None` when it did not.
+fn mouse_reporting(screen: &vt100::Screen) -> Option<MouseReporting> {
+    let tracking = match screen.mouse_protocol_mode() {
+        vt100::MouseProtocolMode::None => return None,
+        vt100::MouseProtocolMode::Press => MouseTracking::Press,
+        vt100::MouseProtocolMode::PressRelease => MouseTracking::PressRelease,
+        vt100::MouseProtocolMode::ButtonMotion => MouseTracking::ButtonMotion,
+        vt100::MouseProtocolMode::AnyMotion => MouseTracking::AnyMotion,
+    };
+    let encoding = match screen.mouse_protocol_encoding() {
         vt100::MouseProtocolEncoding::Default => MouseEncoding::Default,
         vt100::MouseProtocolEncoding::Utf8 => MouseEncoding::Utf8,
         vt100::MouseProtocolEncoding::Sgr => MouseEncoding::Sgr,
-    })
+    };
+    Some(MouseReporting { tracking, encoding })
 }
 
 fn dimensions(size: TerminalSize) -> (NonZeroU16, NonZeroU16) {
@@ -503,12 +582,27 @@ mod tests {
         assert_eq!(snapshot.cursor, None);
         assert!(snapshot.application_cursor);
         assert!(snapshot.bracketed_paste);
-        assert_eq!(snapshot.mouse_reporting, Some(MouseEncoding::Default));
+        let reporting = |tracking, encoding| Some(MouseReporting { tracking, encoding });
+        assert_eq!(
+            snapshot.mouse_reporting,
+            reporting(MouseTracking::PressRelease, MouseEncoding::Default)
+        );
         assert!(!snapshot.alternate_screen);
         let sgr = screen_with(b"\x1b[?1002h\x1b[?1006h");
-        assert_eq!(sgr.snapshot().mouse_reporting, Some(MouseEncoding::Sgr));
-        let utf8 = screen_with(b"\x1b[?1000h\x1b[?1005h");
-        assert_eq!(utf8.snapshot().mouse_reporting, Some(MouseEncoding::Utf8));
+        assert_eq!(
+            sgr.snapshot().mouse_reporting,
+            reporting(MouseTracking::ButtonMotion, MouseEncoding::Sgr)
+        );
+        let utf8 = screen_with(b"\x1b[?1003h\x1b[?1005h");
+        assert_eq!(
+            utf8.snapshot().mouse_reporting,
+            reporting(MouseTracking::AnyMotion, MouseEncoding::Utf8)
+        );
+        let x10 = screen_with(b"\x1b[?9h");
+        assert_eq!(
+            x10.snapshot().mouse_reporting,
+            reporting(MouseTracking::Press, MouseEncoding::Default)
+        );
         assert_eq!(screen_with(b"").snapshot().mouse_reporting, None);
         let alternate = screen_with(b"\x1b[?1049h");
         assert!(alternate.snapshot().alternate_screen);
@@ -518,6 +612,7 @@ mod tests {
     fn scrollback_moves_the_view_and_hides_the_cursor() {
         let mut screen = screen_with(b"1\r\n2\r\n3\r\n4\r\n5\r\n6");
         assert_eq!(row_text(&screen, 0), "3");
+        assert_eq!(screen.snapshot().history_rows, 2);
         screen.scroll(1);
         let snapshot = screen.snapshot();
         assert_eq!(snapshot.scrollback_offset, 1);
@@ -532,6 +627,63 @@ mod tests {
         screen.scroll(2);
         screen.scroll_to_bottom();
         assert_eq!(screen.snapshot().scrollback_offset, 0);
+        // The alternate screen has no history; leaving it restores it.
+        screen.feed(b"\x1b[?1049h");
+        assert_eq!(screen.snapshot().history_rows, 0);
+        screen.feed(b"\x1b[?1049l");
+        assert_eq!(screen.snapshot().history_rows, 2);
+    }
+
+    fn point(row: usize, column: u16) -> GridPoint {
+        GridPoint { row, column }
+    }
+
+    #[test]
+    fn first_row_counts_rows_since_the_start() {
+        let mut screen = screen_with(b"1\r\n2\r\n3\r\n4\r\n5\r\n6");
+        // Four visible rows; two scrolled into history.
+        assert_eq!(screen.snapshot().first_row, 2);
+        screen.scroll(1);
+        assert_eq!(screen.snapshot().first_row, 1);
+        screen.scroll_to_bottom();
+        screen.feed(b"\x1b[?1049h");
+        assert_eq!(screen.snapshot().first_row, 0);
+    }
+
+    #[test]
+    fn text_between_reads_the_screen_and_the_history() {
+        let mut screen = screen_with(b"one   \r\ntwo\r\nthree\r\nfour\r\nfive\r\nsix");
+        // Rows 0-1 are in history ("one", "two"); 2-5 visible.
+        assert_eq!(
+            screen.text_between(point(0, 0), point(5, 1)),
+            "one\ntwo\nthree\nfour\nfive\nsi"
+        );
+        assert_eq!(screen.text_between(point(1, 1), point(2, 2)), "wo\nthr");
+        assert_eq!(screen.text_between(point(4, 2), point(4, 2)), "v");
+        // The view is left where it was.
+        screen.scroll(1);
+        let _ = screen.text_between(point(0, 0), point(5, 0));
+        assert_eq!(screen.snapshot().scrollback_offset, 1);
+        // Rows past the end are skipped.
+        assert_eq!(screen.text_between(point(5, 0), point(9, 5)), "six");
+    }
+
+    #[test]
+    fn text_between_joins_wrapped_rows() {
+        // Ten columns: the first line wraps onto the second row.
+        let mut screen = Vt100Screen::new(TerminalSize::new(4, 10));
+        screen.feed(b"abcdefghijkl\r\nxy");
+        assert_eq!(
+            screen.text_between(point(0, 0), point(2, 9)),
+            "abcdefghijkl\nxy"
+        );
+        assert_eq!(screen.text_between(point(0, 8), point(1, 0)), "ijk");
+    }
+
+    #[test]
+    fn text_between_reads_the_alternate_screen() {
+        let mut screen = screen_with(b"main\x1b[?1049h\x1b[Hfull");
+        assert_eq!(screen.text_between(point(0, 0), point(0, 3)), "full");
     }
 
     #[test]
@@ -539,6 +691,7 @@ mod tests {
         let mut screen = screen_with(b"1\r\n2\r\n3\r\n4\r\n5\r\n6");
         screen.clear();
         let snapshot = screen.snapshot();
+        assert_eq!(snapshot.history_rows, 0);
         assert!(snapshot.rows.iter().all(|row| row.runs.is_empty()));
         assert_eq!(snapshot.cursor, Some(CursorPosition { row: 0, column: 0 }));
         screen.scroll(5);

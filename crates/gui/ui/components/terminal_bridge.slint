@@ -1,7 +1,7 @@
 import {
     AgentChoiceData, AgentLaunchMode, AgentStopKind, AgentStopRowData, AgentTabState,
     AgentUnavailable, AssistCardData, TerminalLineData, TerminalRowData, TerminalSessionData,
-    TerminalStatus, TerminalTab,
+    TerminalMouseAction, TerminalMouseButton, TerminalStatus, TerminalTab,
 } from "../models.slint";
 
 // State and intents of the bottom panel's terminal, shared between Rust
@@ -31,6 +31,12 @@ export global TerminalBridge {
     in property <string> cursor-text;
     // The view is scrolled back into history.
     in property <bool> scrolled-back;
+    // How many rows the view is scrolled back (0: the live screen).
+    in property <int> scrollback-offset;
+    // Rows of history above the live screen (0: no history to scroll).
+    in property <int> history-rows;
+    // Some terminal text is selected (Copy copies it).
+    in property <bool> has-selection;
 
     // Commands the application ran with git, oldest first.
     in property <[TerminalLineData]> git-lines;
@@ -54,6 +60,21 @@ export global TerminalBridge {
     // running program may get it as mouse or arrow input; with `history`
     // (Shift held) the view always scrolls through history.
     callback scrolled(rows: int, column: int, row: int, history: bool);
+    // The user moved the history scrollbar: show the view `offset` rows back
+    // from the live screen.
+    callback history-scrolled-to(offset: int);
+    // Select the word (double click) or the whole row (triple click) at
+    // the cell `column`, `row`; `shift`: Shift was held.
+    callback select-word(column: int, row: int, shift: bool);
+    callback select-line(row: int, shift: bool);
+    // Copy the selected text to the clipboard.
+    callback copy();
+    // A mouse button was pressed or released, or the pointer moved, over
+    // the cell at `column`, `row` (0-based, may lie outside the grid), with
+    // these modifiers held (`control`: the Control key, also on macOS).
+    // Passed to programs that asked for mouse events.
+    callback mouse-input(action: TerminalMouseAction, button: TerminalMouseButton, column: int,
+        row: int, shift: bool, alt: bool, control: bool);
     callback tab-selected(tab: TerminalTab);
     // The user picked the terminal session tab at `index` in `sessions`.
     callback session-selected(index: int);

@@ -416,10 +416,27 @@ export struct TerminalRunData {
 
 export struct TerminalRowData {
     runs: [TerminalRunData],
+    // Selected columns: start (included) and end (excluded); none when equal.
+    selection-start: int,
+    selection-end: int,
 }
 
 // Tabs of the bottom panel.
 export enum TerminalTab { shell, git-output }
+
+// What the mouse did over the terminal grid.
+export enum TerminalMouseAction {
+    press,
+    release,
+    // The pointer moved (with or without a button held).
+    motion,
+    // The interaction was interrupted while a button was held.
+    cancel,
+}
+
+// A mouse button reported to terminal programs (`none`: any other button,
+// or no button).
+export enum TerminalMouseButton { none, left, middle, right }
 
 // State of the terminal session.
 export enum TerminalStatus {

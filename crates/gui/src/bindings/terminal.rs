@@ -12,16 +12,18 @@ use crate::ui::{
     AgentUnavailable as SlintUnavailable, AssistCardData, AssistCardKind as SlintCardKind,
     AssistError as SlintAssistError, AssistStepData, MainWindow, StepRisk as SlintStepRisk,
     TerminalBridge, TerminalColorData, TerminalColorKind as SlintColorKind, TerminalLineData,
-    TerminalLineKind as SlintLineKind, TerminalRowData, TerminalRunData, TerminalSessionData,
+    TerminalLineKind as SlintLineKind, TerminalMouseAction as SlintMouseAction,
+    TerminalMouseButton as SlintMouseButton, TerminalRowData, TerminalRunData, TerminalSessionData,
     TerminalStatus as SlintStatus, TerminalTab as SlintTab,
 };
 use crate::view_models::{
     AgentLaunchModeView, AgentLauncherView, AgentStopKindView, AgentStopView, AgentTabStateView,
     AgentUnavailableView, AssistCardKind, AssistCardView, AssistErrorView, AssistHintView,
-    AssistStepView, SessionTabView, StepRiskView, TerminalColorView, TerminalLine,
+    AssistStepView, PointerAction, SessionTabView, StepRiskView, TerminalColorView, TerminalLine,
     TerminalLineKind, TerminalRowView, TerminalRunView, TerminalScreenViewModel,
     TerminalStatusView, TerminalTabView,
 };
+use cherry_git_domain::MouseButton;
 
 /// Shows `screen`, replacing `previous` (what is currently shown). Rows
 /// that did not change keep their views. Must be called on the Slint event
@@ -59,6 +61,29 @@ pub(crate) fn apply_terminal_screen(
         None => bridge.set_cursor_visible(false),
     }
     bridge.set_scrolled_back(screen.scrolled_back);
+    bridge.set_scrollback_offset(slint_int(screen.scrollback_offset));
+    bridge.set_history_rows(slint_int(screen.history_rows));
+    bridge.set_has_selection(screen.has_selection);
+}
+
+/// The terminal pointer action for a Slint mouse `action` with `button`,
+/// or `None` for buttons terminal programs are not told about.
+pub(crate) fn pointer_action_from_slint(
+    action: SlintMouseAction,
+    button: SlintMouseButton,
+) -> Option<PointerAction> {
+    let button = match button {
+        SlintMouseButton::Left => Some(MouseButton::Left),
+        SlintMouseButton::Middle => Some(MouseButton::Middle),
+        SlintMouseButton::Right => Some(MouseButton::Right),
+        SlintMouseButton::None => None,
+    };
+    match action {
+        SlintMouseAction::Press => button.map(PointerAction::Press),
+        SlintMouseAction::Release => button.map(PointerAction::Release),
+        SlintMouseAction::Motion => Some(PointerAction::Move),
+        SlintMouseAction::Cancel => Some(PointerAction::Cancel),
+    }
 }
 
 /// Shows the session state. Must be called on the Slint event loop thread.
@@ -325,8 +350,11 @@ pub(crate) fn terminal_tab_from_slint(tab: SlintTab) -> TerminalTabView {
 }
 
 fn row_data(row: &TerminalRowView) -> TerminalRowData {
+    let (selection_start, selection_end) = row.selected.unwrap_or_default();
     TerminalRowData {
         runs: model(&row.runs, run_data),
+        selection_start: i32::from(selection_start),
+        selection_end: i32::from(selection_end),
     }
 }
 
@@ -411,6 +439,7 @@ mod tests {
                 .iter()
                 .map(|text| TerminalRowView {
                     runs: vec![run(text, TerminalColorView::DefaultForeground)],
+                    selected: None,
                 })
                 .collect(),
             cursor: Some(TerminalCursorView {
@@ -419,6 +448,9 @@ mod tests {
                 text: "x".into(),
             }),
             scrolled_back: true,
+            scrollback_offset: 4,
+            history_rows: 30,
+            has_selection: true,
         }
     }
 
@@ -444,6 +476,9 @@ mod tests {
         assert_eq!(bridge.get_cursor_column(), 3);
         assert_eq!(bridge.get_cursor_text(), "x");
         assert!(bridge.get_scrolled_back());
+        assert_eq!(bridge.get_scrollback_offset(), 4);
+        assert_eq!(bridge.get_history_rows(), 30);
+        assert!(bridge.get_has_selection());
 
         let mut second = screen(&["a", "c"]);
         second.cursor = None;
@@ -455,6 +490,18 @@ mod tests {
         apply_terminal_screen(&window, &screen(&["d"]), &second);
         assert_ne!(bridge.get_rows(), model, "row count changed: new model");
         assert_eq!(row_texts(&window), ["d"]);
+    }
+
+    #[test]
+    fn selected_columns_reach_the_row_data() {
+        let mut row = TerminalRowView::default();
+        assert_eq!(
+            (row_data(&row).selection_start, row_data(&row).selection_end),
+            (0, 0)
+        );
+        row.selected = Some((3, 9));
+        let data = row_data(&row);
+        assert_eq!((data.selection_start, data.selection_end), (3, 9));
     }
 
     #[test]
@@ -557,6 +604,32 @@ mod tests {
                 SlintLineKind::Success,
                 SlintLineKind::Error
             ]
+        );
+    }
+
+    #[test]
+    fn pointer_actions_map_from_slint() {
+        use SlintMouseAction as Action;
+        use SlintMouseButton as Button;
+        let map = pointer_action_from_slint;
+        assert_eq!(
+            map(Action::Press, Button::Left),
+            Some(PointerAction::Press(MouseButton::Left))
+        );
+        assert_eq!(
+            map(Action::Release, Button::Right),
+            Some(PointerAction::Release(MouseButton::Right))
+        );
+        assert_eq!(
+            map(Action::Press, Button::Middle),
+            Some(PointerAction::Press(MouseButton::Middle))
+        );
+        assert_eq!(map(Action::Press, Button::None), None);
+        assert_eq!(map(Action::Release, Button::None), None);
+        assert_eq!(map(Action::Motion, Button::None), Some(PointerAction::Move));
+        assert_eq!(
+            map(Action::Cancel, Button::Left),
+            Some(PointerAction::Cancel)
         );
     }
 }

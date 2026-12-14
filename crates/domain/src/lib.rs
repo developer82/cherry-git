@@ -122,7 +122,8 @@ pub use services::terminal_assist::prompt::{
 pub use services::terminal_assist::redact::{REDACTED, redact_secrets};
 pub use services::terminal_assist::risk::{CommandRisk, DestructiveReason, classify_risk};
 pub use services::terminal_input::{
-    KeyModifiers, TerminalKey, WheelDirection, encode_key, encode_paste, encode_wheel,
+    KeyModifiers, MouseAction, MouseButton, MouseInput, TerminalKey, WheelDirection, encode_key,
+    encode_mouse, encode_paste,
 };
 pub use services::text_diff::{
     DIFF_CONTEXT_LINES, MAX_TEXT_DIFF_LINES, added_text_diff, text_diff,
@@ -182,9 +183,10 @@ pub use value_objects::terminal_assist::{
     AssistTrigger, AssistTriggerError, RepoAccess, TerminalAssistSettings,
 };
 pub use value_objects::terminal_screen::{
-    CellStyle, CursorPosition, MouseEncoding, PromptPhase, PromptState, StyledRun, TerminalColor,
-    TerminalRow, TerminalScreen,
+    CellStyle, CursorPosition, MouseEncoding, MouseReporting, MouseTracking, PromptPhase,
+    PromptState, StyledRun, TerminalColor, TerminalRow, TerminalScreen,
 };
+pub use value_objects::terminal_selection::{GridPoint, TerminalSelection, word_at};
 pub use value_objects::terminal_size::TerminalSize;
 pub use value_objects::text_document::{
     LineEnding, MAX_EDITABLE_BYTES, TextDocument, TextDocumentError,

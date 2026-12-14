@@ -8707,3 +8707,8 @@ msgstr ""
 msgctxt "WelcomeView"
 msgid "Version {}"
 msgstr ""
+
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr ""

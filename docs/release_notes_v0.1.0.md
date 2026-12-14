@@ -115,6 +115,11 @@
 - The mouse wheel scrolls AI agent CLIs (such as Claude Code) and other
   programs that use the mouse in the terminal; Shift + wheel always scrolls
   the terminal's history.
+- Mouse clicks and dragging reach terminal programs that use the mouse.
+- A scrollbar on the terminal's right edge scrolls through its history.
+- Select terminal text with the mouse (double-click for a word, triple-click
+  for a row) and copy it with ⌘C / Ctrl+Shift+C; hold Shift to select in
+  programs that use the mouse.
 - Maximize the terminal panel to fill the main column, and restore it to a
   panel, with the button next to Clear.
 - Open several terminals side by side as tabs with the **+** button in the

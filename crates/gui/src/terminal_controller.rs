@@ -37,23 +37,26 @@ use cherry_git_application::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalProgram, TerminalSession,
 };
 use cherry_git_domain::{
-    AgentSignal, CursorPosition, KeyModifiers, MouseEncoding, PromptState, ShellKind, TerminalKey,
-    TerminalScreen, TerminalSize, WheelDirection, encode_key, encode_paste, encode_wheel,
-    repository_display_name,
+    AgentSignal, CursorPosition, GridPoint, KeyModifiers, MouseAction, MouseButton, MouseInput,
+    MouseReporting, PromptState, ShellKind, TerminalKey, TerminalScreen, TerminalSelection,
+    TerminalSize, WheelDirection, encode_key, encode_mouse, encode_paste, repository_display_name,
+    word_at,
 };
 
 use crate::bindings::{
     apply_git_output, apply_terminal_autofocus, apply_terminal_header, apply_terminal_screen,
     apply_terminal_sessions, apply_terminal_status, apply_terminal_tab,
 };
-use crate::presenters::{AssistAnchor, present_git_output, present_terminal_screen};
+use crate::presenters::{
+    AssistAnchor, present_git_output, present_selection, present_terminal_screen,
+};
 use crate::repository_controller::LocalSpawner;
 use crate::repository_worker::RepositoryWorker;
 use crate::terminal_assist::AssistFlow;
 use crate::ui::MainWindow;
 use crate::view_models::{
-    AssistCardView, AssistHintView, SessionTabView, TerminalScreenViewModel, TerminalStatusView,
-    TerminalTabView,
+    AssistCardView, AssistHintView, PointerAction, SessionTabView, TerminalScreenViewModel,
+    TerminalStatusView, TerminalTabView,
 };
 
 /// Most arrow-key presses or wheel reports one wheel movement sends to a
@@ -81,7 +84,7 @@ struct Modes {
     application_cursor: bool,
     bracketed_paste: bool,
     alternate_screen: bool,
-    mouse_reporting: Option<MouseEncoding>,
+    mouse_reporting: Option<MouseReporting>,
 }
 
 impl Modes {
@@ -131,6 +134,35 @@ struct State {
     /// A tab to show once its repository opens (after a notification
     /// was clicked): the repository root and the tab id.
     pending_focus: Option<(PathBuf, u64)>,
+    /// The mouse button held over the terminal, if any.
+    mouse_held: Option<MouseButton>,
+    /// Selected text of the shown session, if any.
+    selection: Option<TerminalSelection>,
+    /// Where a selecting drag started, while the left button is held.
+    selection_anchor: Option<GridPoint>,
+    /// The screen last shown (to place and redraw the selection).
+    screen: TerminalScreen,
+    /// The cell the pointer was last reported over (motion is reported
+    /// only when it reaches another cell).
+    mouse_cell: Option<CursorPosition>,
+}
+
+impl State {
+    /// The absolute cell for `position` on the shown screen.
+    fn grid_point(&self, position: CursorPosition) -> GridPoint {
+        GridPoint {
+            row: self.screen.first_row + usize::from(position.row),
+            column: position.column,
+        }
+    }
+
+    /// Whether clicks select text: the program did not ask for mouse
+    /// events, or Shift is held.
+    fn selects(&self, shift: bool) -> bool {
+        shift
+            || self.shell.modes.mouse_reporting.is_none()
+            || self.shell.status != TerminalStatusView::Running
+    }
 }
 
 /// The terminal tabs of a repository that is not open (`shell` was shown).
@@ -597,9 +629,20 @@ impl TerminalController {
             Some(session) => session.screen(),
             None => return,
         };
-        let view = present_terminal_screen(&screen);
+        let mut view = present_terminal_screen(&screen);
         {
             let mut state = self.state.borrow_mut();
+            // Rows are counted differently on the other screen.
+            if state.screen.alternate_screen != screen.alternate_screen {
+                state.selection = None;
+                state.selection_anchor = None;
+            }
+            present_selection(
+                &mut view,
+                &screen,
+                state.selection.as_ref(),
+                state.size.cols(),
+            );
             state.shell.modes = Modes::of(&screen);
             if let (Some(code), TerminalStatusView::Running) =
                 (screen.exit_code, &state.shell.status)
@@ -611,6 +654,7 @@ impl TerminalController {
         self.show_status();
         self.assist_screen_changed(&screen);
         self.agent_screen_changed(&screen);
+        self.state.borrow_mut().screen = screen;
     }
 
     /// Reports agent commands that finished in tabs not shown (the rest of
@@ -749,6 +793,9 @@ impl TerminalController {
             return;
         }
         state.size = size;
+        // Rows are laid out again at the new width.
+        state.selection = None;
+        state.selection_anchor = None;
         // Every tab shares the terminal area.
         for shell in state.shells_mut() {
             if let Some(session) = shell.session.as_mut()
@@ -779,19 +826,21 @@ impl TerminalController {
             return;
         }
         let steps = rows.unsigned_abs().min(MAX_WHEEL_STEPS);
-        if let Some(encoding) = modes.mouse_reporting {
+        if let Some(reporting) = modes.mouse_reporting {
             let direction = if rows > 0 {
                 WheelDirection::Up
             } else {
                 WheelDirection::Down
             };
-            let position = CursorPosition {
-                row: grid_index(row, size.rows()),
-                column: grid_index(column, size.cols()),
+            let input = MouseInput {
+                action: MouseAction::Wheel(direction),
+                modifiers: KeyModifiers::default(),
+                position: grid_position(column, row, size),
             };
-            let bytes = encode_wheel(direction, position, encoding);
-            for _ in 0..steps {
-                self.send(&bytes);
+            if let Some(bytes) = encode_mouse(input, reporting) {
+                for _ in 0..steps {
+                    self.send(&bytes);
+                }
             }
             return;
         }
@@ -807,6 +856,235 @@ impl TerminalController {
         let bytes = encode_key(&key, KeyModifiers::default(), modes.application_cursor);
         for _ in 0..steps {
             self.send(&bytes);
+        }
+    }
+
+    /// The pointer pressed, released, or moved over the cell at `column`,
+    /// `row` of the visible grid.
+    ///
+    /// Programs that asked for mouse events get them (motion only when it
+    /// reaches another cell). Otherwise, or with Shift held, dragging with
+    /// the left button selects text and a press clears the selection.
+    pub(crate) fn mouse_input(
+        &self,
+        action: PointerAction,
+        column: i32,
+        row: i32,
+        modifiers: KeyModifiers,
+    ) {
+        let outcome = {
+            let mut state = self.state.borrow_mut();
+            let position = grid_position(column, row, state.size);
+            let point = state.grid_point(position);
+            let moved = state.mouse_cell != Some(position);
+            state.mouse_cell = Some(position);
+            // Shift bypasses the program's mouse reporting (to select).
+            let reporting =
+                state.shell.modes.mouse_reporting.filter(|_| {
+                    !modifiers.shift && state.shell.status == TerminalStatusView::Running
+                });
+            match action {
+                PointerAction::Press(button) => {
+                    state.mouse_held = Some(button);
+                    match reporting {
+                        Some(reporting) => {
+                            MouseOutcome::Report(MouseAction::Press(button), reporting)
+                        }
+                        None if button == MouseButton::Left => {
+                            state.selection_anchor = Some(point);
+                            MouseOutcome::Selection(state.selection.take().is_some())
+                        }
+                        None => MouseOutcome::Selection(false),
+                    }
+                }
+                PointerAction::Release(button) => {
+                    if state.mouse_held == Some(button) {
+                        state.mouse_held = None;
+                    }
+                    if button == MouseButton::Left && state.selection_anchor.take().is_some() {
+                        MouseOutcome::Selection(false)
+                    } else {
+                        match reporting {
+                            Some(reporting) => {
+                                MouseOutcome::Report(MouseAction::Release(button), reporting)
+                            }
+                            None => MouseOutcome::Selection(false),
+                        }
+                    }
+                }
+                PointerAction::Cancel => {
+                    let held = state.mouse_held.take();
+                    if state.selection_anchor.take().is_some() {
+                        MouseOutcome::Selection(false)
+                    } else {
+                        match (held, reporting) {
+                            (Some(button), Some(reporting)) => {
+                                MouseOutcome::Report(MouseAction::Release(button), reporting)
+                            }
+                            _ => MouseOutcome::Selection(false),
+                        }
+                    }
+                }
+                PointerAction::Move if !moved => MouseOutcome::Selection(false),
+                PointerAction::Move => {
+                    if let Some(anchor) = state.selection_anchor {
+                        state.selection = Some(TerminalSelection {
+                            anchor,
+                            head: point,
+                        });
+                        MouseOutcome::Selection(true)
+                    } else {
+                        match reporting {
+                            Some(reporting) => {
+                                MouseOutcome::Report(MouseAction::Move(state.mouse_held), reporting)
+                            }
+                            None => MouseOutcome::Selection(false),
+                        }
+                    }
+                }
+            }
+            .with_position(position)
+        };
+        match outcome {
+            (MouseOutcome::Selection(true), _) => self.show_selection(),
+            (MouseOutcome::Selection(false), _) => {}
+            (MouseOutcome::Report(action, reporting), position) => {
+                let input = MouseInput {
+                    action,
+                    modifiers,
+                    position,
+                };
+                if let Some(bytes) = encode_mouse(input, reporting) {
+                    self.send(&bytes);
+                }
+            }
+        }
+    }
+
+    /// Selects the word under the cell at `column`, `row` of the visible
+    /// grid (a double click). Ignored when the click went to a program that
+    /// asked for mouse events (unless Shift was held).
+    pub(crate) fn select_word(&self, column: i32, row: i32, shift: bool) {
+        {
+            let mut state = self.state.borrow_mut();
+            if !state.selects(shift) {
+                return;
+            }
+            let position = grid_position(column, row, state.size);
+            let columns = state.size.cols();
+            let (first, last) = state
+                .screen
+                .rows
+                .get(usize::from(position.row))
+                .map_or((position.column, position.column), |line| {
+                    word_at(line, position.column, columns)
+                });
+            let point = state.grid_point(position);
+            state.selection_anchor = None;
+            state.selection = Some(TerminalSelection {
+                anchor: GridPoint {
+                    column: first,
+                    ..point
+                },
+                head: GridPoint {
+                    column: last,
+                    ..point
+                },
+            });
+        }
+        self.show_selection();
+    }
+
+    /// Selects the whole row `row` of the visible grid (a triple click);
+    /// ignored like [`Self::select_word`].
+    pub(crate) fn select_line(&self, row: i32, shift: bool) {
+        {
+            let mut state = self.state.borrow_mut();
+            if !state.selects(shift) {
+                return;
+            }
+            let point = state.grid_point(grid_position(0, row, state.size));
+            let last = state.size.cols().saturating_sub(1);
+            state.selection_anchor = None;
+            state.selection = Some(TerminalSelection {
+                anchor: point,
+                head: GridPoint {
+                    column: last,
+                    ..point
+                },
+            });
+        }
+        self.show_selection();
+    }
+
+    /// Copies the selected text to the clipboard (nothing without a
+    /// selection).
+    pub(crate) fn copy_selection(self: &Rc<Self>) {
+        let text = {
+            let mut state = self.state.borrow_mut();
+            let Some(selection) = state.selection else {
+                return;
+            };
+            match state.shell.session.as_mut() {
+                Some(session) => session.text_between(selection.start(), selection.end()),
+                None => return,
+            }
+        };
+        if text.is_empty() {
+            return;
+        }
+        let clipboard = Arc::clone(&self.services.clipboard);
+        let written = self.worker.run(move || clipboard.write_text(&text));
+        (self.spawn)(Box::pin(async move {
+            if let Some(Err(error)) = written.await {
+                tracing::warn!(%error, "could not copy the terminal selection");
+            }
+        }));
+    }
+
+    /// Removes the selection (and its highlight).
+    fn clear_selection(&self) {
+        let had = {
+            let mut state = self.state.borrow_mut();
+            state.selection_anchor = None;
+            state.selection.take().is_some()
+        };
+        if had {
+            self.show_selection();
+        }
+    }
+
+    /// Redraws the shown screen with the current selection.
+    fn show_selection(&self) {
+        let view = {
+            let state = self.state.borrow();
+            let mut view = present_terminal_screen(&state.screen);
+            present_selection(
+                &mut view,
+                &state.screen,
+                state.selection.as_ref(),
+                state.size.cols(),
+            );
+            view
+        };
+        self.show_screen(view);
+    }
+
+    /// The user moved the history scrollbar: shows the view `offset` rows
+    /// back from the live screen (clamped to the history).
+    pub(crate) fn scroll_history_to(&self, offset: i32) {
+        let (current, history) = {
+            let state = self.state.borrow();
+            (state.shown.scrollback_offset, state.shown.history_rows)
+        };
+        let target = usize::try_from(offset.max(0)).unwrap_or(0).min(history);
+        let delta = if target >= current {
+            i32::try_from(target - current).unwrap_or(i32::MAX)
+        } else {
+            -i32::try_from(current - target).unwrap_or(i32::MAX)
+        };
+        if delta != 0 {
+            self.scroll_view(delta);
         }
     }
 
@@ -877,6 +1155,7 @@ impl TerminalController {
                 if let Some(session) = self.state.borrow_mut().shell.session.as_mut() {
                     session.clear();
                 }
+                self.clear_selection();
             }
             TerminalTabView::GitOutput => self.services.git_activity.clear(),
         }
@@ -996,6 +1275,12 @@ impl TerminalController {
     /// Shows the session now in `shell` (after a tab switch or a reset):
     /// its screen, status, and assist state.
     fn show_shell(&self) {
+        {
+            let mut state = self.state.borrow_mut();
+            state.selection = None;
+            state.selection_anchor = None;
+            state.screen = TerminalScreen::default();
+        }
         let has_session = self.state.borrow().shell.session.is_some();
         if has_session {
             self.refresh();
@@ -1067,6 +1352,28 @@ mod slint_keys {
 
 /// The terminal key for Slint key text, or `None` for keys with no
 /// terminal meaning (modifiers alone, unsupported special keys).
+/// What a pointer event leads to.
+enum MouseOutcome {
+    /// Handled here; `true` when the selection changed.
+    Selection(bool),
+    /// Reported to the program.
+    Report(MouseAction, MouseReporting),
+}
+
+impl MouseOutcome {
+    fn with_position(self, position: CursorPosition) -> (Self, CursorPosition) {
+        (self, position)
+    }
+}
+
+/// The cell at `column`, `row`, clamped to a grid of `size`.
+fn grid_position(column: i32, row: i32, size: TerminalSize) -> CursorPosition {
+    CursorPosition {
+        row: grid_index(row, size.rows()),
+        column: grid_index(column, size.cols()),
+    }
+}
+
 /// `index` clamped to a grid dimension of `count` cells (0-based).
 fn grid_index(index: i32, count: u16) -> u16 {
     let last = i32::from(count.saturating_sub(1));
@@ -1179,7 +1486,9 @@ pub(crate) mod tests {
         GitCommandRecord, TerminalAssistant, TerminalLauncher, ToolAccess,
     };
     use cherry_git_domain::AiAgent;
-    use cherry_git_domain::{CellStyle, CursorPosition, StyledRun, TerminalRow};
+    use cherry_git_domain::{
+        CellStyle, CursorPosition, GridPoint, MouseEncoding, MouseTracking, StyledRun, TerminalRow,
+    };
     use slint::{ComponentHandle, Model};
 
     use super::*;
@@ -1197,6 +1506,8 @@ pub(crate) mod tests {
         screen: TerminalScreen,
         /// Reported (and cleared) by `take_activity`.
         activity: cherry_git_application::TerminalActivity,
+        /// Ranges asked for by `text_between`.
+        text_requests: Vec<(GridPoint, GridPoint)>,
     }
 
     struct FakeSession(Arc<Mutex<SessionLog>>);
@@ -1221,6 +1532,13 @@ pub(crate) mod tests {
         }
         fn screen(&self) -> TerminalScreen {
             self.0.lock().unwrap().screen.clone()
+        }
+        fn text_between(&mut self, start: GridPoint, end: GridPoint) -> String {
+            self.0.lock().unwrap().text_requests.push((start, end));
+            format!(
+                "text {}:{}-{}:{}",
+                start.row, start.column, end.row, end.column
+            )
         }
         fn terminate(&mut self) {
             self.0.lock().unwrap().terminated = true;
@@ -1275,14 +1593,16 @@ pub(crate) mod tests {
         }
     }
 
-    struct FakeClipboard(Result<Option<String>, String>);
+    /// Reads a fixed text; records what is written.
+    struct FakeClipboard(Result<Option<String>, String>, Mutex<Vec<String>>);
 
     impl Clipboard for FakeClipboard {
         fn read_text(&self) -> Result<Option<String>, ClipboardError> {
             self.0.clone().map_err(ClipboardError)
         }
 
-        fn write_text(&self, _text: &str) -> Result<(), ClipboardError> {
+        fn write_text(&self, text: &str) -> Result<(), ClipboardError> {
+            self.1.lock().unwrap().push(text.to_owned());
             Ok(())
         }
     }
@@ -1347,6 +1667,7 @@ pub(crate) mod tests {
         controller: Rc<TerminalController>,
         repository: tempfile::TempDir,
         reports: Arc<cherry_git_application::AgentHookFeed>,
+        clipboard: Arc<FakeClipboard>,
     }
 
     fn fixture_with_clipboard(clipboard: Result<Option<String>, String>) -> Fixture {
@@ -1357,11 +1678,12 @@ pub(crate) mod tests {
         let spawner = PollingSpawner::default();
         let assistant = Arc::new(FakeAssistant::default());
         let reports = Arc::new(cherry_git_application::AgentHookFeed::new());
+        let clipboard = Arc::new(FakeClipboard(clipboard, Mutex::default()));
         let controller = TerminalController::new(
             window.as_weak(),
             TerminalServices {
                 open_terminal: OpenTerminal::new(launcher.clone()),
-                clipboard: Arc::new(FakeClipboard(clipboard)),
+                clipboard: Arc::clone(&clipboard) as _,
                 git_activity: Arc::clone(&feed),
                 ask_assist: AskTerminalAssist::new(Arc::clone(&assistant) as _),
                 agent_reports: Arc::clone(&reports),
@@ -1379,6 +1701,7 @@ pub(crate) mod tests {
             controller,
             repository: tempfile::tempdir().unwrap(),
             reports,
+            clipboard,
         }
     }
 
@@ -1396,7 +1719,7 @@ pub(crate) mod tests {
             window.as_weak(),
             TerminalServices {
                 open_terminal: OpenTerminal::new(launcher.clone()),
-                clipboard: Arc::new(FakeClipboard(Ok(None))),
+                clipboard: Arc::new(FakeClipboard(Ok(None), Mutex::default())),
                 git_activity: Arc::default(),
                 ask_assist: AskTerminalAssist::new(Arc::new(FakeAssistant::default())),
                 agent_reports: Arc::new(cherry_git_application::AgentHookFeed::new()),
@@ -1674,7 +1997,7 @@ pub(crate) mod tests {
         let session = fixture.running();
         // An agent CLI on the alternate screen with SGR mouse reporting.
         session.lock().unwrap().screen.alternate_screen = true;
-        session.lock().unwrap().screen.mouse_reporting = Some(MouseEncoding::Sgr);
+        session.lock().unwrap().screen.mouse_reporting = Some(SGR_CLICKS);
         fixture.changed();
         fixture.controller.scrolled(2, 4, 1, false);
         fixture.controller.scrolled(-1, 4, 1, false);
@@ -1697,11 +2020,272 @@ pub(crate) mod tests {
         assert!(session.lock().unwrap().scrolls.is_empty());
     }
 
+    const SGR_CLICKS: MouseReporting = MouseReporting {
+        tracking: MouseTracking::PressRelease,
+        encoding: MouseEncoding::Sgr,
+    };
+
+    const CTRL: KeyModifiers = KeyModifiers {
+        control: true,
+        alt: false,
+        shift: false,
+    };
+
+    #[test]
+    fn clicks_are_reported_to_programs_that_asked_for_mouse_events() {
+        let fixture = fixture();
+        let session = fixture.running();
+        let none = KeyModifiers::default();
+        // Without mouse reporting, clicks send nothing.
+        fixture
+            .controller
+            .mouse_input(PointerAction::Press(MouseButton::Left), 1, 1, none);
+        fixture
+            .controller
+            .mouse_input(PointerAction::Release(MouseButton::Left), 1, 1, none);
+        assert!(session.lock().unwrap().writes.is_empty());
+
+        session.lock().unwrap().screen.mouse_reporting = Some(MouseReporting {
+            tracking: MouseTracking::ButtonMotion,
+            encoding: MouseEncoding::Sgr,
+        });
+        fixture.changed();
+        let controller = &fixture.controller;
+        controller.mouse_input(PointerAction::Press(MouseButton::Left), 2, 0, CTRL);
+        // Motion within the same cell is not reported again.
+        controller.mouse_input(PointerAction::Move, 2, 0, none);
+        controller.mouse_input(PointerAction::Move, 3, 0, none);
+        controller.mouse_input(PointerAction::Move, 3, 0, none);
+        controller.mouse_input(PointerAction::Release(MouseButton::Left), 3, 0, none);
+        // Hover motion (no button) is not part of button-motion tracking.
+        controller.mouse_input(PointerAction::Move, 4, 0, none);
+        let writes = session.lock().unwrap().writes.clone();
+        let texts: Vec<_> = writes
+            .iter()
+            .map(|w| String::from_utf8_lossy(w).into_owned())
+            .collect();
+        assert_eq!(texts, ["\x1b[<16;3;1M", "\x1b[<32;4;1M", "\x1b[<0;4;1m"],);
+    }
+
+    #[test]
+    fn a_cancelled_drag_releases_the_held_button() {
+        let fixture = fixture();
+        let session = fixture.running();
+        session.lock().unwrap().screen.mouse_reporting = Some(SGR_CLICKS);
+        fixture.changed();
+        let none = KeyModifiers::default();
+        fixture
+            .controller
+            .mouse_input(PointerAction::Cancel, 0, 0, none);
+        assert!(session.lock().unwrap().writes.is_empty(), "nothing held");
+        fixture
+            .controller
+            .mouse_input(PointerAction::Press(MouseButton::Right), 0, 0, none);
+        fixture
+            .controller
+            .mouse_input(PointerAction::Cancel, 0, 0, none);
+        fixture
+            .controller
+            .mouse_input(PointerAction::Cancel, 0, 0, none);
+        let writes = session.lock().unwrap().writes.clone();
+        assert_eq!(writes, [b"\x1b[<2;1;1M".to_vec(), b"\x1b[<2;1;1m".to_vec()]);
+    }
+
+    #[test]
+    fn clicks_are_not_sent_once_the_shell_exited() {
+        let fixture = fixture();
+        let session = fixture.running();
+        session.lock().unwrap().screen.mouse_reporting = Some(SGR_CLICKS);
+        fixture.changed();
+        fixture.controller.state.borrow_mut().shell.status = TerminalStatusView::Exited(0);
+        let none = KeyModifiers::default();
+        fixture
+            .controller
+            .mouse_input(PointerAction::Press(MouseButton::Left), 0, 0, none);
+        assert!(session.lock().unwrap().writes.is_empty());
+    }
+
+    #[test]
+    fn the_scrollbar_scrolls_to_an_offset_within_the_history() {
+        let fixture = fixture();
+        let session = fixture.running();
+        {
+            let mut state = fixture.controller.state.borrow_mut();
+            state.shown.history_rows = 100;
+            state.shown.scrollback_offset = 10;
+        }
+        fixture.controller.scroll_history_to(25);
+        fixture.controller.scroll_history_to(10);
+        fixture.controller.scroll_history_to(0);
+        fixture.controller.scroll_history_to(-5);
+        fixture.controller.scroll_history_to(500);
+        assert_eq!(session.lock().unwrap().scrolls, [15, -10, -10, 90]);
+    }
+
+    /// The selected columns of each shown row, from the window.
+    fn highlighted(fixture: &Fixture) -> Vec<(i32, i32)> {
+        fixture
+            .window
+            .global::<TerminalBridge>()
+            .get_rows()
+            .iter()
+            .map(|row| (row.selection_start, row.selection_end))
+            .collect()
+    }
+
+    /// A running session showing three rows, the first being absolute
+    /// row 100.
+    fn selectable(fixture: &Fixture) -> Arc<Mutex<SessionLog>> {
+        let session = fixture.running();
+        {
+            let mut log = session.lock().unwrap();
+            log.screen.rows = vec![
+                screen_with("git add src/main.rs").rows[0].clone(),
+                TerminalRow::default(),
+                TerminalRow::default(),
+            ];
+            log.screen.first_row = 100;
+        }
+        fixture.changed();
+        session
+    }
+
+    fn point(row: usize, column: u16) -> GridPoint {
+        GridPoint { row, column }
+    }
+
+    #[test]
+    fn dragging_selects_text_and_copy_puts_it_on_the_clipboard() {
+        let fixture = fixture();
+        let session = selectable(&fixture);
+        let controller = &fixture.controller;
+        let none = KeyModifiers::default();
+        let columns = i32::from(controller.state.borrow().size.cols());
+        controller.mouse_input(PointerAction::Press(MouseButton::Left), 4, 0, none);
+        // A press alone selects nothing.
+        assert_eq!(highlighted(&fixture), [(0, 0); 3]);
+        controller.mouse_input(PointerAction::Move, 2, 1, none);
+        assert_eq!(highlighted(&fixture), [(4, columns), (0, 3), (0, 0)]);
+        assert!(
+            fixture
+                .window
+                .global::<TerminalBridge>()
+                .get_has_selection()
+        );
+        controller.mouse_input(PointerAction::Release(MouseButton::Left), 2, 1, none);
+        // Nothing reached the program.
+        assert!(session.lock().unwrap().writes.is_empty());
+
+        controller.copy_selection();
+        fixture.spawner.pump();
+        assert_eq!(
+            session.lock().unwrap().text_requests,
+            [(point(100, 4), point(101, 2))]
+        );
+        assert_eq!(*fixture.clipboard.1.lock().unwrap(), ["text 100:4-101:2"]);
+
+        // The highlight survives a redraw; a new press clears it.
+        fixture.changed();
+        assert_eq!(highlighted(&fixture)[1], (0, 3));
+        controller.mouse_input(PointerAction::Press(MouseButton::Left), 0, 2, none);
+        assert_eq!(highlighted(&fixture), [(0, 0); 3]);
+        assert!(
+            !fixture
+                .window
+                .global::<TerminalBridge>()
+                .get_has_selection()
+        );
+        controller.copy_selection();
+        assert_eq!(
+            fixture.clipboard.1.lock().unwrap().len(),
+            1,
+            "nothing to copy"
+        );
+    }
+
+    #[test]
+    fn the_selection_follows_its_text_as_the_view_scrolls() {
+        let fixture = fixture();
+        let session = selectable(&fixture);
+        let controller = &fixture.controller;
+        let none = KeyModifiers::default();
+        controller.mouse_input(PointerAction::Press(MouseButton::Left), 0, 1, none);
+        controller.mouse_input(PointerAction::Move, 3, 1, none);
+        controller.mouse_input(PointerAction::Release(MouseButton::Left), 3, 1, none);
+        assert_eq!(highlighted(&fixture)[1], (0, 4));
+        // Output scrolled the rows up by one.
+        session.lock().unwrap().screen.first_row = 101;
+        fixture.changed();
+        assert_eq!(highlighted(&fixture), [(0, 4), (0, 0), (0, 0)]);
+    }
+
+    #[test]
+    fn shift_selects_text_in_programs_that_use_the_mouse() {
+        let fixture = fixture();
+        let session = selectable(&fixture);
+        session.lock().unwrap().screen.mouse_reporting = Some(SGR_CLICKS);
+        fixture.changed();
+        let controller = &fixture.controller;
+        let shift = KeyModifiers {
+            shift: true,
+            ..KeyModifiers::default()
+        };
+        controller.mouse_input(PointerAction::Press(MouseButton::Left), 1, 0, shift);
+        controller.mouse_input(PointerAction::Move, 5, 0, shift);
+        controller.mouse_input(PointerAction::Release(MouseButton::Left), 5, 0, shift);
+        assert!(session.lock().unwrap().writes.is_empty());
+        assert_eq!(highlighted(&fixture)[0], (1, 6));
+        // A double click without Shift belongs to the program.
+        controller.select_word(9, 0, false);
+        assert_eq!(highlighted(&fixture)[0], (1, 6));
+        controller.select_word(9, 0, true);
+        assert_eq!(highlighted(&fixture)[0], (8, 19));
+    }
+
+    #[test]
+    fn double_and_triple_clicks_select_a_word_and_a_row() {
+        let fixture = fixture();
+        let _session = selectable(&fixture);
+        let controller = &fixture.controller;
+        let columns = i32::from(controller.state.borrow().size.cols());
+        controller.select_word(10, 0, false);
+        assert_eq!(highlighted(&fixture)[0], (8, 19));
+        controller.select_line(1, false);
+        assert_eq!(highlighted(&fixture), [(0, 0), (0, columns), (0, 0)]);
+        controller.copy_selection();
+        fixture.spawner.pump();
+        let last = columns - 1;
+        assert_eq!(
+            *fixture.clipboard.1.lock().unwrap(),
+            [format!("text 101:0-101:{last}")]
+        );
+    }
+
+    #[test]
+    fn clearing_resizing_and_switching_screens_drop_the_selection() {
+        let fixture = fixture();
+        let session = selectable(&fixture);
+        let controller = &fixture.controller;
+        controller.select_word(0, 0, false);
+        controller.clear();
+        assert_eq!(highlighted(&fixture), [(0, 0); 3]);
+
+        controller.select_word(0, 0, false);
+        session.lock().unwrap().screen.alternate_screen = true;
+        fixture.changed();
+        assert_eq!(highlighted(&fixture), [(0, 0); 3]);
+
+        controller.select_word(0, 0, false);
+        controller.resized(808.0, 199.0, 8.0, 19.0);
+        fixture.changed();
+        assert_eq!(highlighted(&fixture), [(0, 0); 3]);
+    }
+
     #[test]
     fn shift_wheel_always_scrolls_history() {
         let fixture = fixture();
         let session = fixture.running();
-        session.lock().unwrap().screen.mouse_reporting = Some(MouseEncoding::Default);
+        session.lock().unwrap().screen.mouse_reporting = Some(SGR_CLICKS);
         fixture.changed();
         fixture.controller.scrolled(3, 0, 0, true);
         fixture.controller.scrolled(-2, 0, 0, true);

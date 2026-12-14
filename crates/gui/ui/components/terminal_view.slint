@@ -1,11 +1,15 @@
 import { Theme } from "../themes/theme.slint";
-import { TerminalColorData, TerminalColorKind, TerminalStatus } from "../models.slint";
+import {
+    TerminalColorData, TerminalColorKind, TerminalMouseAction, TerminalMouseButton, TerminalStatus,
+} from "../models.slint";
 import { TerminalBridge } from "terminal_bridge.slint";
 import { TerminalAssistCard } from "terminal_assist_card.slint";
+import { TerminalScrollbar } from "terminal_scrollbar.slint";
 import { Locale } from "../themes/locale.slint";
 
 // Interactive terminal: draws the session's character grid from
-// `TerminalBridge` and forwards keys, paste, wheel, and size changes to it.
+// `TerminalBridge` and forwards keys, paste, mouse, wheel, and size changes
+// to it. A scrollbar on the right moves through the history.
 //
 // Terminal content is never mirrored: cells are placed at absolute
 // left-to-right positions in every language.
@@ -17,6 +21,10 @@ export component TerminalView inherits Rectangle {
 
     // Cursor blink phase (true: shown); restarts on every key press.
     private property <bool> blink-on: true;
+    // A third click soon after a double click selects the whole row.
+    private property <bool> triple-click-armed;
+    // Shift was held at the last pointer event (for double clicks).
+    private property <bool> pointer-shift;
     // Wheel movement not yet turned into whole rows.
     private property <length> pending-scroll;
 
@@ -58,6 +66,41 @@ export component TerminalView inherits Rectangle {
             return Theme.terminal-ansi[data.index];
         }
         return data.rgb;
+    }
+
+    // Grid column and row (0-based) under the point `x`, `y` of the view;
+    // may lie outside the grid.
+    pure function column-at(x: length) -> int {
+        return root.cell-width > 0px ? floor((x - grid.x) / root.cell-width) : 0;
+    }
+    pure function row-at(y: length) -> int {
+        return root.cell-height > 0px ? floor((y - grid.y + root.assist-shift) / root.cell-height) : 0;
+    }
+
+    pure function mouse-action(kind: PointerEventKind) -> TerminalMouseAction {
+        if kind == PointerEventKind.down {
+            return TerminalMouseAction.press;
+        }
+        if kind == PointerEventKind.up {
+            return TerminalMouseAction.release;
+        }
+        if kind == PointerEventKind.move {
+            return TerminalMouseAction.motion;
+        }
+        return TerminalMouseAction.cancel;
+    }
+
+    pure function mouse-button(button: PointerEventButton) -> TerminalMouseButton {
+        if button == PointerEventButton.left {
+            return TerminalMouseButton.left;
+        }
+        if button == PointerEventButton.middle {
+            return TerminalMouseButton.middle;
+        }
+        if button == PointerEventButton.right {
+            return TerminalMouseButton.right;
+        }
+        return TerminalMouseButton.none;
     }
 
     function report-size() {
@@ -157,6 +200,15 @@ export component TerminalView inherits Rectangle {
                     background: root.resolve(run.foreground);
                 }
             }
+
+            // Selected cells, highlighted over the text.
+            if row.selection-end > row.selection-start: Rectangle {
+                x: root.snap(row.selection-start * root.cell-width);
+                y: 0px;
+                width: root.snap(row.selection-end * root.cell-width) - self.x;
+                height: parent.height;
+                background: Theme.terminal-selection;
+            }
         }
 
         // Block cursor while focused (blinking), outline otherwise.
@@ -204,6 +256,12 @@ export component TerminalView inherits Rectangle {
         accessible-role: text;
     }
 
+    triple-click := Timer {
+        interval: Theme.terminal-triple-click-interval;
+        running: root.triple-click-armed;
+        triggered => { root.triple-click-armed = false; }
+    }
+
     blink := Timer {
         interval: Theme.terminal-cursor-blink-interval;
         running: root.has-focus && TerminalBridge.cursor-visible;
@@ -226,6 +284,32 @@ export component TerminalView inherits Rectangle {
     pointer := TouchArea {
         mouse-cursor: text;
         clicked => { keys.focus(); }
+        // Presses, releases, and motion: reported to programs that asked
+        // for mouse events, otherwise (or with Shift) they select text
+        // (Rust decides).
+        pointer-event(event) => {
+            root.pointer-shift = event.modifiers.shift;
+            TerminalBridge.mouse-input(
+                root.mouse-action(event.kind),
+                root.mouse-button(event.button),
+                root.column-at(self.mouse-x),
+                root.row-at(self.mouse-y),
+                event.modifiers.shift,
+                event.modifiers.alt,
+                // Slint reports the macOS Control key as `meta`.
+                Platform.os == OperatingSystemType.macos ? event.modifiers.meta : event.modifiers.control);
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left
+                && root.triple-click-armed {
+                root.triple-click-armed = false;
+                TerminalBridge.select-line(root.row-at(self.mouse-y), event.modifiers.shift);
+            }
+        }
+        double-clicked => {
+            TerminalBridge.select-word(root.column-at(self.mouse-x), root.row-at(self.mouse-y),
+                root.pointer-shift);
+            root.triple-click-armed = true;
+            triple-click.restart();
+        }
         scroll-event(event) => {
             if root.cell-height <= 0px {
                 return reject;
@@ -237,18 +321,35 @@ export component TerminalView inherits Rectangle {
             let whole = rows >= 0 ? floor(rows) : ceil(rows);
             if whole != 0 {
                 root.pending-scroll -= whole * root.cell-height;
-                // The grid cell under the pointer.
                 TerminalBridge.scrolled(
                     whole,
-                    floor((self.mouse-x - grid.x) / root.cell-width),
-                    floor((self.mouse-y - grid.y + root.assist-shift) / root.cell-height),
+                    root.column-at(self.mouse-x),
+                    root.row-at(self.mouse-y),
                     event.modifiers.shift);
             }
             accept
         }
     }
 
+    // History scrollbar in the right padding (never mirrored, like the
+    // grid); fades in once there is history to scroll.
+    scrollbar := TerminalScrollbar {
+        x: parent.width - self.width;
+        y: grid.y;
+        height: grid.height;
+        history: TerminalBridge.history-rows;
+        visible-rows: TerminalBridge.rows.length;
+        offset: TerminalBridge.scrollback-offset;
+        scrolled-to(offset) => { TerminalBridge.history-scrolled-to(offset); }
+        opacity: TerminalBridge.history-rows > 0 ? 1 : 0;
+        animate opacity { duration: Theme.terminal-scrollbar-duration; easing: ease-in-out; }
+        visible: self.opacity > 0;
+    }
+
     keys := FocusScope {
+        // The pointer area focuses on click; taking focus here would swallow
+        // the press before programs (mouse reporting) and the scrollbar see it.
+        focus-on-click: false;
         key-pressed(event) => {
             root.blink-on = true;
             blink.restart();
@@ -257,6 +358,10 @@ export component TerminalView inherits Rectangle {
                 if event.modifiers.control {
                     if event.text == "v" || event.text == "V" {
                         TerminalBridge.paste();
+                        return accept;
+                    }
+                    if (event.text == "c" || event.text == "C") && TerminalBridge.has-selection {
+                        TerminalBridge.copy();
                         return accept;
                     }
                     // Other Command shortcuts belong to the app and the OS.
@@ -271,8 +376,13 @@ export component TerminalView inherits Rectangle {
                     TerminalBridge.paste();
                     return accept;
                 }
-                // Ctrl+Shift+C (copy) is left to the app.
+                // Ctrl+Shift+C copies the selection (without one, it is left
+                // to the app).
                 if event.text == "c" || event.text == "C" {
+                    if TerminalBridge.has-selection {
+                        TerminalBridge.copy();
+                        return accept;
+                    }
                     return reject;
                 }
             }

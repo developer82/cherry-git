@@ -121,6 +121,29 @@ pub enum MouseEncoding {
     Sgr,
 }
 
+/// Which mouse events the program asked for (xterm tracking modes).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MouseTracking {
+    /// Button presses only, without modifiers (X10, mode 9).
+    Press,
+    /// Presses and releases (mode 1000).
+    #[default]
+    PressRelease,
+    /// Also motion while a button is held (mode 1002).
+    ButtonMotion,
+    /// Also motion with no button held (mode 1003).
+    AnyMotion,
+}
+
+/// The mouse events a program asked for, and how to encode them.
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub struct MouseReporting {
+    /// Which events to report.
+    pub tracking: MouseTracking,
+    /// How to encode them.
+    pub encoding: MouseEncoding,
+}
+
 /// Everything needed to draw a terminal and encode input for it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[allow(clippy::struct_excessive_bools)] // Independent terminal modes.
@@ -136,11 +159,16 @@ pub struct TerminalScreen {
     pub bracketed_paste: bool,
     /// A full-screen program (pager, editor) is using the alternate screen.
     pub alternate_screen: bool,
-    /// The running program asked for mouse events, in this encoding (`None`:
-    /// it did not). Only wheel movement is reported to it.
-    pub mouse_reporting: Option<MouseEncoding>,
+    /// The mouse events the running program asked for (`None`: it did not).
+    pub mouse_reporting: Option<MouseReporting>,
     /// How many rows the view is scrolled back from the live screen.
     pub scrollback_offset: usize,
+    /// Rows of history above the live screen (none on the alternate screen).
+    pub history_rows: usize,
+    /// Absolute index of the first visible row: rows are counted from the
+    /// first row the terminal ever had, so a row keeps its index while
+    /// output scrolls. On the alternate screen, its first row is 0.
+    pub first_row: usize,
     /// Exit code of the shell once it has exited.
     pub exit_code: Option<u32>,
     /// What shell integration (semantic prompt marks) reported.

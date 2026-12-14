@@ -515,6 +515,18 @@ export global Theme {
     // Cursor blink period (on, then off), and the fade between the two.
     out property <duration> terminal-cursor-blink-interval: 530ms;
     out property <duration> terminal-cursor-fade-duration: 100ms;
+    // Terminal history scrollbar: thumb width at rest and while hovered or
+    // dragged, its shortest length, its colors, and the width/color change.
+    out property <length> terminal-scrollbar-width: 4px;
+    out property <length> terminal-scrollbar-hover-width: 8px;
+    out property <length> terminal-scrollbar-min-thumb: 24px;
+    out property <color> terminal-scrollbar-thumb: fg4.with-alpha(0.6);
+    out property <color> terminal-scrollbar-thumb-active: fg3;
+    out property <duration> terminal-scrollbar-duration: 120ms;
+    // Selected terminal text: the highlight over the cells, and how long
+    // after a double click a third click selects the whole row.
+    out property <color> terminal-selection: themed(#6aa7f44d, #2474cf38);
+    out property <duration> terminal-triple-click-interval: 500ms;
     out property <length> radius-card: 8px;
     // Terminal AI assist: gap between the prompt line and the box under it,
     // the box's fade and growth (and the terminal scrolling to make room),

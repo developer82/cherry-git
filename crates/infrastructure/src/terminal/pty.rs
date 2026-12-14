@@ -22,7 +22,7 @@ use cherry_git_application::{
     AgentLaunch, TerminalActivity, TerminalChangeListener, TerminalError, TerminalLaunch,
     TerminalLauncher, TerminalProgram, TerminalSession,
 };
-use cherry_git_domain::{ShellKind, TerminalScreen, TerminalSize};
+use cherry_git_domain::{GridPoint, ShellKind, TerminalScreen, TerminalSize};
 use portable_pty::{ChildKiller, MasterPty, PtySize, native_pty_system};
 
 use super::emulator::Vt100Screen;
@@ -313,6 +313,10 @@ impl TerminalSession for PtySession {
         // Ctrl+L: the shell redraws its prompt (and any typed input).
         let _ = self.write(b"\x0c");
         self.shared.mark_changed();
+    }
+
+    fn text_between(&mut self, start: GridPoint, end: GridPoint) -> String {
+        self.shared.screen().text_between(start, end)
     }
 
     fn screen(&self) -> TerminalScreen {

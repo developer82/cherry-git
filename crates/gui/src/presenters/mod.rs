@@ -110,7 +110,7 @@ pub use status_bar::{
 };
 pub use storage::{clear_scope, loading_storage, present_storage, storage_failed};
 pub use tag_tree::{TagRow, TagTree, folder_target_paths, folder_targets, present_tag_tree};
-pub use terminal::{present_git_output, present_terminal_screen};
+pub use terminal::{present_git_output, present_selection, present_terminal_screen};
 pub use terminal_assist::agent_display_name;
 pub(crate) use terminal_assist::{AssistAnchor, assist_anchor, present_assist_card};
 pub use title_bar::{

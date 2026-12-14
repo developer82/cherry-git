@@ -1,5 +1,7 @@
 //! View models for the bottom panel: the terminal and the Git output tab.
 
+use cherry_git_domain::MouseButton;
+
 /// Kind of a Git output line (selects its color).
 #[derive(Debug, Clone, Copy, PartialEq, Eq)]
 pub enum TerminalLineKind {
@@ -86,6 +88,8 @@ impl TerminalRunView {
 pub struct TerminalRowView {
     /// Styled runs, left to right.
     pub runs: Vec<TerminalRunView>,
+    /// Selected columns: start (included) and end (excluded).
+    pub selected: Option<(u16, u16)>,
 }
 
 /// The cursor and the character under it.
@@ -108,6 +112,26 @@ pub struct TerminalScreenViewModel {
     pub cursor: Option<TerminalCursorView>,
     /// The view is scrolled back into history.
     pub scrolled_back: bool,
+    /// How many rows the view is scrolled back (0: the live screen).
+    pub scrollback_offset: usize,
+    /// Rows of history above the live screen (0: no scrollbar).
+    pub history_rows: usize,
+    /// Some text is selected (it can be copied).
+    pub has_selection: bool,
+}
+
+/// What the pointer did over the terminal grid, as reported by the view.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum PointerAction {
+    /// A button was pressed.
+    Press(MouseButton),
+    /// A button was released.
+    Release(MouseButton),
+    /// The pointer moved (with or without a button held).
+    Move,
+    /// The pointer interaction was interrupted (e.g. it left the window
+    /// while a button was held).
+    Cancel,
 }
 
 /// State of the terminal session.

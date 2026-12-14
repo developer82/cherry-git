@@ -1767,8 +1767,9 @@ full-screen programs such as `less`, `vim`, the `git log` pager, or
   paste (e.g. zsh, bash) receive the text as one paste, so it is not run
   line by line.
 - **Scrollback** — 5,000 lines of history. Scroll with the mouse wheel or
-  trackpad, or Shift+Page Up / Shift+Page Down; typing returns to the live
-  screen. Programs that ask for mouse events, such as AI agent CLIs
+  trackpad, Shift+Page Up / Shift+Page Down, or the scrollbar on the right
+  edge (it appears once there is history; drag the thumb, or press the track
+  to jump there); typing returns to the live screen. Programs that ask for mouse events, such as AI agent CLIs
   (Claude Code and others), receive the wheel as mouse-wheel input and
   scroll their own content; other full-screen programs (`less`, `vim`)
   receive it as arrow keys. Hold Shift while turning the wheel to always
@@ -1787,9 +1788,23 @@ the bottom (it follows new commands). Failed commands are followed by the
 first lines of git's error output in red. Keeps the last 500 commands for
 the session; Clear empties it.
 
-Limitations: selecting and copying terminal text and mouse clicks inside
-terminal programs are not available yet (only the wheel is passed to
-programs).
+- **Select and copy** — drag with the mouse to select text; double-click
+  selects a word (paths and options count as one word), triple-click a
+  whole row. The selection stays on its text while output scrolls and
+  while you scroll through history, and can reach back into history.
+  Copy with ⌘C on macOS, or Ctrl+Shift+C on Windows and Linux (lines
+  that wrapped are joined, trailing blanks dropped). A new click, Clear,
+  resizing, switching tabs, or a full-screen program starting or ending
+  removes the selection. In programs that use the mouse, hold Shift to
+  select instead of clicking in the program.
+- **Mouse in terminal programs** — programs that ask for mouse events
+  (AI agent CLIs, `htop`, `vim` with `mouse=a`, …) receive clicks of the
+  left, middle, and right buttons, releases, dragging, and pointer motion
+  (as far as the program asked for), with Shift, Alt/Option, and Control.
+  The scrollbar's clicks stay with the scrollbar.
+
+Limitations: dragging past the top or bottom edge does not scroll the
+view (scroll with the wheel, then extend the selection).
 Terminal output always reads left to right, also in Hebrew.
 
 #### Agent tabs

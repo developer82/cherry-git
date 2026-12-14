@@ -8724,3 +8724,8 @@ msgstr "版本 {}"
 #~ msgid "Commit {n} file to {}"
 #~ msgid_plural "Commit {n} files to {}"
 #~ msgstr[0] "向 {} 提交 {n} 个文件"
+
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr "终端历史记录"

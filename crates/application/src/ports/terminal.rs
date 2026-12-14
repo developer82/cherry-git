@@ -3,7 +3,7 @@
 use std::path::PathBuf;
 use std::sync::Arc;
 
-use cherry_git_domain::{AiAgent, ShellKind, TerminalScreen, TerminalSize};
+use cherry_git_domain::{AiAgent, GridPoint, ShellKind, TerminalScreen, TerminalSize};
 use thiserror::Error;
 
 /// Failures starting or talking to a terminal session.
@@ -131,6 +131,14 @@ pub trait TerminalSession: Send {
 
     /// What the terminal currently shows.
     fn screen(&self) -> TerminalScreen;
+
+    /// The text of the cells from `start` to `end` (both included, absolute
+    /// rows, see `TerminalScreen::first_row`), on the screen or in the
+    /// history, with line breaks between rows that did not wrap.
+    fn text_between(&mut self, start: GridPoint, end: GridPoint) -> String {
+        let _ = (start, end);
+        String::new()
+    }
 
     /// What happened since the last call (cheaper than a [`Self::screen`]
     /// snapshot, for sessions not shown).

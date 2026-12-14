@@ -8766,3 +8766,8 @@ msgstr "संस्करण {}"
 #~ msgid_plural "Commit {n} files to {}"
 #~ msgstr[0] "{n} फ़ाइल {} में कमिट करें"
 #~ msgstr[1] "{n} फ़ाइलें {} में कमिट करें"
+
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr "टर्मिनल इतिहास"

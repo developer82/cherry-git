@@ -1,7 +1,9 @@
 //! Encodes keyboard input, pasted text, and mouse-wheel movement as the
 //! bytes a terminal program expects (xterm conventions).
 
-use crate::value_objects::terminal_screen::{CursorPosition, MouseEncoding};
+use crate::value_objects::terminal_screen::{
+    CursorPosition, MouseEncoding, MouseReporting, MouseTracking,
+};
 
 /// A key pressed in a terminal.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -121,42 +123,123 @@ pub enum WheelDirection {
     Down,
 }
 
-/// Bytes reporting one wheel step over the cell at `position` to a program
-/// that asked for mouse events in `encoding` (xterm buttons 64 and 65).
+/// A mouse button reported to terminal programs.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MouseButton {
+    /// The primary (usually left) button.
+    Left,
+    /// The middle button (or wheel click).
+    Middle,
+    /// The secondary (usually right) button.
+    Right,
+}
+
+/// What the mouse did.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum MouseAction {
+    /// A button was pressed.
+    Press(MouseButton),
+    /// A button was released.
+    Release(MouseButton),
+    /// The pointer moved to another cell, with this button held (`None`:
+    /// no button).
+    Move(Option<MouseButton>),
+    /// The wheel turned one step.
+    Wheel(WheelDirection),
+}
+
+/// A mouse event over the cell at `position`.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub struct MouseInput {
+    /// What happened.
+    pub action: MouseAction,
+    /// Modifier keys held.
+    pub modifiers: KeyModifiers,
+    /// Cell under the pointer (0-based, on the visible grid).
+    pub position: CursorPosition,
+}
+
+/// Bytes reporting `input` to a program that asked for mouse events with
+/// `reporting`, or `None` when its tracking mode does not include this
+/// kind of event (e.g. releases in X10 mode, or motion without
+/// motion tracking).
 ///
 /// Coordinates too large for the default encodings are clamped to the
 /// largest they can carry.
 #[must_use]
-pub fn encode_wheel(
-    direction: WheelDirection,
-    position: CursorPosition,
-    encoding: MouseEncoding,
-) -> Vec<u8> {
-    let button: u32 = match direction {
-        WheelDirection::Up => 64,
-        WheelDirection::Down => 65,
+pub fn encode_mouse(input: MouseInput, reporting: MouseReporting) -> Option<Vec<u8>> {
+    if !tracks(reporting.tracking, input.action) {
+        return None;
+    }
+    let mut code = match input.action {
+        MouseAction::Press(button) | MouseAction::Release(button) => button_code(button),
+        MouseAction::Move(button) => 32 + button.map_or(3, button_code),
+        MouseAction::Wheel(WheelDirection::Up) => 64,
+        MouseAction::Wheel(WheelDirection::Down) => 65,
     };
+    // X10 mode reports no modifiers.
+    if reporting.tracking != MouseTracking::Press {
+        let modifiers = input.modifiers;
+        code += 4 * u32::from(modifiers.shift)
+            + 8 * u32::from(modifiers.alt)
+            + 16 * u32::from(modifiers.control);
+    }
+    let release = matches!(input.action, MouseAction::Release(_));
     // The protocol counts from 1.
-    let column = u32::from(position.column) + 1;
-    let row = u32::from(position.row) + 1;
-    match encoding {
-        MouseEncoding::Sgr => format!("\x1b[<{button};{column};{row}M").into_bytes(),
-        MouseEncoding::Default => {
-            // One byte each: 32 + value, at most 255.
-            let byte = |value: u32| u8::try_from((32 + value).min(255)).unwrap_or(u8::MAX);
-            vec![ESC, b'[', b'M', byte(button), byte(column), byte(row)]
+    let column = u32::from(input.position.column) + 1;
+    let row = u32::from(input.position.row) + 1;
+    let bytes = match reporting.encoding {
+        MouseEncoding::Sgr => {
+            let end = if release { 'm' } else { 'M' };
+            format!("\x1b[<{code};{column};{row}{end}").into_bytes()
         }
-        MouseEncoding::Utf8 => {
+        MouseEncoding::Default | MouseEncoding::Utf8 => {
+            // Releases do not say which button was released.
+            if release {
+                code = (code & !0b11) | 3;
+            }
             let mut bytes = vec![ESC, b'[', b'M'];
-            for value in [button, column, row] {
-                // Values above 2015 do not fit two UTF-8 bytes; clamped.
-                let code = (32 + value).min(2047);
-                let character = char::from_u32(code).unwrap_or(' ');
-                let mut buffer = [0; 4];
-                bytes.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
+            for value in [code, column, row] {
+                push_coordinate(&mut bytes, 32 + value, reporting.encoding);
             }
             bytes
         }
+    };
+    Some(bytes)
+}
+
+/// Whether a program in `tracking` mode wants `action` reported.
+fn tracks(tracking: MouseTracking, action: MouseAction) -> bool {
+    match action {
+        MouseAction::Press(_) | MouseAction::Wheel(_) => true,
+        MouseAction::Release(_) => tracking != MouseTracking::Press,
+        MouseAction::Move(Some(_)) => {
+            matches!(
+                tracking,
+                MouseTracking::ButtonMotion | MouseTracking::AnyMotion
+            )
+        }
+        MouseAction::Move(None) => tracking == MouseTracking::AnyMotion,
+    }
+}
+
+fn button_code(button: MouseButton) -> u32 {
+    match button {
+        MouseButton::Left => 0,
+        MouseButton::Middle => 1,
+        MouseButton::Right => 2,
+    }
+}
+
+/// Appends `value` as one byte (at most 255) or, in the UTF-8 encoding, as
+/// one character (at most 2047, the largest of two UTF-8 bytes).
+fn push_coordinate(bytes: &mut Vec<u8>, value: u32, encoding: MouseEncoding) {
+    if encoding == MouseEncoding::Utf8 {
+        let character = char::from_u32(value.min(2047)).unwrap_or(' ');
+        let mut buffer = [0; 4];
+        bytes.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
+    } else {
+        bytes.push(u8::try_from(value.min(255)).unwrap_or(u8::MAX));
     }
 }
 
@@ -269,44 +352,127 @@ mod tests {
 
     const CELL: CursorPosition = CursorPosition { row: 4, column: 9 };
 
+    fn reporting(tracking: MouseTracking, encoding: MouseEncoding) -> MouseReporting {
+        MouseReporting { tracking, encoding }
+    }
+
+    fn mouse(
+        action: MouseAction,
+        modifiers: KeyModifiers,
+        reporting: MouseReporting,
+    ) -> Option<Vec<u8>> {
+        encode_mouse(
+            MouseInput {
+                action,
+                modifiers,
+                position: CELL,
+            },
+            reporting,
+        )
+    }
+
+    const SGR: MouseReporting = MouseReporting {
+        tracking: MouseTracking::AnyMotion,
+        encoding: MouseEncoding::Sgr,
+    };
+
     #[test]
     fn wheel_is_reported_as_buttons_64_and_65_in_sgr() {
-        let up = encode_wheel(WheelDirection::Up, CELL, MouseEncoding::Sgr);
-        assert_eq!(up, b"\x1b[<64;10;5M");
-        let down = encode_wheel(WheelDirection::Down, CELL, MouseEncoding::Sgr);
-        assert_eq!(down, b"\x1b[<65;10;5M");
+        let up = mouse(MouseAction::Wheel(WheelDirection::Up), NONE, SGR);
+        assert_eq!(up.unwrap(), b"\x1b[<64;10;5M");
+        let down = mouse(MouseAction::Wheel(WheelDirection::Down), NONE, SGR);
+        assert_eq!(down.unwrap(), b"\x1b[<65;10;5M");
+    }
+
+    #[test]
+    fn sgr_reports_presses_releases_and_motion_with_modifiers() {
+        let press = mouse(MouseAction::Press(MouseButton::Left), NONE, SGR);
+        assert_eq!(press.unwrap(), b"\x1b[<0;10;5M");
+        let release = mouse(MouseAction::Release(MouseButton::Right), NONE, SGR);
+        assert_eq!(release.unwrap(), b"\x1b[<2;10;5m");
+        let drag = mouse(MouseAction::Move(Some(MouseButton::Middle)), NONE, SGR);
+        assert_eq!(drag.unwrap(), b"\x1b[<33;10;5M");
+        let hover = mouse(MouseAction::Move(None), NONE, SGR);
+        assert_eq!(hover.unwrap(), b"\x1b[<35;10;5M");
+        let all = KeyModifiers {
+            control: true,
+            alt: true,
+            shift: true,
+        };
+        let modified = mouse(MouseAction::Press(MouseButton::Left), all, SGR);
+        assert_eq!(modified.unwrap(), b"\x1b[<28;10;5M");
+    }
+
+    #[test]
+    fn default_encoding_reports_releases_as_button_3() {
+        let normal = reporting(MouseTracking::PressRelease, MouseEncoding::Default);
+        let press = mouse(MouseAction::Press(MouseButton::Right), SHIFT, normal);
+        assert_eq!(
+            press.unwrap(),
+            [0x1b, b'[', b'M', 32 + 2 + 4, 32 + 10, 32 + 5]
+        );
+        let release = mouse(MouseAction::Release(MouseButton::Right), SHIFT, normal);
+        assert_eq!(
+            release.unwrap(),
+            [0x1b, b'[', b'M', 32 + 3 + 4, 32 + 10, 32 + 5]
+        );
+    }
+
+    #[test]
+    fn tracking_modes_filter_events() {
+        let x10 = reporting(MouseTracking::Press, MouseEncoding::Sgr);
+        assert_eq!(
+            mouse(MouseAction::Press(MouseButton::Left), CTRL, x10).unwrap(),
+            b"\x1b[<0;10;5M",
+            "X10 mode reports no modifiers"
+        );
+        assert!(mouse(MouseAction::Wheel(WheelDirection::Up), NONE, x10).is_some());
+        assert!(mouse(MouseAction::Release(MouseButton::Left), NONE, x10).is_none());
+
+        let normal = reporting(MouseTracking::PressRelease, MouseEncoding::Sgr);
+        assert!(mouse(MouseAction::Release(MouseButton::Left), NONE, normal).is_some());
+        let drag = MouseAction::Move(Some(MouseButton::Left));
+        assert!(mouse(drag, NONE, normal).is_none());
+
+        let buttons = reporting(MouseTracking::ButtonMotion, MouseEncoding::Sgr);
+        assert!(mouse(drag, NONE, buttons).is_some());
+        assert!(mouse(MouseAction::Move(None), NONE, buttons).is_none());
+        assert!(mouse(MouseAction::Move(None), NONE, SGR).is_some());
     }
 
     #[test]
     fn wheel_in_the_default_encoding_uses_offset_bytes() {
-        let up = encode_wheel(WheelDirection::Up, CELL, MouseEncoding::Default);
-        assert_eq!(up, [0x1b, b'[', b'M', 32 + 64, 32 + 10, 32 + 5]);
-        let far = CursorPosition {
-            row: 0,
-            column: 400,
+        let normal = reporting(MouseTracking::PressRelease, MouseEncoding::Default);
+        let up = mouse(MouseAction::Wheel(WheelDirection::Up), NONE, normal);
+        assert_eq!(up.unwrap(), [0x1b, b'[', b'M', 32 + 64, 32 + 10, 32 + 5]);
+        let far = MouseInput {
+            action: MouseAction::Wheel(WheelDirection::Down),
+            modifiers: NONE,
+            position: CursorPosition {
+                row: 0,
+                column: 400,
+            },
         };
-        let clamped = encode_wheel(WheelDirection::Down, far, MouseEncoding::Default);
+        let clamped = encode_mouse(far, normal).unwrap();
         assert_eq!(clamped, [0x1b, b'[', b'M', 32 + 65, 255, 33]);
     }
 
     #[test]
-    fn wheel_in_the_utf8_encoding_writes_large_coordinates_as_characters() {
-        let small = encode_wheel(WheelDirection::Up, CELL, MouseEncoding::Utf8);
-        assert_eq!(small, [0x1b, b'[', b'M', 32 + 64, 32 + 10, 32 + 5]);
-        let far = CursorPosition {
-            row: 0,
-            column: 299,
+    fn utf8_encoding_writes_large_coordinates_as_characters() {
+        let utf8 = reporting(MouseTracking::PressRelease, MouseEncoding::Utf8);
+        let small = mouse(MouseAction::Wheel(WheelDirection::Up), NONE, utf8);
+        assert_eq!(small.unwrap(), [0x1b, b'[', b'M', 32 + 64, 32 + 10, 32 + 5]);
+        let at = |column| MouseInput {
+            action: MouseAction::Wheel(WheelDirection::Up),
+            modifiers: NONE,
+            position: CursorPosition { row: 0, column },
         };
-        let large = encode_wheel(WheelDirection::Up, far, MouseEncoding::Utf8);
+        let large = encode_mouse(at(299), utf8).unwrap();
         let mut expected = vec![0x1b, b'[', b'M', 32 + 64];
         expected.extend_from_slice("\u{14c}".as_bytes()); // 32 + 300
         expected.push(33);
         assert_eq!(large, expected);
-        let beyond = CursorPosition {
-            row: 0,
-            column: u16::MAX,
-        };
-        let clamped = encode_wheel(WheelDirection::Up, beyond, MouseEncoding::Utf8);
+        let clamped = encode_mouse(at(u16::MAX), utf8).unwrap();
         assert!(clamped.ends_with(&[0xdf, 0xbf, 33]), "{clamped:?}");
     }
 

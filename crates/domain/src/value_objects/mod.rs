@@ -29,6 +29,7 @@ pub mod syntax;
 pub mod tag_name;
 pub mod terminal_assist;
 pub mod terminal_screen;
+pub mod terminal_selection;
 pub mod terminal_size;
 pub mod text_document;
 pub mod theme_preference;

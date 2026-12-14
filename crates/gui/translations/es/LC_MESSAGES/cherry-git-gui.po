@@ -8766,3 +8766,8 @@ msgstr "Versión {}"
 #~ msgid_plural "Commit {n} files to {}"
 #~ msgstr[0] "Hacer commit de {n} archivo en {}"
 #~ msgstr[1] "Hacer commit de {n} archivos en {}"
+
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr "Historial del terminal"

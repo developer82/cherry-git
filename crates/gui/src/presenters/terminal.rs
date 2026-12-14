@@ -1,7 +1,7 @@
 //! Terminal presenters: the session's screen and the Git output tab.
 
 use cherry_git_application::GitCommandRecord;
-use cherry_git_domain::{StyledRun, TerminalColor, TerminalRow, TerminalScreen};
+use cherry_git_domain::{StyledRun, TerminalColor, TerminalRow, TerminalScreen, TerminalSelection};
 
 use crate::view_models::{
     TerminalColorView, TerminalCursorView, TerminalLine, TerminalLineKind, TerminalRowView,
@@ -26,12 +26,31 @@ pub fn present_terminal_screen(screen: &TerminalScreen) -> TerminalScreenViewMod
                 .unwrap_or_default(),
         }),
         scrolled_back: screen.scrollback_offset > 0,
+        scrollback_offset: screen.scrollback_offset,
+        history_rows: screen.history_rows,
+        has_selection: false,
     }
 }
 
 fn present_row(row: &TerminalRow) -> TerminalRowView {
     TerminalRowView {
         runs: row.runs.iter().map(present_run).collect(),
+        selected: None,
+    }
+}
+
+/// Marks the cells of `selection` on the rows of `view`, the grid of
+/// `screen` (`columns` wide).
+pub fn present_selection(
+    view: &mut TerminalScreenViewModel,
+    screen: &TerminalScreen,
+    selection: Option<&TerminalSelection>,
+    columns: u16,
+) {
+    view.has_selection = selection.is_some();
+    for (index, row) in view.rows.iter_mut().enumerate() {
+        row.selected =
+            selection.and_then(|selection| selection.columns_on(screen.first_row + index, columns));
     }
 }
 
@@ -243,12 +262,37 @@ mod tests {
     }
 
     #[test]
+    fn selection_marks_the_selected_columns_of_visible_rows() {
+        use cherry_git_domain::GridPoint;
+        let screen = TerminalScreen {
+            rows: vec![TerminalRow::default(); 3],
+            first_row: 10,
+            ..TerminalScreen::default()
+        };
+        let mut view = present_terminal_screen(&screen);
+        let selection = TerminalSelection {
+            anchor: GridPoint { row: 11, column: 2 },
+            head: GridPoint { row: 9, column: 4 },
+        };
+        present_selection(&mut view, &screen, Some(&selection), 8);
+        let selected: Vec<_> = view.rows.iter().map(|row| row.selected).collect();
+        assert_eq!(selected, [Some((0, 8)), Some((0, 3)), None]);
+        assert!(view.has_selection);
+        present_selection(&mut view, &screen, None, 8);
+        assert!(!view.has_selection);
+        assert!(view.rows.iter().all(|row| row.selected.is_none()));
+    }
+
+    #[test]
     fn scrolled_back_follows_the_offset() {
         let view = present_terminal_screen(&TerminalScreen {
             scrollback_offset: 2,
+            history_rows: 40,
             ..TerminalScreen::default()
         });
         assert!(view.scrolled_back);
+        assert_eq!(view.scrollback_offset, 2);
+        assert_eq!(view.history_rows, 40);
     }
 
     fn record(arguments: &[&str], exit_code: Option<i32>, error_output: &str) -> GitCommandRecord {

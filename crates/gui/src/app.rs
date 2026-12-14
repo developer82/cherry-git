@@ -23,8 +23,8 @@ use cherry_git_application::{
     ResolveAvatar, SaveSettings, WindowActivity,
 };
 use cherry_git_domain::{
-    AiAgent, BranchLayout, ContextItem, DiffViewPreference, FileHistoryPreference, Language,
-    RecentRepositories, StartupView, SwitchMode, TerminalAssistSettings, ThemePreference,
+    AiAgent, BranchLayout, ContextItem, DiffViewPreference, FileHistoryPreference, KeyModifiers,
+    Language, RecentRepositories, StartupView, SwitchMode, TerminalAssistSettings, ThemePreference,
     UserSettings, WindowGeometry, describe_repository,
 };
 use slint::ComponentHandle;
@@ -42,9 +42,10 @@ use crate::bindings::{
     apply_title_bar, apply_toolbar, apply_window_frame, apply_window_geometry,
     branch_layout_from_slint, cache_kind_from_slint, commit_action_from_slint, history_filter,
     hunk_choice_from_slint, language_choice_from_slint, layout_from_slint, merge_mode_from_slint,
-    panel_sizes, perform_window_action, repo_access_from_slint, run_mode_from_slint,
-    section_kind_from_slint, startup_choice_from_slint, terminal_tab_from_slint,
-    theme_choice_from_slint, toolbar_action_from_slint, with_full_file, with_layout,
+    panel_sizes, perform_window_action, pointer_action_from_slint, repo_access_from_slint,
+    run_mode_from_slint, section_kind_from_slint, startup_choice_from_slint,
+    terminal_tab_from_slint, theme_choice_from_slint, toolbar_action_from_slint, with_full_file,
+    with_layout,
 };
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
@@ -2491,6 +2492,25 @@ fn wire_terminal(window: &MainWindow, terminal: &Rc<TerminalController>) {
         controller.scrolled(rows, column, row, history);
     });
     let controller = Rc::clone(terminal);
+    bridge.on_select_word(move |column, row, shift| controller.select_word(column, row, shift));
+    let controller = Rc::clone(terminal);
+    bridge.on_select_line(move |row, shift| controller.select_line(row, shift));
+    let controller = Rc::clone(terminal);
+    bridge.on_copy(move || controller.copy_selection());
+    let controller = Rc::clone(terminal);
+    bridge.on_history_scrolled_to(move |offset| controller.scroll_history_to(offset));
+    let controller = Rc::clone(terminal);
+    bridge.on_mouse_input(move |action, button, column, row, shift, alt, control| {
+        if let Some(action) = pointer_action_from_slint(action, button) {
+            let modifiers = KeyModifiers {
+                control,
+                alt,
+                shift,
+            };
+            controller.mouse_input(action, column, row, modifiers);
+        }
+    });
+    let controller = Rc::clone(terminal);
     bridge.on_tab_selected(move |tab| controller.select_tab(terminal_tab_from_slint(tab)));
     let controller = Rc::clone(terminal);
     bridge.on_session_selected(move |index| {
@@ -4461,6 +4481,16 @@ mod tests {
         sizes: Vec<(f32, f32, f32, f32)>,
         tabs: Vec<crate::ui::TerminalTab>,
         clears: usize,
+        history_offsets: Vec<i32>,
+        copies: usize,
+        words: Vec<(i32, i32)>,
+        lines: Vec<i32>,
+        mouse: Vec<(
+            crate::ui::TerminalMouseAction,
+            crate::ui::TerminalMouseButton,
+            i32,
+            i32,
+        )>,
     }
 
     fn record_bridge(window: &MainWindow) -> Rc<RefCell<BridgeCalls>> {
@@ -4484,6 +4514,18 @@ mod tests {
         bridge.on_tab_selected(move |tab| sink.borrow_mut().tabs.push(tab));
         let sink = Rc::clone(&calls);
         bridge.on_clear(move || sink.borrow_mut().clears += 1);
+        let sink = Rc::clone(&calls);
+        bridge.on_copy(move || sink.borrow_mut().copies += 1);
+        let sink = Rc::clone(&calls);
+        bridge.on_select_word(move |column, row, _| sink.borrow_mut().words.push((column, row)));
+        let sink = Rc::clone(&calls);
+        bridge.on_select_line(move |row, _| sink.borrow_mut().lines.push(row));
+        let sink = Rc::clone(&calls);
+        bridge.on_history_scrolled_to(move |offset| sink.borrow_mut().history_offsets.push(offset));
+        let sink = Rc::clone(&calls);
+        bridge.on_mouse_input(move |action, button, column, row, _, _, _| {
+            sink.borrow_mut().mouse.push((action, button, column, row));
+        });
         calls
     }
 
@@ -4519,6 +4561,65 @@ mod tests {
         assert!(width > 0.0 && width < panel_width);
         assert!(height > 0.0);
         assert!(cell_width > 0.0 && cell_height > 0.0);
+    }
+
+    #[test]
+    fn terminal_scrollbar_drags_through_the_history() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        reopen_terminal(&window);
+        let bridge = window.global::<TerminalBridge>();
+        bridge.set_history_rows(100);
+        bridge.set_scrollback_offset(0);
+        settle(&window);
+        let (x, y, width, height) = bounds(&window, "Terminal history");
+        assert!(height > 0.0 && width > 0.0);
+        let column = x + width / 2.0;
+        let slint_window = window.window();
+        // Pressing the top of the track jumps to the oldest history.
+        let top = slint::LogicalPosition::new(column, y + 1.0);
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position: top });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position: top,
+            button: PointerEventButton::Left,
+        });
+        // Dragging to the bottom returns to the live screen.
+        let bottom = slint::LogicalPosition::new(column, y + height - 1.0);
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position: bottom });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position: bottom,
+            button: PointerEventButton::Left,
+        });
+        let offsets = calls.borrow().history_offsets.clone();
+        assert_eq!(offsets.first(), Some(&100), "{offsets:?}");
+        assert_eq!(offsets.last(), Some(&0), "{offsets:?}");
+        // The terminal grid did not get the scrollbar's clicks.
+        assert!(calls.borrow().mouse.is_empty());
+    }
+
+    #[test]
+    fn terminal_clicks_are_forwarded_with_their_cell() {
+        use crate::ui::{TerminalMouseAction as Action, TerminalMouseButton as Button};
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        reopen_terminal(&window);
+        let (x, y, _, _) = bounds(&window, "Terminal screen");
+        // Inside the first cell (the grid starts 10px, 6px in).
+        click_at(&window, slint::LogicalPosition::new(x + 12.0, y + 8.0));
+        let mouse = calls.borrow().mouse.clone();
+        let presses: Vec<_> = mouse
+            .iter()
+            .filter(|(action, ..)| *action != Action::Motion)
+            .copied()
+            .collect();
+        assert_eq!(
+            presses,
+            [
+                (Action::Press, Button::Left, 0, 0),
+                (Action::Release, Button::Left, 0, 0),
+            ]
+        );
     }
 
     #[test]
@@ -4578,6 +4679,8 @@ mod tests {
     fn numbered_rows(bridge: &TerminalBridge, count: usize) {
         let rows: Vec<_> = (0..count)
             .map(|index| crate::ui::TerminalRowData {
+                selection_start: 0,
+                selection_end: 0,
                 runs: ModelRc::from(Rc::new(VecModel::from(vec![crate::ui::TerminalRunData {
                     column: 0,
                     width: 4,
@@ -4832,6 +4935,70 @@ mod tests {
     }
 
     #[test]
+    fn copy_shortcut_copies_only_with_a_selection() {
+        use slint::platform::{Key, WindowEvent};
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        click_at(&window, center_of(&window, "Terminal screen"));
+        let press = |text: SharedString| {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyPressed { text });
+        };
+        let release = |text: SharedString| {
+            window
+                .window()
+                .dispatch_event(WindowEvent::KeyReleased { text });
+        };
+        // Command+C on macOS (reported as `control`), Ctrl+Shift+C elsewhere.
+        let copy = || {
+            press(Key::Control.into());
+            if !cfg!(target_os = "macos") {
+                press(Key::Shift.into());
+            }
+            press("c".into());
+            release("c".into());
+            if !cfg!(target_os = "macos") {
+                release(Key::Shift.into());
+            }
+            release(Key::Control.into());
+        };
+        copy();
+        assert_eq!(calls.borrow().copies, 0, "nothing selected");
+        window.global::<TerminalBridge>().set_has_selection(true);
+        copy();
+        assert_eq!(calls.borrow().copies, 1);
+        assert!(
+            calls.borrow().keys.iter().all(|(text, ..)| text != "c"),
+            "not typed"
+        );
+    }
+
+    #[test]
+    fn double_and_triple_clicks_select_a_word_and_a_row() {
+        let window = shown_window(FRAMELESS);
+        let calls = record_bridge(&window);
+        reopen_terminal(&window);
+        let (x, y, _, _) = bounds(&window, "Terminal screen");
+        // Inside the first cell (the grid starts 10px, 6px in).
+        let cell = slint::LogicalPosition::new(x + 12.0, y + 8.0);
+        click_at(&window, cell);
+        click_at(&window, cell);
+        assert_eq!(calls.borrow().words, [(0, 0)]);
+        assert!(calls.borrow().lines.is_empty());
+        click_at(&window, cell);
+        assert_eq!(calls.borrow().lines, [0]);
+
+        // Once the moment passes, a double click is a word again.
+        advance(&window, 1000);
+        click_at(&window, cell);
+        click_at(&window, cell);
+        click_at(&window, cell);
+        assert_eq!(calls.borrow().words.len(), 2);
+        assert_eq!(calls.borrow().lines, [0, 0]);
+    }
+
+    #[test]
     fn panel_tabs_select_and_clear_buttons_clear_the_active_tab() {
         let window = shown_window(FRAMELESS);
         let calls = record_bridge(&window);
@@ -4900,6 +5067,8 @@ mod tests {
         bridge.set_rows(ModelRc::from(Rc::new(VecModel::from(vec![
             crate::ui::TerminalRowData {
                 runs: ModelRc::from(Rc::new(VecModel::from(vec![run]))),
+                selection_start: 0,
+                selection_end: 0,
             },
         ]))));
         let texts: Vec<_> = i_slint_backend_testing::ElementHandle::find_by_element_id(

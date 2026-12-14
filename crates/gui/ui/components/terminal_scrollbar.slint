@@ -1,0 +1,71 @@
+import { Theme } from "../themes/theme.slint";
+
+// Vertical scrollbar over the terminal's history: `history` rows sit above
+// `visible-rows` live rows, and the view is `offset` rows back from the live
+// screen (0: the thumb is at the bottom). Dragging the thumb, or pressing
+// the track (the thumb centres on the pointer), reports the offset to show.
+//
+// Always on the right edge: terminal content is never mirrored.
+export component TerminalScrollbar inherits Rectangle {
+    in property <int> history;
+    in property <int> visible-rows;
+    in property <int> offset;
+    // The user moved the thumb: show the view `offset` rows back.
+    callback scrolled-to(offset: int);
+
+    private property <int> page: max(1, root.visible-rows);
+    private property <length> thumb-height: min(root.height,
+        max(Theme.terminal-scrollbar-min-thumb, root.height * root.page / (root.history + root.page)));
+    // Room the thumb moves in.
+    private property <length> travel: max(0px, root.height - root.thumb-height);
+    private property <length> thumb-y: root.history > 0
+        ? root.travel * (root.history - min(root.offset, root.history)) / root.history
+        : root.travel;
+    // Where in the thumb the pointer grabbed it.
+    private property <length> grab;
+    private property <bool> active: touch.has-hover || touch.pressed;
+
+    // The offset that puts the thumb's top at `top`.
+    pure function offset-at(top: length) -> int {
+        if root.travel <= 0px {
+            return 0;
+        }
+        let fraction = max(0, min(1, top / root.travel));
+        return round(root.history * (1 - fraction));
+    }
+
+    width: Theme.terminal-scrollbar-hover-width + 2px;
+    accessible-role: slider;
+    accessible-label: @tr("Terminal history");
+    accessible-value-minimum: 0;
+    accessible-value-maximum: root.history;
+    accessible-value: root.history - root.offset;
+
+    thumb := Rectangle {
+        width: root.active ? Theme.terminal-scrollbar-hover-width : Theme.terminal-scrollbar-width;
+        x: parent.width - self.width - 1px;
+        y: root.thumb-y;
+        height: root.thumb-height;
+        border-radius: self.width / 2;
+        background: root.active ? Theme.terminal-scrollbar-thumb-active : Theme.terminal-scrollbar-thumb;
+        animate width, background { duration: Theme.terminal-scrollbar-duration; easing: ease-in-out; }
+    }
+
+    touch := TouchArea {
+        mouse-cursor: default;
+        pointer-event(event) => {
+            if event.kind == PointerEventKind.down && event.button == PointerEventButton.left {
+                let on-thumb = self.mouse-y >= root.thumb-y && self.mouse-y <= root.thumb-y + root.thumb-height;
+                root.grab = on-thumb ? self.mouse-y - root.thumb-y : root.thumb-height / 2;
+                root.scrolled-to(root.offset-at(self.mouse-y - root.grab));
+            }
+        }
+        moved => {
+            if self.pressed {
+                root.scrolled-to(root.offset-at(self.mouse-y - root.grab));
+            }
+        }
+        // The wheel keeps working over the scrollbar.
+        scroll-event(event) => { reject }
+    }
+}

@@ -8808,3 +8808,8 @@ msgstr "Версия {}"
 #~ msgstr[0] "Закоммитить {n} файл в {}"
 #~ msgstr[1] "Закоммитить {n} файла в {}"
 #~ msgstr[2] "Закоммитить {n} файлов в {}"
+
+#: ui/components/terminal_scrollbar.slint:39
+msgctxt "TerminalScrollbar"
+msgid "Terminal history"
+msgstr "История терминала"
