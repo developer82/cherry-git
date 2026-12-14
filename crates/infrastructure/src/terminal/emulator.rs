@@ -5,8 +5,8 @@
 use std::num::NonZeroU16;
 
 use cherry_git_domain::{
-    CellStyle, CursorPosition, PromptPhase, PromptState, StyledRun, TerminalColor, TerminalRow,
-    TerminalScreen, TerminalSize,
+    CellStyle, CursorPosition, MouseEncoding, PromptPhase, PromptState, StyledRun, TerminalColor,
+    TerminalRow, TerminalScreen, TerminalSize,
 };
 
 /// Rows of history kept above the live screen.
@@ -291,7 +291,7 @@ impl Vt100Screen {
             application_cursor: screen.application_cursor(),
             bracketed_paste: screen.bracketed_paste(),
             alternate_screen: screen.alternate_screen(),
-            mouse_reporting: screen.mouse_protocol_mode() != vt100::MouseProtocolMode::None,
+            mouse_reporting: mouse_encoding(screen),
             scrollback_offset,
             exit_code: self.exit_code,
             prompt: self
@@ -301,6 +301,19 @@ impl Vt100Screen {
                 .state(rows.get(), scrollback_offset),
         }
     }
+}
+
+/// The mouse encoding the program selected, or `None` when it did not ask
+/// for mouse events.
+fn mouse_encoding(screen: &vt100::Screen) -> Option<MouseEncoding> {
+    if screen.mouse_protocol_mode() == vt100::MouseProtocolMode::None {
+        return None;
+    }
+    Some(match screen.mouse_protocol_encoding() {
+        vt100::MouseProtocolEncoding::Default => MouseEncoding::Default,
+        vt100::MouseProtocolEncoding::Utf8 => MouseEncoding::Utf8,
+        vt100::MouseProtocolEncoding::Sgr => MouseEncoding::Sgr,
+    })
 }
 
 fn dimensions(size: TerminalSize) -> (NonZeroU16, NonZeroU16) {
@@ -490,8 +503,13 @@ mod tests {
         assert_eq!(snapshot.cursor, None);
         assert!(snapshot.application_cursor);
         assert!(snapshot.bracketed_paste);
-        assert!(snapshot.mouse_reporting);
+        assert_eq!(snapshot.mouse_reporting, Some(MouseEncoding::Default));
         assert!(!snapshot.alternate_screen);
+        let sgr = screen_with(b"\x1b[?1002h\x1b[?1006h");
+        assert_eq!(sgr.snapshot().mouse_reporting, Some(MouseEncoding::Sgr));
+        let utf8 = screen_with(b"\x1b[?1000h\x1b[?1005h");
+        assert_eq!(utf8.snapshot().mouse_reporting, Some(MouseEncoding::Utf8));
+        assert_eq!(screen_with(b"").snapshot().mouse_reporting, None);
         let alternate = screen_with(b"\x1b[?1049h");
         assert!(alternate.snapshot().alternate_screen);
     }

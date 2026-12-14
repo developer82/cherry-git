@@ -37,8 +37,9 @@ use cherry_git_application::{
     TerminalChangeListener, TerminalError, TerminalLaunch, TerminalProgram, TerminalSession,
 };
 use cherry_git_domain::{
-    AgentSignal, KeyModifiers, PromptState, ShellKind, TerminalKey, TerminalScreen, TerminalSize,
-    encode_key, encode_paste, repository_display_name,
+    AgentSignal, CursorPosition, KeyModifiers, MouseEncoding, PromptState, ShellKind, TerminalKey,
+    TerminalScreen, TerminalSize, WheelDirection, encode_key, encode_paste, encode_wheel,
+    repository_display_name,
 };
 
 use crate::bindings::{
@@ -55,8 +56,9 @@ use crate::view_models::{
     TerminalTabView,
 };
 
-/// Most arrow-key presses one wheel movement sends to a full-screen program.
-const MAX_WHEEL_ARROWS: u32 = 10;
+/// Most arrow-key presses or wheel reports one wheel movement sends to a
+/// program.
+const MAX_WHEEL_STEPS: u32 = 10;
 
 /// Terminal use cases and capabilities.
 #[derive(Clone)]
@@ -79,7 +81,7 @@ struct Modes {
     application_cursor: bool,
     bracketed_paste: bool,
     alternate_screen: bool,
-    mouse_reporting: bool,
+    mouse_reporting: Option<MouseEncoding>,
 }
 
 impl Modes {
@@ -757,16 +759,44 @@ impl TerminalController {
         }
     }
 
-    /// The wheel moved `rows` rows (positive: back into history). Pagers
-    /// and editors on the alternate screen get arrow keys instead.
-    pub(crate) fn scrolled(&self, rows: i32) {
-        let modes = self.state.borrow().shell.modes;
-        if !modes.alternate_screen {
+    /// The wheel moved `rows` rows (positive: back into history) over the
+    /// cell at `column`, `row` of the visible grid.
+    ///
+    /// Programs that asked for mouse events (such as AI agent CLIs) get wheel
+    /// reports; pagers and editors on the alternate screen get arrow keys;
+    /// otherwise the view scrolls through history. With `history` (Shift
+    /// held) the view always scrolls through history.
+    pub(crate) fn scrolled(&self, rows: i32, column: i32, row: i32, history: bool) {
+        if rows == 0 {
+            return;
+        }
+        let (modes, size) = {
+            let state = self.state.borrow();
+            (state.shell.modes, state.size)
+        };
+        if history {
             self.scroll_view(rows);
             return;
         }
-        if modes.mouse_reporting {
-            // The program expects mouse events, which are not supported.
+        let steps = rows.unsigned_abs().min(MAX_WHEEL_STEPS);
+        if let Some(encoding) = modes.mouse_reporting {
+            let direction = if rows > 0 {
+                WheelDirection::Up
+            } else {
+                WheelDirection::Down
+            };
+            let position = CursorPosition {
+                row: grid_index(row, size.rows()),
+                column: grid_index(column, size.cols()),
+            };
+            let bytes = encode_wheel(direction, position, encoding);
+            for _ in 0..steps {
+                self.send(&bytes);
+            }
+            return;
+        }
+        if !modes.alternate_screen {
+            self.scroll_view(rows);
             return;
         }
         let key = if rows > 0 {
@@ -775,7 +805,7 @@ impl TerminalController {
             TerminalKey::Down
         };
         let bytes = encode_key(&key, KeyModifiers::default(), modes.application_cursor);
-        for _ in 0..rows.unsigned_abs().min(MAX_WHEEL_ARROWS) {
+        for _ in 0..steps {
             self.send(&bytes);
         }
     }
@@ -1037,6 +1067,12 @@ mod slint_keys {
 
 /// The terminal key for Slint key text, or `None` for keys with no
 /// terminal meaning (modifiers alone, unsupported special keys).
+/// `index` clamped to a grid dimension of `count` cells (0-based).
+fn grid_index(index: i32, count: u16) -> u16 {
+    let last = i32::from(count.saturating_sub(1));
+    u16::try_from(index.clamp(0, last)).unwrap_or(0)
+}
+
 fn terminal_key(text: &str) -> Option<TerminalKey> {
     use slint_keys::*;
 
@@ -1617,24 +1653,68 @@ pub(crate) mod tests {
     fn wheel_scrolls_history_or_sends_arrows_to_full_screen_programs() {
         let fixture = fixture();
         let session = fixture.running();
-        fixture.controller.scrolled(3);
+        fixture.controller.scrolled(3, 0, 0, false);
+        fixture.controller.scrolled(0, 0, 0, false);
         assert_eq!(session.lock().unwrap().scrolls, [3]);
 
         session.lock().unwrap().screen.alternate_screen = true;
         fixture.changed();
-        fixture.controller.scrolled(2);
-        fixture.controller.scrolled(-1);
-        fixture.controller.scrolled(50);
+        fixture.controller.scrolled(2, 0, 0, false);
+        fixture.controller.scrolled(-1, 0, 0, false);
+        fixture.controller.scrolled(50, 0, 0, false);
         let writes = session.lock().unwrap().writes.clone();
         assert_eq!(writes.len(), 2 + 1 + 10);
         assert_eq!(writes[0], b"\x1b[A");
         assert_eq!(writes[2], b"\x1b[B");
+    }
 
-        session.lock().unwrap().screen.mouse_reporting = true;
+    #[test]
+    fn wheel_is_reported_to_programs_that_asked_for_mouse_events() {
+        let fixture = fixture();
+        let session = fixture.running();
+        // An agent CLI on the alternate screen with SGR mouse reporting.
+        session.lock().unwrap().screen.alternate_screen = true;
+        session.lock().unwrap().screen.mouse_reporting = Some(MouseEncoding::Sgr);
         fixture.changed();
-        fixture.controller.scrolled(2);
-        assert_eq!(session.lock().unwrap().writes.len(), 13);
-        assert_eq!(session.lock().unwrap().scrolls, [3]);
+        fixture.controller.scrolled(2, 4, 1, false);
+        fixture.controller.scrolled(-1, 4, 1, false);
+        // Outside the grid: clamped to its edge.
+        fixture.controller.scrolled(1, -5, 10_000, false);
+        let writes = session.lock().unwrap().writes.clone();
+        assert_eq!(writes[0], b"\x1b[<64;5;2M");
+        assert_eq!(writes[1], b"\x1b[<64;5;2M");
+        assert_eq!(writes[2], b"\x1b[<65;5;2M");
+        let size = fixture.controller.state.borrow().size;
+        let edge = format!("\x1b[<64;1;{}M", size.rows());
+        assert_eq!(writes[3], edge.as_bytes());
+        assert_eq!(writes.len(), 4);
+
+        // On the main screen too: the program, not the history, scrolls.
+        session.lock().unwrap().screen.alternate_screen = false;
+        fixture.changed();
+        fixture.controller.scrolled(50, 0, 0, false);
+        assert_eq!(session.lock().unwrap().writes.len(), 4 + 10);
+        assert!(session.lock().unwrap().scrolls.is_empty());
+    }
+
+    #[test]
+    fn shift_wheel_always_scrolls_history() {
+        let fixture = fixture();
+        let session = fixture.running();
+        session.lock().unwrap().screen.mouse_reporting = Some(MouseEncoding::Default);
+        fixture.changed();
+        fixture.controller.scrolled(3, 0, 0, true);
+        fixture.controller.scrolled(-2, 0, 0, true);
+        assert_eq!(session.lock().unwrap().scrolls, [3, -2]);
+        assert!(session.lock().unwrap().writes.is_empty());
+    }
+
+    #[test]
+    fn grid_index_clamps_to_the_grid() {
+        assert_eq!(grid_index(-1, 24), 0);
+        assert_eq!(grid_index(5, 24), 5);
+        assert_eq!(grid_index(99, 24), 23);
+        assert_eq!(grid_index(3, 0), 0);
     }
 
     #[test]
@@ -1725,7 +1805,7 @@ pub(crate) mod tests {
         fixture.controller.finish();
         // Without a session, input and refreshes do nothing.
         fixture.controller.refresh();
-        fixture.controller.scrolled(1);
+        fixture.controller.scrolled(1, 0, 0, false);
         fixture.controller.clear();
     }
 

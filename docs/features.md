@@ -1768,8 +1768,11 @@ full-screen programs such as `less`, `vim`, the `git log` pager, or
   line by line.
 - **Scrollback** — 5,000 lines of history. Scroll with the mouse wheel or
   trackpad, or Shift+Page Up / Shift+Page Down; typing returns to the live
-  screen. In full-screen programs the wheel scrolls the program instead
-  (sent as arrow keys).
+  screen. Programs that ask for mouse events, such as AI agent CLIs
+  (Claude Code and others), receive the wheel as mouse-wheel input and
+  scroll their own content; other full-screen programs (`less`, `vim`)
+  receive it as arrow keys. Hold Shift while turning the wheel to always
+  scroll the terminal's own history instead.
 - **Clear** — erases the screen and the history and asks the shell to
   redraw its prompt (does nothing while a full-screen program is running;
   `cmd` on Windows does not redraw its prompt).
@@ -1784,8 +1787,9 @@ the bottom (it follows new commands). Failed commands are followed by the
 first lines of git's error output in red. Keeps the last 500 commands for
 the session; Clear empties it.
 
-Limitations: selecting and copying terminal text and mouse support inside
-terminal programs are not available yet.
+Limitations: selecting and copying terminal text and mouse clicks inside
+terminal programs are not available yet (only the wheel is passed to
+programs).
 Terminal output always reads left to right, also in Hebrew.
 
 #### Agent tabs

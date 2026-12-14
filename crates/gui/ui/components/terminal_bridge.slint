@@ -49,8 +49,11 @@ export global TerminalBridge {
     // The terminal area is `width` × `height`, with cells of
     // `cell-width` × `cell-height`.
     callback resized(width: length, height: length, cell-width: length, cell-height: length);
-    // Scroll `rows` rows back into history (negative: forward).
-    callback scrolled(rows: int);
+    // The wheel moved `rows` rows (positive: back into history) over the
+    // cell at `column`, `row` (0-based, may lie outside the grid). The
+    // running program may get it as mouse or arrow input; with `history`
+    // (Shift held) the view always scrolls through history.
+    callback scrolled(rows: int, column: int, row: int, history: bool);
     callback tab-selected(tab: TerminalTab);
     // The user picked the terminal session tab at `index` in `sessions`.
     callback session-selected(index: int);

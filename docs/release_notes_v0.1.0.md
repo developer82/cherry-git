@@ -112,6 +112,9 @@
 - Git output tab: see every git command Cherry Git runs for you, with error
   output for failed commands.
 - Clear button for the terminal and the Git output.
+- The mouse wheel scrolls AI agent CLIs (such as Claude Code) and other
+  programs that use the mouse in the terminal; Shift + wheel always scrolls
+  the terminal's history.
 - Maximize the terminal panel to fill the main column, and restore it to a
   panel, with the button next to Clear.
 - Open several terminals side by side as tabs with the **+** button in the

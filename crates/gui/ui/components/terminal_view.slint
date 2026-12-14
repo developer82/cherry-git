@@ -230,13 +230,19 @@ export component TerminalView inherits Rectangle {
             if root.cell-height <= 0px {
                 return reject;
             }
-            root.pending-scroll += event.delta-y;
+            // Some systems turn Shift + wheel into horizontal movement.
+            root.pending-scroll += event.modifiers.shift && event.delta-y == 0px ? event.delta-x : event.delta-y;
             // Whole rows only, towards zero; the rest waits for more movement.
             let rows = root.pending-scroll / root.cell-height;
             let whole = rows >= 0 ? floor(rows) : ceil(rows);
             if whole != 0 {
                 root.pending-scroll -= whole * root.cell-height;
-                TerminalBridge.scrolled(whole);
+                // The grid cell under the pointer.
+                TerminalBridge.scrolled(
+                    whole,
+                    floor((self.mouse-x - grid.x) / root.cell-width),
+                    floor((self.mouse-y - grid.y + root.assist-shift) / root.cell-height),
+                    event.modifiers.shift);
             }
             accept
         }

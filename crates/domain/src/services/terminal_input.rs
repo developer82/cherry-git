@@ -1,5 +1,7 @@
-//! Encodes keyboard input and pasted text as the bytes a terminal program
-//! expects (xterm conventions).
+//! Encodes keyboard input, pasted text, and mouse-wheel movement as the
+//! bytes a terminal program expects (xterm conventions).
+
+use crate::value_objects::terminal_screen::{CursorPosition, MouseEncoding};
 
 /// A key pressed in a terminal.
 #[derive(Debug, Clone, PartialEq, Eq)]
@@ -110,6 +112,54 @@ pub fn encode_paste(text: &str, bracketed: bool) -> Vec<u8> {
     }
 }
 
+/// Which way the mouse wheel turned.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub enum WheelDirection {
+    /// Away from the user (content moves back, towards older lines).
+    Up,
+    /// Towards the user.
+    Down,
+}
+
+/// Bytes reporting one wheel step over the cell at `position` to a program
+/// that asked for mouse events in `encoding` (xterm buttons 64 and 65).
+///
+/// Coordinates too large for the default encodings are clamped to the
+/// largest they can carry.
+#[must_use]
+pub fn encode_wheel(
+    direction: WheelDirection,
+    position: CursorPosition,
+    encoding: MouseEncoding,
+) -> Vec<u8> {
+    let button: u32 = match direction {
+        WheelDirection::Up => 64,
+        WheelDirection::Down => 65,
+    };
+    // The protocol counts from 1.
+    let column = u32::from(position.column) + 1;
+    let row = u32::from(position.row) + 1;
+    match encoding {
+        MouseEncoding::Sgr => format!("\x1b[<{button};{column};{row}M").into_bytes(),
+        MouseEncoding::Default => {
+            // One byte each: 32 + value, at most 255.
+            let byte = |value: u32| u8::try_from((32 + value).min(255)).unwrap_or(u8::MAX);
+            vec![ESC, b'[', b'M', byte(button), byte(column), byte(row)]
+        }
+        MouseEncoding::Utf8 => {
+            let mut bytes = vec![ESC, b'[', b'M'];
+            for value in [button, column, row] {
+                // Values above 2015 do not fit two UTF-8 bytes; clamped.
+                let code = (32 + value).min(2047);
+                let character = char::from_u32(code).unwrap_or(' ');
+                let mut buffer = [0; 4];
+                bytes.extend_from_slice(character.encode_utf8(&mut buffer).as_bytes());
+            }
+            bytes
+        }
+    }
+}
+
 fn encode_text(text: &str, modifiers: KeyModifiers) -> Vec<u8> {
     let mut chars = text.chars();
     if let (Some(single), None, true) = (chars.next(), chars.next(), modifiers.control)
@@ -215,6 +265,49 @@ mod tests {
 
     fn text(value: &str) -> TerminalKey {
         TerminalKey::Text(value.to_owned())
+    }
+
+    const CELL: CursorPosition = CursorPosition { row: 4, column: 9 };
+
+    #[test]
+    fn wheel_is_reported_as_buttons_64_and_65_in_sgr() {
+        let up = encode_wheel(WheelDirection::Up, CELL, MouseEncoding::Sgr);
+        assert_eq!(up, b"\x1b[<64;10;5M");
+        let down = encode_wheel(WheelDirection::Down, CELL, MouseEncoding::Sgr);
+        assert_eq!(down, b"\x1b[<65;10;5M");
+    }
+
+    #[test]
+    fn wheel_in_the_default_encoding_uses_offset_bytes() {
+        let up = encode_wheel(WheelDirection::Up, CELL, MouseEncoding::Default);
+        assert_eq!(up, [0x1b, b'[', b'M', 32 + 64, 32 + 10, 32 + 5]);
+        let far = CursorPosition {
+            row: 0,
+            column: 400,
+        };
+        let clamped = encode_wheel(WheelDirection::Down, far, MouseEncoding::Default);
+        assert_eq!(clamped, [0x1b, b'[', b'M', 32 + 65, 255, 33]);
+    }
+
+    #[test]
+    fn wheel_in_the_utf8_encoding_writes_large_coordinates_as_characters() {
+        let small = encode_wheel(WheelDirection::Up, CELL, MouseEncoding::Utf8);
+        assert_eq!(small, [0x1b, b'[', b'M', 32 + 64, 32 + 10, 32 + 5]);
+        let far = CursorPosition {
+            row: 0,
+            column: 299,
+        };
+        let large = encode_wheel(WheelDirection::Up, far, MouseEncoding::Utf8);
+        let mut expected = vec![0x1b, b'[', b'M', 32 + 64];
+        expected.extend_from_slice("\u{14c}".as_bytes()); // 32 + 300
+        expected.push(33);
+        assert_eq!(large, expected);
+        let beyond = CursorPosition {
+            row: 0,
+            column: u16::MAX,
+        };
+        let clamped = encode_wheel(WheelDirection::Up, beyond, MouseEncoding::Utf8);
+        assert!(clamped.ends_with(&[0xdf, 0xbf, 33]), "{clamped:?}");
     }
 
     #[test]

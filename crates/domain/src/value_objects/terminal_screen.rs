@@ -107,6 +107,20 @@ pub struct CursorPosition {
     pub column: u16,
 }
 
+/// How mouse events are encoded for the program (the xterm mouse protocol
+/// it selected).
+#[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
+pub enum MouseEncoding {
+    /// `ESC [ M` followed by three bytes (coordinates up to 223).
+    #[default]
+    Default,
+    /// Like [`MouseEncoding::Default`], with coordinates as UTF-8 characters
+    /// (up to 2015).
+    Utf8,
+    /// `ESC [ < button ; column ; row M` (any coordinate).
+    Sgr,
+}
+
 /// Everything needed to draw a terminal and encode input for it.
 #[derive(Debug, Clone, PartialEq, Eq, Default)]
 #[allow(clippy::struct_excessive_bools)] // Independent terminal modes.
@@ -122,9 +136,9 @@ pub struct TerminalScreen {
     pub bracketed_paste: bool,
     /// A full-screen program (pager, editor) is using the alternate screen.
     pub alternate_screen: bool,
-    /// The running program wants mouse events (they are not supported, but
-    /// the wheel is then left to the program).
-    pub mouse_reporting: bool,
+    /// The running program asked for mouse events, in this encoding (`None`:
+    /// it did not). Only wheel movement is reported to it.
+    pub mouse_reporting: Option<MouseEncoding>,
     /// How many rows the view is scrolled back from the live screen.
     pub scrollback_offset: usize,
     /// Exit code of the shell once it has exited.

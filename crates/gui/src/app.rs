@@ -2487,7 +2487,9 @@ fn wire_terminal(window: &MainWindow, terminal: &Rc<TerminalController>) {
         controller.resized(width, height, cell_width, cell_height);
     });
     let controller = Rc::clone(terminal);
-    bridge.on_scrolled(move |rows| controller.scrolled(rows));
+    bridge.on_scrolled(move |rows, column, row, history| {
+        controller.scrolled(rows, column, row, history);
+    });
     let controller = Rc::clone(terminal);
     bridge.on_tab_selected(move |tab| controller.select_tab(terminal_tab_from_slint(tab)));
     let controller = Rc::clone(terminal);
