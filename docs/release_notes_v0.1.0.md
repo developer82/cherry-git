@@ -554,4 +554,5 @@
   settings; theme, terminal, and agent; fetch, pull, push, and stash; new
   branch, merge, and rebase; About and Check for updates). Unavailable
   entries are grayed out, and the arrow keys move through and between
-  menus.
+  menus. While a menu is open, hovering another menu's label opens that
+  menu, as in native menu bars.

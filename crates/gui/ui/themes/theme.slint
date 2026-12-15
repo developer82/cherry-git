@@ -167,6 +167,10 @@ export global Theme {
     in-out property <string> font-family-ui;
 
     out property <length> title-bar-height: 38px;
+    // Start padding of the title bar's row of menu labels, and the gap
+    // between labels. The open menu repeats this row to track hover.
+    out property <length> title-menu-strip-padding: 6px;
+    out property <length> title-menu-spacing: 2px;
     // Height of one sidebar item row.
     out property <length> sidebar-row-height: 28px;
     // Extra start padding per tag-folder nesting level.

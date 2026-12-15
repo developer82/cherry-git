@@ -1,5 +1,4 @@
 import { Theme } from "../themes/theme.slint";
-import { DirectionalRow } from "directional_row.slint";
 import { Locale } from "../themes/locale.slint";
 
 // Hover-styled menu label in the title bar. Plain labels have no action;
@@ -12,8 +11,13 @@ export component MenuLabel inherits Rectangle {
     // Whether its menu is open (keeps the label highlighted).
     in property <bool> open;
 
+    // Whether the pointer is over the label.
+    out property <bool> hovered: touch.has-hover;
+
     // The interactive label was clicked or activated with the keyboard.
     callback clicked();
+    // The label was clicked with the pointer, interactive or not.
+    callback pointer-clicked();
 
     private property <bool> lit: touch.has-hover || focus.has-focus || root.open;
 
@@ -32,9 +36,13 @@ export component MenuLabel inherits Rectangle {
         }
     }
 
-    DirectionalRow {
-        padding-start: 8px;
-        padding-end: 8px;
+    // A single text with even padding reads the same in both directions.
+    // Not a `DirectionalRow`: its flex measuring of the text height makes a
+    // binding loop when the label itself sits in a flex row placed inside a
+    // popup (the open menu's copy of the title bar's labels).
+    HorizontalLayout {
+        padding-left: 8px;
+        padding-right: 8px;
         padding-top: 4px;
         padding-bottom: 4px;
 
@@ -51,6 +59,7 @@ export component MenuLabel inherits Rectangle {
     touch := TouchArea {
         mouse-cursor: root.interactive ? pointer : default;
         clicked => {
+            root.pointer-clicked();
             if root.interactive {
                 root.clicked();
             }

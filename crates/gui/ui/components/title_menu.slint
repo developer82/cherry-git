@@ -2,6 +2,7 @@ import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { MenuLabel } from "menu_label.slint";
 import { MenuRow } from "menu_row.slint";
+import { DirectionalRow } from "directional_row.slint";
 import { TitleMenuAction, TitleMenuData } from "../models.slint";
 
 // One menu of the title bar (Windows and Linux; macOS shows the menus in its
@@ -12,9 +13,18 @@ import { TitleMenuAction, TitleMenuData } from "../models.slint";
 // too, like native Windows menus, but cannot be picked), Return or Space
 // picks, Escape closes, and Left / Right move to the neighboring menu
 // (mirrored in right-to-left languages).
+//
+// Mouse: while a menu is open, hovering another menu's label opens that
+// menu instead, as in native menu bars. The open popup takes all mouse
+// input, so it repeats the row of labels over the title bar's own row and
+// tracks hover there; clicking the open menu's label or empty space in
+// that row closes the menu.
 export component TitleMenu inherits MenuLabel {
-    // The menu's label and entries.
-    in property <TitleMenuData> menu;
+    // All menus of the title bar, and the index of this one.
+    in property <[TitleMenuData]> menus;
+    in property <int> index;
+    // Width of the title bar's row of menu labels (this label's parent).
+    in property <length> strip-width;
     // Opens the menu when it changes to a value above 0. The title bar
     // raises it to move here from a neighboring menu.
     in property <int> open-request;
@@ -24,9 +34,13 @@ export component TitleMenu inherits MenuLabel {
     // Left / Right asked to open the previous (-1) or next (+1) menu in
     // visual order from the left.
     callback step-menu(delta: int);
+    // The pointer moved onto the label of menu `target` while this menu
+    // was open: open that menu.
+    callback switch-menu(target: int);
 
     // Entry highlighted by the arrow keys (-1: none).
     private property <int> highlighted: -1;
+    private property <TitleMenuData> menu: root.menus[root.index];
     private property <int> entry-count: root.menu.entries.length;
     private property <length> popup-padding: 4px;
 
@@ -49,6 +63,18 @@ export component TitleMenu inherits MenuLabel {
         root.step-menu(delta);
     }
 
+    function switch-to(target: int) {
+        popup.close();
+        root.switch-menu(target);
+    }
+
+    // Popup geometry, relative to this label: the popup spans the row of
+    // labels (which starts at -x) and the entry list below this label,
+    // aligned with its reading-start edge.
+    private property <length> list-width: 260px;
+    private property <length> list-x: Locale.rtl ? root.x + root.width - root.list-width : root.x;
+    private property <length> popup-left: min(0px, root.list-x);
+
     changed open-request => {
         if root.open-request > 0 {
             root.show-menu();
@@ -61,12 +87,11 @@ export component TitleMenu inherits MenuLabel {
     clicked => { root.show-menu(); }
 
     popup := PopupWindow {
-        // Below the label, aligned with its reading-start edge.
-        x: Locale.rtl ? root.width - self.width : 0px;
-        y: root.height + 4px;
-        width: 260px;
+        x: root.popup-left - root.x;
+        y: 0px;
+        width: max(root.strip-width, root.list-x + root.list-width) - root.popup-left;
         // The rows include their padding.
-        height: rows.preferred-height;
+        height: root.height + 4px + rows.preferred-height;
         // The default policy closes on the press, before a row's `clicked`
         // (on release) could run.
         close-policy: close-on-click-outside;
@@ -101,6 +126,49 @@ export component TitleMenu inherits MenuLabel {
                 reject
             }
 
+            // Empty space of the popup counts as outside the menu: a press
+            // there closes it, like a press anywhere else in the window.
+            TouchArea {
+                pointer-event(event) => {
+                    if event.kind == PointerEventKind.down {
+                        popup.close();
+                    }
+                }
+            }
+
+            // The title bar's row of labels, repeated over it at the same
+            // place so hovering a label can switch menus. Drawn like the
+            // labels below it, with this menu's label lit; hidden from
+            // accessibility, which sees the real labels.
+            DirectionalRow {
+                x: -root.popup-left;
+                y: 0px;
+                width: root.strip-width;
+                height: root.height;
+                padding-start: Theme.title-menu-strip-padding;
+                spacing: Theme.title-menu-spacing;
+
+                for other[other-index] in root.menus: MenuLabel {
+                    text: other.title;
+                    open: other-index == root.index;
+                    accessible-role: none;
+
+                    changed hovered => {
+                        if self.hovered && other-index != root.index {
+                            root.switch-to(other-index);
+                        }
+                    }
+                    // The open menu's label toggles it closed.
+                    pointer-clicked => {
+                        if other-index == root.index {
+                            popup.close();
+                        } else {
+                            root.switch-to(other-index);
+                        }
+                    }
+                }
+            }
+
             // Recreated each time the menu opens, so it always fades in.
             Rectangle {
                 private property <float> appear: 0;
@@ -109,6 +177,10 @@ export component TitleMenu inherits MenuLabel {
                     self.appear = 1;
                 }
 
+                x: root.list-x - root.popup-left;
+                y: root.height + 4px;
+                width: root.list-width;
+                height: rows.preferred-height;
                 opacity: self.appear;
                 border-radius: 7px;
                 background: Theme.control-menu-background;

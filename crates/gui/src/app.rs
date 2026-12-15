@@ -8796,6 +8796,107 @@ mod tests {
         assert_eq!(checks.get(), 1);
     }
 
+    /// The title bar label of menu `title`.
+    fn title_menu_label(
+        window: &MainWindow,
+        title: &str,
+    ) -> i_slint_backend_testing::ElementHandle {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, title)
+            .find(|label| {
+                label.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::Button)
+            })
+            .unwrap_or_else(|| panic!("menu {title:?} in the title bar"))
+    }
+
+    /// The entry list of menu `title`, when it is open.
+    fn open_title_menu_list(
+        window: &MainWindow,
+        title: &str,
+    ) -> Option<i_slint_backend_testing::ElementHandle> {
+        i_slint_backend_testing::ElementHandle::find_by_accessible_label(window, title).find(
+            |element| {
+                element.accessible_role() == Some(i_slint_backend_testing::AccessibleRole::List)
+            },
+        )
+    }
+
+    fn label_center(element: &i_slint_backend_testing::ElementHandle) -> slint::LogicalPosition {
+        let position = element.absolute_position();
+        let size = element.size();
+        slint::LogicalPosition::new(
+            position.x + size.width / 2.0,
+            position.y + size.height / 2.0,
+        )
+    }
+
+    #[test]
+    fn hovering_another_title_bar_menu_opens_it() {
+        let window = shown_window(FRAMELESS);
+        check_hover_switches_title_menus(&window, "File", "Edit");
+    }
+
+    #[test]
+    fn hovering_another_title_bar_menu_opens_it_in_hebrew() {
+        let window = shown_window(FRAMELESS);
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        settle(&window);
+        check_hover_switches_title_menus(&window, "קובץ", "עריכה");
+    }
+
+    /// Opens menu `first` with a click, hovers the label of menu `second`,
+    /// and checks that `second` opened in place of `first`; then clicks
+    /// `second`'s label to close it.
+    fn check_hover_switches_title_menus(window: &MainWindow, first: &str, second: &str) {
+        use slint::platform::WindowEvent;
+        let first_label = title_menu_label(window, first);
+        let second_label = title_menu_label(window, second);
+
+        // Without an open menu, hovering does not open one.
+        window.window().dispatch_event(WindowEvent::PointerMoved {
+            position: label_center(&second_label),
+        });
+        advance(window, 10);
+        assert!(open_title_menu_list(window, second).is_none());
+
+        click_at(window, label_center(&first_label));
+        advance(window, 200);
+        assert!(
+            open_title_menu_list(window, first).is_some(),
+            "{first} open"
+        );
+
+        // Hovering the open menu's own label keeps it open.
+        window.window().dispatch_event(WindowEvent::PointerMoved {
+            position: label_center(&first_label),
+        });
+        advance(window, 10);
+        assert!(
+            open_title_menu_list(window, first).is_some(),
+            "{first} still open"
+        );
+
+        window.window().dispatch_event(WindowEvent::PointerMoved {
+            position: label_center(&second_label),
+        });
+        advance(window, 200);
+        assert!(
+            open_title_menu_list(window, first).is_none(),
+            "{first} closed"
+        );
+        assert!(
+            open_title_menu_list(window, second).is_some(),
+            "{second} open on hover"
+        );
+
+        // Clicking the open menu's label closes it.
+        click_at(window, label_center(&second_label));
+        advance(window, 200);
+        assert!(
+            open_title_menu_list(window, second).is_none(),
+            "{second} closed"
+        );
+    }
+
     #[test]
     fn toolbar_controls_stay_centered_in_hebrew() {
         let window = shown_window(FRAMELESS);

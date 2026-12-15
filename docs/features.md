@@ -69,7 +69,9 @@ The 38px bar at the top of the window contains, from left to right:
   toolbar does not offer the action), and shortcuts are shown at the end of
   their row. Click a label, or focus it and press Enter, Space, or ↓; in a
   menu, ↑/↓ move, Enter or Space picks, Esc closes, and ←/→ move to the
-  neighboring menu. On macOS the title bar leaves the menus out: they are
+  neighboring menu. While a menu is open, moving the pointer onto another
+  menu's label opens that menu instead, and clicking the open menu's label
+  closes it. On macOS the title bar leaves the menus out: they are
   in the [macOS menu bar](#macos-menu-bar) instead.
 - **Window title** — "Cherry Git — *repository name*" while a repository is
   open, otherwise just "Cherry Git".
