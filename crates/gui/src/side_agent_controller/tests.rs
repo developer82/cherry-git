@@ -10,7 +10,7 @@ use cherry_git_application::{
     OpenTerminal, SavedSession, TerminalAssistant, TerminalChangeListener, TerminalError,
     TerminalLaunch, TerminalLauncher, TerminalSession, ToolAccess, WallClock,
 };
-use cherry_git_domain::{ChatTurn, PromptState, TerminalScreen, TerminalSize};
+use cherry_git_domain::{PromptState, TerminalScreen, TerminalSize};
 use slint::{ComponentHandle, Model};
 
 use super::*;
@@ -974,4 +974,293 @@ fn the_auto_run_switch_keeps_its_width_in_a_wide_panel() {
     let after = switch_width();
     assert!((before - after).abs() < 0.5, "{before} vs {after}");
     assert!(after < 120.0, "fits its content: {after}");
+}
+
+#[test]
+fn a_message_is_sent_again_and_the_draft_stays() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("TEXT: Hello.");
+    fixture.controller.send("hi");
+    fixture.bridge().set_draft("unsent".into());
+
+    fixture.controller.resend(1);
+    assert_eq!(fixture.entries().len(), 2, "an answer is not resent");
+    fixture.controller.resend(0);
+    let entries = fixture.entries();
+    assert_eq!(entries.len(), 4);
+    assert_eq!(entries[2].kind, SlintEntryKind::User);
+    assert_eq!(entries[2].text, "hi");
+    assert_eq!(fixture.bridge().get_draft(), "unsent");
+    assert_eq!(fixture.agent.prompts().len(), 2);
+
+    fixture
+        .controller
+        .set_agent(None, TerminalAssistSettings::default());
+    fixture.controller.resend(0);
+    assert_eq!(fixture.agent.prompts().len(), 2, "no agent to ask");
+}
+
+#[test]
+fn branching_starts_a_new_chat_and_keeps_the_original() {
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("TEXT: Hello.");
+    fixture.controller.send("first");
+    fixture.controller.send("second");
+    let root = fixture.root();
+    let original = fixture.store.list(&root).unwrap()[0].id.clone();
+
+    fixture.controller.branch(1);
+    assert_eq!(fixture.entries().len(), 4, "an answer is no branch point");
+    fixture.controller.branch(2);
+    assert_eq!(fixture.entries().len(), 2);
+    assert_eq!(fixture.bridge().get_draft(), "second");
+    assert_eq!(fixture.agent.prompts().len(), 2, "nothing is sent");
+    assert_eq!(fixture.store.list(&root).unwrap().len(), 2);
+    let turns = |id: &ChatSessionId| {
+        let saved = fixture.store.load(&root, id).unwrap().unwrap();
+        saved.transcript.turns().len()
+    };
+    assert_eq!(turns(&original), 4);
+
+    fixture.controller.send("other");
+    assert_eq!(fixture.saved().transcript.turns().len(), 4);
+    assert_eq!(turns(&original), 4, "the original is not changed");
+
+    // Nothing comes before the first message: an empty chat, not saved.
+    fixture.controller.branch(0);
+    assert!(fixture.entries().is_empty());
+    assert_eq!(fixture.bridge().get_draft(), "first");
+    assert_eq!(fixture.store.list(&root).unwrap().len(), 2);
+}
+
+#[test]
+fn right_clicking_the_users_message_offers_copy_resend_and_branch() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::{PointerEventButton, WindowEvent};
+
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("TEXT: Hello.");
+    fixture.controller.send("hi\nthere");
+    let window = &fixture.harness.window;
+    window.set_agent_open(true);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
+
+    let find = |label: &str| ElementHandle::find_by_accessible_label(window, label).next();
+    let bubble = find("You: hi\nthere").expect("the user's message");
+    let (origin, size) = (bubble.absolute_position(), bubble.size());
+    let position =
+        slint::LogicalPosition::new(origin.x + size.width / 2.0, origin.y + size.height / 2.0);
+    assert!(find("Resend").is_none(), "menu closed at first");
+    let button = PointerEventButton::Right;
+    for event in [
+        WindowEvent::PointerMoved { position },
+        WindowEvent::PointerPressed { position, button },
+        WindowEvent::PointerReleased { position, button },
+    ] {
+        window.window().dispatch_event(event);
+    }
+    for label in ["Copy", "Resend", "Branch"] {
+        assert!(find(label).is_some(), "{label} is offered");
+    }
+}
+
+/// Regression: a selection stopped at the end of a paragraph or list item.
+#[test]
+fn dragging_selects_across_the_lines_of_a_message() {
+    use i_slint_backend_testing::ElementHandle;
+    use slint::platform::{Key, PointerEventButton, WindowEvent};
+
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply(
+        "TEXT: Intro\n\n- one\n- two\n\nEnd\n```\nfn *a*() {\n    b\n}\n```\n\
+         COMMAND: git push\nEXPLAIN: Pushes",
+    );
+    fixture.controller.send("hi\nthere");
+    // The output shows on the card (a failed step's stays open).
+    *fixture.runner.exit.lock().unwrap() = Some(1);
+    fixture.agent.reply("TEXT: It failed.");
+    fixture.agent.replies.lock().unwrap().pop_front();
+    fixture.controller.run_step((1, 0), RunMode::Background);
+    let window = &fixture.harness.window;
+    window.set_agent_open(true);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
+
+    // Copies with the keyboard, then pastes into the message box.
+    let chord = |key: &str| {
+        for event in [
+            WindowEvent::KeyPressed {
+                text: Key::Control.into(),
+            },
+            WindowEvent::KeyPressed { text: key.into() },
+            WindowEvent::KeyReleased { text: key.into() },
+            WindowEvent::KeyReleased {
+                text: Key::Control.into(),
+            },
+        ] {
+            window.window().dispatch_event(event);
+        }
+    };
+    let button = PointerEventButton::Left;
+    for (label, inset, expected) in [
+        (
+            "Intro\n\n• one\n• two\n\nEnd",
+            1.0,
+            "Intro\n\n• one\n• two\n\nEnd",
+        ),
+        ("You: hi\nthere", 12.0, "hi\nthere"),
+        ("Code: fn *a*() {\n    b\n}", 9.0, "fn *a*() {\n    b\n}"),
+        ("Output: working\ndone", 7.0, "working\ndone"),
+    ] {
+        let element = ElementHandle::find_by_accessible_label(window, label)
+            .next()
+            .expect("the message");
+        let (origin, size) = (element.absolute_position(), element.size());
+        let start = slint::LogicalPosition::new(origin.x + inset, origin.y + inset);
+        let end = slint::LogicalPosition::new(
+            origin.x + size.width - 1.0,
+            origin.y + size.height - inset,
+        );
+        for event in [
+            WindowEvent::PointerMoved { position: start },
+            WindowEvent::PointerPressed {
+                position: start,
+                button,
+            },
+            WindowEvent::PointerMoved { position: end },
+            WindowEvent::PointerReleased {
+                position: end,
+                button,
+            },
+        ] {
+            window.window().dispatch_event(event);
+        }
+        chord("c");
+        fixture.bridge().set_draft("".into());
+        focus_composer(window);
+        slint::platform::update_timers_and_animations();
+        chord("v");
+        assert_eq!(fixture.bridge().get_draft(), expected);
+    }
+}
+
+#[test]
+fn the_users_bubble_fits_short_messages_and_wraps_long_ones() {
+    use i_slint_backend_testing::ElementHandle;
+
+    let fixture = fixture();
+    fixture.ready();
+    fixture.agent.reply("TEXT: Hello.");
+    let long = "several words ".repeat(20).trim_end().to_owned();
+    fixture.controller.send("hi");
+    fixture.controller.send(&long);
+    let window = &fixture.harness.window;
+    window.set_agent_open(true);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
+
+    let size = |label: &str| {
+        ElementHandle::find_by_accessible_label(window, label)
+            .next()
+            .expect("the bubble")
+            .size()
+    };
+    let panel = size("Agent panel");
+    let short = size("You: hi");
+    let wrapped = size(&format!("You: {long}"));
+    assert!(short.width < 80.0, "fits its text: {short:?}");
+    assert!(
+        wrapped.width > panel.width / 2.0 && wrapped.width < panel.width * 0.86,
+        "{wrapped:?} in {panel:?}"
+    );
+    assert!(
+        wrapped.height > short.height * 2.0,
+        "every line shows: {wrapped:?} vs {short:?}"
+    );
+}
+
+#[test]
+fn up_and_down_browse_earlier_messages() {
+    use slint::platform::{Key, WindowEvent};
+
+    let fixture = fixture();
+    fixture.ready();
+    let bridge = fixture.bridge();
+    let agent = Rc::clone(&fixture.controller);
+    bridge.on_history_step(move |older, text, cursor| {
+        agent.history_step(older, &text, usize::try_from(cursor).unwrap())
+    });
+    let agent = Rc::clone(&fixture.controller);
+    bridge.on_mention_query(move |text| agent.draft_edited(&text));
+    fixture.agent.reply("TEXT: Hello.");
+    fixture.controller.send("first");
+    fixture.controller.send("second\nline");
+    let window = &fixture.harness.window;
+    window.set_agent_open(true);
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_secs(1));
+    slint::platform::update_timers_and_animations();
+    focus_composer(window);
+    slint::platform::update_timers_and_animations();
+
+    let press = |text: slint::SharedString| {
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyPressed { text: text.clone() });
+        window
+            .window()
+            .dispatch_event(WindowEvent::KeyReleased { text });
+        bridge.get_draft()
+    };
+    let up = || press(Key::UpArrow.into());
+    let down = || press(Key::DownArrow.into());
+    press("x".into());
+    assert_eq!(up(), "second\nline");
+    assert_eq!(up(), "first");
+    assert_eq!(up(), "first", "the oldest");
+    assert_eq!(down(), "second\nline");
+    assert_eq!(down(), "x", "the text being written comes back");
+    assert_eq!(down(), "x");
+
+    // An edited message is the user's own text.
+    up();
+    up();
+    assert_eq!(press("!".into()), "!first");
+    assert_eq!(down(), "!first");
+
+    // Messages of this run stay within reach in a new conversation, and
+    // those of the conversation shown come first.
+    fixture.controller.new_chat();
+    fixture.controller.send("third");
+    slint::platform::update_timers_and_animations();
+    assert_eq!(up(), "third");
+    assert_eq!(up(), "second\nline");
+    assert_eq!(up(), "first");
+
+    // Sending ends browsing.
+    fixture.controller.send("first");
+    assert_eq!(bridge.get_draft(), "");
+    assert_eq!(down(), "");
+    assert_eq!(up(), "first");
+    assert_eq!(up(), "third");
 }

@@ -82,6 +82,11 @@ export global AgentBridge {
     callback run-all(entry: int);
     callback toggle-output(entry: int, step: int);
     callback copy-text(text: string);
+    // Send the user's message `entry` again, at the end.
+    callback resend(entry: int);
+    // New conversation with what came before the user's message `entry`;
+    // the message goes to the composer.
+    callback branch(entry: int);
     callback allow-access(for-conversation: bool);
     callback deny-access();
     callback retry();
@@ -90,6 +95,11 @@ export global AgentBridge {
     // Text typed after `@` changed (empty when the popup closes).
     callback mention-query(query: string);
     callback mention-picked(index: int);
+    // Up (`older`) or Down in the message box, with the caret at byte
+    // offset `cursor` of `text`: Rust shows an earlier message of the user
+    // (or, past the newest, what was being written) in `draft` and returns
+    // true; false leaves the key to move the caret.
+    callback history-step(older: bool, text: string, cursor: int) -> bool;
     // A link in an answer: `commit:<id>` or `branch:<name>`.
     callback link-clicked(link: string);
     callback open-settings();

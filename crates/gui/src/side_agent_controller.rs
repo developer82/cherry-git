@@ -31,7 +31,7 @@ use cherry_git_application::{
     SavedChat, SideAgentRequest,
 };
 use cherry_git_domain::{
-    AiAgent, ChatRequest, ChatTranscript, CommandResult, ContextItem, ShellKind,
+    AiAgent, ChatRequest, ChatTranscript, ChatTurn, CommandResult, ContextItem, ShellKind,
     TerminalAssistSettings, describe_repository,
 };
 
@@ -48,6 +48,7 @@ use crate::presenters::chat_sessions::present_chat_sessions;
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::{JobResult, RepositoryWorker};
 use crate::side_agent::{ChatEffect, ChatFlow, RunMode, StepKey};
+use crate::state::message_history::{MessageHistory, on_first_line, on_last_line};
 use crate::terminal_controller::{TerminalController, operating_system_name};
 use crate::ui::MainWindow;
 use crate::view_models::{ActivityView, ChatAvailability, ChatPanelView, ChatSessionsView};
@@ -55,6 +56,9 @@ use crate::view_models::{ActivityView, ChatAvailability, ChatPanelView, ChatSess
 /// How often live progress is shown while the agent works or a command
 /// runs.
 const PROGRESS_INTERVAL: Duration = Duration::from_millis(120);
+
+/// Most messages kept per repository for browsing with Up and Down.
+const MAX_SENT_MESSAGES: usize = 200;
 
 /// Use cases and capabilities of the side agent.
 #[derive(Clone)]
@@ -123,6 +127,11 @@ struct State {
     cancel_run: Option<CancellationToken>,
     /// Matches of the `@` mention being typed.
     mentions: Vec<ContextItem>,
+    /// Where the user is among the earlier messages (Up and Down in the
+    /// message box).
+    browsing: MessageHistory,
+    /// Messages sent in each repository during this run, oldest first.
+    sent: HashMap<PathBuf, Vec<String>>,
     /// Identifies the latest conversation load.
     load_generation: u64,
     /// The conversation shown, once it has been saved (`None`: nothing was
@@ -137,6 +146,44 @@ struct State {
     sessions_query: String,
     /// What the chat history menu shows.
     shown_sessions: ChatSessionsView,
+}
+
+impl State {
+    /// The user's messages to browse, newest first: those of the
+    /// conversation shown, then others sent in the repository during this
+    /// run.
+    fn earlier_messages(&self) -> Vec<String> {
+        let shown = self
+            .flow
+            .transcript()
+            .turns()
+            .iter()
+            .rev()
+            .filter_map(|turn| match turn {
+                ChatTurn::User { text, .. } => Some(text),
+                _ => None,
+            });
+        let sent = self.root.as_ref().and_then(|root| self.sent.get(root));
+        shown
+            .chain(sent.into_iter().flatten().rev())
+            .cloned()
+            .collect()
+    }
+
+    /// Remembers that the user sent `text`.
+    fn remember_sent(&mut self, text: &str) {
+        self.browsing.end_navigation();
+        let Some(root) = self.root.clone() else {
+            return;
+        };
+        let sent = self.sent.entry(root).or_default();
+        let text = text.trim();
+        sent.retain(|known| known != text);
+        sent.push(text.to_owned());
+        if sent.len() > MAX_SENT_MESSAGES {
+            sent.remove(0);
+        }
+    }
 }
 
 /// UI-thread handle for the side agent; see the module documentation.
@@ -227,7 +274,11 @@ impl SideAgentController {
         if effects.is_empty() {
             return;
         }
-        self.state.borrow_mut().mentions.clear();
+        {
+            let mut state = self.state.borrow_mut();
+            state.mentions.clear();
+            state.remember_sent(text);
+        }
         if let Some(window) = self.parts.window.upgrade() {
             apply_draft(&window, "");
             apply_mentions(&window, &[]);
@@ -251,6 +302,46 @@ impl SideAgentController {
         self.perform(effects);
         self.show_sessions();
         if let Some(window) = self.parts.window.upgrade() {
+            focus_composer(&window);
+        }
+    }
+
+    /// Sends the user's message in turn `turn` again, at the end of the
+    /// conversation. The message being written stays.
+    pub(crate) fn resend(self: &Rc<Self>, turn: usize) {
+        if !self.is_ready() {
+            return;
+        }
+        let effects = {
+            let mut state = self.state.borrow_mut();
+            let Some(text) = state.flow.user_text(turn).map(str::to_owned) else {
+                return;
+            };
+            state.flow.send(&text)
+        };
+        self.perform(effects);
+    }
+
+    /// Starts a new conversation holding what was said before the user's
+    /// message in turn `turn`, with that message in the message box. The
+    /// current conversation stays in the history.
+    pub(crate) fn branch(self: &Rc<Self>, turn: usize) {
+        let (text, effects) = {
+            let mut state = self.state.borrow_mut();
+            let Some(text) = state.flow.user_text(turn).map(str::to_owned) else {
+                return;
+            };
+            state.session = None;
+            state.load_generation += 1;
+            state.mentions.clear();
+            state.browsing.end_navigation();
+            (text, state.flow.branch(turn))
+        };
+        self.perform(effects);
+        self.show_sessions();
+        if let Some(window) = self.parts.window.upgrade() {
+            apply_mentions(&window, &[]);
+            apply_draft(&window, &text);
             focus_composer(&window);
         }
     }
@@ -526,10 +617,45 @@ impl SideAgentController {
             None => Vec::new(),
         };
         let chips: Vec<_> = mentions.iter().map(chip_view).collect();
-        self.state.borrow_mut().mentions = mentions;
+        {
+            let mut state = self.state.borrow_mut();
+            state.mentions = mentions;
+            // The text is the user's own from here on.
+            state.browsing.end_navigation();
+        }
         if let Some(window) = self.parts.window.upgrade() {
             apply_mentions(&window, &chips);
         }
+    }
+
+    /// Up (`older`) or Down in the message box with the caret at byte
+    /// offset `cursor` of `text`: from the first or last line, shows an
+    /// earlier message of the user, or the text being written again.
+    /// Returns whether the text changed (the key is then used up).
+    pub(crate) fn history_step(&self, older: bool, text: &str, cursor: usize) -> bool {
+        let at_edge = if older {
+            on_first_line(text, cursor)
+        } else {
+            on_last_line(text, cursor)
+        };
+        if !at_edge {
+            return false;
+        }
+        let message = {
+            let mut state = self.state.borrow_mut();
+            let messages = state.earlier_messages();
+            state.browsing.set_entries(messages);
+            if older {
+                state.browsing.older(text).map(str::to_owned)
+            } else {
+                state.browsing.newer()
+            }
+        };
+        let (Some(message), Some(window)) = (message, self.parts.window.upgrade()) else {
+            return false;
+        };
+        apply_draft(&window, &message);
+        true
     }
 
     /// Mention `index` was picked: it is pinned and its `@` text removed.
@@ -538,6 +664,7 @@ impl SideAgentController {
             let mut state = self.state.borrow_mut();
             let item = state.mentions.get(index).cloned();
             state.mentions.clear();
+            state.browsing.end_navigation();
             item
         };
         if let Some(window) = self.parts.window.upgrade() {

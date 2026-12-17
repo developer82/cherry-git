@@ -29,11 +29,10 @@ pub enum ChatEntryKind {
 /// What a block of an answer is.
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
 pub enum ChatBlockKind {
-    /// A paragraph.
+    /// Text: the paragraphs and list items between two code blocks, in one
+    /// block so that a selection can span them.
     #[default]
-    Paragraph,
-    /// A list item (with a marker).
-    ListItem,
+    Text,
     /// A code block.
     Code,
 }
@@ -43,10 +42,8 @@ pub enum ChatBlockKind {
 pub struct ChatBlockView {
     /// What it is.
     pub kind: ChatBlockKind,
-    /// List bullet or number (list items only).
-    pub marker: String,
-    /// Inline Markdown (escaped, only what the panel renders), for
-    /// paragraphs and list items; commit ids and branch names are links
+    /// Inline Markdown (escaped, only what the panel renders) with hard
+    /// line breaks, for text; commit ids and branch names are links
     /// `commit:<id>` and `branch:<name>`.
     pub markdown: String,
     /// The same text without markup (fallback and screen readers), or the

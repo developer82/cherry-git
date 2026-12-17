@@ -228,8 +228,8 @@ export component SuggestionBubble inherits Rectangle {
 }
 
 // Message box: pinned items, the text (Enter sends, Shift+Enter adds a
-// line, `@` mentions commits, branches, and files), and the send / stop
-// button.
+// line, Up and Down browse earlier messages, `@` mentions commits,
+// branches, and files), and the send / stop button.
 export component Composer inherits Rectangle {
     // Whether a request or commands are running (the button stops them).
     in property <bool> busy;
@@ -347,6 +347,23 @@ export component Composer inherits Rectangle {
                         if event.text == Key.Return && !event.modifiers.shift {
                             root.send();
                             return accept;
+                        }
+                        // Up and Down on the first or last line browse
+                        // earlier messages, as in the commit box. Up leaves
+                        // the caret at the start (so Up continues), Down at
+                        // the end.
+                        if (event.text == Key.UpArrow || event.text == Key.DownArrow)
+                            && !event.modifiers.control && !event.modifiers.meta
+                            && !event.modifiers.alt && !event.modifiers.shift {
+                            if AgentBridge.history-step(event.text == Key.UpArrow, self.text, self.cursor-position-byte-offset) {
+                                if event.text == Key.UpArrow {
+                                    self.set-selection-offsets(0, 0);
+                                } else {
+                                    self.select-all();
+                                    self.clear-selection();
+                                }
+                                return accept;
+                            }
                         }
                         reject
                     }

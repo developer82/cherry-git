@@ -568,14 +568,13 @@ export enum AgentAvailability { ready, no-agent, not-installed, no-repository }
 
 export enum ChatEntryKind { user, agent }
 
-export enum ChatBlockKind { paragraph, list-item, code }
+export enum ChatBlockKind { text, code }
 
-// One block of an answer: a paragraph or list item (`text`, with links
-// `commit:<id>` and `branch:<name>`), or a code block (`plain`).
+// One block of an answer: the paragraphs and list items between two code
+// blocks (`text`, with links `commit:<id>` and `branch:<name>`), or a code
+// block (`plain`).
 export struct ChatBlockData {
     kind: ChatBlockKind,
-    // List bullet or number.
-    marker: string,
     text: styled-text,
     // Text without markup (screen readers), or the code.
     plain: string,

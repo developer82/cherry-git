@@ -15,7 +15,7 @@ use cherry_git_domain::{
 
 use crate::code_surface_controller::{DiffOrigin, DiffSpec, ShownDiff};
 use crate::presenters::{ChangesInput, hunk_lines, present_changes};
-use crate::state::commit_history::{CommitHistory, on_first_line, on_last_line};
+use crate::state::message_history::{MessageHistory, on_first_line, on_last_line};
 use crate::view_models::{ChangeList, ChangesLoad, ChangesViewModel, CommitBlock, DraftBlock};
 
 /// Lists in the order they are shown (and keyboard navigation follows).
@@ -66,7 +66,7 @@ pub(crate) struct ChangesState {
     diff_generation: u64,
     message: String,
     /// Earlier commit messages, browsed with Up and Down.
-    history: CommitHistory,
+    history: MessageHistory,
     head: HeadInfo,
     busy: bool,
     /// An AI agent is chosen in the settings.

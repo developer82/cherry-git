@@ -1,13 +1,13 @@
-//! Browsing earlier commit messages in the commit box, like a shell's
-//! command history: Up shows older messages, Down newer ones, and going
-//! down past the newest brings back what the user had typed.
+//! Browsing earlier messages in the commit box and the agent chat's message
+//! box, like a shell's command history: Up shows older messages, Down newer
+//! ones, and going down past the newest brings back what the user had typed.
 //!
-//! Pure state; the changes controller loads the messages from git and
-//! feeds them in.
+//! Pure state; the controllers feed the messages in (commit messages from
+//! git, chat messages from the conversation).
 
-/// Past commit messages of the repository and where the user is in them.
+/// Past messages and where the user is in them.
 #[derive(Debug, Default, Clone, PartialEq, Eq)]
-pub(crate) struct CommitHistory {
+pub(crate) struct MessageHistory {
     /// Messages, newest first, each once.
     entries: Vec<String>,
     /// Index of the entry shown; `None` while not browsing.
@@ -16,7 +16,7 @@ pub(crate) struct CommitHistory {
     draft: String,
 }
 
-impl CommitHistory {
+impl MessageHistory {
     /// Replaces the messages (newest first). Repeated messages are kept
     /// once, at their newest place. If they changed, browsing ends and the
     /// text shown stays as it is.
@@ -104,8 +104,8 @@ pub(crate) fn on_last_line(text: &str, cursor: usize) -> bool {
 mod tests {
     use super::*;
 
-    fn history(messages: &[&str]) -> CommitHistory {
-        let mut history = CommitHistory::default();
+    fn history(messages: &[&str]) -> MessageHistory {
+        let mut history = MessageHistory::default();
         history.set_entries(
             messages
                 .iter()
@@ -147,7 +147,7 @@ mod tests {
 
     #[test]
     fn without_messages_nothing_happens() {
-        let mut history = CommitHistory::default();
+        let mut history = MessageHistory::default();
         assert_eq!(history.older("draft"), None);
         assert!(!history.is_navigating());
         assert_eq!(history.newer(), None);

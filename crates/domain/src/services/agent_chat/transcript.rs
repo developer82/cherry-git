@@ -77,6 +77,15 @@ impl ChatTranscript {
         &self.turns
     }
 
+    /// The conversation as it was before turn `turn` (an index into
+    /// [`Self::turns`]); all of it when there is no such turn.
+    #[must_use]
+    pub fn before(&self, turn: usize) -> Self {
+        Self {
+            turns: self.turns.iter().take(turn).cloned().collect(),
+        }
+    }
+
     /// Whether nothing was said yet.
     #[must_use]
     pub fn is_empty(&self) -> bool {
@@ -242,6 +251,14 @@ mod tests {
     fn from_turns_applies_the_cap() {
         let turns = (0..MAX_TURNS + 1).map(|_| user("x")).collect();
         assert_eq!(ChatTranscript::from_turns(turns).turns().len(), MAX_TURNS);
+    }
+
+    #[test]
+    fn before_keeps_only_earlier_turns() {
+        let transcript = ChatTranscript::from_turns(vec![user("a"), agent("b"), user("c")]);
+        assert!(transcript.before(0).is_empty());
+        assert_eq!(transcript.before(2).turns(), [user("a"), agent("b")]);
+        assert_eq!(transcript.before(9), transcript);
     }
 
     #[test]

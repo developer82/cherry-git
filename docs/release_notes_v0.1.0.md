@@ -230,6 +230,13 @@
   clock button in the agent panel lists them (searchable, with how long ago
   each changed); pick one to continue it, or delete it. New chat keeps the
   previous conversation in the history. ⌘I / Ctrl+I opens the chat.
+- Right-click one of your messages in the agent chat to copy it, send it
+  again, or branch: a new conversation with everything before that message,
+  which you can edit and send. Your messages, code blocks, and
+  commands with their output can be selected, and a selection in an answer
+  can span paragraphs and list items.
+- In the agent chat's message box, Up and Down browse your earlier messages,
+  as in the commit box; going down past the newest restores your text.
 - Auto-run for the agent chat: a switch in the panel header lets the agent
   work on its own — its commands run by themselves, it sees the results and
   continues (inspect, act, fix, repeat) until the task is done. Destructive

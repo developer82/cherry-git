@@ -2471,6 +2471,22 @@ fn wire_side_agent(
     let agent = Rc::clone(side_agent);
     bridge.on_copy_text(move |text| agent.copy_text(text.into()));
     let agent = Rc::clone(side_agent);
+    bridge.on_history_step(move |older, text, cursor| {
+        usize::try_from(cursor).is_ok_and(|cursor| agent.history_step(older, &text, cursor))
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_resend(move |entry| {
+        if let Ok(turn) = usize::try_from(entry) {
+            agent.resend(turn);
+        }
+    });
+    let agent = Rc::clone(side_agent);
+    bridge.on_branch(move |entry| {
+        if let Ok(turn) = usize::try_from(entry) {
+            agent.branch(turn);
+        }
+    });
+    let agent = Rc::clone(side_agent);
     bridge.on_allow_access(move |for_conversation| agent.allow_access(for_conversation));
     let agent = Rc::clone(side_agent);
     bridge.on_deny_access(move || agent.deny_access());

@@ -38,6 +38,10 @@ earlier conversations to look up and continue.
   request and command in flight are stopped, the generation moves on so
   late answers are ignored, auto-run is kept, and old steps never start.
   Further saves go to the resumed conversation's file.
+- **Branching.** "Branch" on a user message resumes the turns before it as a
+  conversation without a session, so saving gives it a new id and file; the
+  original file is not touched and no link between the two is stored. The
+  message goes to the message box and is not sent.
 - **UI.** A clock button in the agent panel header opens a popup
   (`ChatHistoryMenu`) with a search field and the rows (title, relative age
   in Slint plural strings, "Current" tag, delete). The list is read when

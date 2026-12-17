@@ -294,32 +294,51 @@ pub(crate) fn activity_view(activity: &AgentActivity) -> ActivityView {
     ActivityView { kind, detail }
 }
 
-/// The blocks of an answer's text.
+/// The blocks of an answer's text. Adjacent paragraphs and list items form
+/// one block: a selection cannot leave the element it started in.
 pub(crate) fn present_blocks(text: &str, refs: &dyn RefLookup) -> Vec<ChatBlockView> {
-    parse_markdown(text, refs)
-        .into_iter()
-        .map(|block| match block {
-            Block::Paragraph(spans) => ChatBlockView {
-                kind: ChatBlockKind::Paragraph,
-                marker: String::new(),
-                markdown: spans_markdown(&spans),
-                plain: spans_plain(&spans),
-            },
-            Block::ListItem { marker, spans } => ChatBlockView {
-                kind: ChatBlockKind::ListItem,
-                marker,
-                markdown: spans_markdown(&spans),
-                plain: spans_plain(&spans),
-            },
-            Block::Code(code) => ChatBlockView {
-                kind: ChatBlockKind::Code,
-                marker: String::new(),
-                markdown: String::new(),
-                plain: code,
-            },
-        })
-        .collect()
+    let mut blocks: Vec<ChatBlockView> = Vec::new();
+    let mut after_list_item = false;
+    for block in parse_markdown(text, refs) {
+        let (marker, spans) = match block {
+            Block::Code(code) => {
+                blocks.push(ChatBlockView {
+                    kind: ChatBlockKind::Code,
+                    markdown: String::new(),
+                    plain: code,
+                });
+                continue;
+            }
+            Block::Paragraph(spans) => (None, spans),
+            Block::ListItem { marker, spans } => (Some(marker), spans),
+        };
+        let list_item = marker.is_some();
+        let marker = marker.map_or_else(String::new, |marker| format!("{marker} "));
+        let markdown = escape(&marker) + &spans_markdown(&spans);
+        let plain = marker + &spans_plain(&spans);
+        match blocks.last_mut() {
+            Some(last) if last.kind == ChatBlockKind::Text => {
+                // Items of a list follow each other; a blank line sets
+                // everything else apart.
+                let breaks = if list_item && after_list_item { 1 } else { 2 };
+                last.markdown.push_str(&HARD_BREAK.repeat(breaks));
+                last.markdown.push_str(&markdown);
+                last.plain.push_str(&"\n".repeat(breaks));
+                last.plain.push_str(&plain);
+            }
+            _ => blocks.push(ChatBlockView {
+                kind: ChatBlockKind::Text,
+                markdown,
+                plain,
+            }),
+        }
+        after_list_item = list_item;
+    }
+    blocks
 }
+
+/// A line break in Markdown.
+const HARD_BREAK: &str = "\\\n";
 
 fn spans_plain(spans: &[Span]) -> String {
     spans.iter().map(|span| span.text.as_str()).collect()
@@ -550,21 +569,45 @@ mod tests {
             "Merged **5D02E7A** into main <u>x</u> `a`b`\n\n- origin/main\n```\nls\n```",
             &refs,
         );
-        assert_eq!(blocks.len(), 3);
+        assert_eq!(blocks.len(), 2);
         assert_eq!(
             blocks[0].markdown,
-            "Merged **5D02E7A** into [main](branch:main) \\<u\\>x\\<\\/u\\> `a`b\\`"
+            "Merged **5D02E7A** into [main](branch:main) \\<u\\>x\\<\\/u\\> `a`b\\`\\\n\\\n\
+             • [origin\\/main](branch:origin/main)"
         );
-        assert_eq!(blocks[0].plain, "Merged 5D02E7A into main <u>x</u> ab`");
-        assert_eq!(blocks[1].kind, ChatBlockKind::ListItem);
-        assert_eq!(blocks[1].marker, "•");
-        assert_eq!(blocks[1].markdown, "[origin\\/main](branch:origin/main)");
-        assert_eq!(blocks[2].kind, ChatBlockKind::Code);
-        assert_eq!(blocks[2].plain, "ls");
+        assert_eq!(
+            blocks[0].plain,
+            "Merged 5D02E7A into main <u>x</u> ab`\n\n• origin/main"
+        );
+        assert_eq!(blocks[1].kind, ChatBlockKind::Code);
+        assert_eq!(blocks[1].plain, "ls");
         let commit = present_blocks("See 5d02e7a.", &refs);
         assert_eq!(commit[0].markdown, "See [5d02e7a](commit:5d02e7a)\\.");
         assert!(!SnapshotRefs(None).is_commit("5d02e7a"));
         assert!(!SnapshotRefs(None).is_branch("main"));
+    }
+
+    /// Regression: each paragraph and list item was a block (and element) of
+    /// its own, so a selection could not go past it.
+    #[test]
+    fn text_between_code_blocks_is_one_block() {
+        let blocks = present_blocks(
+            "# Title\nIntro\n\n1. one\n2. **two**\n\nEnd\n```\nls\n```\n- a\n- `b`",
+            &SnapshotRefs(None),
+        );
+        let plain: Vec<&str> = blocks.iter().map(|block| block.plain.as_str()).collect();
+        assert_eq!(
+            plain,
+            ["Title\n\nIntro\n\n1. one\n2. two\n\nEnd", "ls", "• a\n• b"]
+        );
+        // Slint reads the same lines, with nothing taken for a list or an
+        // unsupported element.
+        let styled = slint::StyledText::from_markdown(&blocks[0].markdown).unwrap();
+        let shown = format!("{styled:?}");
+        for line in ["Title", "Intro", "1. one", "2. two", "End"] {
+            assert!(shown.contains(&format!("text: \"{line}\"")), "{shown}");
+        }
+        assert_eq!(shown.matches("text: \"\"").count(), 3, "{shown}");
     }
 
     #[test]

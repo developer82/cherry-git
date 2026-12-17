@@ -491,6 +491,23 @@ impl ChatFlow {
         effects
     }
 
+    /// What the user wrote in turn `turn`; `None` when that turn is not a
+    /// message of the user.
+    pub(crate) fn user_text(&self, turn: usize) -> Option<&str> {
+        match self.transcript.turns().get(turn)? {
+            ChatTurn::User { text, .. } => Some(text),
+            _ => None,
+        }
+    }
+
+    /// Continues as a new conversation holding what was said before turn
+    /// `turn` (see [`Self::resume`]). Pinned items stay.
+    pub(crate) fn branch(&mut self, turn: usize) -> Vec<ChatEffect> {
+        let mut effects = self.resume(self.transcript.before(turn), self.context.clone());
+        effects.push(ChatEffect::Save);
+        effects
+    }
+
     /// Pins `items` (those not pinned yet) to the next messages.
     pub(crate) fn add_context(&mut self, items: Vec<ContextItem>) -> Vec<ChatEffect> {
         let before = self.context.len();
@@ -838,6 +855,26 @@ mod tests {
                 text: "Explain".into(),
                 context: vec!["uncommitted changes".into()],
             }
+        );
+    }
+
+    #[test]
+    fn branching_keeps_earlier_turns_and_stops_the_request() {
+        let mut flow = answered(&["git pull"]);
+        flow.add_context(vec![ContextItem::WorkingTree]);
+        let late = generation(&flow.send("second"));
+        assert_eq!(flow.user_text(0), Some("hi"));
+        assert_eq!(flow.user_text(1), None, "an answer");
+        assert_eq!(flow.user_text(2), Some("second"));
+        assert_eq!(flow.user_text(3), None);
+
+        assert_eq!(flow.branch(2), [ChatEffect::CancelAsk, ChatEffect::Save]);
+        assert_eq!(flow.transcript().turns().len(), 2);
+        assert_eq!(flow.context(), [ContextItem::WorkingTree]);
+        assert_eq!(flow.status(), &ChatStatus::Idle);
+        assert!(
+            flow.finished(late, Ok(answer(&[]))).is_empty(),
+            "late answer"
         );
     }
 

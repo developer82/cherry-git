@@ -2183,8 +2183,26 @@ so far, and the items you put in context.
   agent's answers show as formatted text (paragraphs, lists, **bold**,
   `code`, and code blocks with a copy button). Commit ids and branch names
   in an answer are links: clicking one selects the commit (or the branch
-  tip) in the history. Answer text can be selected and copied. New
-  messages slide up and fade in, and the conversation scrolls to them.
+  tip) in the history. The text of answers, code blocks, proposed
+  commands and their output, and your own messages can be selected and
+  copied, across paragraphs and list items; a selection ends at a code block
+  or command card. New messages slide up and
+  fade in, and the conversation scrolls to them.
+- **Earlier messages** — in the message box, **Up** on the first line shows
+  your previous message and **Down** on the last line goes back toward the
+  newest, as in the commit box; going down past the newest restores what you
+  were typing. It lists your messages in the conversation shown, then others
+  you sent in this repository since Cherry Git started (each text once).
+  Editing a recalled message makes it your new text.
+- **Message menu** — right-click one of your messages for:
+  - **Copy** — the selected part, or the whole message.
+  - **Resend** — sends the same text again as a new message at the end, with
+    the items pinned now (off while the agent works or commands run). What
+    you were typing stays in the message box.
+  - **Branch** — starts a new conversation with everything said before that
+    message, and puts the message in the message box (replacing what was
+    there) to edit and send. Pinned items stay, and the original
+    conversation stays in the chat history.
 - **While the agent works** — three pulsing dots, what it is doing (when
   the agent reports it: Claude and Codex show "Reading src/main.rs",
   "Searching for “…”", "Running git log…"; other agents show

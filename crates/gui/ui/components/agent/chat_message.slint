@@ -5,8 +5,8 @@ import { DirectionalRow } from "../directional_row.slint";
 import { PillButton, PillVariant } from "../pill_button.slint";
 import { IconButton } from "../icon_button.slint";
 import {
-    ChatBlockData, ChatBlockKind, ChatEntryData, ChatEntryKind, ChatStepData, ChatStepState,
-    RunMode, StepRisk,
+    ChatBlockData, ChatBlockKind, ChatEntryData, ChatEntryKind, ChatStatus, ChatStepData,
+    ChatStepState, RunMode, StepRisk,
 } from "../../models.slint";
 import { AgentBridge } from "agent_bridge.slint";
 
@@ -47,13 +47,17 @@ component CodeBlock inherits Rectangle {
             horizontal-stretch: 1;
             min-height: code-text.preferred-height;
             max-height: code-text.preferred-height;
-            content-width: code-text.preferred-width;
+            content-width: code-text.preferred-width + 1px;
 
-            code-text := Text {
-                text: root.code;
-                font-family: Theme.font-family-mono;
-                font-size: Theme.font-size-small;
-                color: Theme.fg;
+            code-text := StyledText {
+                // Styled text always wraps; the spare pixel keeps rounding
+                // from wrapping the longest line.
+                width: self.preferred-width + 1px;
+                text: @markdown("\{root.code}");
+                default-font-family: Theme.font-family-mono;
+                default-font-size: Theme.font-size-small;
+                default-color: Theme.fg;
+                selectable: true;
                 accessible-role: none;
             }
         }
@@ -77,32 +81,18 @@ component AnswerBlocks inherits VerticalLayout {
         if block.kind == ChatBlockKind.code: CodeBlock {
             code: block.plain;
         }
-        if block.kind != ChatBlockKind.code: DirectionalRow {
-            spacing: 6px;
+        // One element for all the text up to the next code block: a
+        // selection cannot leave the element it started in.
+        if block.kind == ChatBlockKind.text: StyledText {
+            horizontal-alignment: Locale.text-start;
+            text: block.text;
+            default-color: Theme.fg;
+            default-font-size: Theme.font-size-control;
+            link-color: Theme.acc-text;
+            selectable: true;
             accessible-role: text;
-            accessible-label: block.kind == ChatBlockKind.list-item ? block.marker + " " + block.plain : block.plain;
-
-            if block.kind == ChatBlockKind.list-item: Text {
-                min-width: 14px;
-                max-width: 14px;
-                horizontal-alignment: Locale.text-end;
-                text: block.marker;
-                font-size: Theme.font-size-control;
-                color: Theme.fg3;
-                accessible-role: none;
-            }
-            StyledText {
-                horizontal-stretch: 1;
-                min-width: 0px;
-                horizontal-alignment: Locale.text-start;
-                text: block.text;
-                default-color: Theme.fg;
-                default-font-size: Theme.font-size-control;
-                link-color: Theme.acc-text;
-                selectable: true;
-                accessible-role: none;
-                link-clicked(link) => { AgentBridge.link-clicked(link); }
-            }
+            accessible-label: block.plain;
+            link-clicked(link) => { AgentBridge.link-clicked(link); }
         }
     }
 }
@@ -182,13 +172,14 @@ component StepCard inherits Rectangle {
                     : 0deg;
                 accessible-role: none;
             }
-            Text {
+            StyledText {
                 horizontal-stretch: 1;
-                text: root.step.command;
-                font-family: Theme.font-family-mono;
-                font-size: Theme.font-size-small;
-                color: Theme.fg;
-                wrap: word-wrap;
+                min-width: 0px;
+                text: @markdown("\{root.step.command}");
+                default-font-family: Theme.font-family-mono;
+                default-font-size: Theme.font-size-small;
+                default-color: Theme.fg;
+                selectable: true;
                 accessible-role: none;
             }
         }
@@ -292,13 +283,13 @@ component StepCard inherits Rectangle {
                 height: parent.height - 12px;
                 content-height: output-text.preferred-height;
 
-                output-text := Text {
+                output-text := StyledText {
                     width: parent.width;
-                    text: root.output;
-                    font-family: Theme.font-family-mono;
-                    font-size: Theme.font-size-caption;
-                    color: root.step.state == ChatStepState.failed ? Theme.del-fg : Theme.fg2;
-                    wrap: word-wrap;
+                    text: @markdown("\{root.output}");
+                    default-font-family: Theme.font-family-mono;
+                    default-font-size: Theme.font-size-caption;
+                    default-color: root.step.state == ChatStepState.failed ? Theme.del-fg : Theme.fg2;
+                    selectable: true;
                     accessible-role: none;
                 }
             }
@@ -319,6 +310,68 @@ component StepCard inherits Rectangle {
             MenuItem {
                 title: @tr("Copy command");
                 activated => { AgentBridge.run-step(root.entry, root.index, RunMode.copy); }
+            }
+        }
+    }
+}
+
+// The user's message with what was in context. Its text can be selected; a
+// right-click offers Copy, Resend, and Branch.
+component UserBubble inherits Rectangle {
+    in property <ChatEntryData> entry;
+
+    border-radius: 10px;
+    background: Theme.hover;
+    accessible-role: text;
+    accessible-label: @tr("You: {}", root.entry.text);
+
+    ContextMenuArea {
+        Menu {
+            MenuItem {
+                title: @tr("Copy");
+                // The selected part, or the whole message.
+                activated => {
+                    if message.has-selection {
+                        message.copy();
+                    } else {
+                        AgentBridge.copy-text(root.entry.text);
+                    }
+                }
+            }
+            MenuItem {
+                title: @tr("Resend");
+                enabled: AgentBridge.status != ChatStatus.working && AgentBridge.status != ChatStatus.running;
+                activated => { AgentBridge.resend(root.entry.id); }
+            }
+            MenuItem {
+                title: @tr("Branch");
+                activated => { AgentBridge.branch(root.entry.id); }
+            }
+        }
+
+        VerticalLayout {
+            padding-top: 8px;
+            padding-bottom: 8px;
+            padding-left: 11px;
+            padding-right: 11px;
+            spacing: 4px;
+
+            message := StyledText {
+                horizontal-alignment: Locale.text-start;
+                // Inserted as it is: Markdown in it is not interpreted.
+                text: @markdown("\{root.entry.text}");
+                default-font-size: Theme.font-size-control;
+                default-color: Theme.fg;
+                selectable: true;
+                accessible-role: none;
+            }
+            if root.entry.context.length > 0: Text {
+                horizontal-alignment: Locale.text-start;
+                text: @tr("With: {}", root.entry.context[0]) + (root.entry.context.length > 1 ? " +" + (root.entry.context.length - 1) : "");
+                font-size: Theme.font-size-caption;
+                color: Theme.fg3;
+                overflow: elide;
+                accessible-role: none;
             }
         }
     }
@@ -348,37 +401,9 @@ export component ChatMessage inherits Rectangle {
         if root.entry.kind == ChatEntryKind.user: DirectionalRow {
             alignment: end;
 
-            Rectangle {
+            UserBubble {
                 max-width: root.width * 0.85;
-                border-radius: 10px;
-                background: Theme.hover;
-                accessible-role: text;
-                accessible-label: @tr("You: {}", root.entry.text);
-
-                VerticalLayout {
-                    padding-top: 8px;
-                    padding-bottom: 8px;
-                    padding-left: 11px;
-                    padding-right: 11px;
-                    spacing: 4px;
-
-                    Text {
-                        horizontal-alignment: Locale.text-start;
-                        text: root.entry.text;
-                        font-size: Theme.font-size-control;
-                        color: Theme.fg;
-                        wrap: word-wrap;
-                        accessible-role: none;
-                    }
-                    if root.entry.context.length > 0: Text {
-                        horizontal-alignment: Locale.text-start;
-                        text: @tr("With: {}", root.entry.context[0]) + (root.entry.context.length > 1 ? " +" + (root.entry.context.length - 1) : "");
-                        font-size: Theme.font-size-caption;
-                        color: Theme.fg3;
-                        overflow: elide;
-                        accessible-role: none;
-                    }
-                }
+                entry: root.entry;
             }
         }
 

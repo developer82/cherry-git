@@ -225,11 +225,9 @@ fn entry_data(entry: &ChatEntryView) -> ChatEntryData {
 fn block_data(block: &ChatBlockView) -> ChatBlockData {
     ChatBlockData {
         kind: match block.kind {
-            ChatBlockKind::Paragraph => SlintBlockKind::Paragraph,
-            ChatBlockKind::ListItem => SlintBlockKind::ListItem,
+            ChatBlockKind::Text => SlintBlockKind::Text,
             ChatBlockKind::Code => SlintBlockKind::Code,
         },
-        marker: block.marker.as_str().into(),
         text: styled(block),
         plain: block.plain.as_str().into(),
     }
@@ -315,14 +313,12 @@ mod tests {
             text: text.into(),
             blocks: vec![
                 ChatBlockView {
-                    kind: ChatBlockKind::Paragraph,
-                    marker: String::new(),
+                    kind: ChatBlockKind::Text,
                     markdown: format!("**{text}**"),
                     plain: text.into(),
                 },
                 ChatBlockView {
                     kind: ChatBlockKind::Code,
-                    marker: String::new(),
                     markdown: String::new(),
                     plain: "ls".into(),
                 },
@@ -383,7 +379,7 @@ mod tests {
         assert_eq!(data.id, 3);
         assert_eq!(data.kind, SlintEntryKind::Agent);
         let blocks: Vec<ChatBlockData> = data.blocks.iter().collect();
-        assert_eq!(blocks[0].kind, SlintBlockKind::Paragraph);
+        assert_eq!(blocks[0].kind, SlintBlockKind::Text);
         assert_eq!(blocks[1].kind, SlintBlockKind::Code);
         assert_eq!(blocks[1].plain, "ls");
         let steps: Vec<ChatStepData> = data.steps.iter().collect();
@@ -395,8 +391,7 @@ mod tests {
     #[test]
     fn unsupported_markdown_falls_back_to_plain_text() {
         let block = ChatBlockView {
-            kind: ChatBlockKind::Paragraph,
-            marker: String::new(),
+            kind: ChatBlockKind::Text,
             markdown: "# heading".into(),
             plain: "heading".into(),
         };

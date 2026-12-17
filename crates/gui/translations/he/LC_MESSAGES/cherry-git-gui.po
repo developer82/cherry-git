@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-17 10:47+0000\n"
+"POT-Creation-Date: 2026-12-17 13:03+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -11,155 +11,155 @@ msgstr ""
 "Content-Transfer-Encoding: 8bit\n"
 "Plural-Forms: nplurals=2; plural=(n != 1);\n"
 
-#: ui/app.slint:488 ui/app.slint:700
+#: ui/app.slint:491 ui/app.slint:703
 msgctxt "MainWindow"
 msgid "File"
 msgstr "קובץ"
 
-#: ui/app.slint:490 ui/app.slint:702
+#: ui/app.slint:493 ui/app.slint:705
 msgctxt "MainWindow"
 msgid "Open repository…"
 msgstr "פתיחת מאגר…"
 
-#: ui/app.slint:491 ui/app.slint:706
+#: ui/app.slint:494 ui/app.slint:709
 msgctxt "MainWindow"
 msgid "Clone repository…"
 msgstr "שכפול מאגר…"
 
-#: ui/app.slint:492 ui/app.slint:710
+#: ui/app.slint:495 ui/app.slint:713
 msgctxt "MainWindow"
 msgid "Initialize a new repository…"
 msgstr "יצירת מאגר חדש…"
 
 #. ⌘Q: asks first while agents are working.
-#: ui/app.slint:493 ui/app.slint:725
+#: ui/app.slint:496 ui/app.slint:728
 msgctxt "MainWindow"
 msgid "Quit Cherry Git"
 msgstr "צא מ-Cherry Git"
 
-#: ui/app.slint:497
+#: ui/app.slint:500
 msgctxt "MainWindow"
 msgid "Edit"
 msgstr "עריכה"
 
-#: ui/app.slint:501
+#: ui/app.slint:504
 msgctxt "MainWindow"
 msgid "Copy commit ID"
 msgstr "העתקת מזהה הקומיט"
 
-#: ui/app.slint:507
+#: ui/app.slint:510
 msgctxt "MainWindow"
 msgid "Repository settings…"
 msgstr "הגדרות המאגר…"
 
-#: ui/app.slint:512 ui/app.slint:719
+#: ui/app.slint:515 ui/app.slint:722
 msgctxt "MainWindow"
 msgid "Settings…"
 msgstr "הגדרות…"
 
-#: ui/app.slint:516 ui/app.slint:732
+#: ui/app.slint:519 ui/app.slint:735
 msgctxt "MainWindow"
 msgid "View"
 msgstr "תצוגה"
 
-#: ui/app.slint:518 ui/app.slint:734
+#: ui/app.slint:521 ui/app.slint:737
 msgctxt "MainWindow"
 msgid "Welcome screen"
 msgstr "מסך פתיחה"
 
 #. Names the theme the entry switches to.
-#: ui/app.slint:522 ui/app.slint:740
+#: ui/app.slint:525 ui/app.slint:743
 msgctxt "MainWindow"
 msgid "Light mode"
 msgstr "מצב בהיר"
 
 #. Names the theme the entry switches to.
-#: ui/app.slint:522 ui/app.slint:740
+#: ui/app.slint:525 ui/app.slint:743
 msgctxt "MainWindow"
 msgid "Dark mode"
 msgstr "מצב כהה"
 
-#: ui/app.slint:527 ui/app.slint:745
+#: ui/app.slint:530 ui/app.slint:748
 msgctxt "MainWindow"
 msgid "Terminal"
 msgstr "מסוף"
 
-#: ui/app.slint:535 ui/app.slint:752
+#: ui/app.slint:538 ui/app.slint:755
 msgctxt "MainWindow"
 msgid "Agent"
 msgstr "סוכן"
 
-#: ui/app.slint:542 ui/app.slint:759
+#: ui/app.slint:545 ui/app.slint:762
 msgctxt "MainWindow"
 msgid "Repository"
 msgstr "מאגר"
 
-#: ui/app.slint:546 ui/app.slint:761
+#: ui/app.slint:549 ui/app.slint:764
 msgctxt "MainWindow"
 msgid "Fetch"
 msgstr "אחזור"
 
-#: ui/app.slint:551 ui/app.slint:766
+#: ui/app.slint:554 ui/app.slint:769
 msgctxt "MainWindow"
 msgid "Pull"
 msgstr "משיכה"
 
-#: ui/app.slint:556 ui/app.slint:771
+#: ui/app.slint:559 ui/app.slint:774
 msgctxt "MainWindow"
 msgid "Push"
 msgstr "דחיפה"
 
-#: ui/app.slint:561 ui/app.slint:776
+#: ui/app.slint:564 ui/app.slint:779
 msgctxt "MainWindow"
 msgid "Push to…"
 msgstr "דחיפה אל…"
 
-#: ui/app.slint:566 ui/app.slint:782
+#: ui/app.slint:569 ui/app.slint:785
 msgctxt "MainWindow"
 msgid "Stash…"
 msgstr "שמירה זמנית…"
 
-#: ui/app.slint:572 ui/app.slint:787
+#: ui/app.slint:575 ui/app.slint:790
 msgctxt "MainWindow"
 msgid "Pop stash"
 msgstr "שחזור שמירה זמנית"
 
-#: ui/app.slint:578 ui/app.slint:794
+#: ui/app.slint:581 ui/app.slint:797
 msgctxt "MainWindow"
 msgid "Branch"
 msgstr "ענף"
 
-#: ui/app.slint:582 ui/app.slint:796
+#: ui/app.slint:585 ui/app.slint:799
 msgctxt "MainWindow"
 msgid "New branch…"
 msgstr "ענף חדש…"
 
-#: ui/app.slint:587 ui/app.slint:801
+#: ui/app.slint:590 ui/app.slint:804
 msgctxt "MainWindow"
 msgid "Merge…"
 msgstr "מיזוג…"
 
-#: ui/app.slint:592 ui/app.slint:806
+#: ui/app.slint:595 ui/app.slint:809
 msgctxt "MainWindow"
 msgid "Rebase…"
 msgstr "Rebase…"
 
-#: ui/app.slint:598 ui/app.slint:813
+#: ui/app.slint:601 ui/app.slint:816
 msgctxt "MainWindow"
 msgid "Help"
 msgstr "עזרה"
 
-#: ui/app.slint:600 ui/app.slint:714
+#: ui/app.slint:603 ui/app.slint:717
 msgctxt "MainWindow"
 msgid "About Cherry Git"
 msgstr "אודות Cherry Git"
 
-#: ui/app.slint:601 ui/app.slint:815
+#: ui/app.slint:604 ui/app.slint:818
 msgctxt "MainWindow"
 msgid "Check for updates…"
 msgstr "בדיקת עדכונים…"
 
-#: ui/app.slint:680
+#: ui/app.slint:683
 msgctxt "MainWindow"
 msgid "Cherry Git"
 msgstr "Cherry Git"
@@ -466,127 +466,142 @@ msgctxt "CodeBlock"
 msgid "Code: {}"
 msgstr "קוד: {}"
 
-#: ui/components/agent/chat_message.slint:62
+#: ui/components/agent/chat_message.slint:66
 msgctxt "CodeBlock"
 msgid "Copy code"
 msgstr "העתק קוד"
 
-#: ui/components/agent/chat_message.slint:133
+#: ui/components/agent/chat_message.slint:123
 msgctxt "StepCard"
 msgid "Running…"
 msgstr "רץ…"
 
-#: ui/components/agent/chat_message.slint:134
+#: ui/components/agent/chat_message.slint:124
 msgctxt "StepCard"
 msgid "Running in terminal…"
 msgstr "רץ בטרמינל…"
 
-#: ui/components/agent/chat_message.slint:135
+#: ui/components/agent/chat_message.slint:125
 msgctxt "StepCard"
 msgid "Waiting"
 msgstr "ממתין"
 
-#: ui/components/agent/chat_message.slint:136
+#: ui/components/agent/chat_message.slint:126
 msgctxt "StepCard"
 msgid "Done"
 msgstr "הושלם"
 
-#: ui/components/agent/chat_message.slint:137
+#: ui/components/agent/chat_message.slint:127
 msgctxt "StepCard"
 msgid "Failed (exit code {0})"
 msgstr "נכשל (קוד יציאה {0})"
 
-#: ui/components/agent/chat_message.slint:138
+#: ui/components/agent/chat_message.slint:128
 msgctxt "StepCard"
 msgid "Stopped"
 msgstr "נעצר"
 
-#: ui/components/agent/chat_message.slint:139
+#: ui/components/agent/chat_message.slint:129
 msgctxt "StepCard"
 msgid "Ran in terminal"
 msgstr "הורץ בטרמינל"
 
-#: ui/components/agent/chat_message.slint:158
+#: ui/components/agent/chat_message.slint:148
 msgctxt "StepCard"
 msgid "Command: {}"
 msgstr "פקודה: {}"
 
-#: ui/components/agent/chat_message.slint:217
+#: ui/components/agent/chat_message.slint:207
 msgctxt "StepCard"
 msgid "Run it anyway?"
 msgstr "להריץ בכל זאת?"
 
-#: ui/components/agent/chat_message.slint:224
+#: ui/components/agent/chat_message.slint:214
 msgctxt "StepCard"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/components/agent/chat_message.slint:228
+#: ui/components/agent/chat_message.slint:218
 msgctxt "StepCard"
 msgid "Run anyway"
 msgstr "הרץ בכל זאת"
 
-#: ui/components/agent/chat_message.slint:251
+#: ui/components/agent/chat_message.slint:241
 msgctxt "StepCard"
 msgid "Hide output"
 msgstr "הסתר פלט"
 
-#: ui/components/agent/chat_message.slint:251
+#: ui/components/agent/chat_message.slint:241
 msgctxt "StepCard"
 msgid "Show output"
 msgstr "הצג פלט"
 
-#: ui/components/agent/chat_message.slint:259
+#: ui/components/agent/chat_message.slint:249
 msgctxt "StepCard"
 msgid "Run again"
 msgstr "הרץ שוב"
 
-#: ui/components/agent/chat_message.slint:259
+#: ui/components/agent/chat_message.slint:249
 msgctxt "StepCard"
 msgid "Run in terminal"
 msgstr "הרץ בטרמינל"
 
-#: ui/components/agent/chat_message.slint:259
+#: ui/components/agent/chat_message.slint:249
 msgctxt "StepCard"
 msgid "Run"
 msgstr "הרצה"
 
-#: ui/components/agent/chat_message.slint:269
+#: ui/components/agent/chat_message.slint:259
 msgctxt "StepCard"
 msgid "More ways to run"
 msgstr "דרכים נוספות להרצה"
 
-#: ui/components/agent/chat_message.slint:286
+#: ui/components/agent/chat_message.slint:276
 msgctxt "StepCard"
 msgid "Output: {}"
 msgstr "פלט: {}"
 
-#: ui/components/agent/chat_message.slint:316
+#: ui/components/agent/chat_message.slint:306
 msgctxt "StepCard"
 msgid "Insert into terminal"
 msgstr "הכנס לטרמינל"
 
-#: ui/components/agent/chat_message.slint:320
+#: ui/components/agent/chat_message.slint:310
 msgctxt "StepCard"
 msgid "Copy command"
 msgstr "העתק פקודה"
 
-#: ui/components/agent/chat_message.slint:356
-msgctxt "ChatMessage"
+#: ui/components/agent/chat_message.slint:325
+msgctxt "UserBubble"
 msgid "You: {}"
 msgstr "אתה: {}"
 
-#: ui/components/agent/chat_message.slint:375
-msgctxt "ChatMessage"
+#: ui/components/agent/chat_message.slint:330
+msgctxt "UserBubble"
+msgid "Copy"
+msgstr "העתק"
+
+#: ui/components/agent/chat_message.slint:341
+msgctxt "UserBubble"
+msgid "Resend"
+msgstr "שלח שוב"
+
+#: ui/components/agent/chat_message.slint:346
+msgctxt "UserBubble"
+msgid "Branch"
+msgstr "פצל"
+
+#: ui/components/agent/chat_message.slint:369
+msgctxt "UserBubble"
 msgid "With: {}"
 msgstr "עם: {}"
 
-#: ui/components/agent/chat_message.slint:388
+#: ui/components/agent/chat_message.slint:412
 msgctxt "ChatMessage"
 msgid "Agent: {}"
 msgstr "סוכן: {}"
 
-#: ui/components/agent/chat_message.slint:403
+#: ui/components/agent/chat_message.slint:427
 msgctxt "ChatMessage"
 msgid "Run all steps"
 msgstr "הרצת כל השלבים"
@@ -2713,38 +2728,38 @@ msgctxt "RepositoryErrorNote"
 msgid "Could not open the repository: {}"
 msgstr "לא ניתן לפתוח את המאגר: {}"
 
-#: ui/components/sidebar/sidebar.slint:242
+#: ui/components/sidebar/sidebar.slint:245
 msgctxt "Sidebar"
 msgid "Sidebar"
 msgstr "סרגל צד"
 
-#: ui/components/sidebar/sidebar.slint:271
+#: ui/components/sidebar/sidebar.slint:274
 msgctxt "Sidebar"
 msgid "Repository Settings…"
 msgstr "הגדרות המאגר…"
 
-#: ui/components/sidebar/sidebar.slint:422
+#: ui/components/sidebar/sidebar.slint:431
 msgctxt "Sidebar"
 msgid "Synced {n} min ago"
 msgid_plural "Synced {n} min ago"
 msgstr[0] "סונכרן לפני דקה"
 msgstr[1] "סונכרן לפני {n} דקות"
 
-#: ui/components/sidebar/sidebar.slint:424
+#: ui/components/sidebar/sidebar.slint:433
 msgctxt "Sidebar"
 msgid "Synced {n} hour ago"
 msgid_plural "Synced {n} hours ago"
 msgstr[0] "סונכרן לפני שעה"
 msgstr[1] "סונכרן לפני {n} שעות"
 
-#: ui/components/sidebar/sidebar.slint:426
+#: ui/components/sidebar/sidebar.slint:435
 msgctxt "Sidebar"
 msgid "Synced {n} day ago"
 msgid_plural "Synced {n} days ago"
 msgstr[0] "סונכרן לפני יום"
 msgstr[1] "סונכרן לפני {n} ימים"
 
-#: ui/components/sidebar/sidebar.slint:427
+#: ui/components/sidebar/sidebar.slint:436
 msgctxt "Sidebar"
 msgid "Never synced"
 msgstr "לא סונכרן מעולם"
@@ -2836,117 +2851,117 @@ msgctxt "SidebarItemRow"
 msgid "Delete {}…"
 msgstr "מחיקת {}…"
 
-#: ui/components/sidebar/sidebar_rows.slint:401
+#: ui/components/sidebar/sidebar_rows.slint:406
 msgctxt "SidebarItemRow"
 msgid "Apply stash"
 msgstr "החלת השמירה הזמנית"
 
-#: ui/components/sidebar/sidebar_rows.slint:405
+#: ui/components/sidebar/sidebar_rows.slint:410
 msgctxt "SidebarItemRow"
 msgid "Pop stash"
 msgstr "שחזור השמירה הזמנית"
 
-#: ui/components/sidebar/sidebar_rows.slint:409
+#: ui/components/sidebar/sidebar_rows.slint:414
 msgctxt "SidebarItemRow"
 msgid "Delete stash…"
 msgstr "מחיקת השמירה הזמנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:419
+#: ui/components/sidebar/sidebar_rows.slint:424
 msgctxt "SidebarItemRow"
 msgid "Remove bookmark"
 msgstr "הסרת הסימנייה"
 
-#: ui/components/sidebar/sidebar_rows.slint:430
+#: ui/components/sidebar/sidebar_rows.slint:435
 msgctxt "SidebarItemRow"
 msgid "Delete worktree…"
 msgstr "מחיקת עץ העבודה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:442
+#: ui/components/sidebar/sidebar_rows.slint:447
 msgctxt "SidebarItemRow"
 msgid "New Subfolder…"
 msgstr "תת-תיקייה חדשה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:446
+#: ui/components/sidebar/sidebar_rows.slint:451
 msgctxt "SidebarItemRow"
 msgid "Rename Folder…"
 msgstr "שינוי שם התיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:450
+#: ui/components/sidebar/sidebar_rows.slint:455
 msgctxt "SidebarItemRow"
 msgid "Set Pattern…"
 msgstr "הגדרת תבנית…"
 
-#: ui/components/sidebar/sidebar_rows.slint:454
+#: ui/components/sidebar/sidebar_rows.slint:459
 msgctxt "SidebarItemRow"
 msgid "Move To"
 msgstr "העברה אל"
 
-#: ui/components/sidebar/sidebar_rows.slint:457
+#: ui/components/sidebar/sidebar_rows.slint:462
 msgctxt "SidebarItemRow"
 msgid "Top Level"
 msgstr "רמה עליונה"
 
-#: ui/components/sidebar/sidebar_rows.slint:466
+#: ui/components/sidebar/sidebar_rows.slint:471
 msgctxt "SidebarItemRow"
 msgid "Clean Up Missing Tags"
 msgstr "ניקוי תגיות חסרות"
 
-#: ui/components/sidebar/sidebar_rows.slint:470
+#: ui/components/sidebar/sidebar_rows.slint:475
 msgctxt "SidebarItemRow"
 msgid "Delete Folder"
 msgstr "מחיקת תיקייה"
 
-#: ui/components/sidebar/sidebar_rows.slint:502
+#: ui/components/sidebar/sidebar_rows.slint:508
 msgctxt "SidebarSectionView"
 msgid "Branches"
 msgstr "ענפים"
 
-#: ui/components/sidebar/sidebar_rows.slint:503
+#: ui/components/sidebar/sidebar_rows.slint:509
 msgctxt "SidebarSectionView"
 msgid "Remotes"
 msgstr "מאגרים מרוחקים"
 
-#: ui/components/sidebar/sidebar_rows.slint:504
+#: ui/components/sidebar/sidebar_rows.slint:510
 msgctxt "SidebarSectionView"
 msgid "Pull requests"
 msgstr "בקשות משיכה"
 
-#: ui/components/sidebar/sidebar_rows.slint:505
+#: ui/components/sidebar/sidebar_rows.slint:511
 msgctxt "SidebarSectionView"
 msgid "Tags"
 msgstr "תגיות"
 
-#: ui/components/sidebar/sidebar_rows.slint:506
+#: ui/components/sidebar/sidebar_rows.slint:512
 msgctxt "SidebarSectionView"
 msgid "Stashes"
 msgstr "שמירות זמניות"
 
-#: ui/components/sidebar/sidebar_rows.slint:507
+#: ui/components/sidebar/sidebar_rows.slint:513
 msgctxt "SidebarSectionView"
 msgid "Submodules"
 msgstr "תת-מודולים"
 
-#: ui/components/sidebar/sidebar_rows.slint:508
+#: ui/components/sidebar/sidebar_rows.slint:514
 msgctxt "SidebarSectionView"
 msgid "Bookmarks"
 msgstr "סימניות"
 
-#: ui/components/sidebar/sidebar_rows.slint:509
+#: ui/components/sidebar/sidebar_rows.slint:515
 msgctxt "SidebarSectionView"
 msgid "Worktrees"
 msgstr "עצי עבודה"
 
-#: ui/components/sidebar/sidebar_rows.slint:590
+#: ui/components/sidebar/sidebar_rows.slint:596
 msgctxt "SidebarSectionView"
 msgid "Create Folder…"
 msgstr "יצירת תיקייה…"
 
-#: ui/components/sidebar/sidebar_rows.slint:672
+#: ui/components/sidebar/sidebar_rows.slint:678
 msgctxt "SidebarSectionView"
 msgid "No remotes are set up for this repository."
 msgstr "לא הוגדרו מאגרים מרוחקים למאגר הזה."
 
-#: ui/components/sidebar/sidebar_rows.slint:681
+#: ui/components/sidebar/sidebar_rows.slint:687
 msgctxt "SidebarSectionView"
 msgid "Add remote…"
 msgstr "הוספת מאגר מרוחק…"
@@ -5524,77 +5539,77 @@ msgctxt "PushToDialog"
 msgid "Pick a branch or type a new name"
 msgstr "יש לבחור ענף או להקליד שם חדש"
 
-#: ui/dialogs/push_to_dialog.slint:54
+#: ui/dialogs/push_to_dialog.slint:60
 msgctxt "PushToDialog"
 msgid "Push {} to…"
 msgstr "דחיפת {} אל…"
 
-#: ui/dialogs/push_to_dialog.slint:87 ui/dialogs/push_to_dialog.slint:90
+#: ui/dialogs/push_to_dialog.slint:97 ui/dialogs/push_to_dialog.slint:100
 msgctxt "PushToDialog"
 msgid "Remote"
 msgstr "מאגר מרוחק"
 
-#: ui/dialogs/push_to_dialog.slint:104 ui/dialogs/push_to_dialog.slint:134
+#: ui/dialogs/push_to_dialog.slint:114 ui/dialogs/push_to_dialog.slint:144
 msgctxt "PushToDialog"
 msgid "Remote branch"
 msgstr "ענף מרוחק"
 
-#: ui/dialogs/push_to_dialog.slint:152
+#: ui/dialogs/push_to_dialog.slint:162
 msgctxt "PushToDialog"
 msgid "Branches on the remote"
 msgstr "ענפים במאגר המרוחק"
 
-#: ui/dialogs/push_to_dialog.slint:174
+#: ui/dialogs/push_to_dialog.slint:190
 msgctxt "PushToDialog"
 msgid "No branches yet"
 msgstr "אין עדיין ענפים"
 
-#: ui/dialogs/push_to_dialog.slint:174
+#: ui/dialogs/push_to_dialog.slint:190
 msgctxt "PushToDialog"
 msgid "No matching branches"
 msgstr "אין ענפים תואמים"
 
-#: ui/dialogs/push_to_dialog.slint:185
+#: ui/dialogs/push_to_dialog.slint:201
 msgctxt "PushToDialog"
 msgid "Creates the new branch {}"
 msgstr "ייווצר הענף החדש {}"
 
-#: ui/dialogs/push_to_dialog.slint:186
+#: ui/dialogs/push_to_dialog.slint:202
 msgctxt "PushToDialog"
 msgid "Updates {}"
 msgstr "הענף {} יעודכן"
 
-#: ui/dialogs/push_to_dialog.slint:209
+#: ui/dialogs/push_to_dialog.slint:225
 msgctxt "PushToDialog"
 msgid "Track this remote branch (later pushes and pulls use it)"
 msgstr "מעקב אחר הענף המרוחק הזה (ישמש לדחיפות ולמשיכות הבאות)"
 
-#: ui/dialogs/push_to_dialog.slint:223
+#: ui/dialogs/push_to_dialog.slint:239
 msgctxt "PushToDialog"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/dialogs/push_to_dialog.slint:228
+#: ui/dialogs/push_to_dialog.slint:244
 msgctxt "PushToDialog"
 msgid "Push"
 msgstr "דחיפה"
 
-#: ui/dialogs/push_to_dialog.slint:240
+#: ui/dialogs/push_to_dialog.slint:256
 msgctxt "CreateRemoteBranchDialog"
 msgid "Create remote branch?"
 msgstr "ליצור ענף מרוחק?"
 
-#: ui/dialogs/push_to_dialog.slint:251
+#: ui/dialogs/push_to_dialog.slint:267
 msgctxt "CreateRemoteBranchDialog"
 msgid "{0} doesn't exist. Do you want to create it and push {1} to it?"
 msgstr "{0} לא קיים. ליצור אותו ולדחוף אליו את {1}?"
 
-#: ui/dialogs/push_to_dialog.slint:261
+#: ui/dialogs/push_to_dialog.slint:277
 msgctxt "CreateRemoteBranchDialog"
 msgid "Cancel"
 msgstr "ביטול"
 
-#: ui/dialogs/push_to_dialog.slint:266
+#: ui/dialogs/push_to_dialog.slint:282
 msgctxt "CreateRemoteBranchDialog"
 msgid "Create and push"
 msgstr "יצירה ודחיפה"
@@ -8792,12 +8807,12 @@ msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:387
+#: ui/screens/main_screen.slint:391
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:404
+#: ui/screens/main_screen.slint:408
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"
