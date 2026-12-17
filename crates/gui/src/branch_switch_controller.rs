@@ -9,7 +9,8 @@
 //!
 //! Checkout in a history row's context menu takes the same path for a
 //! commit (detached `HEAD`), and Checkout in a sidebar branch's context
-//! menu for that local branch.
+//! menu for that local branch, or for that remote branch (switching to its
+//! local branch, created to track it when missing).
 //!
 //! Thread ownership: the [`BranchSwitchController`] and its state live on
 //! the UI thread (Slint callbacks and futures run by the injected local
@@ -24,7 +25,7 @@ use cherry_git_application::{PrepareBranchSwitch, SwitchBranch, SwitchCheck};
 use cherry_git_domain::{BranchTarget, Head, SwitchKind, SwitchMode};
 
 use crate::bindings::{SwitchPrompt, apply_branch_menu, apply_switch_prompt, apply_toolbar};
-use crate::presenters::present_branch_menu;
+use crate::presenters::{BranchRow, present_branch_menu};
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
 use crate::toast_controller::ToastController;
@@ -139,6 +140,25 @@ impl BranchSwitchController {
         });
         if let Some(name) = name {
             self.start(BranchTarget::Local(name));
+        }
+    }
+
+    /// The user chose Checkout on the remote branch on row `row` of the
+    /// sidebar's Remotes section: switches to the local branch of the same
+    /// name, creating one that tracks it if there is none. A folder row (and
+    /// a branch whose local branch is already checked out) does nothing.
+    pub(crate) fn checkout_remote_branch(self: &Rc<Self>, row: usize) {
+        let Some(BranchRow::Branch(index)) = self.parts.repository.remote_row(row) else {
+            return;
+        };
+        let name = self.parts.repository.with_snapshot(|snapshot| {
+            snapshot?
+                .remote_branches
+                .get(index)
+                .map(|branch| branch.name.clone())
+        });
+        if let Some(name) = name {
+            self.start(BranchTarget::Remote(name));
         }
     }
 
@@ -361,9 +381,14 @@ mod tests {
     }
 
     fn harness_with(checkout: FixtureCheckout, spawn: LocalSpawner) -> Harness {
+        harness_for(checkout, spawn, FixtureGit::default())
+    }
+
+    /// [`harness_with`] reading the repository from `git`.
+    fn harness_for(checkout: FixtureCheckout, spawn: LocalSpawner, git: FixtureGit) -> Harness {
         let window = window();
         let checkout = Arc::new(checkout);
-        let services = services_with(Arc::new(FixtureGit::default()), Arc::clone(&checkout));
+        let services = services_with(Arc::new(git), Arc::clone(&checkout));
         let toolbar = Rc::new(RefCell::new(initial_toolbar()));
         let repository = RepositoryController::new(ControllerParts {
             toolbar: Rc::clone(&toolbar),
@@ -736,6 +761,60 @@ mod tests {
             .unwrap();
         harness.controller.checkout_branch(current);
         harness.controller.checkout_branch(10_000);
+        assert!(harness.checkout.calls().is_empty());
+        assert!(harness.toasts.toasts().is_empty());
+    }
+
+    /// Row of remote branch `name` in the flat Remotes section.
+    fn remote_row_of(name: &str) -> usize {
+        fixture_snapshot()
+            .remote_branches
+            .iter()
+            .position(|branch| branch.name == name)
+            .unwrap()
+    }
+
+    #[test]
+    fn checkout_on_a_remote_branch_creates_a_tracking_branch() {
+        let harness = harness(FixtureCheckout::default());
+        let row = remote_row_of("origin/develop");
+        harness.controller.checkout_remote_branch(row);
+        assert_eq!(harness.checkout.calls(), ["track origin/develop develop"]);
+        assert_eq!(
+            toast_messages(&harness),
+            [(ToastMessage::BranchSwitched, "develop".to_owned())]
+        );
+    }
+
+    #[test]
+    fn checkout_on_a_remote_branch_uses_its_existing_local_branch() {
+        let mut snapshot = fixture_snapshot();
+        let mut existing = snapshot.local_branches[0].clone();
+        existing.name = "develop".to_owned();
+        snapshot.local_branches.push(existing);
+        let harness = harness_for(
+            FixtureCheckout::default(),
+            immediate_spawner(),
+            FixtureGit {
+                snapshot: std::sync::Mutex::new(Some(snapshot)),
+                ..FixtureGit::default()
+            },
+        );
+        let row = remote_row_of("origin/develop");
+        harness.controller.checkout_remote_branch(row);
+        assert_eq!(harness.checkout.calls(), ["switch develop"]);
+    }
+
+    #[test]
+    fn checkout_on_a_remote_folder_a_missing_row_or_the_current_branch_does_nothing() {
+        let harness = harness(FixtureCheckout::default());
+        let current = remote_row_of("origin/main");
+        harness.controller.checkout_remote_branch(current);
+        harness.controller.checkout_remote_branch(10_000);
+        let repository = &harness.controller.parts.repository;
+        repository.set_branch_layout(cherry_git_domain::BranchLayout::Folders);
+        // Row 0 is the remote's folder.
+        harness.controller.checkout_remote_branch(0);
         assert!(harness.checkout.calls().is_empty());
         assert!(harness.toasts.toasts().is_empty());
     }

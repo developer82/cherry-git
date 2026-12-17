@@ -131,6 +131,9 @@
 - **Checkout** in a sidebar branch's context menu (right-click a branch under
   Branches) switches to that branch, asking first whether to keep or stash
   uncommitted changes.
+- **Checkout** in a remote branch's context menu (right-click a branch under
+  Remotes) switches to its local branch, creating one that tracks the remote
+  branch if there is none yet.
 - **Merge _branch_ into _current_** in a sidebar branch's context menu merges
   that branch into the checked-out one right away (fast-forward when
   possible); the label names both branches.

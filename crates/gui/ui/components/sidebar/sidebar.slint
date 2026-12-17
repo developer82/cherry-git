@@ -226,6 +226,9 @@ export component Sidebar inherits Rectangle {
     // "Delete branch…" was chosen in the context menu of local branch
     // `index`.
     callback branch-delete-requested(index: int);
+    // Checkout was chosen in the context menu of row `index` of the Remotes
+    // section.
+    callback remote-branch-checkout-requested(index: int);
     // "Delete…" was chosen in the context menu of row `index` of the
     // Remotes section.
     callback remote-branch-delete-requested(index: int);
@@ -349,7 +352,13 @@ export component Sidebar inherits Rectangle {
                         current-branch: root.data.current-branch;
                         toggled => { root.section-toggled(section.kind); }
                         item-clicked(index) => { root.item-selected(section.kind, index); }
-                        item-checkout-requested(index) => { root.branch-checkout-requested(index); }
+                        item-checkout-requested(index) => {
+                            if section.kind == SidebarSectionKind.remotes {
+                                root.remote-branch-checkout-requested(index);
+                            } else {
+                                root.branch-checkout-requested(index);
+                            }
+                        }
                         item-merge-requested(index) => { root.branch-merge-requested(index); }
                         item-delete-requested(index) => {
                             if section.kind == SidebarSectionKind.remotes {

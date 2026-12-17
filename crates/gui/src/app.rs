@@ -1117,6 +1117,13 @@ fn wire_branch_switch(
         }
     });
 
+    let remote = Rc::clone(controller);
+    window.on_remote_branch_checkout_requested(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            remote.checkout_remote_branch(index);
+        }
+    });
+
     let cancel = Rc::clone(controller);
     window.on_switch_cancelled(move || cancel.cancelled());
     let plain = Rc::clone(controller);
@@ -9948,6 +9955,34 @@ mod tests {
             find(&window, label).is_some(),
             "the checked-out branch offers it"
         );
+    }
+
+    #[test]
+    fn checkout_in_a_remote_branch_menu_creates_a_tracking_branch() {
+        use slint::platform::{PointerEventButton, WindowEvent};
+        let (window, checkout) = branch_window(Default::default());
+        // Remotes starts collapsed while the repository has remotes.
+        window.invoke_sidebar_section_toggled(crate::ui::SidebarSectionKind::Remotes);
+        advance(&window, 1000);
+        let position = center_of(&window, "origin/develop");
+        let slint_window = window.window();
+        slint_window.dispatch_event(WindowEvent::PointerMoved { position });
+        slint_window.dispatch_event(WindowEvent::PointerPressed {
+            position,
+            button: PointerEventButton::Right,
+        });
+        slint_window.dispatch_event(WindowEvent::PointerReleased {
+            position,
+            button: PointerEventButton::Right,
+        });
+        // Negative indexes from the UI are ignored.
+        window.invoke_remote_branch_checkout_requested(-1);
+        assert!(checkout.calls().is_empty());
+        // Choosing the item reaches the remote branch, not a local one.
+        assert!(find(&window, "Checkout").is_some(), "context menu shown");
+        press_key(&window, slint::platform::Key::DownArrow);
+        press_key(&window, slint::platform::Key::Return);
+        assert_eq!(checkout.calls(), ["track origin/develop develop"]);
     }
 
     #[test]

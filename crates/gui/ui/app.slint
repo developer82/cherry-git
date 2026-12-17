@@ -444,6 +444,9 @@ export component MainWindow inherits Window {
     // "Delete branch…" chosen in the context menu of sidebar local branch
     // `index`: Rust asks first.
     callback branch-delete-requested(index: int);
+    // Checkout chosen in the context menu of row `index` of the sidebar's
+    // Remotes section.
+    callback remote-branch-checkout-requested(index: int);
     // "Delete…" chosen in the context menu of row `index` of the sidebar's
     // Remotes section: Rust asks first.
     callback remote-branch-delete-requested(index: int);
@@ -1002,6 +1005,7 @@ export component MainWindow inherits Window {
             branch-checkout-requested(index) => { root.branch-checkout-requested(index); }
             branch-merge-requested(index) => { root.branch-merge-requested(index); }
             branch-delete-requested(index) => { root.branch-delete-requested(index); }
+            remote-branch-checkout-requested(index) => { root.remote-branch-checkout-requested(index); }
             remote-branch-delete-requested(index) => { root.remote-branch-delete-requested(index); }
             branch-reveal-requested(index) => { root.branch-reveal-requested(index); }
             add-remote-requested => { root.add-remote-requested(); }

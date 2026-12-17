@@ -742,8 +742,17 @@ Every border between panes in the body can be dragged to resize them:
   repository is reloaded. Remote branches inside folders are selected
   exactly like in the flat list.
 - **Remote branch context menu** — right-click a remote-tracking branch
-  under Remotes (not a remote or folder row) for **Delete _branch_…**. It
-  asks first ("Delete origin/_branch_ on the remote?"), noting that the
+  under Remotes (not a remote or folder row) for its menu.
+
+  **Checkout** switches to the local branch of the same name (`develop` for
+  `origin/develop`), creating one that tracks the remote branch if there is
+  none yet. An existing local branch is checked out as it is, without
+  pulling. This takes the same path as [switching branches](#branch-menu),
+  including the Uncommitted changes dialog, the notification, and the
+  reload. Nothing happens when that local branch is already checked out.
+
+  **Delete _branch_…** (after a separator) deletes the branch on the
+  remote. It asks first ("Delete origin/_branch_ on the remote?"), noting that the
   branch disappears for everyone using the remote while local branches,
   including ones that track it, are kept. Confirming runs
   `git push <remote> --delete` in the background with a cancellable
