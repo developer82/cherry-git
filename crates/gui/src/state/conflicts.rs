@@ -113,6 +113,11 @@ impl ConflictSession {
         self.work.as_ref()
     }
 
+    /// Differs each time a file is shown.
+    pub(crate) fn generation(&self) -> u64 {
+        self.generation
+    }
+
     pub(crate) fn busy(&self) -> bool {
         self.busy
     }

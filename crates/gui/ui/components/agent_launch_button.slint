@@ -1,3 +1,4 @@
+import { CodeBridge } from "code/code_bridge.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { AgentLaunchMode, AgentUnavailable, AgentChoiceData } from "../models.slint";
@@ -241,6 +242,13 @@ export component AgentLaunchButton inherits Rectangle {
         y: -self.height - 4px;
         text: root.why-disabled;
         shown: !root.enabled && (main-part.has-hover || menu-part.has-hover);
+    }
+
+    // The embedded code editor must make way for the menu.
+    property <bool> popup-shown: popup.is-open;
+    changed popup-shown => {
+        CodeBridge.popup-open = self.popup-shown;
+        CodeBridge.overlaps-changed();
     }
 
     popup := PopupWindow {

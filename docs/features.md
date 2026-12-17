@@ -1419,11 +1419,33 @@ closes it. While it is open it is read again whenever the repository is
   and offers **Try again**; a file with no commits, or a period without
   commits, says that.
 
+#### Code editor engine
+
+The quick editor, every diff, the file and blame views of the file history,
+and the conflict resolver show code in the Monaco editor (the one in VS
+Code), running in the operating system's web view. It is built into the app
+and works offline.
+
+- Every view has syntax colors that follow the app theme, find (Cmd+F or
+  Ctrl+F), and selection and copying across the whole text.
+- While a dialog or menu covers code, a still picture of it shows behind. A
+  notification over code makes the code area smaller instead.
+- When two code areas are visible at once (for example, the Changes screen
+  and the commit details), the smaller commit details use the simple view.
+- The app uses its **simple view** when there is no web view: on Linux with
+  Wayland, on Windows without WebView2, or when the editor does not load.
+  Files with stray carriage returns also open in it, because Monaco would
+  change them. The simple view has the limits marked below.
+- Monaco's own find box, context menu, and "hidden lines" rows are in English when the app is in
+  Hindi or Hebrew.
+- On macOS, screen readers do not reach the text inside Monaco yet.
+
 ### Quick file editor
 
 A dialog for small edits without leaving Cherry Git. It is not a full
-editor: it opens, edits, and saves files, nothing more (no find and
-replace, no undo across tab switches, no line and column display).
+editor: it opens, edits, and saves files, with find and replace and an undo
+history for each tab. There is no line and column display. The simple view
+has no find and replace and no undo across tab switches.
 
 - **Opening files** — double-click a file in the [file tree](#file-tree),
   in a commit's file list or above its diff in the inspector (the file as
@@ -1435,7 +1457,8 @@ replace, no undo across tab switches, no line and column display).
   open files share a name), a dot when it has unsaved changes, and a close
   button (middle-click also closes). Ctrl+Tab and Ctrl+Shift+Tab switch
   tabs; Cmd+W (macOS) or Ctrl+W closes the current tab.
-- **Syntax highlighting** — colors follow the language, picked from the
+- **Syntax highlighting** (simple view; Monaco colors fewer languages, and
+  others show without colors) — colors follow the language, picked from the
   file name or extension (or the first line, such as `#!/bin/sh`), for the
   ~200 languages in the `bat` grammar set (Rust, C and C++, C#, Java,
   Kotlin, Swift, Go, Python, Ruby, PHP, JavaScript and TypeScript, HTML,
@@ -1449,7 +1472,8 @@ replace, no undo across tab switches, no line and column display).
 - **Editing** — the code font, line numbers, a blinking cursor, and
   horizontal and vertical scrolling. The text has keyboard focus as soon as
   the file has loaded. Tab inserts the file's indent (a tab character when the file
-  indents with tabs, otherwise spaces, matched to the file). Only the lines
+  indents with tabs, otherwise spaces, matched to the file). In the simple
+  view, only the lines
   near the visible ones are colored, and typing redraws only the edited
   line. The text field holds only the lines around the view (some 200 above
   and below) and moves them along as you scroll, so typing is as quick in a
@@ -1477,9 +1501,9 @@ replace, no undo across tab switches, no line and column display).
   or git fails. Very different large files are compared for at most half
   a second, after which the markers are coarser. Markers are not read
   out by screen readers (the line numbers are not either).
-- **Toolbar** — above the tabs: **Save**; **Undo** and **Redo** (the
-  undo history starts over when you switch tabs or scroll far, see
-  below); **Cut**, **Copy**, and
+- **Toolbar** — above the tabs: **Save**; **Undo** and **Redo** (in
+  the simple view the undo history starts over when you switch tabs or
+  scroll far); **Cut**, **Copy**, and
   **Paste** (cut and copy need a selection; they use the system
   clipboard, like Cmd+X/C/V on macOS or Ctrl+X/C/V); and **Discard
   changes**, which asks first (**Discard changes** or **Cancel**) and then
@@ -1664,7 +1688,7 @@ sessions (in the `[diff]` table of the settings file):
 - **Full file** — shows the whole file with its changes marked, instead
   of only the changed parts with three unchanged lines around each. Off
   by default. Each hunk header still sits right above the change it
-  covers, so its **Discard**, **Stage hunk**, and **Unstage hunk**
+  covers (Monaco shows a row with the buttons), so its **Discard**, **Stage hunk**, and **Unstage hunk**
   buttons work as usual. The 5,000-line limit counts the whole file:
   in a longer file, the hunks past the limit have no buttons.
 - **Unified | Side by side** — **Unified** (the default) shows one

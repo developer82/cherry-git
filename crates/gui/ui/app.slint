@@ -68,6 +68,7 @@ import {
     EditorSaveProblem,
 } from "components/file_editor/file_editor_bridge.slint";
 import { FileEditorDialog } from "dialogs/file_editor_dialog.slint";
+import { CodeBridge, CodeEditKind, CodePane, CodeThemeData, CodeLabels, CodePaneFlags, CodeShortcut } from "components/code/code_bridge.slint";
 import {
     FileViewBridge, FileViewMode, FileViewLoad, FileViewProblem, FileHistoryViewChoice,
     TimelineRangeChoice, FilePickerKind, FilePickerSection, FileSideKind, FileHistoryChange, FileHistoryRowData, FileViewLineData,
@@ -102,6 +103,7 @@ import {
 } from "models.slint";
 
 export {
+    CodeBridge, CodeEditKind, CodePane, CodeThemeData, CodeLabels, CodePaneFlags, CodeShortcut,
     ProfileBridge, ProfileIcons, ProfileBadgeData, ProfileSwatchData,
     AgentChoice, CacheKind, CacheUsageData, LanguageChoice, LayoutMode, Locale, RepoAccessChoice,
     AgentBridge, ChatTexts, FontTexts, SettingsSearch, SizeMetricData, SizeMetricState, SizeUnit, StartupChoice, BranchLayoutChoice,
@@ -802,6 +804,35 @@ export component MainWindow inherits Window {
         }
     }
 
+    // An app-wide shortcut pressed inside the embedded code editor, which
+    // has the keyboard focus then: does what the shortcuts below do.
+    public function run-code-shortcut(shortcut: CodeShortcut) {
+        if shortcut == CodeShortcut.agent {
+            root.agent-shortcut();
+        } else if shortcut == CodeShortcut.terminal {
+            root.toggle-terminal-requested();
+        } else if shortcut == CodeShortcut.train {
+            TrainBridge.start-requested();
+        } else if shortcut == CodeShortcut.repository-settings {
+            RepoSettingsBridge.open-requested();
+        } else if shortcut == CodeShortcut.escape && !root.resolver-open {
+            if FileViewBridge.open {
+                FileViewBridge.close();
+            } else if root.details-open && root.repository-open {
+                HistoryBridge.close-details();
+            }
+        }
+    }
+
+    // The resolver's code comes and goes with it.
+    private property <bool> conflict-code: root.resolver-open && root.resolver.has-file && root.resolver-hunks.length > 0;
+    changed conflict-code => { CodeBridge.pane-shown(CodePane.conflicts, self.conflict-code); }
+
+    private property <CodeLabels> code-labels: CodeBridge.labels;
+    changed code-labels => { CodeBridge.labels-changed(); }
+    private property <CodeThemeData> code-theme: CodeBridge.theme;
+    changed code-theme => { CodeBridge.theme-changed(); }
+
     surface := Rectangle {
         background: Theme.bg;
         border-radius: root.round-corners && !root.maximized && !root.full-screen ? Theme.radius-window : 0;
@@ -934,6 +965,7 @@ export component MainWindow inherits Window {
 
         main-screen := MainScreen {
             visible: !root.resolver-open;
+            covered: root.resolver-open;
             layout-mode: root.layout-mode;
             terminal-open: root.terminal-open;
             agent-open: root.agent-open;

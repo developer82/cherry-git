@@ -1,3 +1,4 @@
+import { CodeBridge } from "../code/code_bridge.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
 import { SidebarData, SidebarSectionKind, RepositoryError, SyncAgeUnit } from "../../models.slint";
@@ -271,6 +272,13 @@ export component Sidebar inherits Rectangle {
                             activated => { RepoSettingsBridge.open-requested(); }
                         }
                     }
+                }
+
+                // The embedded code editor must make way for the menu.
+                property <bool> popup-shown: menu.is-open;
+                changed popup-shown => {
+                    CodeBridge.popup-open = self.popup-shown;
+                    CodeBridge.overlaps-changed();
                 }
 
                 menu := PopupWindow {

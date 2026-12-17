@@ -3,6 +3,7 @@
 
 use std::collections::HashMap;
 
+use cherry_git_application::SurfaceBlameLine;
 use cherry_git_domain::{
     BlameLine, FileChange as DomainFileChange, FileHistoryEntry, FileRevision, FileSide,
     TimelineRange, blame_age_level, format_date, layout_timeline,
@@ -184,6 +185,27 @@ pub fn blame_rows(
                     None => None,
                 },
             }
+        })
+        .collect()
+}
+
+/// The gutter of the embedded code editor for `rows`: commit, author, and
+/// date on the first line of each run (`uncommitted` for lines not
+/// committed yet).
+#[must_use]
+pub fn blame_labels(rows: &[BlameRowView], uncommitted: &str) -> Vec<SurfaceBlameLine> {
+    rows.iter()
+        .map(|row| SurfaceBlameLine {
+            label: if !row.first {
+                String::new()
+            } else if row.uncommitted {
+                uncommitted.to_owned()
+            } else {
+                format!("{}  {}  {}", row.short_id, row.author, row.date)
+            },
+            row: row.row,
+            age: row.age,
+            uncommitted: row.uncommitted,
         })
         .collect()
 }

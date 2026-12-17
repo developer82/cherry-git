@@ -28,6 +28,7 @@ use crate::avatar_loader::{AvatarLoader, history_requests};
 use crate::bindings::{
     apply_author_photo, apply_repository_views, apply_status_bar, apply_toolbar, reveal_commit,
 };
+use crate::code_surface_controller::ShownDiff;
 use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
 use crate::state::repository::{DetailsRequest, DiffRequest, RefSelection, RepositoryState};
@@ -917,6 +918,11 @@ impl RepositoryController {
         if let (Some(window), Some(index)) = (self.window.upgrade(), selected) {
             reveal_commit(&window, index);
         }
+    }
+
+    /// The commit details' diff for the embedded code editor.
+    pub(crate) fn shown_diff(&self) -> ShownDiff {
+        self.state.borrow().shown_diff()
     }
 
     /// Shows the current state in the window.

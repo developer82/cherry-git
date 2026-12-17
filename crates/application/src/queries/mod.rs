@@ -6,6 +6,7 @@ pub mod cache_usage;
 pub mod change_details;
 pub mod conflicts;
 pub mod description_links;
+pub mod diff_texts;
 pub mod file_history;
 pub mod file_tree;
 pub mod greeting;

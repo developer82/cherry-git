@@ -16,8 +16,8 @@ use std::sync::Arc;
 
 use cherry_git_application::{
     AgentError, ApplicationError, ApplyHunk, CancellationToken, ChangeFiles, ChangesProblem,
-    Clipboard, CommitChanges, Committed, DraftCommitMessage, DraftError, DraftOutcome,
-    DraftRequest, FileAction, GitError, LoadWorkingCopy,
+    Clipboard, CodeSurfaceEvent, CommitChanges, Committed, DraftCommitMessage, DraftError,
+    DraftOutcome, DraftRequest, FileAction, GitError, LoadWorkingCopy,
 };
 use cherry_git_domain::{
     AiAgent, COMMIT_HISTORY_LIMIT, COMMIT_SUMMARY_SOFT_LIMIT, DiffViewPreference, Head, HunkAction,
@@ -25,13 +25,14 @@ use cherry_git_domain::{
 };
 
 use crate::bindings::{apply_active_view, apply_changes, apply_commit_message};
+use crate::code_surface_controller::{CodeSurfaceController, ShownDiff};
 use crate::conflict_controller::ConflictController;
 use crate::operation_controller::Confirmations;
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
 use crate::state::changes::{ChangesState, DiffRequest, HeadInfo};
 use crate::toast_controller::ToastController;
-use crate::ui::MainWindow;
+use crate::ui::{CodePane, MainWindow};
 use crate::view_models::{
     ChangeList, CommitBlock, CommitKind, ConfirmKind, DraftBlock, ToastActionKind, ToastIcon,
     ToastMessage, ToastViewModel, WorkspaceKind,
@@ -92,6 +93,8 @@ pub(crate) struct ChangesController {
     draft_cancel: RefCell<Option<CancellationToken>>,
     /// Repository and `HEAD` commit the message history was read for.
     history_for: RefCell<Option<(PathBuf, Option<String>)>>,
+    /// The embedded code editor, where there is one.
+    code: RefCell<Option<Rc<CodeSurfaceController>>>,
 }
 
 /// What a change does with whole files.
@@ -114,6 +117,7 @@ impl ChangesController {
             agent: RefCell::default(),
             draft_cancel: RefCell::default(),
             history_for: RefCell::default(),
+            code: RefCell::default(),
         })
     }
 
@@ -362,6 +366,30 @@ impl ChangesController {
         if let Some(window) = self.parts.window.upgrade() {
             apply_changes(&window, &view);
         }
+        let code = self.code.borrow().clone();
+        if let Some(code) = code {
+            let diff = match self.root() {
+                Some(root) => self.state.borrow().shown_diff(&root),
+                None => ShownDiff::Nothing,
+            };
+            code.show_diff(CodePane::Changes, diff);
+        }
+    }
+
+    /// Shows diffs in the embedded code editor, where there is one.
+    pub(crate) fn set_code(self: &Rc<Self>, code: Rc<CodeSurfaceController>) {
+        let weak = Rc::downgrade(self);
+        code.listen(
+            CodePane::Changes,
+            Rc::new(move |event| {
+                if let (CodeSurfaceEvent::Hunk { index, action, .. }, Some(this)) =
+                    (event, weak.upgrade())
+                {
+                    this.hunk_action(*index, *action);
+                }
+            }),
+        );
+        *self.code.borrow_mut() = Some(code);
     }
 
     /// The user picked row `index` of `list`.

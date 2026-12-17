@@ -930,3 +930,150 @@ fn a_comparison_finishing_after_another_edit_is_ignored() {
         [(0, NONE, false, false), (1, NONE, false, false)]
     );
 }
+
+/// The editor with the embedded code editor over it, and that one.
+fn setup_code() -> (Setup, crate::code_surface_controller::tests::Setup) {
+    let setup = setup();
+    let code = crate::code_surface_controller::tests::setup(&setup.window);
+    setup.editor.set_code(Rc::clone(&code.code));
+    setup.bridge().invoke_open_path("src/main.rs".into());
+    code.ready(&setup.window, CodePane::Editor);
+    (setup, code)
+}
+
+fn shown(code: &crate::code_surface_controller::tests::Setup) -> CodeDocument {
+    match code.surface.content() {
+        Some(CodeContent::Document(document)) => document,
+        other => panic!("not a document: {other:?}"),
+    }
+}
+
+fn edited(document: &CodeDocument, edits: Vec<TextEdit>, length: usize) -> CodeSurfaceEvent {
+    CodeSurfaceEvent::Edited {
+        key: document.key.clone(),
+        revision: document.revision,
+        edits,
+        length,
+    }
+}
+
+fn insert(text: &str) -> Vec<TextEdit> {
+    vec![TextEdit {
+        offset: 0,
+        length: 0,
+        text: text.into(),
+    }]
+}
+
+#[test]
+fn the_embedded_editor_edits_and_saves_the_file() {
+    let (setup, code) = setup_code();
+    let document = shown(&code);
+    assert_eq!(document.text, "fn main() {}\n");
+    assert!(!document.read_only);
+    setup.highlighted.lock().unwrap().clear();
+    code.surface.report(edited(&document, insert("pub "), 17));
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), true)]);
+    assert!(
+        setup.highlighted.lock().unwrap().is_empty(),
+        "the embedded editor colors its text"
+    );
+    let marked = code.surface.sent.borrow().iter().any(|command| {
+        matches!(command, CodeSurfaceCommand::MarkChanges { changes, .. }
+            if *changes != LineChanges::default())
+    });
+    assert!(marked, "the edited line is marked");
+    code.surface
+        .report(CodeSurfaceEvent::Shortcut(SurfaceShortcut::Save));
+    assert_eq!(
+        setup.files.get("src/main.rs").unwrap(),
+        b"pub fn main() {}\n"
+    );
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), false)]);
+}
+
+#[test]
+fn an_edit_that_does_not_fit_reads_the_whole_text_again() {
+    let (setup, code) = setup_code();
+    let document = shown(&code);
+    code.surface.report(edited(&document, insert("x"), 99));
+    assert_eq!(
+        code.surface.sent.borrow().last(),
+        Some(&CodeSurfaceCommand::SendText(document.key.clone()))
+    );
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), false)]);
+    code.surface.report(CodeSurfaceEvent::Text {
+        key: document.key,
+        revision: document.revision,
+        text: "whole".into(),
+    });
+    setup.editor.save();
+    assert_eq!(setup.files.get("src/main.rs").unwrap(), b"whole");
+}
+
+#[test]
+fn discarding_replaces_the_text_and_ignores_late_edits() {
+    let (setup, code) = setup_code();
+    let document = shown(&code);
+    code.surface.report(edited(&document, insert("x"), 14));
+    setup.editor.discard_requested();
+    setup.editor.prompt_confirmed();
+    let restored = shown(&code);
+    assert_eq!(restored.text, document.text);
+    assert_eq!(restored.key, document.key, "it keeps its undo history");
+    assert!(restored.revision > document.revision);
+    code.surface.report(edited(&document, insert("late"), 17));
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), false)]);
+}
+
+#[test]
+fn tabs_keep_their_documents_until_they_close() {
+    let (setup, code) = setup_code();
+    let first = shown(&code);
+    setup.bridge().invoke_open_path("src/lib.rs".into());
+    let second = shown(&code);
+    assert_ne!(first.key, second.key);
+    crate::code_surface_controller::tests::settle();
+    // An edit that arrives after switching tabs is not lost.
+    code.surface.report(edited(&first, insert("x"), 14));
+    assert!(setup.titles()[0].1);
+    code.surface
+        .report(CodeSurfaceEvent::Shortcut(SurfaceShortcut::NextTab));
+    assert_eq!(shown(&code).text, "xfn main() {}\n");
+    code.surface
+        .report(CodeSurfaceEvent::Shortcut(SurfaceShortcut::PreviousTab));
+    code.surface
+        .report(CodeSurfaceEvent::Shortcut(SurfaceShortcut::CloseTab));
+    assert!(
+        code.surface
+            .sent
+            .borrow()
+            .contains(&CodeSurfaceCommand::Forget(second.key))
+    );
+    assert_eq!(setup.titles(), vec![("main.rs".to_owned(), true)]);
+    code.surface
+        .report(CodeSurfaceEvent::Shortcut(SurfaceShortcut::Escape));
+    assert!(!setup.bridge().get_open());
+}
+
+#[test]
+fn a_renamed_file_keeps_its_document_unless_the_language_changes() {
+    let (setup, code) = setup_code();
+    let first = shown(&code);
+    setup.editor.paths_moved("src/main.rs", "src/other.rs");
+    assert_eq!(shown(&code).key, first.key);
+    setup.editor.paths_moved("src/other.rs", "src/other.py");
+    assert_ne!(shown(&code).key, first.key);
+    assert_eq!(shown(&code).path, "src/other.py");
+}
+
+#[test]
+fn text_the_embedded_editor_would_change_stays_in_the_apps_editor() {
+    let (setup, code) = setup_code();
+    setup.files.set("cr.txt", b"a\rb\n");
+    setup.bridge().invoke_open_path("cr.txt".into());
+    assert!(!code.code.is_embedded(CodePane::Editor));
+    assert!(!setup.drawn().is_empty(), "it is drawn by the app");
+    setup.bridge().invoke_tab_selected(0);
+    assert!(code.code.is_embedded(CodePane::Editor));
+}

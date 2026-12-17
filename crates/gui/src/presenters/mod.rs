@@ -9,7 +9,8 @@ pub mod branch_tree;
 pub mod cell_glyphs;
 pub mod changes;
 pub mod chat_sessions;
-pub mod code_layers;
+pub mod code_diff;
+mod code_layers;
 pub mod commit_detail;
 pub mod conflicts;
 pub mod dashboard;
@@ -57,6 +58,7 @@ pub use branch_tree::{
     present_remote_tree,
 };
 pub use changes::{ChangesInput, present_changes};
+pub use code_diff::{hunk_lines, trailing_whitespace_lines};
 pub use code_layers::{
     HighlightCache, LAYER_STYLES, indent_unit, insert_indent, mark_changes, present_code,
     tab_titles,
@@ -75,8 +77,9 @@ pub use file_tree::{
     present_file_tree,
 };
 pub use file_view::{
-    PickerChoice, blame_rows, commit_choices, first_pickable, folder_files, history_row_of,
-    history_rows, inside_folder, numbered_lines, picker_items, side_label, timeline_view,
+    PickerChoice, blame_labels, blame_rows, commit_choices, first_pickable, folder_files,
+    history_row_of, history_rows, inside_folder, numbered_lines, picker_items, side_label,
+    timeline_view,
 };
 pub use font::{
     FontCatalogState, applied_font_family, font_choices, font_for_index, listed_font_families,

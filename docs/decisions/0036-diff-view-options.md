@@ -1,6 +1,6 @@
 # ADR 0036: Diff view options (full file, side by side)
 
-- Status: Accepted
+- Status: Accepted. Amended by ADR 0039: diffs are drawn by Monaco where a web view is available; the Slint views described here are the fallback.
 - Date: 2026-12-07
 
 ## Context

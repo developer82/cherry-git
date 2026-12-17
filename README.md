@@ -9,7 +9,7 @@ See [AGENTS.md](agents.md) for development rules and
 ## Prerequisites
 
 - Rust 1.95+ (toolchain pinned to 1.96.0 in `rust-toolchain.toml`; rustup picks it up automatically).
-- Linux only: `libfontconfig1-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev`
+- Linux only: `libfontconfig1-dev libxkbcommon-dev libxcb-shape0-dev libxcb-xfixes0-dev libwebkit2gtk-4.1-dev`
   (Debian/Ubuntu names).
 - Network access on the first build: the app uses Slint's Skia renderer,
   whose build downloads prebuilt Skia binaries from GitHub (ADR 0019).
@@ -20,6 +20,12 @@ See [AGENTS.md](agents.md) for development rules and
   `--force-if-includes` (2.30) and merge with stashing uses `--autostash`
   (2.27). Credential prompts reuse the `cherry-git` executable as git's
   `GIT_ASKPASS` / `SSH_ASKPASS` helper (OpenSSH 8.4+ for `SSH_ASKPASS_REQUIRE`).
+- Linux runtime: WebKitGTK 4.1 (`libwebkit2gtk-4.1-0`) and GTK 3. The app links
+  to them, so packages must depend on them. The embedded code editor needs X11;
+  on Wayland the app shows its simple code views.
+- Windows runtime: the WebView2 runtime (part of Windows 11) for the embedded
+  code editor; without it the app shows its simple code views.
+- Only for changing the editor page (`web/editor`): Node.js 26.
 - Linux runtime: the "Open repository…" folder chooser uses the XDG desktop
   portal (`xdg-desktop-portal` plus a backend such as
   `xdg-desktop-portal-gtk` or `-kde`).
@@ -34,6 +40,8 @@ See [AGENTS.md](agents.md) for development rules and
 | `crates/infrastructure`   | Port implementations                                    |
 | `crates/gui`              | Slint UI (`ui/`), presenters, view models, bindings     |
 | `crates/shared`           | Small cross-cutting constants                           |
+| `crates/webview-capture`  | Pictures of the web view (the only `unsafe` code)        |
+| `web/editor`              | The Monaco page shown in the web view (TypeScript)      |
 | `crates/app`              | `cherry-git` binary: logging, wiring, lifecycle         |
 
 ## Build and run
@@ -75,6 +83,22 @@ directory (macOS `~/Library/Caches/cherry-git/`, Linux `~/.cache/cherry-git/`,
 Windows `%LOCALAPPDATA%\cherry-git\`). It can be cleared from Settings →
 Storage or by deleting the folder. See
 `docs/decisions/0007-author-photos-and-app-cache.md`.
+
+## Editor page
+
+The embedded code editor is a web page built from `web/editor`. Its output is
+committed in `crates/infrastructure/assets/editor/`, so building the app needs
+no Node.js. After changing the page, rebuild it and commit both:
+
+```bash
+cd web/editor
+npm ci --ignore-scripts
+npx tsc --noEmit
+npm test
+npm run build
+```
+
+See `docs/decisions/0039-embedded-code-editor.md`.
 
 ## Checks
 

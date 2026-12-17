@@ -5,13 +5,16 @@
 //! the git work and feeds the results in. Loads carry a generation number
 //! so a result that arrives after a newer request is dropped.
 
+use std::path::Path;
+
+use cherry_git_application::SurfaceHunk;
 use cherry_git_domain::{
     COMMIT_SUMMARY_SOFT_LIMIT, ChangeSide, DiffContext, DiffViewPreference, HunkAction, HunkId,
     WorkingDiff, WorkingTreeChanges, WorkingTreeEntry, summary_length,
 };
 
-use crate::presenters::ChangesInput;
-use crate::presenters::present_changes;
+use crate::code_surface_controller::{DiffOrigin, DiffSpec, ShownDiff};
+use crate::presenters::{ChangesInput, hunk_lines, present_changes};
 use crate::state::commit_history::{CommitHistory, on_first_line, on_last_line};
 use crate::view_models::{ChangeList, ChangesLoad, ChangesViewModel, CommitBlock, DraftBlock};
 
@@ -312,6 +315,45 @@ impl ChangesState {
         }
         let hunk = diff.hunks.get(index)?;
         Some((selection.path.clone(), hunk.clone()))
+    }
+
+    /// The shown diff for the embedded code editor, of the repository at
+    /// `root`.
+    pub(crate) fn shown_diff(&self, root: &Path) -> ShownDiff {
+        if self.diff_loading {
+            return ShownDiff::Loading;
+        }
+        let Some((selection, diff)) = &self.diff else {
+            return ShownDiff::Nothing;
+        };
+        let Some(side) = side(selection.list) else {
+            return ShownDiff::Nothing;
+        };
+        if self.selection.as_ref() != Some(selection) || diff.lines.is_empty() {
+            return ShownDiff::Nothing;
+        }
+        let actions = match side {
+            _ if self.busy => Vec::new(),
+            ChangeSide::Unstaged => vec![HunkAction::Stage, HunkAction::Discard],
+            ChangeSide::Staged => vec![HunkAction::Unstage],
+        };
+        ShownDiff::Ready(Box::new(DiffSpec {
+            root: root.to_owned(),
+            origin: DiffOrigin::Uncommitted(side),
+            path: selection.path.clone(),
+            version: self.diff_generation,
+            view: self.diff_view,
+            // Hunks past those git listed cannot be applied on their own.
+            hunks: hunk_lines(&diff.lines)
+                .into_iter()
+                .enumerate()
+                .take(diff.hunks.len())
+                .map(|(index, line)| SurfaceHunk { index, line })
+                .collect(),
+            actions,
+            guide_column: None,
+            trailing_whitespace: Vec::new(),
+        }))
     }
 
     pub fn message(&self) -> &str {

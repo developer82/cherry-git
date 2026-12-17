@@ -32,5 +32,6 @@ pub mod terminal_screen;
 pub mod terminal_selection;
 pub mod terminal_size;
 pub mod text_document;
+pub mod text_edit;
 pub mod theme_preference;
 pub mod window_geometry;

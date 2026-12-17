@@ -1461,3 +1461,31 @@ fn arrow_keys_in_the_message_box_browse_the_history() {
     window.dispatch_event(WindowEvent::KeyReleased { text: "!".into() });
     assert_eq!(bridge(&setup).get_message(), "hi!");
 }
+
+#[test]
+fn the_embedded_editor_shows_the_diff_and_its_hunk_buttons_work() {
+    use cherry_git_application::{CodeContent, CodeSurfaceEvent};
+    let setup = shown(vec![modified("a"), staged("b")]);
+    let code = crate::code_surface_controller::tests::setup(&setup.harness.window);
+    setup.changes.set_code(Rc::clone(&code.code));
+    setup.changes.refresh();
+    code.ready(&setup.harness.window, crate::ui::CodePane::Changes);
+    let Some(CodeContent::Diff(diff)) = code.surface.content() else {
+        panic!("a diff");
+    };
+    assert_eq!(diff.path, "a");
+    assert_eq!(diff.actions, [HunkAction::Stage, HunkAction::Discard]);
+    assert_eq!(diff.hunks.len(), 1);
+    let stage = |revision| CodeSurfaceEvent::Hunk {
+        revision,
+        index: 0,
+        action: HunkAction::Stage,
+    };
+    code.surface.report(stage(diff.revision + 1));
+    assert!(setup.fixture.calls().is_empty(), "another diff's button");
+    code.surface.report(stage(diff.revision));
+    assert_eq!(
+        setup.fixture.calls(),
+        [Call::Hunk("a".into(), HunkAction::Stage)]
+    );
+}

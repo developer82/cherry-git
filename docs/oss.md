@@ -7,7 +7,7 @@ removes a component (rules in `CLAUDE.md` / `AGENTS.md`, section 12,
 "Open-source inventory").
 
 - Cherry Git's own license: MIT (`Cargo.toml`, `[workspace.package]`).
-- Last reviewed: 2026-12-07.
+- Last reviewed: 2026-12-16.
 - Check: `scripts/oss-summary.sh` lists direct crate dependencies with their
   locked version and license, flags any missing from this file, and
   summarizes the licenses of all crates in `Cargo.lock`.
@@ -61,6 +61,15 @@ Workspace-internal crates (`cherry-git-*`) are not listed.
 | `trash` | `5.4` (no default features; `coinit_apartmentthreaded`, `freedesktop`) | 5.4.0 | MIT | runtime | infrastructure | 2026-12-07 | — | Moves files and folders to the system Trash from the file tree's **Delete…**: `NSFileManager` on macOS (no Finder automation prompt), the shell's file operations (Recycle Bin) on Windows, the freedesktop.org Trash spec on Linux. Without `jiff`, which only dates listed trash items. [github.com/ArturKovacs/trash](https://github.com/ArturKovacs/trash) | Keep notices. |
 | `two-face` | `0.5` (no default features; `syntect-fancy`) | 0.5.3+bat-0.27.0 | MIT OR Apache-2.0 | runtime | infrastructure | 2026-12-06 | — | The grammar set from `bat` (many more languages than syntect's defaults, including TOML, TypeScript, Dockerfile), precompiled for `fancy-regex`. [codeberg.org/CosmicHarper/two-face](https://codeberg.org/CosmicHarper/two-face) | Keep notices. The bundled grammars carry their own licenses (MIT, BSD, Apache-2.0, and others), listed in two-face's `acknowledgements_full.md`; distributions should include that list (follow-up: show it in the About dialog). |
 | `similar` | `3.2` (no default features; `std`) | 3.2.1 | Apache-2.0 | runtime | domain | 2026-12-07 | — | Line diffs (Myers, with a deadline) for the quick file editor's change markers (which lines differ from the file in the last commit) and for the file view's comparisons (`text_diff`: two versions of a file, with git-style hunks). No dependencies of its own; the `text` feature is left out because the domain splits lines itself. [github.com/mitsuhiko/similar](https://github.com/mitsuhiko/similar) | Keep the license and any NOTICE with distributions (Apache-2.0). |
+| `wry` | `0.58` | 0.58.2 | Apache-2.0 OR MIT | runtime | infrastructure, webview-capture | 2026-12-16 | — | The OS web view that shows the embedded code editor (WKWebView, WebView2, WebKitGTK). [github.com/tauri-apps/wry](https://github.com/tauri-apps/wry) | Keep notices. |
+| `block2` | `0.6` | 0.6.2 | MIT | runtime | webview-capture (macOS) | 2026-12-16 | — | Completion handler for web view pictures. [github.com/madsmtm/objc2](https://github.com/madsmtm/objc2) | Keep notices. |
+| `objc2-app-kit` | `0.3.2` (no default features) | 0.3.2 | Zlib OR Apache-2.0 OR MIT | runtime | webview-capture (macOS) | 2026-12-16 | — | Converts web view pictures to pixels. [github.com/madsmtm/objc2](https://github.com/madsmtm/objc2) | Keep notices. |
+| `objc2-foundation` | `0.3.2` (no default features) | 0.3.2 | MIT | runtime | webview-capture (macOS) | 2026-12-16 | — | Data and error types for web view pictures. [github.com/madsmtm/objc2](https://github.com/madsmtm/objc2) | Keep notices. |
+| `objc2-web-kit` | `0.3.2` (no default features) | 0.3.2 | Zlib OR Apache-2.0 OR MIT | runtime | webview-capture (macOS) | 2026-12-16 | — | Takes pictures of WKWebView. [github.com/madsmtm/objc2](https://github.com/madsmtm/objc2) | Keep notices. |
+| `webview2-com` | `0.39` | 0.39.1 | MIT | runtime | webview-capture (Windows) | 2026-12-16 | — | Takes pictures of WebView2. Must match the version wry uses. [github.com/wravery/webview2-rs](https://github.com/wravery/webview2-rs) | Keep notices. |
+| `windows` | `0.62` | 0.62.2 | MIT OR Apache-2.0 | runtime | webview-capture (Windows) | 2026-12-16 | — | Memory stream for WebView2 pictures. Must match the version wry uses. [github.com/microsoft/windows-rs](https://github.com/microsoft/windows-rs) | Keep notices. |
+| `gtk` | `0.19` | 0.19.0 | MIT | runtime | infrastructure, webview-capture (Linux) | 2026-12-16 | — | Starts GTK and runs its event loop for the web view. Must match the version wry uses. [github.com/tauri-apps/gtk3-rs](https://github.com/tauri-apps/gtk3-rs) | Keep notices. |
+| `webkit2gtk` | `3` (feature `v2_38`) | 3.1.0 | MIT | runtime | webview-capture (Linux) | 2026-12-16 | — | Takes pictures of WebKitGTK. Must match the version wry uses. [github.com/tauri-apps/webkit2gtk-rs](https://github.com/tauri-apps/webkit2gtk-rs) | Keep notices. |
 
 ## Bundled assets
 
@@ -69,6 +78,7 @@ Workspace-internal crates (`cherry-git-*`) are not listed.
 | Material Symbols (Rounded, 24px, weight 400, unfilled) by Google | Not pinned; taken from the repository's `symbols/web/` folder | Apache-2.0 | runtime | `crates/gui/ui/resources/icons/` (list of files in its `README.md`) | 2026-11-21 | — | No | UI icons, compiled into the app. `dark_mode.svg` and `light_mode.svg` are drawn for this project and are not covered. [github.com/google/material-design-icons](https://github.com/google/material-design-icons) | Attribution kept in `crates/gui/ui/resources/icons/README.md`. |
 | Simple Icons (AI agent logos: Claude, Gemini, Qwen, Kimi, Cline, OpenCode, GitHub Copilot) | 16.39.0 (`icons/` folder) | CC0-1.0; the GitHub Copilot logo is MIT (from GitHub's Octicons) | runtime | `crates/gui/ui/resources/agents/` (files and sources in its `README.md`) | 2026-12-06 | — | No | Logos of the AI agents in the terminal panel's Agent button and menu, compiled into the app. Agents without a logo there (Codex, Amp, Crush, Hermes) get a drawn letter badge. [simpleicons.org](https://simpleicons.org) | MIT notice for the Copilot logo (in the Open Source Licenses list). The logos are trademarks of their owners, used only to name each product (notice in the folder's `README.md`). |
 
+| Monaco Editor | 0.58.0 | MIT; bundled parts are listed in its notices (including Codicons, marked, and DOMPurify 3.5.1 under MPL-2.0 OR Apache-2.0, used under Apache-2.0) | runtime | `crates/infrastructure/assets/editor/` (built from `web/editor/`) | 2026-12-16 | — | Bundled and minified | The embedded code editor. [github.com/microsoft/monaco-editor](https://github.com/microsoft/monaco-editor) | License and notices ship next to the page and in the Open Source Licenses dialog. |
 | SPDX license texts | SPDX License List (`license-list-data`, `text/` folder), fetched 2026-12-05 | CC0-1.0 (the list data); each text is its license's own text | runtime | `crates/infrastructure/licenses/spdx/` | 2026-12-05 | — | No | Standard texts of the licenses third-party crates declare, shown in the Open Source Licenses dialog for crates that publish no license file. The two Slint licenses come from the `slint` crate's `LICENSES/` folder. [github.com/spdx/license-list-data](https://github.com/spdx/license-list-data) | None. |
 | Skia license | From the Skia source that `skia-bindings` 0.157.0 builds | BSD-3-Clause | runtime | `crates/infrastructure/licenses/extra/Skia-LICENSE.txt` | 2026-12-05 | — | No | Skia's notice, shown in the Open Source Licenses dialog. | This file is the notice BSD-3-Clause asks us to reproduce. |
 | Third-party license list | Generated from `Cargo.lock` | Each entry's own license | runtime | `crates/infrastructure/licenses/third_party.json` | 2026-12-05 | — | Generated | Every crate compiled into the app (all supported targets; no build scripts, proc macros, or test-only crates), with its license files, listed in the Open Source Licenses dialog. Regenerate with `scripts/generate-licenses.py` after a `Cargo.lock` change; `scripts/oss-summary.sh` fails while it is stale. | Shipping it is how the app meets the notice requirements of MIT, Apache-2.0, BSD, and similar licenses. |
@@ -95,6 +105,12 @@ Cherry Git's binary.
 | jq | Any | MIT | build | 2026-12-05 | — | Used by `scripts/oss-summary.sh`. [github.com/jqlang/jq](https://github.com/jqlang/jq) |
 | Python 3 | 3.9 or later | PSF-2.0 | build | 2026-12-05 | — | Runs `scripts/generate-licenses.py` (standard library only). [python.org](https://www.python.org) |
 | `git` (build) | Whatever the builder has installed | GPL-2.0-only | build | 2026-12-05 | — | `crates/app/build.rs` reads the commit hash for the About dialog's build number; optional. [git-scm.com](https://git-scm.com) |
+| WebKitGTK 4.1 and GTK 3 (Linux) | OS-provided | LGPL-2.1-or-later (WebKit parts BSD-2-Clause) | runtime (OS, linked dynamically) | 2026-12-16 | — | The web view of the embedded code editor. Packages must depend on it. [webkitgtk.org](https://webkitgtk.org) |
+| WebView2 Runtime (Windows) | OS-provided | Proprietary (Microsoft) | runtime (OS) | 2026-12-16 | — | The web view of the embedded code editor. Not distributed with Cherry Git. |
+| Node.js, npm | 26 | MIT; npm Artistic-2.0 | build (editor page only) | 2026-12-16 | — | Builds and tests `web/editor`; not needed for `cargo build`. [nodejs.org](https://nodejs.org) |
+| esbuild | 0.28.2 | MIT | build (editor page only) | 2026-12-16 | — | Bundles the editor page. [github.com/evanw/esbuild](https://github.com/evanw/esbuild) |
+| TypeScript | 7.0.2 | Apache-2.0 | build (editor page only) | 2026-12-16 | — | Type-checks the editor page. [github.com/microsoft/TypeScript](https://github.com/microsoft/TypeScript) |
+| GitHub Action `actions/setup-node` | `v4` | MIT | build (CI) | 2026-12-16 | — | Installs Node.js in CI. [github.com/actions/setup-node](https://github.com/actions/setup-node) |
 | GitHub Action `actions/checkout` | `v4` | MIT | build (CI) | 2026-11-21 | — | Checks out the repository in CI. [github.com/actions/checkout](https://github.com/actions/checkout) |
 | GitHub Action `dtolnay/rust-toolchain` | `1.96.0` | MIT | build (CI) | 2026-11-21 | — | Installs the pinned toolchain in CI. [github.com/dtolnay/rust-toolchain](https://github.com/dtolnay/rust-toolchain) |
 | GitHub Action `Swatinem/rust-cache` | `v2` | LGPL-3.0-only | build (CI) | 2026-11-21 | — | Caches Cargo builds in CI. [github.com/Swatinem/rust-cache](https://github.com/Swatinem/rust-cache) |
@@ -102,17 +118,17 @@ Cherry Git's binary.
 
 ## Transitive dependencies
 
-Summary of all 651 third-party crates in `Cargo.lock` (direct and
-transitive, all target platforms) on 2026-12-07, from
+Summary of all 724 third-party crates in `Cargo.lock` (direct and
+transitive, all target platforms) on 2026-12-16, from
 `scripts/oss-summary.sh`. Most come from Slint. They are not tracked one by
 one; refresh this summary whenever `Cargo.lock` changes.
 
 | License expression | Crates |
 | --- | --- |
-| MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 370 |
-| MIT | 147 |
+| MIT OR Apache-2.0 (incl. `Apache-2.0 OR MIT`, `MIT/Apache-2.0`, and other spellings) | 399 |
+| MIT | 183 |
 | Unicode-3.0 | 27 |
-| Zlib OR Apache-2.0 OR MIT (any order) | 23 |
+| Zlib OR Apache-2.0 OR MIT (any order) | 25 |
 | Apache-2.0 | 17 |
 | GPL-3.0-only OR LicenseRef-Slint-Royalty-free-2.0 OR LicenseRef-Slint-Software-3.0 (Slint) | 14 |
 | Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT | 9 |
@@ -121,10 +137,10 @@ one; refresh this summary whenever `Cargo.lock` changes.
 | ISC | 5 |
 | Zlib | 3 |
 | BSL-1.0 | 3 |
-| Other permissive combinations (BSD-2/BSD-3/ISC/BSL/0BSD/CC0 with MIT or Apache-2.0) | 11 |
+| Other permissive combinations (BSD-2/BSD-3/ISC/BSL/0BSD/CC0 with MIT or Apache-2.0) | 12 |
 | MIT OR Apache-2.0 OR LGPL-2.1-or-later | 2 |
-| Unlicense, BSD-2-Clause, CC0-1.0, CDLA-Permissive-2.0, Apache-2.0 AND MIT, Apache-2.0 AND ISC, (MIT OR Apache-2.0) AND Unicode-3.0 | 1 each (7) |
-| MPL-2.0 | 1 |
+| Unlicense, BSD-2-Clause, CC0-1.0, CDLA-Permissive-2.0, Apache-2.0 AND MIT, Apache-2.0 AND ISC, Apache-2.0 WITH LLVM-exception, (MIT OR Apache-2.0) AND Unicode-3.0 | 1 each (8) |
+| MPL-2.0 | 5 |
 
 `bstr` (MIT OR Apache-2.0) is counted: `Cargo.lock` lists it as an optional
 dependency of `similar`, but it is not built (its feature is off).
@@ -138,6 +154,9 @@ Reviewed (copyleft, custom, or weak-copyleft licenses):
   Apache-2.0. UEFI only; not built for Cherry Git's targets.
 - `option-ext` (MPL-2.0, via `dirs`): file-level copyleft. Used unmodified,
   so only the license notice and source availability (crates.io) apply.
+- `cssparser`, `cssparser-macros`, `dtoa-short`, `selectors` (MPL-2.0, via
+  `wry` and `dom_query`, since 2026-12-16): Android only; not built for Cherry
+  Git's targets. **Approval pending.**
 - Skia: the `renderer-skia` feature builds Google's Skia C++ library
   (BSD-3-Clause) into the app through the `skia-bindings` crate; keep its
   notice with distributions.

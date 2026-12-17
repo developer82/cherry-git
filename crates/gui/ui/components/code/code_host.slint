@@ -1,0 +1,45 @@
+import { Theme } from "../../themes/theme.slint";
+import { CodeBridge, CodePane } from "code_bridge.slint";
+
+// The place of the embedded code editor on a screen. Put the app's own code
+// view beside it, shown while `CodeBridge.is-embedded(pane)` is off.
+//
+// The element the pane belongs to must report with `CodeBridge.pane-shown`
+// when the pane comes and goes.
+export component CodeHost inherits Rectangle {
+    in property <CodePane> pane;
+
+    private property <bool> embedded: CodeBridge.is-embedded(root.pane);
+    private property <bool> has-still: root.pane == CodePane.editor ? CodeBridge.has-editor-still
+        : CodeBridge.still-pane == root.pane;
+    private property <length> left: self.absolute-position.x;
+    private property <length> top: self.absolute-position.y;
+    // Ends above the toasts while some are in front of this pane.
+    private property <bool> under-toasts: CodeBridge.toast-left < root.left + root.width
+        && CodeBridge.toast-right > root.left;
+    private property <length> clear-height: !root.under-toasts ? root.height
+        : clamp(CodeBridge.toast-top - root.top, 0px, root.height);
+
+    function report() {
+        CodeBridge.placed(root.pane, root.left, root.top, root.width, root.clear-height);
+    }
+
+    changed left => { root.report(); }
+    changed top => { root.report(); }
+    changed width => { root.report(); }
+    changed clear-height => { root.report(); }
+    init => { root.report(); }
+
+    visible: root.embedded;
+    background: Theme.bg;
+
+    if root.embedded && root.has-still: Image {
+        x: 0px;
+        y: 0px;
+        width: root.width;
+        height: root.clear-height;
+        source: root.pane == CodePane.editor ? CodeBridge.editor-still : CodeBridge.still;
+        image-fit: fill;
+        accessible-role: none;
+    }
+}

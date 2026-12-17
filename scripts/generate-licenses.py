@@ -16,7 +16,8 @@ repository or homepage, and the license texts that apply:
   from crates/infrastructure/licenses/spdx/ (SPDX license list).
 
 Shipped code and assets that are not crates (Skia, built in through
-skia-bindings; the Material Symbols icons; the AI agent logos) are listed in
+skia-bindings; the Material Symbols icons; the AI agent logos;
+the Monaco Editor) are listed in
 EXTRA_COMPONENTS.
 
 Texts are stored once and shared. Nothing is guessed: a license identifier
@@ -80,6 +81,13 @@ EXTRA_COMPONENTS = [
         "license": "MIT",
         "homepage": "https://github.com/primer/octicons",
         "spdx": ["MIT"],
+    },
+    {
+        "name": "Monaco Editor (with the components it bundles)",
+        "version": "0.58.0",
+        "license": "MIT",
+        "homepage": "https://github.com/microsoft/monaco-editor",
+        "files": ["Monaco-LICENSE.txt", "Monaco-NOTICES.txt"],
     },
 ]
 

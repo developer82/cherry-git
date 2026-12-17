@@ -1,3 +1,4 @@
+import { CodeBridge } from "code/code_bridge.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { MenuLabel } from "menu_label.slint";
@@ -85,6 +86,13 @@ export component TitleMenu inherits MenuLabel {
     interactive: true;
     accessible-role: button;
     clicked => { root.show-menu(); }
+
+    // The embedded code editor must make way for the menu.
+    property <bool> popup-shown: popup.is-open;
+    changed popup-shown => {
+        CodeBridge.popup-open = self.popup-shown;
+        CodeBridge.overlaps-changed();
+    }
 
     popup := PopupWindow {
         x: root.popup-left - root.x;

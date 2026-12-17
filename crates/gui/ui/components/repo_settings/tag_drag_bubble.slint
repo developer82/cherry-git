@@ -1,3 +1,4 @@
+import { CodeBridge } from "../code/code_bridge.slint";
 import { Theme } from "../../themes/theme.slint";
 import { Locale } from "../../themes/locale.slint";
 import { RepoSettingsBridge } from "repo_settings_bridge.slint";
@@ -6,6 +7,12 @@ import { RepoSettingsBridge } from "repo_settings_bridge.slint";
 // the sidebar. Covers its parent (placed at the window origin, so the
 // bridge's window coordinates apply) and never takes input.
 export component TagDragBubble {
+    // The embedded code editor must make way for the bubble.
+    private property <bool> in-sight: root.appear > 0;
+    changed in-sight => {
+        CodeBridge.dragging = self.in-sight;
+        CodeBridge.overlaps-changed();
+    }
     private property <float> appear: RepoSettingsBridge.dragging ? 1 : 0;
     animate appear { duration: Theme.drag-bubble-duration; easing: ease-in-out; }
     private property <bool> over: RepoSettingsBridge.drop-index >= -1;

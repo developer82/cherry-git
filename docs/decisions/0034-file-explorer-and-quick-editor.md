@@ -1,6 +1,6 @@
 # ADR 0034: Sidebar file tree and quick file editor
 
-- Status: Accepted
+- Status: Accepted. Amended by ADR 0039: the quick editor is drawn by Monaco where a web view is available; the Slint editor described here is the fallback.
 - Date: 2026-12-06
 
 ## Context

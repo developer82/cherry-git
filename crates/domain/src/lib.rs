@@ -191,6 +191,7 @@ pub use value_objects::terminal_size::TerminalSize;
 pub use value_objects::text_document::{
     LineEnding, MAX_EDITABLE_BYTES, TextDocument, TextDocumentError,
 };
+pub use value_objects::text_edit::{TextEdit, apply_text_edits, utf16_length};
 pub use value_objects::theme_preference::ThemePreference;
 pub use value_objects::window_geometry::{
     Display, ScreenPoint, ScreenRect, WindowGeometry, WindowObservation,

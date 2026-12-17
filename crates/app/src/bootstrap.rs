@@ -39,6 +39,7 @@ use cherry_git_application::{
     CheckForUpdates, DownloadUpdate, InstallUpdate, LoadPendingUpdate, PendingUpdateStore,
     UpdateDownloader, UpdateInstaller,
 };
+use cherry_git_application::{CodeSurface, LoadDiffTexts};
 use cherry_git_application::{
     CompareFile, FileHistorySource, LoadFileBlame, LoadFileHistory, ReadFileVersion,
 };
@@ -63,6 +64,8 @@ use cherry_git_gui::{
     RepositoryServices, SideAgentServices, StorageServices, TerminalServices, UpdateServices,
     WindowFrame,
 };
+use cherry_git_gui::{CodeServices, CodeSurfaceSource};
+use cherry_git_infrastructure::WebviewSurface;
 use cherry_git_infrastructure::agents::{AgentReportEnvironment, AgentReportServer};
 use cherry_git_infrastructure::filesystem::{
     bookmarks_file_path, cache_dir_path, chats_dir_path, recent_repositories_file_path,
@@ -119,6 +122,10 @@ pub struct Services {
     pub storage: StorageServices,
     /// Measures the open repository's sizes for the status bar.
     pub load_repository_size: LoadRepositorySize,
+    /// Reads both versions of changed files for the embedded code editor.
+    pub diff_texts: LoadDiffTexts,
+    /// The clipboard of the embedded code editor.
+    pub clipboard: Arc<dyn Clipboard>,
     /// Terminal sessions, clipboard, and the Git output feed.
     pub terminal: TerminalServices,
     /// Finds the installed AI agents.
@@ -199,6 +206,10 @@ impl Services {
             open_folder: self.open_folder,
             updates: self.updates,
             about: self.about,
+            code: CodeServices {
+                create: code_surface_source(self.clipboard),
+                texts: self.diff_texts,
+            },
             notifications: NotificationServices {
                 notifier: Arc::new(cherry_git_infrastructure::DesktopNotifier::new()),
                 bring_to_front: Box::new(platform::bring_window_to_front),
@@ -253,6 +264,12 @@ pub fn build_services(log_folder: Option<PathBuf>) -> Services {
             askpass_environment.clone(),
             chats_dir_path(),
         ),
+        diff_texts: LoadDiffTexts::new(
+            Arc::new(git_cli()),
+            Arc::new(git_cli()),
+            Arc::new(FsRepositoryFiles::new()),
+        ),
+        clipboard: Arc::clone(&clipboard),
         terminal: terminal_services(
             Arc::clone(&git_activity),
             Arc::clone(&clipboard),
@@ -1018,6 +1035,17 @@ pub fn install_window_backend(events: WindowEvents) -> Result<WindowBackend, sli
         frame: window_frame(backend.frame),
         menu_bar: menu_bar_placement(backend.native_menu_bar),
         displays: backend.displays,
+    })
+}
+
+/// Creates the embedded code editor: Monaco in the system's web view, with
+/// `clipboard` behind its copy and paste. `None` where there is no usable
+/// web view; the app then shows its own code views.
+#[must_use]
+pub fn code_surface_source(clipboard: Arc<dyn Clipboard>) -> CodeSurfaceSource {
+    Box::new(move |window| {
+        WebviewSurface::create(window, Arc::clone(&clipboard))
+            .map(|surface| surface as Rc<dyn CodeSurface>)
     })
 }
 

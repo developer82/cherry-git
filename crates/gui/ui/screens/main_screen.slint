@@ -1,3 +1,5 @@
+import { CodeBridge, CodePane } from "../components/code/code_bridge.slint";
+import { FileViewLoad, FileViewMode } from "../components/file_view/file_view_bridge.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { SidebarData, SidebarSectionKind, CommitRowData, CommitDetailData, GreetingData, LayoutMode } from "../models.slint";
@@ -86,6 +88,18 @@ component MainContent inherits Rectangle {
     // over the current screen: 0 to 1 (read by tests).
     out property <float> file-reveal: FileViewBridge.open ? 1 : 0;
     animate file-reveal { duration: Theme.view-switch-duration; easing: ease-in-out; }
+    // Tells the embedded code editor which panes are fully on screen.
+    in property <bool> covered;
+    private property <bool> uncovered: !root.covered && root.bottom-panel-fill < 1;
+    private property <bool> changes-code: root.uncovered && root.changes-reveal >= 1 && root.file-reveal <= 0
+        && ChangesBridge.data.has-diff;
+    changed changes-code => { CodeBridge.pane-shown(CodePane.changes, self.changes-code); }
+    private property <bool> file-code: root.uncovered && root.file-reveal >= 1
+        && (FileViewBridge.mode == FileViewMode.compare ? FileViewBridge.load == FileViewLoad.ready
+            : FileViewBridge.mode == FileViewMode.history && FileViewBridge.load == FileViewLoad.ready
+                && FileViewBridge.detail-load == FileViewLoad.ready);
+    changed file-code => { CodeBridge.pane-shown(CodePane.file, self.file-code); }
+
     // How hidden the history is behind the other screens: 0 to 1.
     private property <float> history-cover: max(root.changes-reveal, root.dashboard-reveal, root.readme-reveal, root.file-reveal);
 
@@ -262,6 +276,20 @@ export component MainScreen inherits Rectangle {
         PanelLayout.inspector-resized ? PanelLayout.inspector-width
             : clamp(root.width * 0.35, Theme.inspector-width-min, Theme.inspector-width),
         Theme.inspector-width-min, root.inspector-width-max);
+    // Another screen covers this one.
+    in property <bool> covered;
+    // Tells the embedded code editor whether the commit's diff is on
+    // screen, and whether the floating agent lies over the main content.
+    private property <bool> commit-code: !root.covered && root.inspector-reveal >= 1
+        && !(root.agent-open && root.layout-mode == LayoutMode.tabs) && root.commit-detail.diff-path != "";
+    changed commit-code => { CodeBridge.pane-shown(CodePane.commit, self.commit-code); }
+    private property <bool> agent-floats: root.layout-mode == LayoutMode.floating && root.agent-open
+        && !root.welcome && !content.bottom-panel-full;
+    changed agent-floats => {
+        CodeBridge.main-obstructed = self.agent-floats;
+        CodeBridge.overlaps-changed();
+    }
+
     // How far the inspector has slid in: 0 (hidden) to 1 (fully shown).
     private property <float> inspector-reveal: root.inspector-open ? 1 : 0;
     animate inspector-reveal { duration: Theme.panel-slide-duration; easing: ease-in-out; }
@@ -317,6 +345,7 @@ export component MainScreen inherits Rectangle {
         y: 0px;
         width: max(0px, root.width - root.sidebar-width - root.inspector-width);
         height: root.height;
+        covered: root.covered || root.welcome-reveal > 0 || !root.sidebar.has-repository;
         commits: root.commits;
         terminal-open: root.terminal-open && !root.welcome;
         close-bottom-panel => { root.toggle-terminal(); }

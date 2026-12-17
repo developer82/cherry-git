@@ -1,3 +1,4 @@
+import { CodeBridge } from "../code/code_bridge.slint";
 import { Theme } from "../../themes/theme.slint";
 import { Locale } from "../../themes/locale.slint";
 import { AgentBridge } from "agent_bridge.slint";
@@ -8,6 +9,12 @@ import { AgentBridge } from "agent_bridge.slint";
 // window coordinates apply) and never takes input.
 export component DragBubble {
     // Kept at the last drag's position while fading out.
+    // The embedded code editor must make way for the bubble.
+    private property <bool> in-sight: root.appear > 0;
+    changed in-sight => {
+        CodeBridge.dragging = self.in-sight;
+        CodeBridge.overlaps-changed();
+    }
     private property <float> appear: AgentBridge.dragging ? 1 : 0;
     animate appear { duration: Theme.drag-bubble-duration; easing: ease-in-out; }
     // Gap between the pointer and the bubble.

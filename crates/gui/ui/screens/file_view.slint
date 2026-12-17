@@ -1,3 +1,5 @@
+import { CodeBridge, CodePane } from "../components/code/code_bridge.slint";
+import { CodeHost } from "../components/code/code_host.slint";
 import { ListView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
@@ -183,6 +185,7 @@ component CompareBody inherits VerticalLayout {
             problem: FileViewBridge.problem;
         }
         if FileViewBridge.load == FileViewLoad.ready: DiffBody {
+            pane: CodePane.file;
             lines: FileViewBridge.diff;
             split-rows: FileViewBridge.split-diff;
         }
@@ -624,13 +627,20 @@ component HistoryBody inherits Rectangle {
                 }
                 if FileViewBridge.detail-load == FileViewLoad.ready
                     && (FileViewBridge.folder || FileViewBridge.history-view == FileHistoryViewChoice.diff): DiffBody {
+                    pane: CodePane.file;
                     lines: FileViewBridge.diff;
                     split-rows: FileViewBridge.split-diff;
                 }
                 if FileViewBridge.detail-load == FileViewLoad.ready && !FileViewBridge.folder
-                    && FileViewBridge.history-view == FileHistoryViewChoice.file: FileLines { }
+                    && FileViewBridge.history-view == FileHistoryViewChoice.file
+                    && !CodeBridge.is-embedded(CodePane.file): FileLines { }
                 if FileViewBridge.detail-load == FileViewLoad.ready && !FileViewBridge.folder
-                    && FileViewBridge.history-view == FileHistoryViewChoice.blame: BlameLines { }
+                    && FileViewBridge.history-view == FileHistoryViewChoice.blame
+                    && !CodeBridge.is-embedded(CodePane.file): BlameLines { }
+                if FileViewBridge.detail-load == FileViewLoad.ready && !FileViewBridge.folder
+                    && FileViewBridge.history-view != FileHistoryViewChoice.diff: CodeHost {
+                    pane: CodePane.file;
+                }
             }
         }
     }

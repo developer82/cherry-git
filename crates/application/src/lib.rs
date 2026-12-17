@@ -75,9 +75,15 @@ pub use ports::chat_store::{
     ChatSessionId, ChatSessionSummary, ChatStore, ChatStoreError, SavedChat, SavedSession,
 };
 pub use ports::clipboard::{Clipboard, ClipboardError};
+pub use ports::code_surface::{
+    CaptureListener, CodeConflicts, CodeContent, CodeDiff, CodeDocument, CodeSurface,
+    CodeSurfaceCommand, CodeSurfaceEvent, CodeSurfaceListener, EditCommand, SurfaceBlameLine,
+    SurfaceBounds, SurfaceConflict, SurfaceHunk, SurfaceImage, SurfaceShortcut, SurfaceTheme,
+};
 pub use ports::command_runner::{CommandExit, CommandRunError, CommandRunner};
 pub use ports::conflict_resolution::ConflictResolution;
 pub use ports::credential_prompt::{CredentialKind, CredentialPrompt, CredentialRequest};
+pub use ports::diff_sides::{DiffSides, FileVersions};
 pub use ports::disk_usage::{DiskUsageError, RepositoryDiskUsage};
 pub use ports::file_entries::FileEntries;
 pub use ports::file_history::FileHistorySource;
@@ -131,6 +137,7 @@ pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
 pub use queries::description_links::{DescriptionLinksSnapshot, LoadDescriptionLinks};
+pub use queries::diff_texts::{DiffTexts, DiffTextsError, LoadDiffTexts};
 pub use queries::file_history::{
     COMPARE_DEADLINE, CompareFile, FILE_HISTORY_PAGE, FileHistoryError, LoadFileBlame,
     LoadFileHistory, ReadFileVersion, ResolvePreviousRevision,

@@ -732,3 +732,53 @@ fn the_view_fades_in_over_the_history_and_is_removed_after_fading_out() {
     i_slint_backend_testing::mock_elapsed_time(Duration::from_millis(200));
     assert!(!file_view_exists(&setup.window));
 }
+
+#[test]
+fn the_embedded_editor_shows_comparisons_files_and_blames() {
+    let setup = setup();
+    let code = crate::code_surface_controller::tests::setup(&setup.window);
+    setup.view.set_code(Rc::clone(&code.code));
+    two_commits(&setup);
+    let line = |line, commit: Option<&str>, text: &str| BlameLine {
+        line,
+        commit_id: commit.map(str::to_owned),
+        author: Identity::new("Ann", "ann@example.com"),
+        authored: LocalTime::new(NOW, 0),
+        summary: String::new(),
+        text: text.into(),
+    };
+    *setup.source.blame.lock().unwrap() = vec![line(1, Some(&id(2)), "one"), line(2, None, "two")];
+    setup.ask(FileTreeAction::OpenChangesPrevious, "src/a.rs", false);
+    code.ready(&setup.window, CodePane::File);
+    assert!(matches!(
+        code.surface.content(),
+        Some(CodeContent::Diff(diff)) if diff.path == "src/a.rs" && diff.actions.is_empty()
+    ));
+
+    setup.ask(FileTreeAction::FileHistory, "src/a.rs", false);
+    assert!(matches!(code.surface.content(), Some(CodeContent::Diff(_))));
+    setup.view.set_history_view(FileHistoryView::File);
+    let Some(CodeContent::Document(file)) = code.surface.content() else {
+        panic!("a file");
+    };
+    assert_eq!(file.text, "one\ntwo\n");
+    assert!(file.read_only);
+
+    setup.view.set_history_view(FileHistoryView::Blame);
+    let Some(CodeContent::Blame(file, lines)) = code.surface.content() else {
+        panic!("a blame");
+    };
+    assert_eq!(file.text, "one\ntwo");
+    assert!(lines[0].label.starts_with(&id(2)[..7]));
+    assert_eq!(lines[1].label, "Not committed yet");
+    crate::code_surface_controller::tests::settle();
+    code.surface
+        .report(CodeSurfaceEvent::BlameRow(lines[0].row.expect("a row")));
+    assert_eq!(
+        *setup.source.blamed.lock().unwrap().last().unwrap(),
+        Some(id(2))
+    );
+
+    setup.view.close();
+    assert!(!code.code.is_embedded(CodePane::File));
+}

@@ -15,16 +15,16 @@
 //! Whether the file has uncommitted changes is read from git with every
 //! load, so the "Uncommitted changes" row follows commits and edits.
 
-use std::cell::RefCell;
+use std::cell::{Cell, RefCell};
 use std::path::PathBuf;
 use std::rc::Rc;
 use std::sync::Arc;
 use std::time::UNIX_EPOCH;
 
 use cherry_git_application::{
-    CancellationToken, CompareFile, FILE_HISTORY_PAGE, FileHistoryError, LoadChangeDetails,
-    LoadFileBlame, LoadFileDiff, LoadFileHistory, LocateRemoteFile, OpenLink, ReadFileVersion,
-    RemoteFileTarget, RemoteFileUrlError, WallClock,
+    CancellationToken, CodeContent, CodeDocument, CodeSurfaceEvent, CompareFile, FILE_HISTORY_PAGE,
+    FileHistoryError, LoadChangeDetails, LoadFileBlame, LoadFileDiff, LoadFileHistory,
+    LocateRemoteFile, OpenLink, ReadFileVersion, RemoteFileTarget, RemoteFileUrlError, WallClock,
 };
 use cherry_git_domain::{
     BlameLine, ChangeKind, ChangeTarget, DiffLayout, DiffLine, DiffViewPreference, FileChange,
@@ -34,17 +34,19 @@ use cherry_git_domain::{
 use slint::ComponentHandle;
 
 use crate::bindings::{apply_file_view, history_view_from_slint, timeline_range_from_slint};
+use crate::code_surface_controller::{CodeSurfaceController, DiffOrigin, DiffSpec, ShownDiff};
 use crate::file_explorer_controller::FileViewRequest;
 use crate::presenters::commit_detail::present_diff_line;
 use crate::presenters::split_diff::side_by_side;
 use crate::presenters::{
-    PickerChoice, blame_rows, commit_choices, first_pickable, folder_files, history_row_of,
-    history_rows, inside_folder, numbered_lines, picker_items, side_label, timeline_view,
+    PickerChoice, blame_labels, blame_rows, commit_choices, first_pickable, folder_files,
+    history_row_of, history_rows, inside_folder, numbered_lines, picker_items, side_label,
+    timeline_view,
 };
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
 use crate::toast_controller::ToastController;
-use crate::ui::{FileViewBridge, MainWindow};
+use crate::ui::{CodePane, FileViewBridge, MainWindow};
 use crate::view_models::{
     FileTreeAction, FileViewLoad, FileViewMode, FileViewProblem, FileViewViewModel, PickerKind,
     PickerSection, PickerView, ToastIcon, ToastMessage, ToastViewModel,
@@ -131,6 +133,8 @@ struct State {
     comparison: Option<FileComparison>,
     /// The diff shown (comparison, or the selected commit's).
     diff: Vec<DiffLine>,
+    /// Raised each time `diff` is read.
+    diff_version: u64,
     history: Vec<FileHistoryEntry>,
     /// Pages of history read.
     pages: usize,
@@ -210,6 +214,19 @@ pub(crate) struct FileViewController {
     toasts: Rc<ToastController>,
     preference_changed: PreferenceChanged,
     state: RefCell<State>,
+    /// The embedded code editor, where there is one.
+    code: RefCell<Option<Rc<CodeSurfaceController>>>,
+    /// The detail generation whose file or blame it was given.
+    code_shown: Cell<Option<u64>>,
+}
+
+/// What the embedded code editor shows for the file view.
+enum ShownCode {
+    /// What it shows already.
+    Keep,
+    Diff(ShownDiff),
+    /// A file or blame, with the detail generation it was read for.
+    Content(u64, Box<CodeContent>),
 }
 
 /// The comparison showing what history row `row` changed: the commit
@@ -294,7 +311,135 @@ impl FileViewController {
                 preference: parts.preference,
                 ..State::default()
             }),
+            code: RefCell::default(),
+            code_shown: Cell::new(None),
         })
+    }
+
+    /// Shows comparisons, files, and blames in the embedded code editor.
+    pub(crate) fn set_code(self: &Rc<Self>, code: Rc<CodeSurfaceController>) {
+        let weak = Rc::downgrade(self);
+        code.listen(
+            CodePane::File,
+            Rc::new(move |event| {
+                if let (CodeSurfaceEvent::BlameRow(row), Some(this)) = (event, weak.upgrade()) {
+                    this.select_row(*row);
+                }
+            }),
+        );
+        *self.code.borrow_mut() = Some(code);
+    }
+
+    /// Gives the embedded code editor what the view shows.
+    fn show_code(&self) {
+        let Some(code) = self.code.borrow().clone() else {
+            return;
+        };
+        let shown = self.shown_code(&code);
+        match shown {
+            ShownCode::Keep => {}
+            ShownCode::Diff(diff) => {
+                self.code_shown.set(None);
+                code.show_diff(CodePane::File, diff);
+            }
+            ShownCode::Content(generation, content) => {
+                self.code_shown.set(Some(generation));
+                code.show(CodePane::File, Some(*content));
+            }
+        }
+    }
+
+    fn shown_code(&self, code: &CodeSurfaceController) -> ShownCode {
+        let state = self.state.borrow();
+        let nothing = ShownCode::Diff(ShownDiff::Nothing);
+        let (true, Some(root)) = (state.open, state.root.as_ref()) else {
+            return nothing;
+        };
+        let spec = |origin: DiffOrigin, path: &str| {
+            if state.diff.is_empty() {
+                return ShownCode::Diff(ShownDiff::Nothing);
+            }
+            ShownCode::Diff(ShownDiff::Ready(Box::new(DiffSpec {
+                root: root.clone(),
+                origin,
+                path: path.to_owned(),
+                version: state.diff_version,
+                view: state.diff_view,
+                hunks: Vec::new(),
+                actions: Vec::new(),
+                guide_column: None,
+                trailing_whitespace: Vec::new(),
+            })))
+        };
+        let load = match state.mode {
+            FileViewMode::Compare => state.load,
+            FileViewMode::History => state.detail_load,
+            FileViewMode::Timeline => return nothing,
+        };
+        match load {
+            FileViewLoad::Ready => {}
+            FileViewLoad::Loading => return ShownCode::Keep,
+            _ => return nothing,
+        }
+        if state.mode == FileViewMode::Compare {
+            return match &state.comparison {
+                Some(comparison) => spec(
+                    DiffOrigin::Compared(comparison.clone()),
+                    &comparison.right.path,
+                ),
+                None => nothing,
+            };
+        }
+        let Some(row) = state.selected else {
+            return nothing;
+        };
+        if state.folder {
+            let file = state
+                .folder_selected
+                .and_then(|index| state.folder_files.get(index));
+            return match (row_target(&state, row), file) {
+                (Some(target), Some(file)) => spec(DiffOrigin::Target(target), &file.path),
+                _ => nothing,
+            };
+        }
+        if state.preference.view == FileHistoryView::Diff {
+            return match row_comparison(&state, row) {
+                Some(comparison) => {
+                    let path = comparison.right.path.clone();
+                    spec(DiffOrigin::Compared(comparison), &path)
+                }
+                None => nothing,
+            };
+        }
+        let generation = state.detail_generation;
+        if self.code_shown.get() == Some(generation) {
+            return ShownCode::Keep;
+        }
+        let Some(side) = row_side(&state, row) else {
+            return nothing;
+        };
+        let document = |text: String| CodeDocument {
+            // Named after the version, so the same one keeps its place.
+            key: format!("version:{side:?}"),
+            revision: generation,
+            path: side.path.clone(),
+            text,
+            read_only: true,
+        };
+        let content = if state.preference.view == FileHistoryView::File {
+            match &state.file_text {
+                Some(text) => CodeContent::Document(document(text.clone())),
+                None => return nothing,
+            }
+        } else {
+            let rows = blame_rows(&state.blame, &state.history, state.dirty);
+            let text: Vec<&str> = rows.iter().map(|row| row.text.as_str()).collect();
+            CodeContent::Blame(
+                document(text.join("\n")),
+                blame_labels(&rows, &code.not_committed()),
+            )
+        };
+        ShownCode::Content(generation, Box::new(content))
     }
 
     /// A file tree context menu item for the file view.
@@ -518,6 +663,7 @@ impl FileViewController {
                             FileViewLoad::Ready
                         };
                         state.diff = diff;
+                        state.diff_version += 1;
                     }
                     Err(error) => {
                         tracing::warn!(
@@ -633,6 +779,7 @@ impl FileViewController {
                         FileViewLoad::Ready
                     };
                     state.diff = diff;
+                    state.diff_version += 1;
                 }
                 Ok(Detail::File(Some(text))) => {
                     state.detail_load = FileViewLoad::Ready;
@@ -659,6 +806,7 @@ impl FileViewController {
                     state.folder_selected = (!files.is_empty()).then_some(0);
                     state.folder_files = files;
                     state.diff = diff;
+                    state.diff_version += 1;
                 }
                 Err(error) => {
                     tracing::warn!(
@@ -1285,6 +1433,7 @@ impl FileViewController {
         if let Some(window) = self.window.upgrade() {
             apply_file_view(&window, &view);
         }
+        self.show_code();
     }
 }
 

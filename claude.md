@@ -128,6 +128,8 @@ project/
 │   │       ├── view_models/
 │   │       └── state/
 │   │
+│   ├── webview-capture/         # Pictures of the OS web view (only crate with unsafe code)
+│   │
 │   └── shared/                  # Small, genuinely cross-cutting types/utilities
 │       ├── Cargo.toml
 │       └── src/
@@ -135,6 +137,7 @@ project/
 │           ├── types.rs
 │           └── constants.rs
 │
+├── web/editor/                  # Monaco page for the embedded code editor (TypeScript)
 ├── assets/                      # Source assets: icons, images, fonts
 ├── docs/                        # Architecture decisions, setup, release notes
 ├── tests/                       # Optional workspace-level acceptance tests
@@ -165,6 +168,23 @@ project/
 -   A smaller project may initially combine `app` and `gui`, or
     `application` and `domain`, but preserve the dependency rules and
     split only when the boundary provides real value.
+
+### Embedded code editor
+
+Code is shown by Monaco in the OS web view, with Slint views as the fallback
+(`docs/decisions/0039-embedded-code-editor.md`).
+
+-   The page's sources are in `web/editor/`. Its built output in
+    `crates/infrastructure/assets/editor/` is committed on purpose, so that
+    `cargo build` needs no Node.js. After changing the page, run
+    `npx tsc --noEmit`, `npm test`, and `npm run build` there and commit the
+    output; CI fails when it differs.
+-   A web view always lies above Slint's drawing. New dialogs, popups, and
+    drag previews must report themselves through `CodeBridge` (as
+    `ModalFrame` does), or they appear beneath the code.
+-   Keep the Slint fallback views working: they are used on Wayland and
+    wherever the web view is missing.
+-   `crates/webview-capture` is the only crate that may contain `unsafe`.
 
 ### Dependency direction
 

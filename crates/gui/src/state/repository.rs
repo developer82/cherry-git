@@ -18,12 +18,13 @@ use cherry_git_domain::{
     RecentRepositories, RepositorySnapshot, TagFolderTree, WorkingTreeStatus,
 };
 
+use crate::code_surface_controller::{DiffOrigin, DiffSpec, ShownDiff};
 use crate::presenters::{
     BranchRow, BranchTreeInput, ExpandedSections, PickedRef, RemoteTreeInput, SidebarInput, TagRow,
     apply_editor_rules, branch_folders, commit_link, default_selection, message_parts,
     present_branch_tree, present_change_details, present_remote_tree, present_repository_history,
     present_sidebar, present_status_bar, present_tag_tree, select_row, side_by_side,
-    starts_expanded,
+    starts_expanded, trailing_whitespace_lines,
 };
 use crate::view_models::{
     AgentTabStateView, CommitDetailViewModel, CommitRowKind, HistoryFilter, HistoryViewModel,
@@ -122,6 +123,8 @@ pub(crate) struct RepositoryState {
     details: Option<ChangeDetails>,
     selected_file: Option<usize>,
     diff: Vec<DiffLine>,
+    /// The details generation `diff` was read for.
+    diff_version: u64,
     open_generation: u64,
     details_generation: u64,
     /// Sidebar sections showing their items; kept when another repository
@@ -635,6 +638,7 @@ impl RepositoryState {
         if generation != self.details_generation {
             return;
         }
+        self.diff_version = generation;
         match result {
             Ok((details, diff)) => {
                 // The loader read the diff of the shown file when it is
@@ -706,6 +710,7 @@ impl RepositoryState {
         if generation != self.details_generation {
             return;
         }
+        self.diff_version = generation;
         match result {
             Ok(diff) => self.diff = diff,
             Err(error) => tracing::warn!(
@@ -755,6 +760,44 @@ impl RepositoryState {
     pub fn diff_path(&self) -> Option<String> {
         let details = self.details.as_ref()?;
         Some(details.files.get(self.selected_file?)?.path.clone())
+    }
+
+    /// The shown file's diff for the embedded code editor.
+    pub(crate) fn shown_diff(&self) -> ShownDiff {
+        if self.diff_version != self.details_generation {
+            return ShownDiff::Loading;
+        }
+        let (Some(details), Some(path), Some(snapshot)) =
+            (&self.details, self.diff_path(), &self.snapshot)
+        else {
+            return ShownDiff::Nothing;
+        };
+        if self.diff.is_empty() {
+            return ShownDiff::Nothing;
+        }
+        let rules = self
+            .diff_rules
+            .as_ref()
+            .filter(|(file, _)| *file == path)
+            .map(|(_, rules)| rules);
+        let trim = rules.is_some_and(|rules| rules.trim_trailing_whitespace == Some(true));
+        ShownDiff::Ready(Box::new(DiffSpec {
+            root: snapshot.root.clone(),
+            origin: DiffOrigin::Target(details.target.clone()),
+            version: self.diff_version,
+            view: self.diff_view,
+            hunks: Vec::new(),
+            actions: Vec::new(),
+            guide_column: rules
+                .and_then(|rules| rules.max_line_length)
+                .map(usize::from),
+            trailing_whitespace: if trim {
+                trailing_whitespace_lines(&self.diff)
+            } else {
+                Vec::new()
+            },
+            path,
+        }))
     }
 
     /// Records the EditorConfig rules of the file at `path`.

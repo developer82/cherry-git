@@ -26,6 +26,7 @@ pub mod shell_commands;
 pub mod terminal;
 pub mod updates;
 pub mod url_opener;
+pub mod webview;
 
 pub use about::{BundledLicenseCatalog, BundledReleaseNotes, FileLogLocation, SystemInfoAdapter};
 pub use agents::{CliAgentDetector, CliTerminalAssistant};
@@ -55,3 +56,4 @@ pub use shell_commands::ShellCommandRunner;
 pub use terminal::PtyTerminalLauncher;
 pub use updates::{GitHubReleaseFeed, HttpUpdateDownloader, SystemUpdateInstaller};
 pub use url_opener::SystemUrlOpener;
+pub use webview::WebviewSurface;

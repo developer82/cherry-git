@@ -13,6 +13,7 @@ mod bindings;
 mod branch_switch_controller;
 mod changes_controller;
 mod clone_controller;
+mod code_surface_controller;
 #[cfg(test)]
 mod commit_graph_cell_tests;
 mod conflict_controller;
@@ -54,6 +55,7 @@ pub use app::{
     PlacementListener, PlacementSource, RunOutcome, run,
 };
 pub use changes_controller::ChangesServices;
+pub use code_surface_controller::{CodeServices, CodeSurfaceSource};
 pub use conflict_controller::ConflictServices;
 pub use credential_prompt::GuiCredentialPrompt;
 pub use dashboard_controller::DashboardServices;

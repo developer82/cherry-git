@@ -1,0 +1,174 @@
+import { Theme } from "../../themes/theme.slint";
+import { Locale } from "../../themes/locale.slint";
+
+// Places that show code, from the one on top down.
+export enum CodePane { none, editor, conflicts, file, changes, commit }
+
+// App-wide shortcuts the embedded editor passes on.
+export enum CodeShortcut { agent, terminal, train, repository-settings, escape }
+
+// Editing commands of the app's own buttons.
+export enum CodeEditKind { undo, redo, cut, copy, paste }
+
+// Colors and font the embedded editor takes from the theme.
+export struct CodeThemeData {
+    dark: bool,
+    background: color,
+    fg: color,
+    muted: color,
+    faint: color,
+    line: color,
+    hover: color,
+    raised: color,
+    accent: color,
+    accent-soft: color,
+    green: color,
+    red: color,
+    amber: color,
+    add-background: color,
+    delete-background: color,
+    hunk-background: color,
+    keyword: color,
+    string: color,
+    comment: color,
+    number: color,
+    type: color,
+    function: color,
+    operator: color,
+    punctuation: color,
+    attribute: color,
+    tag: color,
+    font-family: string,
+    font-size: length,
+}
+
+// Texts of the embedded editor's own controls. "{}" is filled in by the
+// editor.
+export struct CodeLabels {
+    rtl: bool,
+    stage: string,
+    unstage: string,
+    discard: string,
+    conflict: string,
+    current: string,
+    incoming: string,
+    keep-current: string,
+    keep-incoming: string,
+    both-current-first: string,
+    both-incoming-first: string,
+    not-resolved: string,
+    result: string,
+    result-edited: string,
+    reset: string,
+    not-committed: string,
+}
+
+// A flag for each pane.
+export struct CodePaneFlags {
+    editor: bool,
+    conflicts: bool,
+    file: bool,
+    changes: bool,
+    commit: bool,
+}
+
+// The embedded code editor: a native web view that Rust puts over the
+// `CodeHost` of the pane on top. It always covers what Slint draws, so
+// while anything overlaps it Rust hides it and the host shows a still
+// picture of it.
+export global CodeBridge {
+    // Panes drawn by the embedded editor. The others (no web view on this
+    // system, or text it cannot show) use the app's own code views.
+    in property <CodePaneFlags> embedded;
+    // The pane the still picture belongs to (none: no picture), and the
+    // file editor's own picture (a dialog may cover both).
+    in property <CodePane> still-pane;
+    in property <image> still;
+    in property <bool> has-editor-still;
+    in property <image> editor-still;
+    // Text is selected in the embedded editor.
+    in property <bool> has-selection;
+
+    // Dialogs presented or still fading, the file editor included.
+    in-out property <int> overlays;
+    // A menu is open, or something is being dragged across the window.
+    in-out property <bool> popup-open;
+    in-out property <bool> dragging;
+    // The floating agent chat lies over the main screen's panes.
+    in-out property <bool> main-obstructed;
+    // Where toasts are, while there are any: code keeps clear of them.
+    in-out property <length> toast-left;
+    in-out property <length> toast-right;
+    in-out property <length> toast-top: 1000000px;
+
+    public pure function is-embedded(pane: CodePane) -> bool {
+        return pane == CodePane.editor ? root.embedded.editor
+            : pane == CodePane.conflicts ? root.embedded.conflicts
+            : pane == CodePane.file ? root.embedded.file
+            : pane == CodePane.changes ? root.embedded.changes
+            : pane == CodePane.commit ? root.embedded.commit : false;
+    }
+
+    out property <CodeThemeData> theme: {
+        dark: Theme.dark,
+        background: Theme.bg,
+        fg: Theme.fg,
+        muted: Theme.fg3,
+        faint: Theme.fg4,
+        line: Theme.line,
+        hover: Theme.hover,
+        raised: Theme.raise,
+        accent: Theme.acc,
+        accent-soft: Theme.acc-soft,
+        green: Theme.green,
+        red: Theme.red,
+        amber: Theme.amber,
+        add-background: Theme.add-bg,
+        delete-background: Theme.del-bg,
+        hunk-background: Theme.hunk-bg,
+        keyword: Theme.syntax-keyword,
+        string: Theme.syntax-string,
+        comment: Theme.syntax-comment,
+        number: Theme.syntax-number,
+        type: Theme.syntax-type,
+        function: Theme.syntax-function,
+        operator: Theme.syntax-operator,
+        punctuation: Theme.syntax-punctuation,
+        attribute: Theme.syntax-attribute,
+        tag: Theme.syntax-tag,
+        font-family: Theme.font-family-mono,
+        font-size: Theme.font-size-editor,
+    };
+
+    out property <CodeLabels> labels: {
+        rtl: Locale.rtl,
+        stage: @tr("Stage hunk"),
+        unstage: @tr("Unstage hunk"),
+        discard: @tr("Discard hunk"),
+        conflict: @tr("Conflict {}", "{}"),
+        current: @tr("Current: {}", "{}"),
+        incoming: @tr("Incoming: {}", "{}"),
+        keep-current: @tr("Current"),
+        keep-incoming: @tr("Incoming"),
+        both-current-first: @tr("Both, current first"),
+        both-incoming-first: @tr("Both, incoming first"),
+        not-resolved: @tr("Not resolved"),
+        result: @tr("Result"),
+        result-edited: @tr("Result (edited by hand)"),
+        reset: @tr("Reset to choices"),
+        not-committed: @tr("Not committed yet"),
+    };
+
+    // The host of `pane` is at this place in the window.
+    callback placed(pane: CodePane, x: length, y: length, width: length, height: length);
+    // `pane` is fully on screen, or no longer. Reported by an element that
+    // always exists: a host may go away without a word.
+    callback pane-shown(pane: CodePane, shown: bool);
+    // Something above changed what overlaps the panes.
+    callback overlaps-changed();
+    callback theme-changed();
+    callback labels-changed();
+    callback edit(kind: CodeEditKind);
+    // Gives the embedded editor the keyboard focus.
+    callback focus-requested();
+}

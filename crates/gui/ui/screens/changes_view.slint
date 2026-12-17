@@ -1,3 +1,4 @@
+import { CodePane } from "../components/code/code_bridge.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
@@ -709,6 +710,7 @@ export component ChangesView inherits Rectangle {
             }
 
             DiffBody {
+                pane: CodePane.changes;
                 vertical-stretch: 1;
                 min-height: 0px;
                 lines: ChangesBridge.diff;

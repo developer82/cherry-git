@@ -7,6 +7,7 @@ members = [
     "crates/infrastructure",
     "crates/gui",
     "crates/shared",
+    "crates/webview-capture",
 ]
 
 [workspace.package]
@@ -23,6 +24,7 @@ cherry-git-application = { path = "crates/application" }
 cherry-git-infrastructure = { path = "crates/infrastructure" }
 cherry-git-gui = { path = "crates/gui" }
 cherry-git-shared = { path = "crates/shared" }
+cherry-git-webview-capture = { path = "crates/webview-capture" }
 
 # External crates
 # `~` (patch-only updates): the `unstable-winit-030` API used by
@@ -117,7 +119,21 @@ two-face = { version = "0.5", default-features = false, features = ["syntect-fan
 # operations on Windows, the freedesktop.org Trash spec on Linux. No
 # `jiff` (only used to list trashed items, which the app does not do).
 trash = { version = "5.4", default-features = false, features = ["coinit_apartmentthreaded", "freedesktop"] }
-tracing-subscriber ={ version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
+# The OS web view showing the embedded code editor (infrastructure and
+# webview-capture only): WKWebView, WebView2, WebKitGTK (X11 only).
+wry = "0.58"
+# Pictures of the web view (webview-capture only); the versions wry uses,
+# already in the dependency graph through it.
+block2 = "0.6"
+objc2-app-kit = { version = "0.3.2", default-features = false, features = ["std", "NSBitmapImageRep", "NSImage", "NSImageRep"] }
+objc2-foundation = { version = "0.3.2", default-features = false, features = ["std", "NSData", "NSDictionary", "NSError", "NSString"] }
+objc2-web-kit = { version = "0.3.2", default-features = false, features = ["std", "block2", "objc2-app-kit", "WKSnapshotConfiguration", "WKWebView"] }
+# The same on Windows and Linux; must match the versions wry uses.
+webview2-com = "0.39"
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell"] }
+gtk = "0.19"
+webkit2gtk = { version = "3", features = ["v2_38"] }
+tracing-subscriber = { version = "0.3", default-features = false, features = ["fmt", "env-filter", "ansi"] }
 
 [workspace.lints.rust]
 unsafe_code = "forbid"

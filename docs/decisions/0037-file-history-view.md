@@ -1,6 +1,6 @@
 # ADR 0037: File history, comparisons, timeline, and opening files remotely
 
-- Status: Accepted
+- Status: Accepted. Amended by ADR 0039: comparisons, files, and blames are drawn by Monaco where a web view is available; the Slint views described here are the fallback.
 - Date: 2026-12-07
 
 ## Context

@@ -1,3 +1,4 @@
+import { CodeBridge } from "../components/code/code_bridge.slint";
 import { LineEdit, ScrollView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
@@ -338,6 +339,13 @@ export component RepositorySettingsDialog inherits Rectangle {
     animate appear {
         duration: root.open ? Theme.dialog-present-duration : Theme.dialog-dismiss-duration;
         easing: root.open ? cubic-bezier(0.2, 0.9, 0.25, 1) : ease-out;
+    }
+
+    // The embedded code editor must make way while the dialog is visible.
+    private property <bool> presented: root.appear > 0 || root.open;
+    changed presented => {
+        CodeBridge.overlays += self.presented ? 1 : -1;
+        CodeBridge.overlaps-changed();
     }
 
     if root.appear > 0 || root.open: panel := Rectangle {

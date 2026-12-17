@@ -1,3 +1,5 @@
+import { CodeBridge, CodePane } from "../components/code/code_bridge.slint";
+import { CodeHost } from "../components/code/code_host.slint";
 import { ScrollView, TextEdit } from "std-widgets.slint";
 import { FileEditorBridge } from "../components/file_editor/file_editor_bridge.slint";
 import { Theme } from "../themes/theme.slint";
@@ -260,6 +262,7 @@ export component ConflictResolver inherits Rectangle {
     callback continue-operation();
     callback abort();
 
+    private property <bool> embedded: CodeBridge.is-embedded(CodePane.conflicts);
     private property <bool> has-hunks: root.data.has-file && root.hunks.length > 0;
 
     background: Theme.bg;
@@ -415,7 +418,14 @@ export component ConflictResolver inherits Rectangle {
                     }
                 }
 
-                if root.has-hunks: ScrollView {
+                // Conflict cards and result in one, drawn by the embedded editor.
+                if root.has-hunks && root.embedded: CodeHost {
+                    vertical-stretch: 1;
+                    min-height: 120px + Theme.resolver-result-min-height;
+                    pane: CodePane.conflicts;
+                }
+
+                if root.has-hunks && !root.embedded: ScrollView {
                     vertical-stretch: 1;
                     min-height: 120px;
 
@@ -434,7 +444,7 @@ export component ConflictResolver inherits Rectangle {
                     }
                 }
 
-                if root.has-hunks: DirectionalRow {
+                if root.has-hunks && !root.embedded: DirectionalRow {
                     cross-axis-alignment: center;
                     spacing: Theme.spacing-small;
 
@@ -450,7 +460,7 @@ export component ConflictResolver inherits Rectangle {
                 }
 
                 // The merged text: code, so it stays left to right.
-                if root.has-hunks: TextEdit {
+                if root.has-hunks && !root.embedded: TextEdit {
                     vertical-stretch: 1;
                     min-height: Theme.resolver-result-min-height;
                     text <=> root.result;

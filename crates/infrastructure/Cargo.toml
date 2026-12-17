@@ -14,6 +14,7 @@ arboard.workspace = true
 cherry-git-application.workspace = true
 cherry-git-domain.workspace = true
 cherry-git-shared.workspace = true
+cherry-git-webview-capture.workspace = true
 chrono.workspace = true
 dirs.workspace = true
 fontdb.workspace = true
@@ -33,11 +34,16 @@ trash.workspace = true
 ureq.workspace = true
 vt100.workspace = true
 whoami.workspace = true
+wry.workspace = true
 # Window-backend integration (winit window attributes per OS). Features
 # (including `unstable-winit-030`) are set on the workspace dependency.
 slint.workspace = true
 syntect.workspace = true
 two-face.workspace = true
+
+# GTK's event loop drives the web view (see `webview`).
+[target.'cfg(not(any(target_os = "macos", target_os = "windows")))'.dependencies]
+gtk.workspace = true
 
 [dev-dependencies]
 tempfile.workspace = true

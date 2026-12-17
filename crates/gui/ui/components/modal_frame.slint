@@ -1,6 +1,7 @@
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { DirectionalRow } from "directional_row.slint";
+import { CodeBridge } from "code/code_bridge.slint";
 
 // Shared shell of a small modal dialog: dims what is behind it, centers a
 // card, presents and dismisses it with a fade and scale, and cancels on
@@ -42,6 +43,15 @@ export component ModalFrame {
     animate appear {
         duration: root.open ? Theme.dialog-present-duration : Theme.dialog-dismiss-duration;
         easing: root.open ? cubic-bezier(0.2, 0.9, 0.25, 1) : ease-out;
+    }
+
+    // Fully presented: nothing moves or fades.
+    out property <bool> settled: root.open && root.appear >= 1;
+    // The embedded code editor must make way while the frame is visible.
+    private property <bool> presented: root.appear > 0 || root.open;
+    changed presented => {
+        CodeBridge.overlays += self.presented ? 1 : -1;
+        CodeBridge.overlaps-changed();
     }
 
     changed open => {

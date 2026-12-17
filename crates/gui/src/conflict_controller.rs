@@ -11,21 +11,23 @@ use std::path::PathBuf;
 use std::rc::Rc;
 
 use cherry_git_application::{
-    AbortOperation, ApplicationError, FinishConflicts, IntegrationResult, LoadConflictFile,
-    LoadConflicts, Resolution, ResolveConflict,
+    AbortOperation, ApplicationError, CodeConflicts, CodeContent, CodeDocument, CodeSurfaceCommand,
+    CodeSurfaceEvent, FinishConflicts, IntegrationResult, LoadConflictFile, LoadConflicts,
+    Resolution, ResolveConflict, SurfaceConflict,
 };
-use cherry_git_domain::{ConflictSide, InProgressOperation};
+use cherry_git_domain::{ConflictSide, InProgressOperation, apply_text_edits};
 
 use crate::bindings::{apply_banner, apply_resolver};
+use crate::code_surface_controller::CodeSurfaceController;
 use crate::operation_controller::Confirmations;
 use crate::presenters::{
     branch_label, hunk_choice, operation_kind, present_banner, present_resolver,
 };
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
-use crate::state::conflicts::{ConflictSession, LoadRequest};
+use crate::state::conflicts::{ConflictSession, FileWork, LoadRequest};
 use crate::toast_controller::ToastController;
-use crate::ui::MainWindow;
+use crate::ui::{CodePane, MainWindow};
 use crate::view_models::{ConfirmKind, HunkChoiceView, ToastIcon, ToastMessage, ToastViewModel};
 
 /// Use cases the resolver runs (on the operation worker).
@@ -70,6 +72,56 @@ pub(crate) struct ConflictController {
     /// then a snapshot without one may predate the operation (the reload is
     /// still running), so it does not close the resolver.
     operation_seen: Cell<bool>,
+    /// The embedded code editor, where there is one, and what it was given.
+    code: RefCell<Option<Rc<CodeSurfaceController>>>,
+    shown: RefCell<Option<CodeConflicts>>,
+    /// Raised each time the app replaces the result's text there.
+    revision: Cell<u64>,
+}
+
+/// The result's name in the embedded code editor.
+fn result_key(generation: u64) -> String {
+    format!("conflict:{generation}")
+}
+
+/// The file shown, for the embedded code editor. `None` when there are no
+/// conflicts to show as text, or it would change the text: it reads a lone
+/// carriage return as a line break and drops a byte-order mark.
+fn code_conflicts(session: &ConflictSession) -> Option<CodeConflicts> {
+    let Some(FileWork::Hunks {
+        document,
+        choices,
+        edited,
+    }) = session.work()
+    else {
+        return None;
+    };
+    let text = session.result_text();
+    if text.contains('\r') || text.starts_with('\u{feff}') {
+        return None;
+    }
+    Some(CodeConflicts {
+        result: CodeDocument {
+            key: result_key(session.generation()),
+            revision: 0,
+            path: session.selected_path()?.to_owned(),
+            text,
+            read_only: session.busy(),
+        },
+        conflicts: document
+            .hunks()
+            .zip(choices)
+            .map(|(hunk, choice)| SurfaceConflict {
+                ours: hunk.ours.clone(),
+                theirs: hunk.theirs.clone(),
+                choice: *choice,
+            })
+            .collect(),
+        ours_label: session.ours_label().to_owned(),
+        theirs_label: session.theirs_label(),
+        locked: edited.is_some() || session.busy(),
+        edited: edited.is_some(),
+    })
 }
 
 impl ConflictController {
@@ -81,7 +133,112 @@ impl ConflictController {
             busy: Cell::new(false),
             popped_stash: RefCell::default(),
             operation_seen: Cell::new(false),
+            code: RefCell::default(),
+            shown: RefCell::default(),
+            revision: Cell::new(0),
         })
+    }
+
+    /// Shows conflicts and their result in the embedded code editor.
+    pub(crate) fn set_code(self: &Rc<Self>, code: Rc<CodeSurfaceController>) {
+        let weak = Rc::downgrade(self);
+        code.listen(
+            CodePane::Conflicts,
+            Rc::new(move |event| {
+                if let Some(this) = weak.upgrade() {
+                    this.code_event(event);
+                }
+            }),
+        );
+        *self.code.borrow_mut() = Some(code);
+    }
+
+    fn code_event(&self, event: &CodeSurfaceEvent) {
+        match event {
+            CodeSurfaceEvent::Conflict { index, choice } => {
+                self.update(|session| session.choose(*index, *choice));
+            }
+            CodeSurfaceEvent::ResetConflicts => self.reset_edits(),
+            CodeSurfaceEvent::Edited {
+                key,
+                revision,
+                edits,
+                length,
+            } => self.code_edited(key, *revision, |text| {
+                apply_text_edits(text, edits, *length)
+            }),
+            CodeSurfaceEvent::Text {
+                key,
+                revision,
+                text,
+            } => self.code_edited(key, *revision, |_| Some(text.clone())),
+            _ => {}
+        }
+    }
+
+    /// The result named `key` was edited in the embedded code editor; asks
+    /// for its whole text when `change` cannot follow.
+    fn code_edited(&self, key: &str, revision: u64, change: impl FnOnce(&str) -> Option<String>) {
+        let text = {
+            let mut shown = self.shown.borrow_mut();
+            let Some(shown) = shown
+                .as_mut()
+                .filter(|shown| shown.result.key == key && shown.result.revision == revision)
+            else {
+                return;
+            };
+            let text = change(&shown.result.text);
+            if let Some(text) = &text {
+                shown.result.text.clone_from(text);
+            }
+            text
+        };
+        match text {
+            Some(text) => self.result_edited(text),
+            None => {
+                let code = self.code.borrow().clone();
+                if let Some(code) = code {
+                    code.send(CodeSurfaceCommand::SendText(key.to_owned()));
+                }
+            }
+        }
+    }
+
+    /// Brings the embedded code editor in line with the session.
+    fn show_code(&self) {
+        let Some(code) = self.code.borrow().clone() else {
+            return;
+        };
+        let mut next = self.session.borrow().as_ref().and_then(code_conflicts);
+        let (forget, changed) = {
+            let mut shown = self.shown.borrow_mut();
+            let same_file = |shown: &CodeConflicts| {
+                next.as_ref()
+                    .is_some_and(|next| next.result.key == shown.result.key)
+            };
+            let forget = shown
+                .as_ref()
+                .filter(|shown| !same_file(shown))
+                .map(|shown| shown.result.key.clone());
+            if let Some(next) = &mut next {
+                let same_text = shown.as_ref().is_some_and(|shown| {
+                    shown.result.key == next.result.key && shown.result.text == next.result.text
+                });
+                if !same_text {
+                    self.revision.set(self.revision.get() + 1);
+                }
+                next.result.revision = self.revision.get();
+            }
+            let changed = *shown != next;
+            shown.clone_from(&next);
+            (forget, changed)
+        };
+        if changed {
+            code.show(CodePane::Conflicts, next.map(CodeContent::Conflicts));
+        }
+        if let Some(key) = forget {
+            code.send(CodeSurfaceCommand::Forget(key));
+        }
     }
 
     /// Shows the banner for the open repository's unfinished operation.
@@ -151,6 +308,7 @@ impl ConflictController {
         if let Some(window) = self.parts.window.upgrade() {
             apply_resolver(&window, None);
         }
+        self.show_code();
     }
 
     fn render(&self) {
@@ -158,6 +316,7 @@ impl ConflictController {
         if let Some(window) = self.parts.window.upgrade() {
             apply_resolver(&window, view.as_ref());
         }
+        self.show_code();
     }
 
     fn update(&self, change: impl FnOnce(&mut ConflictSession)) {
@@ -442,7 +601,7 @@ fn log_failure(error: &ApplicationError, message: &'static str) {
 #[cfg(test)]
 mod tests {
     use cherry_git_application::GitError;
-    use cherry_git_domain::{ConflictKind, ConflictedFile};
+    use cherry_git_domain::{ConflictKind, ConflictedFile, HunkChoice};
 
     use super::*;
     use crate::operation_controller::tests::{Harness, harness_with, toasts};
@@ -477,6 +636,71 @@ mod tests {
     /// next snapshot has none.
     fn finish_in_snapshot(harness: &Harness) {
         *harness.git.snapshot.lock().unwrap() = Some(fixture_snapshot());
+    }
+
+    #[test]
+    fn the_embedded_editor_chooses_sides_and_edits_the_result() {
+        let harness = conflicted(
+            InProgressOperation::Merge,
+            &[("a.txt", ConflictKind::Content)],
+        );
+        let code = crate::code_surface_controller::tests::setup(&harness.window);
+        harness.conflicts.set_code(Rc::clone(&code.code));
+        harness.conflicts.open();
+        code.ready(&harness.window, CodePane::Conflicts);
+        let shown = || match code.surface.content() {
+            Some(CodeContent::Conflicts(conflicts)) => conflicts,
+            other => panic!("no conflicts: {other:?}"),
+        };
+        let first = shown();
+        assert_eq!(first.conflicts.len(), 1);
+        assert_eq!(first.theirs_label, "dev");
+
+        code.surface.report(CodeSurfaceEvent::Conflict {
+            index: 0,
+            choice: HunkChoice::Theirs,
+        });
+        let chosen = shown();
+        assert_eq!(chosen.result.text, "b\nend\n");
+        assert!(chosen.result.revision > first.result.revision);
+
+        let edit = |shown: &CodeConflicts, length| CodeSurfaceEvent::Edited {
+            key: shown.result.key.clone(),
+            revision: shown.result.revision,
+            edits: vec![cherry_git_domain::TextEdit {
+                offset: 0,
+                length: 1,
+                text: "c".into(),
+            }],
+            length,
+        };
+        code.surface.report(edit(&first, 6));
+        assert_eq!(shown().result.text, "b\nend\n", "an edit of replaced text");
+        code.surface.report(edit(&chosen, 6));
+        let edited = shown();
+        assert_eq!(edited.result.text, "c\nend\n");
+        assert_eq!(edited.result.revision, chosen.result.revision);
+        assert!(edited.edited && edited.locked);
+
+        // An edit that does not fit: the whole text is read again.
+        code.surface.report(edit(&edited, 99));
+        assert!(
+            code.surface
+                .sent
+                .borrow()
+                .contains(&CodeSurfaceCommand::SendText(edited.result.key.clone()))
+        );
+        code.surface.report(CodeSurfaceEvent::Text {
+            key: edited.result.key.clone(),
+            revision: edited.result.revision,
+            text: "whole\n".into(),
+        });
+        assert_eq!(harness.window.get_resolver_result(), "whole\n");
+
+        code.surface.report(CodeSurfaceEvent::ResetConflicts);
+        assert_eq!(shown().result.text, "b\nend\n");
+        harness.conflicts.close();
+        assert!(!code.code.is_embedded(CodePane::Conflicts));
     }
 
     #[test]

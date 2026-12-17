@@ -1,0 +1,35 @@
+[package]
+name = "cherry-git-webview-capture"
+description = "Takes pictures of the embedded web view through each OS's own API."
+version.workspace = true
+edition.workspace = true
+rust-version.workspace = true
+license.workspace = true
+publish.workspace = true
+
+[dependencies]
+wry.workspace = true
+
+[target.'cfg(target_os = "macos")'.dependencies]
+block2.workspace = true
+objc2-app-kit.workspace = true
+objc2-foundation.workspace = true
+objc2-web-kit.workspace = true
+
+[target.'cfg(target_os = "windows")'.dependencies]
+webview2-com.workspace = true
+windows.workspace = true
+
+[target.'cfg(not(any(target_os = "macos", target_os = "windows")))'.dependencies]
+gtk.workspace = true
+webkit2gtk.workspace = true
+
+# Mirrors [workspace.lints] except `unsafe_code`: the macOS and Windows
+# capture calls are unsafe bindings with no safe wrapper (wry offers no
+# capture). `deny` allows only the reviewed exceptions marked in the source.
+# This is the one crate with hand-written unsafe code; keep it this small.
+[lints.rust]
+unsafe_code = "deny"
+
+[lints.clippy]
+all = { level = "warn", priority = -1 }

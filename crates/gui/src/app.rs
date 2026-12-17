@@ -50,6 +50,7 @@ use crate::bindings::{
 use crate::branch_switch_controller::{BranchSwitchController, BranchSwitchParts};
 use crate::changes_controller::{ChangesController, ChangesParts, ChangesServices};
 use crate::clone_controller::{CloneController, CloneParts};
+use crate::code_surface_controller::{CodeServices, CodeSurfaceController};
 use crate::conflict_controller::{ConflictController, ConflictParts, ConflictServices};
 use crate::credential_prompt::GuiCredentialPrompt;
 use crate::dashboard_controller::{DashboardController, DashboardServices};
@@ -99,7 +100,7 @@ use crate::storage_controller::{StorageController, StorageServices};
 use crate::terminal_controller::{TerminalController, TerminalServices};
 use crate::toast_controller::{ToastController, wire_toasts};
 use crate::ui::{
-    AboutBridge, AgentBridge, ChangesBridge, ChatTexts, CloneBridge, DashboardBridge,
+    AboutBridge, AgentBridge, ChangesBridge, ChatTexts, CloneBridge, CodePane, DashboardBridge,
     DiffOptionsBridge, FileExplorerBridge, HistoryBridge, MainWindow, PanelLayout, ProfileBridge,
     RepoSettingsBridge, SettingsSearch, StashAction, StashBridge, TerminalBridge, Theme,
     TrainBridge, WorktreeBridge,
@@ -210,6 +211,9 @@ pub struct GuiServices {
     pub about: AboutServices,
     /// Desktop notifications about agents in terminal tabs.
     pub notifications: NotificationServices,
+    /// The embedded code editor (UI thread) and the diff texts it shows
+    /// (repository worker).
+    pub code: CodeServices,
 }
 
 /// Desktop notifications and bringing the window forward for them.
@@ -554,6 +558,20 @@ pub fn run(
             view.request(request);
         }
     }));
+    let code = CodeSurfaceController::new(
+        &window,
+        services.code,
+        Rc::clone(&worker),
+        Rc::clone(&spawn),
+    );
+    wire_code(
+        &code,
+        &editor,
+        &changes,
+        &file_view,
+        &conflicts,
+        &controller,
+    );
     wire_changes(
         &window,
         &changes,
@@ -819,6 +837,28 @@ fn event_loop_spawner() -> LocalSpawner {
             tracing::error!(%error, "could not schedule UI work");
         }
     })
+}
+
+/// Shows every code pane in the embedded code editor, where there is one.
+fn wire_code(
+    code: &Rc<CodeSurfaceController>,
+    editor: &Rc<FileEditorController>,
+    changes: &Rc<ChangesController>,
+    file_view: &Rc<FileViewController>,
+    conflicts: &Rc<ConflictController>,
+    repository: &Rc<RepositoryController>,
+) {
+    editor.set_code(Rc::clone(code));
+    changes.set_code(Rc::clone(code));
+    file_view.set_code(Rc::clone(code));
+    conflicts.set_code(Rc::clone(code));
+    let shown = Rc::downgrade(repository);
+    let code = Rc::clone(code);
+    repository.add_render_listener(Box::new(move || {
+        if let Some(repository) = shown.upgrade() {
+            code.show_diff(CodePane::Commit, repository.shown_diff());
+        }
+    }));
 }
 
 /// Connects repository settings: the dialog, its banner, and the Tags

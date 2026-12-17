@@ -5,6 +5,8 @@ import { DirectionalRow } from "../components/directional_row.slint";
 import { IconButton } from "../components/icon_button.slint";
 import { PillButton, PillVariant } from "../components/pill_button.slint";
 import { CodeEditor } from "../components/file_editor/code_editor.slint";
+import { CodeBridge, CodeEditKind, CodePane } from "../components/code/code_bridge.slint";
+import { CodeHost } from "../components/code/code_host.slint";
 import {
     FileEditorBridge, EditorLoad, EditorPrompt, EditorSaveProblem, EditorTabData,
 } from "../components/file_editor/file_editor_bridge.slint";
@@ -169,17 +171,32 @@ export component FileEditorDialog inherits ModalFrame {
     content-padding: 0px;
     content-spacing: 0px;
 
+    // The embedded code editor draws the text.
+    private property <bool> embedded: CodeBridge.is-embedded(CodePane.editor);
+    private property <bool> code-shown: root.ready && root.settled;
+    changed code-shown => { CodeBridge.pane-shown(CodePane.editor, self.code-shown); }
+
+    // The embedded editor, or the app's own where there is none.
+    function focus-code() {
+        if root.embedded {
+            CodeBridge.focus-requested();
+        } else {
+            editor.focus-text();
+        }
+    }
+    private property <bool> has-selection: root.embedded ? CodeBridge.has-selection : editor.has-selection;
+
     cancel => { FileEditorBridge.close-requested(); }
-    opened => { editor.focus-text(); }
+    opened => { root.focus-code(); }
 
     // A new active tab gets the keyboard focus, and so does a file once it
     // has loaded (the editor is hidden while it loads, so focusing it when
     // the dialog opened did nothing).
-    changed active-tab => { editor.focus-text(); }
+    changed active-tab => { root.focus-code(); }
     private property <int> active-tab: FileEditorBridge.active-tab;
     changed load => {
         if self.load == EditorLoad.ready {
-            editor.focus-text();
+            root.focus-code();
         }
     }
     private property <EditorLoad> load: FileEditorBridge.load;
@@ -214,7 +231,7 @@ export component FileEditorDialog inherits ModalFrame {
                 enabled: root.dirty && !FileEditorBridge.saving;
                 clicked => {
                     FileEditorBridge.save();
-                    editor.focus-text();
+                    root.focus-code();
                 }
             }
             ToolbarSeparator {
@@ -227,14 +244,18 @@ export component FileEditorDialog inherits ModalFrame {
                 icon: Locale.rtl ? @image-url("../resources/icons/redo.svg") : @image-url("../resources/icons/undo.svg");
                 label: @tr("Undo");
                 enabled: root.ready;
-                clicked => { editor.undo(); }
+                clicked => {
+                    if root.embedded { CodeBridge.edit(CodeEditKind.undo); } else { editor.undo(); }
+                }
             }
             IconButton {
                 cross-axis-self-alignment: center;
                 icon: Locale.rtl ? @image-url("../resources/icons/undo.svg") : @image-url("../resources/icons/redo.svg");
                 label: @tr("Redo");
                 enabled: root.ready;
-                clicked => { editor.redo(); }
+                clicked => {
+                    if root.embedded { CodeBridge.edit(CodeEditKind.redo); } else { editor.redo(); }
+                }
             }
             ToolbarSeparator {
                 cross-axis-self-alignment: center;
@@ -243,22 +264,28 @@ export component FileEditorDialog inherits ModalFrame {
                 cross-axis-self-alignment: center;
                 icon: @image-url("../resources/icons/content_cut.svg");
                 label: @tr("Cut");
-                enabled: root.ready && editor.has-selection;
-                clicked => { editor.cut(); }
+                enabled: root.ready && root.has-selection;
+                clicked => {
+                    if root.embedded { CodeBridge.edit(CodeEditKind.cut); } else { editor.cut(); }
+                }
             }
             IconButton {
                 cross-axis-self-alignment: center;
                 icon: @image-url("../resources/icons/content_copy.svg");
                 label: @tr("Copy");
-                enabled: root.ready && editor.has-selection;
-                clicked => { editor.copy(); }
+                enabled: root.ready && root.has-selection;
+                clicked => {
+                    if root.embedded { CodeBridge.edit(CodeEditKind.copy); } else { editor.copy(); }
+                }
             }
             IconButton {
                 cross-axis-self-alignment: center;
                 icon: @image-url("../resources/icons/content_paste.svg");
                 label: @tr("Paste");
                 enabled: root.ready;
-                clicked => { editor.paste(); }
+                clicked => {
+                    if root.embedded { CodeBridge.edit(CodeEditKind.paste); } else { editor.paste(); }
+                }
             }
             ToolbarSeparator {
                 cross-axis-self-alignment: center;
@@ -330,7 +357,7 @@ export component FileEditorDialog inherits ModalFrame {
         vertical-stretch: 1;
 
         editor := CodeEditor {
-            visible: FileEditorBridge.load == EditorLoad.ready;
+            visible: !root.embedded && FileEditorBridge.load == EditorLoad.ready;
             save => { FileEditorBridge.save(); }
             close-tab => {
                 if FileEditorBridge.active-tab >= 0 {
@@ -338,6 +365,10 @@ export component FileEditorDialog inherits ModalFrame {
                 }
             }
             escape => { FileEditorBridge.close-requested(); }
+        }
+
+        CodeHost {
+            pane: CodePane.editor;
         }
 
         if FileEditorBridge.load != EditorLoad.ready: VerticalLayout {

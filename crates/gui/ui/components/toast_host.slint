@@ -2,6 +2,7 @@ import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { Toast } from "toast.slint";
 import { ToastTexts } from "toast_texts.slint";
+import { CodeBridge } from "code/code_bridge.slint";
 import { ToastData, ToastIcon, ToastActionKind } from "../models.slint";
 
 // Shows `toasts` stacked in the bottom end corner (bottom right, bottom
@@ -32,6 +33,17 @@ export component ToastHost {
             : kind == ToastIcon.error ? Theme.red
             : Theme.acc;
     }
+
+    // Tells the embedded code editor to keep clear of the toasts.
+    private property <length> toast-top: root.toasts.length == 0 ? 1000000px : stack.y - Theme.toast-spacing;
+    private property <length> toast-left: stack.x;
+    function report() {
+        CodeBridge.toast-top = root.toast-top;
+        CodeBridge.toast-left = root.toast-left;
+        CodeBridge.toast-right = root.toast-left + stack.width;
+    }
+    changed toast-top => { root.report(); }
+    changed toast-left => { root.report(); }
 
     stack := VerticalLayout {
         x: Locale.rtl ? Theme.toast-spacing : root.width - self.width - Theme.toast-spacing;

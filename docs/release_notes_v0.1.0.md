@@ -556,3 +556,9 @@
   entries are grayed out, and the arrow keys move through and between
   menus. While a menu is open, hovering another menu's label opens that
   menu, as in native menu bars.
+- **Monaco code editor**: the file editor, diffs, files and blames in the
+  file history, and the conflict resolver now use the editor from VS Code,
+  built into the app. It adds syntax colors to every diff, file, and blame,
+  find and replace, selection across the whole file, and an undo history
+  for each tab. On Linux with Wayland, or without a system web view, the
+  app keeps its simpler code views.

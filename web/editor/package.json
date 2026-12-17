@@ -1,0 +1,22 @@
+{
+  "name": "cherry-git-editor",
+  "private": true,
+  "type": "module",
+  "description": "The Monaco page shown in Cherry Git's embedded code editor.",
+  "scripts": {
+    "build": "node build.mjs",
+    "check": "tsc --noEmit",
+    "test": "node --test test/*.test.ts"
+  },
+  "dependencies": {
+    "monaco-editor": "0.58.0"
+  },
+  "devDependencies": {
+    "@types/node": "26.6.12",
+    "esbuild": "0.28.2",
+    "typescript": "7.0.2"
+  },
+  "overrides": {
+    "dompurify": "3.5.1"
+  }
+}

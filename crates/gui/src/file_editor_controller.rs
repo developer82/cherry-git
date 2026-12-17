@@ -26,6 +26,12 @@
 //! checkout may have moved `HEAD`). The comparison runs on the highlight
 //! worker with the same pause in typing, so markers follow unsaved edits.
 //!
+//! Where the embedded code editor draws the dialog's text (see
+//! [`CodeSurfaceController`]), it holds the whole text itself and reports
+//! each edit, which is applied to the tab's text; the window, the colored
+//! lines, and highlighting are then not used. Each tab has an id that names
+//! it there, and a revision raised when the app replaces its text.
+//!
 //! Each repository keeps its own tabs while the app runs: opening another
 //! repository hides the editor and puts the tabs aside (unsaved changes
 //! included), and those of the repository opened come back. A read or save
@@ -40,10 +46,12 @@ use std::sync::Arc;
 use std::time::{Duration, Instant};
 
 use cherry_git_application::{
-    CancellationToken, FileEditError, HeadFile, OpenFile, SaveFile, SyntaxHighlighter,
+    CancellationToken, CodeContent, CodeDocument, CodeSurfaceCommand, CodeSurfaceEvent,
+    FileEditError, HeadFile, OpenFile, SaveFile, SurfaceShortcut, SyntaxHighlighter,
 };
 use cherry_git_domain::{
-    LineChanges, LineEnding, TextDocument, TextDocumentError, language_for_path, line_changes,
+    LineChanges, LineEnding, TextDocument, TextDocumentError, TextEdit, apply_text_edits,
+    language_for_path, line_changes,
 };
 use slint::ComponentHandle;
 
@@ -51,13 +59,14 @@ use crate::bindings::{
     apply_code_view, apply_file_editor, clear_code_view, replace_editor_text, set_content_columns,
     set_editor_text_and_selection, show_window_text,
 };
+use crate::code_surface_controller::CodeSurfaceController;
 use crate::presenters::{
     EditWindow, HighlightCache, indent_unit, insert_indent, line_count, line_of, mark_changes,
     max_columns, present_code, tab_titles, window_lines,
 };
 use crate::repository_controller::{LocalSpawner, RepositoryController};
 use crate::repository_worker::RepositoryWorker;
-use crate::ui::{FileEditorBridge, MainWindow};
+use crate::ui::{CodePane, FileEditorBridge, MainWindow};
 use crate::view_models::{CodeLine, EditorLoad, EditorPrompt, EditorTabView, FileEditorViewModel};
 
 /// Pause in typing before the text is highlighted again.
@@ -74,6 +83,9 @@ const CHANGES_DEADLINE: Duration = Duration::from_millis(500);
 /// Files with this many more lines than reach the view are highlighted in
 /// two passes: up to the view first, then the whole file.
 const TWO_PASS_LINES: usize = 500;
+
+/// Start of the names tabs have in the embedded code editor.
+const KEY_PREFIX: &str = "edit:";
 
 /// Application use cases behind the editor.
 #[derive(Clone)]
@@ -92,6 +104,10 @@ pub struct FileEditorServices {
 /// One open file.
 #[derive(Default)]
 struct Tab {
+    /// Names the tab in the embedded code editor.
+    id: u64,
+    /// Raised each time the app replaces `text`.
+    revision: u64,
     path: String,
     load: EditorLoad,
     /// The file as opened or last saved.
@@ -126,6 +142,19 @@ enum Base {
 }
 
 impl Tab {
+    fn key(&self) -> String {
+        format!("{KEY_PREFIX}{}", self.id)
+    }
+
+    /// Whether the embedded code editor can hold the text unchanged: it
+    /// reads a lone carriage return as a line break and drops a byte-order
+    /// mark, so saving would change the file elsewhere.
+    fn embeddable(&self) -> bool {
+        self.load == EditorLoad::Ready
+            && !self.text.contains('\r')
+            && !self.text.starts_with('\u{feff}')
+    }
+
     fn dirty(&self) -> bool {
         self.load == EditorLoad::Ready && self.text != self.document.text
     }
@@ -148,6 +177,8 @@ struct State {
     /// The tabs of other repositories opened since the app started (kept in
     /// memory only).
     kept: HashMap<PathBuf, KeptTabs>,
+    /// Id of the tab opened last.
+    last_id: u64,
     prompt: EditorPrompt,
     saving: bool,
     /// Generation of the save in flight (see `saving`).
@@ -176,6 +207,15 @@ impl State {
             self.kept.get_mut(root).map(|kept| &mut kept.tabs)
         }
     }
+
+    /// The tab the embedded code editor calls `key`, in any repository.
+    fn tab_by_key(&mut self, key: &str) -> Option<&mut Tab> {
+        let id: u64 = key.strip_prefix(KEY_PREFIX)?.parse().ok()?;
+        self.tabs
+            .iter_mut()
+            .chain(self.kept.values_mut().flat_map(|kept| &mut kept.tabs))
+            .find(|tab| tab.id == id)
+    }
 }
 
 /// Construction parameters for [`FileEditorController`].
@@ -203,6 +243,8 @@ pub(crate) struct FileEditorController {
     state: RefCell<State>,
     /// What each line slot of the view shows (see `apply_code_view`).
     shown_lines: RefCell<Vec<Option<CodeLine>>>,
+    /// The embedded code editor, where there is one.
+    code: RefCell<Option<Rc<CodeSurfaceController>>>,
 }
 
 impl FileEditorController {
@@ -221,7 +263,159 @@ impl FileEditorController {
                 ..State::default()
             }),
             shown_lines: RefCell::new(Vec::new()),
+            code: RefCell::default(),
         })
+    }
+
+    /// Uses the embedded code editor for the dialog's text.
+    pub(crate) fn set_code(self: &Rc<Self>, code: Rc<CodeSurfaceController>) {
+        let weak = Rc::downgrade(self);
+        code.listen(
+            CodePane::Editor,
+            Rc::new(move |event| {
+                if let Some(this) = weak.upgrade() {
+                    this.code_event(event);
+                }
+            }),
+        );
+        let weak = Rc::downgrade(self);
+        code.on_embedded(
+            CodePane::Editor,
+            Rc::new(move |embedded| {
+                let Some(this) = weak.upgrade() else { return };
+                if embedded {
+                    this.render_code();
+                } else if this.state.borrow().open {
+                    // The app's own editor takes over with the text as it is.
+                    this.show_text();
+                }
+            }),
+        );
+        *self.code.borrow_mut() = Some(code);
+    }
+
+    fn embedded(&self) -> bool {
+        self.code
+            .borrow()
+            .as_ref()
+            .is_some_and(|code| code.is_embedded(CodePane::Editor))
+    }
+
+    fn send_code(&self, command: CodeSurfaceCommand) {
+        let code = self.code.borrow().clone();
+        if let Some(code) = code {
+            code.send(command);
+        }
+    }
+
+    /// Offers the active tab to the embedded code editor, or takes it back
+    /// when there is none or it cannot be shown there.
+    fn offer_code(self: &Rc<Self>) {
+        let Some(code) = self.code.borrow().clone() else {
+            return;
+        };
+        let embeddable = {
+            let state = self.state.borrow();
+            state
+                .active
+                .and_then(|active| state.tabs.get(active))
+                .is_some_and(Tab::embeddable)
+        };
+        let weak = Rc::downgrade(self);
+        code.show_live(
+            CodePane::Editor,
+            embeddable.then(|| {
+                Rc::new(move || {
+                    let this = weak.upgrade()?;
+                    let state = this.state.borrow();
+                    let tab = state.tabs.get(state.active?)?;
+                    Some(CodeContent::Document(CodeDocument {
+                        key: tab.key(),
+                        revision: tab.revision,
+                        path: tab.path.clone(),
+                        text: tab.text.clone(),
+                        read_only: false,
+                    }))
+                }) as Rc<dyn Fn() -> Option<CodeContent>>
+            }),
+        );
+        self.render_code();
+    }
+
+    fn code_event(self: &Rc<Self>, event: &CodeSurfaceEvent) {
+        match event {
+            CodeSurfaceEvent::Edited {
+                key,
+                revision,
+                edits,
+                length,
+            } => self.code_edited(key, *revision, edits, *length),
+            CodeSurfaceEvent::Text {
+                key,
+                revision,
+                text,
+            } => self.code_text(key, *revision, |_| Some(text.clone())),
+            CodeSurfaceEvent::Shortcut(shortcut) => self.code_shortcut(*shortcut),
+            _ => {}
+        }
+    }
+
+    fn code_edited(self: &Rc<Self>, key: &str, revision: u64, edits: &[TextEdit], length: usize) {
+        self.code_text(key, revision, |text| apply_text_edits(text, edits, length));
+    }
+
+    /// Replaces the text of tab `key` with what `change` makes of it; asks
+    /// for the whole text when that fails (an edit was missed). Ignores
+    /// changes to a text the app has replaced since.
+    fn code_text(
+        self: &Rc<Self>,
+        key: &str,
+        revision: u64,
+        change: impl FnOnce(&str) -> Option<String>,
+    ) {
+        let changed = {
+            let mut state = self.state.borrow_mut();
+            let Some(tab) = state.tab_by_key(key) else {
+                return;
+            };
+            if tab.revision != revision || tab.load != EditorLoad::Ready {
+                return;
+            }
+            change(&tab.text).map(|text| {
+                let before = (tab.dirty(), tab.save_failed);
+                tab.text = text;
+                tab.save_failed = false;
+                before != (tab.dirty(), false)
+            })
+        };
+        match changed {
+            Some(render) => {
+                if render {
+                    self.render();
+                }
+                self.schedule_highlight();
+            }
+            None => {
+                tracing::debug!("an edit did not fit; reading the editor's text again");
+                self.send_code(CodeSurfaceCommand::SendText(key.to_owned()));
+            }
+        }
+    }
+
+    fn code_shortcut(self: &Rc<Self>, shortcut: SurfaceShortcut) {
+        match shortcut {
+            SurfaceShortcut::Save => self.save(),
+            SurfaceShortcut::CloseTab => {
+                let active = self.state.borrow().active;
+                if let Some(active) = active {
+                    self.tab_closed(active);
+                }
+            }
+            SurfaceShortcut::NextTab => self.cycle_tab(true),
+            SurfaceShortcut::PreviousTab => self.cycle_tab(false),
+            SurfaceShortcut::Escape => self.close_requested(),
+            _ => {}
+        }
     }
 
     /// Opens the working-tree file at repository path `path` in a tab (or
@@ -240,7 +434,10 @@ impl FileEditorController {
             match state.tabs.iter().position(|tab| tab.path == path) {
                 Some(index) => index,
                 None => {
+                    state.last_id += 1;
+                    let id = state.last_id;
                     state.tabs.push(Tab {
+                        id,
                         path: path.to_owned(),
                         ..Tab::default()
                     });
@@ -344,6 +541,7 @@ impl FileEditorController {
             let mut state = self.state.borrow_mut();
             let tab = &mut state.tabs[active];
             tab.text.clone_from(&tab.document.text);
+            tab.revision += 1;
             tab.save_failed = false;
         }
         self.activate(active);
@@ -453,12 +651,22 @@ impl FileEditorController {
     /// The entry `from` was renamed or moved to `to` (file tree): tabs of
     /// files at or inside it follow, unsaved changes included.
     pub(crate) fn paths_moved(self: &Rc<Self>, from: &str, to: &str) {
+        let mut forgotten = Vec::new();
         let changed = {
             let mut state = self.state.borrow_mut();
             let mut changed = false;
+            let mut last_id = state.last_id;
             for tab in &mut state.tabs {
                 if cherry_git_domain::is_same_or_inside(&tab.path, from) {
-                    tab.path = format!("{to}{}", &tab.path[from.len()..]);
+                    let moved = format!("{to}{}", &tab.path[from.len()..]);
+                    if language_for_path(&moved) != language_for_path(&tab.path) {
+                        // The embedded editor takes a document's language
+                        // when it first shows it.
+                        forgotten.push(tab.key());
+                        last_id += 1;
+                        tab.id = last_id;
+                    }
+                    tab.path = moved;
                     // The language may differ: color it again.
                     tab.highlight = HighlightCache::default();
                     // The committed file is at the old path.
@@ -466,9 +674,14 @@ impl FileEditorController {
                     changed = true;
                 }
             }
+            state.last_id = last_id;
             changed
         };
+        for key in forgotten {
+            self.send_code(CodeSurfaceCommand::Forget(key));
+        }
         if changed {
+            self.offer_code();
             self.render();
             if self.state.borrow().open {
                 self.highlight_now();
@@ -523,7 +736,7 @@ impl FileEditorController {
     /// one left are kept (unsaved changes included) and those kept for
     /// `root` come back. The editor hides; its kept tabs show again the next
     /// time a file is opened there.
-    fn switch_root(&self, root: Option<PathBuf>) {
+    fn switch_root(self: &Rc<Self>, root: Option<PathBuf>) {
         {
             let mut state = self.state.borrow_mut();
             if state.root == root {
@@ -561,6 +774,7 @@ impl FileEditorController {
             clear_code_view(&window);
             self.shown_lines.borrow_mut().clear();
         }
+        self.offer_code();
         self.render();
     }
 
@@ -576,6 +790,8 @@ impl FileEditorController {
             }
             let was = (tab.dirty(), tab.save_failed);
             window.splice(&mut tab.text, edited);
+            // The embedded editor, if it comes later, must take this text.
+            tab.revision += 1;
             tab.save_failed = false;
             let lines = line_count(&tab.text);
             let columns = max_columns(&tab.text);
@@ -607,6 +823,24 @@ impl FileEditorController {
             let mut state = self.state.borrow_mut();
             state.active = Some(index);
             state.prompt = EditorPrompt::None;
+        }
+        self.offer_code();
+        self.show_text();
+        self.refresh_changes();
+    }
+
+    /// Shows the active tab's text from its top in the app's own editor.
+    fn show_text(self: &Rc<Self>) {
+        let Some(index) = self.state.borrow().active else {
+            return;
+        };
+        if self.embedded() {
+            self.render();
+            self.render_code();
+            return;
+        }
+        {
+            let mut state = self.state.borrow_mut();
             state.drawn = (0, 0);
             state.visible.0 = 0;
             let count = state.visible.1;
@@ -641,16 +875,16 @@ impl FileEditorController {
         if needs_highlight {
             self.highlight_now();
         }
-        self.refresh_changes();
     }
 
     fn remove_tab(self: &Rc<Self>, index: usize) {
+        let closed;
         let next = {
             let mut state = self.state.borrow_mut();
             if index >= state.tabs.len() {
                 return;
             }
-            state.tabs.remove(index);
+            closed = state.tabs.remove(index).key();
             state.prompt = EditorPrompt::None;
             if state.tabs.is_empty() {
                 None
@@ -663,13 +897,14 @@ impl FileEditorController {
                 })
             }
         };
+        self.send_code(CodeSurfaceCommand::Forget(closed));
         match next {
             Some(next) => self.activate(next),
             None => self.close(),
         }
     }
 
-    fn close(&self) {
+    fn close(self: &Rc<Self>) {
         {
             let mut state = self.state.borrow_mut();
             state.open = false;
@@ -688,6 +923,7 @@ impl FileEditorController {
             clear_code_view(&window);
             self.shown_lines.borrow_mut().clear();
         }
+        self.offer_code();
         self.render();
     }
 
@@ -730,6 +966,7 @@ impl FileEditorController {
                 match result {
                     Ok(document) => {
                         tab.text.clone_from(&document.text);
+                        tab.revision += 1;
                         tab.document = document;
                         tab.load = EditorLoad::Ready;
                         tab.highlight = HighlightCache::default();
@@ -976,6 +1213,10 @@ impl FileEditorController {
     /// Highlights the active tab's text on the highlight worker: a large
     /// file first up to the lines drawn, then whole.
     fn highlight_now(self: &Rc<Self>) {
+        // The embedded code editor colors its text itself.
+        if self.embedded() {
+            return;
+        }
         let (path, text, generation, cancel, first_pass) = {
             let mut state = self.state.borrow_mut();
             let Some(active) = state.active else { return };
@@ -1110,8 +1351,27 @@ impl FileEditorController {
         }
     }
 
-    /// Redraws the colored lines around the ones in view.
+    /// Redraws the colored lines around the ones in view, or the change
+    /// markers where the embedded code editor draws the text.
     fn render_code(&self) {
+        if self.embedded() {
+            let marks = {
+                let state = self.state.borrow();
+                state
+                    .active
+                    .and_then(|active| state.tabs.get(active))
+                    .filter(|tab| tab.load == EditorLoad::Ready)
+                    .map(|tab| CodeSurfaceCommand::MarkChanges {
+                        key: tab.key(),
+                        lines: line_count(&tab.text),
+                        changes: tab.changes.clone(),
+                    })
+            };
+            if let Some(marks) = marks {
+                self.send_code(marks);
+            }
+            return;
+        }
         let view = {
             let mut state = self.state.borrow_mut();
             let Some(active) = state.active else { return };
