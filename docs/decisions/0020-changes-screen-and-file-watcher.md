@@ -53,7 +53,12 @@ on the UI thread, every platform supported.
   crate (FSEvents, inotify, ReadDirectoryChangesW). It watches the working
   tree and the git directories (including a linked worktree's common one),
   ignores git's object, log, and lock files, and coalesces bursts (300 ms
-  quiet, 2 s at most) on its own thread. Working-tree changes update the
+  quiet, 2 s at most) on its own thread. That thread also asks
+  `git check-ignore` about the changed files and drops a burst in which git
+  ignores every one; it remembers ignored folders until the index, a
+  `.gitignore`, or `info/exclude` changes, so a build starts git once, not
+  for every burst. Changes of the user's global ignore file are noticed at
+  the next of those. Working-tree changes update the
   changes and the counts in place (`RepositoryController::update_working_tree`)
   so the history keeps its selection; changes to refs, `HEAD`, or an
   operation's state read the whole repository again. Reports are posted to

@@ -18,8 +18,10 @@ to build and maintain here.
   It shows the file editor, the diffs of the Changes screen, the commit
   details and the file view, files and blames at a commit, and the conflict
   resolver.
-- **One shared web view**, created when code is first shown and moved to the
-  pane that needs it. The order is file editor, conflict resolver, file view,
+- **One shared web view**, created two seconds after a repository opens (or
+  when code is first shown, if that is sooner) and moved to the pane that
+  needs it. Creating it blocks the UI thread for about 0.1 s, which is not
+  noticed then. The order is file editor, conflict resolver, file view,
   Changes, commit details. When two panes show code at once, the second keeps
   the Slint view.
 - **Boundaries:** `CodeSurface` (application) is the port, with typed commands
@@ -40,6 +42,8 @@ to build and maintain here.
 - **The Slint views stay as the fallback:** on Wayland, without WebView2, when
   the page fails to load within its time limit, and for text Monaco would
   change (a lone carriage return, a leading byte-order mark).
+- **The Slint views build only the rows in view** and cut lines after 2,000
+  characters: files too large for Monaco, often minified, end up there.
 - **The built page is committed** under `crates/infrastructure/assets/editor/`,
   an exception to the rule against committing build output, so `cargo build`
   needs no Node.js. Sources are in `web/editor/`. CI rebuilds the page and
@@ -67,7 +71,7 @@ to build and maintain here.
 - Linux builds link to WebKitGTK 4.1 and GTK 3, so packages must depend on
   them even when the app runs on Wayland.
 - The app ships about 5 MB more, and the web view's processes use memory of
-  their own while code is shown.
+  their own from shortly after a repository opens.
 - Monaco has fewer grammars than `two-face`; small ones for common gaps are in
   `web/editor/src/grammars.ts`. Other languages show without colors.
 - Monaco's own find box and menu are not translated into Hindi or Hebrew.

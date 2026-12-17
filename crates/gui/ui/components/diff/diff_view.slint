@@ -1,20 +1,18 @@
-import { ScrollView } from "std-widgets.slint";
+import { ListView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
 import { DiffLineData, DiffLineKind, HunkActionKind, HunkActionSet } from "../../models.slint";
+import { CodeMeasure, MonoText } from "diff_metrics.slint";
 import { HunkButtons } from "hunk_buttons.slint";
 
-// Mono text used in file and diff rows (code: left aligned, never mirrored).
-export component MonoText inherits Text {
-    font-family: Theme.font-family-mono;
-    vertical-alignment: center;
-}
-
 // Unified diff: old/new line numbers, sign, and text, tinted by line kind.
-// Scrolls both ways; long lines are not wrapped. With `hunk-actions` set,
+// Scrolls both ways; long lines are not wrapped. Only the rows in view
+// exist: a diff can have tens of thousands. With `hunk-actions` set,
 // hunk headers whose `hunk-index` is not negative get buttons to stage,
 // unstage, or discard that hunk, pinned to the visible end of the row.
 export component DiffView inherits Rectangle {
     in property <[DiffLineData]> lines;
+    // Columns the widest line takes.
+    in property <int> columns;
     // Column of the .editorconfig max_line_length guide; 0 draws none.
     in property <int> guide-column;
     // Which hunk buttons to show (none: a read-only diff).
@@ -30,99 +28,103 @@ export component DiffView inherits Rectangle {
     accessible-role: list;
     accessible-label: @tr("Diff");
 
-    scroll := ScrollView {
-        content-height: column.preferred-height;
-        content-width: max(scroll.visible-width, column.preferred-width);
+    // Width of every row: its code, the trailing whitespace mark, and the
+    // margin at the end.
+    private property <length> row-width: max(scroll.visible-width,
+        root.code-start + root.columns * measure.column-width + 10px + 12px);
 
-        // Width of one monospace character, for the line-length guide.
-        measure := MonoText {
-            visible: false;
-            text: "0";
-            font-size: Theme.font-size-code;
-        }
+    measure := CodeMeasure { }
 
-        column := VerticalLayout {
-            width: scroll.content-width;
-            padding-top: 4px;
-            padding-bottom: 4px;
+    scroll := ListView {
+        y: 4px;
+        height: root.height - self.y;
+        content-width: root.row-width;
+        accessible-role: none;
 
-            for line in root.lines: diff-row := Rectangle {
-                height: 19px;
-                background: line.kind == DiffLineKind.hunk ? Theme.hunk-bg
-                    : line.kind == DiffLineKind.added ? Theme.add-bg
-                    : line.kind == DiffLineKind.deleted ? Theme.del-bg : transparent;
-                accessible-role: list-item;
-                accessible-label: (line.kind == DiffLineKind.added ? @tr("Added: ")
-                    : line.kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + line.text
-                    + (line.trailing-whitespace ? @tr(", trailing whitespace") : "");
+        for line in root.lines: diff-row := Rectangle {
+            width: root.row-width;
+            height: 19px;
+            background: line.kind == DiffLineKind.hunk ? Theme.hunk-bg
+                : line.kind == DiffLineKind.added ? Theme.add-bg
+                : line.kind == DiffLineKind.deleted ? Theme.del-bg : transparent;
+            accessible-role: list-item;
+            accessible-label: (line.kind == DiffLineKind.added ? @tr("Added: ")
+                : line.kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + line.text
+                + (line.trailing-whitespace ? @tr(", trailing whitespace") : "");
 
-                property <color> fg: line.kind == DiffLineKind.hunk ? Theme.fg3
-                    : line.kind == DiffLineKind.added ? Theme.add-fg
-                    : line.kind == DiffLineKind.deleted ? Theme.del-fg : Theme.fg2;
-                property <bool> actionable: line.kind == DiffLineKind.hunk && line.hunk-index >= 0
-                    && root.hunk-actions != HunkActionSet.none;
+            property <color> fg: line.kind == DiffLineKind.hunk ? Theme.fg3
+                : line.kind == DiffLineKind.added ? Theme.add-fg
+                : line.kind == DiffLineKind.deleted ? Theme.del-fg : Theme.fg2;
+            property <bool> actionable: line.kind == DiffLineKind.hunk && line.hunk-index >= 0
+                && root.hunk-actions != HunkActionSet.none;
 
-                // Code: never mirrored.
-                HorizontalLayout {
-                    MonoText {
-                        width: 34px;
-                        text: line.old-line;
-                        font-size: Theme.font-size-code;
-                        color: Theme.fg4;
-                        horizontal-alignment: right;
-                        accessible-role: none;
-                    }
-                    Rectangle { width: 6px; }
-                    MonoText {
-                        width: 28px;
-                        text: line.new-line;
-                        font-size: Theme.font-size-code;
-                        color: Theme.fg4;
-                        horizontal-alignment: right;
-                        accessible-role: none;
-                    }
-                    Rectangle { width: 6px; }
-                    MonoText {
-                        width: 16px;
-                        text: line.kind == DiffLineKind.added ? "+" : line.kind == DiffLineKind.deleted ? "−" : "";
-                        font-size: Theme.font-size-code;
-                        color: diff-row.fg;
-                        accessible-role: none;
-                    }
-                    MonoText {
-                        text: line.text;
-                        font-size: Theme.font-size-code;
-                        color: diff-row.fg;
-                        accessible-role: none;
-                    }
-                    // Marks whitespace .editorconfig asks to trim.
-                    if line.trailing-whitespace: Rectangle {
-                        width: 10px;
-                        background: Theme.red.with-alpha(0.35);
-                        border-radius: 2px;
-                    }
-                    Rectangle { horizontal-stretch: 1; }
-                    Rectangle { width: 12px; }
+            // Code: never mirrored.
+            HorizontalLayout {
+                MonoText {
+                    width: 34px;
+                    text: line.old-line;
+                    font-size: Theme.font-size-code;
+                    color: Theme.fg4;
+                    horizontal-alignment: right;
+                    accessible-role: none;
                 }
-
-                // Hunk buttons, kept at the visible end of the row while the
-                // diff scrolls sideways.
-                if diff-row.actionable: HunkButtons {
-                    x: -scroll.content-x + scroll.visible-width - self.width - 8px;
-                    y: 1px;
-                    actions: root.hunk-actions;
-                    hunk: line.hunk-index;
-                    action(hunk, action) => { root.hunk-action(hunk, action); }
+                Rectangle { width: 6px; }
+                MonoText {
+                    width: 28px;
+                    text: line.new-line;
+                    font-size: Theme.font-size-code;
+                    color: Theme.fg4;
+                    horizontal-alignment: right;
+                    accessible-role: none;
                 }
+                Rectangle { width: 6px; }
+                MonoText {
+                    width: 16px;
+                    text: line.kind == DiffLineKind.added ? "+" : line.kind == DiffLineKind.deleted ? "−" : "";
+                    font-size: Theme.font-size-code;
+                    color: diff-row.fg;
+                    accessible-role: none;
+                }
+                MonoText {
+                    text: line.text;
+                    font-size: Theme.font-size-code;
+                    color: diff-row.fg;
+                    accessible-role: none;
+                }
+                // Marks whitespace .editorconfig asks to trim.
+                if line.trailing-whitespace: Rectangle {
+                    width: 10px;
+                    background: Theme.red.with-alpha(0.35);
+                    border-radius: 2px;
+                }
+                Rectangle { horizontal-stretch: 1; }
+                Rectangle { width: 12px; }
+            }
+
+            // Hunk buttons, kept at the visible end of the row while the
+            // diff scrolls sideways.
+            if diff-row.actionable: HunkButtons {
+                x: -scroll.content-x + scroll.visible-width - self.width - 8px;
+                y: 1px;
+                actions: root.hunk-actions;
+                hunk: line.hunk-index;
+                action(hunk, action) => { root.hunk-action(hunk, action); }
             }
         }
+    }
 
-        // .editorconfig max_line_length guide (code: never mirrored).
-        if root.guide-column > 0: Rectangle {
-            x: root.code-start + root.guide-column * measure.preferred-width;
-            y: 0px;
+    // .editorconfig max_line_length guide (code: never mirrored), over the
+    // rows and below the last one, scrolling sideways with them.
+    if root.guide-column > 0: Rectangle {
+        x: 0px;
+        y: 0px;
+        width: scroll.visible-width;
+        height: scroll.y + scroll.visible-height;
+        clip: true;
+
+        Rectangle {
+            x: scroll.content-x + root.code-start + root.guide-column * measure.column-width;
             width: 1px;
-            height: max(column.preferred-height, scroll.visible-height);
             background: Theme.line2;
             accessible-role: none;
         }

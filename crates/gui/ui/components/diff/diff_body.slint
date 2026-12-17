@@ -18,6 +18,8 @@ export component DiffBody inherits Rectangle {
     // The diff as unified lines, and (when shown side by side) as rows.
     in property <[DiffLineData]> lines;
     in property <[SplitDiffRowData]> split-rows;
+    // Columns the widest line takes: how far the diff scrolls sideways.
+    in property <int> columns;
     // Column of the .editorconfig max_line_length guide; 0 draws none.
     in property <int> guide-column;
     // Which hunk buttons to show (none: a read-only diff).
@@ -34,6 +36,7 @@ export component DiffBody inherits Rectangle {
         animate opacity { duration: Theme.diff-layout-fade-duration; easing: ease-in-out; }
         visible: self.opacity > 0 && !root.embedded;
         lines: root.split || root.embedded ? [] : root.lines;
+        columns: root.columns;
         guide-column: root.guide-column;
         hunk-actions: root.hunk-actions;
         hunk-action(hunk, action) => { root.hunk-action(hunk, action); }
@@ -43,6 +46,7 @@ export component DiffBody inherits Rectangle {
         animate opacity { duration: Theme.diff-layout-fade-duration; easing: ease-in-out; }
         visible: self.opacity > 0 && !root.embedded;
         rows: root.embedded ? [] : root.split-rows;
+        columns: root.columns;
         guide-column: root.guide-column;
         hunk-actions: root.hunk-actions;
         hunk-action(hunk, action) => { root.hunk-action(hunk, action); }

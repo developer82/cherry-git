@@ -13,7 +13,7 @@ pub const WINDOW_MARGIN: usize = 200;
 pub const WINDOW_SLACK: usize = 50;
 
 /// Columns a tab takes at most (for the scrollable width only).
-const TAB_COLUMNS: usize = 8;
+pub(crate) const TAB_COLUMNS: usize = 8;
 
 /// Lines `first_line..first_line + lines` of a text: bytes `start..end`,
 /// without the line break after the last line.

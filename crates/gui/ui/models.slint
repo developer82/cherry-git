@@ -300,6 +300,8 @@ export struct CommitDetailData {
     diff: [DiffLineData],
     // The diff side by side (empty unless diffs are shown side by side).
     split-diff: [SplitDiffRowData],
+    // Columns the widest line of the diff takes (how far it scrolls).
+    diff-columns: int,
     // .editorconfig notes on the diff: the max_line_length guide column
     // (0: none), and problems in the change.
     guide-column: int,

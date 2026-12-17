@@ -1,7 +1,7 @@
-import { ScrollView } from "std-widgets.slint";
+import { ListView } from "std-widgets.slint";
 import { Theme } from "../../themes/theme.slint";
 import { DiffLineKind, HunkActionKind, HunkActionSet, SplitDiffRowData } from "../../models.slint";
-import { MonoText } from "diff_view.slint";
+import { CodeMeasure, MonoText } from "diff_metrics.slint";
 import { HunkButtons } from "hunk_buttons.slint";
 
 // One side of a side-by-side row: line number, sign, and text, tinted by
@@ -23,6 +23,8 @@ component SplitSide inherits Rectangle {
         : root.kind == DiffLineKind.deleted ? Theme.del-fg : Theme.fg2;
 
     height: 19px;
+    // A line wider than estimated must not run into the other side.
+    clip: true;
     background: root.hunk ? Theme.hunk-bg
         : !root.present ? Theme.hover
         : root.kind == DiffLineKind.added ? Theme.add-bg
@@ -66,11 +68,14 @@ component SplitSide inherits Rectangle {
 
 // Side-by-side diff: the old file's lines on the left, the new file's on
 // the right (code: never mirrored), scrolled together. Each side is at
-// least half the view and widens to its longest line. With `hunk-actions`
-// set, hunk headers whose `hunk-index` is not negative get buttons to
-// stage, unstage, or discard that hunk, pinned to the visible end.
+// least half the view and widens to the longest line. Only the rows in view
+// exist: a diff can have tens of thousands. With `hunk-actions` set, hunk
+// headers whose `hunk-index` is not negative get buttons to stage, unstage,
+// or discard that hunk, pinned to the visible end.
 export component SplitDiffView inherits Rectangle {
     in property <[SplitDiffRowData]> rows;
+    // Columns the widest line takes.
+    in property <int> columns;
     // Column of the .editorconfig max_line_length guide (new side); 0
     // draws none.
     in property <int> guide-column;
@@ -82,9 +87,10 @@ export component SplitDiffView inherits Rectangle {
 
     // Start of the code text in a side: line number, gap, and sign.
     private property <length> code-start: 34px + 6px + 16px;
-    // Width of each side.
+    // Width of each side: its code, the trailing whitespace mark, and the
+    // margin at the end.
     private property <length> side-width: max(scroll.visible-width / 2,
-        old-side.preferred-width, new-side.preferred-width);
+        root.code-start + root.columns * measure.column-width + 10px + 12px);
     // Start of the new side (after the divider).
     private property <length> new-start: root.side-width + 1px;
 
@@ -92,88 +98,82 @@ export component SplitDiffView inherits Rectangle {
     accessible-role: list;
     accessible-label: @tr("Side-by-side diff");
 
-    scroll := ScrollView {
-        content-height: old-side.preferred-height;
-        content-width: root.new-start + root.side-width;
+    measure := CodeMeasure { }
 
-        // Width of one monospace character, for the line-length guide.
-        measure := MonoText {
-            visible: false;
-            text: "0";
-            font-size: Theme.font-size-code;
-        }
+    scroll := ListView {
+        y: 4px;
+        height: root.height - self.y;
+        content-width: root.new-start + root.side-width;
+        accessible-role: none;
 
         // Rows describe both sides for screen readers.
-        old-side := VerticalLayout {
-            x: 0px;
-            width: root.side-width;
-            padding-top: 4px;
-            padding-bottom: 4px;
+        for row in root.rows: Rectangle {
+            width: root.new-start + root.side-width;
+            height: 19px;
+            accessible-role: list-item;
+            accessible-label: row.hunk ? row.hunk-text
+                : (row.has-old ? (row.old-kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + row.old-text : "")
+                + (row.has-new && row.new-kind == DiffLineKind.added
+                    ? (row.has-old ? "; " : "") + @tr("Added: ") + row.new-text
+                        + (row.new-trailing-whitespace ? @tr(", trailing whitespace") : "")
+                    : "");
 
-            for row in root.rows: SplitSide {
+            SplitSide {
+                x: 0px;
+                width: root.side-width;
                 hunk: row.hunk;
                 hunk-text: row.hunk-text;
                 present: row.has-old;
                 kind: row.old-kind;
                 number: row.old-line;
                 text: row.old-text;
-                accessible-role: list-item;
-                accessible-label: row.hunk ? row.hunk-text
-                    : (row.has-old ? (row.old-kind == DiffLineKind.deleted ? @tr("Deleted: ") : "") + row.old-text : "")
-                    + (row.has-new && row.new-kind == DiffLineKind.added
-                        ? (row.has-old ? "; " : "") + @tr("Added: ") + row.new-text
-                            + (row.new-trailing-whitespace ? @tr(", trailing whitespace") : "")
-                        : "");
+                accessible-role: none;
+            }
+            SplitSide {
+                x: root.new-start;
+                width: root.side-width;
+                hunk: row.hunk;
+                present: row.has-new;
+                kind: row.new-kind;
+                number: row.new-line;
+                text: row.new-text;
+                trailing-whitespace: row.new-trailing-whitespace;
+                accessible-role: none;
+            }
+
+            // Hunk buttons, kept at the visible end of the row while the
+            // diff scrolls sideways.
+            if row.hunk && row.hunk-index >= 0 && root.hunk-actions != HunkActionSet.none: HunkButtons {
+                x: -scroll.content-x + scroll.visible-width - self.width - 8px;
+                y: 1px;
+                actions: root.hunk-actions;
+                hunk: row.hunk-index;
+                action(hunk, action) => { root.hunk-action(hunk, action); }
             }
         }
+    }
 
+    // Over the rows and below the last one, scrolling sideways with them.
+    Rectangle {
+        x: 0px;
+        y: 0px;
+        width: scroll.visible-width;
+        height: scroll.y + scroll.visible-height;
+        clip: true;
+
+        // Divider between the sides.
         Rectangle {
-            x: root.side-width;
-            y: 0px;
+            x: scroll.content-x + root.side-width;
             width: 1px;
-            height: max(old-side.preferred-height, scroll.visible-height);
             background: Theme.line;
             accessible-role: none;
         }
 
-        new-side := VerticalLayout {
-            x: root.new-start;
-            width: root.side-width;
-            padding-top: 4px;
-            padding-bottom: 4px;
-            accessible-role: none;
-
-            for row in root.rows: Rectangle {
-                height: 19px;
-
-                SplitSide {
-                    hunk: row.hunk;
-                    present: row.has-new;
-                    kind: row.new-kind;
-                    number: row.new-line;
-                    text: row.new-text;
-                    trailing-whitespace: row.new-trailing-whitespace;
-                    accessible-role: none;
-                }
-
-                // Hunk buttons, kept at the visible end of the row while
-                // the diff scrolls sideways.
-                if row.hunk && row.hunk-index >= 0 && root.hunk-actions != HunkActionSet.none: HunkButtons {
-                    x: -scroll.content-x + scroll.visible-width - self.width - 8px - root.new-start;
-                    y: 1px;
-                    actions: root.hunk-actions;
-                    hunk: row.hunk-index;
-                    action(hunk, action) => { root.hunk-action(hunk, action); }
-                }
-            }
-        }
-
         // .editorconfig max_line_length guide on the new side.
         if root.guide-column > 0: Rectangle {
-            x: root.new-start + root.code-start + root.guide-column * measure.preferred-width;
-            y: 0px;
+            x: scroll.content-x + root.new-start + root.code-start
+                + root.guide-column * measure.column-width;
             width: 1px;
-            height: max(old-side.preferred-height, scroll.visible-height);
             background: Theme.line2;
             accessible-role: none;
         }

@@ -60,7 +60,7 @@ pub(crate) use file_explorer::{apply_file_explorer, file_tree_action};
 pub(crate) use file_view::{apply_file_view, history_view_from_slint, timeline_range_from_slint};
 pub(crate) use locale::apply_language;
 pub(crate) use main_area::{
-    apply_author_photo, apply_repository_views, history_filter, reveal_commit,
+    StaleViews, apply_author_photo, apply_repository_views, history_filter, reveal_commit,
     section_kind_from_slint,
 };
 #[cfg(test)]

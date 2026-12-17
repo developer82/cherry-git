@@ -5,8 +5,10 @@
 //! Each watched repository has one notification watcher (on the working
 //! tree, and on the git directory when it lives elsewhere) and one thread
 //! that coalesces bursts of changes into single events. Both stop when the
-//! [`WatchGuard`] is dropped.
+//! [`WatchGuard`] is dropped. Changes of files git ignores (build output,
+//! dependencies) are left out: nothing the app shows depends on them.
 
+use std::collections::HashSet;
 use std::path::{Component, Path, PathBuf};
 use std::sync::mpsc::{self, Receiver, RecvTimeoutError, Sender};
 use std::time::{Duration, Instant};
@@ -14,12 +16,19 @@ use std::time::{Duration, Instant};
 use cherry_git_application::{RepositoryWatcher, WatchError, WatchEvent, WatchGuard, WatchSink};
 use notify::{EventKind, RecursiveMode, Watcher};
 
+use super::ignored_paths::IgnoredPaths;
+use crate::git::GitRunner;
+
 /// How long the files must stay unchanged before a burst is reported.
 const QUIET_PERIOD: Duration = Duration::from_millis(300);
 
 /// Longest a burst waits to be reported while files keep changing (e.g. a
 /// build writing output).
 const MAX_DELAY: Duration = Duration::from_secs(2);
+
+/// Most changed files collected before git is asked whether it ignores
+/// them, so a burst of any size takes little memory.
+const MAX_UNCHECKED: usize = 500;
 
 /// Files in the git directory whose change means the history (or an
 /// operation's state) may have changed.
@@ -78,9 +87,10 @@ impl RepositoryWatcher for NotifyRepositoryWatcher {
                     .map_err(|error| WatchError(error.to_string()))?;
             }
         }
+        let mut ignored = IgnoredPaths::new(GitRunner::new("git".into()), layout.root.clone());
         std::thread::Builder::new()
             .name("repository-watcher".into())
-            .spawn(move || coalesce(&receiver, &sink, QUIET_PERIOD, MAX_DELAY))
+            .spawn(move || coalesce(&receiver, &sink, &mut ignored, QUIET_PERIOD, MAX_DELAY))
             .map_err(|error| WatchError(error.to_string()))?;
         tracing::debug!("watching the repository for changes");
         // Dropping the notification watcher drops its sender, which ends the
@@ -117,8 +127,17 @@ fn layout(root: &Path) -> std::io::Result<Layout> {
     Ok(Layout { root, git_dirs })
 }
 
+/// A change reported to the coalescing thread.
+#[derive(Debug, Clone, PartialEq, Eq)]
+enum Change {
+    /// A file or folder of the working tree; git may ignore it.
+    File(PathBuf),
+    /// One that certainly matters.
+    Certain(WatchEvent),
+}
+
 /// Sends what `event` means for the repository, if anything.
-fn forward(layout: &Layout, event: &notify::Event, sender: &Sender<WatchEvent>) {
+fn forward(layout: &Layout, event: &notify::Event, sender: &Sender<Change>) {
     if matches!(event.kind, EventKind::Access(_)) {
         return;
     }
@@ -132,7 +151,7 @@ fn forward(layout: &Layout, event: &notify::Event, sender: &Sender<WatchEvent>) 
 
 /// What a change of `path` means: `None` for files git keeps for itself
 /// (objects, logs, lock files) and paths outside the repository.
-fn classify(layout: &Layout, path: &Path) -> Option<WatchEvent> {
+fn classify(layout: &Layout, path: &Path) -> Option<Change> {
     if path
         .file_name()
         .is_some_and(|name| name.to_string_lossy().ends_with(".lock"))
@@ -141,11 +160,14 @@ fn classify(layout: &Layout, path: &Path) -> Option<WatchEvent> {
     }
     for git_dir in &layout.git_dirs {
         if let Ok(relative) = path.strip_prefix(git_dir) {
-            return classify_git_file(relative);
+            return classify_git_file(relative).map(Change::Certain);
         }
     }
+    if path == layout.root {
+        return Some(Change::Certain(WatchEvent::WorkingTree));
+    }
     path.starts_with(&layout.root)
-        .then_some(WatchEvent::WorkingTree)
+        .then(|| Change::File(path.to_owned()))
 }
 
 fn classify_git_file(relative: &Path) -> Option<WatchEvent> {
@@ -156,7 +178,8 @@ fn classify_git_file(relative: &Path) -> Option<WatchEvent> {
             _ => None,
         });
     let first = components.next()?;
-    if first == "index" && components.next().is_none() {
+    // `info/exclude` changes which files are ignored.
+    if relative == Path::new("index") || relative == Path::new("info/exclude") {
         Some(WatchEvent::WorkingTree)
     } else if REPOSITORY_FOLDERS.contains(&first)
         || (REPOSITORY_FILES.contains(&first) && components.next().is_none())
@@ -167,35 +190,96 @@ fn classify_git_file(relative: &Path) -> Option<WatchEvent> {
     }
 }
 
+/// What the changes of one burst mean so far.
+#[derive(Default)]
+struct Burst {
+    /// A change that certainly matters was seen.
+    event: Option<WatchEvent>,
+    /// Files changed, not yet checked for being ignored.
+    files: HashSet<PathBuf>,
+}
+
+impl Burst {
+    fn add(&mut self, change: Change, ignored: &mut IgnoredPaths) {
+        match change {
+            Change::Certain(event) => {
+                // A change of the index, the patterns, or the checked-out
+                // commit can change what is ignored.
+                ignored.forget();
+                if self.event != Some(WatchEvent::Repository) {
+                    self.event = Some(event);
+                }
+            }
+            Change::File(path) => {
+                if path.file_name().is_some_and(|name| name == ".gitignore") {
+                    ignored.forget();
+                }
+                // Once something matters, more files change nothing.
+                if self.event.is_none() {
+                    self.files.insert(path);
+                    if self.files.len() >= MAX_UNCHECKED {
+                        self.check(ignored);
+                    }
+                }
+            }
+        }
+    }
+
+    /// Finds out whether the files collected matter.
+    fn check(&mut self, ignored: &mut IgnoredPaths) {
+        let files = std::mem::take(&mut self.files);
+        if self.event.is_none() && !files.is_empty() && !ignored.all_ignored(&files) {
+            self.event = Some(WatchEvent::WorkingTree);
+        }
+    }
+}
+
 /// Reports bursts of changes from `receiver` to `sink`: once the changes
 /// have paused for `quiet` (or kept coming for `max_delay`), one
 /// `Repository` event if any change was one, otherwise one `WorkingTree`
-/// event. Returns when the sender is gone.
+/// event, or none when git ignores every changed file. Returns when the
+/// sender is gone.
 fn coalesce(
-    receiver: &Receiver<WatchEvent>,
+    receiver: &Receiver<Change>,
     sink: &WatchSink,
+    ignored: &mut IgnoredPaths,
     quiet: Duration,
     max_delay: Duration,
 ) {
+    let matters = |change: &Change, ignored: &IgnoredPaths| match change {
+        Change::File(path) => !ignored.is_known(path),
+        Change::Certain(_) => true,
+    };
     while let Ok(first) = receiver.recv() {
+        if !matters(&first, ignored) {
+            continue;
+        }
         let started = Instant::now();
-        let mut repository = first == WatchEvent::Repository;
+        let mut burst = Burst::default();
+        burst.add(first, ignored);
+        let mut last = Instant::now();
         let finished = loop {
-            let wait = quiet.min(max_delay.saturating_sub(started.elapsed()));
+            // Ignored files that keep changing do not prolong the burst.
+            let wait = quiet
+                .saturating_sub(last.elapsed())
+                .min(max_delay.saturating_sub(started.elapsed()));
             if wait.is_zero() {
                 break false;
             }
             match receiver.recv_timeout(wait) {
-                Ok(event) => repository |= event == WatchEvent::Repository,
+                Ok(change) if matters(&change, ignored) => {
+                    burst.add(change, ignored);
+                    last = Instant::now();
+                }
+                Ok(_) => {}
                 Err(RecvTimeoutError::Timeout) => break false,
                 Err(RecvTimeoutError::Disconnected) => break true,
             }
         };
-        sink(if repository {
-            WatchEvent::Repository
-        } else {
-            WatchEvent::WorkingTree
-        });
+        burst.check(ignored);
+        if let Some(event) = burst.event {
+            sink(event);
+        }
         if finished {
             return;
         }
@@ -220,13 +304,20 @@ mod tests {
         let classify = |path: &str| classify(&layout, Path::new(path));
         assert_eq!(
             classify("/work/repo/src/a.rs"),
-            Some(WatchEvent::WorkingTree)
+            Some(Change::File("/work/repo/src/a.rs".into()))
         );
         assert_eq!(
             classify("/work/repo/.git/index"),
-            Some(WatchEvent::WorkingTree)
+            Some(Change::Certain(WatchEvent::WorkingTree))
         );
-        assert_eq!(classify("/work/repo"), Some(WatchEvent::WorkingTree));
+        assert_eq!(
+            classify("/work/repo/.git/info/exclude"),
+            Some(Change::Certain(WatchEvent::WorkingTree))
+        );
+        assert_eq!(
+            classify("/work/repo"),
+            Some(Change::Certain(WatchEvent::WorkingTree))
+        );
     }
 
     #[test]
@@ -241,7 +332,11 @@ mod tests {
             "/work/repo/.git/MERGE_HEAD",
             "/work/repo/.git/rebase-merge/done",
         ] {
-            assert_eq!(classify(path), Some(WatchEvent::Repository), "{path}");
+            assert_eq!(
+                classify(path),
+                Some(Change::Certain(WatchEvent::Repository)),
+                "{path}"
+            );
         }
     }
 
@@ -275,11 +370,11 @@ mod tests {
         };
         assert_eq!(
             classify(&layout, Path::new("/work/repo/.git/worktrees/feature/HEAD")),
-            Some(WatchEvent::Repository)
+            Some(Change::Certain(WatchEvent::Repository))
         );
         assert_eq!(
             classify(&layout, Path::new("/work/repo/.git/refs/heads/x")),
-            Some(WatchEvent::Repository)
+            Some(Change::Certain(WatchEvent::Repository))
         );
     }
 
@@ -290,18 +385,74 @@ mod tests {
         (events, sink)
     }
 
+    /// Git cannot tell here, so every change matters.
+    fn no_repository() -> IgnoredPaths {
+        IgnoredPaths::new(
+            GitRunner::new("cherry-git-no-such-git-binary".into()),
+            "/work/repo".into(),
+        )
+    }
+
+    /// What is reported for `files` changing in a repository that ignores
+    /// `target/`, as one burst.
+    fn reported(files: &[String]) -> Vec<WatchEvent> {
+        let dir = tempfile::tempdir().unwrap();
+        let root = std::fs::canonicalize(dir.path()).unwrap();
+        let git = GitRunner::new("git".into());
+        assert!(git.run_raw(&root, ["init", "-q"]).unwrap().success());
+        std::fs::write(root.join(".gitignore"), "target/\n").unwrap();
+        std::fs::create_dir(root.join("target")).unwrap();
+        let (events, sink) = recorded();
+        let (sender, receiver) = mpsc::channel();
+        for file in files {
+            sender.send(Change::File(root.join(file))).unwrap();
+        }
+        drop(sender);
+        let minute = Duration::from_secs(60);
+        coalesce(
+            &receiver,
+            &sink,
+            &mut IgnoredPaths::new(git, root),
+            minute,
+            minute,
+        );
+        events.lock().unwrap().clone()
+    }
+
+    #[test]
+    fn changes_of_ignored_files_are_not_reported() {
+        let build: Vec<_> = (0..MAX_UNCHECKED * 3)
+            .map(|index| format!("target/{index}.o"))
+            .collect();
+        assert_eq!(reported(&build), []);
+        let mut with_source = build;
+        with_source.push("src/a.rs".to_owned());
+        assert_eq!(reported(&with_source), [WatchEvent::WorkingTree]);
+        assert_eq!(
+            reported(&[".gitignore".to_owned()]),
+            [WatchEvent::WorkingTree]
+        );
+    }
+
     #[test]
     fn bursts_are_reported_once_repository_first() {
         let (events, sink) = recorded();
         let (sender, receiver) = mpsc::channel();
-        sender.send(WatchEvent::WorkingTree).unwrap();
-        sender.send(WatchEvent::Repository).unwrap();
-        sender.send(WatchEvent::WorkingTree).unwrap();
+        sender
+            .send(Change::Certain(WatchEvent::WorkingTree))
+            .unwrap();
+        sender
+            .send(Change::Certain(WatchEvent::Repository))
+            .unwrap();
+        sender
+            .send(Change::Certain(WatchEvent::WorkingTree))
+            .unwrap();
         drop(sender);
         // Long periods: only the closed channel ends the burst.
         coalesce(
             &receiver,
             &sink,
+            &mut no_repository(),
             Duration::from_secs(60),
             Duration::from_secs(60),
         );
@@ -312,19 +463,23 @@ mod tests {
     fn working_tree_bursts_and_nothing_at_all() {
         let (events, sink) = recorded();
         let (sender, receiver) = mpsc::channel();
-        sender.send(WatchEvent::WorkingTree).unwrap();
+        sender
+            .send(Change::Certain(WatchEvent::WorkingTree))
+            .unwrap();
         drop(sender);
         coalesce(
             &receiver,
             &sink,
+            &mut no_repository(),
             Duration::from_secs(60),
             Duration::from_secs(60),
         );
-        let (sender, receiver) = mpsc::channel::<WatchEvent>();
+        let (sender, receiver) = mpsc::channel::<Change>();
         drop(sender);
         coalesce(
             &receiver,
             &sink,
+            &mut no_repository(),
             Duration::from_secs(60),
             Duration::from_secs(60),
         );
@@ -335,18 +490,28 @@ mod tests {
     fn a_pause_ends_a_burst() {
         let (events, sink) = recorded();
         let (sender, receiver) = mpsc::channel();
-        sender.send(WatchEvent::WorkingTree).unwrap();
+        sender
+            .send(Change::Certain(WatchEvent::WorkingTree))
+            .unwrap();
         // Zero periods: each event is its own burst; the sender stays, so
         // the bursts end by the timeout, not the closed channel.
         let thread = std::thread::spawn(move || {
-            coalesce(&receiver, &sink, Duration::ZERO, Duration::ZERO);
+            coalesce(
+                &receiver,
+                &sink,
+                &mut no_repository(),
+                Duration::ZERO,
+                Duration::ZERO,
+            );
         });
         // Wait for the first report before sending the second event.
         let deadline = Instant::now() + Duration::from_secs(10);
         while events.lock().unwrap().is_empty() && Instant::now() < deadline {
             std::thread::yield_now();
         }
-        sender.send(WatchEvent::Repository).unwrap();
+        sender
+            .send(Change::Certain(WatchEvent::Repository))
+            .unwrap();
         drop(sender);
         thread.join().unwrap();
         assert_eq!(

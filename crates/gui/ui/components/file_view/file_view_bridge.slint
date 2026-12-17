@@ -139,6 +139,8 @@ export global FileViewBridge {
     // The diff (compare, and the history's Diff view).
     in property <[DiffLineData]> diff;
     in property <[SplitDiffRowData]> split-diff;
+    // Columns the widest line of the diff takes (how far it scrolls).
+    in property <int> diff-columns;
 
     // History: commits, newest first; the selected one.
     in property <[FileHistoryRowData]> history;

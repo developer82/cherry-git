@@ -6,7 +6,9 @@
 //! carry a generation number; results for an older generation are ignored,
 //! so a slow answer never overwrites a newer choice.
 
+use std::cell::RefCell;
 use std::path::{Path, PathBuf};
+use std::rc::Rc;
 use std::time::SystemTime;
 
 use cherry_git_application::{ApplicationError, GitError, OpenedRepository};
@@ -96,8 +98,11 @@ fn history_rows(
 #[derive(Debug, Clone, PartialEq)]
 pub(crate) struct RepositoryViews {
     pub sidebar: SidebarViewModel,
-    pub history: HistoryViewModel,
-    pub commit_detail: CommitDetailViewModel,
+    /// Shared with the state: the same allocation as in the views before
+    /// means that nothing in it changed (as long as those are kept).
+    pub history: Rc<HistoryViewModel>,
+    /// As `history`.
+    pub commit_detail: Rc<CommitDetailViewModel>,
     /// Whether the user has asked for commit details, which opens the
     /// inspector. The default selection on opening does not count.
     pub details_open: bool,
@@ -114,7 +119,8 @@ pub(crate) struct RepositoryState {
     recent_branches: Vec<Option<String>>,
     opening: Option<PathBuf>,
     error: Option<RepositoryErrorView>,
-    history: HistoryViewModel,
+    /// Changed through [`Rc::make_mut`], so views handed out keep theirs.
+    history: Rc<HistoryViewModel>,
     targets: Vec<ChangeTarget>,
     selected_row: Option<usize>,
     /// Set when the user selects a history row or a ref; cleared when they
@@ -125,6 +131,9 @@ pub(crate) struct RepositoryState {
     diff: Vec<DiffLine>,
     /// The details generation `diff` was read for.
     diff_version: u64,
+    /// The commit details as last presented; cleared by
+    /// [`Self::forget_detail_view`] when anything they are made from changes.
+    detail_view: RefCell<Option<Rc<CommitDetailViewModel>>>,
     open_generation: u64,
     details_generation: u64,
     /// Sidebar sections showing their items; kept when another repository
@@ -268,8 +277,10 @@ impl RepositoryState {
                 self.marked.clear();
                 self.mark_anchor = None;
                 let selected = default_selection(&opened.snapshot, self.history_filter);
-                (self.history, self.targets) =
+                let (history, targets) =
                     history_rows(&opened.snapshot, selected, self.history_filter);
+                self.history = Rc::new(history);
+                self.targets = targets;
                 self.link_history();
                 self.snapshot = Some(opened.snapshot);
                 self.select(selected.filter(|&row| row < self.targets.len()))
@@ -316,7 +327,7 @@ impl RepositoryState {
         self.mark_anchor = None;
         let kept = selected.as_ref().and_then(row_of);
         let fallback = default_selection(snapshot, filter);
-        self.history = history;
+        self.history = Rc::new(history);
         self.targets = targets;
         self.link_history();
         self.show_marks();
@@ -325,7 +336,7 @@ impl RepositoryState {
             (None, _) => None,
             (Some(_), Some(row)) => {
                 self.selected_row = Some(row);
-                select_row(&mut self.history, Some(row));
+                select_row(Rc::make_mut(&mut self.history), Some(row));
                 None
             }
             (Some(_), None) => self.select(fallback.filter(|&row| row < self.targets.len())),
@@ -403,7 +414,7 @@ impl RepositoryState {
     }
 
     fn show_marks(&mut self) {
-        for (index, row) in self.history.rows.iter_mut().enumerate() {
+        for (index, row) in Rc::make_mut(&mut self.history).rows.iter_mut().enumerate() {
             row.marked = self.marked.contains(&index);
         }
     }
@@ -605,7 +616,8 @@ impl RepositoryState {
             self.selected_file = None;
             self.diff.clear();
         }
-        select_row(&mut self.history, row);
+        self.forget_detail_view();
+        select_row(Rc::make_mut(&mut self.history), row);
         let root = self.snapshot.as_ref()?.root.clone();
         let target = target?;
         Some(self.details_request(root, target))
@@ -639,6 +651,7 @@ impl RepositoryState {
             return;
         }
         self.diff_version = generation;
+        self.forget_detail_view();
         match result {
             Ok((details, diff)) => {
                 // The loader read the diff of the shown file when it is
@@ -670,6 +683,7 @@ impl RepositoryState {
         self.details_generation += 1;
         self.selected_file = Some(index);
         self.diff.clear();
+        self.forget_detail_view();
         Some(DiffRequest {
             generation: self.details_generation,
             root,
@@ -685,6 +699,7 @@ impl RepositoryState {
     pub fn set_diff_view(&mut self, diff_view: DiffViewPreference) -> Option<DiffRequest> {
         let reread = diff_view.context != self.diff_view.context;
         self.diff_view = diff_view;
+        self.forget_detail_view();
         if !reread {
             return None;
         }
@@ -711,6 +726,7 @@ impl RepositoryState {
             return;
         }
         self.diff_version = generation;
+        self.forget_detail_view();
         match result {
             Ok(diff) => self.diff = diff,
             Err(error) => tracing::warn!(
@@ -803,6 +819,7 @@ impl RepositoryState {
     /// Records the EditorConfig rules of the file at `path`.
     pub fn set_diff_rules(&mut self, path: String, rules: EditorRules) {
         self.diff_rules = Some((path, rules));
+        self.forget_detail_view();
     }
 
     /// Replaces the tag folders (loaded or changed in the background).
@@ -823,13 +840,14 @@ impl RepositoryState {
     /// background).
     pub fn set_description_links(&mut self, links: DescriptionLinks) {
         self.description_links = links;
+        self.forget_detail_view();
         self.link_history();
     }
 
     /// Cuts the history subjects into plain text and description links
     /// (once per history or rule change, not on every render).
     fn link_history(&mut self) {
-        for row in &mut self.history.rows {
+        for row in &mut Rc::make_mut(&mut self.history).rows {
             row.message_parts = message_parts(&row.message, &self.description_links);
         }
     }
@@ -989,7 +1007,7 @@ impl RepositoryState {
         }
         snapshot.working_tree = status;
         let root = snapshot.root.clone();
-        for row in &mut self.history.rows {
+        for row in &mut Rc::make_mut(&mut self.history).rows {
             if let CommitRowKind::WorkingTree { changed_files } = &mut row.kind {
                 *changed_files = status.changed;
             }
@@ -1042,6 +1060,43 @@ impl RepositoryState {
         self.files_hidden = !offered;
     }
 
+    /// Presents the commit details again at the next [`Self::views`]. Call
+    /// it when the details, the diff, or how they are shown change.
+    fn forget_detail_view(&mut self) {
+        self.detail_view.get_mut().take();
+    }
+
+    /// The commit details, presented once until something in them changes:
+    /// a diff can be long, and most renders have nothing to do with it.
+    fn detail_view(&self) -> Rc<CommitDetailViewModel> {
+        Rc::clone(
+            self.detail_view
+                .borrow_mut()
+                .get_or_insert_with(|| Rc::new(self.present_detail())),
+        )
+    }
+
+    fn present_detail(&self) -> CommitDetailViewModel {
+        let Some(details) = &self.details else {
+            return CommitDetailViewModel::default();
+        };
+        let mut view = present_change_details(
+            details,
+            self.selected_file,
+            &self.diff,
+            &self.description_links,
+        );
+        if let Some((path, rules)) = &self.diff_rules
+            && *path == view.diff_path
+        {
+            apply_editor_rules(&mut view, &self.diff, rules);
+        }
+        if self.diff_view.layout == DiffLayout::SideBySide {
+            view.split_diff = side_by_side(&view.diff);
+        }
+        view
+    }
+
     /// View models for everything the state affects, at time `now`.
     pub fn views(&self, now: SystemTime) -> RepositoryViews {
         let snapshot = self.snapshot.as_ref();
@@ -1072,28 +1127,8 @@ impl RepositoryState {
         }
         RepositoryViews {
             sidebar,
-            history: self.history.clone(),
-            commit_detail: self
-                .details
-                .as_ref()
-                .map(|details| {
-                    let mut view = present_change_details(
-                        details,
-                        self.selected_file,
-                        &self.diff,
-                        &self.description_links,
-                    );
-                    if let Some((path, rules)) = &self.diff_rules
-                        && *path == view.diff_path
-                    {
-                        apply_editor_rules(&mut view, &self.diff, rules);
-                    }
-                    if self.diff_view.layout == DiffLayout::SideBySide {
-                        view.split_diff = side_by_side(&view.diff);
-                    }
-                    view
-                })
-                .unwrap_or_default(),
+            history: Rc::clone(&self.history),
+            commit_detail: self.detail_view(),
             details_open: self.details_open,
             status_bar: present_status_bar(snapshot),
             title: snapshot
@@ -1460,11 +1495,11 @@ mod tests {
         };
         let request = state.update_working_tree(status).expect("applied");
         assert_eq!(state.snapshot().expect("open").working_tree, status);
-        let row = state
-            .views(SystemTime::UNIX_EPOCH)
+        let views = state.views(SystemTime::UNIX_EPOCH);
+        let row = views
             .history
             .rows
-            .into_iter()
+            .iter()
             .find(|row| matches!(row.kind, CommitRowKind::WorkingTree { .. }))
             .expect("working tree row");
         assert_eq!(
@@ -1661,7 +1696,7 @@ mod tests {
         let views = state.views(SystemTime::UNIX_EPOCH);
         assert!(!views.sidebar.has_repository);
         assert!(views.history.rows.is_empty());
-        assert_eq!(views.commit_detail, CommitDetailViewModel::default());
+        assert_eq!(*views.commit_detail, CommitDetailViewModel::default());
         assert!(!views.status_bar.repository_open);
         assert_eq!(views.title, "");
     }
@@ -2052,6 +2087,60 @@ mod tests {
     }
 
     #[test]
+    fn views_share_the_history_and_details_until_they_change() {
+        let mut state = RepositoryState::default();
+        open_fixture(&mut state);
+        let request = state.select_row(2).unwrap();
+        state.finish_details(request.generation, Ok((fixture_details(), fixture_diff())));
+        let views = |state: &RepositoryState| {
+            let views = state.views(SystemTime::UNIX_EPOCH);
+            (views.history, views.commit_detail)
+        };
+        let mut before = views(&state);
+        state.toggle_section(SidebarSectionKind::Tags);
+        let after = views(&state);
+        assert!(Rc::ptr_eq(&before.0, &after.0), "only the sidebar changed");
+        assert!(Rc::ptr_eq(&before.1, &after.1));
+
+        // Everything the details are made from presents them again.
+        type Change = fn(&mut RepositoryState);
+        let changes: [(&str, Change); 5] = [
+            ("layout", |state| {
+                state.set_diff_view(DiffViewPreference {
+                    layout: DiffLayout::SideBySide,
+                    ..DiffViewPreference::default()
+                });
+            }),
+            ("rules", |state| {
+                let path = state.diff_path().unwrap();
+                state.set_diff_rules(path, EditorRules::default());
+            }),
+            ("links", |state| {
+                state.set_description_links(DescriptionLinks::default());
+            }),
+            ("file", |state| {
+                let request = state.select_file(1).unwrap();
+                state.finish_diff(request.generation, Ok(Vec::new()));
+            }),
+            ("row", |state| {
+                state.select_row(3);
+            }),
+        ];
+        for (name, change) in changes {
+            change(&mut state);
+            let after = views(&state);
+            assert!(!Rc::ptr_eq(&before.1, &after.1), "{name}");
+            before = after;
+        }
+        assert!(before.0.rows[3].selected);
+        state.mark_row(4, false);
+        let after = views(&state);
+        assert!(!Rc::ptr_eq(&before.0, &after.0), "a row was marked");
+        assert!(!before.0.rows[4].marked, "views handed out keep theirs");
+        assert!(after.0.rows[4].marked);
+    }
+
+    #[test]
     fn stale_or_failed_details_leave_the_inspector_empty() {
         let mut state = RepositoryState::default();
         open_fixture(&mut state);
@@ -2059,12 +2148,12 @@ mod tests {
         let new = state.select_row(3).unwrap();
         state.finish_details(old.generation, Ok((fixture_details(), vec![])));
         assert_eq!(
-            state.views(SystemTime::UNIX_EPOCH).commit_detail,
+            *state.views(SystemTime::UNIX_EPOCH).commit_detail,
             CommitDetailViewModel::default()
         );
         state.finish_details(new.generation, Err(git_failure(GitError::GitNotFound)));
         assert_eq!(
-            state.views(SystemTime::UNIX_EPOCH).commit_detail,
+            *state.views(SystemTime::UNIX_EPOCH).commit_detail,
             CommitDetailViewModel::default()
         );
     }

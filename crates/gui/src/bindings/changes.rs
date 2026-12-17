@@ -6,6 +6,7 @@ use slint::{ComponentHandle, ModelRc, SharedString};
 use super::main_area::{
     diff_line, model, slint_int, split_diff_row, sync_in_place, update_in_place,
 };
+use crate::presenters::diff_columns;
 use crate::ui::{
     ActiveView, ChangeListKind, ChangeRowData, ChangeStatus as SlintChangeStatus, ChangesBridge,
     ChangesData, ChangesLoad as SlintChangesLoad, CommitBlock as SlintCommitBlock,
@@ -62,6 +63,11 @@ pub(crate) fn apply_changes(window: &MainWindow, view: &ChangesViewModel) {
         bridge.get_split_diff(),
         ModelRc::from(std::rc::Rc::new(slint::VecModel::from(split))),
     ));
+    bridge.set_diff_columns(
+        view.diff
+            .as_ref()
+            .map_or(0, |pane| slint_int(diff_columns(&pane.lines))),
+    );
 }
 
 /// Shows the commit message `text` (when Rust changed it, e.g. amend).

@@ -1,6 +1,6 @@
 import { CodePane } from "../code/code_bridge.slint";
 import { ScrollView } from "std-widgets.slint";
-import { MonoText } from "../diff/diff_view.slint";
+import { MonoText } from "../diff/diff_metrics.slint";
 import { DiffBody } from "../diff/diff_body.slint";
 import { DiffOptions } from "../diff/diff_options.slint";
 import { Theme } from "../../themes/theme.slint";
@@ -444,6 +444,7 @@ export component CommitDetails inherits Rectangle {
             min-height: 0px;
             lines: root.detail.diff;
             split-rows: root.detail.split-diff;
+            columns: root.detail.diff-columns;
             guide-column: root.detail.guide-column;
         }
     }

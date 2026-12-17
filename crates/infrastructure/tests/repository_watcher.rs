@@ -97,3 +97,25 @@ fn folders_that_are_not_repositories_are_refused() {
     let result = NotifyRepositoryWatcher::new().watch(dir.path(), Box::new(|_| {}));
     assert!(result.is_err());
 }
+
+#[test]
+fn ignored_files_are_not_reported() {
+    let (_dir, root) = repository();
+    fs::write(root.join(".gitignore"), "target/\n").unwrap();
+    fs::create_dir(root.join("target")).unwrap();
+    let (guard, events) = watch(&root);
+    // Setting up may still be reported; the file after it ends that.
+    fs::write(root.join("first.txt"), "1").unwrap();
+    assert!(next_event(&events, WatchEvent::WorkingTree));
+    while events.recv_timeout(Duration::from_secs(1)).is_ok() {}
+    for index in 0..20 {
+        fs::write(root.join(format!("target/{index}.o")), "x").unwrap();
+    }
+    assert!(
+        events.recv_timeout(Duration::from_secs(2)).is_err(),
+        "build output is no change"
+    );
+    fs::write(root.join("second.txt"), "2").unwrap();
+    assert!(next_event(&events, WatchEvent::WorkingTree));
+    drop(guard);
+}

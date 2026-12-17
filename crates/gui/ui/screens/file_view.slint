@@ -10,7 +10,7 @@ import { SegmentedControl } from "../components/segmented_control.slint";
 import { Spinner } from "../components/spinner.slint";
 import { DiffBody } from "../components/diff/diff_body.slint";
 import { DiffOptions } from "../components/diff/diff_options.slint";
-import { MonoText } from "../components/diff/diff_view.slint";
+import { MonoText } from "../components/diff/diff_metrics.slint";
 import { FileChangeData, FileStatus } from "../models.slint";
 import {
     BlameLineData, FileHistoryChange, FileHistoryRowData, FileHistoryViewChoice, FileViewBridge,
@@ -188,6 +188,7 @@ component CompareBody inherits VerticalLayout {
             pane: CodePane.file;
             lines: FileViewBridge.diff;
             split-rows: FileViewBridge.split-diff;
+            columns: FileViewBridge.diff-columns;
         }
     }
 }
@@ -630,6 +631,7 @@ component HistoryBody inherits Rectangle {
                     pane: CodePane.file;
                     lines: FileViewBridge.diff;
                     split-rows: FileViewBridge.split-diff;
+                    columns: FileViewBridge.diff-columns;
                 }
                 if FileViewBridge.detail-load == FileViewLoad.ready && !FileViewBridge.folder
                     && FileViewBridge.history-view == FileHistoryViewChoice.file

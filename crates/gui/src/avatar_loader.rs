@@ -35,6 +35,8 @@ pub(crate) struct AvatarLoader {
     pool: Rc<RepositoryWorker>,
     spawn: LocalSpawner,
     enabled: Cell<bool>,
+    /// See [`Self::revision`].
+    revision: Cell<u64>,
     /// Bumped to drop queued lookups (repository switch, reset).
     generation: Arc<AtomicU64>,
     photos: RefCell<HashMap<String, Image>>,
@@ -55,6 +57,7 @@ impl AvatarLoader {
             pool,
             spawn,
             enabled: Cell::new(enabled),
+            revision: Cell::new(0),
             generation: Arc::new(AtomicU64::new(0)),
             photos: RefCell::default(),
             requested: RefCell::default(),
@@ -78,6 +81,7 @@ impl AvatarLoader {
     /// them on, requests the photos again).
     pub(crate) fn set_enabled(&self, enabled: bool) {
         self.enabled.set(enabled);
+        self.revision.set(self.revision.get() + 1);
         if !enabled {
             self.reset();
         }
@@ -87,6 +91,7 @@ impl AvatarLoader {
     /// cleared). The caller re-renders and requests the photos again.
     pub(crate) fn reset(&self) {
         self.cancel_pending();
+        self.revision.set(self.revision.get() + 1);
         self.photos.borrow_mut().clear();
         self.requested.borrow_mut().clear();
     }
@@ -103,6 +108,13 @@ impl AvatarLoader {
             return None;
         }
         self.photos.borrow().get(email).cloned()
+    }
+
+    /// Changes when photos already shown may no longer be right (photos were
+    /// turned on or off, or forgotten). Photos that arrive do not count:
+    /// they are reported one by one.
+    pub(crate) fn revision(&self) -> u64 {
+        self.revision.get()
     }
 
     /// Queues lookups for `requests`, skipping authors already queued or

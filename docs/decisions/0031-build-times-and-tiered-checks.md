@@ -39,6 +39,12 @@ Small UI changes (moving a button) took minutes to verify. Measured on an
 4. **`[profile.dev] debug = "line-tables-only"`.** Panics and backtraces
    keep file and line; full variable debug info is opt-in with
    `CARGO_PROFILE_DEV_DEBUG=true`.
+   Dependencies are built with `opt-level = 2`
+   (`[profile.dev.package."*"]`): text shaping, layout, and drawing happen
+   in them, and unoptimized they made hovering and scrolling about twice as
+   expensive in debug builds. A clean build takes longer (about 4m43s
+   instead of 2m55s on the reference Mac); later builds are not affected, as
+   the workspace's own crates stay unoptimized.
 5. **Slint hot reload for UI work.** `scripts/live-preview.sh` builds with
    the `slint/live-preview` feature and `SLINT_LIVE_PREVIEW=1` into
    `target/live-preview`. The UI is interpreted at run time (generated code

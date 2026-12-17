@@ -4,6 +4,7 @@ use cherry_git_domain::{ChangeKind, FileHistoryView, TimelineRange};
 use slint::{ComponentHandle, Model, ModelRc};
 
 use super::main_area::{diff_line, file_change, model, slint_int, split_diff_row, sync_in_place};
+use crate::presenters::{diff_columns, shown_text};
 use crate::ui::{
     BlameLineData, FileHistoryChange, FileHistoryRowData, FileHistoryViewChoice,
     FilePickerItemData, FilePickerKind, FilePickerSection, FileSideKind, FileViewBridge,
@@ -46,6 +47,7 @@ pub(crate) fn apply_file_view(window: &MainWindow, view: &FileViewViewModel) {
         bridge.get_split_diff(),
         model(&view.split_diff, |row| split_diff_row(row, 0)),
     ));
+    bridge.set_diff_columns(slint_int(diff_columns(&view.diff)));
     bridge.set_history(sync_in_place(
         bridge.get_history(),
         model(&view.history, history_row),
@@ -68,7 +70,7 @@ pub(crate) fn apply_file_view(window: &MainWindow, view: &FileViewViewModel) {
         bridge.get_file_lines(),
         model(&view.file_lines, |(number, text)| FileViewLineData {
             number: number.to_string().into(),
-            text: text.as_str().into(),
+            text: shown_text(text).as_ref().into(),
         }),
     ));
     bridge.set_blame_lines(sync_in_place(
@@ -202,7 +204,7 @@ fn history_row(row: &HistoryRowView) -> FileHistoryRowData {
 fn blame_line(line: &BlameRowView) -> BlameLineData {
     BlameLineData {
         number: line.number.to_string().into(),
-        text: line.text.as_str().into(),
+        text: shown_text(&line.text).as_ref().into(),
         first: line.first,
         short_id: line.short_id.as_str().into(),
         author: line.author.as_str().into(),

@@ -40,7 +40,8 @@ use cherry_git_domain::{
 use crate::askpass::AskpassEnvironment;
 use crate::platform;
 use parse::{LOG_DATE, LOG_FORMAT, ParseError, REFS_FORMAT, STASH_FORMAT};
-use runner::{GitOutput, GitRunner, RunOptions};
+use runner::GitOutput;
+pub(crate) use runner::{GitRunner, RunOptions};
 
 /// Reads and changes repositories by running the `git` executable.
 #[derive(Debug, Clone)]

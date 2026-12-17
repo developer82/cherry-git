@@ -6,7 +6,8 @@
 //! work or the UI; results come back as futures run with the injected local
 //! spawner. At most one measurement runs at a time: a new repository or a
 //! settings change cancels the running one through its
-//! [`CancellationToken`], and its late result is ignored.
+//! [`CancellationToken`], and its late result is ignored. Measuring walks
+//! every file, so reloads soon after a measurement share one later one.
 
 use std::cell::RefCell;
 use std::path::{Path, PathBuf};
@@ -29,6 +30,10 @@ use crate::view_models::RepositorySizeViewModel;
 /// growing build output or dependencies show up.
 pub(crate) const REFRESH_INTERVAL: Duration = Duration::from_secs(5 * 60);
 
+/// How long after a measurement reloads wait for the next one. Commits,
+/// fetches, and edits can reload the repository every few seconds.
+pub(crate) const RELOAD_INTERVAL: Duration = Duration::from_secs(60);
+
 /// The sizes the settings ask the status bar to show.
 #[must_use]
 pub(crate) fn shown_metrics(settings: &UserSettings) -> SizeMetrics {
@@ -49,6 +54,8 @@ struct Tracking {
     running: Option<CancellationToken>,
     /// Bumped whenever a running measurement becomes stale.
     generation: u64,
+    /// A reload came while waiting after a measurement.
+    reloaded: bool,
 }
 
 impl Tracking {
@@ -71,6 +78,8 @@ pub(crate) struct RepositorySizeController {
     /// Measures again every [`REFRESH_INTERVAL`] while there is something
     /// to measure.
     timer: slint::Timer,
+    /// Runs for [`RELOAD_INTERVAL`] after each measurement.
+    pause: slint::Timer,
 }
 
 impl RepositorySizeController {
@@ -94,8 +103,10 @@ impl RepositorySizeController {
                 view: RepositorySizeViewModel::default(),
                 running: None,
                 generation: 0,
+                reloaded: false,
             }),
             timer: slint::Timer::default(),
+            pause: slint::Timer::default(),
         })
     }
 
@@ -109,6 +120,8 @@ impl RepositorySizeController {
                 return;
             }
             tracking.cancel_running();
+            tracking.reloaded = false;
+            self.pause.stop();
             tracking.root = root.map(Path::to_owned);
             tracking.view = if root.is_some() {
                 sizes_for_new_repository(tracking.metrics)
@@ -121,10 +134,29 @@ impl RepositorySizeController {
     }
 
     /// Measures the shown sizes in the background (after the repository was
-    /// opened or changed), keeping values already known until then. Does
-    /// nothing while a measurement runs.
+    /// opened or changed), keeping values already known until then. Within
+    /// [`RELOAD_INTERVAL`] of the last measurement, waits for its end.
     pub(crate) fn refresh(self: &Rc<Self>) {
-        self.measure();
+        if self.pause.running() {
+            self.tracking.borrow_mut().reloaded = true;
+        } else {
+            self.measure();
+        }
+    }
+
+    /// Holds back reloads for [`RELOAD_INTERVAL`]; one measurement follows
+    /// if any came.
+    fn start_pause(self: &Rc<Self>) {
+        self.tracking.borrow_mut().reloaded = false;
+        let weak: Weak<Self> = Rc::downgrade(self);
+        self.pause
+            .start(slint::TimerMode::SingleShot, RELOAD_INTERVAL, move || {
+                if let Some(this) = weak.upgrade()
+                    && this.tracking.borrow().reloaded
+                {
+                    this.measure();
+                }
+            });
     }
 
     /// Shows only `metrics` from now on: hides sizes turned off, measures
@@ -149,6 +181,7 @@ impl RepositorySizeController {
     /// Cancels a running measurement and stops refreshing (at shutdown).
     pub(crate) fn finish(&self) {
         self.timer.stop();
+        self.pause.stop();
         self.tracking.borrow_mut().cancel_running();
     }
 
@@ -199,6 +232,7 @@ impl RepositorySizeController {
                 }
             }
             this.apply();
+            this.start_pause();
         }));
     }
 
@@ -215,7 +249,7 @@ impl RepositorySizeController {
             self.timer
                 .start(slint::TimerMode::Repeated, REFRESH_INTERVAL, move || {
                     if let Some(this) = weak.upgrade() {
-                        this.refresh();
+                        this.measure();
                     }
                 });
         }
@@ -434,11 +468,32 @@ pub(crate) mod tests {
         sizes.show_repository(Some(Path::new("/repo")));
         assert_eq!(disk.calls().len(), 2);
         assert_eq!(sizes.view().repository, known("1", SizeUnit::Bytes));
-        // Refreshing does measure again.
+        // Reloads soon after wait, and share one measurement.
         *disk.git_bytes.lock().unwrap() = 2048;
         sizes.refresh();
+        sizes.refresh();
+        assert_eq!(disk.calls().len(), 2);
+        i_slint_backend_testing::mock_elapsed_time(RELOAD_INTERVAL + Duration::from_millis(1));
         assert_eq!(disk.calls().len(), 4);
         assert_eq!(sizes.view().repository, known("2.0", SizeUnit::Kilobytes));
+    }
+
+    #[test]
+    fn without_a_reload_the_pause_ends_quietly() {
+        let window = window();
+        let disk = Arc::new(FakeDiskUsage::with_sizes(1, 2));
+        let sizes = controller(&window, &disk, BOTH);
+        sizes.show_repository(Some(Path::new("/repo")));
+        sizes.refresh();
+        i_slint_backend_testing::mock_elapsed_time(RELOAD_INTERVAL + Duration::from_millis(1));
+        assert_eq!(disk.calls().len(), 2);
+        // The next reload does not wait.
+        sizes.refresh();
+        assert_eq!(disk.calls().len(), 4);
+        // Nor does another repository.
+        sizes.show_repository(Some(Path::new("/other")));
+        sizes.refresh();
+        assert_eq!(disk.calls().len(), 6);
     }
 
     #[test]

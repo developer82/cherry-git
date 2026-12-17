@@ -512,6 +512,67 @@ fn the_diff_options_and_side_by_side_hunk_buttons_reach_rust() {
 }
 
 #[test]
+fn long_diffs_only_have_the_rows_in_view() {
+    use crate::ui::{DiffLineData, SplitDiffRowData};
+    use i_slint_backend_testing::{ElementHandle, ElementQuery};
+    let setup = shown(vec![modified("a.rs")]);
+    let window = &setup.harness.window;
+    window.show().unwrap();
+    window
+        .window()
+        .set_size(slint::LogicalSize::new(1240.0, 760.0));
+    let settle = || {
+        i_slint_backend_testing::mock_elapsed_time(std::time::Duration::from_millis(1000));
+        slint::platform::update_timers_and_animations();
+    };
+    let rows = |label: &str| {
+        let list: ElementHandle = ElementHandle::find_by_accessible_label(window, label)
+            .next()
+            .expect("the diff");
+        ElementQuery::from_root(window)
+            .match_accessible_role(i_slint_backend_testing::AccessibleRole::ListItem)
+            .find_all()
+            .into_iter()
+            .filter(|row| {
+                row.accessible_label()
+                    .is_some_and(|label| label.starts_with("row "))
+            })
+            .inspect(|row| assert!(row.size().width >= list.size().width - 20.0))
+            .count()
+    };
+    let bridge = bridge(&setup);
+    let lines: Vec<_> = (0..5_000)
+        .map(|index| DiffLineData {
+            text: format!("row {index}").into(),
+            ..DiffLineData::default()
+        })
+        .collect();
+    bridge.set_diff(slint::ModelRc::new(slint::VecModel::from(lines)));
+    settle();
+    let unified = rows("Diff");
+    assert!((5..200).contains(&unified), "{unified} rows");
+
+    let split: Vec<_> = (0..5_000)
+        .map(|index| SplitDiffRowData {
+            has_old: true,
+            old_text: format!("row {index}").into(),
+            ..SplitDiffRowData::default()
+        })
+        .collect();
+    crate::bindings::apply_diff_view(
+        window,
+        DiffViewPreference {
+            context: DiffContext::Changes,
+            layout: DiffLayout::SideBySide,
+        },
+    );
+    bridge.set_split_diff(slint::ModelRc::new(slint::VecModel::from(split)));
+    settle();
+    let split = rows("Side-by-side diff");
+    assert!((5..200).contains(&split), "{split} rows");
+}
+
+#[test]
 fn toggling_a_row_stages_it_and_the_selection_follows() {
     let setup = shown(vec![modified("a"), modified("b")]);
     let reloads = Rc::new(std::cell::Cell::new(0));

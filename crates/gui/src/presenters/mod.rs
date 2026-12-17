@@ -32,6 +32,7 @@ pub mod repository_icon;
 pub mod repository_settings;
 pub mod settings;
 pub mod settings_search;
+mod shown_text;
 pub mod sidebar;
 pub mod split_diff;
 pub mod status_bar;
@@ -106,6 +107,7 @@ pub use settings::{
     settings_view_model, startup_choice, startup_for_choice, theme_choice, trigger_for_choice,
 };
 pub use settings_search::{is_search_active, matches_query};
+pub use shown_text::{MAX_SHOWN_CHARS, diff_columns, shown_text};
 pub use sidebar::{ExpandedSections, PickedRef, SidebarInput, present_sidebar, starts_expanded};
 pub use split_diff::side_by_side;
 pub use status_bar::{

@@ -852,6 +852,16 @@ fn wire_code(
     changes.set_code(Rc::clone(code));
     file_view.set_code(Rc::clone(code));
     conflicts.set_code(Rc::clone(code));
+    let opened = Rc::downgrade(repository);
+    let prepared = Rc::clone(code);
+    repository.add_opened_listener(Box::new(move || {
+        if opened
+            .upgrade()
+            .is_some_and(|repository| repository.repository_root().is_some())
+        {
+            prepared.prepare();
+        }
+    }));
     let shown = Rc::downgrade(repository);
     let code = Rc::clone(code);
     repository.add_render_listener(Box::new(move || {
@@ -6526,8 +6536,13 @@ mod tests {
         // Selecting rows renders without measuring again.
         controller.select_row(0);
         assert_eq!(disk.calls().len(), opened);
-        // A reload measures again.
+        // A reload measures again, a while after the last measurement.
         controller.open(fixture_snapshot().root);
+        assert_eq!(disk.calls().len(), opened);
+        i_slint_backend_testing::mock_elapsed_time(
+            crate::repository_size_controller::RELOAD_INTERVAL
+                + std::time::Duration::from_millis(1),
+        );
         assert!(disk.calls().len() > opened);
 
         // Off: hidden and saved.

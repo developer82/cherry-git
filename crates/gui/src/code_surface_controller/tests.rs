@@ -256,6 +256,51 @@ fn the_surface_appears_over_the_pane_once_loaded() {
 }
 
 #[test]
+fn the_surface_is_created_ahead_of_time_once() {
+    let window = window();
+    let surface = Rc::new(FakeSurface::default());
+    let count = Rc::new(Cell::new(0));
+    let (created, counter) = (Rc::clone(&surface), Rc::clone(&count));
+    let setup = setup_with(
+        &window,
+        surface,
+        Box::new(move |_| {
+            counter.set(counter.get() + 1);
+            Some(Rc::clone(&created) as _)
+        }),
+    );
+    setup.code.prepare();
+    assert_eq!(count.get(), 0, "the first screen is drawn first");
+    wait(PREPARE_DELAY);
+    assert_eq!(count.get(), 1);
+    setup.surface.report(CodeSurfaceEvent::Ready);
+    assert!(!setup.surface.visible.get(), "nothing to show yet");
+    setup.code.prepare();
+    wait(PREPARE_DELAY);
+    setup.code.show(CodePane::File, Some(document("a")));
+    place(&window, CodePane::File);
+    assert!(
+        setup.code.is_embedded(CodePane::File),
+        "no page to wait for"
+    );
+    wait(REVEAL_DELAY);
+    assert!(setup.surface.visible.get());
+    assert_eq!(count.get(), 1);
+}
+
+#[test]
+fn code_shown_first_creates_the_surface_at_once() {
+    let window = window();
+    let setup = setup(&window);
+    setup.code.prepare();
+    setup.code.show(CodePane::File, Some(document("a")));
+    setup.ready(&window, CodePane::File);
+    let sent = setup.surface.sent.borrow().len();
+    wait(PREPARE_DELAY);
+    assert_eq!(setup.surface.sent.borrow().len(), sent, "not started again");
+}
+
+#[test]
 fn theme_and_labels_are_sent_first_and_when_they_change() {
     let window = window();
     let setup = setup(&window);

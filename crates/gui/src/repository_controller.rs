@@ -26,15 +26,19 @@ use cherry_git_domain::RepositorySnapshot;
 
 use crate::avatar_loader::{AvatarLoader, history_requests};
 use crate::bindings::{
-    apply_author_photo, apply_repository_views, apply_status_bar, apply_toolbar, reveal_commit,
+    StaleViews, apply_author_photo, apply_repository_views, apply_status_bar, apply_toolbar,
+    reveal_commit,
 };
 use crate::code_surface_controller::ShownDiff;
 use crate::presenters::show_repository;
 use crate::repository_worker::RepositoryWorker;
-use crate::state::repository::{DetailsRequest, DiffRequest, RefSelection, RepositoryState};
+use crate::state::repository::{
+    DetailsRequest, DiffRequest, RefSelection, RepositoryState, RepositoryViews,
+};
 use crate::ui::MainWindow;
 use crate::view_models::{
-    GraphCell, HistoryFilter, SidebarSectionKind, TitleBarViewModel, ToolbarViewModel,
+    CommitDetailViewModel, GraphCell, HistoryFilter, HistoryViewModel, SidebarSectionKind,
+    TitleBarViewModel, ToolbarViewModel,
 };
 
 /// Runs a future on the UI thread.
@@ -88,6 +92,8 @@ pub(crate) struct RepositoryController {
     row_emails: RefCell<Vec<String>>,
     /// Graph of the shown history rows, in order (for the idle train).
     history_graph: RefCell<Rc<Vec<GraphCell>>>,
+    /// What the window shows; renders skip the long lists it has already.
+    applied: RefCell<Option<AppliedViews>>,
     /// Author of the shown commit details.
     detail_email: RefCell<String>,
     /// Told the open repository's root (or `None`) on every render.
@@ -100,6 +106,15 @@ pub(crate) struct RepositoryController {
     bookmark_picker: RefCell<Option<BookmarkPicker>>,
     /// Asked before another repository opens (see [`LeaveGuard`]).
     leave_guard: RefCell<Option<LeaveGuard>>,
+}
+
+/// The long lists the window was given last. Holding on to them also makes
+/// the state replace, not change, them: their addresses tell old from new.
+struct AppliedViews {
+    history: Rc<HistoryViewModel>,
+    commit_detail: Rc<CommitDetailViewModel>,
+    /// [`AvatarLoader::revision`] of the photos shown in them.
+    photos: u64,
 }
 
 /// Asked before the open repository is left for another one: runs the
@@ -147,6 +162,7 @@ impl RepositoryController {
             avatars: parts.avatars,
             row_emails: RefCell::default(),
             history_graph: RefCell::default(),
+            applied: RefCell::default(),
             detail_email: RefCell::default(),
             repository_listener: RefCell::default(),
             render_listeners: RefCell::default(),
@@ -948,21 +964,24 @@ impl RepositoryController {
 
         apply_status_bar(&window, &views.status_bar);
         let avatars = &self.avatars;
-        apply_repository_views(&window, &views, &|email| avatars.photo(email));
-        *self.history_graph.borrow_mut() = Rc::new(
-            views
+        let stale = self.take_stale(&views);
+        apply_repository_views(&window, &views, &|email| avatars.photo(email), stale);
+        if stale.history {
+            *self.history_graph.borrow_mut() = Rc::new(
+                views
+                    .history
+                    .rows
+                    .iter()
+                    .map(|row| row.graph.clone())
+                    .collect(),
+            );
+            *self.row_emails.borrow_mut() = views
                 .history
                 .rows
                 .iter()
-                .map(|row| row.graph.clone())
-                .collect(),
-        );
-        *self.row_emails.borrow_mut() = views
-            .history
-            .rows
-            .iter()
-            .map(|row| row.author_email.clone())
-            .collect();
+                .map(|row| row.author_email.clone())
+                .collect();
+        }
         self.detail_email
             .borrow_mut()
             .clone_from(&views.commit_detail.author_email);
@@ -973,6 +992,26 @@ impl RepositoryController {
         }
         for listener in self.render_listeners.borrow().iter() {
             listener();
+        }
+    }
+
+    /// Which lists of `views` the window does not show yet. They count as
+    /// shown from now on.
+    fn take_stale(&self, views: &RepositoryViews) -> StaleViews {
+        let photos = self.avatars.revision();
+        let before = self.applied.replace(Some(AppliedViews {
+            history: Rc::clone(&views.history),
+            commit_detail: Rc::clone(&views.commit_detail),
+            photos,
+        }));
+        let before = before.filter(|before| before.photos == photos);
+        StaleViews {
+            history: before
+                .as_ref()
+                .is_none_or(|before| !Rc::ptr_eq(&before.history, &views.history)),
+            commit_detail: before
+                .as_ref()
+                .is_none_or(|before| !Rc::ptr_eq(&before.commit_detail, &views.commit_detail)),
         }
     }
 
@@ -1632,6 +1671,54 @@ pub(crate) mod tests {
         assert_eq!(detail.files, shown.files);
         assert_eq!(detail.diff, shown.diff);
         assert_eq!(detail.body_lines, shown.body_lines);
+    }
+
+    #[test]
+    fn reloading_the_repository_keeps_the_shown_side_by_side_rows() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        controller.set_diff_view(cherry_git_domain::DiffViewPreference {
+            layout: cherry_git_domain::DiffLayout::SideBySide,
+            ..Default::default()
+        });
+        controller.open(fixture_snapshot().root);
+        let shown = window.get_commit_detail();
+        assert!(slint::Model::row_count(&shown.split_diff) > 0, "rows shown");
+        assert!(shown.diff_columns > 0);
+        controller.open(fixture_snapshot().root);
+        assert_eq!(window.get_commit_detail().split_diff, shown.split_diff);
+    }
+
+    #[test]
+    fn renders_leave_lists_alone_that_did_not_change() {
+        let window = window();
+        let controller = controller(&window, Rc::default(), RecentRepositories::default());
+        controller.open(fixture_snapshot().root);
+        let graph = controller.history_graph();
+        // Emptied behind the controller's back, to see what it sets.
+        let empty = || {
+            window.set_commits(slint::ModelRc::default());
+            window.set_commit_detail(crate::ui::CommitDetailData::default());
+        };
+        let shown = || {
+            (
+                slint::Model::row_count(&window.get_commits()) > 0,
+                slint::Model::row_count(&window.get_commit_detail().files) > 0,
+            )
+        };
+        empty();
+        controller.toggle_section(SidebarSectionKind::Tags);
+        assert_eq!(shown(), (false, false), "only the sidebar changed");
+        assert!(Rc::ptr_eq(&graph, &controller.history_graph()));
+        controller.select_file(1);
+        assert_eq!(shown(), (false, true), "the file changed");
+        controller.mark_row(3, false);
+        assert_eq!(shown(), (true, true), "a row was marked");
+        // Photos turned off must go from rows that did not change.
+        empty();
+        controller.avatars.set_enabled(false);
+        controller.render();
+        assert_eq!(shown(), (true, true));
     }
 
     #[test]

@@ -6,6 +6,7 @@ use std::rc::Rc;
 use slint::{ComponentHandle, Image, Model, ModelRc, SharedString, VecModel};
 
 use super::readme::styled;
+use crate::presenters::{diff_columns, shown_text};
 use crate::state::repository::RepositoryViews;
 use crate::ui::{
     CommitDetailData, CommitRowData, DiffLineData, DiffLineKind as SlintDiffLineKind,
@@ -28,13 +29,22 @@ use crate::view_models::{
 /// Loaded profile photo of the author with a (normalized) email address.
 pub(crate) type PhotoLookup<'a> = &'a dyn Fn(&str) -> Option<Image>;
 
-/// Applies the repository-dependent body content (sidebar, history,
-/// commit details), with authors' photos from `photos`.
+/// Which parts of the [`RepositoryViews`] the window does not show yet.
+#[derive(Debug, Clone, Copy, PartialEq, Eq)]
+pub(crate) struct StaleViews {
+    pub history: bool,
+    pub commit_detail: bool,
+}
+
+/// Applies the repository-dependent body content (the sidebar, and the
+/// history and commit details when they are `stale`: both can be long),
+/// with authors' photos from `photos`.
 /// Must be called on the Slint event loop thread.
 pub(crate) fn apply_repository_views(
     window: &MainWindow,
     views: &RepositoryViews,
     photos: PhotoLookup<'_>,
+    stale: StaleViews,
 ) {
     window
         .global::<WorktreeBridge>()
@@ -49,31 +59,44 @@ pub(crate) fn apply_repository_views(
     // not rebuild them (a visible flicker).
     sidebar.recent = sync_in_place(shown.recent, sidebar.recent);
     window.set_sidebar(sidebar);
+    if stale.history {
+        apply_history(window, &views.history, photos);
+    }
+    if stale.commit_detail {
+        apply_commit_detail(window, &views.commit_detail, photos);
+    }
+    window.set_details_open(views.details_open);
+}
+
+fn apply_history(window: &MainWindow, view: &HistoryViewModel, photos: PhotoLookup<'_>) {
     // Keep the shown history rows (update them in place) so a refresh does
     // not rebuild them: a rebuilt row replays its appear animations (the
     // upstream status badge fading in), which reads as a flicker.
     window.set_commits(update_commits_in_place(
         window.get_commits(),
-        commit_rows(&views.history, photos),
+        commit_rows(view, photos),
     ));
     let history = window.global::<HistoryBridge>();
-    history.set_filter(history_filter_kind(views.history.filter));
-    history.set_unpushed_count(slint_int(views.history.unpushed_count));
-    history.set_has_head_commit(views.history.has_head_commit);
-    history.set_current_branch(views.history.current_branch.as_str().into());
-    history.set_operation_in_progress(views.history.operation_in_progress);
-    history.set_cherry_pick_in_progress(views.history.cherry_pick_in_progress);
-    history.set_has_commit_links(views.history.has_commit_links);
+    history.set_filter(history_filter_kind(view.filter));
+    history.set_unpushed_count(slint_int(view.unpushed_count));
+    history.set_has_head_commit(view.has_head_commit);
+    history.set_current_branch(view.current_branch.as_str().into());
+    history.set_operation_in_progress(view.operation_in_progress);
+    history.set_cherry_pick_in_progress(view.cherry_pick_in_progress);
+    history.set_has_commit_links(view.has_commit_links);
+}
+
+fn apply_commit_detail(window: &MainWindow, view: &CommitDetailViewModel, photos: PhotoLookup<'_>) {
     // Keep the shown file, diff, and message rows (update them in place) so
     // reading the same details again (e.g. after a fetch) does not rebuild
     // them, which flickers.
     let shown = window.get_commit_detail();
-    let mut detail = commit_detail_data(&views.commit_detail, photos);
+    let mut detail = commit_detail_data(view, photos);
     detail.body_lines = sync_in_place(shown.body_lines, detail.body_lines);
     detail.files = sync_in_place(shown.files, detail.files);
     detail.diff = sync_in_place(shown.diff, detail.diff);
+    detail.split_diff = sync_in_place(shown.split_diff, detail.split_diff);
     window.set_commit_detail(detail);
-    window.set_details_open(views.details_open);
 }
 
 /// Scrolls the commit history so row `index` is in view. Must be called on
@@ -489,6 +512,7 @@ pub(crate) fn commit_detail_data(
         diff_path: view_model.diff_path.as_str().into(),
         diff: model(&view_model.diff, |line| diff_line(line, -1)),
         split_diff: model(&view_model.split_diff, |row| split_diff_row(row, 0)),
+        diff_columns: slint_int(diff_columns(&view_model.diff)),
         guide_column: view_model.editor.guide_column.map_or(0, i32::from),
         line_ending_mismatch: view_model.editor.line_ending_mismatch,
         missing_final_newline: view_model.editor.missing_final_newline,
@@ -527,7 +551,7 @@ pub(super) fn split_diff_row(row: &SplitDiffRow, hunk_count: usize) -> SplitDiff
     match row {
         SplitDiffRow::Hunk { text, ordinal } => SplitDiffRowData {
             hunk: true,
-            hunk_text: text.as_str().into(),
+            hunk_text: shown_text(text).as_ref().into(),
             hunk_index: if *ordinal < hunk_count {
                 slint_int(*ordinal)
             } else {
@@ -544,13 +568,13 @@ pub(super) fn split_diff_row(row: &SplitDiffRow, hunk_count: usize) -> SplitDiff
                 data.has_old = true;
                 data.old_kind = slint_line_kind(old.kind);
                 data.old_line = optional_number(old.line);
-                data.old_text = old.text.as_str().into();
+                data.old_text = shown_text(&old.text).as_ref().into();
             }
             if let Some(new) = new {
                 data.has_new = true;
                 data.new_kind = slint_line_kind(new.kind);
                 data.new_line = optional_number(new.line);
-                data.new_text = new.text.as_str().into();
+                data.new_text = shown_text(&new.text).as_ref().into();
                 data.new_trailing_whitespace = new.trailing_whitespace;
             }
             data
@@ -565,7 +589,7 @@ pub(super) fn diff_line(line: &DiffLine, hunk_index: i32) -> DiffLineData {
         kind: slint_line_kind(line.kind),
         old_line: optional_number(line.old_line),
         new_line: optional_number(line.new_line),
-        text: line.text.as_str().into(),
+        text: shown_text(&line.text).as_ref().into(),
         trailing_whitespace: line.trailing_whitespace,
         hunk_index,
     }
@@ -580,6 +604,23 @@ mod tests {
 
     fn items<T: Clone + 'static>(model: &ModelRc<T>) -> Vec<T> {
         model.iter().collect()
+    }
+
+    #[test]
+    fn very_long_lines_are_cut_in_both_layouts() {
+        let long = "x".repeat(crate::presenters::MAX_SHOWN_CHARS * 2);
+        let line = DiffLine {
+            kind: DiffLineKind::Added,
+            old_line: None,
+            new_line: Some(1),
+            text: long,
+            trailing_whitespace: false,
+        };
+        let limit = crate::presenters::MAX_SHOWN_CHARS + 1;
+        assert_eq!(diff_line(&line, -1).text.chars().count(), limit);
+        let rows = crate::presenters::side_by_side(&[line]);
+        let row = split_diff_row(&rows[0], 0);
+        assert_eq!(row.new_text.chars().count(), limit);
     }
 
     #[test]

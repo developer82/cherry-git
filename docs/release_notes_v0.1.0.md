@@ -23,9 +23,9 @@
   (placeholder data for now).
 - Status bar repository size (the `.git` folder) and directory size (the
   whole repository folder, including build output and dependencies), in
-  B to PB. Measured in the background when a repository opens, after each
-  reload, and every 5 minutes; each can be hidden in the settings
-  (**Status bar** section).
+  B to PB. Measured in the background when a repository opens, after
+  reloads (at most about once a minute), and every 5 minutes; each can be
+  hidden in the settings (**Status bar** section).
 - Main window layout with three parts: a sidebar (repository, Changes /
   History, branches, remotes, pull requests, tags, stashes, submodules,
   worktrees), the commit history with a colored commit graph and a terminal
@@ -562,3 +562,7 @@
   find and replace, selection across the whole file, and an undo history
   for each tab. On Linux with Wayland, or without a system web view, the
   app keeps its simpler code views.
+- **Faster diffs and refreshes**: very long diffs and minified files open
+  without freezing the window (lines over 2,000 characters are cut in the
+  simple code view), build output and other files git ignores no longer
+  cause refreshes, and the first file or diff opens sooner.

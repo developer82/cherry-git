@@ -11,6 +11,10 @@
 //! ([`CodePaneFlags`] tells Slint which), so the feature controllers keep
 //! feeding both.
 //!
+//! Creating the surface blocks the UI thread for a moment, so it is created
+//! ahead of time, once a repository has been open for [`PREPARE_DELAY`];
+//! sooner if code comes on screen first.
+//!
 //! Everything here belongs to the UI thread; only reading the two versions
 //! of a diff runs on the repository worker.
 
@@ -38,7 +42,7 @@ use crate::ui::{
 };
 
 /// Creates the surface inside a window, or `None` when this system cannot
-/// show one. Called at most once, when code first comes on screen.
+/// show one. Called at most once (see the module documentation).
 pub type CodeSurfaceSource = Box<dyn Fn(&slint::Window) -> Option<Rc<dyn CodeSurface>>>;
 
 /// What the embedded code editor needs.
@@ -51,6 +55,9 @@ pub struct CodeServices {
 
 /// How long the surface may take to load before the app stops waiting.
 const READY_TIMEOUT: Duration = Duration::from_secs(10);
+/// How long after a repository opens the surface is created, if no code was
+/// shown before: the first screen has been drawn by then.
+pub(crate) const PREPARE_DELAY: Duration = Duration::from_secs(2);
 /// Longest wait for a picture before the surface hides without one.
 const CAPTURE_TIMEOUT: Duration = Duration::from_millis(100);
 /// Time for the window to draw the picture under the surface.
@@ -229,6 +236,8 @@ pub(crate) struct CodeSurfaceController {
     /// Guards against reacting to changes made while reacting.
     updating: Cell<bool>,
     update_again: Cell<bool>,
+    /// Creates the surface after [`PREPARE_DELAY`].
+    prepare: slint::Timer,
     this: Weak<Self>,
 }
 
@@ -248,6 +257,7 @@ impl CodeSurfaceController {
             state: RefCell::default(),
             updating: Cell::new(false),
             update_again: Cell::new(false),
+            prepare: slint::Timer::default(),
             this: this.clone(),
         });
         controller.wire(window);
@@ -565,6 +575,23 @@ impl CodeSurfaceController {
             self.publish_embedded(overlaps);
             self.place(overlaps);
         }
+    }
+
+    /// Creates the surface soon, so the first code shown does not wait for
+    /// it. Does nothing when it was created or is about to be.
+    pub(crate) fn prepare(&self) {
+        if self.state.borrow().phase != Phase::Idle || self.prepare.running() {
+            return;
+        }
+        let this = self.this.clone();
+        self.prepare
+            .start(slint::TimerMode::SingleShot, PREPARE_DELAY, move || {
+                if let Some(this) = this.upgrade()
+                    && this.state.borrow().phase == Phase::Idle
+                {
+                    this.start();
+                }
+            });
     }
 
     /// Creates the surface and waits for its page.

@@ -3,6 +3,7 @@
 
 mod disk_usage;
 mod file_entries;
+mod ignored_paths;
 mod repository_files;
 mod watcher;
 

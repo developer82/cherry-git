@@ -12,7 +12,7 @@ import { AgentRibbon } from "../components/agent_ribbon.slint";
 import { FileEditorBridge } from "../components/file_editor/file_editor_bridge.slint";
 import { ChangesBridge } from "../components/changes/changes_bridge.slint";
 import { CommitButton } from "../components/changes/commit_button.slint";
-import { MonoText } from "../components/diff/diff_view.slint";
+import { MonoText } from "../components/diff/diff_metrics.slint";
 import { DiffBody } from "../components/diff/diff_body.slint";
 import { DiffOptions } from "../components/diff/diff_options.slint";
 import { DirectionalRow } from "../components/directional_row.slint";
@@ -715,6 +715,7 @@ export component ChangesView inherits Rectangle {
                 min-height: 0px;
                 lines: ChangesBridge.diff;
                 split-rows: ChangesBridge.split-diff;
+                columns: ChangesBridge.diff-columns;
                 hunk-actions: root.busy || ChangesBridge.data.diff-loading ? HunkActionSet.none
                     : ChangesBridge.data.diff-list == ChangeListKind.unstaged ? HunkActionSet.unstaged
                     : ChangesBridge.data.diff-list == ChangeListKind.staged ? HunkActionSet.staged

@@ -1,0 +1,24 @@
+import { Theme } from "../../themes/theme.slint";
+
+// Mono text used in file and diff rows (code: left aligned, never mirrored).
+export component MonoText inherits Text {
+    font-family: Theme.font-family-mono;
+    vertical-alignment: center;
+}
+
+// Measures the code font, invisibly. Over many characters, because the
+// width of a text is rounded up to whole pixels.
+export component CodeMeasure inherits Rectangle {
+    // Width of one monospace character.
+    out property <length> column-width: sample.preferred-width / 50;
+
+    visible: false;
+    width: 0px;
+    height: 0px;
+
+    sample := MonoText {
+        text: "00000000000000000000000000000000000000000000000000";
+        font-size: Theme.font-size-code;
+        accessible-role: none;
+    }
+}

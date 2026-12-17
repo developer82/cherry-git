@@ -529,9 +529,9 @@ repository. Without one, only the keyboard hints and agent status are shown.
   Both sizes use B, KB, MB, GB, TB, or PB (powers of 1024), with one decimal
   below 10. They are measured in the background on a thread of their own, so
   the window stays responsive even for folders with many files: when a
-  repository opens, after each reload (commit, pull, branch switch, …), and
-  every 5 minutes while it is open. While first measured a size shows "…"
-  (dimmed, brightening when known); later measurements keep the old value
+  repository opens, after reloads (commit, pull, branch switch, …; at most
+  about once a minute), and every 5 minutes while it is open. While first
+  measured a size shows "…" (dimmed, brightening when known); later measurements keep the old value
   until the new one is ready. A size that cannot be measured shows "—".
   Opening another repository or turning a size off stops a running
   measurement. Sizes are file lengths summed without following symbolic
@@ -1424,7 +1424,8 @@ closes it. While it is open it is read again whenever the repository is
 The quick editor, every diff, the file and blame views of the file history,
 and the conflict resolver show code in the Monaco editor (the one in VS
 Code), running in the operating system's web view. It is built into the app
-and works offline.
+and works offline. It is loaded in the background shortly after a repository
+opens.
 
 - Every view has syntax colors that follow the app theme, find (Cmd+F or
   Ctrl+F), and selection and copying across the whole text.
@@ -1435,7 +1436,9 @@ and works offline.
 - The app uses its **simple view** when there is no web view: on Linux with
   Wayland, on Windows without WebView2, or when the editor does not load.
   Files with stray carriage returns also open in it, because Monaco would
-  change them. The simple view has the limits marked below.
+  change them, as do files larger than 2 MB. The simple view has the limits
+  marked below, and in diffs, files, and blames it shows the first 2,000
+  characters of a line, followed by "…".
 - Monaco's own find box, context menu, and "hidden lines" rows are in English when the app is in
   Hindi or Hebrew.
 - On macOS, screen readers do not reach the text inside Monaco yet.
@@ -1717,6 +1720,8 @@ for linked worktrees) with the operating system's file notifications
 - Changes are reported once a burst settles (300 ms without changes, at most
   2 s while files keep changing), so a build writing many files causes one
   update. Git's own object, log, and lock files are ignored.
+- Files git ignores (`.gitignore`, `.git/info/exclude`), such as build output
+  and dependencies, cause no update. Tracked files always do.
 - Reports that arrive while the app itself stages, discards, or commits are
   skipped (it reads everything when it finishes).
 - If the folder can't be watched (for example, Linux's inotify watch limit

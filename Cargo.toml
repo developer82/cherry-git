@@ -148,6 +148,12 @@ all = { level = "warn", priority = -1 }
 [profile.dev]
 debug = "line-tables-only"
 
+# Text shaping, layout, and drawing happen in the dependencies. Unoptimized,
+# they take most of a frame's time and make debug builds lag. Compiled once;
+# the workspace's own crates stay unoptimized, so they rebuild quickly.
+[profile.dev.package."*"]
+opt-level = 2
+
 [profile.release]
 lto = "thin"
 codegen-units = 1

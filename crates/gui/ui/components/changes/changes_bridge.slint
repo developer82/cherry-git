@@ -18,6 +18,8 @@ export global ChangesBridge {
     in property <[DiffLineData]> diff;
     // The same diff side by side (empty unless diffs are shown side by side).
     in property <[SplitDiffRowData]> split-diff;
+    // Columns the widest line of the diff takes (how far it scrolls).
+    in property <int> diff-columns;
     // The commit message being written (kept while switching screens).
     in-out property <string> message;
 
