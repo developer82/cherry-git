@@ -179,3 +179,59 @@ export component ToolbarButton inherits Rectangle {
         }
     }
 }
+
+// Narrow arrow beside a toolbar button, for more options of its action.
+// Shows no text: `label` is its accessible name.
+export component ToolbarArrow inherits Rectangle {
+    in property <string> label;
+    in property <bool> enabled: true;
+
+    callback clicked();
+
+    private property <bool> highlighted: touch.has-hover || focus.has-focus;
+
+    // Fixed size as constraints (also honored by flexbox rows).
+    min-width: Theme.toolbar-arrow-width;
+    max-width: Theme.toolbar-arrow-width;
+    min-height: Theme.toolbar-control-height;
+    max-height: Theme.toolbar-control-height;
+    border-radius: Theme.radius-medium;
+    background: root.highlighted ? Theme.hover : transparent;
+    opacity: root.enabled ? 1 : 0.4;
+    animate background, opacity { duration: Theme.hover-duration; easing: ease-in-out; }
+    accessible-role: button;
+    accessible-enabled: root.enabled;
+    accessible-label: root.label;
+    accessible-action-default => {
+        if root.enabled {
+            root.clicked();
+        }
+    }
+
+    Image {
+        source: @image-url("../resources/icons/expand_more.svg");
+        width: 16px;
+        height: 16px;
+        colorize: root.highlighted ? Theme.fg : Theme.fg2;
+        accessible-role: none;
+    }
+
+    touch := TouchArea {
+        enabled: root.enabled;
+        mouse-cursor: pointer;
+        clicked => { root.clicked(); }
+    }
+
+    focus := FocusScope {
+        enabled: root.enabled;
+        // Keyboard focus only, so the first click reaches `touch`.
+        focus-on-click: false;
+        key-pressed(event) => {
+            if event.text == " " || event.text == "\n" {
+                root.clicked();
+                return accept;
+            }
+            reject
+        }
+    }
+}

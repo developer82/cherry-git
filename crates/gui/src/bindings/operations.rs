@@ -10,14 +10,14 @@ use crate::ui::{
     ConflictFileRowData, ConflictHunkData, ConflictKindData, ConflictResolverData,
     CreateBranchData, CredentialData, CredentialKindData, DropdownItem, HunkChoiceData,
     IntegrateDialogData, MainWindow, MergeModeChoice, OperationBannerData, OperationKindData,
-    RemoteProblem as SlintRemoteProblem, StashDialogData,
+    PushToBridge, RemoteProblem as SlintRemoteProblem, StashDialogData,
 };
 use crate::view_models::{
     AddRemoteViewModel, BranchNameProblem, CommitAction, CommitDialogKind, CommitDialogViewModel,
     CommitNameProblem, ConfirmKind, ConflictFileKind, ConflictResolverViewModel,
     CreateBranchViewModel, CredentialPromptKind, CredentialViewModel, HunkChoiceView,
     IntegrateDialogViewModel, IntegrateKind, OperationBannerViewModel, OperationKind,
-    RemoteProblem, StashDialogViewModel,
+    PushToViewModel, RemoteProblem, StashDialogViewModel,
 };
 use cherry_git_domain::{MergeMode, ResetMode};
 use slint::ComponentHandle;
@@ -79,6 +79,7 @@ fn name_problem(problem: BranchNameProblem) -> SlintNameProblem {
         BranchNameProblem::InvalidSequence => SlintNameProblem::InvalidSequence,
         BranchNameProblem::InvalidComponent => SlintNameProblem::InvalidComponent,
         BranchNameProblem::Exists => SlintNameProblem::Exists,
+        BranchNameProblem::Clashes => SlintNameProblem::Clashes,
     }
 }
 
@@ -226,6 +227,39 @@ pub(crate) fn apply_commit_dialog(window: &MainWindow, dialog: Option<&CommitDia
         bridge.set_mode_index(1);
     }
     bridge.set_open(dialog.is_some());
+}
+
+/// Shows `dialog` in the Push to… dialog (opening it if needed), or closes
+/// it (`None`).
+pub(crate) fn apply_push_to(window: &MainWindow, dialog: Option<&PushToViewModel>) {
+    let bridge = window.global::<PushToBridge>();
+    if let Some(dialog) = dialog {
+        bridge.set_branch(dialog.branch.as_str().into());
+        bridge.set_remotes(dropdown(dialog.remotes.iter().cloned()));
+        bridge.set_remote_index(slint_int(dialog.remote_index));
+        bridge.set_name(dialog.name.as_str().into());
+        bridge.set_rows(ModelRc::new(VecModel::from(
+            dialog
+                .rows
+                .iter()
+                .map(SharedString::from)
+                .collect::<Vec<_>>(),
+        )));
+        bridge.set_branch_count(slint_int(dialog.branch_count));
+        bridge.set_problem(name_problem(dialog.problem));
+        bridge.set_clash(dialog.clash.as_str().into());
+        bridge.set_target(dialog.target.as_str().into());
+        bridge.set_creates(dialog.creates);
+        bridge.set_can_track(dialog.can_track);
+        bridge.set_track(dialog.track);
+    }
+    bridge.set_open(dialog.is_some());
+}
+
+/// Asks (above the Push to… dialog) whether to create the remote branch, or
+/// stops asking.
+pub(crate) fn apply_push_to_create(window: &MainWindow, ask: bool) {
+    window.global::<PushToBridge>().set_create_open(ask);
 }
 
 /// Shows `problem` under the name field of the open commit dialog.

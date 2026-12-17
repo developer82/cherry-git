@@ -69,6 +69,9 @@ pub enum BranchNameProblem {
     InvalidComponent,
     /// A local branch with this name exists.
     Exists,
+    /// Another remote branch is a folder of this name, or inside it (Push
+    /// to… only): git cannot have both `a` and `a/b`.
+    Clashes,
 }
 
 /// A starting point offered for a new branch.
@@ -89,6 +92,36 @@ pub struct CreateBranchViewModel {
     pub base_index: usize,
     /// Problem with the typed name.
     pub problem: BranchNameProblem,
+}
+
+/// The Push to… dialog.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct PushToViewModel {
+    /// The local branch to push.
+    pub branch: String,
+    /// Remotes to choose from.
+    pub remotes: Vec<String>,
+    /// The chosen remote.
+    pub remote_index: usize,
+    /// Name of the remote branch.
+    pub name: String,
+    /// Existing branches listed (those matching a typed name).
+    pub rows: Vec<String>,
+    /// How many branches the remote has (sizes the list, so it keeps its
+    /// height while typing filters it).
+    pub branch_count: usize,
+    /// Problem with the name.
+    pub problem: BranchNameProblem,
+    /// The branch the name clashes with ([`BranchNameProblem::Clashes`]).
+    pub clash: String,
+    /// The remote branch's full name, e.g. `origin/main`.
+    pub target: String,
+    /// The remote branch does not exist yet.
+    pub creates: bool,
+    /// Tracking can be chosen (the destination is not tracked already).
+    pub can_track: bool,
+    /// Whether the destination becomes the upstream.
+    pub track: bool,
 }
 
 /// Why the add-remote dialog's name and URL cannot be used (the name is

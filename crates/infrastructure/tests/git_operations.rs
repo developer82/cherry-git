@@ -9,8 +9,8 @@ use std::process::Command;
 use cherry_git_application::{
     BackgroundFetch, BranchDeletion, CancellationToken, ConflictResolution, DeleteBranch,
     DeleteRemoteBranch, DiffSides, Fetch, GitError, GitRepository, IntegrationResult,
-    PrepareBranchDeletion, Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryCloner,
-    RepositoryOperations,
+    PrepareBranchDeletion, PreparePush, Pull, PullOutcome, Push, PushDestination, PushOutcome,
+    RemoteSync, RepositoryCloner, RepositoryOperations,
 };
 use cherry_git_domain::{
     ArchiveFormat, BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice,
@@ -311,6 +311,78 @@ fn first_push_sets_the_upstream() {
     assert_eq!(
         git(&remote.bare, &["rev-parse", "refs/heads/feature"]),
         head(&remote.a)
+    );
+}
+
+/// Where `branch` of `origin` is, as a push destination.
+fn on_origin(branch: &str, set_upstream: bool) -> PushDestination {
+    PushDestination {
+        remote: "origin".into(),
+        branch: branch.into(),
+        set_upstream,
+    }
+}
+
+#[test]
+fn push_to_a_new_remote_branch_tracks_it_only_when_asked() {
+    let remote = remote();
+    commit(&remote.a, "c.txt", "c\n", "more");
+    let push = Push::new(cli());
+    push.execute_to(
+        &remote.a,
+        "main",
+        on_origin("release/1.2", false),
+        false,
+        &token(),
+    )
+    .unwrap();
+    assert_eq!(
+        git(&remote.bare, &["rev-parse", "refs/heads/release/1.2"]),
+        head(&remote.a)
+    );
+    let upstream = |root: &Path| {
+        PreparePush::new(cli())
+            .execute(root, "main")
+            .unwrap()
+            .upstream
+            .unwrap()
+            .display_name()
+    };
+    assert_eq!(upstream(&remote.a), "origin/main");
+    push.execute_to(
+        &remote.a,
+        "main",
+        on_origin("release/1.3", true),
+        false,
+        &token(),
+    )
+    .unwrap();
+    assert_eq!(upstream(&remote.a), "origin/release/1.3");
+}
+
+#[test]
+fn push_sends_the_named_branch_even_when_another_is_checked_out() {
+    let remote = remote();
+    git(&remote.a, &["switch", "-q", "-c", "feature"]);
+    commit(&remote.a, "f.txt", "f\n", "feature");
+    let feature = head(&remote.a);
+    git(&remote.a, &["switch", "-q", "main"]);
+    Push::new(cli())
+        .execute_to(
+            &remote.a,
+            "feature",
+            on_origin("shared", true),
+            false,
+            &token(),
+        )
+        .unwrap();
+    assert_eq!(
+        git(&remote.bare, &["rev-parse", "refs/heads/shared"]),
+        feature
+    );
+    assert_eq!(
+        git(&remote.a, &["config", "branch.feature.merge"]),
+        "refs/heads/shared"
     );
 }
 

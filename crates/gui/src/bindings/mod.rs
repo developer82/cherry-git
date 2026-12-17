@@ -68,8 +68,9 @@ pub(crate) use operations::resolver_hunk_count;
 pub(crate) use operations::{
     apply_add_remote, apply_banner, apply_branch_name_problem, apply_commit_dialog,
     apply_commit_name_problem, apply_confirm, apply_create_branch, apply_credential,
-    apply_integrate_dialog, apply_remote_problem, apply_resolver, apply_stash_dialog,
-    commit_action_from_slint, commit_dialog_values, hunk_choice_from_slint, merge_mode_from_slint,
+    apply_integrate_dialog, apply_push_to, apply_push_to_create, apply_remote_problem,
+    apply_resolver, apply_stash_dialog, commit_action_from_slint, commit_dialog_values,
+    hunk_choice_from_slint, merge_mode_from_slint,
 };
 pub(crate) use panel_layout::{apply_panel_sizes, panel_sizes};
 pub(crate) use readme::apply_readme;

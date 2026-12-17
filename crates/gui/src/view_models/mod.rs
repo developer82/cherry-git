@@ -78,7 +78,7 @@ pub use operations::{
     AddRemoteViewModel, BranchBase, BranchNameProblem, CommitAction, CommitDialogKind,
     CommitDialogViewModel, CommitNameProblem, ConfirmKind, CreateBranchViewModel,
     CredentialPromptKind, CredentialViewModel, IntegrateDialogViewModel, IntegrateKind,
-    OperationBannerViewModel, OperationKind, RemoteProblem, StashDialogViewModel,
+    OperationBannerViewModel, OperationKind, PushToViewModel, RemoteProblem, StashDialogViewModel,
     ToolbarActionStates,
 };
 pub use readme::{

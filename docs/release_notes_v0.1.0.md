@@ -164,6 +164,9 @@
   - Push, setting the upstream on the first push; a rejected push offers
     Pull or a confirmed, safe force push (`--force-with-lease
     --force-if-includes`). Cancel while it runs.
+  - Push to… (the arrow beside Push, or the Repository menu): choose the
+    remote and an existing remote branch, or type a new name. Creating a
+    remote branch asks first, and tracking it is optional.
   - New branch dialog with live name checking, a choice of starting point
     (current commit, any branch, or the commit selected in the history), and
     switching to it.

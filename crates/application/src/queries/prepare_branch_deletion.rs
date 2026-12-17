@@ -6,7 +6,7 @@ use std::sync::Arc;
 
 use crate::commands::branch_operations::RemoteBranchRef;
 use crate::errors::ApplicationError;
-use crate::ports::remote_sync::RemoteSync;
+use crate::ports::remote_sync::{PushConfig, RemoteSync};
 
 /// Finds the remote branch a local branch tracks.
 ///
@@ -36,26 +36,32 @@ impl PrepareBranchDeletion {
         branch: &str,
     ) -> Result<Option<RemoteBranchRef>, ApplicationError> {
         let config = self.remote.push_config(root, branch)?;
-        let remote = config
-            .branch_remote
-            .filter(|remote| !remote.is_empty() && remote != ".");
-        let merged = config
-            .branch_merge
-            .as_deref()
-            .and_then(|merge| merge.strip_prefix("refs/heads/"))
-            .filter(|name| !name.is_empty())
-            .map(str::to_owned);
-        Ok(remote
-            .zip(merged)
-            .map(|(remote, branch)| RemoteBranchRef { remote, branch }))
+        Ok(tracked_branch(&config))
     }
+}
+
+/// The remote branch `config`'s branch tracks, or `None` when it tracks
+/// nothing, a local branch (remote `.`), or something other than a branch.
+pub(crate) fn tracked_branch(config: &PushConfig) -> Option<RemoteBranchRef> {
+    let remote = config
+        .branch_remote
+        .as_deref()
+        .filter(|remote| !remote.is_empty() && *remote != ".")?;
+    let branch = config
+        .branch_merge
+        .as_deref()?
+        .strip_prefix("refs/heads/")
+        .filter(|name| !name.is_empty())?;
+    Some(RemoteBranchRef {
+        remote: remote.to_owned(),
+        branch: branch.to_owned(),
+    })
 }
 
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::ports::git_repository::GitError;
-    use crate::ports::remote_sync::PushConfig;
     use crate::test_support::FakeOperations;
 
     fn upstream(remote: Option<&str>, merge: Option<&str>) -> Option<RemoteBranchRef> {

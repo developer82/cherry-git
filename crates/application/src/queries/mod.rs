@@ -18,6 +18,7 @@ pub mod load_settings;
 pub mod open_file;
 pub mod prepare_branch_deletion;
 pub mod prepare_branch_switch;
+pub mod prepare_push;
 pub mod readme;
 pub mod recent_repositories;
 pub mod remote_file_url;

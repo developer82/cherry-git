@@ -420,6 +420,7 @@ impl RemoteSync for FakeOperations {
     fn push(
         &self,
         _: &Path,
+        source: &str,
         destination: &PushDestination,
         force: bool,
         _: &CancellationToken,
@@ -431,7 +432,7 @@ impl RemoteSync for FakeOperations {
         } = destination;
         self.record(
             "push",
-            format!("push {remote} {branch} {set_upstream} {force}"),
+            format!("push {source} {remote} {branch} {set_upstream} {force}"),
         )
     }
 

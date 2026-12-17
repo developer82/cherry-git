@@ -31,7 +31,7 @@ fn pull_args(strategy: PullStrategy, autostash: bool) -> Vec<&'static str> {
 }
 
 /// Push arguments for `destination`.
-fn push_args(destination: &PushDestination, force: bool) -> Vec<String> {
+fn push_args(source: &str, destination: &PushDestination, force: bool) -> Vec<String> {
     let mut args = vec!["push".to_owned(), "--porcelain".to_owned()];
     if destination.set_upstream {
         args.push("--set-upstream".to_owned());
@@ -41,7 +41,12 @@ fn push_args(destination: &PushDestination, force: bool) -> Vec<String> {
         args.push("--force-if-includes".to_owned());
     }
     args.push(destination.remote.clone());
-    args.push(format!("HEAD:refs/heads/{}", destination.branch));
+    // The branch by name, not `HEAD`: another branch may have been checked
+    // out since the user chose to push (e.g. before a Retry).
+    args.push(format!(
+        "refs/heads/{source}:refs/heads/{}",
+        destination.branch
+    ));
     args
 }
 
@@ -150,13 +155,15 @@ impl RemoteSync for GitCli {
     fn push(
         &self,
         root: &Path,
+        branch: &str,
         destination: &PushDestination,
         force: bool,
         cancel: &CancellationToken,
     ) -> Result<(), GitError> {
+        check_name("push", branch)?;
         check_name("push", &destination.remote)?;
         check_name("push", &destination.branch)?;
-        let args = push_args(destination, force);
+        let args = push_args(branch, destination, force);
         let args: Vec<&str> = args.iter().map(String::as_str).collect();
         let output = self.run_operation(root, &args, true, Some(cancel))?;
         if output.success() {
@@ -317,7 +324,7 @@ mod tests {
             set_upstream: true,
         };
         assert_eq!(
-            push_args(&destination, true),
+            push_args("topic", &destination, true),
             [
                 "push",
                 "--porcelain",
@@ -325,7 +332,7 @@ mod tests {
                 "--force-with-lease",
                 "--force-if-includes",
                 "origin",
-                "HEAD:refs/heads/feature"
+                "refs/heads/topic:refs/heads/feature"
             ]
         );
         let plain = PushDestination {
@@ -333,8 +340,13 @@ mod tests {
             ..destination
         };
         assert_eq!(
-            push_args(&plain, false),
-            ["push", "--porcelain", "origin", "HEAD:refs/heads/feature"]
+            push_args("topic", &plain, false),
+            [
+                "push",
+                "--porcelain",
+                "origin",
+                "refs/heads/topic:refs/heads/feature"
+            ]
         );
     }
 
@@ -348,6 +360,7 @@ mod tests {
         };
         let result = git.push(
             Path::new("."),
+            "x",
             &destination,
             false,
             &CancellationToken::new(),

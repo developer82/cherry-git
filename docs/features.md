@@ -60,7 +60,7 @@ The 38px bar at the top of the window contains, from left to right:
     Repository settings… (Ctrl+Shift+,; with a repository open), Settings….
   - **View**: Welcome screen, Light mode / Dark mode, Terminal (Ctrl+J) and
     Agent, which show a check mark while open.
-  - **Repository**: Fetch, Pull, Push, Stash…, Pop stash.
+  - **Repository**: Fetch, Pull, Push, Push to…, Stash…, Pop stash.
   - **Branch**: New branch…, Merge…, Rebase….
   - **Help**: About Cherry Git and Check for updates… (see
     [Updates](#updates)).
@@ -116,7 +116,7 @@ The other menus hold the actions the window already offers:
   switches to: Light mode while the dark theme is on, Dark mode otherwise;
   choosing it switches themes like the title bar toggle), Terminal, and Agent (checked
   while their panel is open; choosing one shows or hides it).
-- **Repository** — Fetch, Pull, Push, Stash…, and Pop stash.
+- **Repository** — Fetch, Pull, Push, Push to…, Stash…, and Pop stash.
 - **Branch** — New branch…, Merge…, and Rebase….
 - **Help** — Check for updates… (see [Updates](#updates)). macOS adds its
   menu search field here. The item is in Help rather than the Cherry Git
@@ -350,6 +350,26 @@ spinning sync icon. Every operation reports its result in a
   `--force-with-lease --force-if-includes`, so it stops instead of
   overwriting commits you have not fetched and integrated. Progress toast
   with Cancel.
+- **Push to…** (the arrow beside Push, or **Repository → Push to…**) — pushes
+  the checked-out branch to a remote branch you choose. The dialog proposes
+  the destination Push would use.
+  - Pick the **remote**, then pick an existing **remote branch** from the list
+    or type a name. Typing filters the list; Up/Down and Return pick from it.
+    A line below says whether the push updates a branch or creates one.
+  - If the remote branch doesn't exist, Cherry Git names it and asks whether
+    to create it. **Cancel** pushes nothing and returns to the dialog with
+    your entries kept. Which branches exist is known as of the last fetch.
+  - Names git doesn't allow, and names that clash with an existing branch
+    (`a` and `a/b` can't both exist), are explained and can't be pushed.
+  - **Track this remote branch** makes it the upstream, used by later pushes
+    and pulls. It starts checked only when the branch tracks nothing, and is
+    hidden when the branch already tracks the destination.
+  - If the remote branch has commits yours lacks, a toast offers **Force
+    push…** to that branch (confirmed, with the same safeguards as above),
+    and **Pull** only when it is the upstream.
+  - A [branch profile](#branch-profiles) that asks before pushing also asks
+    when it belongs to the branch name you push to.
+  - Available when Push is: it needs a checked-out branch and a remote.
 - **Branch** — opens the New branch dialog: a name (checked while you type:
   git's naming rules, and no existing local branch of that name), a starting
   point (the checked-out commit by default, any local or remote branch, or

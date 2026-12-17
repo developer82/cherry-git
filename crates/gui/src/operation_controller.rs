@@ -10,6 +10,9 @@
 //! diverged pull, Pull / Force push after a rejected push), conflicts open
 //! the resolver, and the repository is reloaded.
 //!
+//! Push to… opens a dialog for choosing the remote branch (see
+//! [`push_to`]).
+//!
 //! Merge in a sidebar branch's context menu merges that branch into the
 //! checked-out one at once, without the dialog.
 //!
@@ -22,6 +25,7 @@
 //! callbacks.
 
 mod commit_actions;
+mod push_to;
 
 use std::cell::RefCell;
 use std::path::PathBuf;
@@ -31,9 +35,9 @@ use cherry_git_application::{
     AddRemote, ApplicationError, ApplyStash, ArchiveCommit, BackgroundFetch, BranchDeletion,
     CancellationToken, CherryPick, CreateBranch, CreatePatch, CreateTag, CreateWorktree,
     DeleteBranch, DeleteRemoteBranch, DropStash, Fetch, GitError, IntegrationResult,
-    ManageBookmarks, Merge, PopStash, PrepareBranchDeletion, Pull, PullOutcome, Push, PushOutcome,
-    PushTag, Rebase, RemoteBranchRef, RemoveWorktree, ResetBranch, RevertCommit, SaveFilePicker,
-    StashChanges,
+    ManageBookmarks, Merge, PopStash, PrepareBranchDeletion, PreparePush, Pull, PullOutcome, Push,
+    PushOutcome, PushTag, Rebase, RemoteBranchRef, RemoveWorktree, ResetBranch, RevertCommit,
+    SaveFilePicker, StashChanges,
 };
 use cherry_git_domain::{
     BranchName, BranchProfile, MergeMode, PullStrategy, RemoteName, RemoteUrl, UpstreamState,
@@ -41,12 +45,12 @@ use cherry_git_domain::{
 
 use crate::bindings::{
     apply_add_remote, apply_branch_name_problem, apply_commit_dialog, apply_confirm,
-    apply_create_branch, apply_integrate_dialog, apply_push_confirm, apply_remote_problem,
-    apply_stash_dialog, apply_toolbar,
+    apply_create_branch, apply_integrate_dialog, apply_push_confirm, apply_push_to,
+    apply_push_to_create, apply_remote_problem, apply_stash_dialog, apply_toolbar,
 };
 use crate::conflict_controller::ConflictController;
 use crate::presenters::{
-    action_states, branch_name_problem, checked_out_branch, present_add_remote,
+    PushToForm, action_states, branch_name_problem, checked_out_branch, present_add_remote,
     present_create_branch, present_integrate_dialog, present_stash_dialog, profile_badge,
     remote_problem,
 };
@@ -69,8 +73,10 @@ pub struct OperationServices {
     pub background_fetch: BackgroundFetch,
     /// Pulls the checked-out branch.
     pub pull: Pull,
-    /// Pushes the checked-out branch.
+    /// Pushes a branch.
     pub push: Push,
+    /// Finds where a branch is pushed by default (before Push to…).
+    pub prepare_push: PreparePush,
     /// Creates a branch.
     pub create_branch: CreateBranch,
     /// Adds a remote.
@@ -210,6 +216,10 @@ enum OpenDialog {
     Stash {
         root: PathBuf,
     },
+    PushTo {
+        root: PathBuf,
+        form: PushToForm,
+    },
     Integrate {
         root: PathBuf,
         kind: IntegrateKind,
@@ -265,6 +275,38 @@ impl Report {
         self.actions = actions;
         self.on_action = Some(handler);
         self
+    }
+}
+
+/// A push to start.
+#[derive(Debug, Clone)]
+struct PushRequest {
+    root: PathBuf,
+    /// The local branch.
+    branch: String,
+    /// Where the user chose to push; `None`: the branch's default.
+    chosen: Option<push_to::ChosenDestination>,
+    force: bool,
+}
+
+impl PushRequest {
+    /// `branch` to its default destination.
+    fn to_default(root: PathBuf, branch: String) -> Self {
+        Self {
+            root,
+            branch,
+            chosen: None,
+            force: false,
+        }
+    }
+
+    /// What is pushed, for toasts and questions: the branch, with the
+    /// destination when the user chose one.
+    fn label(&self) -> String {
+        match &self.chosen {
+            Some(chosen) => format!("{} → {}", self.branch, chosen.display_name()),
+            None => self.branch.clone(),
+        }
     }
 }
 
@@ -435,7 +477,12 @@ impl OperationController {
             }
             ToolbarAction::Push => {
                 if let Some(branch) = branch {
-                    self.push(root, branch, false);
+                    self.push(PushRequest::to_default(root, branch));
+                }
+            }
+            ToolbarAction::PushTo => {
+                if let Some(branch) = branch {
+                    self.open_push_to(root, branch);
                 }
             }
             ToolbarAction::Pop => self.pop(root),
@@ -681,7 +728,7 @@ impl OperationController {
         let (push_root, push_branch) = (root.clone(), branch.clone());
         let push: Box<dyn FnOnce()> = Box::new(move || {
             if let Some(this) = weak.upgrade() {
-                this.push(push_root, push_branch, false);
+                this.push(PushRequest::to_default(push_root, push_branch));
             }
         });
         self.pull_checked_out(root, branch, changed, Some(push));
@@ -793,6 +840,8 @@ impl OperationController {
             apply_stash_dialog(&window, None);
             apply_integrate_dialog(&window, None);
             apply_commit_dialog(&window, None);
+            apply_push_to(&window, None);
+            apply_push_to_create(&window, false);
         }
     }
 
@@ -1041,26 +1090,30 @@ impl OperationController {
         );
     }
 
-    /// Pushes `branch`, first asking for confirmation when its profile
-    /// requires it.
-    fn push(self: &Rc<Self>, root: PathBuf, branch: String, force: bool) {
-        let profile = self
-            .profile_lookup
-            .borrow()
-            .as_ref()
-            .and_then(|lookup| lookup(&branch))
-            .filter(BranchProfile::confirm_push);
+    /// Pushes, first asking for confirmation when the profile of the branch
+    /// (or of the remote branch the user chose) requires it.
+    fn push(self: &Rc<Self>, request: PushRequest) {
+        let lookup = self.profile_lookup.borrow().clone();
+        let asking = |branch: &str| {
+            lookup
+                .as_ref()
+                .and_then(|lookup| lookup(branch))
+                .filter(BranchProfile::confirm_push)
+        };
+        let profile = asking(&request.branch).or_else(|| {
+            let chosen = request.chosen.as_ref()?;
+            asking(&chosen.destination.branch)
+        });
         let Some(profile) = profile else {
-            self.push_now(root, branch, force);
+            self.push_now(request);
             return;
         };
         let Some(window) = self.parts.window.upgrade() else {
             return;
         };
-        apply_push_confirm(&window, Some((&branch, &profile_badge(&profile))));
+        apply_push_confirm(&window, Some((&request.label(), &profile_badge(&profile))));
         let this = Rc::clone(self);
-        *self.pending_push.borrow_mut() =
-            Some(Box::new(move || this.push_now(root, branch, force)));
+        *self.pending_push.borrow_mut() = Some(Box::new(move || this.push_now(request)));
     }
 
     /// The push confirmation was accepted: pushes.
@@ -1090,56 +1143,90 @@ impl OperationController {
         *self.profile_lookup.borrow_mut() = Some(lookup);
     }
 
-    /// Pushes `branch` without asking (already confirmed, or a retry).
-    fn push_now(self: &Rc<Self>, root: PathBuf, branch: String, force: bool) {
+    /// Pushes without asking (already confirmed, or a retry).
+    fn push_now(self: &Rc<Self>, request: PushRequest) {
         let command = self.parts.services.push.clone();
-        let job_root = root.clone();
-        let job_branch = branch.clone();
-        let weak = Rc::downgrade(self);
-        let (retry_root, retry_branch) = (root.clone(), branch.clone());
-        let retry = self.retry(root.clone(), move |this, _| {
-            this.push_now(retry_root.clone(), retry_branch.clone(), force);
+        let job = request.clone();
+        let again = request.clone();
+        let retry = self.retry(request.root.clone(), move |this, _| {
+            this.push_now(again.clone());
         });
-        let label = branch.clone();
+        let this = Rc::clone(self);
+        let label = request.label();
         self.run(
             ToolbarAction::Push,
-            root.clone(),
-            Some((ToastMessage::Pushing, branch.clone())),
-            Box::new(move |cancel| command.execute(&job_root, &job_branch, force, cancel)),
+            request.root.clone(),
+            Some((ToastMessage::Pushing, label.clone())),
+            Box::new(move |cancel| match job.chosen {
+                Some(chosen) => command.execute_to(
+                    &job.root,
+                    &job.branch,
+                    chosen.destination,
+                    job.force,
+                    cancel,
+                ),
+                None => command.execute(&job.root, &job.branch, job.force, cancel),
+            }),
             Box::new(move |result| match result {
                 Ok(PushOutcome::Pushed(_)) => {
                     Next::Report(Report::new(ToastMessage::Pushed, label, ToastIcon::Success))
                 }
-                Ok(PushOutcome::Rejected) => Next::Report(
-                    Report::new(ToastMessage::PushRejected, label, ToastIcon::Warning)
-                        .with_actions(
-                            vec![
-                                ToastActionKind::Pull,
-                                ToastActionKind::ForcePush,
-                                ToastActionKind::Dismiss,
-                            ],
-                            Box::new(move |action| {
-                                let Some(this) = weak.upgrade() else { return };
-                                match action {
-                                    ToastActionKind::Pull => this.action(ToolbarAction::Pull),
-                                    ToastActionKind::ForcePush => {
-                                        let confirmed = Rc::clone(&this);
-                                        let (root, branch) = (root.clone(), branch.clone());
-                                        this.parts.confirmations.ask(
-                                            ConfirmKind::ForcePush {
-                                                branch: branch.clone(),
-                                            },
-                                            Box::new(move || confirmed.push(root, branch, true)),
-                                        );
-                                    }
-                                    _ => {}
-                                }
-                            }),
-                        ),
-                ),
+                Ok(PushOutcome::Rejected) => Next::Report(this.push_rejected(request)),
                 Err(error) => failure(&error, ToastMessage::PushFailed, label, Some(retry)),
             }),
         );
+    }
+
+    /// The toast for a rejected push: offers a force push, and Pull when
+    /// that brings in the missing commits (not for a remote branch other
+    /// than the upstream).
+    fn push_rejected(self: &Rc<Self>, request: PushRequest) -> Report {
+        let elsewhere = request
+            .chosen
+            .as_ref()
+            .filter(|chosen| !chosen.is_upstream)
+            .map(push_to::ChosenDestination::display_name);
+        let (message, arg, actions) = match &elsewhere {
+            Some(target) => (
+                ToastMessage::PushToRejected,
+                target.clone(),
+                vec![ToastActionKind::ForcePush, ToastActionKind::Dismiss],
+            ),
+            None => (
+                ToastMessage::PushRejected,
+                request.branch.clone(),
+                vec![
+                    ToastActionKind::Pull,
+                    ToastActionKind::ForcePush,
+                    ToastActionKind::Dismiss,
+                ],
+            ),
+        };
+        let replaced = elsewhere.unwrap_or_else(|| request.branch.clone());
+        let weak = Rc::downgrade(self);
+        Report::new(message, arg, ToastIcon::Warning).with_actions(
+            actions,
+            Box::new(move |action| {
+                let Some(this) = weak.upgrade() else { return };
+                match action {
+                    ToastActionKind::Pull => this.action(ToolbarAction::Pull),
+                    ToastActionKind::ForcePush => {
+                        let confirmed = Rc::clone(&this);
+                        let forced = PushRequest {
+                            force: true,
+                            ..request.clone()
+                        };
+                        this.parts.confirmations.ask(
+                            ConfirmKind::ForcePush {
+                                branch: replaced.clone(),
+                            },
+                            Box::new(move || confirmed.push(forced)),
+                        );
+                    }
+                    _ => {}
+                }
+            }),
+        )
     }
 
     /// Merges `revision` (named `branch` in the toast).
@@ -1524,6 +1611,8 @@ pub(crate) mod tests {
     #[derive(Default)]
     pub(crate) struct FixtureOperations {
         pub calls: Mutex<Vec<String>>,
+        /// Each push: local branch, destination, and force.
+        pub pushes: Mutex<Vec<(String, PushDestination, bool)>>,
         pub integration: Mutex<VecDeque<Result<IntegrationResult, GitError>>>,
         pub failures: Mutex<Vec<(&'static str, GitError)>>,
         pub conflicted: Mutex<Vec<ConflictedFile>>,
@@ -1704,10 +1793,15 @@ pub(crate) mod tests {
         fn push(
             &self,
             _: &Path,
+            branch: &str,
             destination: &PushDestination,
             force: bool,
             _: &CancellationToken,
         ) -> Result<(), GitError> {
+            self.pushes
+                .lock()
+                .unwrap()
+                .push((branch.to_owned(), destination.clone(), force));
             self.record("push", format!("push {} {force}", destination.branch))
         }
 
@@ -1950,6 +2044,7 @@ pub(crate) mod tests {
             background_fetch: BackgroundFetch::new(Arc::clone(fake) as _),
             pull: Pull::new(Arc::clone(fake) as _),
             push: Push::new(Arc::clone(fake) as _),
+            prepare_push: PreparePush::new(Arc::clone(fake) as _),
             create_branch: CreateBranch::new(Arc::clone(fake) as _),
             add_remote: AddRemote::new(Arc::clone(fake) as _),
             prepare_branch_deletion: PrepareBranchDeletion::new(Arc::clone(fake) as _),

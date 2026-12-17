@@ -18,6 +18,8 @@ import { StashDialog } from "dialogs/stash_dialog.slint";
 import { IntegrateDialog } from "dialogs/integrate_dialog.slint";
 import { ConfirmDialog } from "dialogs/confirm_dialog.slint";
 import { PushConfirmDialog } from "dialogs/push_confirm_dialog.slint";
+import { PushToDialog, CreateRemoteBranchDialog } from "dialogs/push_to_dialog.slint";
+import { PushToBridge } from "components/push_to_bridge.slint";
 import { ProfileBridge, ProfileIcons, ProfileBadgeData } from "components/profiles/profile_bridge.slint";
 import { ProfileSwatchData } from "components/profiles/profile_pickers.slint";
 import { AgentStopDialog } from "dialogs/agent_stop_dialog.slint";
@@ -113,7 +115,7 @@ export {
     RepoSettingId, ConfigScopeData, RepoSettingRowData, UnreviewedKeyData, RepoBannerKind,
     ProfileProblemData, ProfileRowData,
     RepoIconBridge, RecentHistoryBridge, StashAction, StashBridge, WorktreeBridge, CloneBridge, CloneProblem, HistoryBridge, HistoryFilterKind, CommitAction,
-    CommitDialogBridge, CommitDialogKind, CommitNameProblem,
+    CommitDialogBridge, CommitDialogKind, CommitNameProblem, PushToBridge,
     TrainBridge, TrainCarData, SteamPuffData, PanelLayout,
     AboutBridge, AboutLinkKind, AboutLinkData, AboutUpdateState, LicenseRowData,
     FileExplorerBridge, FileTreeChangeKind, FileTreeLoad, FileTreeRowData,
@@ -555,6 +557,11 @@ export component MainWindow inherits Window {
                     disabled: !root.repository-open || !root.toolbar-actions.push,
                 },
                 {
+                    action: TitleMenuAction.push-to,
+                    label: @tr("Push to…"),
+                    disabled: !root.repository-open || !root.toolbar-actions.push,
+                },
+                {
                     action: TitleMenuAction.stash,
                     label: @tr("Stash…"),
                     disabled: !root.repository-open || !root.toolbar-actions.stash,
@@ -627,6 +634,8 @@ export component MainWindow inherits Window {
             root.toolbar-action-requested(ToolbarAction.pull);
         } else if action == TitleMenuAction.push {
             root.toolbar-action-requested(ToolbarAction.push);
+        } else if action == TitleMenuAction.push-to {
+            root.toolbar-action-requested(ToolbarAction.push-to);
         } else if action == TitleMenuAction.stash {
             root.toolbar-action-requested(ToolbarAction.stash);
         } else if action == TitleMenuAction.pop-stash {
@@ -762,6 +771,11 @@ export component MainWindow inherits Window {
                 title: @tr("Push");
                 enabled: root.repository-open && root.toolbar-actions.push;
                 activated => { root.toolbar-action-requested(ToolbarAction.push); }
+            }
+            MenuItem {
+                title: @tr("Push to…");
+                enabled: root.repository-open && root.toolbar-actions.push;
+                activated => { root.toolbar-action-requested(ToolbarAction.push-to); }
             }
             MenuSeparator { }
             MenuItem {
@@ -1181,6 +1195,21 @@ export component MainWindow inherits Window {
             data: root.confirm;
             accepted(option) => { root.confirm-accepted(option); }
             cancel => { root.operation-dialog-cancelled(); }
+        }
+
+        PushToDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
+        }
+
+        // Opened from the Push to… dialog, above it.
+        CreateRemoteBranchDialog {
+            x: 0px;
+            y: Theme.title-bar-height;
+            width: parent.width;
+            height: parent.height - Theme.title-bar-height;
         }
 
         PushConfirmDialog {

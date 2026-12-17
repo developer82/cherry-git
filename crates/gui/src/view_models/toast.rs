@@ -40,6 +40,9 @@ pub enum ToastMessage {
     Pushed,
     /// The remote rejected the push of `arg` (offers Pull and Force push).
     PushRejected,
+    /// Remote branch `arg`, chosen in Push to…, has commits the pushed
+    /// branch lacks (offers Force push).
+    PushToRejected,
     /// git could not push branch `arg`.
     PushFailed,
     /// No remote to push branch `arg` to.

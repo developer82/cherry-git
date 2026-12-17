@@ -1,0 +1,287 @@
+import { LineEdit, CheckBox, ListView } from "std-widgets.slint";
+import { Theme } from "../themes/theme.slint";
+import { Locale } from "../themes/locale.slint";
+import { DirectionalRow } from "../components/directional_row.slint";
+import { PillButton, PillVariant } from "../components/pill_button.slint";
+import { Dropdown } from "../components/dropdown.slint";
+import { MenuRow } from "../components/menu_row.slint";
+import { ModalFrame, DialogTitle, DialogText, FieldLabel } from "../components/modal_frame.slint";
+import { PushToBridge } from "../components/push_to_bridge.slint";
+import { BranchNameProblem } from "../models.slint";
+
+// Asks which remote branch to push to: an existing one picked from the
+// list, or a new one typed. Holds no logic: Rust filters the list, checks
+// the name, and says whether the branch is created.
+//
+// Keyboard: typing filters; Up/Down move through the list, Return picks the
+// highlighted branch (or pushes when none is), Escape cancels.
+export component PushToDialog inherits ModalFrame {
+    private property <bool> valid: PushToBridge.problem == BranchNameProblem.none;
+    private property <string> problem-text:
+        PushToBridge.problem == BranchNameProblem.invalid-character ? @tr("Names can't contain spaces or any of ~ ^ : ? * [ \\")
+        : PushToBridge.problem == BranchNameProblem.starts-with-dash ? @tr("Names can't start with -")
+        : PushToBridge.problem == BranchNameProblem.invalid-sequence ? @tr("Names can't contain .., @{{ or //")
+        : PushToBridge.problem == BranchNameProblem.invalid-component ? @tr("Names can't start with a dot, end with / or ., or end with .lock")
+        : PushToBridge.problem == BranchNameProblem.clashes ? @tr("The remote already has a branch named {}, so this name can't be used", PushToBridge.clash)
+        : PushToBridge.problem == BranchNameProblem.empty ? @tr("Pick a branch or type a new name")
+        : "";
+    // Row under the keyboard, or -1.
+    private property <int> highlighted-index: -1;
+    // Rows shown at once: fewer in a low window, so the buttons stay visible
+    // (`push-to-chrome-height` is what the dialog needs besides the list).
+    private property <int> max-rows: Math.clamp(
+        Math.floor((root.height - Theme.push-to-chrome-height) / Theme.menu-row-height), 1, 6);
+    // Follows the number of branches, not of matches, so the dialog does
+    // not jump while typing.
+    private property <length> list-height: Math.clamp(PushToBridge.branch-count, 1, root.max-rows) * Theme.menu-row-height;
+    animate list-height { duration: Theme.disclosure-duration; easing: ease-in-out; }
+
+    // The question about creating the branch closed: typing goes on here.
+    private property <bool> child-open: PushToBridge.create-open;
+    changed child-open => {
+        if !self.child-open && root.open {
+            name-input.focus();
+        }
+    }
+
+    open: PushToBridge.open;
+    label: root.title;
+    card-width: Theme.operation-dialog-width;
+    opened => {
+        root.highlighted-index = -1;
+        branch-list.content-y = 0;
+        name-input.focus();
+        // Typing replaces the proposed name.
+        name-input.select-all();
+    }
+    confirm => { root.submit(); }
+    cancel => { PushToBridge.cancelled(); }
+
+    private property <string> title: @tr("Push {} to…", PushToBridge.branch);
+
+    function submit() {
+        if root.valid {
+            PushToBridge.confirmed();
+        }
+    }
+
+    function pick(index: int) {
+        root.highlighted-index = -1;
+        PushToBridge.branch-picked(index);
+        // Typing goes on after the picked name (offsets past the end are
+        // clamped).
+        name-input.focus();
+        name-input.set-selection-offsets(100000, 100000);
+    }
+
+    // Moves the highlight by `step` and scrolls its row into view.
+    function move(step: int) {
+        if PushToBridge.rows.length > 0 {
+            root.highlighted-index = Math.clamp(root.highlighted-index + step, 0, PushToBridge.rows.length - 1);
+            if root.highlighted-index * Theme.menu-row-height < -branch-list.content-y {
+                branch-list.content-y = -root.highlighted-index * Theme.menu-row-height;
+            } else if (root.highlighted-index + 1) * Theme.menu-row-height > -branch-list.content-y + branch-list.visible-height {
+                branch-list.content-y = -((root.highlighted-index + 1) * Theme.menu-row-height - branch-list.visible-height);
+            }
+        }
+    }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/arrow_upward.svg");
+        text: root.title;
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Remote"); }
+
+        Dropdown {
+            label: @tr("Remote");
+            items: PushToBridge.remotes;
+            current-index: PushToBridge.remote-index;
+            selected(index) => {
+                root.highlighted-index = -1;
+                branch-list.content-y = 0;
+                PushToBridge.remote-picked(index);
+            }
+        }
+    }
+
+    VerticalLayout {
+        spacing: 4px;
+
+        FieldLabel { text: @tr("Remote branch"); }
+
+        FocusScope {
+            // Keyboard handling only; must not swallow clicks.
+            focus-on-click: false;
+            // Sees keys before the name field, which would take them.
+            capture-key-pressed(event) => {
+                if !name-input.has-focus {
+                    return reject;
+                }
+                if event.text == Key.DownArrow {
+                    root.move(1);
+                    return accept;
+                }
+                if event.text == Key.UpArrow {
+                    root.move(-1);
+                    return accept;
+                }
+                if event.text == Key.Return && root.highlighted-index >= 0 {
+                    root.pick(root.highlighted-index);
+                    return accept;
+                }
+                reject
+            }
+
+            VerticalLayout {
+                spacing: 4px;
+
+                name-input := LineEdit {
+                    text <=> PushToBridge.name;
+                    accessible-label: @tr("Remote branch");
+                    edited(text) => {
+                        root.highlighted-index = -1;
+                        branch-list.content-y = 0;
+                        PushToBridge.name-edited(text);
+                    }
+                    accepted => { root.submit(); }
+                }
+
+                Rectangle {
+                    min-height: root.list-height + 2 * 4px;
+                    max-height: self.min-height;
+                    border-radius: Theme.radius-medium;
+                    border-width: 1px;
+                    border-color: Theme.line;
+                    background: Theme.inset;
+                    clip: true;
+                    accessible-role: list;
+                    accessible-label: @tr("Branches on the remote");
+
+                    branch-list := ListView {
+                        x: 4px;
+                        y: 4px;
+                        width: parent.width - 8px;
+                        height: parent.height - 8px;
+
+                        // The list sizes rows by `height`, not by the
+                        // constraints `MenuRow` sets.
+                        for name[index] in PushToBridge.rows: Rectangle {
+                            height: Theme.menu-row-height;
+
+                            MenuRow {
+                                icon: @image-url("../resources/icons/cloud.svg");
+                                label: name;
+                                mono-label: true;
+                                checkable: true;
+                                checked: name == PushToBridge.name;
+                                accent-icon: self.checked;
+                                highlighted: index == root.highlighted-index;
+                                clicked => { root.pick(index); }
+                            }
+                        }
+                    }
+
+                    Text {
+                        visible: PushToBridge.rows.length == 0;
+                        text: PushToBridge.branch-count == 0 ? @tr("No branches yet") : @tr("No matching branches");
+                        font-size: Theme.font-size-small;
+                        color: Theme.fg3;
+                    }
+                }
+            }
+        }
+
+        // What pushing does, or why the name cannot be used.
+        Text {
+            text: !root.valid ? root.problem-text
+                : PushToBridge.creates ? @tr("Creates the new branch {}", PushToBridge.target)
+                : @tr("Updates {}", PushToBridge.target);
+            horizontal-alignment: Locale.text-start;
+            font-size: Theme.font-size-small;
+            color: root.valid || PushToBridge.problem == BranchNameProblem.empty ? Theme.fg2 : Theme.red;
+            animate color { duration: Theme.hover-duration; easing: ease-in-out; }
+            wrap: word-wrap;
+        }
+    }
+
+    // Folds away when the destination is tracked already.
+    Rectangle {
+        private property <float> shown: PushToBridge.can-track ? 1 : 0;
+        animate shown { duration: Theme.disclosure-duration; easing: ease-in-out; }
+
+        min-height: track.preferred-height * self.shown;
+        max-height: self.min-height;
+        opacity: self.shown;
+        visible: self.shown > 0;
+        clip: true;
+
+        track := CheckBox {
+            width: 100%;
+            height: self.preferred-height;
+            text: @tr("Track this remote branch (later pushes and pulls use it)");
+            enabled: PushToBridge.can-track;
+            checked <=> PushToBridge.track;
+            toggled => { PushToBridge.track-toggled(self.checked); }
+        }
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { PushToBridge.cancelled(); }
+        }
+
+        PillButton {
+            label: @tr("Push");
+            variant: PillVariant.solid;
+            enabled: root.valid;
+            clicked => { root.submit(); }
+        }
+    }
+}
+
+// Asks, above the Push to… dialog, whether to create a remote branch that
+// does not exist. Cancelling goes back to that dialog.
+export component CreateRemoteBranchDialog inherits ModalFrame {
+    open: PushToBridge.create-open;
+    label: @tr("Create remote branch?");
+    card-width: Theme.operation-dialog-width;
+    confirm => { PushToBridge.create-confirmed(); }
+    cancel => { PushToBridge.create-cancelled(); }
+
+    DialogTitle {
+        icon: @image-url("../resources/icons/cloud.svg");
+        text: root.label;
+    }
+
+    DialogText {
+        text: @tr("{0} doesn't exist. Do you want to create it and push {1} to it?", PushToBridge.target, PushToBridge.branch);
+    }
+
+    DirectionalRow {
+        padding-top: Theme.spacing-small;
+        spacing: Theme.spacing-small;
+
+        Rectangle { horizontal-stretch: 1; }
+
+        PillButton {
+            label: @tr("Cancel");
+            clicked => { PushToBridge.create-cancelled(); }
+        }
+
+        PillButton {
+            label: @tr("Create and push");
+            variant: PillVariant.solid;
+            clicked => { PushToBridge.create-confirmed(); }
+        }
+    }
+}

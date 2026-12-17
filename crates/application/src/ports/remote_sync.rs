@@ -98,8 +98,9 @@ pub trait RemoteSync: Send + Sync {
     /// A [`GitError`] if git fails.
     fn push_config(&self, root: &Path, branch: &str) -> Result<PushConfig, GitError>;
 
-    /// Pushes `HEAD` to `destination`. With `force`, overwrites the remote
-    /// branch only if it is where it was last fetched (`--force-with-lease`).
+    /// Pushes local branch `branch` (whether or not it is checked out) to
+    /// `destination`. With `force`, overwrites the remote branch only if it
+    /// is where it was last fetched (`--force-with-lease`).
     ///
     /// # Errors
     ///
@@ -108,6 +109,7 @@ pub trait RemoteSync: Send + Sync {
     fn push(
         &self,
         root: &Path,
+        branch: &str,
         destination: &PushDestination,
         force: bool,
         cancel: &CancellationToken,

@@ -42,6 +42,7 @@ pub(crate) fn toolbar_action_to_slint(action: ToolbarAction) -> SlintToolbarActi
         ToolbarAction::Fetch => SlintToolbarAction::Fetch,
         ToolbarAction::Pull => SlintToolbarAction::Pull,
         ToolbarAction::Push => SlintToolbarAction::Push,
+        ToolbarAction::PushTo => SlintToolbarAction::PushTo,
         ToolbarAction::CreateBranch => SlintToolbarAction::CreateBranch,
         ToolbarAction::Merge => SlintToolbarAction::Merge,
         ToolbarAction::Rebase => SlintToolbarAction::Rebase,
@@ -82,6 +83,7 @@ pub(crate) fn toolbar_action_from_slint(action: SlintToolbarAction) -> ToolbarAc
         SlintToolbarAction::Fetch => ToolbarAction::Fetch,
         SlintToolbarAction::Pull => ToolbarAction::Pull,
         SlintToolbarAction::Push => ToolbarAction::Push,
+        SlintToolbarAction::PushTo => ToolbarAction::PushTo,
         SlintToolbarAction::CreateBranch => ToolbarAction::CreateBranch,
         SlintToolbarAction::Merge => ToolbarAction::Merge,
         SlintToolbarAction::Rebase => ToolbarAction::Rebase,
@@ -173,6 +175,7 @@ mod tests {
             (SlintToolbarAction::Fetch, ToolbarAction::Fetch),
             (SlintToolbarAction::Pull, ToolbarAction::Pull),
             (SlintToolbarAction::Push, ToolbarAction::Push),
+            (SlintToolbarAction::PushTo, ToolbarAction::PushTo),
             (
                 SlintToolbarAction::CreateBranch,
                 ToolbarAction::CreateBranch,

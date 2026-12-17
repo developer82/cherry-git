@@ -1,7 +1,7 @@
 import { CodeBridge } from "code/code_bridge.slint";
 import { Theme } from "../themes/theme.slint";
 import { DirectionalRow } from "directional_row.slint";
-import { ToolbarButton } from "toolbar_button.slint";
+import { ToolbarButton, ToolbarArrow } from "toolbar_button.slint";
 import { BranchSelector } from "branch_selector.slint";
 import { SearchField } from "search_field.slint";
 import { BranchMenu } from "branch_menu.slint";
@@ -10,7 +10,7 @@ import { BranchMenuRowData, ToolbarActionsData } from "../models.slint";
 
 // Repository actions offered by the toolbar.
 // `add-remote` has no button: the sidebar's Remotes section requests it.
-export enum ToolbarAction { switch-branch, fetch, pull, push, create-branch, merge, rebase, stash, pop, add-remote, commit-action }
+export enum ToolbarAction { switch-branch, fetch, pull, push, push-to, create-branch, merge, rebase, stash, pop, add-remote, commit-action }
 
 // Thin vertical divider between toolbar button groups.
 component ToolbarSeparator inherits Rectangle {
@@ -163,6 +163,11 @@ export component Toolbar inherits Rectangle {
                 enabled: root.repository-open && root.actions.push;
                 busy: root.action-running && root.running-action == ToolbarAction.push;
                 clicked => { root.action(ToolbarAction.push); }
+            }
+            ToolbarArrow {
+                label: @tr("Push to…");
+                enabled: root.repository-open && root.actions.push;
+                clicked => { root.action(ToolbarAction.push-to); }
             }
         }
 

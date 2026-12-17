@@ -26,6 +26,7 @@ pub mod history;
 pub mod idle_train;
 pub(crate) mod inline_markdown;
 pub mod operations;
+pub mod push_to;
 pub mod readme;
 pub mod recent_history;
 pub mod repository_icon;
@@ -93,6 +94,7 @@ pub use operations::{
     present_create_branch, present_integrate_dialog, present_stash_dialog, remote_problem,
     tag_name_problem,
 };
+pub use push_to::PushToForm;
 pub use readme::present_readme;
 pub use recent_history::{HistoryDetails, RecentHistoryInput, present_recent_history};
 pub use repository_icon::{present_icon_editor, zoom_after_wheel};

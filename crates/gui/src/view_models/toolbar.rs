@@ -13,6 +13,8 @@ pub enum ToolbarAction {
     Pull,
     /// Push the current branch.
     Push,
+    /// Choose the remote branch to push to (the arrow beside Push).
+    PushTo,
     /// Create a new branch.
     CreateBranch,
     /// Merge another branch into the current one.

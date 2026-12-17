@@ -29,6 +29,7 @@ pub(crate) fn toast_data(toast: &ToastViewModel) -> ToastData {
             ToastMessage::PullFailed => SlintToastMessage::PullFailed,
             ToastMessage::Pushed => SlintToastMessage::Pushed,
             ToastMessage::PushRejected => SlintToastMessage::PushRejected,
+            ToastMessage::PushToRejected => SlintToastMessage::PushToRejected,
             ToastMessage::PushFailed => SlintToastMessage::PushFailed,
             ToastMessage::NoPushRemote => SlintToastMessage::NoPushRemote,
             ToastMessage::AuthenticationFailed => SlintToastMessage::AuthenticationFailed,
@@ -230,6 +231,10 @@ mod tests {
             (ToastMessage::PullFailed, SlintToastMessage::PullFailed),
             (ToastMessage::Pushed, SlintToastMessage::Pushed),
             (ToastMessage::PushRejected, SlintToastMessage::PushRejected),
+            (
+                ToastMessage::PushToRejected,
+                SlintToastMessage::PushToRejected,
+            ),
             (ToastMessage::PushFailed, SlintToastMessage::PushFailed),
             (ToastMessage::NoPushRemote, SlintToastMessage::NoPushRemote),
             (

@@ -721,7 +721,7 @@ export enum ToastMessage {
     fetching, pulling, pushing,
     fetched, fetch-failed, auto-fetch-failed,
     pull-up-to-date, pulled, pull-diverged, pull-failed,
-    pushed, push-rejected, push-failed, no-push-remote,
+    pushed, push-rejected, push-to-rejected, push-failed, no-push-remote,
     authentication-failed, cancelled,
     branch-created, branch-created-and-switched, branch-create-failed,
     remote-added, remote-add-failed,
@@ -803,6 +803,9 @@ export struct OperationBannerData {
 // Why a new branch name cannot be used.
 export enum BranchNameProblem {
     none, empty, invalid-character, starts-with-dash, invalid-sequence, invalid-component, exists,
+    // Push to…: the remote has a branch that is a folder of this name, or
+    // inside it.
+    clashes,
 }
 
 // Create-branch dialog.
@@ -1124,7 +1127,7 @@ export enum TitleMenuAction {
     open-repository, clone-repository, initialize-repository, quit,
     copy-commit-id, repository-settings, settings,
     welcome-screen, toggle-theme, toggle-terminal, toggle-agent,
-    fetch, pull, push, stash, pop-stash,
+    fetch, pull, push, push-to, stash, pop-stash,
     new-branch, merge, rebase,
     about, check-for-updates,
 }

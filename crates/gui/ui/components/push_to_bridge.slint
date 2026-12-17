@@ -1,0 +1,43 @@
+import { BranchNameProblem, DropdownItem } from "../models.slint";
+
+// State and intent of the Push to… dialog and its question about creating
+// a remote branch, shared between Rust and the dialogs so they need not be
+// threaded through the window. Rust owns the form: it answers each intent
+// by setting the state again.
+export global PushToBridge {
+    in property <bool> open;
+    // The question is shown above the dialog.
+    in property <bool> create-open;
+
+    // The local branch to push.
+    in property <string> branch;
+    in property <[DropdownItem]> remotes;
+    in property <int> remote-index;
+    // Existing branches of the remote (those matching a typed name), and
+    // how many there are in all.
+    in property <[string]> rows;
+    in property <int> branch-count;
+    in property <BranchNameProblem> problem;
+    // The branch the name clashes with (`BranchNameProblem.clashes`).
+    in property <string> clash;
+    // Full name of the remote branch, e.g. "origin/main".
+    in property <string> target;
+    // The remote branch does not exist yet.
+    in property <bool> creates;
+    // The destination is not tracked already, so tracking can be chosen.
+    in property <bool> can-track;
+
+    in-out property <string> name;
+    in-out property <bool> track;
+
+    callback remote-picked(index: int);
+    callback name-edited(text: string);
+    // The branch at `row` in `rows` was picked.
+    callback branch-picked(row: int);
+    callback track-toggled(track: bool);
+    callback confirmed();
+    callback cancelled();
+    // Answers to the question about creating the remote branch.
+    callback create-confirmed();
+    callback create-cancelled();
+}

@@ -157,6 +157,7 @@ pub use queries::load_settings::LoadSettings;
 pub use queries::open_file::{FileEditError, OpenFile};
 pub use queries::prepare_branch_deletion::PrepareBranchDeletion;
 pub use queries::prepare_branch_switch::{PrepareBranchSwitch, SwitchCheck};
+pub use queries::prepare_push::{PreparePush, PushTargets};
 pub use queries::readme::{FindReadme, LoadReadme};
 pub use queries::recent_repositories::{
     LoadRecentBranches, LoadRecentRepositories, LoadRecentRepositoryDetails,

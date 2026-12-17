@@ -1156,6 +1156,36 @@ fn wire_push_confirmation(
     bridge.on_push_cancelled(move || cancelled.push_cancelled());
 }
 
+/// Connects the Push to… dialog and its question about creating a remote
+/// branch.
+fn wire_push_to(window: &MainWindow, operations: &Rc<OperationController>) {
+    let dialog = window.global::<crate::ui::PushToBridge>();
+    let controller = Rc::clone(operations);
+    dialog.on_remote_picked(move |index| {
+        if let Ok(index) = usize::try_from(index) {
+            controller.push_to_remote_picked(index);
+        }
+    });
+    let controller = Rc::clone(operations);
+    dialog.on_name_edited(move |text| controller.push_to_name_edited(&text));
+    let controller = Rc::clone(operations);
+    dialog.on_branch_picked(move |row| {
+        if let Ok(row) = usize::try_from(row) {
+            controller.push_to_branch_picked(row);
+        }
+    });
+    let controller = Rc::clone(operations);
+    dialog.on_track_toggled(move |track| controller.push_to_track_toggled(track));
+    let controller = Rc::clone(operations);
+    dialog.on_confirmed(move || controller.push_to_confirmed());
+    let controller = Rc::clone(operations);
+    dialog.on_cancelled(move || controller.dialog_cancelled());
+    let controller = Rc::clone(operations);
+    dialog.on_create_confirmed(move || controller.push_to_create_confirmed());
+    let controller = Rc::clone(operations);
+    dialog.on_create_cancelled(move || controller.push_to_create_cancelled());
+}
+
 fn wire_operations(
     window: &MainWindow,
     operations: &Rc<OperationController>,
@@ -1245,6 +1275,7 @@ fn wire_commit_actions(
             controller.remove_bookmark(index);
         }
     });
+    wire_push_to(window, operations);
     let dialog = window.global::<crate::ui::CommitDialogBridge>();
     let controller = Rc::clone(operations);
     dialog.on_name_edited(move |text| controller.commit_name_edited(&text));
@@ -9947,6 +9978,135 @@ mod tests {
         assert!(window.get_confirm_open());
         window.invoke_confirm_accepted(false);
         assert_eq!(operations.calls(), ["delete-remote origin develop"]);
+    }
+
+    fn press(window: &MainWindow, key: slint::platform::Key) {
+        type_text(window, &char::from(key).to_string());
+    }
+
+    #[test]
+    fn push_to_opens_from_the_toolbar_arrow_and_picks_with_the_keyboard() {
+        use slint::platform::Key;
+        let (window, _) = branch_window(Default::default());
+        click_at(&window, center_of(&window, "Push to…"));
+        advance(&window, 400);
+        let dialog = window.global::<crate::ui::PushToBridge>();
+        assert!(dialog.get_open());
+        assert!(find(&window, "Push main to…").is_some());
+        // Down past the first branch, back up, then Return picks it
+        // without pushing.
+        press(&window, Key::DownArrow);
+        press(&window, Key::DownArrow);
+        press(&window, Key::UpArrow);
+        press(&window, Key::Return);
+        assert_eq!(dialog.get_name(), "develop");
+        assert!(dialog.get_open());
+        assert!(find(&window, "Updates origin/develop").is_some());
+        assert_eq!(
+            menu_item(&window, "develop")
+                .expect("list row")
+                .size()
+                .height,
+            30.0
+        );
+        // Typing goes on after the picked name.
+        type_text(&window, "2");
+        assert_eq!(dialog.get_name(), "develop2");
+        press(&window, Key::Escape);
+        assert!(!dialog.get_open());
+    }
+
+    #[test]
+    fn creating_a_remote_branch_asks_and_escape_goes_back_to_typing() {
+        use slint::platform::Key;
+        let (window, _) = branch_window(Default::default());
+        pick_title_menu_entry(&window, "Repository", "Push to…");
+        advance(&window, 400);
+        let dialog = window.global::<crate::ui::PushToBridge>();
+        assert!(dialog.get_open());
+        // Replaces the proposed name, which is selected.
+        type_text(&window, "new");
+        assert_eq!(dialog.get_target(), "origin/new");
+        assert!(find(&window, "Creates the new branch origin/new").is_some());
+        press(&window, Key::Return);
+        advance(&window, 400);
+        assert!(dialog.get_create_open());
+        assert!(
+            find(
+                &window,
+                "origin/new doesn't exist. Do you want to create it and push main to it?"
+            )
+            .is_some()
+        );
+        press(&window, Key::Escape);
+        advance(&window, 400);
+        assert!(!dialog.get_create_open());
+        assert!(dialog.get_open(), "back in the dialog");
+        type_text(&window, "3");
+        assert_eq!(dialog.get_name(), "new3", "the field has the focus again");
+        press(&window, Key::Return);
+        advance(&window, 400);
+        press(&window, Key::Return);
+        advance(&window, 400);
+        assert!(!dialog.get_open());
+        assert!(!dialog.get_create_open());
+        assert!(find(&window, "Pushed main → origin/new3").is_some());
+    }
+
+    #[test]
+    fn the_tracking_choice_folds_away_for_a_tracked_destination() {
+        let (window, _) = branch_window(Default::default());
+        window.invoke_toolbar_action_requested(SlintToolbarAction::PushTo);
+        advance(&window, 400);
+        let dialog = window.global::<crate::ui::PushToBridge>();
+        let height = || {
+            i_slint_backend_testing::ElementHandle::find_by_element_id(
+                &window,
+                "PushToDialog::track",
+            )
+            .next()
+            .map(|_| {
+                find(&window, "Push main to…")
+                    .expect("dialog card")
+                    .size()
+                    .height
+            })
+        };
+        dialog.set_can_track(true);
+        advance(&window, 400);
+        let shown = height().expect("checkbox");
+        dialog.set_can_track(false);
+        advance(&window, 90);
+        let folding = find(&window, "Push main to…").unwrap().size().height;
+        advance(&window, 400);
+        let folded = find(&window, "Push main to…").unwrap().size().height;
+        assert!(
+            folded < folding && folding < shown,
+            "{folded} < {folding} < {shown}"
+        );
+    }
+
+    #[test]
+    fn the_push_arrow_follows_push_and_is_disabled_with_it() {
+        let window = shown_window(FRAMELESS);
+        let push = button_label(&window, "Push (");
+        assert!(center_x(&window, &push) < center_x(&window, "Push to…"));
+        assert!(center_x(&window, "Push to…") < center_x(&window, "Merge"));
+        let requested = Rc::new(Cell::new(0));
+        let count = Rc::clone(&requested);
+        window.on_toolbar_action_requested(move |action| {
+            assert_eq!(action, SlintToolbarAction::PushTo);
+            count.set(count.get() + 1);
+        });
+        click_at(&window, center_of(&window, "Push to…"));
+        assert_eq!(requested.get(), 1);
+        window.set_repository_open(false);
+        click_at(&window, center_of(&window, "Push to…"));
+        assert_eq!(requested.get(), 1);
+
+        window.set_repository_open(true);
+        window.invoke_language_choice_selected(SlintLanguageChoice::Hebrew);
+        assert!(center_x(&window, "דחיפה אל…") < center_x(&window, "אחזור"));
     }
 
     #[test]
