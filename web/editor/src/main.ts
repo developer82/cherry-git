@@ -6,7 +6,8 @@ import workerSource from 'editor-worker-source';
 import './style.css';
 import { grammars } from './grammars.ts';
 import { languageFor } from './languages.ts';
-import type { BlameLine, Choice, Command, ConflictContent, Content, DiffContent, Doc, Event } from './protocol.ts';
+import { showMedia } from './media.ts';
+import type { BlameLine, Choice, Command, ConflictContent, Content, DiffContent, Doc, Event, MediaContent } from './protocol.ts';
 import { appShortcut, clipboardCommand } from './shortcuts.ts';
 import { applyTheme } from './theme.ts';
 
@@ -95,7 +96,11 @@ function entryFor(doc: Doc): Entry {
 }
 
 // What is on screen, and how to take it down.
-interface View { kind: Content['kind']; key: string; editor: CodeEditor; update(content: Content): boolean; dispose(): void }
+// A preview has no editor; only a preview has something to pause.
+interface View {
+  kind: Content['kind']; key: string; editor?: CodeEditor;
+  update(content: Content): boolean; pause?(): void; dispose(): void;
+}
 let view: View | null = null;
 
 function element(tag: string, className = '', text = ''): HTMLElement {
@@ -344,6 +349,14 @@ function showConflicts(content: ConflictContent): View {
   };
 }
 
+function showPreview(content: MediaContent): View {
+  const host = element('div', 'fill media');
+  root.append(host);
+  // No text is selected in a preview.
+  post({ type: 'selection', any: false });
+  return { kind: 'media', key: content.key, update: () => false, ...showMedia(host, content, label) };
+}
+
 function show(content: Content): void {
   if (view?.kind === content.kind && view.update(content)) return;
   view?.dispose();
@@ -353,6 +366,7 @@ function show(content: Content): void {
     case 'diff': view = showDiff(content); break;
     case 'blame': view = showBlame(content.doc, content.lines); break;
     case 'conflicts': view = showConflicts(content); break;
+    case 'media': view = showPreview(content); break;
   }
 }
 
@@ -432,7 +446,8 @@ window.receive = (command) => {
       break;
     case 'edit': edit(command.command); break;
     case 'paste': focused()?.trigger('app', 'paste', { text: command.text, pasteOnNewLine: false }); break;
-    case 'focus': view?.editor.focus(); break;
+    case 'focus': view?.editor?.focus(); break;
+    case 'pause': view?.pause?.(); break;
     case 'sendText': {
       const entry = documents.get(command.key);
       if (entry) {

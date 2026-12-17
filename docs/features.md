@@ -1443,6 +1443,33 @@ opens.
   Hindi or Hebrew.
 - On macOS, screen readers do not reach the text inside Monaco yet.
 
+#### Image and video previews
+
+Images and videos are previewed wherever the app would otherwise say that a
+file is binary:
+
+- **Changes, commit details, and comparisons** show the versions before and
+  after next to each other; an added or deleted file shows one.
+- **File history** shows both versions under **Diff** and one under **File**.
+- **The quick editor** shows the file; it cannot be edited.
+- **The conflict resolver** shows the current and incoming versions above the
+  buttons that choose one.
+
+Each version has its size in pixels and its file size. Click an image (or
+press Return or Space on it) to switch between fitting the pane and its actual
+size; a checkerboard marks transparent areas. Videos have play, seek, and
+volume controls, never start on their own, and pause when a dialog or another
+screen covers them (on macOS the picture behind the dialog leaves the video's
+frame blank).
+
+- **Formats** — PNG, JPEG, GIF, WebP, BMP, ICO, AVIF, TIFF, HEIC, MP4, MOV,
+  and WebM, as far as the system's web view supports them (TIFF and HEIC
+  usually only on macOS; videos on Linux need the matching GStreamer codecs).
+  A version that cannot be shown says so.
+- **Limits** — up to 64 MB for each version. Larger files, and systems without
+  a web view, keep the message that the file is binary. SVG files are shown as
+  text. Files in Git LFS are previewed only where the real file is present.
+
 ### Quick file editor
 
 A dialog for small edits without leaving Cherry Git. It is not a full

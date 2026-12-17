@@ -1077,3 +1077,17 @@ fn text_the_embedded_editor_would_change_stays_in_the_apps_editor() {
     setup.bridge().invoke_tab_selected(0);
     assert!(code.code.is_embedded(CodePane::Editor));
 }
+
+#[test]
+fn an_image_is_previewed_and_the_next_text_tab_is_edited() {
+    let (setup, code) = setup_code();
+    setup.bridge().invoke_open_path("image.png".into());
+    assert_eq!(setup.bridge().get_load(), SlintLoad::Binary);
+    assert!(code.code.is_embedded(CodePane::Editor));
+    assert_eq!(
+        crate::code_surface_controller::tests::roles(&code),
+        [cherry_git_application::MediaRole::Only]
+    );
+    setup.bridge().invoke_tab_selected(0);
+    assert_eq!(shown(&code).path, "src/main.rs");
+}

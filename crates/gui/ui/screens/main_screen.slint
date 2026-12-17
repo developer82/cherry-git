@@ -1,5 +1,5 @@
 import { CodeBridge, CodePane } from "../components/code/code_bridge.slint";
-import { FileViewLoad, FileViewMode } from "../components/file_view/file_view_bridge.slint";
+import { FileViewLoad, FileViewMode, FileViewProblem } from "../components/file_view/file_view_bridge.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
 import { SidebarData, SidebarSectionKind, CommitRowData, CommitDetailData, GreetingData, LayoutMode } from "../models.slint";
@@ -95,9 +95,14 @@ component MainContent inherits Rectangle {
         && ChangesBridge.data.has-diff;
     changed changes-code => { CodeBridge.pane-shown(CodePane.changes, self.changes-code); }
     private property <bool> file-code: root.uncovered && root.file-reveal >= 1
-        && (FileViewBridge.mode == FileViewMode.compare ? FileViewBridge.load == FileViewLoad.ready
+        && (FileViewBridge.mode == FileViewMode.compare
+            ? root.can-show(FileViewBridge.load, FileViewBridge.problem)
             : FileViewBridge.mode == FileViewMode.history && FileViewBridge.load == FileViewLoad.ready
-                && FileViewBridge.detail-load == FileViewLoad.ready);
+                && root.can-show(FileViewBridge.detail-load, FileViewBridge.detail-problem));
+    // Text, or what may be an image or video.
+    pure function can-show(load: FileViewLoad, problem: FileViewProblem) -> bool {
+        load == FileViewLoad.ready || (load == FileViewLoad.failed && problem == FileViewProblem.not-text)
+    }
     changed file-code => { CodeBridge.pane-shown(CodePane.file, self.file-code); }
 
     // How hidden the history is behind the other screens: 0 to 1.

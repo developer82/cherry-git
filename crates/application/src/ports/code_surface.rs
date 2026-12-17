@@ -7,7 +7,7 @@
 
 use std::rc::Rc;
 
-use cherry_git_domain::{HunkAction, HunkChoice, LineChanges, TextEdit};
+use cherry_git_domain::{HunkAction, HunkChoice, LineChanges, MediaFile, TextEdit};
 
 /// Where the surface is, in logical pixels from the window's top left.
 #[derive(Debug, Clone, Copy, PartialEq, Default)]
@@ -128,6 +128,41 @@ pub struct CodeConflicts {
     pub edited: bool,
 }
 
+/// Which version of a file a preview is.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub enum MediaRole {
+    /// The only one there is to see.
+    Only,
+    /// Before the change.
+    Before,
+    /// After the change.
+    After,
+    /// The current side of a conflict, by name.
+    Current(String),
+    /// The incoming side of a conflict, by name.
+    Incoming(String),
+}
+
+/// One version of a file in a preview.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct MediaSide {
+    /// Which version it is.
+    pub role: MediaRole,
+    /// The image or video; `None` when this version cannot be previewed.
+    pub file: Option<MediaFile>,
+}
+
+/// Versions of an image or video, next to each other.
+#[derive(Debug, Clone, PartialEq, Eq)]
+pub struct CodeMedia {
+    /// Identifies the preview (see [`CodeDocument::key`]).
+    pub key: String,
+    /// Repository path; names the file to screen readers.
+    pub path: String,
+    /// The versions, in reading order.
+    pub sides: Vec<MediaSide>,
+}
+
 /// What the surface shows.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub enum CodeContent {
@@ -139,6 +174,8 @@ pub enum CodeContent {
     Blame(CodeDocument, Vec<SurfaceBlameLine>),
     /// A conflicted file.
     Conflicts(CodeConflicts),
+    /// Images or videos.
+    Media(CodeMedia),
 }
 
 /// Colors and font, taken from the app's theme.
@@ -174,7 +211,7 @@ pub enum EditCommand {
 pub enum CodeSurfaceCommand {
     /// Show `content`.
     Show(Box<CodeContent>),
-    /// Forget the document with this key (its tab closed).
+    /// Forget the document or preview with this key (its tab closed).
     Forget(String),
     /// Mark the lines of document `key` that differ from the last commit.
     MarkChanges {

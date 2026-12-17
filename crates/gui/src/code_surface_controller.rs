@@ -24,13 +24,13 @@ use std::rc::{Rc, Weak};
 use std::time::Duration;
 
 use cherry_git_application::{
-    CodeContent, CodeDiff, CodeSurface, CodeSurfaceCommand, CodeSurfaceEvent, DiffTexts,
-    DiffTextsError, EditCommand, LoadDiffTexts, SurfaceBounds, SurfaceHunk, SurfaceImage,
-    SurfaceShortcut, SurfaceTheme,
+    CodeContent, CodeDiff, CodeMedia, CodeSurface, CodeSurfaceCommand, CodeSurfaceEvent, DiffTexts,
+    DiffTextsError, DiffVersions, EditCommand, LoadDiffTexts, MediaRole, MediaSide, MediaVersion,
+    MediaVersions, SurfaceBounds, SurfaceHunk, SurfaceImage, SurfaceShortcut, SurfaceTheme,
 };
 use cherry_git_domain::{
     ChangeSide, ChangeTarget, DiffContext, DiffLayout, DiffViewPreference, FileComparison,
-    HunkAction,
+    FileSide, HunkAction,
 };
 use slint::{ComponentHandle, Rgba8Pixel, SharedPixelBuffer};
 
@@ -83,9 +83,14 @@ pub(crate) enum DiffOrigin {
     Uncommitted(ChangeSide),
     /// Two versions of a file.
     Compared(FileComparison),
+    /// One version of a file, to preview.
+    File(FileSide),
+    /// Both sides of a conflicted file, by name, to preview.
+    Conflict { ours: String, theirs: String },
 }
 
-/// A diff to show, besides its texts.
+/// A diff to show, besides its texts. A file without text to compare is
+/// previewed when it turns out to be an image or video.
 #[derive(Debug, Clone, PartialEq, Eq)]
 pub(crate) struct DiffSpec {
     pub root: PathBuf,
@@ -93,6 +98,8 @@ pub(crate) struct DiffSpec {
     pub path: String,
     /// Differs each time the diff was read again: the texts are, too.
     pub version: u64,
+    /// The diff has lines. Without any, only a preview can be shown.
+    pub has_lines: bool,
     pub view: DiffViewPreference,
     pub hunks: Vec<SurfaceHunk>,
     pub actions: Vec<HunkAction>,
@@ -156,6 +163,67 @@ struct Pane {
     revision: u64,
     listener: Option<EventListener>,
     embedded_listener: Option<EmbeddedListener>,
+}
+
+impl Pane {
+    /// Shows nothing: the app's own view takes over.
+    fn clear(&mut self) {
+        self.texts = None;
+        self.content = None;
+        self.stamp += 1;
+    }
+
+    /// The name of the preview shown, if it is one.
+    fn preview_key(&self) -> Option<String> {
+        match &self.content {
+            Some(Content::Fixed(content)) => match content.as_ref() {
+                CodeContent::Media(media) => Some(media.key.clone()),
+                _ => None,
+            },
+            _ => None,
+        }
+    }
+
+    /// Shows `versions` of the pane's diff. The same ones read again stay
+    /// as they are, so a refresh does not restart a video.
+    fn preview(&mut self, pane: CodePane, versions: MediaVersions) {
+        self.texts = None;
+        let Some(spec) = &self.diff else { return };
+        let content = CodeContent::Media(CodeMedia {
+            key: format!("media:{pane:?}:{}", spec.path),
+            path: spec.path.clone(),
+            sides: media_sides(&spec.origin, versions),
+        });
+        if matches!(&self.content, Some(Content::Fixed(shown)) if **shown == content) {
+            return;
+        }
+        self.content = Some(Content::Fixed(Rc::new(content)));
+        self.stamp += 1;
+    }
+}
+
+/// The versions that exist, named after where they come from.
+fn media_sides(origin: &DiffOrigin, versions: MediaVersions) -> Vec<MediaSide> {
+    let (old, new) = match origin {
+        DiffOrigin::File(_) => (MediaRole::Only, MediaRole::Only),
+        DiffOrigin::Conflict { ours, theirs } => (
+            MediaRole::Current(ours.clone()),
+            MediaRole::Incoming(theirs.clone()),
+        ),
+        DiffOrigin::Target(_) | DiffOrigin::Uncommitted(_) | DiffOrigin::Compared(_) => {
+            (MediaRole::Before, MediaRole::After)
+        }
+    };
+    [(old, versions.old), (new, versions.new)]
+        .into_iter()
+        .filter_map(|(role, version)| {
+            let file = match version? {
+                MediaVersion::File(file) => Some(file),
+                MediaVersion::Other => None,
+            };
+            Some(MediaSide { role, file })
+        })
+        .collect()
 }
 
 #[derive(Debug, Clone, Copy, PartialEq, Eq, Default)]
@@ -362,10 +430,12 @@ impl CodeSurfaceController {
     }
 
     fn set_content(&self, pane: CodePane, content: Option<Content>) {
+        let mut previewed = None;
         if let Some(pane) = self.state.borrow_mut().pane_mut(pane) {
             if content.is_none() && pane.content.is_none() && !pane.reading {
                 return;
             }
+            previewed = pane.preview_key();
             pane.content = content;
             pane.stamp += 1;
             pane.diff = None;
@@ -373,7 +443,16 @@ impl CodeSurfaceController {
             pane.reading = false;
             pane.generation += 1;
         }
+        self.forget_preview(previewed);
         self.update();
+    }
+
+    /// Frees the images or videos of a preview no longer shown; they can be
+    /// large.
+    fn forget_preview(&self, key: Option<String>) {
+        if let Some(key) = key {
+            self.send(CodeSurfaceCommand::Forget(key));
+        }
     }
 
     /// Shows a diff in `pane`, reading its texts when they are not read
@@ -402,7 +481,7 @@ impl CodeSurfaceController {
             } else {
                 // A file or blame has nothing in common with the diff.
                 if !matches!(&slot.content, Some(Content::Fixed(shown))
-                    if matches!(shown.as_ref(), CodeContent::Diff(_)))
+                    if matches!(shown.as_ref(), CodeContent::Diff(_) | CodeContent::Media(_)))
                 {
                     slot.content = None;
                 }
@@ -424,6 +503,14 @@ impl CodeSurfaceController {
             DiffOrigin::Target(target) => query.changed(&spec.root, target, &spec.path),
             DiffOrigin::Uncommitted(side) => query.uncommitted(&spec.root, *side, &spec.path),
             DiffOrigin::Compared(comparison) => query.compared(&spec.root, comparison),
+            DiffOrigin::File(side) => query.compared(
+                &spec.root,
+                &FileComparison {
+                    left: None,
+                    right: side.clone(),
+                },
+            ),
+            DiffOrigin::Conflict { .. } => query.conflicted(&spec.root, &spec.path),
         });
         let this = self.this.clone();
         (self.spawn)(Box::pin(async move {
@@ -438,9 +525,9 @@ impl CodeSurfaceController {
         &self,
         pane: CodePane,
         generation: u64,
-        result: Result<DiffTexts, DiffTextsError>,
+        result: Result<DiffVersions, DiffTextsError>,
     ) {
-        {
+        let forget = {
             let mut state = self.state.borrow_mut();
             let Some(slot) = state.pane_mut(pane) else {
                 return;
@@ -449,11 +536,16 @@ impl CodeSurfaceController {
                 return;
             }
             slot.reading = false;
+            let previewed = slot.preview_key();
+            let has_lines = slot.diff.as_ref().is_some_and(|diff| diff.has_lines);
             match result {
-                Ok(texts) => {
+                Ok(DiffVersions::Text(texts)) if has_lines => {
                     slot.revision += 1;
                     slot.texts = Some(Rc::new(texts));
                 }
+                // Equal texts (a file mode change, for example).
+                Ok(DiffVersions::Text(_)) => slot.clear(),
+                Ok(DiffVersions::Media(versions)) => slot.preview(pane, versions),
                 Err(error) => {
                     // Binary or too large, for example: the app's own view
                     // shows what git says about it.
@@ -461,12 +553,12 @@ impl CodeSurfaceController {
                         error = &error as &dyn std::error::Error,
                         "the code editor cannot show a diff"
                     );
-                    slot.texts = None;
-                    slot.content = None;
-                    slot.stamp += 1;
+                    slot.clear();
                 }
             }
-        }
+            previewed.filter(|key| slot.preview_key().as_ref() != Some(key))
+        };
+        self.forget_preview(forget);
         self.present_diff(pane);
         self.update();
     }
@@ -1139,6 +1231,11 @@ fn surface_labels(labels: &CodeLabels) -> Vec<(String, String)> {
         ("result", &labels.result),
         ("resultEdited", &labels.result_edited),
         ("reset", &labels.reset),
+        ("before", &labels.before),
+        ("after", &labels.after),
+        ("noPreview", &labels.no_preview),
+        ("kilobytes", &labels.kilobytes),
+        ("megabytes", &labels.megabytes),
     ]
     .into_iter()
     .map(|(name, text)| (name.to_owned(), text.to_owned()))

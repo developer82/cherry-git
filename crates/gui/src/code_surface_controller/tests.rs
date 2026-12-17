@@ -7,7 +7,7 @@ use cherry_git_application::{
     CancellationToken, CaptureListener, CodeDocument, CodeSurfaceListener, DiffSides,
     FileHistorySource, FileVersions, GitError,
 };
-use cherry_git_domain::{BlameLine, FileHistoryEntry};
+use cherry_git_domain::{BlameLine, FileHistoryEntry, is_media_path};
 
 use super::*;
 use crate::repository_controller::tests::{NoFiles, immediate_spawner};
@@ -77,10 +77,20 @@ impl CodeSurface for FakeSurface {
     }
 }
 
-/// Every file reads "old" before and "new" after, except `*.bin`.
+/// An image.
+pub(crate) const PICTURE: &[u8] = b"GIF89a\0\xff";
+
+/// Every file reads "old" before and "new" after, except `*.bin` and
+/// images (`added*` did not exist before).
 struct Sides;
 
 fn versions(path: &str) -> FileVersions {
+    if is_media_path(path) {
+        return FileVersions {
+            old: (!path.starts_with("added")).then(|| PICTURE.to_vec()),
+            new: Some(PICTURE.to_vec()),
+        };
+    }
     let new = if path.ends_with(".bin") {
         b"\0\xff".to_vec()
     } else {
@@ -97,6 +107,9 @@ impl DiffSides for Sides {
         Ok(versions(path))
     }
     fn uncommitted(&self, _: &Path, _: ChangeSide, path: &str) -> Result<FileVersions, GitError> {
+        Ok(versions(path))
+    }
+    fn conflicted(&self, _: &Path, path: &str) -> Result<FileVersions, GitError> {
         Ok(versions(path))
     }
 }
@@ -116,7 +129,10 @@ impl FileHistorySource for NoHistory {
     ) -> Result<Vec<FileHistoryEntry>, GitError> {
         Ok(Vec::new())
     }
-    fn file_at(&self, _: &Path, revision: &str, _: &str) -> Result<Option<Vec<u8>>, GitError> {
+    fn file_at(&self, _: &Path, revision: &str, path: &str) -> Result<Option<Vec<u8>>, GitError> {
+        if is_media_path(path) {
+            return Ok(Some(PICTURE.to_vec()));
+        }
         Ok(Some(revision.as_bytes().to_vec()))
     }
     fn blame(
@@ -174,6 +190,17 @@ pub(crate) fn settle() {
     wait(REVEAL_DELAY);
 }
 
+/// The roles of the preview shown.
+pub(crate) fn roles(setup: &Setup) -> Vec<MediaRole> {
+    match setup.surface.content() {
+        Some(CodeContent::Media(media)) => {
+            assert!(media.sides.iter().all(|side| side.file.is_some()));
+            media.sides.into_iter().map(|side| side.role).collect()
+        }
+        other => panic!("not a preview: {other:?}"),
+    }
+}
+
 pub(crate) fn place(window: &MainWindow, pane: CodePane) {
     let bridge = window.global::<CodeBridge>();
     bridge.invoke_placed(pane, 10.0, 20.0, 300.0, 200.0);
@@ -205,6 +232,7 @@ fn spec(path: &str, version: u64) -> DiffSpec {
         origin: DiffOrigin::Uncommitted(ChangeSide::Unstaged),
         path: path.into(),
         version,
+        has_lines: true,
         view: DiffViewPreference::default(),
         hunks: vec![SurfaceHunk { index: 0, line: 1 }],
         actions: vec![HunkAction::Stage],
@@ -572,5 +600,78 @@ fn shortcuts_reach_the_app_or_the_pane() {
     assert_eq!(
         setup.surface.sent.borrow().last(),
         Some(&CodeSurfaceCommand::Edit(EditCommand::Undo))
+    );
+}
+
+fn picture(path: &str, version: u64) -> ShownDiff {
+    ShownDiff::Ready(Box::new(DiffSpec {
+        has_lines: false,
+        hunks: Vec::new(),
+        actions: Vec::new(),
+        ..spec(path, version)
+    }))
+}
+
+#[test]
+fn images_are_previewed_and_read_again_without_a_restart() {
+    let window = window();
+    let setup = setup(&window);
+    setup.code.show_diff(CodePane::Changes, picture("a.png", 1));
+    setup.ready(&window, CodePane::Changes);
+    assert!(setup.code.is_embedded(CodePane::Changes));
+    assert_eq!(roles(&setup), [MediaRole::Before, MediaRole::After]);
+    let shows = setup.surface.shows();
+    setup.code.show_diff(CodePane::Changes, picture("a.png", 2));
+    assert_eq!(setup.surface.shows(), shows, "nothing changed");
+    setup
+        .code
+        .show_diff(CodePane::Changes, picture("added.png", 3));
+    assert_eq!(roles(&setup), [MediaRole::After]);
+    // Leaving frees the files.
+    setup.code.show_diff(CodePane::Changes, ShownDiff::Nothing);
+    assert!(!setup.code.is_embedded(CodePane::Changes));
+    assert!(matches!(
+        setup.surface.sent.borrow().last(),
+        Some(CodeSurfaceCommand::Forget(key)) if key.ends_with("added.png")
+    ));
+}
+
+#[test]
+fn files_without_lines_or_preview_stay_with_the_apps_own_view() {
+    let window = window();
+    let setup = setup(&window);
+    setup.code.show(CodePane::File, Some(document("a")));
+    setup.ready(&window, CodePane::File);
+    for path in ["mode-changed.sh", "data.bin"] {
+        setup.code.show_diff(CodePane::File, picture(path, 1));
+        assert!(!setup.code.is_embedded(CodePane::File), "{path}");
+    }
+}
+
+#[test]
+fn a_version_that_cannot_be_previewed_is_kept_without_a_file() {
+    let file = cherry_git_domain::MediaFile::new(PICTURE.to_vec()).unwrap();
+    let sides = media_sides(
+        &DiffOrigin::Conflict {
+            ours: "main".into(),
+            theirs: "dev".into(),
+        },
+        MediaVersions {
+            old: Some(MediaVersion::Other),
+            new: Some(MediaVersion::File(file.clone())),
+        },
+    );
+    assert_eq!(
+        sides,
+        [
+            MediaSide {
+                role: MediaRole::Current("main".into()),
+                file: None,
+            },
+            MediaSide {
+                role: MediaRole::Incoming("dev".into()),
+                file: Some(file),
+            },
+        ]
     );
 }

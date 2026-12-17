@@ -18,6 +18,7 @@ pub mod font_preference;
 pub mod glob;
 pub mod insight_range;
 pub mod language;
+pub mod media;
 pub mod operations;
 pub mod panel_sizes;
 pub mod remote;

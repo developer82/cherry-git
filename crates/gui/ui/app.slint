@@ -825,7 +825,8 @@ export component MainWindow inherits Window {
     }
 
     // The resolver's code comes and goes with it.
-    private property <bool> conflict-code: root.resolver-open && root.resolver.has-file && root.resolver-hunks.length > 0;
+    private property <bool> conflict-code: root.resolver-open && root.resolver.has-file
+        && (root.resolver-hunks.length > 0 || !root.resolver.busy);
     changed conflict-code => { CodeBridge.pane-shown(CodePane.conflicts, self.conflict-code); }
 
     private property <CodeLabels> code-labels: CodeBridge.labels;

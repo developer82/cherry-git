@@ -181,8 +181,13 @@ component CompareBody inherits VerticalLayout {
         if FileViewBridge.load == FileViewLoad.empty: FileViewMessage {
             text: @tr("The two versions are the same.");
         }
-        if FileViewBridge.load == FileViewLoad.failed: ProblemMessage {
+        if FileViewBridge.load == FileViewLoad.failed
+            && !(FileViewBridge.problem == FileViewProblem.not-text && CodeBridge.is-embedded(CodePane.file)): ProblemMessage {
             problem: FileViewBridge.problem;
+        }
+        // An image or video is previewed instead.
+        if FileViewBridge.load == FileViewLoad.failed && FileViewBridge.problem == FileViewProblem.not-text: CodeHost {
+            pane: CodePane.file;
         }
         if FileViewBridge.load == FileViewLoad.ready: DiffBody {
             pane: CodePane.file;
@@ -623,8 +628,13 @@ component HistoryBody inherits Rectangle {
                         ? @tr("No text changes to show.")
                         : @tr("The file is empty or did not exist in this commit.");
                 }
-                if FileViewBridge.detail-load == FileViewLoad.failed: ProblemMessage {
+                if FileViewBridge.detail-load == FileViewLoad.failed
+                    && !(FileViewBridge.detail-problem == FileViewProblem.not-text && CodeBridge.is-embedded(CodePane.file)): ProblemMessage {
                     problem: FileViewBridge.detail-problem;
+                }
+                // An image or video is previewed instead.
+                if FileViewBridge.detail-load == FileViewLoad.failed && FileViewBridge.detail-problem == FileViewProblem.not-text: CodeHost {
+                    pane: CodePane.file;
                 }
                 if FileViewBridge.detail-load == FileViewLoad.ready
                     && (FileViewBridge.folder || FileViewBridge.history-view == FileHistoryViewChoice.diff): DiffBody {

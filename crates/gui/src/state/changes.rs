@@ -10,7 +10,7 @@ use std::path::Path;
 use cherry_git_application::SurfaceHunk;
 use cherry_git_domain::{
     COMMIT_SUMMARY_SOFT_LIMIT, ChangeSide, DiffContext, DiffViewPreference, HunkAction, HunkId,
-    WorkingDiff, WorkingTreeChanges, WorkingTreeEntry, summary_length,
+    WorkingDiff, WorkingTreeChanges, WorkingTreeEntry, is_media_path, summary_length,
 };
 
 use crate::code_surface_controller::{DiffOrigin, DiffSpec, ShownDiff};
@@ -329,7 +329,9 @@ impl ChangesState {
         let Some(side) = side(selection.list) else {
             return ShownDiff::Nothing;
         };
-        if self.selection.as_ref() != Some(selection) || diff.lines.is_empty() {
+        if self.selection.as_ref() != Some(selection)
+            || (diff.lines.is_empty() && !is_media_path(&selection.path))
+        {
             return ShownDiff::Nothing;
         }
         let actions = match side {
@@ -342,6 +344,7 @@ impl ChangesState {
             origin: DiffOrigin::Uncommitted(side),
             path: selection.path.clone(),
             version: self.diff_generation,
+            has_lines: !diff.lines.is_empty(),
             view: self.diff_view,
             // Hunks past those git listed cannot be applied on their own.
             hunks: hunk_lines(&diff.lines)

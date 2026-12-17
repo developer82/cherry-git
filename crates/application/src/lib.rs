@@ -76,9 +76,10 @@ pub use ports::chat_store::{
 };
 pub use ports::clipboard::{Clipboard, ClipboardError};
 pub use ports::code_surface::{
-    CaptureListener, CodeConflicts, CodeContent, CodeDiff, CodeDocument, CodeSurface,
-    CodeSurfaceCommand, CodeSurfaceEvent, CodeSurfaceListener, EditCommand, SurfaceBlameLine,
-    SurfaceBounds, SurfaceConflict, SurfaceHunk, SurfaceImage, SurfaceShortcut, SurfaceTheme,
+    CaptureListener, CodeConflicts, CodeContent, CodeDiff, CodeDocument, CodeMedia, CodeSurface,
+    CodeSurfaceCommand, CodeSurfaceEvent, CodeSurfaceListener, EditCommand, MediaRole, MediaSide,
+    SurfaceBlameLine, SurfaceBounds, SurfaceConflict, SurfaceHunk, SurfaceImage, SurfaceShortcut,
+    SurfaceTheme,
 };
 pub use ports::command_runner::{CommandExit, CommandRunError, CommandRunner};
 pub use ports::conflict_resolution::ConflictResolution;
@@ -137,7 +138,9 @@ pub use queries::cache_usage::LoadCacheUsage;
 pub use queries::change_details::{LoadChangeDetails, LoadFileDiff};
 pub use queries::conflicts::{ConflictFileContent, LoadConflictFile, LoadConflicts};
 pub use queries::description_links::{DescriptionLinksSnapshot, LoadDescriptionLinks};
-pub use queries::diff_texts::{DiffTexts, DiffTextsError, LoadDiffTexts};
+pub use queries::diff_texts::{
+    DiffTexts, DiffTextsError, DiffVersions, LoadDiffTexts, MediaVersion, MediaVersions,
+};
 pub use queries::file_history::{
     COMPARE_DEADLINE, CompareFile, FILE_HISTORY_PAGE, FileHistoryError, LoadFileBlame,
     LoadFileHistory, ReadFileVersion, ResolvePreviousRevision,

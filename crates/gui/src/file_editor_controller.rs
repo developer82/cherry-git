@@ -50,8 +50,8 @@ use cherry_git_application::{
     FileEditError, HeadFile, OpenFile, SaveFile, SurfaceShortcut, SyntaxHighlighter,
 };
 use cherry_git_domain::{
-    LineChanges, LineEnding, TextDocument, TextDocumentError, TextEdit, apply_text_edits,
-    language_for_path, line_changes,
+    DiffViewPreference, FileSide, LineChanges, LineEnding, TextDocument, TextDocumentError,
+    TextEdit, apply_text_edits, is_media_path, language_for_path, line_changes,
 };
 use slint::ComponentHandle;
 
@@ -59,7 +59,7 @@ use crate::bindings::{
     apply_code_view, apply_file_editor, clear_code_view, replace_editor_text, set_content_columns,
     set_editor_text_and_selection, show_window_text,
 };
-use crate::code_surface_controller::CodeSurfaceController;
+use crate::code_surface_controller::{CodeSurfaceController, DiffOrigin, DiffSpec, ShownDiff};
 use crate::presenters::{
     EditWindow, HighlightCache, indent_unit, insert_indent, line_count, line_of, mark_changes,
     max_columns, present_code, tab_titles, window_lines,
@@ -321,6 +321,10 @@ impl FileEditorController {
                 .and_then(|active| state.tabs.get(active))
                 .is_some_and(Tab::embeddable)
         };
+        if let Some(preview) = self.preview() {
+            code.show_diff(CodePane::Editor, ShownDiff::Ready(Box::new(preview)));
+            return;
+        }
         let weak = Rc::downgrade(self);
         code.show_live(
             CodePane::Editor,
@@ -340,6 +344,29 @@ impl FileEditorController {
             }),
         );
         self.render_code();
+    }
+
+    /// The active tab's file as a preview, when it is not text but named
+    /// like an image or video.
+    fn preview(&self) -> Option<DiffSpec> {
+        let state = self.state.borrow();
+        let tab = state.tabs.get(state.active?)?;
+        let not_text = matches!(
+            tab.load,
+            EditorLoad::Binary | EditorLoad::TooLarge | EditorLoad::NotText
+        );
+        (not_text && is_media_path(&tab.path)).then_some(DiffSpec {
+            root: state.root.clone()?,
+            origin: DiffOrigin::File(FileSide::working(tab.path.as_str())),
+            path: tab.path.clone(),
+            version: tab.read_generation,
+            has_lines: false,
+            view: DiffViewPreference::default(),
+            hunks: Vec::new(),
+            actions: Vec::new(),
+            guide_column: None,
+            trailing_whitespace: Vec::new(),
+        })
     }
 
     fn code_event(self: &Rc<Self>, event: &CodeSurfaceEvent) {

@@ -1329,9 +1329,11 @@ pub(crate) mod tests {
         fn read_bytes(
             &self,
             _root: &std::path::Path,
-            _relative: &str,
+            relative: &str,
         ) -> Result<Option<Vec<u8>>, cherry_git_application::RepositoryFileError> {
-            Ok(None)
+            // Except images, for the previews.
+            Ok(cherry_git_domain::is_media_path(relative)
+                .then(|| crate::code_surface_controller::tests::PICTURE.to_vec()))
         }
 
         fn write_bytes(

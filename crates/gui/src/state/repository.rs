@@ -17,7 +17,7 @@ use std::collections::{BTreeSet, HashMap};
 use cherry_git_domain::{
     Bookmark, Bookmarks, BranchLayout, ChangeDetails, ChangeTarget, ContextItem, DescriptionLinks,
     DiffContext, DiffLayout, DiffLine, DiffViewPreference, EditorRules, FolderPath,
-    RecentRepositories, RepositorySnapshot, TagFolderTree, WorkingTreeStatus,
+    RecentRepositories, RepositorySnapshot, TagFolderTree, WorkingTreeStatus, is_media_path,
 };
 
 use crate::code_surface_controller::{DiffOrigin, DiffSpec, ShownDiff};
@@ -788,7 +788,7 @@ impl RepositoryState {
         else {
             return ShownDiff::Nothing;
         };
-        if self.diff.is_empty() {
+        if self.diff.is_empty() && !is_media_path(&path) {
             return ShownDiff::Nothing;
         }
         let rules = self
@@ -801,6 +801,7 @@ impl RepositoryState {
             root: snapshot.root.clone(),
             origin: DiffOrigin::Target(details.target.clone()),
             version: self.diff_version,
+            has_lines: !self.diff.is_empty(),
             view: self.diff_view,
             hunks: Vec::new(),
             actions: Vec::new(),

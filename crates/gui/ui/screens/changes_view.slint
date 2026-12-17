@@ -1,4 +1,4 @@
-import { CodePane } from "../components/code/code_bridge.slint";
+import { CodeBridge, CodePane } from "../components/code/code_bridge.slint";
 import { ScrollView } from "std-widgets.slint";
 import { Theme } from "../themes/theme.slint";
 import { Locale } from "../themes/locale.slint";
@@ -700,7 +700,7 @@ export component ChangesView inherits Rectangle {
                     horizontal-stretch: 1;
                     min-width: 0px;
                     horizontal-alignment: Locale.text-start;
-                    text: ChangesBridge.diff.length == 0
+                    text: ChangesBridge.diff.length == 0 && !CodeBridge.is-embedded(CodePane.changes)
                         ? @tr("No text changes to show (binary file or file mode change).")
                         : @tr("This file is staged as a whole.");
                     font-size: Theme.font-size-caption;

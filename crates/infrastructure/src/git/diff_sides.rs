@@ -109,4 +109,12 @@ impl DiffSides for GitCli {
             }
         })
     }
+
+    fn conflicted(&self, root: &Path, path: &str) -> Result<FileVersions, GitError> {
+        // The index keeps the current side as stage 2, the incoming as 3.
+        Ok(FileVersions {
+            old: self.object(root, ":2", path)?,
+            new: self.object(root, ":3", path)?,
+        })
+    }
 }

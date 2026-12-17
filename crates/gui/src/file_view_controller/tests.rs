@@ -782,3 +782,36 @@ fn the_embedded_editor_shows_comparisons_files_and_blames() {
     setup.view.close();
     assert!(!code.code.is_embedded(CodePane::File));
 }
+
+#[test]
+fn images_are_previewed_instead_of_the_not_text_message() {
+    use cherry_git_application::MediaRole;
+
+    use crate::code_surface_controller::tests::{PICTURE, roles};
+
+    let setup = setup();
+    let code = crate::code_surface_controller::tests::setup(&setup.window);
+    setup.view.set_code(Rc::clone(&code.code));
+    two_commits(&setup);
+    {
+        let mut histories = setup.source.history.lock().unwrap();
+        let mut entries = histories["src/a.rs"].clone();
+        for entry in &mut entries {
+            entry.path = "a.png".into();
+        }
+        histories.insert("a.png".into(), entries);
+    }
+    for commit in [id(1), id(2), format!("{}^", id(2)), format!("{}^", id(1))] {
+        setup.source.set_version(&commit, "a.png", PICTURE);
+    }
+    setup.ask(FileTreeAction::FileHistory, "a.png", false);
+    code.ready(&setup.window, CodePane::File);
+    assert_eq!(setup.bridge().get_detail_problem(), SlintProblem::NotText);
+    assert!(code.code.is_embedded(CodePane::File));
+    assert_eq!(roles(&code), [MediaRole::Before, MediaRole::After]);
+
+    setup.view.set_history_view(FileHistoryView::File);
+    assert_eq!(roles(&code), [MediaRole::Only]);
+    setup.view.close();
+    assert!(!code.code.is_embedded(CodePane::File));
+}

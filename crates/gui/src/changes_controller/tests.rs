@@ -1550,3 +1550,13 @@ fn the_embedded_editor_shows_the_diff_and_its_hunk_buttons_work() {
         [Call::Hunk("a".into(), HunkAction::Stage)]
     );
 }
+
+#[test]
+fn an_image_is_previewed_beside_its_whole_file_note() {
+    let setup = shown(vec![modified("logo.png")]);
+    let code = crate::code_surface_controller::tests::setup(&setup.harness.window);
+    setup.changes.set_code(Rc::clone(&code.code));
+    setup.changes.refresh();
+    code.ready(&setup.harness.window, crate::ui::CodePane::Changes);
+    assert!(code.code.is_embedded(crate::ui::CodePane::Changes));
+}

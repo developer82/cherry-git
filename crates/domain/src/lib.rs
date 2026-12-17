@@ -161,6 +161,7 @@ pub use value_objects::font_preference::{
 pub use value_objects::glob::Glob;
 pub use value_objects::insight_range::{BucketSize, InsightRange};
 pub use value_objects::language::{Language, TextDirection};
+pub use value_objects::media::{MAX_PREVIEW_BYTES, MediaFile, MediaKind, MediaType, is_media_path};
 pub use value_objects::operations::{
     ArchiveFormat, ConflictSide, InProgressOperation, MergeMode, PullStrategy, ResetMode,
     choose_push_remote,

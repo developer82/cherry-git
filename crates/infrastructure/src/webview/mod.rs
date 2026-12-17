@@ -2,8 +2,10 @@
 //!
 //! The web view is a native child of the main window. It loads one page
 //! from memory and exchanges JSON messages with it ([`messages`]). File
-//! text travels only inside those messages, never as markup or script.
+//! text travels only inside those messages, never as markup or script; the
+//! images and videos of a preview are fetched by the page ([`media`]).
 
+mod media;
 mod messages;
 mod page;
 
@@ -16,6 +18,7 @@ use cherry_git_application::{
     CodeSurfaceListener, SurfaceBounds, SurfaceImage,
 };
 use cherry_git_webview_capture::Picture;
+use media::MediaStore;
 use messages::PageMessage;
 use serde_json::Value;
 use slint::winit_030::WinitWindowAccessor;
@@ -87,6 +90,7 @@ impl Shared {
 /// The embedded editor; see the module documentation.
 pub struct WebviewSurface {
     shared: Rc<Shared>,
+    media: MediaStore,
     /// Runs GTK's events, which the window's own event loop does not.
     #[cfg(not(any(target_os = "macos", target_os = "windows")))]
     _gtk: slint::Timer,
@@ -110,10 +114,12 @@ impl WebviewSurface {
             waiting: RefCell::default(),
         });
         let receiver = Rc::downgrade(&shared);
+        let media = MediaStore::default();
+        let served = media.clone();
         let built = window.with_winit_window(|window| {
             WebViewBuilder::new()
-                .with_custom_protocol(page::SCHEME.to_owned(), |_, request| {
-                    page::respond(request.uri().path())
+                .with_custom_protocol(page::SCHEME.to_owned(), move |_, request| {
+                    page::respond(request.uri().path(), &served)
                 })
                 .with_ipc_handler(move |request| {
                     let receiver = receiver.clone();
@@ -149,6 +155,7 @@ impl WebviewSurface {
         }
         Some(Rc::new(Self {
             shared,
+            media,
             #[cfg(not(any(target_os = "macos", target_os = "windows")))]
             _gtk: run_gtk_events(),
         }))
@@ -167,7 +174,7 @@ impl CodeSurface for WebviewSurface {
     }
 
     fn send(&self, command: CodeSurfaceCommand) {
-        self.shared.send(messages::command(&command));
+        self.shared.send(messages::command(&command, &self.media));
     }
 
     fn set_bounds(&self, bounds: SurfaceBounds) {
@@ -175,6 +182,9 @@ impl CodeSurface for WebviewSurface {
     }
 
     fn set_visible(&self, visible: bool) {
+        if !visible {
+            self.shared.send(messages::pause());
+        }
         self.with_view(|view| view.set_visible(visible));
     }
 

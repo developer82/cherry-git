@@ -562,6 +562,9 @@
   find and replace, selection across the whole file, and an undo history
   for each tab. On Linux with Wayland, or without a system web view, the
   app keeps its simpler code views.
+- **Image and video previews**: changed images and videos show before and
+  after next to each other, with their dimensions and sizes. Previews also
+  appear in the file history, the quick editor, and the conflict resolver.
 - **Faster diffs and refreshes**: very long diffs and minified files open
   without freezing the window (lines over 2,000 characters are cut in the
   simple code view), build output and other files git ignores no longer

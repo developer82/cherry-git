@@ -61,6 +61,11 @@ export struct CodeLabels {
     result-edited: string,
     reset: string,
     not-committed: string,
+    before: string,
+    after: string,
+    no-preview: string,
+    kilobytes: string,
+    megabytes: string,
 }
 
 // A flag for each pane.
@@ -157,6 +162,11 @@ export global CodeBridge {
         result-edited: @tr("Result (edited by hand)"),
         reset: @tr("Reset to choices"),
         not-committed: @tr("Not committed yet"),
+        before: @tr("Before"),
+        after: @tr("After"),
+        no-preview: @tr("This version can't be previewed."),
+        kilobytes: @tr("{} KB", "{}"),
+        megabytes: @tr("{} MB", "{}"),
     };
 
     // The host of `pane` is at this place in the window.

@@ -173,7 +173,11 @@ export component FileEditorDialog inherits ModalFrame {
 
     // The embedded code editor draws the text.
     private property <bool> embedded: CodeBridge.is-embedded(CodePane.editor);
-    private property <bool> code-shown: root.ready && root.settled;
+    private property <bool> code-shown: (root.ready || root.may-preview) && root.settled;
+    // Not text, but perhaps an image or video.
+    private property <bool> may-preview: FileEditorBridge.active-tab >= 0
+        && (FileEditorBridge.load == EditorLoad.binary || FileEditorBridge.load == EditorLoad.too-large
+            || FileEditorBridge.load == EditorLoad.not-text);
     changed code-shown => { CodeBridge.pane-shown(CodePane.editor, self.code-shown); }
 
     // The embedded editor, or the app's own where there is none.
@@ -371,7 +375,7 @@ export component FileEditorDialog inherits ModalFrame {
             pane: CodePane.editor;
         }
 
-        if FileEditorBridge.load != EditorLoad.ready: VerticalLayout {
+        if FileEditorBridge.load != EditorLoad.ready && !(root.may-preview && root.embedded): VerticalLayout {
             alignment: center;
             spacing: 10px;
             accessible-role: AccessibleRole.text;

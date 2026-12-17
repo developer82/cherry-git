@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-16 19:33+0000\n"
+"POT-Creation-Date: 2026-12-17 09:40+0000\n"
 "Language-Team: Spanish\n"
 "Language: es\n"
 "MIME-Version: 1.0\n"
@@ -943,80 +943,105 @@ msgctxt "CommitButton"
 msgid "Commit & Sync"
 msgstr "Commit y sincronizar"
 
-#: ui/components/code/code_bridge.slint:145
+#: ui/components/code/code_bridge.slint:150
 msgctxt "CodeBridge"
 msgid "Stage hunk"
 msgstr "Preparar fragmento"
 
-#: ui/components/code/code_bridge.slint:146
+#: ui/components/code/code_bridge.slint:151
 msgctxt "CodeBridge"
 msgid "Unstage hunk"
 msgstr "Quitar fragmento"
 
-#: ui/components/code/code_bridge.slint:147
+#: ui/components/code/code_bridge.slint:152
 msgctxt "CodeBridge"
 msgid "Discard hunk"
 msgstr "Descartar fragmento"
 
-#: ui/components/code/code_bridge.slint:148
+#: ui/components/code/code_bridge.slint:153
 msgctxt "CodeBridge"
 msgid "Conflict {}"
 msgstr "Conflicto {}"
 
-#: ui/components/code/code_bridge.slint:149
+#: ui/components/code/code_bridge.slint:154
 msgctxt "CodeBridge"
 msgid "Current: {}"
 msgstr "Actual: {}"
 
-#: ui/components/code/code_bridge.slint:150
+#: ui/components/code/code_bridge.slint:155
 msgctxt "CodeBridge"
 msgid "Incoming: {}"
 msgstr "Entrante: {}"
 
-#: ui/components/code/code_bridge.slint:151
+#: ui/components/code/code_bridge.slint:156
 msgctxt "CodeBridge"
 msgid "Current"
 msgstr "Actual"
 
-#: ui/components/code/code_bridge.slint:152
+#: ui/components/code/code_bridge.slint:157
 msgctxt "CodeBridge"
 msgid "Incoming"
 msgstr "Entrante"
 
-#: ui/components/code/code_bridge.slint:153
+#: ui/components/code/code_bridge.slint:158
 msgctxt "CodeBridge"
 msgid "Both, current first"
 msgstr "Ambos, primero el actual"
 
-#: ui/components/code/code_bridge.slint:154
+#: ui/components/code/code_bridge.slint:159
 msgctxt "CodeBridge"
 msgid "Both, incoming first"
 msgstr "Ambos, primero el entrante"
 
-#: ui/components/code/code_bridge.slint:155
+#: ui/components/code/code_bridge.slint:160
 msgctxt "CodeBridge"
 msgid "Not resolved"
 msgstr "Sin resolver"
 
-#: ui/components/code/code_bridge.slint:156
+#: ui/components/code/code_bridge.slint:161
 msgctxt "CodeBridge"
 msgid "Result"
 msgstr "Resultado"
 
-#: ui/components/code/code_bridge.slint:157
+#: ui/components/code/code_bridge.slint:162
 msgctxt "CodeBridge"
 msgid "Result (edited by hand)"
 msgstr "Resultado (editado a mano)"
 
-#: ui/components/code/code_bridge.slint:158
+#: ui/components/code/code_bridge.slint:163
 msgctxt "CodeBridge"
 msgid "Reset to choices"
 msgstr "Restablecer a las elecciones"
 
-#: ui/components/code/code_bridge.slint:159
+#: ui/components/code/code_bridge.slint:164
 msgctxt "CodeBridge"
 msgid "Not committed yet"
 msgstr "Aún sin confirmar"
+
+#: ui/components/code/code_bridge.slint:165
+msgctxt "CodeBridge"
+msgid "Before"
+msgstr "Antes"
+
+#: ui/components/code/code_bridge.slint:166
+msgctxt "CodeBridge"
+msgid "After"
+msgstr "Después"
+
+#: ui/components/code/code_bridge.slint:167
+msgctxt "CodeBridge"
+msgid "This version can't be previewed."
+msgstr "No se puede previsualizar esta versión."
+
+#: ui/components/code/code_bridge.slint:168
+msgctxt "CodeBridge"
+msgid "{} KB"
+msgstr "{} KB"
+
+#: ui/components/code/code_bridge.slint:169
+msgctxt "CodeBridge"
+msgid "{} MB"
+msgstr "{} MB"
 
 #. (read by Rust for the save dialog's filters).
 #: ui/components/commit_dialog_bridge.slint:54
@@ -1276,22 +1301,22 @@ msgctxt "DiffOptions"
 msgid "The old file next to the new file"
 msgstr "El archivo antiguo junto al nuevo"
 
-#: ui/components/diff/diff_view.slint:31
+#: ui/components/diff/diff_view.slint:29
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "Diferencias"
 
-#: ui/components/diff/diff_view.slint:55
+#: ui/components/diff/diff_view.slint:51
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "Añadido: "
 
-#: ui/components/diff/diff_view.slint:56
+#: ui/components/diff/diff_view.slint:52
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "Eliminado: "
 
-#: ui/components/diff/diff_view.slint:57
+#: ui/components/diff/diff_view.slint:53
 msgctxt "DiffView"
 msgid ", trailing whitespace"
 msgstr ", espacios al final"
@@ -1311,22 +1336,22 @@ msgctxt "HunkButtons"
 msgid "Unstage hunk"
 msgstr "Quitar fragmento"
 
-#: ui/components/diff/split_diff_view.slint:93
+#: ui/components/diff/split_diff_view.slint:99
 msgctxt "SplitDiffView"
 msgid "Side-by-side diff"
 msgstr "Diff en paralelo"
 
-#: ui/components/diff/split_diff_view.slint:122
+#: ui/components/diff/split_diff_view.slint:115
 msgctxt "SplitDiffView"
 msgid "Deleted: "
 msgstr "Eliminado: "
 
-#: ui/components/diff/split_diff_view.slint:124
+#: ui/components/diff/split_diff_view.slint:117
 msgctxt "SplitDiffView"
 msgid "Added: "
 msgstr "Añadido: "
 
-#: ui/components/diff/split_diff_view.slint:125
+#: ui/components/diff/split_diff_view.slint:118
 msgctxt "SplitDiffView"
 msgid ", trailing whitespace"
 msgstr ", espacios al final"
@@ -5187,92 +5212,92 @@ msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "Editor de archivos"
 
-#: ui/dialogs/file_editor_dialog.slint:204
+#: ui/dialogs/file_editor_dialog.slint:208
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "Abriendo archivo…"
 
-#: ui/dialogs/file_editor_dialog.slint:205
+#: ui/dialogs/file_editor_dialog.slint:209
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "Este archivo no está en el árbol de trabajo."
 
-#: ui/dialogs/file_editor_dialog.slint:206
+#: ui/dialogs/file_editor_dialog.slint:210
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "Este archivo es demasiado grande para editarlo aquí."
 
-#: ui/dialogs/file_editor_dialog.slint:207
+#: ui/dialogs/file_editor_dialog.slint:211
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "Este archivo es binario y no se puede editar aquí."
 
-#: ui/dialogs/file_editor_dialog.slint:208
+#: ui/dialogs/file_editor_dialog.slint:212
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "Este archivo no es texto UTF-8 y no se puede editar aquí."
 
-#: ui/dialogs/file_editor_dialog.slint:209
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "No se pudo leer el archivo."
 
-#: ui/dialogs/file_editor_dialog.slint:220
+#: ui/dialogs/file_editor_dialog.slint:224
 msgctxt "FileEditorDialog"
 msgid "Editor tools"
 msgstr "Herramientas del editor"
 
-#: ui/dialogs/file_editor_dialog.slint:230
+#: ui/dialogs/file_editor_dialog.slint:234
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "Guardando…"
 
-#: ui/dialogs/file_editor_dialog.slint:230
+#: ui/dialogs/file_editor_dialog.slint:234
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "Guardar"
 
-#: ui/dialogs/file_editor_dialog.slint:245
+#: ui/dialogs/file_editor_dialog.slint:249
 msgctxt "FileEditorDialog"
 msgid "Undo"
 msgstr "Deshacer"
 
-#: ui/dialogs/file_editor_dialog.slint:254
+#: ui/dialogs/file_editor_dialog.slint:258
 msgctxt "FileEditorDialog"
 msgid "Redo"
 msgstr "Rehacer"
 
-#: ui/dialogs/file_editor_dialog.slint:266
+#: ui/dialogs/file_editor_dialog.slint:270
 msgctxt "FileEditorDialog"
 msgid "Cut"
 msgstr "Cortar"
 
-#: ui/dialogs/file_editor_dialog.slint:275
+#: ui/dialogs/file_editor_dialog.slint:279
 msgctxt "FileEditorDialog"
 msgid "Copy"
 msgstr "Copiar"
 
-#: ui/dialogs/file_editor_dialog.slint:284
+#: ui/dialogs/file_editor_dialog.slint:288
 msgctxt "FileEditorDialog"
 msgid "Paste"
 msgstr "Pegar"
 
-#: ui/dialogs/file_editor_dialog.slint:296
+#: ui/dialogs/file_editor_dialog.slint:300
 msgctxt "FileEditorDialog"
 msgid "Discard changes"
 msgstr "Descartar cambios"
 
-#: ui/dialogs/file_editor_dialog.slint:308
+#: ui/dialogs/file_editor_dialog.slint:312
 msgctxt "FileEditorDialog"
 msgid "Close editor"
 msgstr "Cerrar editor"
 
-#: ui/dialogs/file_editor_dialog.slint:391
+#: ui/dialogs/file_editor_dialog.slint:395
 msgctxt "FileEditorDialog"
 msgid "Try again"
 msgstr "Reintentar"
 
-#: ui/dialogs/file_editor_dialog.slint:439
+#: ui/dialogs/file_editor_dialog.slint:443
 msgctxt "FileEditorDialog"
 msgid "The file could not be saved."
 msgstr "No se pudo guardar el archivo."
@@ -7217,7 +7242,7 @@ msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "Este archivo se prepara completo."
 
-#: ui/screens/changes_view.slint:728
+#: ui/screens/changes_view.slint:729
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "Cambiar el tamaño de la lista de archivos"
@@ -7312,124 +7337,124 @@ msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr "Modificado en ambos lados"
 
-#: ui/screens/conflict_resolver.slint:270
+#: ui/screens/conflict_resolver.slint:271
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr "Resolver conflictos"
 
-#: ui/screens/conflict_resolver.slint:295
+#: ui/screens/conflict_resolver.slint:296
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr "{} de {} archivos resueltos"
 
-#: ui/screens/conflict_resolver.slint:303
+#: ui/screens/conflict_resolver.slint:304
 msgctxt "ConflictResolver"
 msgid "Ask agent"
 msgstr "Preguntar al agente"
 
-#: ui/screens/conflict_resolver.slint:310
+#: ui/screens/conflict_resolver.slint:311
 msgctxt "ConflictResolver"
 msgid "Help me resolve the conflicts"
 msgstr "Ayúdame a resolver los conflictos"
 
-#: ui/screens/conflict_resolver.slint:315
+#: ui/screens/conflict_resolver.slint:316
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr "Volver al historial"
 
-#: ui/screens/conflict_resolver.slint:320
+#: ui/screens/conflict_resolver.slint:321
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr "Abortar"
 
-#: ui/screens/conflict_resolver.slint:326
+#: ui/screens/conflict_resolver.slint:327
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr "Continuar"
 
-#: ui/screens/conflict_resolver.slint:384
+#: ui/screens/conflict_resolver.slint:385
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr "Todos los archivos están resueltos. Continúa para terminar."
 
-#: ui/screens/conflict_resolver.slint:385
+#: ui/screens/conflict_resolver.slint:386
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr "Elige un archivo para resolver sus conflictos."
 
-#: ui/screens/conflict_resolver.slint:392
+#: ui/screens/conflict_resolver.slint:393
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr "Cargando…"
 
-#: ui/screens/conflict_resolver.slint:401
+#: ui/screens/conflict_resolver.slint:402
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
 msgstr[0] "{n} conflicto"
 msgstr[1] "{n} conflictos"
 
-#: ui/screens/conflict_resolver.slint:409
+#: ui/screens/conflict_resolver.slint:410
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr "Todo el actual"
 
-#: ui/screens/conflict_resolver.slint:415
+#: ui/screens/conflict_resolver.slint:416
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr "Todo el entrante"
 
-#: ui/screens/conflict_resolver.slint:453
+#: ui/screens/conflict_resolver.slint:454
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr "Resultado (editado a mano)"
 
-#: ui/screens/conflict_resolver.slint:453
+#: ui/screens/conflict_resolver.slint:454
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr "Resultado"
 
-#: ui/screens/conflict_resolver.slint:457
+#: ui/screens/conflict_resolver.slint:458
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr "Restablecer a las elecciones"
 
-#: ui/screens/conflict_resolver.slint:475
+#: ui/screens/conflict_resolver.slint:476
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr "El resultado aún contiene marcadores de conflicto."
 
-#: ui/screens/conflict_resolver.slint:485
+#: ui/screens/conflict_resolver.slint:495
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr "El lado actual eliminó este archivo y el entrante lo modificó. Conserva la versión entrante o elimina el archivo."
 
-#: ui/screens/conflict_resolver.slint:486
+#: ui/screens/conflict_resolver.slint:496
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr "El lado entrante eliminó este archivo y el actual lo modificó. Conserva la versión actual o elimina el archivo."
 
-#: ui/screens/conflict_resolver.slint:487
+#: ui/screens/conflict_resolver.slint:497
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr "Este archivo no se puede mostrar como texto. Elige qué versión conservar."
 
-#: ui/screens/conflict_resolver.slint:498
+#: ui/screens/conflict_resolver.slint:508
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr "Conservar el archivo actual"
 
-#: ui/screens/conflict_resolver.slint:503
+#: ui/screens/conflict_resolver.slint:513
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr "Conservar el archivo entrante"
 
-#: ui/screens/conflict_resolver.slint:508
+#: ui/screens/conflict_resolver.slint:518
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr "Eliminar archivo"
 
-#: ui/screens/conflict_resolver.slint:513
+#: ui/screens/conflict_resolver.slint:523
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "Marcar como resuelto"
@@ -8164,217 +8189,217 @@ msgctxt "CompareBody"
 msgid "The two versions are the same."
 msgstr "Las dos versiones son iguales."
 
-#: ui/screens/file_view.slint:206 ui/screens/file_view.slint:241
+#: ui/screens/file_view.slint:212 ui/screens/file_view.slint:247
 msgctxt "HistoryRow"
 msgid "Uncommitted changes"
 msgstr "Cambios sin confirmar"
 
-#: ui/screens/file_view.slint:209 ui/screens/file_view.slint:275
+#: ui/screens/file_view.slint:215 ui/screens/file_view.slint:281
 msgctxt "HistoryRow"
 msgid "renamed from {0}"
 msgstr "renombrado desde {0}"
 
-#: ui/screens/file_view.slint:274
+#: ui/screens/file_view.slint:280
 msgctxt "HistoryRow"
 msgid "Compared with the last commit"
 msgstr "Comparado con el último commit"
 
-#: ui/screens/file_view.slint:369
+#: ui/screens/file_view.slint:375
 msgctxt "FileLines"
 msgid "File content"
 msgstr "Contenido del archivo"
 
-#: ui/screens/file_view.slint:406
+#: ui/screens/file_view.slint:412
 msgctxt "BlameLines"
 msgid "Blame"
 msgstr "Autoría"
 
-#: ui/screens/file_view.slint:412
+#: ui/screens/file_view.slint:418
 msgctxt "BlameLines"
 msgid "not committed yet"
 msgstr "aún sin confirmar"
 
-#: ui/screens/file_view.slint:446
+#: ui/screens/file_view.slint:452
 msgctxt "BlameLines"
 msgid "Not committed yet"
 msgstr "Aún sin confirmar"
 
-#: ui/screens/file_view.slint:496
+#: ui/screens/file_view.slint:502
 msgctxt "HistoryBody"
 msgid "Reading the history…"
 msgstr "Leyendo el historial…"
 
-#: ui/screens/file_view.slint:500
+#: ui/screens/file_view.slint:506
 msgctxt "HistoryBody"
 msgid "No commit changed anything in this folder yet."
 msgstr "Ningún commit ha cambiado nada en esta carpeta todavía."
 
-#: ui/screens/file_view.slint:500
+#: ui/screens/file_view.slint:506
 msgctxt "HistoryBody"
 msgid "This file has not been committed yet."
 msgstr "Este archivo aún no se ha confirmado."
 
-#: ui/screens/file_view.slint:503
+#: ui/screens/file_view.slint:509
 msgctxt "HistoryBody"
 msgid "The history could not be read."
 msgstr "No se pudo leer el historial."
 
-#: ui/screens/file_view.slint:518
+#: ui/screens/file_view.slint:524
 msgctxt "HistoryBody"
 msgid "Commits"
 msgstr "Commits"
 
-#: ui/screens/file_view.slint:533 ui/screens/file_view.slint:617
+#: ui/screens/file_view.slint:539 ui/screens/file_view.slint:623
 msgctxt "HistoryBody"
 msgid "Loading…"
 msgstr "Cargando…"
 
-#: ui/screens/file_view.slint:533
+#: ui/screens/file_view.slint:539
 msgctxt "HistoryBody"
 msgid "Load more"
 msgstr "Cargar más"
 
-#: ui/screens/file_view.slint:568
+#: ui/screens/file_view.slint:574
 msgctxt "HistoryBody"
 msgid "Show"
 msgstr "Mostrar"
 
-#: ui/screens/file_view.slint:570
+#: ui/screens/file_view.slint:576
 msgctxt "HistoryBody"
 msgid "Diff"
 msgstr "Diferencias"
 
-#: ui/screens/file_view.slint:570
+#: ui/screens/file_view.slint:576
 msgctxt "HistoryBody"
 msgid "What the commit changed in the file"
 msgstr "Lo que el commit cambió en el archivo"
 
-#: ui/screens/file_view.slint:571
+#: ui/screens/file_view.slint:577
 msgctxt "HistoryBody"
 msgid "File"
 msgstr "Archivo"
 
-#: ui/screens/file_view.slint:571
+#: ui/screens/file_view.slint:577
 msgctxt "HistoryBody"
 msgid "The whole file after the commit"
 msgstr "El archivo completo después del commit"
 
-#: ui/screens/file_view.slint:572
+#: ui/screens/file_view.slint:578
 msgctxt "HistoryBody"
 msgid "Blame"
 msgstr "Autoría"
 
-#: ui/screens/file_view.slint:572
+#: ui/screens/file_view.slint:578
 msgctxt "HistoryBody"
 msgid "Who last changed each line, as of the commit"
 msgstr "Quién cambió por última vez cada línea, según el commit"
 
-#: ui/screens/file_view.slint:599
+#: ui/screens/file_view.slint:605
 msgctxt "HistoryBody"
 msgid "Changed files"
 msgstr "Archivos cambiados"
 
-#: ui/screens/file_view.slint:622
+#: ui/screens/file_view.slint:628
 msgctxt "HistoryBody"
 msgid "No text changes to show."
 msgstr "No hay cambios de texto que mostrar."
 
-#: ui/screens/file_view.slint:623
+#: ui/screens/file_view.slint:629
 msgctxt "HistoryBody"
 msgid "The file is empty or did not exist in this commit."
 msgstr "El archivo está vacío o no existía en este commit."
 
-#: ui/screens/file_view.slint:675
+#: ui/screens/file_view.slint:687
 msgctxt "TimelineBody"
 msgid "Reading the history…"
 msgstr "Leyendo el historial…"
 
-#: ui/screens/file_view.slint:679
+#: ui/screens/file_view.slint:691
 msgctxt "TimelineBody"
 msgid "The history could not be read."
 msgstr "No se pudo leer el historial."
 
-#: ui/screens/file_view.slint:685
+#: ui/screens/file_view.slint:697
 msgctxt "TimelineBody"
 msgid "No commits in this period."
 msgstr "No hay commits en este período."
 
-#: ui/screens/file_view.slint:701
+#: ui/screens/file_view.slint:713
 msgctxt "TimelineBody"
 msgid "Period"
 msgstr "Período"
 
-#: ui/screens/file_view.slint:703
+#: ui/screens/file_view.slint:715
 msgctxt "TimelineBody"
 msgid "1 month"
 msgstr "1 mes"
 
-#: ui/screens/file_view.slint:703
+#: ui/screens/file_view.slint:715
 msgctxt "TimelineBody"
 msgid "The last 30 days"
 msgstr "Los últimos 30 días"
 
-#: ui/screens/file_view.slint:704
+#: ui/screens/file_view.slint:716
 msgctxt "TimelineBody"
 msgid "6 months"
 msgstr "6 meses"
 
-#: ui/screens/file_view.slint:704
+#: ui/screens/file_view.slint:716
 msgctxt "TimelineBody"
 msgid "The last six months"
 msgstr "Los últimos seis meses"
 
-#: ui/screens/file_view.slint:705
+#: ui/screens/file_view.slint:717
 msgctxt "TimelineBody"
 msgid "1 year"
 msgstr "1 año"
 
-#: ui/screens/file_view.slint:705
+#: ui/screens/file_view.slint:717
 msgctxt "TimelineBody"
 msgid "The last year"
 msgstr "El último año"
 
-#: ui/screens/file_view.slint:706
+#: ui/screens/file_view.slint:718
 msgctxt "TimelineBody"
 msgid "All"
 msgstr "Todo"
 
-#: ui/screens/file_view.slint:706
+#: ui/screens/file_view.slint:718
 msgctxt "TimelineBody"
 msgid "The whole history"
 msgstr "Todo el historial"
 
-#: ui/screens/file_view.slint:731
+#: ui/screens/file_view.slint:743
 msgctxt "TimelineBody"
 msgid "Others"
 msgstr "Otros"
 
-#: ui/screens/file_view.slint:789
+#: ui/screens/file_view.slint:801
 msgctxt "TimelineBody"
 msgid "Uncommitted"
 msgstr "Sin confirmar"
 
-#: ui/screens/file_view.slint:935
+#: ui/screens/file_view.slint:947
 msgctxt "FileView"
 msgid "Changes"
 msgstr "Cambios"
 
-#: ui/screens/file_view.slint:936 ui/screens/file_view.slint:1015
+#: ui/screens/file_view.slint:948 ui/screens/file_view.slint:1027
 msgctxt "FileView"
 msgid "File history"
 msgstr "Historial del archivo"
 
-#: ui/screens/file_view.slint:936 ui/screens/file_view.slint:1020
+#: ui/screens/file_view.slint:948 ui/screens/file_view.slint:1032
 msgctxt "FileView"
 msgid "Timeline"
 msgstr "Cronología"
 
-#: ui/screens/file_view.slint:974
+#: ui/screens/file_view.slint:986
 msgctxt "FileView"
 msgid "Back"
 msgstr "Atrás"
 
-#: ui/screens/file_view.slint:975
+#: ui/screens/file_view.slint:987
 msgctxt "FileView"
 msgid "Close this view"
 msgstr "Cerrar esta vista"
@@ -8642,17 +8667,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "Limpiar"
 
-#: ui/screens/main_screen.slint:164
+#: ui/screens/main_screen.slint:169
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "Cambiar tamaño del panel de terminal"
 
-#: ui/screens/main_screen.slint:382
+#: ui/screens/main_screen.slint:387
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "Cambiar tamaño de la barra lateral"
 
-#: ui/screens/main_screen.slint:399
+#: ui/screens/main_screen.slint:404
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "Cambiar tamaño del inspector"

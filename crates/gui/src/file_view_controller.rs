@@ -29,7 +29,7 @@ use cherry_git_application::{
 use cherry_git_domain::{
     BlameLine, ChangeKind, ChangeTarget, DiffLayout, DiffLine, DiffViewPreference, FileChange,
     FileComparison, FileHistoryEntry, FileHistoryPreference, FileHistoryView, FileSide,
-    TimelineRange, previous_revision,
+    TimelineRange, is_media_path, previous_revision,
 };
 use slint::ComponentHandle;
 
@@ -355,8 +355,14 @@ impl FileViewController {
         let (true, Some(root)) = (state.open, state.root.as_ref()) else {
             return nothing;
         };
+        let (load, problem) = match state.mode {
+            FileViewMode::Compare => (state.load, state.problem),
+            FileViewMode::History => (state.detail_load, state.detail_problem),
+            FileViewMode::Timeline => return nothing,
+        };
         let spec = |origin: DiffOrigin, path: &str| {
-            if state.diff.is_empty() {
+            let has_lines = load == FileViewLoad::Ready && !state.diff.is_empty();
+            if !has_lines && !is_media_path(path) {
                 return ShownCode::Diff(ShownDiff::Nothing);
             }
             ShownCode::Diff(ShownDiff::Ready(Box::new(DiffSpec {
@@ -364,6 +370,7 @@ impl FileViewController {
                 origin,
                 path: path.to_owned(),
                 version: state.diff_version,
+                has_lines,
                 view: state.diff_view,
                 hunks: Vec::new(),
                 actions: Vec::new(),
@@ -371,13 +378,10 @@ impl FileViewController {
                 trailing_whitespace: Vec::new(),
             })))
         };
-        let load = match state.mode {
-            FileViewMode::Compare => state.load,
-            FileViewMode::History => state.detail_load,
-            FileViewMode::Timeline => return nothing,
-        };
         match load {
             FileViewLoad::Ready => {}
+            // Not text, but perhaps an image or video.
+            FileViewLoad::Failed if problem == FileViewProblem::NotText => {}
             FileViewLoad::Loading => return ShownCode::Keep,
             _ => return nothing,
         }
@@ -418,6 +422,10 @@ impl FileViewController {
         let Some(side) = row_side(&state, row) else {
             return nothing;
         };
+        if load == FileViewLoad::Failed {
+            let path = side.path.clone();
+            return spec(DiffOrigin::File(side), &path);
+        }
         let document = |text: String| CodeDocument {
             // Named after the version, so the same one keeps its place.
             key: format!("version:{side:?}"),
@@ -673,6 +681,7 @@ impl FileViewController {
                         state.load = FileViewLoad::Failed;
                         state.problem = problem_of(&error);
                         state.diff.clear();
+                        state.diff_version += 1;
                     }
                 }
             }
@@ -815,6 +824,7 @@ impl FileViewController {
                     );
                     state.detail_load = FileViewLoad::Failed;
                     state.detail_problem = problem_of(&error);
+                    state.diff_version += 1;
                 }
             }
         }

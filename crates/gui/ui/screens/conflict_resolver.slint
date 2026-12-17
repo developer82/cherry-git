@@ -263,6 +263,7 @@ export component ConflictResolver inherits Rectangle {
     callback abort();
 
     private property <bool> embedded: CodeBridge.is-embedded(CodePane.conflicts);
+    private property <bool> whole-file: root.data.has-file && !root.has-hunks && !root.data.busy;
     private property <bool> has-hunks: root.data.has-file && root.hunks.length > 0;
 
     background: Theme.bg;
@@ -475,8 +476,17 @@ export component ConflictResolver inherits Rectangle {
                     text: @tr("The result still contains conflict markers.");
                 }
 
-                if root.data.has-file && !root.has-hunks && !root.data.busy: VerticalLayout {
+                // Both sides of an image or video, or why there is nothing to see.
+                if root.whole-file: Rectangle {
                     vertical-stretch: 1;
+
+                    CodeHost {
+                        pane: CodePane.conflicts;
+                    }
+                }
+
+                if root.whole-file && (!root.embedded || root.data.file-kind != ConflictKindData.binary): VerticalLayout {
+                    vertical-stretch: root.embedded ? 0 : 1;
                     alignment: center;
                     spacing: Theme.spacing-small;
 

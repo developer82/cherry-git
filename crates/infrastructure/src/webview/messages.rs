@@ -2,11 +2,14 @@
 //! `web/editor/src/protocol.ts`.
 
 use cherry_git_application::{
-    CodeContent, CodeDocument, CodeSurfaceCommand, CodeSurfaceEvent, EditCommand, SurfaceShortcut,
+    CodeContent, CodeDocument, CodeMedia, CodeSurfaceCommand, CodeSurfaceEvent, EditCommand,
+    MediaRole, SurfaceShortcut,
 };
-use cherry_git_domain::{HunkAction, HunkChoice, LineChanges, LineMark, TextEdit};
+use cherry_git_domain::{HunkAction, HunkChoice, LineChanges, LineMark, MediaKind, TextEdit};
 use serde::Deserialize;
 use serde_json::{Map, Value, json};
+
+use super::media::MediaStore;
 
 /// What the page sent: an event for the app, or a clipboard request the
 /// adapter answers itself.
@@ -164,11 +167,21 @@ fn choice_name(choice: HunkChoice) -> &'static str {
     }
 }
 
-/// The JSON of `command`.
-pub(super) fn command(command: &CodeSurfaceCommand) -> Value {
+/// The JSON of `command`. The files of a preview go to `store`, in place of
+/// the ones shown before, for the page to fetch.
+pub(super) fn command(command: &CodeSurfaceCommand, store: &MediaStore) -> Value {
     match command {
-        CodeSurfaceCommand::Show(shown) => json!({ "type": "show", "content": content(shown) }),
-        CodeSurfaceCommand::Forget(key) => json!({ "type": "forget", "key": key }),
+        CodeSurfaceCommand::Show(shown) => {
+            store.show(match shown.as_ref() {
+                CodeContent::Media(media) => Some(media.key.as_str()),
+                _ => None,
+            });
+            json!({ "type": "show", "content": content(shown, store) })
+        }
+        CodeSurfaceCommand::Forget(key) => {
+            store.forget(key);
+            json!({ "type": "forget", "key": key })
+        }
         CodeSurfaceCommand::MarkChanges {
             key,
             lines,
@@ -206,6 +219,11 @@ pub(super) fn paste(text: &str) -> Value {
 /// Asks the page to put the cursor in its editor.
 pub(super) fn focus() -> Value {
     json!({ "type": "focus" })
+}
+
+/// Stops a playing video.
+pub(super) fn pause() -> Value {
+    json!({ "type": "pause" })
 }
 
 fn object(pairs: &[(String, String)]) -> Value {
@@ -248,8 +266,34 @@ fn document(document: &CodeDocument) -> Value {
     })
 }
 
-fn content(content: &CodeContent) -> Value {
+fn media(media: &CodeMedia, store: &MediaStore) -> Value {
+    let sides: Vec<Value> = media
+        .sides
+        .iter()
+        .map(|side| {
+            let (role, name) = match &side.role {
+                MediaRole::Only => ("only", ""),
+                MediaRole::Before => ("before", ""),
+                MediaRole::After => ("after", ""),
+                MediaRole::Current(name) => ("current", name.as_str()),
+                MediaRole::Incoming(name) => ("incoming", name.as_str()),
+            };
+            let file = side.file.as_ref().map(|file| {
+                json!({
+                    "id": store.add(file.clone()),
+                    "video": file.media_type.kind() == MediaKind::Video,
+                    "size": file.bytes.len(),
+                })
+            });
+            json!({ "role": role, "name": name, "file": file })
+        })
+        .collect();
+    json!({ "kind": "media", "key": media.key, "path": media.path, "sides": sides })
+}
+
+fn content(content: &CodeContent, store: &MediaStore) -> Value {
     match content {
+        CodeContent::Media(shown) => media(shown, store),
         CodeContent::Document(doc) => json!({ "kind": "document", "doc": document(doc) }),
         CodeContent::Diff(diff) => json!({
             "kind": "diff",
@@ -296,10 +340,66 @@ fn content(content: &CodeContent) -> Value {
 #[cfg(test)]
 mod tests {
     use cherry_git_application::{
-        CodeConflicts, CodeDiff, SurfaceBlameLine, SurfaceConflict, SurfaceHunk, SurfaceTheme,
+        CodeConflicts, CodeDiff, MediaSide, SurfaceBlameLine, SurfaceConflict, SurfaceHunk,
+        SurfaceTheme,
     };
 
+    use cherry_git_domain::MediaFile;
+
     use super::*;
+
+    fn shown_as(shown: &CodeContent) -> Value {
+        content(shown, &MediaStore::default())
+    }
+
+    fn encode(shown: &CodeSurfaceCommand) -> Value {
+        command(shown, &MediaStore::default())
+    }
+
+    #[test]
+    fn previews_send_numbers_and_keep_the_files_for_the_page() {
+        let gif = MediaFile::new(b"GIF89a".to_vec()).unwrap();
+        let show = CodeSurfaceCommand::Show(Box::new(CodeContent::Media(CodeMedia {
+            key: "k".into(),
+            path: "a.gif".into(),
+            sides: vec![
+                MediaSide {
+                    role: MediaRole::Current("main".into()),
+                    file: None,
+                },
+                MediaSide {
+                    role: MediaRole::Incoming("dev".into()),
+                    file: Some(gif.clone()),
+                },
+            ],
+        })));
+        let store = MediaStore::default();
+        assert_eq!(
+            command(&show, &store)["content"],
+            json!({ "kind": "media", "key": "k", "path": "a.gif", "sides": [
+                { "role": "current", "name": "main", "file": null },
+                { "role": "incoming", "name": "dev",
+                  "file": { "id": 1, "video": false, "size": 6 } },
+            ] })
+        );
+        assert_eq!(store.at("/media/1"), Some(gif));
+        assert_eq!(store.at("/media/x"), None);
+        // Shown again, it has a new number and the old one is gone.
+        command(&show, &store);
+        assert_eq!(store.at("/media/1"), None);
+        assert!(store.at("/media/2").is_some());
+        command(&CodeSurfaceCommand::Forget("other".into()), &store);
+        assert!(store.at("/media/2").is_some());
+        command(&CodeSurfaceCommand::Forget("k".into()), &store);
+        assert_eq!(store.at("/media/2"), None);
+        command(&show, &store);
+        command(
+            &CodeSurfaceCommand::Show(Box::new(CodeContent::Document(doc()))),
+            &store,
+        );
+        assert_eq!(store.at("/media/3"), None);
+        assert_eq!(pause(), json!({ "type": "pause" }));
+    }
 
     fn event(json: &str) -> CodeSurfaceEvent {
         match parse(json) {
@@ -444,7 +544,7 @@ mod tests {
 
     #[test]
     fn text_survives_as_data() {
-        let shown = command(&CodeSurfaceCommand::Show(Box::new(CodeContent::Document(
+        let shown = encode(&CodeSurfaceCommand::Show(Box::new(CodeContent::Document(
             doc(),
         ))));
         assert_eq!(shown["content"]["kind"], "document");
@@ -455,7 +555,7 @@ mod tests {
 
     #[test]
     fn diffs_carry_their_hunks_and_options() {
-        let shown = content(&CodeContent::Diff(CodeDiff {
+        let shown = shown_as(&CodeContent::Diff(CodeDiff {
             key: "k".into(),
             revision: 1,
             path: "a.rs".into(),
@@ -478,7 +578,7 @@ mod tests {
 
     #[test]
     fn blame_and_conflicts_are_written() {
-        let blame = content(&CodeContent::Blame(
+        let blame = shown_as(&CodeContent::Blame(
             doc(),
             vec![SurfaceBlameLine {
                 label: "abc Ann".into(),
@@ -491,7 +591,7 @@ mod tests {
             blame["lines"],
             json!([{ "label": "abc Ann", "row": null, "age": 4, "uncommitted": false }])
         );
-        let conflicts = content(&CodeContent::Conflicts(CodeConflicts {
+        let conflicts = shown_as(&CodeContent::Conflicts(CodeConflicts {
             result: doc(),
             conflicts: vec![SurfaceConflict {
                 ours: "a".into(),
@@ -511,7 +611,7 @@ mod tests {
     #[test]
     fn change_marks_count_lines_from_one() {
         let changes = cherry_git_domain::line_changes("a\nb\nc\n", "a\nB\nc\nd\n", None);
-        let sent = command(&CodeSurfaceCommand::MarkChanges {
+        let sent = encode(&CodeSurfaceCommand::MarkChanges {
             key: "k".into(),
             lines: 5,
             changes,
@@ -523,7 +623,7 @@ mod tests {
 
     #[test]
     fn other_commands_are_written() {
-        let theme = command(&CodeSurfaceCommand::Theme(SurfaceTheme {
+        let theme = encode(&CodeSurfaceCommand::Theme(SurfaceTheme {
             dark: true,
             colors: vec![("fg".into(), "#ffffffff".into())],
             font_family: "Menlo".into(),
@@ -531,7 +631,7 @@ mod tests {
         }));
         assert_eq!(theme["colors"], json!({ "fg": "#ffffffff" }));
         assert_eq!(theme["fontFamily"], "Menlo");
-        let labels = command(&CodeSurfaceCommand::Labels(vec![(
+        let labels = encode(&CodeSurfaceCommand::Labels(vec![(
             "stage".into(),
             "Stage".into(),
         )]));
@@ -543,14 +643,14 @@ mod tests {
             (EditCommand::Copy, "copy"),
             (EditCommand::Paste, "paste"),
         ] {
-            assert_eq!(command(&CodeSurfaceCommand::Edit(edit))["command"], name);
+            assert_eq!(encode(&CodeSurfaceCommand::Edit(edit))["command"], name);
         }
         assert_eq!(
-            command(&CodeSurfaceCommand::Forget("k".into())),
+            encode(&CodeSurfaceCommand::Forget("k".into())),
             json!({ "type": "forget", "key": "k" })
         );
         assert_eq!(
-            command(&CodeSurfaceCommand::SendText("k".into())),
+            encode(&CodeSurfaceCommand::SendText("k".into())),
             json!({ "type": "sendText", "key": "k" })
         );
         assert_eq!(paste("x"), json!({ "type": "paste", "text": "x" }));

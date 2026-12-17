@@ -48,4 +48,12 @@ pub trait DiffSides: Send + Sync {
         side: ChangeSide,
         path: &str,
     ) -> Result<FileVersions, GitError>;
+
+    /// Both sides of the conflicted file `path`: the current one as `old`,
+    /// the incoming one as `new`. A side that deleted the file is `None`.
+    ///
+    /// # Errors
+    ///
+    /// As [`Self::changed`].
+    fn conflicted(&self, root: &Path, path: &str) -> Result<FileVersions, GitError>;
 }

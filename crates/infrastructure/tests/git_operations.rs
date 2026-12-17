@@ -8,8 +8,9 @@ use std::process::Command;
 
 use cherry_git_application::{
     BackgroundFetch, BranchDeletion, CancellationToken, ConflictResolution, DeleteBranch,
-    DeleteRemoteBranch, Fetch, GitError, GitRepository, IntegrationResult, PrepareBranchDeletion,
-    Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryCloner, RepositoryOperations,
+    DeleteRemoteBranch, DiffSides, Fetch, GitError, GitRepository, IntegrationResult,
+    PrepareBranchDeletion, Pull, PullOutcome, Push, PushOutcome, RemoteSync, RepositoryCloner,
+    RepositoryOperations,
 };
 use cherry_git_domain::{
     ArchiveFormat, BranchName, ConflictDocument, ConflictKind, ConflictSide, HunkChoice,
@@ -647,6 +648,9 @@ fn modify_delete_conflict_is_resolved_by_deleting() {
     assert_eq!(result, IntegrationResult::Conflicts);
     let files = git_cli.conflicted_files(&root).unwrap();
     assert_eq!(files[0].kind, ConflictKind::DeletedByThem);
+    let sides = git_cli.conflicted(&root, "a.txt").unwrap();
+    assert!(sides.old.is_some());
+    assert_eq!(sides.new, None);
     git_cli
         .resolve_with_side(&root, "a.txt", ConflictSide::Theirs)
         .unwrap();
@@ -668,6 +672,9 @@ fn binary_conflicts_are_whole_file_conflicts() {
     let files = git_cli.conflicted_files(&root).unwrap();
     let binary = files.iter().find(|file| file.path == "b.bin").unwrap();
     assert_eq!(binary.kind, ConflictKind::Binary);
+    let sides = git_cli.conflicted(&root, "b.bin").unwrap();
+    assert_eq!(sides.old.as_deref(), Some(b"x\0two".as_slice()));
+    assert_eq!(sides.new.as_deref(), Some(b"x\0one".as_slice()));
     git_cli
         .resolve_with_side(&root, "b.bin", ConflictSide::Ours)
         .unwrap();

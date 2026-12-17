@@ -3,7 +3,7 @@
 msgid ""
 msgstr ""
 "Project-Id-Version: cherry-git-gui 0.1.0\n"
-"POT-Creation-Date: 2026-12-16 19:33+0000\n"
+"POT-Creation-Date: 2026-12-17 09:40+0000\n"
 "Language-Team: Hebrew\n"
 "Language: he\n"
 "MIME-Version: 1.0\n"
@@ -943,80 +943,105 @@ msgctxt "CommitButton"
 msgid "Commit & Sync"
 msgstr "קומיט וסנכרון"
 
-#: ui/components/code/code_bridge.slint:145
+#: ui/components/code/code_bridge.slint:150
 msgctxt "CodeBridge"
 msgid "Stage hunk"
 msgstr "הוספת המקטע להכנה"
 
-#: ui/components/code/code_bridge.slint:146
+#: ui/components/code/code_bridge.slint:151
 msgctxt "CodeBridge"
 msgid "Unstage hunk"
 msgstr "הסרת המקטע מההכנה"
 
-#: ui/components/code/code_bridge.slint:147
+#: ui/components/code/code_bridge.slint:152
 msgctxt "CodeBridge"
 msgid "Discard hunk"
 msgstr "ביטול המקטע"
 
-#: ui/components/code/code_bridge.slint:148
+#: ui/components/code/code_bridge.slint:153
 msgctxt "CodeBridge"
 msgid "Conflict {}"
 msgstr "קונפליקט {}"
 
-#: ui/components/code/code_bridge.slint:149
+#: ui/components/code/code_bridge.slint:154
 msgctxt "CodeBridge"
 msgid "Current: {}"
 msgstr "נוכחי: {}"
 
-#: ui/components/code/code_bridge.slint:150
+#: ui/components/code/code_bridge.slint:155
 msgctxt "CodeBridge"
 msgid "Incoming: {}"
 msgstr "נכנס: {}"
 
-#: ui/components/code/code_bridge.slint:151
+#: ui/components/code/code_bridge.slint:156
 msgctxt "CodeBridge"
 msgid "Current"
 msgstr "נוכחי"
 
-#: ui/components/code/code_bridge.slint:152
+#: ui/components/code/code_bridge.slint:157
 msgctxt "CodeBridge"
 msgid "Incoming"
 msgstr "נכנס"
 
-#: ui/components/code/code_bridge.slint:153
+#: ui/components/code/code_bridge.slint:158
 msgctxt "CodeBridge"
 msgid "Both, current first"
 msgstr "שניהם, הנוכחי קודם"
 
-#: ui/components/code/code_bridge.slint:154
+#: ui/components/code/code_bridge.slint:159
 msgctxt "CodeBridge"
 msgid "Both, incoming first"
 msgstr "שניהם, הנכנס קודם"
 
-#: ui/components/code/code_bridge.slint:155
+#: ui/components/code/code_bridge.slint:160
 msgctxt "CodeBridge"
 msgid "Not resolved"
 msgstr "לא נפתר"
 
-#: ui/components/code/code_bridge.slint:156
+#: ui/components/code/code_bridge.slint:161
 msgctxt "CodeBridge"
 msgid "Result"
 msgstr "תוצאה"
 
-#: ui/components/code/code_bridge.slint:157
+#: ui/components/code/code_bridge.slint:162
 msgctxt "CodeBridge"
 msgid "Result (edited by hand)"
 msgstr "תוצאה (נערכה ידנית)"
 
-#: ui/components/code/code_bridge.slint:158
+#: ui/components/code/code_bridge.slint:163
 msgctxt "CodeBridge"
 msgid "Reset to choices"
 msgstr "איפוס לבחירות"
 
-#: ui/components/code/code_bridge.slint:159
+#: ui/components/code/code_bridge.slint:164
 msgctxt "CodeBridge"
 msgid "Not committed yet"
 msgstr "עדיין לא בוצע קומיט"
+
+#: ui/components/code/code_bridge.slint:165
+msgctxt "CodeBridge"
+msgid "Before"
+msgstr "לפני"
+
+#: ui/components/code/code_bridge.slint:166
+msgctxt "CodeBridge"
+msgid "After"
+msgstr "אחרי"
+
+#: ui/components/code/code_bridge.slint:167
+msgctxt "CodeBridge"
+msgid "This version can't be previewed."
+msgstr "לא ניתן להציג תצוגה מקדימה של גרסה זו."
+
+#: ui/components/code/code_bridge.slint:168
+msgctxt "CodeBridge"
+msgid "{} KB"
+msgstr "{} KB"
+
+#: ui/components/code/code_bridge.slint:169
+msgctxt "CodeBridge"
+msgid "{} MB"
+msgstr "{} MB"
 
 #. (read by Rust for the save dialog's filters).
 #: ui/components/commit_dialog_bridge.slint:54
@@ -1276,22 +1301,22 @@ msgctxt "DiffOptions"
 msgid "The old file next to the new file"
 msgstr "הקובץ הישן לצד הקובץ החדש"
 
-#: ui/components/diff/diff_view.slint:31
+#: ui/components/diff/diff_view.slint:29
 msgctxt "DiffView"
 msgid "Diff"
 msgstr "הבדלים"
 
-#: ui/components/diff/diff_view.slint:55
+#: ui/components/diff/diff_view.slint:51
 msgctxt "DiffView"
 msgid "Added: "
 msgstr "נוסף: "
 
-#: ui/components/diff/diff_view.slint:56
+#: ui/components/diff/diff_view.slint:52
 msgctxt "DiffView"
 msgid "Deleted: "
 msgstr "נמחק: "
 
-#: ui/components/diff/diff_view.slint:57
+#: ui/components/diff/diff_view.slint:53
 msgctxt "DiffView"
 msgid ", trailing whitespace"
 msgstr ", רווחים בסוף השורה"
@@ -1311,22 +1336,22 @@ msgctxt "HunkButtons"
 msgid "Unstage hunk"
 msgstr "הסרת המקטע מההכנה"
 
-#: ui/components/diff/split_diff_view.slint:93
+#: ui/components/diff/split_diff_view.slint:99
 msgctxt "SplitDiffView"
 msgid "Side-by-side diff"
 msgstr "השוואה זה לצד זה"
 
-#: ui/components/diff/split_diff_view.slint:122
+#: ui/components/diff/split_diff_view.slint:115
 msgctxt "SplitDiffView"
 msgid "Deleted: "
 msgstr "נמחק: "
 
-#: ui/components/diff/split_diff_view.slint:124
+#: ui/components/diff/split_diff_view.slint:117
 msgctxt "SplitDiffView"
 msgid "Added: "
 msgstr "נוסף: "
 
-#: ui/components/diff/split_diff_view.slint:125
+#: ui/components/diff/split_diff_view.slint:118
 msgctxt "SplitDiffView"
 msgid ", trailing whitespace"
 msgstr ", רווחים בסוף השורה"
@@ -5187,92 +5212,92 @@ msgctxt "FileEditorDialog"
 msgid "File editor"
 msgstr "עורך קבצים"
 
-#: ui/dialogs/file_editor_dialog.slint:204
+#: ui/dialogs/file_editor_dialog.slint:208
 msgctxt "FileEditorDialog"
 msgid "Opening file…"
 msgstr "הקובץ נפתח…"
 
-#: ui/dialogs/file_editor_dialog.slint:205
+#: ui/dialogs/file_editor_dialog.slint:209
 msgctxt "FileEditorDialog"
 msgid "This file is not in the working tree."
 msgstr "הקובץ הזה לא נמצא בעץ העבודה."
 
-#: ui/dialogs/file_editor_dialog.slint:206
+#: ui/dialogs/file_editor_dialog.slint:210
 msgctxt "FileEditorDialog"
 msgid "This file is too large to edit here."
 msgstr "הקובץ הזה גדול מדי לעריכה כאן."
 
-#: ui/dialogs/file_editor_dialog.slint:207
+#: ui/dialogs/file_editor_dialog.slint:211
 msgctxt "FileEditorDialog"
 msgid "This file is binary and cannot be edited here."
 msgstr "הקובץ הזה בינארי ואי אפשר לערוך אותו כאן."
 
-#: ui/dialogs/file_editor_dialog.slint:208
+#: ui/dialogs/file_editor_dialog.slint:212
 msgctxt "FileEditorDialog"
 msgid "This file is not UTF-8 text and cannot be edited here."
 msgstr "הקובץ הזה אינו טקסט UTF-8 ואי אפשר לערוך אותו כאן."
 
-#: ui/dialogs/file_editor_dialog.slint:209
+#: ui/dialogs/file_editor_dialog.slint:213
 msgctxt "FileEditorDialog"
 msgid "The file could not be read."
 msgstr "לא ניתן היה לקרוא את הקובץ."
 
-#: ui/dialogs/file_editor_dialog.slint:220
+#: ui/dialogs/file_editor_dialog.slint:224
 msgctxt "FileEditorDialog"
 msgid "Editor tools"
 msgstr "כלי העורך"
 
-#: ui/dialogs/file_editor_dialog.slint:230
+#: ui/dialogs/file_editor_dialog.slint:234
 msgctxt "FileEditorDialog"
 msgid "Saving…"
 msgstr "שומר…"
 
-#: ui/dialogs/file_editor_dialog.slint:230
+#: ui/dialogs/file_editor_dialog.slint:234
 msgctxt "FileEditorDialog"
 msgid "Save"
 msgstr "שמירה"
 
-#: ui/dialogs/file_editor_dialog.slint:245
+#: ui/dialogs/file_editor_dialog.slint:249
 msgctxt "FileEditorDialog"
 msgid "Undo"
 msgstr "ביטול פעולה"
 
-#: ui/dialogs/file_editor_dialog.slint:254
+#: ui/dialogs/file_editor_dialog.slint:258
 msgctxt "FileEditorDialog"
 msgid "Redo"
 msgstr "ביצוע חוזר"
 
-#: ui/dialogs/file_editor_dialog.slint:266
+#: ui/dialogs/file_editor_dialog.slint:270
 msgctxt "FileEditorDialog"
 msgid "Cut"
 msgstr "גזירה"
 
-#: ui/dialogs/file_editor_dialog.slint:275
+#: ui/dialogs/file_editor_dialog.slint:279
 msgctxt "FileEditorDialog"
 msgid "Copy"
 msgstr "העתקה"
 
-#: ui/dialogs/file_editor_dialog.slint:284
+#: ui/dialogs/file_editor_dialog.slint:288
 msgctxt "FileEditorDialog"
 msgid "Paste"
 msgstr "הדבקה"
 
-#: ui/dialogs/file_editor_dialog.slint:296
+#: ui/dialogs/file_editor_dialog.slint:300
 msgctxt "FileEditorDialog"
 msgid "Discard changes"
 msgstr "ביטול השינויים"
 
-#: ui/dialogs/file_editor_dialog.slint:308
+#: ui/dialogs/file_editor_dialog.slint:312
 msgctxt "FileEditorDialog"
 msgid "Close editor"
 msgstr "סגירת העורך"
 
-#: ui/dialogs/file_editor_dialog.slint:391
+#: ui/dialogs/file_editor_dialog.slint:395
 msgctxt "FileEditorDialog"
 msgid "Try again"
 msgstr "ניסיון חוזר"
 
-#: ui/dialogs/file_editor_dialog.slint:439
+#: ui/dialogs/file_editor_dialog.slint:443
 msgctxt "FileEditorDialog"
 msgid "The file could not be saved."
 msgstr "לא ניתן היה לשמור את הקובץ."
@@ -7217,7 +7242,7 @@ msgctxt "ChangesView"
 msgid "This file is staged as a whole."
 msgstr "הקובץ הזה נוסף להכנה בשלמותו."
 
-#: ui/screens/changes_view.slint:728
+#: ui/screens/changes_view.slint:729
 msgctxt "ChangesView"
 msgid "Resize file list"
 msgstr "שינוי גודל רשימת הקבצים"
@@ -7312,124 +7337,124 @@ msgctxt "FileRow"
 msgid "Changed on both sides"
 msgstr "שונה בשני הצדדים"
 
-#: ui/screens/conflict_resolver.slint:270
+#: ui/screens/conflict_resolver.slint:271
 msgctxt "ConflictResolver"
 msgid "Resolve conflicts"
 msgstr "פתרון קונפליקטים"
 
-#: ui/screens/conflict_resolver.slint:295
+#: ui/screens/conflict_resolver.slint:296
 msgctxt "ConflictResolver"
 msgid "{} of {} files resolved"
 msgstr "{} מתוך {} קבצים נפתרו"
 
-#: ui/screens/conflict_resolver.slint:303
+#: ui/screens/conflict_resolver.slint:304
 msgctxt "ConflictResolver"
 msgid "Ask agent"
 msgstr "שאל את הסוכן"
 
-#: ui/screens/conflict_resolver.slint:310
+#: ui/screens/conflict_resolver.slint:311
 msgctxt "ConflictResolver"
 msgid "Help me resolve the conflicts"
 msgstr "עזור לי לפתור את ההתנגשויות"
 
-#: ui/screens/conflict_resolver.slint:315
+#: ui/screens/conflict_resolver.slint:316
 msgctxt "ConflictResolver"
 msgid "Back to history"
 msgstr "חזרה להיסטוריה"
 
-#: ui/screens/conflict_resolver.slint:320
+#: ui/screens/conflict_resolver.slint:321
 msgctxt "ConflictResolver"
 msgid "Abort"
 msgstr "ביטול הפעולה"
 
-#: ui/screens/conflict_resolver.slint:326
+#: ui/screens/conflict_resolver.slint:327
 msgctxt "ConflictResolver"
 msgid "Continue"
 msgstr "המשך"
 
-#: ui/screens/conflict_resolver.slint:384
+#: ui/screens/conflict_resolver.slint:385
 msgctxt "ConflictResolver"
 msgid "Every file is resolved. Continue to finish."
 msgstr "כל הקבצים נפתרו. המשיכו כדי לסיים."
 
-#: ui/screens/conflict_resolver.slint:385
+#: ui/screens/conflict_resolver.slint:386
 msgctxt "ConflictResolver"
 msgid "Choose a file to resolve its conflicts."
 msgstr "בחרו קובץ כדי לפתור את הקונפליקטים שלו."
 
-#: ui/screens/conflict_resolver.slint:392
+#: ui/screens/conflict_resolver.slint:393
 msgctxt "ConflictResolver"
 msgid "Loading…"
 msgstr "טוען…"
 
-#: ui/screens/conflict_resolver.slint:401
+#: ui/screens/conflict_resolver.slint:402
 msgctxt "ConflictResolver"
 msgid "{n} conflict"
 msgid_plural "{n} conflicts"
 msgstr[0] "קונפליקט {n}"
 msgstr[1] "{n} קונפליקטים"
 
-#: ui/screens/conflict_resolver.slint:409
+#: ui/screens/conflict_resolver.slint:410
 msgctxt "ConflictResolver"
 msgid "All current"
 msgstr "הכול נוכחי"
 
-#: ui/screens/conflict_resolver.slint:415
+#: ui/screens/conflict_resolver.slint:416
 msgctxt "ConflictResolver"
 msgid "All incoming"
 msgstr "הכול נכנס"
 
-#: ui/screens/conflict_resolver.slint:453
+#: ui/screens/conflict_resolver.slint:454
 msgctxt "ConflictResolver"
 msgid "Result (edited by hand)"
 msgstr "תוצאה (נערכה ידנית)"
 
-#: ui/screens/conflict_resolver.slint:453
+#: ui/screens/conflict_resolver.slint:454
 msgctxt "ConflictResolver"
 msgid "Result"
 msgstr "תוצאה"
 
-#: ui/screens/conflict_resolver.slint:457
+#: ui/screens/conflict_resolver.slint:458
 msgctxt "ConflictResolver"
 msgid "Reset to choices"
 msgstr "איפוס לבחירות"
 
-#: ui/screens/conflict_resolver.slint:475
+#: ui/screens/conflict_resolver.slint:476
 msgctxt "ConflictResolver"
 msgid "The result still contains conflict markers."
 msgstr "התוצאה עדיין מכילה סימוני קונפליקט."
 
-#: ui/screens/conflict_resolver.slint:485
+#: ui/screens/conflict_resolver.slint:495
 msgctxt "ConflictResolver"
 msgid "The current side deleted this file; the incoming side changed it. Keep the incoming version or delete the file."
 msgstr "הצד הנוכחי מחק את הקובץ הזה, והצד הנכנס שינה אותו. שמרו את הגרסה הנכנסת או מחקו את הקובץ."
 
-#: ui/screens/conflict_resolver.slint:486
+#: ui/screens/conflict_resolver.slint:496
 msgctxt "ConflictResolver"
 msgid "The incoming side deleted this file; the current side changed it. Keep the current version or delete the file."
 msgstr "הצד הנכנס מחק את הקובץ הזה, והצד הנוכחי שינה אותו. שמרו את הגרסה הנוכחית או מחקו את הקובץ."
 
-#: ui/screens/conflict_resolver.slint:487
+#: ui/screens/conflict_resolver.slint:497
 msgctxt "ConflictResolver"
 msgid "This file can't be shown as text. Choose which version to keep."
 msgstr "אי אפשר להציג את הקובץ הזה כטקסט. בחרו איזו גרסה לשמור."
 
-#: ui/screens/conflict_resolver.slint:498
+#: ui/screens/conflict_resolver.slint:508
 msgctxt "ConflictResolver"
 msgid "Keep current file"
 msgstr "שמירת הקובץ הנוכחי"
 
-#: ui/screens/conflict_resolver.slint:503
+#: ui/screens/conflict_resolver.slint:513
 msgctxt "ConflictResolver"
 msgid "Keep incoming file"
 msgstr "שמירת הקובץ הנכנס"
 
-#: ui/screens/conflict_resolver.slint:508
+#: ui/screens/conflict_resolver.slint:518
 msgctxt "ConflictResolver"
 msgid "Delete file"
 msgstr "מחיקת הקובץ"
 
-#: ui/screens/conflict_resolver.slint:513
+#: ui/screens/conflict_resolver.slint:523
 msgctxt "ConflictResolver"
 msgid "Mark resolved"
 msgstr "סימון כנפתר"
@@ -8164,217 +8189,217 @@ msgctxt "CompareBody"
 msgid "The two versions are the same."
 msgstr "שתי הגרסאות זהות."
 
-#: ui/screens/file_view.slint:206 ui/screens/file_view.slint:241
+#: ui/screens/file_view.slint:212 ui/screens/file_view.slint:247
 msgctxt "HistoryRow"
 msgid "Uncommitted changes"
 msgstr "שינויים שלא בוצע להם קומיט"
 
-#: ui/screens/file_view.slint:209 ui/screens/file_view.slint:275
+#: ui/screens/file_view.slint:215 ui/screens/file_view.slint:281
 msgctxt "HistoryRow"
 msgid "renamed from {0}"
 msgstr "שונה שמו מ-{0}"
 
-#: ui/screens/file_view.slint:274
+#: ui/screens/file_view.slint:280
 msgctxt "HistoryRow"
 msgid "Compared with the last commit"
 msgstr "בהשוואה לקומיט האחרון"
 
-#: ui/screens/file_view.slint:369
+#: ui/screens/file_view.slint:375
 msgctxt "FileLines"
 msgid "File content"
 msgstr "תוכן הקובץ"
 
-#: ui/screens/file_view.slint:406
+#: ui/screens/file_view.slint:412
 msgctxt "BlameLines"
 msgid "Blame"
 msgstr "Blame"
 
-#: ui/screens/file_view.slint:412
+#: ui/screens/file_view.slint:418
 msgctxt "BlameLines"
 msgid "not committed yet"
 msgstr "עדיין לא בוצע קומיט"
 
-#: ui/screens/file_view.slint:446
+#: ui/screens/file_view.slint:452
 msgctxt "BlameLines"
 msgid "Not committed yet"
 msgstr "עדיין לא בוצע קומיט"
 
-#: ui/screens/file_view.slint:496
+#: ui/screens/file_view.slint:502
 msgctxt "HistoryBody"
 msgid "Reading the history…"
 msgstr "קורא את ההיסטוריה…"
 
-#: ui/screens/file_view.slint:500
+#: ui/screens/file_view.slint:506
 msgctxt "HistoryBody"
 msgid "No commit changed anything in this folder yet."
 msgstr "עדיין אין קומיט ששינה משהו בתיקייה זו."
 
-#: ui/screens/file_view.slint:500
+#: ui/screens/file_view.slint:506
 msgctxt "HistoryBody"
 msgid "This file has not been committed yet."
 msgstr "עדיין לא בוצע קומיט לקובץ זה."
 
-#: ui/screens/file_view.slint:503
+#: ui/screens/file_view.slint:509
 msgctxt "HistoryBody"
 msgid "The history could not be read."
 msgstr "לא ניתן לקרוא את ההיסטוריה."
 
-#: ui/screens/file_view.slint:518
+#: ui/screens/file_view.slint:524
 msgctxt "HistoryBody"
 msgid "Commits"
 msgstr "קומיטים"
 
-#: ui/screens/file_view.slint:533 ui/screens/file_view.slint:617
+#: ui/screens/file_view.slint:539 ui/screens/file_view.slint:623
 msgctxt "HistoryBody"
 msgid "Loading…"
 msgstr "טוען…"
 
-#: ui/screens/file_view.slint:533
+#: ui/screens/file_view.slint:539
 msgctxt "HistoryBody"
 msgid "Load more"
 msgstr "טעינת עוד"
 
-#: ui/screens/file_view.slint:568
+#: ui/screens/file_view.slint:574
 msgctxt "HistoryBody"
 msgid "Show"
 msgstr "הצגה"
 
-#: ui/screens/file_view.slint:570
+#: ui/screens/file_view.slint:576
 msgctxt "HistoryBody"
 msgid "Diff"
 msgstr "הבדלים"
 
-#: ui/screens/file_view.slint:570
+#: ui/screens/file_view.slint:576
 msgctxt "HistoryBody"
 msgid "What the commit changed in the file"
 msgstr "מה הקומיט שינה בקובץ"
 
-#: ui/screens/file_view.slint:571
+#: ui/screens/file_view.slint:577
 msgctxt "HistoryBody"
 msgid "File"
 msgstr "קובץ"
 
-#: ui/screens/file_view.slint:571
+#: ui/screens/file_view.slint:577
 msgctxt "HistoryBody"
 msgid "The whole file after the commit"
 msgstr "הקובץ כולו אחרי הקומיט"
 
-#: ui/screens/file_view.slint:572
+#: ui/screens/file_view.slint:578
 msgctxt "HistoryBody"
 msgid "Blame"
 msgstr "Blame"
 
-#: ui/screens/file_view.slint:572
+#: ui/screens/file_view.slint:578
 msgctxt "HistoryBody"
 msgid "Who last changed each line, as of the commit"
 msgstr "מי שינה לאחרונה כל שורה, נכון לקומיט"
 
-#: ui/screens/file_view.slint:599
+#: ui/screens/file_view.slint:605
 msgctxt "HistoryBody"
 msgid "Changed files"
 msgstr "קבצים ששונו"
 
-#: ui/screens/file_view.slint:622
+#: ui/screens/file_view.slint:628
 msgctxt "HistoryBody"
 msgid "No text changes to show."
 msgstr "אין שינויי טקסט להצגה."
 
-#: ui/screens/file_view.slint:623
+#: ui/screens/file_view.slint:629
 msgctxt "HistoryBody"
 msgid "The file is empty or did not exist in this commit."
 msgstr "הקובץ ריק או שלא היה קיים בקומיט זה."
 
-#: ui/screens/file_view.slint:675
+#: ui/screens/file_view.slint:687
 msgctxt "TimelineBody"
 msgid "Reading the history…"
 msgstr "קורא את ההיסטוריה…"
 
-#: ui/screens/file_view.slint:679
+#: ui/screens/file_view.slint:691
 msgctxt "TimelineBody"
 msgid "The history could not be read."
 msgstr "לא ניתן לקרוא את ההיסטוריה."
 
-#: ui/screens/file_view.slint:685
+#: ui/screens/file_view.slint:697
 msgctxt "TimelineBody"
 msgid "No commits in this period."
 msgstr "אין קומיטים בתקופה זו."
 
-#: ui/screens/file_view.slint:701
+#: ui/screens/file_view.slint:713
 msgctxt "TimelineBody"
 msgid "Period"
 msgstr "תקופה"
 
-#: ui/screens/file_view.slint:703
+#: ui/screens/file_view.slint:715
 msgctxt "TimelineBody"
 msgid "1 month"
 msgstr "חודש"
 
-#: ui/screens/file_view.slint:703
+#: ui/screens/file_view.slint:715
 msgctxt "TimelineBody"
 msgid "The last 30 days"
 msgstr "30 הימים האחרונים"
 
-#: ui/screens/file_view.slint:704
+#: ui/screens/file_view.slint:716
 msgctxt "TimelineBody"
 msgid "6 months"
 msgstr "6 חודשים"
 
-#: ui/screens/file_view.slint:704
+#: ui/screens/file_view.slint:716
 msgctxt "TimelineBody"
 msgid "The last six months"
 msgstr "ששת החודשים האחרונים"
 
-#: ui/screens/file_view.slint:705
+#: ui/screens/file_view.slint:717
 msgctxt "TimelineBody"
 msgid "1 year"
 msgstr "שנה"
 
-#: ui/screens/file_view.slint:705
+#: ui/screens/file_view.slint:717
 msgctxt "TimelineBody"
 msgid "The last year"
 msgstr "השנה האחרונה"
 
-#: ui/screens/file_view.slint:706
+#: ui/screens/file_view.slint:718
 msgctxt "TimelineBody"
 msgid "All"
 msgstr "הכול"
 
-#: ui/screens/file_view.slint:706
+#: ui/screens/file_view.slint:718
 msgctxt "TimelineBody"
 msgid "The whole history"
 msgstr "כל ההיסטוריה"
 
-#: ui/screens/file_view.slint:731
+#: ui/screens/file_view.slint:743
 msgctxt "TimelineBody"
 msgid "Others"
 msgstr "אחרים"
 
-#: ui/screens/file_view.slint:789
+#: ui/screens/file_view.slint:801
 msgctxt "TimelineBody"
 msgid "Uncommitted"
 msgstr "לא בוצע קומיט"
 
-#: ui/screens/file_view.slint:935
+#: ui/screens/file_view.slint:947
 msgctxt "FileView"
 msgid "Changes"
 msgstr "שינויים"
 
-#: ui/screens/file_view.slint:936 ui/screens/file_view.slint:1015
+#: ui/screens/file_view.slint:948 ui/screens/file_view.slint:1027
 msgctxt "FileView"
 msgid "File history"
 msgstr "היסטוריית הקובץ"
 
-#: ui/screens/file_view.slint:936 ui/screens/file_view.slint:1020
+#: ui/screens/file_view.slint:948 ui/screens/file_view.slint:1032
 msgctxt "FileView"
 msgid "Timeline"
 msgstr "ציר זמן"
 
-#: ui/screens/file_view.slint:974
+#: ui/screens/file_view.slint:986
 msgctxt "FileView"
 msgid "Back"
 msgstr "חזרה"
 
-#: ui/screens/file_view.slint:975
+#: ui/screens/file_view.slint:987
 msgctxt "FileView"
 msgid "Close this view"
 msgstr "סגירת התצוגה"
@@ -8642,17 +8667,17 @@ msgctxt "HistoryView"
 msgid "Clear"
 msgstr "נקה"
 
-#: ui/screens/main_screen.slint:164
+#: ui/screens/main_screen.slint:169
 msgctxt "MainContent"
 msgid "Resize terminal panel"
 msgstr "שינוי גודל לוח המסוף"
 
-#: ui/screens/main_screen.slint:382
+#: ui/screens/main_screen.slint:387
 msgctxt "MainScreen"
 msgid "Resize sidebar"
 msgstr "שינוי גודל סרגל הצד"
 
-#: ui/screens/main_screen.slint:399
+#: ui/screens/main_screen.slint:404
 msgctxt "MainScreen"
 msgid "Resize inspector"
 msgstr "שינוי גודל חלונית הפרטים"

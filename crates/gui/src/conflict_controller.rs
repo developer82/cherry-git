@@ -15,10 +15,12 @@ use cherry_git_application::{
     CodeSurfaceEvent, FinishConflicts, IntegrationResult, LoadConflictFile, LoadConflicts,
     Resolution, ResolveConflict, SurfaceConflict,
 };
-use cherry_git_domain::{ConflictSide, InProgressOperation, apply_text_edits};
+use cherry_git_domain::{
+    ConflictSide, DiffViewPreference, InProgressOperation, apply_text_edits, is_media_path,
+};
 
 use crate::bindings::{apply_banner, apply_resolver};
-use crate::code_surface_controller::CodeSurfaceController;
+use crate::code_surface_controller::{CodeSurfaceController, DiffOrigin, DiffSpec, ShownDiff};
 use crate::operation_controller::Confirmations;
 use crate::presenters::{
     branch_label, hunk_choice, operation_kind, present_banner, present_resolver,
@@ -204,6 +206,32 @@ impl ConflictController {
         }
     }
 
+    /// Both sides of the shown file as a preview, when it can only be
+    /// resolved as a whole and is named like an image or video.
+    fn preview(&self) -> Option<DiffSpec> {
+        let session = self.session.borrow();
+        let session = session.as_ref()?;
+        let path = session.selected_path()?;
+        if session.work() != Some(&FileWork::WholeFile) || !is_media_path(path) {
+            return None;
+        }
+        Some(DiffSpec {
+            root: self.root.borrow().clone()?,
+            origin: DiffOrigin::Conflict {
+                ours: session.ours_label().to_owned(),
+                theirs: session.theirs_label(),
+            },
+            path: path.to_owned(),
+            version: session.generation(),
+            has_lines: false,
+            view: DiffViewPreference::default(),
+            hunks: Vec::new(),
+            actions: Vec::new(),
+            guide_column: None,
+            trailing_whitespace: Vec::new(),
+        })
+    }
+
     /// Brings the embedded code editor in line with the session.
     fn show_code(&self) {
         let Some(code) = self.code.borrow().clone() else {
@@ -233,8 +261,15 @@ impl ConflictController {
             shown.clone_from(&next);
             (forget, changed)
         };
-        if changed {
-            code.show(CodePane::Conflicts, next.map(CodeContent::Conflicts));
+        match (self.preview(), next) {
+            (Some(preview), _) => {
+                code.show_diff(CodePane::Conflicts, ShownDiff::Ready(Box::new(preview)));
+            }
+            (None, None) => code.show(CodePane::Conflicts, None),
+            (None, Some(next)) if changed => {
+                code.show(CodePane::Conflicts, Some(CodeContent::Conflicts(next)));
+            }
+            (None, Some(_)) => {}
         }
         if let Some(key) = forget {
             code.send(CodeSurfaceCommand::Forget(key));
@@ -700,6 +735,31 @@ mod tests {
         code.surface.report(CodeSurfaceEvent::ResetConflicts);
         assert_eq!(shown().result.text, "b\nend\n");
         harness.conflicts.close();
+        assert!(!code.code.is_embedded(CodePane::Conflicts));
+    }
+
+    #[test]
+    fn both_sides_of_a_conflicted_image_are_previewed() {
+        use cherry_git_application::MediaRole;
+
+        let harness = conflicted(
+            InProgressOperation::Merge,
+            &[("a.png", ConflictKind::Binary)],
+        );
+        let code = crate::code_surface_controller::tests::setup(&harness.window);
+        harness.conflicts.set_code(Rc::clone(&code.code));
+        harness.conflicts.open();
+        code.ready(&harness.window, CodePane::Conflicts);
+        assert_eq!(
+            crate::code_surface_controller::tests::roles(&code),
+            [
+                MediaRole::Current("main".into()),
+                // Without markers to read it from, the name is unknown.
+                MediaRole::Incoming(String::new()),
+            ]
+        );
+        assert!(code.code.is_embedded(CodePane::Conflicts));
+        harness.conflicts.side_chosen(true, false);
         assert!(!code.code.is_embedded(CodePane::Conflicts));
     }
 

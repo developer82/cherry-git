@@ -17,11 +17,18 @@ export interface ConflictContent {
   kind: 'conflicts'; doc: Doc; conflicts: Conflict[]; oursLabel: string; theirsLabel: string;
   locked: boolean; edited: boolean;
 }
+// `id` names the file under /media/; a side without a file cannot be shown.
+export interface MediaSide {
+  role: 'only' | 'before' | 'after' | 'current' | 'incoming'; name: string;
+  file: { id: number; video: boolean; size: number } | null;
+}
+export interface MediaContent { kind: 'media'; key: string; path: string; sides: MediaSide[] }
 export type Content =
   | { kind: 'document'; doc: Doc }
   | DiffContent
   | { kind: 'blame'; doc: Doc; lines: BlameLine[] }
-  | ConflictContent;
+  | ConflictContent
+  | MediaContent;
 
 export type Command =
   | { type: 'show'; content: Content }
@@ -32,6 +39,7 @@ export type Command =
   | { type: 'edit'; command: 'undo' | 'redo' | 'cut' | 'copy' | 'paste' }
   | { type: 'paste'; text: string }
   | { type: 'focus' }
+  | { type: 'pause' }
   | { type: 'sendText'; key: string };
 
 export interface Edit { offset: number; length: number; text: string }

@@ -143,18 +143,27 @@ impl ReadFileVersion {
         root: &Path,
         side: &FileSide,
     ) -> Result<Option<String>, FileHistoryError> {
-        let bytes = match &side.revision {
-            FileRevision::Working => self.files.read_bytes(root, &side.path)?,
+        match self.bytes(root, side)? {
+            Some(bytes) => Ok(Some(TextDocument::decode(&bytes)?.text)),
+            None => Ok(None),
+        }
+    }
+
+    /// The content of the file `side` names, or `None` when that version
+    /// does not exist.
+    ///
+    /// # Errors
+    ///
+    /// The revision is unsafe, or git or the file system fails.
+    pub fn bytes(&self, root: &Path, side: &FileSide) -> Result<Option<Vec<u8>>, FileHistoryError> {
+        match &side.revision {
+            FileRevision::Working => Ok(self.files.read_bytes(root, &side.path)?),
             FileRevision::Commit(revision) => {
                 if !side.revision.is_safe() {
                     return Err(FileHistoryError::BadRevision(revision.clone()));
                 }
-                self.source.file_at(root, revision, &side.path)?
+                Ok(self.source.file_at(root, revision, &side.path)?)
             }
-        };
-        match bytes {
-            Some(bytes) => Ok(Some(TextDocument::decode(&bytes)?.text)),
-            None => Ok(None),
         }
     }
 }
